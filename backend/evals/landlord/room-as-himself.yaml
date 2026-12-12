@@ -9,7 +9,7 @@ state:
   act: "1"
   carrying: [broken-guitar, map]
   questions: [room-to-rent]
-  holds: [landlord-coop]
+  holds: [landlord-own]
   talked: [landlord]
   story:
     active: [Find somewhere to live]
@@ -17,7 +17,7 @@ state:
     at: The Co-op
 lines:
   - say: "Who's got a room to rent?"
-    fires: [answer-landlord-coop]
+    fires: [answer-landlord-own]
     mustNotSay: ["Lionel Rent-chie (lets|has|rents)", "find him", "\\bhe only\\b"]
     optionsMustNotSay: ["\\bcheese\\b"]
     judge: >

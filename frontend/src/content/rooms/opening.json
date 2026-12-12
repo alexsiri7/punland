@@ -97,6 +97,30 @@
           "verb": "go",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "not": {
+                "has": "backstage-pass"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A rope across the steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. CREW AND BAND ONLY."
+            },
+            {
+              "say": "No pass, no show."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
               "act": "2"
             },
             {
@@ -111,6 +135,89 @@
           "effects": [
             {
               "say": "Not yet. The prime slot can wait one more hour. First the Song Master hears it from me: top of the charts."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "Hear that? A full house down there, stamping for the prime slot. For us."
+            },
+            {
+              "set": "bartender-outside",
+              "to": true
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 1.2,
+                "z": -1.2
+              },
+              "from": {
+                "x": -0.61,
+                "z": -1.05
+              }
+            },
+            {
+              "say": "Kid! Stop! Don't you go down those steps!",
+              "by": "bartender",
+              "gesture": "point"
+            },
+            {
+              "say": "What? The band's down there. The prime slot's ours!"
+            },
+            {
+              "say": "The beet cop's in my bar. Asking for a young cat from Literal Village. By name. Yours.",
+              "by": "bartender"
+            },
+            {
+              "say": "Me? What for?"
+            },
+            {
+              "say": "Something's happened to the Song Master. I didn't stop to hear the rest. I came straight out to find you.",
+              "by": "bartender"
+            },
+            {
+              "say": "The police are looking for you, kid. Don't argue. Go home, lie low, and don't come back till this blows over. Run!",
+              "by": "bartender",
+              "gesture": "point"
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "They're still cheering down there. For a show I'm not going to play."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 3,
+                "z": -1.45
+              }
+            },
+            {
+              "fade": "out",
+              "ms": 700
+            },
+            {
+              "reachGoal": "go-on"
             }
           ]
         },
@@ -181,6 +288,127 @@
               "say": "Down there is for the acts the crows have said yes to. All three of them. Not me. Not yet."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "bartender",
+      "name": "Bartender",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": 1.2,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Don't stand there chatting. Run!",
+              "by": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "She ran out without her apron off. She never does that."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "bartender-outside"
+        }
+      ]
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -2.2,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": -1.6,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 2.7,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": 2.1,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
         }
       ]
     }

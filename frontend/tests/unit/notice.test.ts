@@ -305,6 +305,9 @@ describe('noticing in the pub (app)', () => {
     // None of its own once-clips (a round's own stop clips are app/patrol.ts's, as before).
     const noticed = new Set<string>([...GREETINGS, ...FIDGETS.map((f) => f.clip)]);
     expect(renderer.calls.filter((c) => c.method === 'gesture' && noticed.has(c.clip))).toEqual([]);
-    expect(renderer.calls.some((c) => c.method === 'play' && (c.clip === 'chat' || c.clip === 'laugh' || c.clip === 'drink'))).toBe(false);
+    // A customer drinking what it ordered is table service's (app/patrol.ts), not noticing.
+    const customers = new Set<string>(content.rooms.pub!.hotspots.flatMap((h) => ('orders' in h.target && h.target.orders?.length ? [h.id] : [])));
+    const chatter = renderer.calls.flatMap((c) => (c.method === 'play' && (c.clip === 'chat' || c.clip === 'laugh' || c.clip === 'drink') ? [c] : []));
+    expect(chatter.filter((c) => !(c.clip === 'drink' && customers.has(c.who)))).toEqual([]);
   });
 });

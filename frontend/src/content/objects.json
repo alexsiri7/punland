@@ -226,11 +226,6 @@
       "model": "object/overturned-chair"
     },
     {
-      "id": "broken-glass",
-      "name": "Broken glass",
-      "model": "object/broken-glass"
-    },
-    {
       "id": "crime-lamp",
       "name": "Smashed lamp",
       "model": "object/smashed-lamp"
@@ -294,6 +289,76 @@
       "id": "pantry-closed",
       "name": "Pantry",
       "model": "object/pantry-closed"
+    },
+    {
+      "id": "police-tape",
+      "name": "Police tape",
+      "model": "object/police-tape"
+    },
+    {
+      "id": "broken-glass",
+      "name": "Broken glass",
+      "model": "object/broken-glass"
+    },
+    {
+      "id": "amp-manual",
+      "name": "Amp manual",
+      "model": "object/flyer"
+    },
+    {
+      "id": "bathroom-glass",
+      "name": "Empty glass",
+      "model": "object/empty-glass"
+    },
+    {
+      "id": "laid-egg",
+      "name": "Egg",
+      "model": "object/egg"
+    },
+    {
+      "id": "closing-pint-long",
+      "name": "Empty pint",
+      "model": "object/pint"
+    },
+    {
+      "id": "closing-pint-round",
+      "name": "Empty pint",
+      "model": "object/pint"
+    },
+    {
+      "id": "closing-pint-high",
+      "name": "Empty pint",
+      "model": "object/pint"
+    },
+    {
+      "id": "closing-pint-booth",
+      "name": "Empty pint",
+      "model": "object/pint"
+    },
+    {
+      "id": "closing-chips",
+      "name": "Plate",
+      "model": "object/plate-of-chips"
+    },
+    {
+      "id": "closing-wine",
+      "name": "Wine glass",
+      "model": "object/wine-glass"
+    },
+    {
+      "id": "closing-milk",
+      "name": "Glass of milk",
+      "model": "object/glass-of-milk"
+    },
+    {
+      "id": "closing-scarf",
+      "name": "Scarf",
+      "model": "object/woolly-scarf"
+    },
+    {
+      "id": "lost-and-found",
+      "name": "Lost and found",
+      "model": "object/lost-and-found"
     }
   ]
 }

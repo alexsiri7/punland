@@ -73,6 +73,12 @@
       "name": "Street buzz",
       "start": 0,
       "hidden": true
+    },
+    {
+      "id": "bond",
+      "name": "Bond with the bartender",
+      "start": 0,
+      "hidden": true
     }
   ]
 }

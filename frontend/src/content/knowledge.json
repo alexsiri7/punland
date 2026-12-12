@@ -118,6 +118,28 @@
           "flag": "room-rented"
         }
       ]
+    },
+    {
+      "id": "where-mayor",
+      "text": "Where can I find the Mayor?",
+      "opensWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "get-approval"
+        },
+        {
+          "not": {
+            "flag": "mayor-lead"
+          }
+        }
+      ],
+      "closesWhen": [
+        {
+          "flag": "mayor-lead"
+        }
+      ]
     }
   ],
   "knowledge": [
@@ -191,7 +213,11 @@
         "ask-job"
       ],
       "fact": "You're short a paw tonight. You'll give the cat a trial: get the empty Holding Pen ready for tonight's show (connect the amps on the stage, clean the bathroom down there), then go through to the kitchen and pass Gordon Ram-sey's cooking test. Do all three and the job is his, with wages.",
-      "line": "A job? Prove it first. The basement's empty and we've a show tonight: connect the amps, clean the bathroom down there, then go and cook Gordon something in the kitchen. If he eats it without shouting, you're hired.",
+      "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
+      "mentions": [
+        "trial chores",
+        "cooking test"
+      ],
       "effects": [
         {
           "set": "job-offered",
@@ -220,7 +246,7 @@
         "ask-hired"
       ],
       "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
-      "line": "Amps humming, bathroom sparkling, and Gordon says your omelette passed. Gordon never says that. You're hired, kid. Here's twenty, tonight's wages up front. Welcome behind the bar.",
+      "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
       "effects": [
         {
           "reachGoal": "hired"
@@ -301,6 +327,12 @@
     {
       "id": "mem-mayor",
       "fact": "The Mayor, a mare mad about the arts, gave Paws a hair from her own mane to string his guitar.",
+      "mentions": [
+        "hair from her mane",
+        "hair from her own mane",
+        "Mayor's mane",
+        "mane string"
+      ],
       "memory": {
         "name": "The Mayor's mane",
         "model": "character/mayor",
@@ -316,6 +348,11 @@
     {
       "id": "mem-stolen-song",
       "fact": "Just before Paws's first show, the dog sang the Song Master's song on the Holding Pen stage as if it were his own.",
+      "mentions": [
+        "stole my song",
+        "stolen song",
+        "stole the Song Master's song"
+      ],
       "memory": {
         "name": "The stolen song",
         "model": "character/rival",
@@ -393,8 +430,8 @@
       "answers": [
         "prime-slot"
       ],
-      "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, lately the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song (Mr P. Ano lets musicians write at his shop keyboard).",
-      "line": "Top of the charts downstairs gets the prime slot, kid. One musician in the band, a page online, a name across the top of it, and a new song. Then climb past the dog.",
+      "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, past the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song, which comes in dreams: he lies down on his bed on Gutter Lane and dreams one up.",
+      "line": "Top of the charts gets the prime slot, kid: a musician, a page online, a name on it, and a song you dream up in bed.",
       "effects": [
         {
           "set": "band-name-asked",
@@ -437,12 +474,297 @@
           "baa-no",
           "bug-walker",
           "dolly-partridge",
-          "melonia"
+          "melonia",
+          "henny-lennox",
+          "egg-sheeran",
+          "eggy-pop",
+          "cluck-berry",
+          "broody-mars",
+          "coop-shopper-radish",
+          "coop-shopper-onion",
+          "pub-regular-badger",
+          "pub-regular-fox",
+          "pub-regular-goat",
+          "pub-regular-leek"
         ],
-        "holders": 2,
-        "pointers": 3,
+        "holders": 5,
+        "pointers": 8,
         "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
       }
+    },
+    {
+      "id": "mem-glasses",
+      "fact": "Back home in Literal Village, Paws put on his thick old school glasses, held together with tape, to hide his face in Punland.",
+      "memory": {
+        "name": "My old school glasses",
+        "model": "object/incognito-glasses",
+        "reminisce": "My old school glasses, taped at the bridge. Nobody in Punland has ever seen me in glasses. I've been hiding a lot longer than that.",
+        "line": "Hiding behind the glasses I wore at school",
+        "tags": [
+          "home",
+          "hiding",
+          "case"
+        ]
+      }
+    },
+    {
+      "id": "mem-paw-print",
+      "fact": "On the Song Master's floor, in the red, Paws found a dog's paw print: not a cat's, not his.",
+      "memory": {
+        "name": "A print in the red",
+        "model": "object/beet-print",
+        "reminisce": "A paw print in the red on his floor. Four toes, big claws. A dog's. Not mine.",
+        "line": "A dog's print in the red on a floor I used to know",
+        "tags": [
+          "case",
+          "rival",
+          "fear"
+        ]
+      }
+    },
+    {
+      "id": "mem-old-songs",
+      "fact": "The Song Master's own songs lay all over his floor, some years old, and one of them was Bark Anthony's number one, in the Song Master's handwriting.",
+      "memory": {
+        "name": "His songs on the floor",
+        "model": "object/scattered-sheet-music",
+        "reminisce": "Years of his songs, all over the floor. Bark's number one, in the Song Master's hand.",
+        "line": "His songs all over the floor, and the dog sang every one",
+        "tags": [
+          "case",
+          "rival",
+          "song-master"
+        ]
+      }
+    },
+    {
+      "id": "mem-detectives",
+      "fact": "Paws passed out on Starchy and Husk's rug and woke under a blanket; Husk took his glasses off, knew him at once, and knew all the words to his songs.",
+      "memory": {
+        "name": "Waking on their rug",
+        "model": "character/husk",
+        "reminisce": "I passed out on a detective's rug. A husky put a blanket over me and knew every word of my songs.",
+        "line": "Woke on a stranger's rug and he knew all my words",
+        "tags": [
+          "kindness",
+          "case",
+          "home"
+        ]
+      }
+    },
+    {
+      "id": "mem-cheese-fridge",
+      "fact": "Bark Anthony's fridge held nothing but cheese, enough for a hundred dinners, though Bark was never a cheese dog.",
+      "memory": {
+        "name": "A fridge full of cheese",
+        "model": "object/cheese",
+        "reminisce": "A fridge with nothing in it but cheese. Enough for a hundred dinners. Not for Bark. For somebody he keeps.",
+        "line": "A fridge full of cheese for somebody he keeps",
+        "tags": [
+          "case",
+          "rival",
+          "cheese"
+        ]
+      }
+    },
+    {
+      "id": "mem-chewed-cuffs",
+      "fact": "In Bark's flat a pair of handcuffs hung from the radiator, one cuff covered in teeth marks, where somebody had tried to gnaw their way out.",
+      "memory": {
+        "name": "The chewed cuffs",
+        "model": "character/song-master",
+        "reminisce": "Handcuffs on a radiator, one cuff chewed half through. Somebody wanted out that badly.",
+        "line": "Teeth marks on a cuff, somebody chewing their way home",
+        "tags": [
+          "case",
+          "fear",
+          "song-master"
+        ]
+      }
+    },
+    {
+      "id": "mem-notepad",
+      "fact": "On Bark's coffee table lay a cheese-stained notepad of brand-new lines, among them 'a house you build yourself': words Bark never wrote.",
+      "memory": {
+        "name": "A house you build yourself",
+        "model": "object/cheese-notepad",
+        "reminisce": "Brand-new lines on a cheesy notepad: 'a house you build yourself.' His words. Somebody's still writing.",
+        "line": "A house you build yourself, in someone else's hand",
+        "tags": [
+          "case",
+          "song-master",
+          "home"
+        ]
+      }
+    },
+    {
+      "id": "sm-wants-cheese",
+      "answers": [],
+      "fact": "The Song Master won't let anyone up without cheese.",
+      "mentions": [
+        "no cheese, no visitors",
+        "wants cheese",
+        "cheese delivery"
+      ]
+    },
+    {
+      "id": "sm-is-rat",
+      "answers": [],
+      "fact": "The Song Master is a rat.",
+      "mentions": [
+        "rat"
+      ]
+    },
+    {
+      "id": "coop-out-of-cheese",
+      "answers": [],
+      "fact": "The Co-op has sold out of cheese.",
+      "mentions": [
+        "out of cheese",
+        "sold out of cheese",
+        "no cheese left",
+        "bought all the cheese",
+        "bought it all"
+      ]
+    },
+    {
+      "id": "gordon-wants-omelette",
+      "answers": [],
+      "fact": "Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk, served on a clean plate.",
+      "mentions": [
+        "herb omelette",
+        "Gordon's omelette"
+      ]
+    },
+    {
+      "id": "bob-grows-herbs",
+      "answers": [],
+      "fact": "Herbs grow on Bob Marrow, and he gives them to anyone who jams with him.",
+      "mentions": [
+        "grown on me",
+        "grow on him",
+        "grows herbs",
+        "herbs grow"
+      ]
+    },
+    {
+      "id": "sm-gives-lessons",
+      "answers": [],
+      "fact": "Somebody called the Song Master gives songwriting lessons above the High Street.",
+      "mentions": [
+        "songwriting lessons",
+        "Song Master's lessons"
+      ]
+    },
+    {
+      "id": "strings-sold-out",
+      "answers": [],
+      "fact": "The music shop has sold its last guitar string: there isn't another one in Punland.",
+      "mentions": [
+        "last guitar string",
+        "last string",
+        "sold out of strings"
+      ]
+    },
+    {
+      "id": "sm-alive",
+      "answers": [],
+      "fact": "The Song Master is alive: he was never killed.",
+      "mentions": [
+        "Song Master's alive",
+        "Song Master is alive",
+        "turned up alive",
+        "found the Song Master alive",
+        "He's alive"
+      ]
+    },
+    {
+      "id": "stain-is-beet-juice",
+      "answers": [],
+      "fact": "The red on the Song Master's floor is beetroot juice, not blood.",
+      "mentions": [
+        "isn't blood",
+        "was never blood",
+        "was beetroot juice",
+        "was beet juice",
+        "only beetroot juice",
+        "It's beet juice"
+      ]
+    },
+    {
+      "id": "sm-writes-for-bark",
+      "answers": [],
+      "fact": "Bark Anthony is keeping the Song Master shut away, writing Bark's songs for him in exchange for cheese.",
+      "mentions": [
+        "writing his songs for him",
+        "writes Bark's songs",
+        "writing his hits",
+        "wrote Bark's songs"
+      ]
+    },
+    {
+      "id": "sm-in-last-stall",
+      "answers": [],
+      "fact": "The Song Master is shut in the last stall of the Holding Pen bathroom.",
+      "mentions": [
+        "stall of the Holding Pen bathroom",
+        "found him in the last stall",
+        "Song Master in the last stall"
+      ]
+    },
+    {
+      "id": "mayor-office",
+      "answers": [
+        "where-mayor",
+        "get-approval"
+      ],
+      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
+      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
+      "effects": [
+        {
+          "set": "mayor-lead",
+          "to": true
+        }
+      ],
+      "spread": {
+        "among": [
+          "snoop-hog",
+          "tina-turnip",
+          "bruce-sproutsteen",
+          "bob-marrow",
+          "baa-no",
+          "bug-walker",
+          "dolly-partridge",
+          "melonia",
+          "henny-lennox",
+          "egg-sheeran",
+          "eggy-pop",
+          "cluck-berry",
+          "broody-mars",
+          "coop-shopper-radish",
+          "coop-shopper-onion",
+          "pub-regular-badger",
+          "pub-regular-fox",
+          "pub-regular-goat",
+          "pub-regular-leek"
+        ],
+        "holders": 5,
+        "pointers": 8,
+        "refer": "The Mayor? Couldn't tell you, love. But {name} would know. Try {where}."
+      }
+    },
+    {
+      "id": "landlord-own",
+      "answers": [
+        "room-to-rent",
+        "get-address"
+      ],
+      "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
+      "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
+      "mentions": [
+        "rooms on Gutter Lane",
+        "lets cheap rooms"
+      ]
     }
   ]
 }

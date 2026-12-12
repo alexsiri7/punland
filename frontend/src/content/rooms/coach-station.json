@@ -92,45 +92,42 @@
       },
       "interactions": [
         {
-          "verb": "pickup",
+          "verb": "look",
           "when": [
             {
               "act": "3"
             },
             {
-              "goal": "meet-detectives"
+              "flag": "tried-sm-door"
             },
             {
               "not": {
                 "has": "cop-keys"
               }
-            },
-            {
-              "not": {
-                "goal": "find-suspect"
-              }
             }
           ],
           "effects": [
             {
-              "say": "Officer! Officer! I've lost my sense of smell! Arrest the thief!",
+              "say": "The keys to the Song Master's flat, on his belt. Not while he's looking at me."
+            },
+            {
+              "say": "Leave him to me, kid. Give me a minute.",
               "by": "husk"
-            },
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
             {
-              "say": "Your what? Stand still, sir, and describe the suspect.",
-              "by": "cop"
-            },
-            {
-              "say": "While he's writing down 'a nose', the keys slip off his belt and into my paw."
-            },
-            {
-              "give": "cop-keys"
-            },
-            {
-              "say": "Got them. Now, the Song Master's flat on the High Street."
+              "act": "3"
             }
           ],
-          "clip": "take"
+          "effects": [
+            {
+              "say": "Best not chat with the beet cop. Glasses or no glasses."
+            }
+          ]
         },
         {
           "verb": "use",
@@ -151,6 +148,32 @@
           "effects": [
             {
               "talk": "cop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "flag": "went-home"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "husk-distracting"
+              }
+            },
+            {
+              "has": "cop-keys"
             }
           ]
         }
@@ -449,26 +472,72 @@
       ]
     },
     {
-      "id": "husk",
-      "name": "Husk",
-      "verb": "Talk to",
+      "id": "ask-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Question",
       "target": {
-        "entity": "husk",
+        "entity": "kurt-cobbain",
         "at": {
-          "x": 1.4,
-          "z": -1.5
+          "x": -1.5,
+          "z": -2.35
         }
       },
       "walkTo": {
-        "x": 0.9,
-        "z": -0.9
+        "x": -1.5,
+        "z": -1.75
       },
       "interactions": [
         {
-          "verb": "talk",
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-kurt-cobbain"
+            }
+          ],
           "effects": [
             {
-              "talk": "husk"
+              "say": "Holding Pen. Tonight. Don't make me say it again.",
+              "by": "kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. You drum for Bark Anthony now. Can I ask you about him?"
+            },
+            {
+              "say": "Whatever. Ask.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "say": "Bark used to write about bins. Honest songs. Now it's all feelings. And they're... good. Annoyingly good.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "say": "Every week they get better. Nobody gets better that fast. Not without help.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "say": "Tonight, the Holding Pen. New song, supposedly. He won't play it for us. Says it isn't finished.",
+              "by": "kurt-cobbain"
+            },
+            {
+              "reachGoal": "interview-kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Kurt Cobb-ain. In Bark Anthony's band now. First the crime scene, then the questions."
             }
           ]
         }
@@ -478,17 +547,7 @@
           "act": "3"
         },
         {
-          "goal": "meet-detectives"
-        },
-        {
-          "not": {
-            "has": "cop-keys"
-          }
-        },
-        {
-          "not": {
-            "goal": "find-suspect"
-          }
+          "flag": "bark-took-kurt-cobbain"
         }
       ]
     },
@@ -649,9 +708,413 @@
           }
         }
       ]
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": 0.4,
+          "z": -1
+        }
+      },
+      "walkTo": {
+        "x": -0.2,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 1.4,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": 0.8,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "husk-distracting"
+              }
+            },
+            {
+              "has": "cop-keys"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "husk-with-cop",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 1.9,
+          "z": -1.2
+        },
+        "faces": {
+          "x": 2.62,
+          "z": -1.29
+        }
+      },
+      "walkTo": {
+        "x": 1.4,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "...and it was a big nose, officer. Wet. Very distinguished.",
+              "by": "husk"
+            },
+            {
+              "say": "He's busy. Very busy. The keys, then."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "husk-distracting"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cop-distracted",
+      "name": "Beet cop",
+      "verb": "Take keys from",
+      "target": {
+        "entity": "cop",
+        "at": {
+          "x": 2.62,
+          "z": -1.29
+        },
+        "faces": {
+          "x": 1.9,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": 3.25,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "say": "A nose. Wet. Distinguished. And when did you last see it, sir?",
+              "by": "cop"
+            },
+            {
+              "say": "Tuesday. No, Wednesday. There was a sausage involved.",
+              "by": "husk"
+            },
+            {
+              "gesture": "take"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "Oh! Found it. It was on my face all along. Sorry to bother you, officer!",
+              "by": "husk"
+            },
+            {
+              "say": "Move along, sir. Move along.",
+              "by": "cop"
+            },
+            {
+              "give": "cop-keys"
+            },
+            {
+              "reachGoal": "get-keys"
+            },
+            {
+              "say": "Got them. Now, the Song Master's flat on the High Street."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "husk-distracting"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "went-home"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "show": "player",
+          "at": {
+            "x": 3.94,
+            "z": -2.52
+          }
+        },
+        {
+          "set": "coach",
+          "to": "in"
+        },
+        {
+          "wait": 300
+        },
+        {
+          "fade": "in",
+          "ms": 600
+        },
+        {
+          "move": "coach",
+          "to": {
+            "x": -1.72,
+            "z": 0.88
+          },
+          "from": {
+            "x": -6.79,
+            "z": 0.88
+          }
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -1.98,
+            "z": -0.23
+          },
+          "run": true
+        },
+        {
+          "hide": "player"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "move": "coach",
+          "to": {
+            "x": 6.39,
+            "z": 0.88
+          }
+        },
+        {
+          "set": "coach",
+          "to": "gone"
+        },
+        {
+          "fade": "out",
+          "ms": 1500
+        },
+        {
+          "set": "went-home",
+          "to": true
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "show": "player",
+          "at": {
+            "x": -1.25,
+            "z": -0.39
+          }
+        },
+        {
+          "goTo": "literal-village",
+          "at": {
+            "x": -2.35,
+            "z": -0.59
+          }
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "back-lines-done"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Off the coach and back in Punland, three months older. Every lamp post still has my face on it, and with my glasses on, not one beet looks twice."
+        },
+        {
+          "say": "There he is! Glasses and all. I'd know that tail anywhere!",
+          "by": "husk",
+          "gesture": "wave"
+        },
+        {
+          "say": "Keep it down, Husk. The whole point is that nobody knows him.",
+          "by": "starchy"
+        },
+        {
+          "say": "Starchy and Husk. In the fur, at last."
+        },
+        {
+          "set": "back-lines-done",
+          "to": true
+        },
+        {
+          "reachGoal": "meet-at-station"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-lines-done"
+        },
+        {
+          "flag": "tried-sm-door"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        },
+        {
+          "not": {
+            "flag": "husk-distracting"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "There's your beet cop. Keys on his belt.",
+          "by": "starchy"
+        },
+        {
+          "say": "Leave him to me. I'm very distracting.",
+          "by": "husk"
+        },
+        {
+          "move": "husk-with-me",
+          "to": {
+            "x": 1.9,
+            "z": -1.2
+          }
+        },
+        {
+          "say": "Officer! Officer! I've lost my sense of smell! Arrest the thief!",
+          "by": "husk"
+        },
+        {
+          "say": "Your what? Stand still, sir, and describe the suspect.",
+          "by": "cop"
+        },
+        {
+          "set": "husk-distracting",
+          "to": true
+        },
+        {
+          "say": "They're deep in it."
+        }
+      ]
+    },
     {
       "when": [
         {

@@ -125,6 +125,99 @@
           "verb": "look",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "find-out"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-row"
+              }
+            },
+            {
+              "flag": "news-missing"
+            },
+            {
+              "flag": "news-blood"
+            },
+            {
+              "flag": "news-wanted"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The grazers have stopped grazing. They're all chewing over one post."
+            },
+            {
+              "say": "'Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.' Three months of replies under it."
+            },
+            {
+              "say": "That was me. We were shouting about songs. Only songs!"
+            },
+            {
+              "set": "news-row",
+              "to": true
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
+              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-row"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The grazers have stopped grazing. They're all chewing over one post."
+            },
+            {
+              "say": "'Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.' Three months of replies under it."
+            },
+            {
+              "say": "That was me. We were shouting about songs. Only songs!"
+            },
+            {
+              "set": "news-row",
+              "to": true
+            },
+            {
+              "say": "There's more. The whole feed's talking about it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The grazers are still chewing it over. Every mouthful's about me."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "act": "2"
             },
             {
@@ -206,6 +299,99 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "find-out"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-wanted"
+              }
+            },
+            {
+              "flag": "news-missing"
+            },
+            {
+              "flag": "news-blood"
+            },
+            {
+              "flag": "news-row"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The thread unravels all the way down to a post from the beet cop, still pinned to the top."
+            },
+            {
+              "say": "'WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.'"
+            },
+            {
+              "say": "That's me. My whole life in one sentence, and it makes me sound dangerous."
+            },
+            {
+              "set": "news-wanted",
+              "to": true
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
+              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-wanted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The thread unravels all the way down to a post from the beet cop, still pinned to the top."
+            },
+            {
+              "say": "'WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.'"
+            },
+            {
+              "say": "That's me. My whole life in one sentence, and it makes me sound dangerous."
+            },
+            {
+              "set": "news-wanted",
+              "to": true
+            },
+            {
+              "say": "There's more. The whole feed's talking about it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The beet cop's appeal is still pinned to the top of the thread. 'Do not approach.'"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "A thread. An actual thread, and it just keeps unravelling. Best not to pull on it."
@@ -226,6 +412,93 @@
         "z": -0.4
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "find-out"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-missing"
+              }
+            },
+            {
+              "flag": "news-blood"
+            },
+            {
+              "flag": "news-row"
+            },
+            {
+              "flag": "news-wanted"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The hashtag on the floor isn't noughts and crosses any more. It spells #FindTheSongMaster, three months on, and everybody's still playing it."
+            },
+            {
+              "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
+            },
+            {
+              "set": "news-missing",
+              "to": true
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
+              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-missing"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The hashtag on the floor isn't noughts and crosses any more. It spells #FindTheSongMaster, three months on, and everybody's still playing it."
+            },
+            {
+              "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
+            },
+            {
+              "set": "news-missing",
+              "to": true
+            },
+            {
+              "say": "There's more. The whole feed's talking about it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still #FindTheSongMaster. Still nobody's found him."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -250,6 +523,889 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "find-out"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-blood"
+              }
+            },
+            {
+              "flag": "news-missing"
+            },
+            {
+              "flag": "news-row"
+            },
+            {
+              "flag": "news-wanted"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The oldest story on the rack, shared a million times: the Song Master's flat, door wide open, nobody home."
+            },
+            {
+              "say": "And on the floor, a dark red stain. Blood, they're saying. 'Missing, presumed dead.'"
+            },
+            {
+              "expression": "surprised"
+            },
+            {
+              "say": "Dead? He was fine when I left. Cross with me, but fine."
+            },
+            {
+              "expression": "neutral"
+            },
+            {
+              "set": "news-blood",
+              "to": true
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
+              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-blood"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The oldest story on the rack, shared a million times: the Song Master's flat, door wide open, nobody home."
+            },
+            {
+              "say": "And on the floor, a dark red stain. Blood, they're saying. 'Missing, presumed dead.'"
+            },
+            {
+              "expression": "surprised"
+            },
+            {
+              "say": "Dead? He was fine when I left. Cross with me, but fine."
+            },
+            {
+              "expression": "neutral"
+            },
+            {
+              "set": "news-blood",
+              "to": true
+            },
+            {
+              "say": "There's more. The whole feed's talking about it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "news-missing"
+            },
+            {
+              "flag": "news-blood"
+            },
+            {
+              "flag": "news-row"
+            },
+            {
+              "flag": "news-wanted"
+            },
+            {
+              "not": {
+                "flag": "news-bark-top"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. Three months of them, and the newest are all about the same dog."
+            },
+            {
+              "say": "CHARTS: Bark Anthony, Number One, twelve weeks running. 'From bins to ballads,' says a goose with a lot of followers."
+            },
+            {
+              "say": "And a photo of his new band. My band. Grinning behind him in matching collars."
+            },
+            {
+              "say": "There's a video. Bark, under a spotlight, singing his new single."
+            },
+            {
+              "say": "'Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.'"
+            },
+            {
+              "say": "The crowd's going wild. Twelve weeks at number one, and he's still going up."
+            },
+            {
+              "say": "Bark is using this time to reach the top of the charts, and I'm just here licking my wounds."
+            },
+            {
+              "say": "I need to clear my name and get back to the top!"
+            },
+            {
+              "set": "news-bark-top",
+              "to": true
+            },
+            {
+              "set": "clue-online-songs",
+              "to": true
+            },
+            {
+              "set": "clue-online-lines",
+              "to": true
+            },
+            {
+              "reachGoal": "find-out"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-read"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The stories keep spinning round to that red stain. There's more in the feed: the hashtag, the grazers, the thread. I'll read the rest first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The stories keep spinning round to that red stain. I can't look at it again."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "bob-marrow"
+            },
+            {
+              "not": {
+                "flag": "news-join-bob-marrow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Bob Marrow has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-bob-marrow",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "jimi-hendricks"
+            },
+            {
+              "not": {
+                "flag": "news-join-jimi-hendricks"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Jimi Hen-dricks has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-jimi-hendricks",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "ozzy-owlsbourne"
+            },
+            {
+              "not": {
+                "flag": "news-join-ozzy-owlsbourne"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Ozzy Owlsbourne has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-ozzy-owlsbourne",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "elvis-parsley"
+            },
+            {
+              "not": {
+                "flag": "news-join-elvis-parsley"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Elvis Parsley has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-elvis-parsley",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "kurt-cobbain"
+            },
+            {
+              "not": {
+                "flag": "news-join-kurt-cobbain"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Kurt Cobb-ain has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-kurt-cobbain",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "frank-sinatrout"
+            },
+            {
+              "not": {
+                "flag": "news-join-frank-sinatrout"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Frank Sinatrout has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-frank-sinatrout",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "mariah-carrot"
+            },
+            {
+              "not": {
+                "flag": "news-join-mariah-carrot"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Mariah Carrot has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-mariah-carrot",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "inBand": "hare-styles"
+            },
+            {
+              "not": {
+                "flag": "news-join-hare-styles"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "NEW IN TOWN: Hare Styles has joined a band. Ours! The comments are all hearts and drum emojis."
+            },
+            {
+              "set": "news-join-hare-styles",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-bob-marrow"
+            },
+            {
+              "not": {
+                "inBand": "bob-marrow"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-bob-marrow"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Bob Marrow has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-bob-marrow",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-jimi-hendricks"
+            },
+            {
+              "not": {
+                "inBand": "jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-jimi-hendricks"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Jimi Hen-dricks has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-jimi-hendricks",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-ozzy-owlsbourne"
+            },
+            {
+              "not": {
+                "inBand": "ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-ozzy-owlsbourne"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Ozzy Owlsbourne has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-ozzy-owlsbourne",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-elvis-parsley"
+            },
+            {
+              "not": {
+                "inBand": "elvis-parsley"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-elvis-parsley"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Elvis Parsley has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-elvis-parsley",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-kurt-cobbain"
+            },
+            {
+              "not": {
+                "inBand": "kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-kurt-cobbain"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Kurt Cobb-ain has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-kurt-cobbain",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-frank-sinatrout"
+            },
+            {
+              "not": {
+                "inBand": "frank-sinatrout"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-frank-sinatrout"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Frank Sinatrout has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-frank-sinatrout",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-mariah-carrot"
+            },
+            {
+              "not": {
+                "inBand": "mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-mariah-carrot"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Mariah Carrot has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-mariah-carrot",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "news-join-hare-styles"
+            },
+            {
+              "not": {
+                "inBand": "hare-styles"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-left-hare-styles"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "BAND NEWS: Hare Styles has walked out on us. Two hundred comments already, and not one of them is kind."
+            },
+            {
+              "set": "news-left-hare-styles",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 5
+            },
+            {
+              "not": {
+                "flag": "news-chart-top5"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "CHARTS: The cat from Literal Village and the band are in the top five. 'Who ARE these people?' asks a goose with a lot of followers."
+            },
+            {
+              "set": "news-chart-top5",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 3
+            },
+            {
+              "not": {
+                "flag": "news-chart-top3"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "CHARTS: Top three! The band's climbing faster than anybody this season, and folk are starting to hum along."
+            },
+            {
+              "set": "news-chart-top3",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 2
+            },
+            {
+              "not": {
+                "flag": "news-chart-2"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "CHARTS: Number two in Punland. Only one act left above us now."
+            },
+            {
+              "set": "news-chart-2",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "rival",
+              "atMost": 3
+            },
+            {
+              "not": {
+                "flag": "news-bark-climb"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "CHARTS: Bark Anthony storms up the charts again. New gear, new outfits, new songs. Where does a dog get that kind of money?"
+            },
+            {
+              "set": "news-bark-climb",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "rival",
+              "atMost": 2
+            },
+            {
+              "not": {
+                "rank": "charts",
+                "entry": "paws",
+                "atMost": 1
+              }
+            },
+            {
+              "not": {
+                "flag": "news-bark-2"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Stories, spinning round. One of them's new."
+            },
+            {
+              "say": "CHARTS: Bark Anthony is right at the top end now, barking at everybody's heels. Ours included."
+            },
+            {
+              "set": "news-bark-2",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 1
+            }
+          ],
+          "effects": [
+            {
+              "say": "Nothing new since I last looked. Every story's still about us at Number One."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 5
+            }
+          ],
+          "effects": [
+            {
+              "say": "Nothing new since I last looked. Just the charts, and us near the top of them."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Nothing new since I last looked. Folk talking about other bands. One day they'll talk about ours."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "A rack of stories, spinning round. By tomorrow they'll all be gone."
@@ -270,6 +1426,69 @@
         "z": -0.6
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "find-out"
+            },
+            {
+              "flag": "clue-online-lines"
+            },
+            {
+              "not": {
+                "flag": "detectives-ad"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "'Suggested for you.' For once, it's right."
+            },
+            {
+              "say": "An ad: STARCHY & HUSK, PRIVATE DETECTIVES. Lost something? Lost someone? Framed for something you didn't do?"
+            },
+            {
+              "say": "'Talk to us in the pigeonholes. The inbox. We read everything.'"
+            },
+            {
+              "set": "detectives-ad",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "detectives-ad"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Starchy & Husk, private detectives. They're waiting in the inbox."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "'Suggested for you: a good lawyer.' Very funny."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -339,6 +1558,80 @@
         },
         {
           "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "news-read"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Three months on, and the feed still can't stop talking about the Song Master."
+        },
+        {
+          "say": "The hashtag, the stories, the grazers, that long thread. I'll read every one of them."
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "news-read"
+        },
+        {
+          "not": {
+            "flag": "news-bark-top"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Bark Anthony's face is all over the Stories. What's he been up to?"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "clue-online-lines"
+        },
+        {
+          "not": {
+            "flag": "detectives-ad"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Somebody who finds people. 'Suggested for you' always has an idea. Usually a bad one."
         }
       ]
     }

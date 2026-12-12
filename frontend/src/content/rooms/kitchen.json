@@ -20,7 +20,7 @@
           }
         }
       ],
-      "text": "Gordon Ram-sey runs this kitchen. He'll want a word before I touch his stove."
+      "text": "The chef runs this kitchen. He'll want a word before I touch his stove."
     },
     {
       "when": [
@@ -176,6 +176,9 @@
           "when": [
             {
               "has": "herb-omelette"
+            },
+            {
+              "flag": "chef-briefed"
             }
           ],
           "effects": [
@@ -217,6 +220,9 @@
         {
           "verb": "look",
           "when": [
+            {
+              "flag": "chef-briefed"
+            },
             {
               "not": {
                 "has": "herbs"
@@ -270,15 +276,23 @@
           ],
           "effects": [
             {
-              "say": "Everything's ready, but there isn't a clean plate in this kitchen. They're all in that sink."
+              "say": "Everything's ready, but there isn't a clean plate in this kitchen."
             }
           ]
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            }
+          ],
           "effects": [
             {
-              "say": "Butter in the pan... sizzle. Egg, a splash of milk, whisk, whisk, whisk."
+              "learn": "gordon-wants-omelette"
+            },
+            {
+              "say": "Butter in the pan... sizzle. The egg, a splash of milk, whisk, whisk, whisk."
             },
             {
               "take": "butter"
@@ -293,7 +307,7 @@
               "take": "herbs"
             },
             {
-              "say": "Bob Marrow's herbs on top. Fold, flip... it's still in the pan. It's actually still in the pan!"
+              "say": "The herbs on top. Fold, flip... it's still in the pan. It's actually still in the pan!"
             },
             {
               "say": "Onto my clean plate. One herb omelette, à la Literal Village."
@@ -328,20 +342,25 @@
               "not": {
                 "goal": "wash-plates"
               }
+            },
+            {
+              "not": {
+                "has": "dirty-plate"
+              }
             }
           ],
           "effects": [
             {
-              "say": "Water and I are not on speaking terms. But an omelette needs a plate."
+              "say": "A mountain of plates, every one caked in last night's gravy. An omelette needs a plate."
             },
             {
-              "say": "Scrub, rinse, stack. Scrub, rinse, stack. Every plate washed, and only one paw wet."
+              "give": "dirty-plate"
             },
             {
-              "reachGoal": "wash-plates"
+              "say": "I'm a cat. Water and I are not on speaking terms. There must be another way."
             }
           ],
-          "clip": "use"
+          "clip": "take"
         },
         {
           "verb": "look",
@@ -416,7 +435,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Gordon's pantry, shut tight. Staff only, and I'm not staff. Not yet."
+              "say": "The chef's pantry, shut tight. Staff only, and I'm not staff. Not yet."
             }
           ]
         }
@@ -523,7 +542,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Gordon's butter dish. I'd better ask what he wants cooked before I start helping myself."
+              "say": "The chef's butter dish. I'd better ask what he wants cooked before I start helping myself."
             }
           ]
         }
@@ -546,13 +565,34 @@
         }
       },
       "walkTo": {
-        "x": 4.0,
-        "z": -2.0
+        "x": 4,
+        "z": -2
       },
       "interactions": [
         {
           "verb": "look",
           "when": [
+            {
+              "not": {
+                "flag": "cheese-unchained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. Chained to the shelf, with a padlock the size of my head."
+            },
+            {
+              "say": "A little tag: RESERVED."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "cheese-unchained"
+            },
             {
               "not": {
                 "flag": "cheese-taken"
@@ -561,10 +601,7 @@
           ],
           "effects": [
             {
-              "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. A little tag: RESERVED."
-            },
-            {
-              "say": "Gordon's got his back to me..."
+              "say": "The chain's hanging loose. Gordon's got his back to me..."
             },
             {
               "give": "cheese"
@@ -700,7 +737,7 @@
               "by": "gordon-ram-sey"
             },
             {
-              "say": "Go on, tell the boss I said so. And close the pantry on your way out.",
+              "say": "Go on, tell the boss I said so.",
               "by": "gordon-ram-sey"
             },
             {
@@ -708,6 +745,50 @@
             }
           ],
           "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "ingredient-money",
+          "when": [
+            {
+              "goal": "serve-dish"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Your twenty, Chef. I didn't need it."
+            },
+            {
+              "take": "ingredient-money"
+            },
+            {
+              "set": "returned-chef-money",
+              "to": true
+            },
+            {
+              "face": "player",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "...Change. Somebody brought me CHANGE. Twenty years in kitchens and nobody has ever...",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "Get out of my kitchen before I get emotional.",
+              "by": "gordon-ram-sey"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "ingredient-money",
+          "effects": [
+            {
+              "say": "That's for the shopping. Go and shop.",
+              "by": "gordon-ram-sey"
+            }
+          ]
         },
         {
           "verb": "talk",
@@ -723,7 +804,10 @@
           ],
           "effects": [
             {
-              "say": "The boss says you want a job. Can you cook?",
+              "learn": "gordon-wants-omelette"
+            },
+            {
+              "say": "Gordon Ram-sey, head chef. The boss says you want a job. Can you cook?",
               "by": "gordon-ram-sey"
             },
             {
@@ -734,15 +818,15 @@
               "by": "gordon-ram-sey"
             },
             {
-              "say": "Butter's in my pantry. The rest you buy. Here's twenty for the shopping, and I want the change.",
-              "by": "gordon-ram-sey"
+              "say": "Butter's in my pantry. The rest you buy. Here's twenty for the ingredients, and I want the change.",
+              "by": "gordon-ram-sey",
+              "gesture": "give"
             },
             {
-              "changeStat": "money",
-              "by": 20
+              "give": "ingredient-money"
             },
             {
-              "say": "Twenty Punds. For shopping. Only for shopping. Probably."
+              "say": "Twenty for ingredients. Not for me. Not for anything else."
             },
             {
               "set": "chef-briefed",

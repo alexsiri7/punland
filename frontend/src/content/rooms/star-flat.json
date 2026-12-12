@@ -1,0 +1,359 @@
+{
+  "ambience": "ambience/kitchen",
+  "world": "street",
+  "model": "scene/bark-flat",
+  "label": "PUNLAND · MY FLAT",
+  "place": {
+    "verb": "In",
+    "name": "My flat"
+  },
+  "hint": "Bark's old flat, mine now. The interviewer's due any minute.",
+  "start": {
+    "x": -1.2,
+    "z": -1
+  },
+  "walkable": [
+    {
+      "x": -3.9,
+      "z": -2.2
+    },
+    {
+      "x": 4.1,
+      "z": -2.2
+    },
+    {
+      "x": 3.5,
+      "z": 0
+    },
+    {
+      "x": -3.5,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Front door",
+      "verb": "Answer",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.75,
+        "z": -2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "interview-started"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not now. I've got a guest."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/buzzer"
+            },
+            {
+              "say": "That'll be her."
+            },
+            {
+              "set": "interview-started",
+              "to": true
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "posters",
+      "name": "Gold discs",
+      "verb": "Look at",
+      "target": {
+        "node": "posters"
+      },
+      "walkTo": {
+        "x": -0.6,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Seven gold discs, all mine. Bark's went in a box under the stairs, with a note that just says 'sorry'."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fridge",
+      "name": "Fridge",
+      "verb": "Open",
+      "target": {
+        "node": "fridge-closed"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Milk. Only milk. No cheese has crossed this doorstep since the day I moved in."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dog-bed",
+      "name": "Velvet dog bed",
+      "verb": "Look at",
+      "target": {
+        "node": "dog-bed"
+      },
+      "walkTo": {
+        "x": 0.98,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark's old velvet bed. The Song Master naps in it when he visits. He says it smells of success."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "handcuffs",
+      "name": "Framed handcuffs",
+      "verb": "Look at",
+      "target": {
+        "node": "handcuffs"
+      },
+      "walkTo": {
+        "x": 2.25,
+        "z": -2.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The chewed handcuffs, framed. Starchy's idea of a house-warming present."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "notepad",
+      "name": "Interview notes",
+      "verb": "Read",
+      "target": {
+        "node": "notepad"
+      },
+      "walkTo": {
+        "x": -0.6,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My notes for the interview: 'Be humble. Mention Mum. Do not mention the beetroot.'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pidge-hilton",
+      "name": "Pidge Hilton",
+      "verb": "Talk to",
+      "target": {
+        "entity": "pidge-hilton",
+        "at": {
+          "x": 1.8,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": 0.8,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "A broken string, three crows, and a glass of milk on the house."
+            },
+            {
+              "say": "And no band? Just you?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "The songs are mine. So I sing them."
+            },
+            {
+              "say": "Last question, darling, the one they all want. Is there someone special?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "Nina. She keeps the bar at The Three Crows. She's coming round after this, actually, so you'll have to go."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "say": "Gorgeous. That's a wrap!",
+              "by": "pidge-hilton"
+            },
+            {
+              "reachGoal": "star-headline"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "A broken string, three crows, and a glass of milk on the house."
+            },
+            {
+              "say": "And no band? Just you?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "The songs are mine. So I sing them."
+            },
+            {
+              "say": "Last question, darling, the one they all want. Is there someone special?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "There's a bartender at The Three Crows who pours a good milk. I keep meaning to go back and tell her something."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "say": "Gorgeous. That's a wrap!",
+              "by": "pidge-hilton"
+            },
+            {
+              "reachGoal": "star-headline"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "A broken string, three crows, and a glass of milk on the house."
+            },
+            {
+              "say": "And no band? Just you?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "The songs are mine. So I sing them."
+            },
+            {
+              "say": "Last question, darling, the one they all want. Is there someone special?",
+              "by": "pidge-hilton"
+            },
+            {
+              "say": "My fans. And a bartender at The Three Crows who believed in me before anyone did. Best friend I've got."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "say": "Gorgeous. That's a wrap!",
+              "by": "pidge-hilton"
+            },
+            {
+              "reachGoal": "star-headline"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "interview-started"
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-star"
+        },
+        {
+          "not": {
+            "flag": "ending-intro"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Bark's old flat. Mine now. His gold discs went in a box; mine went up."
+        },
+        {
+          "say": "The interviewer's due any minute. Pidge Hilton, from Punland Tonight. Better look like a star who lives here."
+        },
+        {
+          "set": "ending-intro",
+          "to": true
+        }
+      ]
+    }
+  ]
+}

@@ -10,7 +10,7 @@ import { type Command, load, play } from './support/modules';
 const NO_CHEESE = 'No cheese, no visitors. Good day.';
 const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
 const MAP_NO_USE = "The map won't help with that.";
-const SHERYL_TURNS_IT_DOWN = 'This guitar is broken! Come back when you have a properly fixed one.';
+const SHERYL_TURNS_IT_DOWN = "This guitar is broken! Sheryl Caw doesn't do broken, honey. Come back when you have a properly fixed one.";
 const FIRST_SHOW = 'All three crows agree. My first show, at The Three Crows!';
 
 async function newGame() {

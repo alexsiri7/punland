@@ -89,6 +89,59 @@
     {
       "when": [
         {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 100
+          }
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: the tune's catchy enough, but the words are rough and don't say much yet."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 100
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 180
+          }
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: it's a decent song, a line or two really land, though it plays it a bit safe."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 180
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: it's the best thing he's written, and they can't wait to play it to a crowd."
+    },
+    {
+      "when": [
+        {
           "flag": "sold-out"
         }
       ],
@@ -101,6 +154,123 @@
         }
       ],
       "text": "The cat from Literal Village tore up Colonel Tom Pike's contract rather than sing milk jingles; the story got round town."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "Nobody in town knows where Bark Anthony's new feelings songs come from, and the musicians don't guess: none of them say he has a teacher, a helper, or someone writing for him. As far as they can tell the dog just got good."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-cleared"
+        },
+        {
+          "not": {
+            "goal": "play-prime-slot"
+          }
+        }
+      ],
+      "text": "A few minutes ago, in the Holding Pen basement under The Three Crows, in front of the whole crowd (and someone filmed it: the video is already all over online): Bark Anthony ran off the stage in the middle of his own show, with Husk the detective dog after him. Then out of the bathroom came the young cat from Literal Village, the one the whole town thought killed the Song Master, with no glasses on, and with him the detective Starchy and the Song Master himself: alive, scruffy and starving. The beet cop came down the stairs to arrest the cat; Starchy told him the Song Master had been in the bathroom's last stall and the blood in his flat was only beetroot juice, and the cop charged out the back after the dog. Husk came back saying the dog got away in a cheese van. So the cat is cleared, and the Song Master told him the empty stage and tonight's prime slot are his: he goes on in a minute. Nothing else came out in front of the crowd: unless your own notes say more, you don't know how the cat found the Song Master, how long he was shut in there, what the dog wanted with him, or anything about the detectives' case, so if it comes up, guess out loud or ask, never state it as fact. The rest of the town, away from the basement and offline, hasn't heard yet."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-wants-cheese"
+        }
+      ],
+      "text": "The cat has found out: The Song Master won't let anyone up without cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-is-rat"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is a rat."
+    },
+    {
+      "when": [
+        {
+          "known": "coop-out-of-cheese"
+        }
+      ],
+      "text": "The cat has found out: The Co-op has sold out of cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "gordon-wants-omelette"
+        }
+      ],
+      "text": "The cat has found out: Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk, served on a clean plate."
+    },
+    {
+      "when": [
+        {
+          "known": "bob-grows-herbs"
+        }
+      ],
+      "text": "The cat has found out: Herbs grow on Bob Marrow, and he gives them to anyone who jams with him."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-gives-lessons"
+        }
+      ],
+      "text": "The cat has found out: Somebody called the Song Master gives songwriting lessons above the High Street."
+    },
+    {
+      "when": [
+        {
+          "known": "strings-sold-out"
+        }
+      ],
+      "text": "The cat has found out: The music shop has sold its last guitar string: there isn't another one in Punland."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-alive"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is alive: he was never killed."
+    },
+    {
+      "when": [
+        {
+          "known": "stain-is-beet-juice"
+        }
+      ],
+      "text": "The cat has found out: The red on the Song Master's floor is beetroot juice, not blood."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-writes-for-bark"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony is keeping the Song Master shut away, writing Bark's songs for him in exchange for cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-in-last-stall"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is shut in the last stall of the Holding Pen bathroom."
     }
   ]
 }

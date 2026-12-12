@@ -1,7 +1,7 @@
 {
+  "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/rehearsal-room",
-  "ambience": "ambience/music-shop",
   "label": "PUNLAND · REHEARSAL ROOM",
   "place": {
     "verb": "In",
@@ -441,6 +441,51 @@
           "inBand": "hare-styles"
         }
       ]
+    },
+    {
+      "id": "bartender",
+      "name": "Bartender",
+      "verb": "Look at",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": 3.5,
+          "z": -2.2
+        },
+        "seat": "sofa"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "She came. She's pretending she isn't watching me. I'm pretending I haven't noticed."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "bartender-rehearsals"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
@@ -481,6 +526,9 @@
           "bandSize": {
             "atLeast": 3
           }
+        },
+        {
+          "flag": "bartender-rehearsals"
         }
       ],
       "effects": [
@@ -489,6 +537,22 @@
         },
         {
           "say": "Right, {band}: plug in. We're running the newest song, start to finish."
+        },
+        {
+          "say": "Don't mind me. I'm just here for the sofa.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "gesture": "point",
+          "by": "bartender"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "say": "Phone's rolling. Your followers get the whole thing.",
+          "by": "bartender"
         },
         {
           "move": "player",
@@ -519,8 +583,236 @@
           "putAway": true
         },
         {
+          "gesture": "clap",
+          "by": "bartender"
+        },
+        {
+          "say": "Not bad, kid. The chorus got me. I'm not saying which bit.",
+          "by": "bartender",
+          "gesture": "nod"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Posted. Half the pub's watching it already.",
+          "by": "bartender"
+        },
+        {
+          "changeStat": "followers",
+          "by": 30
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 15
+        },
+        {
           "changeStat": "music-quality",
           "by": 25
+        },
+        {
+          "changeStat": "practice",
+          "by": 1
+        },
+        {
+          "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "endDay": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
+        },
+        {
+          "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -0.1,
+            "z": -1.5
+          }
+        },
+        {
+          "hold": "guitar"
+        },
+        {
+          "perform": "strum"
+        },
+        {
+          "sing": "One, two, three, four... and the whole band comes in behind me."
+        },
+        {
+          "perform": null
+        },
+        {
+          "say": "Again. From the top."
+        },
+        {
+          "say": "Tighter every time. With this many of us, it sounds like a record."
+        },
+        {
+          "putAway": true
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Posted: the whole rehearsal, for everyone following us."
+        },
+        {
+          "changeStat": "followers",
+          "by": 15
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 10
+        },
+        {
+          "changeStat": "music-quality",
+          "by": 25
+        },
+        {
+          "changeStat": "practice",
+          "by": 1
+        },
+        {
+          "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "endDay": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        },
+        {
+          "flag": "bartender-rehearsals"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
+        },
+        {
+          "say": "Don't mind me. I'm just here for the sofa.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "gesture": "point",
+          "by": "bartender"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "say": "Phone's rolling. Your followers get the whole thing.",
+          "by": "bartender"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -0.1,
+            "z": -1.5
+          }
+        },
+        {
+          "hold": "guitar"
+        },
+        {
+          "perform": "strum"
+        },
+        {
+          "sing": "One, two, three, four... and the whole band comes in behind me."
+        },
+        {
+          "perform": null
+        },
+        {
+          "say": "Again. From the top."
+        },
+        {
+          "say": "Tighter every time. We're starting to sound like a band."
+        },
+        {
+          "putAway": true
+        },
+        {
+          "gesture": "clap",
+          "by": "bartender"
+        },
+        {
+          "say": "Not bad, kid. The chorus got me. I'm not saying which bit.",
+          "by": "bartender",
+          "gesture": "nod"
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Posted. Half the pub's watching it already.",
+          "by": "bartender"
+        },
+        {
+          "changeStat": "followers",
+          "by": 30
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 15
+        },
+        {
+          "changeStat": "music-quality",
+          "by": 15
         },
         {
           "changeStat": "practice",
@@ -563,6 +855,9 @@
           "say": "Right, {band}: plug in. We're running the newest song, start to finish."
         },
         {
+          "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+        },
+        {
           "move": "player",
           "to": {
             "x": -0.1,
@@ -589,6 +884,20 @@
         },
         {
           "putAway": true
+        },
+        {
+          "sound": "sfx/ui-click"
+        },
+        {
+          "say": "Posted: the whole rehearsal, for everyone following us."
+        },
+        {
+          "changeStat": "followers",
+          "by": 15
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 10
         },
         {
           "changeStat": "music-quality",

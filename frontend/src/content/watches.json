@@ -98,6 +98,9 @@
           "act": "3"
         },
         {
+          "flag": "lv-days"
+        },
+        {
           "inBand": "elvis-parsley"
         }
       ],
@@ -116,6 +119,9 @@
       "when": [
         {
           "act": "3"
+        },
+        {
+          "flag": "lv-days"
         },
         {
           "inBand": "frank-sinatrout"
@@ -138,6 +144,9 @@
           "act": "3"
         },
         {
+          "flag": "lv-days"
+        },
+        {
           "inBand": "bob-marrow"
         }
       ],
@@ -156,6 +165,9 @@
       "when": [
         {
           "act": "3"
+        },
+        {
+          "flag": "lv-days"
         },
         {
           "inBand": "hare-styles"
@@ -178,6 +190,9 @@
           "act": "3"
         },
         {
+          "flag": "lv-days"
+        },
+        {
           "inBand": "mariah-carrot"
         }
       ],
@@ -196,6 +211,9 @@
       "when": [
         {
           "act": "3"
+        },
+        {
+          "flag": "lv-days"
         },
         {
           "inBand": "kurt-cobbain"
@@ -218,6 +236,9 @@
           "act": "3"
         },
         {
+          "flag": "lv-days"
+        },
+        {
           "inBand": "jimi-hendricks"
         }
       ],
@@ -236,6 +257,9 @@
       "when": [
         {
           "act": "3"
+        },
+        {
+          "flag": "lv-days"
         },
         {
           "inBand": "ozzy-owlsbourne"
@@ -264,10 +288,7 @@
           "flag": "clue-cheese"
         },
         {
-          "flag": "clue-smells"
-        },
-        {
-          "flag": "clue-unfinished"
+          "flag": "clue-cuffs"
         },
         {
           "not": {
@@ -277,15 +298,11 @@
       ],
       "effects": [
         {
-          "say": "Cheese on the notepad, cheese on his breath, and the Song Master's words in his songs. He's got the Song Master somewhere, writing for him.",
+          "say": "A fridge full of cheese, a notepad with yellow stains, and a pair of handcuffs on the radiator. Write it all down, kid. It all goes on the board.",
           "by": "starchy"
         },
         {
-          "say": "Look! Bark's just posted: 'My biggest hit yet. Tonight. The Holding Pen.'",
-          "by": "husk"
-        },
-        {
-          "say": "Then we wait till he's on stage, and see what comes out of his mouth. Back to the office.",
+          "say": "Bark's band see him every day. Talk to every one of them, wherever they hang about. In those glasses they won't know you.",
           "by": "starchy"
         },
         {
@@ -506,7 +523,8 @@
       ],
       "effects": [
         {
-          "say": "And my phone's lighting up. My band's walked out on a wanted cat. Every one of them. They've joined Bark Anthony."
+          "set": "band-quit-msgs",
+          "to": true
         }
       ]
     },
@@ -538,7 +556,7 @@
           "has": "glass-of-milk"
         },
         {
-          "shown": "cook-for-chef"
+          "known": "gordon-wants-omelette"
         },
         {
           "not": {
@@ -581,11 +599,7 @@
           }
         }
       ],
-      "effects": [
-        {
-          "say": "Unused: the charts reveal now plays in the morning (weeks onMorning) and online (online rooms' onStart)."
-        }
-      ]
+      "effects": []
     },
     {
       "id": "act2-top-of-charts-solo",
@@ -599,9 +613,362 @@
           }
         }
       ],
+      "effects": []
+    },
+    {
+      "id": "act3-band-asked",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-bob-marrow"
+              }
+            },
+            {
+              "goal": "interview-bob-marrow"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-mariah-carrot"
+              }
+            },
+            {
+              "goal": "interview-mariah-carrot"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-hare-styles"
+              }
+            },
+            {
+              "goal": "interview-hare-styles"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-kurt-cobbain"
+              }
+            },
+            {
+              "goal": "interview-kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-jimi-hendricks"
+              }
+            },
+            {
+              "goal": "interview-jimi-hendricks"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-elvis-parsley"
+              }
+            },
+            {
+              "goal": "interview-elvis-parsley"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-frank-sinatrout"
+              }
+            },
+            {
+              "goal": "interview-frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bark-took-ozzy-owlsbourne"
+              }
+            },
+            {
+              "goal": "interview-ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
       "effects": [
         {
-          "say": "Unused: see weeks onMorning."
+          "say": "That's the band. A show tonight, a new song nobody's heard, and lyrics that got better every week. All of it goes on Starchy's board."
+        },
+        {
+          "reachGoal": "question-band"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-bob-marrow",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-bob-marrow"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-bob-marrow"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-elvis-parsley",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-elvis-parsley"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-elvis-parsley"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-frank-sinatrout",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-frank-sinatrout"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-frank-sinatrout"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-hare-styles",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-hare-styles"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-hare-styles"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-jimi-hendricks",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-jimi-hendricks"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-kurt-cobbain",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-kurt-cobbain"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-kurt-cobbain"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-mariah-carrot",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-mariah-carrot"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-mariah-carrot"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-ozzy-owlsbourne",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "flag": "bark-took-ozzy-owlsbourne"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
+      "id": "act3-suspect",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "clue-print"
+        },
+        {
+          "flag": "clue-old-songs"
+        },
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "A dog's print in the blood, and a dog singing the Song Master's old songs. That's our suspect: Bark Anthony.",
+          "by": "starchy"
+        },
+        {
+          "say": "I've put his flat on your map. Let's see what he keeps at home.",
+          "by": "starchy"
+        },
+        {
+          "set": "bark-flat-marked",
+          "to": true
+        },
+        {
+          "reachGoal": "find-suspect"
+        }
+      ]
+    },
+    {
+      "id": "act3-heard-show",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "shown": "get-pass"
+          }
+        },
+        {
+          "any": [
+            {
+              "goal": "interview-bob-marrow"
+            },
+            {
+              "goal": "interview-mariah-carrot"
+            },
+            {
+              "goal": "interview-hare-styles"
+            },
+            {
+              "goal": "interview-kurt-cobbain"
+            },
+            {
+              "goal": "interview-jimi-hendricks"
+            },
+            {
+              "goal": "interview-elvis-parsley"
+            },
+            {
+              "goal": "interview-frank-sinatrout"
+            },
+            {
+              "goal": "interview-ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "say": "A brand-new song, tonight, at the Holding Pen, and not even his band has heard it. I'm going."
+        },
+        {
+          "addGoal": "get-pass"
         }
       ]
     }

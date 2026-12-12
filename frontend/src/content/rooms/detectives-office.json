@@ -12,12 +12,15 @@
     {
       "when": [
         {
+          "goal": "question-band"
+        },
+        {
           "not": {
-            "goal": "meet-detectives"
+            "goal": "find-motive"
           }
         }
       ],
-      "text": "Tell them who I really am, and ask them to clear my name. Or just show them the disguise."
+      "text": "The board's missing Bark's side of it. His flat's on my map."
     },
     {
       "when": [
@@ -40,9 +43,24 @@
           "not": {
             "goal": "find-suspect"
           }
+        },
+        {
+          "not": {
+            "flag": "fled-punland"
+          }
         }
       ],
       "text": "I've got the cop's keys. The Song Master's flat is on the High Street."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ],
+      "text": "I should be lying low in Literal Village, working out what I saw in that flat."
     },
     {
       "when": [
@@ -58,11 +76,47 @@
       "when": [
         {
           "not": {
+            "goal": "question-band"
+          }
+        }
+      ],
+      "text": "My old band still hang about where I first met them. Time to ask them about Bark."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "talk-case"
+          }
+        }
+      ],
+      "text": "Every clue goes on Starchy's board. Time to put it all together."
+    },
+    {
+      "when": [
+        {
+          "goal": "talk-case"
+        },
+        {
+          "not": {
             "flag": "act3-dreamed"
           }
         }
       ],
-      "text": "Bark's show is tonight. Time for a kip."
+      "text": "The show's not till tonight, and I can hardly keep my eyes open. That sofa looks comfy."
+    },
+    {
+      "when": [
+        {
+          "shown": "get-pass"
+        },
+        {
+          "not": {
+            "goal": "get-pass"
+          }
+        }
+      ],
+      "text": "Bark's show is crew and band only. Mr P. Ano at the music shop is doing the sound."
     },
     {
       "when": [
@@ -124,6 +178,29 @@
       "interactions": [
         {
           "verb": "go",
+          "when": [
+            {
+              "goal": "talk-case"
+            },
+            {
+              "not": {
+                "flag": "act3-dreamed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I can barely keep my eyes open. I'm not walking anywhere like this.",
+              "gesture": "headshake"
+            },
+            {
+              "say": "Show's not for hours, kid. Sofa's free.",
+              "by": "husk"
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "sound": "sfx/door"
@@ -152,12 +229,170 @@
           "verb": "look",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "flag": "board-pinned"
+            },
+            {
+              "not": {
+                "goal": "talk-case"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "connect": [
+                {
+                  "id": "carton",
+                  "name": "Beet It! carton",
+                  "picture": "pictures/detectives-office/beet-it.webp"
+                },
+                {
+                  "id": "song",
+                  "name": "Bark's new song",
+                  "picture": "pictures/detectives-office/cheese-song.webp"
+                },
+                {
+                  "id": "cuffs",
+                  "name": "Chewed handcuffs",
+                  "picture": "pictures/detectives-office/handcuffs.webp"
+                },
+                {
+                  "id": "charts",
+                  "name": "The Punland Charts",
+                  "picture": "pictures/detectives-office/charts.webp"
+                },
+                {
+                  "id": "page",
+                  "name": "The Song Master's old page",
+                  "picture": "pictures/detectives-office/old-page.webp"
+                },
+                {
+                  "id": "stain",
+                  "name": "The red on the floor",
+                  "picture": "pictures/detectives-office/paw-print.webp"
+                },
+                {
+                  "id": "fridge",
+                  "name": "Bark's fridge",
+                  "picture": "pictures/detectives-office/fridge.webp"
+                }
+              ],
+              "links": [
+                [
+                  "carton",
+                  "stain"
+                ],
+                [
+                  "song",
+                  "fridge"
+                ],
+                [
+                  "page",
+                  "charts"
+                ]
+              ],
+              "onSolved": [
+                {
+                  "learn": "sm-alive"
+                },
+                {
+                  "learn": "stain-is-beet-juice"
+                },
+                {
+                  "learn": "sm-writes-for-bark"
+                },
+                {
+                  "say": "That red on his floor isn't blood. It's beet juice. He's alive!",
+                  "mood": "surprised"
+                },
+                {
+                  "say": "And Bark's got him shut away somewhere, writing his songs for him."
+                },
+                {
+                  "say": "Bark's on at the Holding Pen tonight. We'll be there.",
+                  "by": "starchy"
+                },
+                {
+                  "say": "Tonight. That's hours yet. And I'm dead on my feet. I can hardly keep my eyes open."
+                },
+                {
+                  "say": "Wait. It's most of the job, kid. Make yourself at home. Sofa's free.",
+                  "by": "husk"
+                },
+                {
+                  "reachGoal": "talk-case"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "talk-case"
+            }
+          ],
+          "effects": [
+            {
+              "zoom": "case-board"
+            },
+            {
+              "say": "Starchy's photos, all strung together. The paw print in the red."
+            },
+            {
+              "say": "The Song Master's old page, with Bark's number one on it."
+            },
+            {
+              "say": "Bark's fridge, full of cheese."
+            },
+            {
+              "say": "The notepad with the yellow stains."
+            },
+            {
+              "say": "The handcuffs on his radiator, one cuff chewed half through."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "say": "And a question mark that isn't a question any more. The Song Master's alive."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "goal": "find-motive"
             }
           ],
           "effects": [
             {
-              "say": "Red string from Bark's photo to a cheese, to a notepad, to a question mark. Starchy's been busy."
+              "zoom": "case-board"
+            },
+            {
+              "say": "Starchy's photos. The paw print in the red."
+            },
+            {
+              "say": "The Song Master's old page: Bark's number one, written years before Bark."
+            },
+            {
+              "say": "Bark's fridge. Nothing in it but cheese."
+            },
+            {
+              "say": "The stained notepad, with brand-new lines."
+            },
+            {
+              "say": "Handcuffs on his radiator, one cuff chewed half through."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "say": "Red string between them all, and a question mark."
             }
           ]
         },
@@ -170,7 +405,19 @@
           ],
           "effects": [
             {
-              "say": "A new photo, dead centre: Bark Anthony, circled twice. And a paw print, pinned up like a trophy."
+              "zoom": "case-board"
+            },
+            {
+              "say": "Starchy's photos, dead centre: the paw print in the red."
+            },
+            {
+              "say": "And the Song Master's old page, with Bark's number one on it."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "say": "Bark Anthony, circled twice."
             }
           ]
         },
@@ -198,11 +445,91 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "flag": "act3-passed-out"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The sofa I woke up on. Somebody put a blanket over me. Husk, probably. It smells of husky."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "A sofa held together by gaffer tape and a blanket. Somebody sleeps here more than they'd admit."
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "goal": "talk-case"
+              }
+            },
+            {
+              "flag": "act3-dreaming"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa-sleep",
+      "name": "Sofa",
+      "verb": "Sleep on",
+      "target": {
+        "node": "sofa"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.05
+      },
+      "interactions": [
+        {
+          "verb": "write",
+          "effects": [
+            {
+              "say": "That sofa. I could close my eyes for a minute."
+            },
+            {
+              "say": "Go on, have the sofa. I'll wake you before the show. I always wake up first. It's the nose.",
+              "by": "husk"
+            },
+            {
+              "say": "Just for a minute. Close my eyes, let the day come back, until it starts to sing..."
+            },
+            {
+              "fade": "out",
+              "ms": 900
+            },
+            {
+              "set": "act3-dreaming",
+              "to": true
+            },
+            {
+              "fade": "in"
+            },
+            {
+              "goTo": "dream"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "goal": "talk-case"
+        },
+        {
+          "not": {
+            "flag": "act3-dreaming"
+          }
         }
       ]
     },
@@ -332,6 +659,183 @@
           "act": "3"
         },
         {
+          "goal": "question-band"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "flag": "act3-dreamed"
+          }
+        },
+        {
+          "not": {
+            "flag": "act3-dreaming"
+          }
+        },
+        {
+          "not": {
+            "goal": "talk-case"
+          }
+        },
+        {
+          "not": {
+            "flag": "board-pinned"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Right. Everything I photographed, up on the board.",
+          "by": "starchy"
+        },
+        {
+          "say": "The string's yours, kid. I only chew it.",
+          "by": "husk"
+        },
+        {
+          "set": "board-pinned",
+          "to": true
+        },
+        {
+          "connect": [
+            {
+              "id": "carton",
+              "name": "Beet It! carton",
+              "picture": "pictures/detectives-office/beet-it.webp"
+            },
+            {
+              "id": "song",
+              "name": "Bark's new song",
+              "picture": "pictures/detectives-office/cheese-song.webp"
+            },
+            {
+              "id": "cuffs",
+              "name": "Chewed handcuffs",
+              "picture": "pictures/detectives-office/handcuffs.webp"
+            },
+            {
+              "id": "charts",
+              "name": "The Punland Charts",
+              "picture": "pictures/detectives-office/charts.webp"
+            },
+            {
+              "id": "page",
+              "name": "The Song Master's old page",
+              "picture": "pictures/detectives-office/old-page.webp"
+            },
+            {
+              "id": "stain",
+              "name": "The red on the floor",
+              "picture": "pictures/detectives-office/paw-print.webp"
+            },
+            {
+              "id": "fridge",
+              "name": "Bark's fridge",
+              "picture": "pictures/detectives-office/fridge.webp"
+            }
+          ],
+          "links": [
+            [
+              "carton",
+              "stain"
+            ],
+            [
+              "song",
+              "fridge"
+            ],
+            [
+              "page",
+              "charts"
+            ]
+          ],
+          "onSolved": [
+            {
+              "learn": "sm-alive"
+            },
+            {
+              "learn": "stain-is-beet-juice"
+            },
+            {
+              "learn": "sm-writes-for-bark"
+            },
+            {
+              "say": "That red on his floor isn't blood. It's beet juice. He's alive!",
+              "mood": "surprised"
+            },
+            {
+              "say": "And Bark's got him shut away somewhere, writing his songs for him."
+            },
+            {
+              "say": "Bark's on at the Holding Pen tonight. We'll be there.",
+              "by": "starchy"
+            },
+            {
+              "say": "Tonight. That's hours yet. And I'm dead on my feet. I can hardly keep my eyes open."
+            },
+            {
+              "say": "Wait. It's most of the job, kid. Make yourself at home. Sofa's free.",
+              "by": "husk"
+            },
+            {
+              "reachGoal": "talk-case"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-dreamed"
+        },
+        {
+          "not": {
+            "flag": "act3-woke"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "That wasn't a minute. That was a whole song. My song. About me, for once."
+        },
+        {
+          "say": "Lovely. Hum it later. Bark Anthony is on in an hour.",
+          "by": "starchy"
+        },
+        {
+          "say": "Down the steps outside The Three Crows.",
+          "by": "husk"
+        },
+        {
+          "set": "act3-woke",
+          "to": true
+        },
+        {
+          "set": "bark-on-stage",
+          "to": true
+        },
+        {
+          "addGoal": "go-to-show"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
           "not": {
             "goal": "meet-detectives"
           }
@@ -356,100 +860,69 @@
           "by": "starchy"
         },
         {
-          "say": "Husk's humming again. That's... my song. The one from the Holding Pen. He knows all the words."
+          "say": "Husk's humming... my song. The one from the Holding Pen."
         },
         {
-          "say": "Better not say my name too loud. But if anybody's going to clear it, it's these two."
+          "say": "I haven't slept. Or eaten. Not since the Song Master's flat. The room's going round."
+        },
+        {
+          "say": "I think I need to sit d..."
+        },
+        {
+          "fade": "out",
+          "ms": 1200
         },
         {
           "set": "met-detectives",
           "to": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "goal": "find-motive"
         },
         {
-          "not": {
-            "flag": "act3-dreamed"
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
+          "set": "act3-passed-out",
+          "to": true
         },
         {
-          "say": "Bark's show isn't till tonight. You look like you haven't slept since Literal Village, kid. Take the sofa.",
+          "wait": 1200
+        },
+        {
+          "fade": "in",
+          "ms": 1200
+        },
+        {
+          "say": "...Light. A blanket. A sofa. It's morning. I slept the whole night here."
+        },
+        {
+          "say": "Morning, kid. You passed out on our rug. Husk took your glasses off to check you were breathing.",
           "by": "starchy"
         },
         {
-          "say": "I'll wake you. I always wake up first. It's the nose.",
-          "by": "husk"
+          "say": "And it's HIM! It's really you! I've been to every show! I know all the words!",
+          "by": "husk",
+          "gesture": "wave"
         },
         {
-          "say": "Just five minutes..."
+          "say": "So much for the disguise."
         },
         {
-          "fade": "out",
-          "ms": 900
-        },
-        {
-          "set": "act3-dreaming",
-          "to": true
-        },
-        {
-          "fade": "in"
-        },
-        {
-          "goTo": "dream"
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "flag": "act3-dreamed"
-        },
-        {
-          "not": {
-            "goal": "go-to-show"
-          }
-        },
-        {
-          "not": {
-            "flag": "act3-woke"
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "That wasn't five minutes. That was a whole song. My song. About me, for once."
-        },
-        {
-          "say": "Lovely. Hum it later. Bark Anthony is on in an hour, and we're going to be in the front row.",
+          "say": "The most wanted cat in Punland, snoring on my rug. Normally I'd show you the door. But my partner's your biggest fan, and he'd never let me hear the end of it.",
           "by": "starchy"
         },
         {
-          "say": "A brand-new song? And I heard it first? Down the steps outside The Three Crows. I can smell the cheese from here.",
+          "say": "While you slept we caught up on the news. The Song Master's gone, his floor's red, and the beet cop has your description pinned to every lamp post.",
+          "by": "starchy"
+        },
+        {
+          "say": "We don't think you did it. Well, I don't. Starchy doesn't think anything till there's evidence.",
           "by": "husk"
         },
         {
-          "set": "act3-woke",
-          "to": true
+          "say": "Then we get evidence. We'll take the case.",
+          "by": "starchy"
         },
         {
-          "set": "bark-on-stage",
-          "to": true
+          "reachGoal": "meet-detectives"
         },
         {
-          "addGoal": "go-to-show"
+          "learn": "mem-detectives"
         }
       ]
     }

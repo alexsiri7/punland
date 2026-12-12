@@ -1,0 +1,589 @@
+{
+  "ambience": "ambience/holding-pen-crowd",
+  "world": "street",
+  "model": "scene/stadium",
+  "label": "THE PUNLAND BOWL",
+  "place": {
+    "verb": "At",
+    "name": "The Punland Bowl"
+  },
+  "hint": "Placeholder stadium (scene/stadium until agy's full one, #767): the biggest stage in Punland.",
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -4.09,
+      "z": -2.06
+    },
+    {
+      "x": 0.36,
+      "z": -2.06
+    },
+    {
+      "x": 0.36,
+      "z": -2.25
+    },
+    {
+      "x": 0.05,
+      "z": -2.25
+    },
+    {
+      "x": 0.05,
+      "z": -2.62
+    },
+    {
+      "x": -0.45,
+      "z": -2.65
+    },
+    {
+      "x": -0.45,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.97
+    },
+    {
+      "x": 0.35,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.4
+    },
+    {
+      "x": 0.76,
+      "z": -2.06
+    },
+    {
+      "x": 4.23,
+      "z": -2.06
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "stage",
+      "name": "Stage",
+      "verb": "Play on",
+      "target": {
+        "node": "stage"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -0.91
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-band"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ladies, gentlemen and sheep of Punland: the band that started in a basement. {band}!",
+              "by": "baa-no"
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
+            },
+            {
+              "say": "Ninety thousand voices sing the next line before I get to it."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "And in the first row, a panther with a glass of milk, singing every word. Nina."
+            },
+            {
+              "putAway": true
+            },
+            {
+              "reachGoal": "band-record"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-band"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ladies, gentlemen and sheep of Punland: the band that started in a basement. {band}!",
+              "by": "baa-no"
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
+            },
+            {
+              "say": "Ninety thousand voices sing the next line before I get to it."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "Somewhere near the front, a panther raises a glass of milk. I'm going back to that bar tomorrow. I mean it this time."
+            },
+            {
+              "putAway": true
+            },
+            {
+              "reachGoal": "band-record"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-band"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ladies, gentlemen and sheep of Punland: the band that started in a basement. {band}!",
+              "by": "baa-no"
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
+            },
+            {
+              "say": "Ninety thousand voices sing the next line before I get to it."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "Up on the big screen they show the crowd, and there's the bartender from The Three Crows, cheering like a big sister."
+            },
+            {
+              "putAway": true
+            },
+            {
+              "reachGoal": "band-record"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The biggest stage in Punland. The Holding Pen would fit on the drum riser."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crowd",
+      "name": "Crowd",
+      "verb": "Look at",
+      "target": {
+        "node": "crowd"
+      },
+      "walkTo": {
+        "x": -1.4,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ninety thousand. The Holding Pen held ninety, on a good night, with the fire door open."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Look at",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 0.85,
+          "z": -2.95
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "stage-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Look at",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -0.85,
+          "z": -3
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "bob-marrow"
+        }
+      ]
+    },
+    {
+      "id": "stage-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Look at",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": -1.4,
+          "z": -3.35
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
+      "id": "stage-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Look at",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": 0.25,
+          "z": -3.35
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "elvis-parsley"
+        }
+      ]
+    },
+    {
+      "id": "stage-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Look at",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 1.25,
+          "z": -3.15
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ]
+    },
+    {
+      "id": "stage-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Look at",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -0.45,
+          "z": -3.4
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ]
+    },
+    {
+      "id": "stage-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Look at",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": -0.95,
+          "z": -2.6
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "mariah-carrot"
+        }
+      ]
+    },
+    {
+      "id": "stage-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Look at",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 0.9,
+          "z": -2.55
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "hare-styles"
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-band"
+        },
+        {
+          "not": {
+            "goal": "band-record"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "The Punland Bowl. The lights, the noise, the whole town and half of Literal Village."
+        }
+      ]
+    }
+  ]
+}

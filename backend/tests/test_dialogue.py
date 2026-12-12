@@ -46,11 +46,17 @@ def dialogue_client(model: object) -> TestClient:
 
 
 def turn(
-    client: TestClient, character: str, reply: str | None = None, carrying: list[str] | None = None
+    client: TestClient,
+    character: str,
+    reply: str | None = None,
+    carrying: list[str] | None = None,
+    act: str | None = None,
 ) -> dict:
-    body = {"character": character, "reply": reply}
+    body: dict = {"character": character, "reply": reply}
     if carrying is not None:
         body["carrying"] = carrying
+    if act is not None:
+        body["state"] = {"act": act, "carrying": carrying or []}
     res = client.post("/dialogue/turn", headers=PLAYER, json=body)
     assert res.status_code == 200
     return res.json()
@@ -158,7 +164,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
     }
     system = model.calls[0][0]["content"]
     assert "Just now, this happened:" in system
-    assert "A guitar that works. Caw! I agree: you can play." in system
+    assert "A guitar that works. Caw! Sheryl Caw agrees: you can play." in system
     assert "Already happened between you and the cat" not in system
 
     # Offline with a fired trigger: returns the trigger's own line instead of canned.
@@ -174,7 +180,9 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
         },
     )
     assert offline_res.status_code == 200
-    assert offline_res.json()["line"] == "A guitar that works. Caw! I agree: you can play."
+    assert offline_res.json()["line"] == (
+        "A guitar that works. Caw! Sheryl Caw agrees: you can play."
+    )
     assert offline_res.json()["reason"] == "unavailable"
 
 
@@ -327,7 +335,8 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
     )
     _, broken_outcome = scripted(sheryl, Conversation(), broken_prompt)
     assert broken_outcome.line == (
-        "This guitar is broken! Come back when you have a properly fixed one."
+        "This guitar is broken! Sheryl Caw doesn't do broken, honey. "
+        "Come back when you have a properly fixed one."
     )
     assert broken_outcome.ended is False
     assert broken_outcome.options == ()
@@ -350,7 +359,7 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
         ),
     )
     _, working_outcome = scripted(sheryl, Conversation(), working_prompt)
-    assert working_outcome.line == "A guitar that works. Caw! I agree: you can play."
+    assert working_outcome.line == "A guitar that works. Caw! Sheryl Caw agrees: you can play."
     assert working_outcome.ended is True
 
 
@@ -397,11 +406,11 @@ def test_talking_to_the_beetroot_cop() -> None:
     assert any("Three Crows" in line for line in always) and without_map
     model = FakeModel()
     client = dialogue_client(model)
-    turn(client, "cop", carrying=["broken-guitar"])
+    turn(client, "cop", carrying=["broken-guitar"], act="1")
     assert "beetroot" in system_prompt(model)
     for line in always + without_map:
         assert line in system_prompt(model)
-    turn(client, "cop", "Thanks.", carrying=["broken-guitar", "map"])
+    turn(client, "cop", "Thanks.", carrying=["broken-guitar", "map"], act="1")
     for line in always:
         assert line in system_prompt(model)
     for line in without_map:
@@ -409,9 +418,10 @@ def test_talking_to_the_beetroot_cop() -> None:
 
 
 def test_the_beetroot_cop_with_the_ai_unavailable() -> None:
-    # Requirement: Leaving and failure. With the AI unavailable the cop points up the road.
+    # Requirement: Leaving and failure. With the AI unavailable the cop gives his canned line,
+    # in character (it no longer gives the way away: that is the map's job).
     canned = load_characters()["cop"].canned
-    assert "Three Crows" in canned
+    assert "beetroot cop" in canned
     assert turn(dialogue_client(UnreachableModel()), "cop")["line"] == canned
 
 
@@ -432,7 +442,7 @@ def test_talking_to_a_crow() -> None:
     }
     for crow, condition in conditions.items():
         model = FakeModel()
-        first = turn(dialogue_client(model), crow)
+        first = turn(dialogue_client(model), crow, act="1")
         assert condition in system_prompt(model)
         assert len(first["options"]) == 3
         assert first["goal_reached"] is False
@@ -441,7 +451,7 @@ def test_talking_to_a_crow() -> None:
     turn(dialogue_client(model), "sheryl-caw")
     assert "Sheryl Caw" in system_prompt(model)
     refusal = turn(dialogue_client(UnreachableModel()), "third-crow")["line"]
-    assert "I won't vouch for you" in refusal
+    assert refusal == load_characters()["third-crow"].canned
 
 
 def test_the_bartender_tells_as_you_chat() -> None:

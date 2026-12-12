@@ -195,6 +195,89 @@
           "verb": "write",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "flag": "act3-dreaming"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories. Not for the crowd this time. For me."
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": 0.6,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.65,
+                  "z": -0.45
+                },
+                {
+                  "x": -1.9,
+                  "z": -0.45
+                },
+                {
+                  "x": -3,
+                  "z": -0.45
+                },
+                {
+                  "x": 2.7,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": -1.75,
+                  "z": -2.3
+                },
+                {
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "I need three memories to write a song. Better go and live a little first.",
+              "onWritten": [
+                {
+                  "give": "soulful-song"
+                },
+                {
+                  "set": "act3-dreamed",
+                  "to": true
+                }
+              ]
+            },
+            {
+              "sing": "\"A light left on, a glass of milk, / a pair of glasses I don't need. / Somebody's chewing his way home, / and this one's mine to keep.\""
+            },
+            {
+              "set": "act3-dreaming",
+              "to": false
+            },
+            {
+              "goBack": true
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
               "act": "1"
             },
             {
@@ -223,7 +306,7 @@
                   "z": -0.45
                 },
                 {
-                  "x": -3.0,
+                  "x": -3,
                   "z": -0.45
                 },
                 {
@@ -299,7 +382,7 @@
                   "z": -0.45
                 },
                 {
-                  "x": -3.0,
+                  "x": -3,
                   "z": -0.45
                 },
                 {
@@ -333,6 +416,18 @@
               "onWritten": [
                 {
                   "set": "wrote-act2-song",
+                  "to": true
+                },
+                {
+                  "set": "new-song",
+                  "to": true
+                },
+                {
+                  "set": "new-song-fresh",
+                  "to": true
+                },
+                {
+                  "set": "song-for-band",
                   "to": true
                 },
                 {
@@ -376,14 +471,7 @@
       "interactions": [],
       "presentWhen": [
         {
-          "any": [
-            {
-              "flag": "lesson-dreaming"
-            },
-            {
-              "flag": "act3-dreaming"
-            }
-          ]
+          "flag": "lesson-dreaming"
         }
       ]
     },
@@ -421,6 +509,9 @@
         },
         {
           "flag": "wrote-song"
+        },
+        {
+          "known": "mem-stolen-song"
         }
       ]
     }
@@ -445,52 +536,18 @@
           "wait": 600
         },
         {
-          "say": "The dream again. But no stage lights this time. It smells like... home."
-        },
-        {
-          "say": "Literal Village. Where a door is just a door. Mum leaving the porch light on, Dad saying 'the city will eat you', and meaning it, literally."
+          "say": "The dream again. And everything from this case is in here: the print in the red, his songs on the floor, a fridge full of cheese."
         },
         {
           "say": "A song is a house you built yourself. Anyone can copy a house. Nobody can copy why you built it.",
           "by": "song-master"
         },
         {
-          "say": "And you built yours for the neighbours.",
+          "say": "Last time, you built yours for the neighbours. Build this one for you.",
           "by": "song-master"
         },
         {
-          "say": "The bartender, handing me a glass of milk after my first show. 'That was excellent, kid. Really.' She meant it. Nobody was clapping. She just meant it."
-        },
-        {
-          "say": "And me, in glasses. Hiding. From the cop, sure. But I was hiding before that. In every song, behind whatever the crowd wanted."
-        },
-        {
-          "say": "A glass of milk, a light left on, a pair of glasses I don't need. That's it. That's the song."
-        },
-        {
-          "give": "soulful-song"
-        },
-        {
-          "set": "act3-dreamed",
-          "to": true
-        },
-        {
-          "set": "act3-dreaming",
-          "to": false
-        },
-        {
-          "fade": "out",
-          "ms": 900
-        },
-        {
-          "fade": "in"
-        },
-        {
-          "goTo": "detectives-office",
-          "at": {
-            "x": -1.45,
-            "z": -2.05
-          }
+          "say": "His voice. Wherever Bark's keeping him, he's still teaching. The songbook's open: three memories, and this time the song is mine."
         }
       ]
     },

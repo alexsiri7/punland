@@ -1,7 +1,7 @@
 {
+  "music": "music/co-op",
   "world": "street",
   "model": "scene/co-op",
-  "music": "music/co-op",
   "label": "PUNLAND · THE CO-OP",
   "place": {
     "verb": "In",
@@ -147,6 +147,72 @@
       ]
     },
     {
+      "id": "bark-checkout",
+      "name": "Bark Anthony",
+      "verb": "Look at",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": -1.5,
+          "z": -1.05
+        },
+        "faces": {
+          "x": -1.9,
+          "z": -2.4
+        }
+      },
+      "walkTo": {
+        "x": -0.8,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark Anthony at the checkout, with a basket of nothing but hairspray."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "day": {
+            "atLeast": 4
+          }
+        },
+        {
+          "flag": "bark-run-shop"
+        },
+        {
+          "not": {
+            "flag": "bark-run-coop"
+          }
+        }
+      ]
+    },
+    {
       "id": "henny-lennox",
       "name": "Henny Lennox",
       "verb": "Talk to",
@@ -155,6 +221,50 @@
         "at": {
           "x": 1.2,
           "z": -1.75
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 2.4,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": 6.5,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 11,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": -0.2,
+                "z": -1.95
+              },
+              "clip": "point"
+            },
+            {
+              "at": {
+                "x": -5,
+                "z": -1.6
+              },
+              "clip": "nod",
+              "faces": {
+                "x": -3.55,
+                "z": -2.4
+              }
+            }
+          ],
+          "pauseMs": 4000
         }
       },
       "walkTo": {
@@ -162,49 +272,6 @@
         "z": -1.2
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "shown": "get-egg"
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me. Do you have any eggs?"
-            },
-            {
-              "say": "An egg, for Gordon's kitchen? Sweet dreams are made of this. Hold on, love.",
-              "by": "henny-lennox"
-            },
-            {
-              "say": "*plop*"
-            },
-            {
-              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
-              "by": "henny-lennox"
-            },
-            {
-              "give": "egg"
-            },
-            {
-              "say": "It's still warm. I'm not going to think about it."
-            },
-            {
-              "reachGoal": "get-egg"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [
@@ -224,6 +291,39 @@
         "at": {
           "x": 0.3,
           "z": -2.5
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "take"
+            },
+            {
+              "at": {
+                "x": -0.3,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 8,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 12,
+                "z": -1.95
+              },
+              "clip": "use"
+            }
+          ],
+          "pauseMs": 3500
         }
       },
       "walkTo": {
@@ -231,49 +331,6 @@
         "z": -1.8
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "shown": "get-egg"
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me. Do you have any eggs?"
-            },
-            {
-              "say": "One egg? I'll do it acoustic. Give me a sec.",
-              "by": "egg-sheeran"
-            },
-            {
-              "say": "*plop*"
-            },
-            {
-              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
-              "by": "egg-sheeran"
-            },
-            {
-              "give": "egg"
-            },
-            {
-              "say": "It's still warm. I'm not going to think about it."
-            },
-            {
-              "reachGoal": "get-egg"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [
@@ -293,6 +350,37 @@
         "at": {
           "x": -3.55,
           "z": -2.4
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -6,
+                "z": -1.2
+              },
+              "clip": "look",
+              "faces": "camera"
+            },
+            {
+              "at": {
+                "x": -8.4,
+                "z": -1.5
+              },
+              "clip": "bored"
+            },
+            {
+              "at": {
+                "x": -4.3,
+                "z": -0.9
+              },
+              "clip": "look",
+              "faces": {
+                "x": -3.27,
+                "z": -1.52
+              }
+            }
+          ],
+          "pauseMs": 5000
         }
       },
       "walkTo": {
@@ -301,15 +389,127 @@
       },
       "interactions": [
         {
-          "verb": "talk",
+          "verb": "use",
+          "item": "broken-guitar",
           "when": [
             {
-              "shown": "get-egg"
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
             },
             {
               "not": {
                 "has": "egg"
               }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "gesture": "panicked",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "SQUAWK!",
+              "by": "eggy-pop"
+            },
+            {
+              "sound": "sfx/plop"
+            },
+            {
+              "set": "egg-laid",
+              "to": true
+            },
+            {
+              "say": "...Oh. They've stopped. The hiccups have stopped!",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "And that's your egg on the floor, love. Go on. You've earned it.",
+              "by": "eggy-pop",
+              "gesture": "point"
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "not": {
+                "has": "egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "gesture": "panicked",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "SQUAWK!",
+              "by": "eggy-pop"
+            },
+            {
+              "sound": "sfx/plop"
+            },
+            {
+              "set": "egg-laid",
+              "to": true
+            },
+            {
+              "say": "...Oh. They've stopped. The hiccups have stopped!",
+              "by": "eggy-pop"
+            },
+            {
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "And that's your egg on the floor, love. Go on. You've earned it.",
+              "by": "eggy-pop",
+              "gesture": "point"
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "glass-of-milk",
+          "when": [
+            {
+              "act": "1"
             },
             {
               "not": {
@@ -319,27 +519,40 @@
           ],
           "effects": [
             {
-              "say": "Excuse me. Do you have any eggs?"
-            },
-            {
-              "say": "An egg? I wanna be your... hang on. HNNNG.",
+              "face": "player",
               "by": "eggy-pop"
             },
             {
-              "say": "*plop*"
+              "say": "Ta, love. I've had water, I've held my breath, I've stood on my head by the tins. HIC!",
+              "by": "eggy-pop",
+              "gesture": "headshake"
             },
             {
-              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
+              "say": "Keep your milk. HIC!",
+              "by": "eggy-pop"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
               "by": "eggy-pop"
             },
             {
-              "give": "egg"
-            },
-            {
-              "say": "It's still warm. I'm not going to think about it."
-            },
-            {
-              "reachGoal": "get-egg"
+              "say": "Move along, nothing to s- HIC!",
+              "by": "eggy-pop"
             }
           ]
         },
@@ -354,6 +567,63 @@
       ]
     },
     {
+      "id": "laid-egg",
+      "name": "Egg",
+      "verb": "Pick up",
+      "target": {
+        "entity": "laid-egg",
+        "at": {
+          "x": -4.6,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": -4.6,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "say": "Still warm."
+            },
+            {
+              "give": "egg"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "reachGoal": "get-egg"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An egg. Fresh. Very fresh."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "egg-laid"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        }
+      ]
+    },
+    {
       "id": "cluck-berry",
       "name": "Cluck Berry",
       "verb": "Talk to",
@@ -362,6 +632,30 @@
         "at": {
           "x": -1.9,
           "z": -2.4
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -1.9,
+                "z": -2.4
+              },
+              "clip": "use",
+              "faces": {
+                "x": -1.9,
+                "z": -1.7
+              }
+            },
+            {
+              "at": {
+                "x": -1.3,
+                "z": -2.4
+              },
+              "clip": "bored",
+              "faces": "camera"
+            }
+          ],
+          "pauseMs": 6000
         }
       },
       "walkTo": {
@@ -369,49 +663,6 @@
         "z": -1.2
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "shown": "get-egg"
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me. Do you have any eggs?"
-            },
-            {
-              "say": "One egg, coming up. Go, Johnny, go... go!",
-              "by": "cluck-berry"
-            },
-            {
-              "say": "*plop*"
-            },
-            {
-              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
-              "by": "cluck-berry"
-            },
-            {
-              "give": "egg"
-            },
-            {
-              "say": "It's still warm. I'm not going to think about it."
-            },
-            {
-              "reachGoal": "get-egg"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [
@@ -431,6 +682,40 @@
         "at": {
           "x": 10.2,
           "z": -1.95
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 12,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 8.2,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 5.8,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 9,
+                "z": -1.2
+              },
+              "clip": "shrug",
+              "faces": "camera"
+            }
+          ],
+          "pauseMs": 4000
         }
       },
       "walkTo": {
@@ -438,49 +723,6 @@
         "z": -1.3
       },
       "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "shown": "get-egg"
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Excuse me. Do you have any eggs?"
-            },
-            {
-              "say": "For you? Just the way you are. One moment, please.",
-              "by": "broody-mars"
-            },
-            {
-              "say": "*plop*"
-            },
-            {
-              "say": "Fresh today. Fresh this minute, in fact. On the house for Gordon.",
-              "by": "broody-mars"
-            },
-            {
-              "give": "egg"
-            },
-            {
-              "say": "It's still warm. I'm not going to think about it."
-            },
-            {
-              "reachGoal": "get-egg"
-            }
-          ]
-        },
         {
           "verb": "talk",
           "effects": [
@@ -578,6 +820,147 @@
       ]
     },
     {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Ask about my song",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": -0.9,
+          "z": -0.55
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.3,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "wrote-act2-song"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "song-master"
+            },
+            {
+              "say": "Still singing the one from Literal Village, kid? Good song. One song. A house with one room is a shed.",
+              "by": "song-master",
+              "gesture": "shrug"
+            },
+            {
+              "say": "Go home, lie down and dream up another. Then we'll talk.",
+              "by": "song-master"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "stat": "lyrics",
+                "atLeast": 100
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "song-master"
+            },
+            {
+              "say": "I heard your new one through the Co-op wall. It rhymes, kid. I'll give it that.",
+              "by": "song-master",
+              "gesture": "headshake"
+            },
+            {
+              "say": "Rhymes are the wallpaper. Where's the house? Three memories that belong together, not three you found lying about.",
+              "by": "song-master"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "stat": "lyrics",
+                "atLeast": 180
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "song-master"
+            },
+            {
+              "say": "Your new song? It's OK, kid. Not great. It'll get a cheer.",
+              "by": "song-master",
+              "gesture": "shrug"
+            },
+            {
+              "say": "You built it for the cheer. That's the trouble with it.",
+              "by": "song-master"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [],
+          "effects": [
+            {
+              "face": "player",
+              "by": "song-master"
+            },
+            {
+              "say": "The new song has good bones, kid. Clever. Folk will sing it on the bus.",
+              "by": "song-master",
+              "gesture": "nod"
+            },
+            {
+              "say": "But I listened twice and I still couldn't hear you in it. Who's it for? Think about that.",
+              "by": "song-master"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
       "id": "hare-styles",
       "name": "Hare Styles",
       "verb": "Talk to",
@@ -622,6 +1005,90 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        }
+      ]
+    },
+    {
+      "id": "ask-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Question",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 2,
+          "z": -1.35
+        },
+        "faces": {
+          "x": 2.6,
+          "z": -2.3
+        }
+      },
+      "walkTo": {
+        "x": 2,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-hare-styles"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Holding Pen, tonight, babe. I'll follow you if you post about it.",
+              "by": "hare-styles"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Hi. Felix Purrlitzer, Punland Echo. You're in Bark Anthony's band now, right? What's he like?"
+            },
+            {
+              "say": "Oh, hi... do I know you? Love the glasses, babe.",
+              "by": "hare-styles"
+            },
+            {
+              "say": "Bark? He's amazing now. His first songs were all, like, 'sniff sniff, lamp post'. Then suddenly: feelings. Deep stuff.",
+              "by": "hare-styles"
+            },
+            {
+              "say": "Every single song's better than the one before. It's like he's a totally different writer.",
+              "by": "hare-styles"
+            },
+            {
+              "say": "We're on at the Holding Pen tonight. He keeps saying there's a new song, but nobody's heard it. Not even in rehearsal.",
+              "by": "hare-styles"
+            },
+            {
+              "reachGoal": "interview-hare-styles"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Hare Styles. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-hare-styles"
         }
       ]
     },
@@ -683,7 +1150,37 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            }
+          ],
           "effects": [
+            {
+              "learn": "coop-out-of-cheese"
+            },
+            {
+              "say": "Tins, milk, bread, cat food. The egg tray's empty. A sign: FRESH EGGS DELAYED. STAFF ISSUE."
+            },
+            {
+              "say": "The cheese shelf is bare. A sign: SORRY, NO CHEESE. A CUSTOMER BOUGHT IT ALL. AGAIN."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "learn": "coop-out-of-cheese"
+            },
             {
               "say": "Tins, milk, bread, cat food. Straw on the floor by the eggs. I'm not asking about the eggs either."
             },
@@ -776,6 +1273,9 @@
           "verb": "look",
           "effects": [
             {
+              "learn": "coop-out-of-cheese"
+            },
+            {
               "say": "The dairy fridges. Milk, yoghurt, butter... and a gap where the cheese should be."
             }
           ]
@@ -861,6 +1361,10 @@
               "faces": {
                 "x": -2.22,
                 "z": -1.79
+              },
+              "counterpart": {
+                "character": "cluck-berry",
+                "clip": "take"
               },
               "putDown": {
                 "object": "basket",
@@ -1007,6 +1511,84 @@
           ]
         }
       ]
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -4.4,
+          "z": -1.1
+        }
+      },
+      "walkTo": {
+        "x": -3.8,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -5.2,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": -4.6,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
     }
   ],
   "props": [
@@ -1017,6 +1599,426 @@
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "get-egg"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 800
+        },
+        {
+          "say": "HIC!",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "...Nobody heard that.",
+          "by": "eggy-pop"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "day": {
+            "atLeast": 4
+          }
+        },
+        {
+          "flag": "bark-run-shop"
+        },
+        {
+          "not": {
+            "flag": "bark-run-coop"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "That's... forty-two cans of hairspray, sir. Again.",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Photo shoot tomorrow. Front cover. A coat like this doesn't hold itself up. Ring it up.",
+          "by": "rival"
+        },
+        {
+          "say": "Bark? That's a LOT of hairspray."
+        },
+        {
+          "face": "player",
+          "by": "rival"
+        },
+        {
+          "say": "Mind your own business, kitty. Fame's a full-time job. Yours looks like it slept on a coach.",
+          "by": "rival",
+          "gesture": "shrug"
+        },
+        {
+          "move": "bark-checkout",
+          "to": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "set": "bark-run-coop",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sm-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "sm-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "wrote-act2-song"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "learn": "sm-is-rat"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "song-master"
+        },
+        {
+          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
+          "by": "song-master",
+          "gesture": "smug"
+        },
+        {
+          "say": "Still singing the one from Literal Village, kid? Good song. One song. A house with one room is a shed.",
+          "by": "song-master",
+          "gesture": "shrug"
+        },
+        {
+          "say": "Go home, lie down and dream up another. Then we'll talk.",
+          "by": "song-master"
+        },
+        {
+          "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sm-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "sm-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 100
+          }
+        }
+      ],
+      "effects": [
+        {
+          "learn": "sm-is-rat"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "song-master"
+        },
+        {
+          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
+          "by": "song-master",
+          "gesture": "smug"
+        },
+        {
+          "say": "I heard your new one through the Co-op wall. It rhymes, kid. I'll give it that.",
+          "by": "song-master",
+          "gesture": "headshake"
+        },
+        {
+          "say": "Rhymes are the wallpaper. Where's the house? Three memories that belong together, not three you found lying about.",
+          "by": "song-master"
+        },
+        {
+          "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sm-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "sm-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 180
+          }
+        }
+      ],
+      "effects": [
+        {
+          "learn": "sm-is-rat"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "song-master"
+        },
+        {
+          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
+          "by": "song-master",
+          "gesture": "smug"
+        },
+        {
+          "say": "Your new song? It's OK, kid. Not great. It'll get a cheer.",
+          "by": "song-master",
+          "gesture": "shrug"
+        },
+        {
+          "say": "You built it for the cheer. That's the trouble with it.",
+          "by": "song-master"
+        },
+        {
+          "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sm-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "sm-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "learn": "sm-is-rat"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "song-master"
+        },
+        {
+          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
+          "by": "song-master",
+          "gesture": "smug"
+        },
+        {
+          "say": "The new song has good bones, kid. Clever. Folk will sing it on the bus.",
+          "by": "song-master",
+          "gesture": "nod"
+        },
+        {
+          "say": "But I listened twice and I still couldn't hear you in it. Who's it for? Think about that.",
+          "by": "song-master"
+        },
+        {
+          "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
     {
       "when": [
         {

@@ -45,7 +45,77 @@
       "interactions": [
         {
           "verb": "go",
+          "when": [
+            {
+              "has": "bathroom-mess"
+            }
+          ],
           "effects": [
+            {
+              "say": "I'm not lugging this crap round all night. It needs flushing somewhere."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "stall-door-open"
+            },
+            {
+              "flag": "stall-broken"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not with that stall gaping open. Nobody needs to see that."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "stall-broken"
+            },
+            {
+              "not": {
+                "flag": "out-of-order-up"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "stall-door-open",
+              "to": false
+            },
+            {
+              "set": "out-of-order-up",
+              "to": true
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": 2.81,
+                "z": -0.69
+              },
+              "via": "bathroom-door"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "set": "stall-door-open",
+              "to": false
+            },
             {
               "sound": "sfx/door"
             },
@@ -138,18 +208,73 @@
             },
             {
               "not": {
-                "goal": "clean-bathroom"
+                "flag": "stall-broken"
               }
             }
           ],
           "effects": [
             {
-              "say": "Mop the floor, wipe the sink, hold my breath. Spotless. Well: spotted less."
+              "say": "Mop round chips, glasses and a bar towel? It'd just push the mess about."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "stall-broken"
+            },
+            {
+              "not": {
+                "flag": "floor-mopped"
+              }
+            },
+            {
+              "flag": "stall-shut"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Slosh, slosh... There. You could eat chips off that floor. Not those chips."
+            },
+            {
+              "set": "floor-mopped",
+              "to": true
             },
             {
               "reachGoal": "clean-bathroom"
             }
-          ]
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "stall-broken"
+            },
+            {
+              "not": {
+                "flag": "floor-mopped"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Slosh, slosh... There. You could eat chips off that floor. Not those chips."
+            },
+            {
+              "set": "floor-mopped",
+              "to": true
+            }
+          ],
+          "clip": "use"
         },
         {
           "verb": "look",
@@ -160,7 +285,20 @@
           ],
           "effects": [
             {
-              "say": "I've done my mopping. This bathroom has never been cleaner, and never will be again."
+              "say": "This bathroom has never been cleaner, and never will be again."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "floor-mopped"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The floor's done."
             }
           ]
         },
@@ -175,9 +313,373 @@
       ]
     },
     {
+      "id": "mess-chips",
+      "name": "Chips",
+      "verb": "Pick up",
+      "target": {
+        "entity": "plate-of-chips",
+        "at": {
+          "x": -0.9,
+          "z": -1.7
+        }
+      },
+      "walkTo": {
+        "x": -0.9,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "has": "bathroom-mess"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Cold chips, off the floor. Lovely."
+            },
+            {
+              "give": "bathroom-mess"
+            },
+            {
+              "set": "took-chips",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Cold chips, off the floor. Lovely."
+            },
+            {
+              "set": "took-chips",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A plate of chips. On the floor. Of a bathroom. Somebody had a night."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "stall-broken"
+          }
+        },
+        {
+          "not": {
+            "flag": "took-chips"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mess-glass",
+      "name": "Empty glass",
+      "verb": "Pick up",
+      "target": {
+        "entity": "bathroom-glass",
+        "at": {
+          "x": 1.1,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 0.7,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "has": "bathroom-mess"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A sticky glass. Onto the pile."
+            },
+            {
+              "give": "bathroom-mess"
+            },
+            {
+              "set": "took-glass",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A sticky glass. Onto the pile."
+            },
+            {
+              "set": "took-glass",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An empty glass, rolling about. It smells of last orders."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "stall-broken"
+          }
+        },
+        {
+          "not": {
+            "flag": "took-glass"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mess-pint",
+      "name": "Half a pint",
+      "verb": "Pick up",
+      "target": {
+        "entity": "pint",
+        "at": {
+          "x": 1.9,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 1.9,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "has": "bathroom-mess"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Half a pint of flat. Don't spill, don't spill."
+            },
+            {
+              "give": "bathroom-mess"
+            },
+            {
+              "set": "took-pint",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Half a pint of flat. Don't spill, don't spill."
+            },
+            {
+              "set": "took-pint",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Half a pint, abandoned by the sink. Flat as a pancake."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "stall-broken"
+          }
+        },
+        {
+          "not": {
+            "flag": "took-pint"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mess-cloth",
+      "name": "Bar towel",
+      "verb": "Pick up",
+      "target": {
+        "entity": "bar-cloth",
+        "at": {
+          "x": -2.2,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "has": "bathroom-mess"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A soggy bar towel. By one corner."
+            },
+            {
+              "give": "bathroom-mess"
+            },
+            {
+              "set": "took-cloth",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A soggy bar towel. By one corner."
+            },
+            {
+              "set": "took-cloth",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A bar towel, soaked in I-don't-want-to-know."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "stall-broken"
+          }
+        },
+        {
+          "not": {
+            "flag": "took-cloth"
+          }
+        }
+      ]
+    },
+    {
       "id": "last-stall",
       "name": "Last stall",
-      "verb": "Look at",
+      "verb": "Open",
       "target": {
         "node": "last-stall"
       },
@@ -202,6 +704,15 @@
             }
           ],
           "effects": [
+            {
+              "learn": "sm-alive"
+            },
+            {
+              "learn": "sm-in-last-stall"
+            },
+            {
+              "learn": "sm-writes-for-bark"
+            },
             {
               "say": "OUT OF ORDER. Not tonight it isn't."
             },
@@ -231,7 +742,7 @@
               "by": "song-master"
             },
             {
-              "say": "He's kept me in here for days, writing his hits. Cheese, his cousin in the lab... I wrote his whole life into them. Then I put this stall in the last line, and hoped somebody was listening.",
+              "say": "Three months he's kept me in here, writing his hits for cheese. He knows I can't say no to it. I wrote his life into them, his cousin in the lab and all. Then I put this stall in the last line, and hoped somebody was listening.",
               "by": "song-master"
             },
             {
@@ -260,9 +771,47 @@
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "stall-broken"
+              }
+            }
+          ],
           "effects": [
             {
-              "say": "OUT OF ORDER, in marker, taped on crooked. A plunger standing guard. I'll use the other one."
+              "sound": "sfx/door"
+            },
+            {
+              "set": "stall-door-open",
+              "to": true
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "out-of-order-up"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still gurgling. I'm going to back away slowly."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A plunger standing guard. I'll use the other one."
             }
           ]
         }
@@ -272,13 +821,68 @@
           "not": {
             "flag": "last-stall-open"
           }
+        },
+        {
+          "not": {
+            "flag": "stall-door-open"
+          }
+        }
+      ]
+    },
+    {
+      "id": "out-of-order",
+      "name": "Sign",
+      "verb": "Read",
+      "target": {
+        "node": "out-of-order"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "say": "OUT OF ORDER, in marker, taped on crooked. That's... probably my fault."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "OUT OF ORDER, in marker, taped on crooked."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "out-of-order-up"
+        },
+        {
+          "not": {
+            "flag": "last-stall-open"
+          }
+        },
+        {
+          "not": {
+            "flag": "stall-door-open"
+          }
         }
       ]
     },
     {
       "id": "last-stall-open",
-      "name": "Last stall",
-      "verb": "Look in",
+      "name": "Toilet",
+      "verb": "Look at",
       "target": {
         "node": "last-stall-open"
       },
@@ -288,17 +892,170 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "bathroom-mess",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "stall-broken"
+              }
+            },
+            {
+              "flag": "took-chips"
+            },
+            {
+              "flag": "took-glass"
+            },
+            {
+              "flag": "took-pint"
+            },
+            {
+              "flag": "took-cloth"
+            }
+          ],
+          "effects": [
+            {
+              "say": "In you go. All of you."
+            },
+            {
+              "take": "bathroom-mess"
+            },
+            {
+              "sound": "sfx/flush"
+            },
+            {
+              "set": "stall-broken",
+              "to": true
+            },
+            {
+              "say": "...Why is it still gurgling?"
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "bathroom-mess",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "stall-broken"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "There's still muck on the floor. One flush, the lot."
+            }
+          ]
+        },
+        {
           "verb": "look",
+          "when": [
+            {
+              "flag": "last-stall-open"
+            }
+          ],
           "effects": [
             {
               "say": "The out-of-order stall, open at last."
             }
           ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "stall-broken"
+            },
+            {
+              "flag": "floor-mopped"
+            },
+            {
+              "not": {
+                "flag": "stall-shut"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still gurgling. I'm shutting the door on that."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "stall-door-open",
+              "to": false
+            },
+            {
+              "set": "stall-shut",
+              "to": true
+            },
+            {
+              "reachGoal": "clean-bathroom"
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "stall-broken"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still gurgling. I'm shutting the door on that."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "stall-door-open",
+              "to": false
+            },
+            {
+              "set": "stall-shut",
+              "to": true
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A clean toilet. The only clean thing down here."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "stall-door-open",
+              "to": false
+            }
+          ],
+          "clip": "open_door"
         }
       ],
       "presentWhen": [
         {
-          "flag": "last-stall-open"
+          "any": [
+            {
+              "flag": "last-stall-open"
+            },
+            {
+              "flag": "stall-door-open"
+            }
+          ]
         }
       ]
     },
@@ -370,6 +1127,9 @@
       "presentWhen": [
         {
           "act": "3"
+        },
+        {
+          "flag": "bark-show-seen"
         },
         {
           "flag": "sm-freed"

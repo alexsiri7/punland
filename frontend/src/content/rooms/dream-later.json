@@ -1,0 +1,415 @@
+{
+  "music": "music/dream",
+  "world": "dream",
+  "model": "scene/dream",
+  "label": "TUNE STORY · THE DREAM",
+  "place": {
+    "verb": "Dreaming of",
+    "name": "The stage"
+  },
+  "hint": "The dream, and the Song Master really in it this time.",
+  "start": {
+    "x": -2.16,
+    "z": -0.68
+  },
+  "walkable": [
+    {
+      "x": -7.1,
+      "z": -3.55
+    },
+    {
+      "x": 7.3,
+      "z": -3.55
+    },
+    {
+      "x": 7.3,
+      "z": 0
+    },
+    {
+      "x": -7.1,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "songbook",
+      "name": "Giant songbook",
+      "verb": "Write in",
+      "target": {
+        "node": "songbook"
+      },
+      "walkTo": {
+        "x": 5.55,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-songwriter"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories. You pick, I'll argue.",
+              "by": "song-master"
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": 0.6,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 2.7,
+                  "z": -0.45
+                },
+                {
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                },
+                {
+                  "x": 6.6,
+                  "z": -2.2
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": 0.3,
+                  "z": -1.3
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "We need three memories for a song, partner.",
+              "onWritten": [
+                {
+                  "set": "cowrote-song",
+                  "to": true
+                }
+              ]
+            },
+            {
+              "sing": "\"We wrote it in a dream, a rat and a cat, and the whole town hums it now. Imagine that.\""
+            },
+            {
+              "say": "Not bad, partner. Not bad at all.",
+              "by": "song-master"
+            },
+            {
+              "say": "Nina hears it first. She always does, on the last stool at the bar."
+            },
+            {
+              "reachGoal": "songwriter-take-over"
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-songwriter"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories. You pick, I'll argue.",
+              "by": "song-master"
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": 0.6,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 2.7,
+                  "z": -0.45
+                },
+                {
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                },
+                {
+                  "x": 6.6,
+                  "z": -2.2
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": 0.3,
+                  "z": -1.3
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "We need three memories for a song, partner.",
+              "onWritten": [
+                {
+                  "set": "cowrote-song",
+                  "to": true
+                }
+              ]
+            },
+            {
+              "sing": "\"We wrote it in a dream, a rat and a cat, and the whole town hums it now. Imagine that.\""
+            },
+            {
+              "say": "Not bad, partner. Not bad at all.",
+              "by": "song-master"
+            },
+            {
+              "say": "I'll play it at The Three Crows first. For the bartender. Maybe this time I'll tell her why."
+            },
+            {
+              "reachGoal": "songwriter-take-over"
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-songwriter"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three memories. You pick, I'll argue.",
+              "by": "song-master"
+            },
+            {
+              "compose": 3,
+              "spots": [
+                {
+                  "x": 0.6,
+                  "z": -0.45
+                },
+                {
+                  "x": 1.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 2.7,
+                  "z": -0.45
+                },
+                {
+                  "x": 3.65,
+                  "z": -0.45
+                },
+                {
+                  "x": 6.3,
+                  "z": -0.6
+                },
+                {
+                  "x": 6.6,
+                  "z": -2.2
+                },
+                {
+                  "x": 3.85,
+                  "z": -2.75
+                },
+                {
+                  "x": 1.35,
+                  "z": -2.35
+                },
+                {
+                  "x": 0.3,
+                  "z": -1.3
+                },
+                {
+                  "x": -0.65,
+                  "z": -2.72
+                }
+              ],
+              "memories": true,
+              "quality": "lyrics",
+              "needMore": "We need three memories for a song, partner.",
+              "onWritten": [
+                {
+                  "set": "cowrote-song",
+                  "to": true
+                }
+              ]
+            },
+            {
+              "sing": "\"We wrote it in a dream, a rat and a cat, and the whole town hums it now. Imagine that.\""
+            },
+            {
+              "say": "Not bad, partner. Not bad at all.",
+              "by": "song-master"
+            },
+            {
+              "say": "First listen goes to the bartender at The Three Crows. She's earned it."
+            },
+            {
+              "reachGoal": "songwriter-take-over"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The giant songbook. Half the pages in my writing now, half in his."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dream-piano",
+      "name": "Dream upright piano",
+      "verb": "Look at",
+      "target": {
+        "node": "dream-piano"
+      },
+      "walkTo": {
+        "x": -0.65,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The piano over the bottomless sky. He plays the left hand, I play the right."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage",
+      "name": "Dream stage",
+      "verb": "Look at",
+      "target": {
+        "node": "stage"
+      },
+      "walkTo": {
+        "x": 1.04,
+        "z": -1.24
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The dream stage. Last time I was alone up there. Now there's two stools."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Talk to",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": -0.38,
+          "z": -1.61
+        }
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "A song is a house you built yourself, remember? This time we build it together.",
+              "by": "song-master"
+            },
+            {
+              "say": "The songbook's open, partner. Three memories.",
+              "by": "song-master"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-songwriter"
+        },
+        {
+          "not": {
+            "flag": "cowrote-song"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "The dream. And this time the Song Master is really here, not just a voice."
+        },
+        {
+          "say": "Welcome back, partner. The songbook's open.",
+          "by": "song-master"
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -4.6,
+      "maxX": 4.8
+    }
+  }
+}
