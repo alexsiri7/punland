@@ -184,3 +184,14 @@ def test_a_line_drops_actions_markdown_and_a_list_of_replies():
 def test_an_option_that_is_only_an_action_is_no_answer():
     text = json.dumps({"line": "Well?", "options": ["*Shrugs.*", "Yes.", "No."]})
     assert parse_answer(text) is None
+
+
+def test_the_three_options_are_different_moves() -> None:
+    # Requirement: the cat's suggested replies are three different things to say (play-test
+    # 2026-12-12: the cop's opening offered one question three ways). Asked of every turn and
+    # of the opening one.
+    from punland_api.conversation import DISTINCT_OPTIONS, OPENING_FORMAT
+
+    assert DISTINCT_OPTIONS in ANSWER_FORMAT
+    assert "never one idea said three ways" in DISTINCT_OPTIONS
+    assert "different ways" in OPENING_FORMAT and "asks for nothing" in OPENING_FORMAT

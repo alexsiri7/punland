@@ -55,7 +55,9 @@ ANSWER_SCHEMA: dict[str, Any] = {
             "items": {"type": "string"},
             "description": (
                 "The cat's three replies, in his words, using only names and facts he has heard"
-                ' or carries; at most one goodbye, ending "(leave)".'
+                " or carries; three different moves (one on his goal, one curious about something"
+                " else, one in another tone), never one idea reworded; at most one goodbye,"
+                ' ending "(leave)".'
             ),
         },
         "mood": {"type": "string"},

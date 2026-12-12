@@ -56,7 +56,7 @@ def test_the_cats_options_hold_only_what_he_knows() -> None:
         system = prepare(ELVIS, Conversation(), reply, facts=GameFacts()).messages[0]["content"]
         assert CAT_KNOWS in system
     opening = prepare(ELVIS, Conversation(), None, facts=GameFacts()).messages[0]["content"]
-    assert "from what he is trying to do right now" in opening
+    assert "for what he is trying to do right now" in opening
 
 
 def test_the_chart_is_told_in_words() -> None:
