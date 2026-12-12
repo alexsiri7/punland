@@ -1527,6 +1527,13 @@ export const DOOR_MS = 1500;
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;
 
+/**
+ * The pause after a beat of a cutscene or reaction (a sound, a gesture, a pose, a camera move) before
+ * the next thing seen or heard, so beats read one at a time rather than all at once. A `wait` that
+ * content puts there instead takes its place.
+ */
+export const BEAT_MS = 700;
+
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =
   /**

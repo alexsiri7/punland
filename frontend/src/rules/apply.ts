@@ -168,6 +168,7 @@ import {
   postSubject,
   type PostSubject,
 } from '../domain';
+import { beats } from './beats';
 import { meeting } from './meeting';
 
 export { allHold, holds, type Placed, rankOf, rankingsOf };
@@ -2302,7 +2303,7 @@ function runEffects(
 ): GameState {
   const room = roomOf(content, state.room);
   let next = state;
-  effects = singing(effects, state);
+  effects = singing(beats(effects), state);
   for (const [i, effect] of effects.entries()) {
     if ('goTo' in effect && hotspot?.door && Math.hypot(next.at.x - hotspot.walkTo.x, next.at.y - hotspot.walkTo.y) < 1e-3) {
       // Out by a door (schema 1.40): the player, at it, opens it and walks through first (not on a

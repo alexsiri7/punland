@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
-import { newGame, speechMs } from '../../src/domain';
+import { BEAT_MS, newGame, speechMs } from '../../src/domain';
 import { FakeRenderer } from './fakes/renderer';
 import { content, editedRoom } from './fixtures/content';
 
@@ -133,6 +133,7 @@ describe('the game, drawn by a renderer', () => {
     await playGame(container, game, renderer, { turn: async () => null });
     button('Sign').click();
     await walk();
+    renderer.step(BEAT_MS);
     await vi.advanceTimersByTimeAsync(10_000);
     expect(renderer.calls.filter((c) => c.method === 'setWorn')).toEqual([
       { method: 'setWorn', items: ['guitar'] },

@@ -263,6 +263,17 @@ While a cutscene plays, the game SHALL ignore the player's clicks and the pointe
 - WHEN the player clicks a character whose interaction says two lines or more
 - THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
 
+### Requirement: Beats one at a time
+In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
+
+#### Scenario: A sound, then a line
+- WHEN an interaction plays a sound and then a line
+- THEN the line comes up a moment after the sound, not with it
+
+#### Scenario: Picking up a guitar and strumming
+- WHEN a cutscene has a character hold a guitar and then perform a strum
+- THEN they start strumming at once, and the next line or sound waits a moment
+
 ### Requirement: A model on its own
 The game SHALL draw one of its models on its own at `?model=<id>`, with the game's look: a scene from its own camera, a character or prop whole from the front. After each deploy the snapshot job SHALL post a picture of every model to Annie, where the author pins notes on it; a model it cannot post SHALL only warn.
 
