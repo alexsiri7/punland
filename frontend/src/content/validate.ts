@@ -2987,11 +2987,11 @@ const PIN_PICTURE = /^pictures\/[a-z0-9-]+\/[a-z0-9-]+\.webp$/;
  * A `connect` string board (schema 1.66): two or more pins, ids unique, each with a name and a
  * photo; one or more links, each two different pins, no pair twice (a pin in no link is a red
  * herring: string to it always snaps); `onSolved`
- * effects as any others, but no `connect` inside them.
+ * effects as any others, but no `connect` inside them; `check` "end" or left out (schema 1.69).
  */
 function readConnect(effect: Field, known: Known): Effect {
   for (const key of Object.keys(effect.value as object)) {
-    if (key !== 'connect' && key !== 'links' && key !== 'onSolved') effect.get(key).problem('is not part of a connect');
+    if (key !== 'connect' && key !== 'links' && key !== 'onSolved' && key !== 'check') effect.get(key).problem('is not part of a connect');
   }
   const pinsField = effect.get('connect');
   const pins = pinsField.list((pin) => {
@@ -3030,7 +3030,9 @@ function readConnect(effect: Field, known: Known): Effect {
       if ('connect' in e) f.problem('cannot open another string board inside onSolved');
     }),
   );
-  return { connect: pins, links, ...(onSolved !== undefined && { onSolved }) };
+  const checkField = effect.get('check');
+  if (checkField.value !== undefined && checkField.value !== 'end') checkField.problem('must be "end" (judge the strings once all are tied), or left out');
+  return { connect: pins, links, ...(onSolved !== undefined && { onSolved }), ...(checkField.value === 'end' && { check: 'end' as const }) };
 }
 
 function readEffect(effect: Field, known: Known): Effect {

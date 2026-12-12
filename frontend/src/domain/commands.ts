@@ -344,8 +344,10 @@ export type GameEvent =
   | { type: 'stringsShown' }
   /** String tied between two pins a link names: it stays. */
   | { type: 'stringTied'; a: string; b: string }
-  /** String tied between two pins no link names: it snaps and falls. */
+  /** String tied between two pins no link names: it snaps and falls. On a `check: "end"` board, every string snaps when the last one is tied and they are not all right. */
   | { type: 'stringSnapped'; a: string; b: string }
+  /** On a `check: "end"` board (schema 1.69), a string taken off a pin to tie that pin elsewhere. */
+  | { type: 'stringUntied'; a: string; b: string }
   /** The board's last link was tied. */
   | { type: 'stringsSolved' }
   /** The string board closed, solved or not. */
