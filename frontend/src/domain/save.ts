@@ -6,7 +6,7 @@ import type { FloorPoint, FloorUnits } from './geometry';
 import type { InventoryState } from './inventory';
 import { type Encounter, isValidSongScore, type Met, memorable, type Song, type SongSource } from './song';
 import { newGame, type GameState } from './state';
-import type { DirectorMove, SavedWeekClosing, WeekDirectorInput, WeekResult } from './weeks';
+import { DAY_PENDING, type DayPending, type DirectorMove, type SavedWeekClosing, type WeekDirectorInput, type WeekResult } from './weeks';
 
 /**
  * A floor point as a save writes it: as its room's content does, `{x, z}` in a room in metres and
@@ -105,7 +105,7 @@ export interface SaveGame {
   /** Cumulative day count when the current week began, for `weeks.unit === "days"` (#604). */
   weekStartDay?: number;
   /** Pending day transition waiting for an open conversation to finish (#604). */
-  dayPending?: 'start' | 'end';
+  dayPending?: DayPending;
   /** Deterministic seed for the offline week director fallback (#571). */
   weekSeed?: number;
   /** Saved results of closed weeks (#570, #571). */
@@ -279,7 +279,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.weekStartStep === undefined || isNonNegInt(value.weekStartStep)) &&
     (value.day === undefined || isNonNegInt(value.day)) &&
     (value.weekStartDay === undefined || isNonNegInt(value.weekStartDay)) &&
-    (value.dayPending === undefined || value.dayPending === 'start' || value.dayPending === 'end') &&
+    (value.dayPending === undefined || DAY_PENDING.includes(value.dayPending as DayPending)) &&
     (value.weekSeed === undefined || isNonNegInt(value.weekSeed)) &&
     (value.weekResults === undefined || (Array.isArray(value.weekResults) && value.weekResults.every(isWeekResult))) &&
     (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&

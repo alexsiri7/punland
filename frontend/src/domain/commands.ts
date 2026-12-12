@@ -326,6 +326,8 @@ export type GameEvent =
   | { type: 'dayStarted'; day: number }
   /** A day ended via `endDay`, advancing `state.day` to `day` (#604). */
   | { type: 'dayEnded'; day: number }
+  /** Day `day` ended on the eve before show night (`weeks.day.eve`, 1.72), played until a `sleep` effect. */
+  | { type: 'eveStarted'; day: number }
   /** The week's actions reached 0: the game nudges the player to play the show (#570). */
   | { type: 'weekShowDue'; week: number; nudge: string }
   /** A show closed the week and the week director is to be asked for bounded outcomes (#571). */

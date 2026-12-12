@@ -473,6 +473,26 @@ An `endDay` effect SHALL run after its reaction (or open conversation) finishes,
 - AND WHEN the week's days are used up so the show is due
 - THEN `endDay` actions are unavailable and `endDay` does nothing until the show closes the week
 
+### Requirement: The eve before show night
+When `weeks.day.eve` names a room (schema 1.72), the day whose end brings show night SHALL NOT end in sleep. As it ends the protagonist SHALL say `endLine`, the view SHALL fade to the eve's room (at its `at`), and its `onArrive` reactions that hold SHALL run, with `day` unchanged and `{ dayOver: true }` holding, so the evening (the bar's closing shift) is played. A `{ sleep: true }` effect SHALL then let the day end after its reaction or conversation finishes: `onEnd`, the sleep move and the morning play as on any other day, without `endLine` again, and show night is due the next day. Anywhere else `sleep` SHALL do nothing. The eve SHALL survive save and load.
+
+#### Scenario: The last day of the week ends at the bar
+- GIVEN Act 2 weeks of six days with `weeks.day.eve` in the pub and an `onArrive` that sets a flag
+- WHEN the sixth day's big action ends the day
+- THEN `endLine` is said, the player is in the pub with the flag set, `day` is still six, `{ dayOver: true }` holds and show night is not yet due
+- AND the eve waits however long the player plays it
+
+#### Scenario: Sleep ends the eve
+- GIVEN the player on the eve
+- WHEN an interaction's effects include `sleep`
+- THEN once it finishes, `onEnd` plays, the player wakes in the sleep room on day seven and `{ showNight: true }` holds
+
+#### Scenario: Ordinary days and other sleeps
+- GIVEN `weeks.day.eve`
+- WHEN any day but the week's last ends
+- THEN it ends in sleep as before
+- AND a `sleep` effect when no eve is being played does nothing
+
 ### Requirement: Show night
 A `{ showNight: true }` condition (schema 1.51) SHALL hold in both engine and backend once the week's actions or days are used up and the show is due (`weekActionsLeft === 0`), until the show closes the week. Characters gated on `showNight` SHALL be absent on ordinary days and placed on show night, while the show hotspot remains usable.
 
