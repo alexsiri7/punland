@@ -8,7 +8,8 @@ import type { GameSession } from "./session";
  * for the room's own view, each time it changes.
  *
  * - A character whose sheet says `closeUp: false` is never drawn close up: the two turn to each
- *   other in the room's own view.
+ *   other in the room's own view. Nor is one sitting while the player sits too (side by side on a
+ *   sofa, schema 1.76): the room's view frames them, and they turn to each other as they sit.
  * - In a conversation, the close-up is on the character talked to, from its start until the
  *   player walks, the room changes or the player leaves it (`conversationLeft`).
  * - In an exchange, a cutscene's or a click's (picking goes through the close-up), lines
@@ -32,10 +33,12 @@ export function frameShots(
   /** Who said the line before this one, while lines come one after another. */
   let lastBy: string | null = null;
   let shown: string | null = null;
+  /** The characters a `sit` with `by` sat down, by hotspot, until they stand or the room changes. */
+  const sitting = new Set<string>();
 
   const update = () => {
     let next = talker ?? partner;
-    if (next !== null && !closesUp(next)) {
+    if (next !== null && (!closesUp(next) || sideBySide(next))) {
       // A character that keeps the room's view (`closeUp: false`): the two just turn to each other.
       face?.(next, "player");
       face?.("player", next);
@@ -55,6 +58,15 @@ export function frameShots(
         ? session.content.characters[target.entity]
         : undefined;
     return character?.closeUp !== false;
+  };
+  /** Whether the player sits, and so does the character of `hotspot` (on its placement's seat or a `sit` with `by`). */
+  const sideBySide = (hotspot: string) => {
+    if (session.state.seated === undefined) return false;
+    if (sitting.has(hotspot)) return true;
+    const target = session.content.rooms[session.state.room]?.hotspots.find(
+      (h) => h.id === hotspot,
+    )?.target;
+    return !!target && "entity" in target && target.seat !== undefined;
   };
   const hotspotOf = (character: string) =>
     session.content.rooms[session.state.room]?.hotspots.find(
@@ -143,9 +155,17 @@ export function frameShots(
       case "roomChanged":
         talker = null;
         partner = null;
+        sitting.clear();
+        break;
+      case "sat":
+        if (event.who !== undefined) sitting.add(event.who);
+        break;
+      case "stood":
+        if (event.who !== undefined) sitting.delete(event.who);
         break;
       case "entityMoved":
         partner = null;
+        sitting.delete(event.hotspot);
         break;
       default:
         return;
