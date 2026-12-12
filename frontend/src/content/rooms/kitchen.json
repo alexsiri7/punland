@@ -292,9 +292,6 @@
               "learn": "gordon-wants-omelette"
             },
             {
-              "say": "Butter in the pan... sizzle. The egg, a splash of milk, whisk, whisk, whisk."
-            },
-            {
               "take": "butter"
             },
             {
@@ -307,10 +304,13 @@
               "take": "herbs"
             },
             {
-              "say": "The herbs on top. Fold, flip... it's still in the pan. It's actually still in the pan!"
+              "wait": 1500
             },
             {
-              "say": "Onto my clean plate. One herb omelette, à la Literal Village."
+              "say": "It's still in the pan. It's actually still in the pan!"
+            },
+            {
+              "say": "One herb omelette, à la Literal Village."
             },
             {
               "give": "herb-omelette"
@@ -611,7 +611,7 @@
               "to": true
             },
             {
-              "say": "Lift, slice, bell back down. Yoink."
+              "say": "Yoink."
             }
           ],
           "clip": "reach_high"

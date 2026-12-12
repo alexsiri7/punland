@@ -4333,7 +4333,6 @@
     },
     {
       "id": "starchy",
-      "closeUp": false,
       "name": "Starchy",
       "model": "character/starchy",
       "doesNotKnow": [
@@ -4455,12 +4454,12 @@
           "useItem": "incognito-glasses"
         }
       ],
+      "closeUp": false,
       "stranger": "Potato in a trench coat",
       "givesHints": true
     },
     {
       "id": "husk",
-      "closeUp": false,
       "name": "Husk",
       "model": "character/husk",
       "doesNotKnow": [
@@ -4555,6 +4554,7 @@
           "text": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen, but he went over the yard wall and rolled through the bins, and you lost his scent under the rotten onions. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show."
         }
       ],
+      "closeUp": false,
       "stranger": "Husky with a notebook",
       "givesHints": true
     },
