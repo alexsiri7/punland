@@ -191,6 +191,14 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 - WHEN the game is added to the home screen of a phone with no Fullscreen API for a page (iOS Safari)
 - THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
+#### Scenario: The full-screen button on iPhone Safari
+- WHEN the player presses the full-screen button on a phone whose browser has no Fullscreen API for a page (Safari on iPhone), not opened from the home screen
+- THEN it says how to add the game to the home screen (Share, then Add to Home Screen) and play it from there, with no browser bars
+
+#### Scenario: Opened from the home screen
+- WHEN the game is opened from the home screen of a phone with no Fullscreen API for a page
+- THEN there is no full-screen button, since the game is full screen already
+
 ### Requirement: Music and sound
 A room SHALL play its music and its ambience while the player is in it, looping, and cross-fade to the next room's; the same music SHALL carry on uninterrupted. A cutscene or interaction SHALL be able to change or stop the music until the room changes, and play a one-shot sound. Nothing SHALL sound before the player's first click or key press, and a sound that can't load SHALL be silence, never an error.
 
