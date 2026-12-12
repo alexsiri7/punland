@@ -63,7 +63,8 @@ Every dialogue turn is also checked for what the player sees:
   `--max-seconds`, 4 s by default). The report gives the turns' p50, p90 and slowest time.
 - **Options.** Exactly three, all different, at most 90 characters, no stage directions or
   brackets left in them (the game reads the `(leave)` and `(show: item)` marks off first), and none
-  repeats the character's line. `optionsMustSay` / `optionsMustNotSay` (regexes, on a turn or the
+  repeats the character's line, and none that ends the chat is a question that
+  isn't a goodbye. `optionsMustSay` / `optionsMustNotSay` (regexes, on a turn or the
   whole case) check their words, e.g. that the cat never names a stranger he hasn't heard of.
 - **Opening.** `opening: true` starts the case with the opening turn: the cat walks up, the
   character says nothing yet, and the options are the player's ways to start.

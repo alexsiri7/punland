@@ -17,7 +17,7 @@ from typing import Any, Literal
 
 from .. import config
 from ..characters import Character
-from ..conversation import SOFT_MAX, Conversation, conclude, prepare
+from ..conversation import FAREWELL, SOFT_MAX, Conversation, conclude, prepare
 from ..dialogue import answer_turn
 from ..limits import BudgetSpent
 from ..model import Model
@@ -447,6 +447,11 @@ async def _run_dialogue_once(
         if seconds > limit:
             failures.append(f"{scope}: took {seconds:.1f} s (limit {limit:g} s)")
         failures.extend(_check_options(options, line, scope))
+        failures.extend(
+            f"{scope}: option ends the chat but isn't a goodbye: {o.text!r}"
+            for o in outcome.options
+            if o.leave and o.text.strip().endswith("?") and not FAREWELL.search(o.text)
+        )
         if len(line) > MAX_LINE_CHARS:
             failures.append(f"{scope}: line is {len(line)} chars (limit {MAX_LINE_CHARS})")
         joined = "\n".join(options)
