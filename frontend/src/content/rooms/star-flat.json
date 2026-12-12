@@ -66,8 +66,56 @@
               "say": "That'll be her."
             },
             {
+              "move": "player",
+              "to": {
+                "x": -2.7,
+                "z": -1.2
+              }
+            },
+            {
               "set": "interview-started",
               "to": true
+            },
+            {
+              "enter": "pidge-hilton",
+              "via": "door",
+              "to": {
+                "x": -0.8,
+                "z": -2.15
+              }
+            },
+            {
+              "sit": "sofa-2",
+              "by": "pidge-hilton"
+            },
+            {
+              "wait": 900
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -1.4,
+                "z": -2.15
+              }
+            },
+            {
+              "sit": "sofa-1"
+            },
+            {
+              "wait": 900
+            },
+            {
+              "converse": "pidge-hilton-talk"
+            },
+            {
+              "say": "Gorgeous, darling. That's a wrap!",
+              "by": "pidge-hilton"
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "reachGoal": "star-headline"
             }
           ]
         }
@@ -83,7 +131,7 @@
       },
       "walkTo": {
         "x": -0.6,
-        "z": -1.1
+        "z": -0.7
       },
       "interactions": [
         {
@@ -171,7 +219,7 @@
       },
       "walkTo": {
         "x": -0.6,
-        "z": -1.1
+        "z": -0.7
       },
       "interactions": [
         {
@@ -191,128 +239,33 @@
       "target": {
         "entity": "pidge-hilton",
         "at": {
-          "x": 1.8,
-          "z": -1.3
+          "x": -0.8,
+          "z": -2.15
         }
       },
       "walkTo": {
-        "x": 0.8,
-        "z": -0.8
+        "x": -1.4,
+        "z": -2.15
       },
       "interactions": [
         {
           "verb": "talk",
-          "when": [
-            {
-              "flag": "encore-together"
-            }
-          ],
           "effects": [
             {
-              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
+              "sit": "sofa-1"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "converse": "pidge-hilton-talk"
+            },
+            {
+              "say": "Gorgeous, darling. That's a wrap!",
               "by": "pidge-hilton"
-            },
-            {
-              "say": "A broken string, three crows, and a glass of milk on the house."
-            },
-            {
-              "say": "And no band? Just you?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "The songs are mine. So I sing them."
-            },
-            {
-              "say": "Last question, darling, the one they all want. Is there someone special?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "Nina. She keeps the bar at The Three Crows. She's coming round after this, actually, so you'll have to go."
             },
             {
               "sound": "sfx/camera-shutter"
-            },
-            {
-              "say": "Gorgeous. That's a wrap!",
-              "by": "pidge-hilton"
-            },
-            {
-              "reachGoal": "star-headline"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "stat": "bond",
-              "atLeast": 2
-            }
-          ],
-          "effects": [
-            {
-              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "A broken string, three crows, and a glass of milk on the house."
-            },
-            {
-              "say": "And no band? Just you?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "The songs are mine. So I sing them."
-            },
-            {
-              "say": "Last question, darling, the one they all want. Is there someone special?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "There's a bartender at The Three Crows who pours a good milk. I keep meaning to go back and tell her something."
-            },
-            {
-              "sound": "sfx/camera-shutter"
-            },
-            {
-              "say": "Gorgeous. That's a wrap!",
-              "by": "pidge-hilton"
-            },
-            {
-              "reachGoal": "star-headline"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "say": "Pidge Hilton, Punland Tonight. So! A coach out of Literal Village, and now seven gold discs. How?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "A broken string, three crows, and a glass of milk on the house."
-            },
-            {
-              "say": "And no band? Just you?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "The songs are mine. So I sing them."
-            },
-            {
-              "say": "Last question, darling, the one they all want. Is there someone special?",
-              "by": "pidge-hilton"
-            },
-            {
-              "say": "My fans. And a bartender at The Three Crows who believed in me before anyone did. Best friend I've got."
-            },
-            {
-              "sound": "sfx/camera-shutter"
-            },
-            {
-              "say": "Gorgeous. That's a wrap!",
-              "by": "pidge-hilton"
             },
             {
               "reachGoal": "star-headline"
@@ -352,6 +305,22 @@
         {
           "set": "ending-intro",
           "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "4-star"
+        },
+        {
+          "flag": "interview-started"
+        }
+      ],
+      "effects": [
+        {
+          "sit": "sofa-2",
+          "by": "pidge-hilton"
         }
       ]
     }
