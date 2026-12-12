@@ -3505,8 +3505,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const by = effect.get('by').optional((f) => f.id('character', known.character));
       return { perform, ...(by !== undefined && { by }) };
     }
-    case 'sit':
-      return { sit: readSeat(effect.get('sit')) };
+    case 'sit': {
+      const sit = readSeat(effect.get('sit'));
+      const by = effect.get('by').optional((f) => f.id('character', known.character));
+      return { sit, ...(by !== undefined && { by }) };
+    }
     case 'lie': {
       const lie = readSeat(effect.get('lie'));
       const stay = effect.get('stay').optional((field) => named(field.text(), known));
@@ -3522,7 +3525,8 @@ function readEffect(effect: Field, known: Known): Effect {
     case 'stand': {
       const stand = effect.get('stand');
       if (stand.value !== true) stand.problem('must be true');
-      return { stand: true };
+      const by = effect.get('by').optional((f) => f.id('character', known.character));
+      return { stand: true, ...(by !== undefined && { by }) };
     }
     case 'propState':
       return { propState: readPropState(effect.get('propState')), at: readPlace(effect.get('at')) };

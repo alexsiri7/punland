@@ -220,10 +220,13 @@ export function animate(
         lines.skip();
         return;
       case 'sat':
+        // A character sitting (schema 1.76) is the renderer's; this animates the player.
+        if (event.who !== undefined) return;
         seated = true;
         lying = event.lying === true;
         break;
       case 'stood':
+        if (event.who !== undefined) return;
         seated = false;
         lying = false;
         break;

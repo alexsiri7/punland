@@ -109,8 +109,10 @@ export interface Manifest {
  * its own effects (the camera's "Should we do a photo shoot?").
  * And 74 a `connect` board's `cards` and `story`: photos strung to conclusion cards, and once all
  * are strung a character tells the story they make (the AI, else the board's own lines).
+ * And 76 `sit` and `stand` with `by`: a character placed in the room sits on a seat of the scene
+ * (a guest who walks in and takes the sofa) and stands up from it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 74 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 76 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

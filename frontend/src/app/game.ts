@@ -237,8 +237,8 @@ export async function playGame(
     else if (event.type === 'gestured') renderer.gesture?.(event.who, event.gesture);
     // The player's performing is the animator's (app/animation.ts), which plays it.
     else if (event.type === 'performed' && event.who !== 'player') renderer.perform?.(event.who, event.perform);
-    else if (event.type === 'sat') renderer.sit?.('player', event.seat, event.lying);
-    else if (event.type === 'stood') renderer.sit?.('player', null);
+    else if (event.type === 'sat') renderer.sit?.(event.who ?? 'player', event.seat, event.lying);
+    else if (event.type === 'stood') renderer.sit?.(event.who ?? 'player', null);
     else if (event.type === 'faced') {
       if (event.toward === 'player') renderer.face(event.who, 'player');
       else renderer.setFacing(event.who, event.toward);

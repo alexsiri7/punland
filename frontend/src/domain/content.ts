@@ -1182,11 +1182,17 @@ export type Effect =
    * from where they stand (an interaction's walk takes them to its hotspot first): they step to
    * the seat's front edge, turn their back to it, sit down (`sit_down`) and rest in `sit`, until
    * a `stand`, a walk, a `move` or `hide` of them, or a room change. Nothing happens on a seat a
-   * character placed in the room sits on.
+   * character placed in the room sits on. With `by` (schema 1.76) a character placed in the room
+   * sits there instead, from where it stands (a `move` or `enter` takes it to the seat's front
+   * first): it steps onto the seat and sits down, until a `stand` or a `move` of it. Presentation,
+   * like a gesture: not saved.
    */
-  | { sit: SeatId }
-  /** The player stands up from the seat they sit on (`stand_up`); nothing happens if they don't sit. */
-  | { stand: true }
+  | { sit: SeatId; by?: CharacterId }
+  /**
+   * The player stands up from the seat they sit on (`stand_up`); nothing happens if they don't
+   * sit. With `by` (schema 1.76), that character stands up from the seat a `sit` put it on.
+   */
+  | { stand: true; by?: CharacterId }
   /**
    * The player lies on a seat of the current room's scene (its `seat_<id>` node, schema 1.63), at
    * once, where they are drawn on it resting in `lie` (`sit` for a model without it): a bed for a
