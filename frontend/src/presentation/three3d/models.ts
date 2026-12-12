@@ -191,7 +191,8 @@ export function merged(model: Object3D): void {
     const geometry: BufferGeometry = object.geometry;
     if (Object.keys(geometry.morphAttributes).length > 0 || geometry.getAttribute('color')) return;
     if (!geometry.getAttribute('position') || !geometry.getAttribute('normal')) return;
-    if ([...KEPT, ...APART].some((p) => object.name.startsWith(p)) || object.name === 'floor') return;
+    if ([...KEPT, ...APART].some((p) => object.name.startsWith(p)) && !primitive(object)) return;
+    if (object.name === 'floor') return;
     if (REDRAWN.has(object.name)) return;
     let holder: Object3D = model;
     for (let o: Object3D | null = object.parent; o && o !== model; o = o.parent) {
@@ -244,6 +245,17 @@ export function merged(model: Object3D): void {
     }
     holder.add(mesh);
   }
+}
+
+/**
+ * Whether `mesh` is one primitive of a named node of several materials: glTF loads such a node as a
+ * group of that name whose meshes are named after it (`state_full_1`, `carried_guitar_3`). The game
+ * finds, shows and hides the group, never its parts, so the parts merge under it like any other.
+ */
+function primitive(mesh: Object3D): boolean {
+  const parent = mesh.parent;
+  if (!parent || parent instanceof Mesh || !parent.name) return false;
+  return mesh.name.startsWith(`${parent.name}_`) && /^\d+$/.test(mesh.name.slice(parent.name.length + 1));
 }
 
 /**
