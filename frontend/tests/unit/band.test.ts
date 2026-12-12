@@ -66,6 +66,20 @@ describe('the band', () => {
     expect(events).toContainEqual({ type: 'joinedBand', character: 'busker', instrument: 'guitar' });
   });
 
+  // Requirement: A name is a fact. The band shows its members by name, so a stranger who joins is named.
+  it('a stranger who joins the band is named', () => {
+    const c = loadContent(
+      bandFiles((json) => {
+        sign(json).effects = [{ join: 'busker', as: 'guitar' }];
+        json['content/characters.json'].characters.find((ch: Json) => ch.id === 'busker').stranger = 'Man with a hat';
+      }),
+    );
+    expect(allHold(c, newGame(c), [{ named: 'busker' } as never])).toBe(false);
+    const { state, events } = lookAtSign(c, newGame(c));
+    expect(state.named).toEqual(['busker']);
+    expect(events).toContainEqual({ type: 'named', character: 'busker' });
+  });
+
   it('a member who joins again on another instrument changes to it, what the first raised taken back', () => {
     const c = onSign([{ join: 'busker', as: 'guitar' }, { join: 'bartender', as: 'drums' }, { join: 'busker', as: 'drums' }]);
     const { state } = lookAtSign(c, newGame(c));

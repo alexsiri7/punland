@@ -94,6 +94,7 @@ import {
   whereIs,
   withLineup,
   withWhereabouts,
+  isNamed,
   namesIn,
   nearestFree,
   nearestWalkable,
@@ -3108,6 +3109,11 @@ function join(content: Content, state: GameState, character: string, instrument:
   next = { ...next, band: member ? next.band.map((m) => (m === member ? joined : m)) : [...next.band, joined] };
   // A new member settles in from now (#608); switching instruments keeps their old stamp.
   if (!member) next = { ...next, stamps: withStamp(next.stamps, 'joined', character, stampNow(content, next)) };
+  // The band shows its members by name, so a stranger who joins is named (schema 1.70, `named`).
+  if (!isNamed(content, next, character)) {
+    next = { ...next, named: [...(next.named ?? []), character] };
+    events.push({ type: 'named', character });
+  }
   return syncMusicians(content, next, events);
 }
 
