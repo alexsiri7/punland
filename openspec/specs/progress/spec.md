@@ -474,7 +474,7 @@ An `endDay` effect SHALL run after its reaction (or open conversation) finishes,
 - THEN `endDay` actions are unavailable and `endDay` does nothing until the show closes the week
 
 ### Requirement: The eve before show night
-When `weeks.day.eve` names a room (schema 1.72), the day whose end brings show night SHALL NOT end in sleep. As it ends the protagonist SHALL say `endLine`, the view SHALL fade to the eve's room (at its `at`), and its `onArrive` reactions that hold SHALL run, with `day` unchanged and `{ dayOver: true }` holding, so the evening (the bar's closing shift) is played. A `{ sleep: true }` effect SHALL then let the day end after its reaction or conversation finishes: `onEnd`, the sleep move and the morning play as on any other day, without `endLine` again, and show night is due the next day. Anywhere else `sleep` SHALL do nothing. The eve SHALL survive save and load.
+When `weeks.day.eve` names a room (schema 1.72), the day whose end brings show night SHALL end there, not in sleep: after `endLine` the view fades to the eve's room and its `onArrive` reactions run, with `day` unchanged and `{ dayOver: true }` holding, until a `{ sleep: true }` effect lets the day end as any other does, without `endLine` again. Elsewhere `sleep` SHALL do nothing. The eve SHALL survive save and load.
 
 #### Scenario: The last day of the week ends at the bar
 - GIVEN Act 2 weeks of six days with `weeks.day.eve` in the pub and an `onArrive` that sets a flag
