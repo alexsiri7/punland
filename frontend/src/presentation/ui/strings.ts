@@ -120,6 +120,7 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
     pins.replaceChildren(...buttons.values());
     svg.replaceChildren();
     for (const i of connecting.tied) string(...connecting.links[i]!, 'tied');
+    if (!connecting.solved) for (const pair of connecting.strung ?? []) string(...pair, 'tied');
     picked = null;
     status.textContent = '';
     board.classList.remove('solved');
@@ -168,7 +169,11 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
     else if (event.type === 'stringTied') {
       string(event.a, event.b, 'tied');
       status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: tied.`;
+    } else if (event.type === 'stringUntied') {
+      lineOf(event.a, event.b)?.remove();
     } else if (event.type === 'stringSnapped') {
+      // On a board judged at the end the string was tied first: it is the one that snaps.
+      lineOf(event.a, event.b)?.remove();
       const path = string(event.a, event.b, 'snapped');
       status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: the string snaps.`;
       schedule(() => path?.remove(), SNAP_MS);
@@ -182,6 +187,8 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
       picked = null;
     }
   });
+  const lineOf = (a: string, b: string) =>
+    svg.querySelector<SVGPathElement>(`.strings-line.tied[data-pins="${[a, b].sort().join(' ')}"]`);
   const nameOf = (id: string) => session.state.connecting?.pins.find((p) => p.id === id)?.name ?? id;
   if (session.state.connecting) open();
 

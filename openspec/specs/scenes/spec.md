@@ -731,6 +731,17 @@ Once every link is tied the board SHALL hold a moment, close, and run its `onSol
 - WHEN the player leaves the board before every link is tied
 - THEN it closes, `onSolved` does not run, and the effects after it do
 
+### Requirement: A string board judged at the end
+A `connect` effect with `check: "end"` SHALL let every string stay as it is tied, right or wrong, each pin taking one string (tying a strung pin again moves its string). Only when there are as many strings as links SHALL they be judged, all at once: if every string is a link the board is solved; otherwise every string SHALL snap and fall, and the player may start again. The content check SHALL refuse any other `check`.
+
+#### Scenario: No string snaps until the last is tied
+- WHEN a board judged at the end is open and the player ties a wrong pair, then ties strings until there are as many as links, one of them wrong
+- THEN the wrong pair stays until the last string is tied, and then every string snaps
+
+#### Scenario: All right at the end, solved
+- WHEN the player ties, on a board judged at the end, exactly the pairs its links name
+- THEN the board is solved once the last is tied
+
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.
 

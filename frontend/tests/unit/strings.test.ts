@@ -109,6 +109,49 @@ describe("a string board's photos", () => {
   });
 });
 
+describe('a string board judged at the end (check: "end", schema 1.69)', () => {
+  const endBoard = () => {
+    const content = loadContent(boardContent({ check: 'end' }));
+    const start: GameState = { ...newGame(content), room: 'pub' };
+    return { content, ...run(content, start, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' }) };
+  };
+
+  it('is accepted, and refuses any other check', () => {
+    expect(validateContent(boardContent({ check: 'end' }))).toEqual([]);
+    expect(validateContent(boardContent({ check: 'each' })).map((p) => p.message).join()).toContain('must be "end"');
+  });
+
+  it('snaps nothing until there are as many strings as links, then snaps them all if one is wrong', () => {
+    const { content, state } = endBoard();
+    const one = run(content, state, { type: 'tieString', a: 'carton', b: 'cheese' });
+    expect(one.events).toEqual([{ type: 'stringTied', a: 'carton', b: 'cheese' }]);
+    expect(one.state.connecting?.strung).toEqual([['carton', 'cheese']]);
+    const two = run(content, one.state, { type: 'tieString', a: 'song', b: 'stain' });
+    expect(two.events).toEqual([
+      { type: 'stringTied', a: 'song', b: 'stain' },
+      { type: 'stringSnapped', a: 'carton', b: 'cheese' },
+      { type: 'stringSnapped', a: 'song', b: 'stain' },
+    ]);
+    expect(two.state.connecting?.strung).toEqual([]);
+    expect(two.state.connecting?.solved).toBeUndefined();
+  });
+
+  it("moves a pin's string when it is tied again, and is solved once every string is a link", () => {
+    const { content, state } = endBoard();
+    const moved = run(
+      content,
+      state,
+      { type: 'tieString', a: 'carton', b: 'cheese' },
+      { type: 'tieString', a: 'carton', b: 'stain' },
+    );
+    expect(moved.events).toContainEqual({ type: 'stringUntied', a: 'carton', b: 'cheese' });
+    expect(moved.state.connecting?.strung).toEqual([['carton', 'stain']]);
+    const solved = run(content, moved.state, { type: 'tieString', a: 'cheese', b: 'song' }, { type: 'closeStrings' });
+    expect(solved.events).toContainEqual({ type: 'stringsSolved' });
+    expect(solved.state.flags.solved).toBe(true);
+  });
+});
+
 describe('the string board in play', () => {
   it('opens after the lines before it, and holds the rest of the effects and the input', () => {
     const { content, state, events } = opened();

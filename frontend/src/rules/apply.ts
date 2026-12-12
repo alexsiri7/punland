@@ -748,6 +748,7 @@ function tieString(state: GameState, a: string, b: string, events: GameEvent[]):
   const board = state.connecting;
   if (!board || board.solved || a === b) return state;
   if (!board.pins.some((p) => p.id === a) || !board.pins.some((p) => p.id === b)) return state;
+  if (board.check === 'end') return tieUnchecked(state, board, a, b, events);
   const link = board.links.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
   if (link === -1 || board.tied.includes(link)) {
     if (link === -1) events.push({ type: 'stringSnapped', a, b });
@@ -758,6 +759,36 @@ function tieString(state: GameState, a: string, b: string, events: GameEvent[]):
   if (tied.length < board.links.length) return { ...state, connecting: { ...board, tied } };
   events.push({ type: 'stringsSolved' });
   return { ...state, connecting: { ...board, tied, solved: true } };
+}
+
+/**
+ * String tied on a `check: "end"` board (schema 1.69): it stays, right or wrong, and a pin already
+ * strung gives up its old string. Once there are as many strings as links they are judged: all
+ * links, the board is solved; otherwise every string snaps, and the player starts again.
+ */
+function tieUnchecked(
+  state: GameState,
+  board: NonNullable<GameState['connecting']>,
+  a: string,
+  b: string,
+  events: GameEvent[],
+): GameState {
+  const strung: [string, string][] = [];
+  for (const pair of board.strung ?? []) {
+    if (pair.includes(a) || pair.includes(b)) events.push({ type: 'stringUntied', a: pair[0], b: pair[1] });
+    else strung.push(pair);
+  }
+  strung.push([a, b]);
+  events.push({ type: 'stringTied', a, b });
+  if (strung.length < board.links.length) return { ...state, connecting: { ...board, strung } };
+  const linkOf = ([x, y]: [string, string]) => board.links.findIndex(([p, q]) => (p === x && q === y) || (p === y && q === x));
+  const tied = strung.map(linkOf);
+  if (tied.every((link) => link !== -1)) {
+    events.push({ type: 'stringsSolved' });
+    return { ...state, connecting: { ...board, strung, tied, solved: true } };
+  }
+  for (const [x, y] of strung) events.push({ type: 'stringSnapped', a: x, b: y });
+  return { ...state, connecting: { ...board, strung: [] } };
 }
 
 /** A character that comes and goes leaves the room or comes into it: its hotspot is hidden or shown. */
@@ -2220,6 +2251,7 @@ function runEffects(
         pins: effect.connect,
         links: effect.links,
         tied: [],
+        ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),
         onSolved: effect.onSolved ?? [],
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,
