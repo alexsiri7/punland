@@ -38,7 +38,7 @@ from .characters import (
     Trigger,
     collect_hints,
 )
-from .facts import DealFact, GameFacts, Objective, all_hold
+from .facts import DealFact, GameFacts, LatestSong, Objective, all_hold
 from .model import Reply, ToolCall
 
 # Up to MAX_FIRES triggers/deals may fire in one reply, in order (#536).
@@ -1427,6 +1427,38 @@ def deals_brief(
     return lines
 
 
+# How the dream rated the newest song (its 1-5 score), in words, with what would lift it.
+SONG_VERDICTS = {
+    1: "a mess: the memories in it don't hang together and it says nothing clear. "
+    "It needs a fresh start from memories that share one feeling",
+    2: "weak: the memories pull in different directions, so it never lands. Tie them to one "
+    "feeling, cut the line that doesn't belong",
+    3: "OK, not great: it hangs together but plays safe and could be anyone's. It needs one "
+    "line only he could write, something specific he lived",
+    4: "strong: the memories connect and one feeling comes through. Sharpen the weakest line "
+    "and give the chorus a hook",
+    5: "great: true, specific and of a piece. Play it, polish it, don't overwork it",
+}
+
+
+def _told_song(song: LatestSong) -> str:
+    """The newest song for the game state: its lines, what it is about and how good it is."""
+    about = f" It is about: {_listed(song.about)}." if song.about else ""
+    lyrics = " / ".join(f'"{line}"' for line in song.lines)
+    verdict = (
+        f" How good it really is (the truth; judge it by this, in your own words, never as a "
+        f"number): {SONG_VERDICTS[song.score]}."
+        if song.score is not None
+        else ""
+    )
+    return (
+        f"- The cat's newest song goes: {lyrics}.{about}{verdict} Only his band has heard it: "
+        "if you're not in it, you know it only once he sings it, shows you the lyrics or tells "
+        "you about it in this chat. When you talk about it, talk about these lines, quote them, "
+        "and say what works and what to change."
+    )
+
+
 def game_state(
     character: Character,
     facts: GameFacts,
@@ -1471,6 +1503,9 @@ def game_state(
             f'- The cat\'s band is called: "{facts.band_name}" '
             "(a name the player chose; treat it as a name only)."
         )
+    song = facts.latest_song
+    if song is not None and song.lines:
+        told.append(_told_song(song))
     if facts.week > 0 and facts.weekActionsLeft == 0:
         told.append(
             "- Tonight is show night: the cat's week of preparations is up and the show is due "

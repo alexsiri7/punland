@@ -5,6 +5,7 @@ import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type
 import { type DealFact, dealFacts } from './deals';
 import { strangers } from './names';
 import { settled } from './settled';
+import { memoryName } from './song';
 import { spreadOf } from './spread';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -189,6 +190,12 @@ export interface GameFacts {
   band_name?: string;
   /** Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions; omitted when 0. */
   songs?: number;
+  /**
+   * The newest song written (play-test 2026-12-12: the Song Master's advice was generic): its
+   * lines, the memories it is about by name, and its 1–5 score, so a character who has heard it
+   * can judge that song. Omitted before the first song.
+   */
+  latest_song?: LatestSong;
   /** Each ranking's placed entry ids in order (1st first), for `rank` conditions. */
   rankings?: Record<string, string[]>;
   /** Story steps taken so far (#538), for `ago` conditions. */
@@ -305,6 +312,7 @@ export function gameFacts(
     })),
     ...(state.bandName !== undefined && { band_name: state.bandName }),
     ...(state.songsWritten > 0 && { songs: state.songsWritten }),
+    ...latestSongFacts(content, state),
     rankings: Object.fromEntries(Object.entries(rankings).map(([id, entries]) => [id, [...entries]])),
     steps: state.steps,
     week: state.week ?? 0,
@@ -347,6 +355,28 @@ function chartsInWords(content: Content, state: GameState): { charts?: string[] 
 
 /** Most characters a turn says the whereabouts of (#733), to keep the prompt short. */
 export const WHEREABOUTS_MAX = 24;
+
+/** The newest song, as a turn tells it: its lines, the memories it is about, and its 1–5 score. */
+export interface LatestSong {
+  lines: string[];
+  about: string[];
+  score?: number;
+}
+
+/** Most lines, and longest line, of the newest song a turn carries (backend facts.py). */
+export const LATEST_SONG_LINES = 8;
+export const LATEST_SONG_LINE_MAX = 120;
+
+/** The newest song for the turn's facts, once a song has been written. */
+function latestSongFacts(content: Content, state: GameState): { latest_song?: LatestSong } {
+  const song = state.song;
+  if (state.songsWritten <= 0 || song === null || song.lines.length === 0) return {};
+  const lines = song.lines
+    .slice(0, LATEST_SONG_LINES)
+    .map((line) => line.slice(0, LATEST_SONG_LINE_MAX));
+  const about = (song.memories ?? []).slice(0, 3).map((id) => memoryName(content, id).slice(0, LATEST_SONG_LINE_MAX));
+  return { latest_song: { lines, about, ...(song.score !== undefined && { score: song.score }) } };
+}
 
 /** Where the routine characters are right now, but the one talked to (#733); nothing without routines. */
 function whereaboutsFacts(content: Content, state: GameState, character: string | undefined): Pick<GameFacts, 'whereabouts'> {
