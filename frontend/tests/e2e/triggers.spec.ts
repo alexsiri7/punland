@@ -485,8 +485,9 @@ test('The cop when the AI is out for the day', async ({ page }) => {
   await expect(conversation(page)).toContainText('You can still show or ask for what you need.');
   await expect(conversation(page).getByRole('textbox')).toBeHidden();
   await conversation(page).getByRole('button', { name: 'Show: Map' }).click();
-  await expect(conversation(page)).toBeHidden();
+  // What showing it sets off is said in the chat drawer (dialogue spec, "One place for a chat").
   await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await expect(conversation(page)).toContainText(/three crows on it/i);
   await skipLines(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });

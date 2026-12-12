@@ -806,9 +806,12 @@ export function createDialoguePanel(
     ) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the
-      // panel not open yet, and leaving then would end the conversation the rules just began.
+      // panel not open yet, and leaving then would end the conversation the rules just began. Nor
+      // a walk that ends a chat that is over, or lines that led nowhere: the walk that closes them
+      // may be the one up to the next conversation, whose start comes with it.
+      const talking = !scripted && !isOver;
       close();
-      if (session.state.talking !== undefined) session.dispatch({ type: 'leave' });
+      if (talking && session.state.talking !== undefined) session.dispatch({ type: 'leave' });
     }
   });
 

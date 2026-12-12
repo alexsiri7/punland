@@ -978,6 +978,22 @@ describe('the DOM UI', () => {
         expect(log()).toEqual(['Evening.', 'Hi.']);
       });
 
+      it('talking again after a chat that is over starts the new chat', async () => {
+        const { game, panel, talkTo } = pub([]);
+        talkTo();
+        answers.shift()!(turn('Closing time.', { options: [], ended: true }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        game.dispatch({ type: 'activate', hotspot: 'bar' });
+        while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+        talkTo();
+        expect(game.state.talking).toBe('bartender');
+        answers.shift()!(turn('Back already?'));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(game.state.talking).toBe('bartender');
+        expect(panel.classList.contains('over')).toBe(false);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Back already?');
+      });
+
       it('doing something else after a chat closes the drawer, the line over the cat', async () => {
         const { game, panel, talkTo } = pub([]);
         talkTo();
