@@ -134,6 +134,7 @@ import {
   WEEK_UNITS,
   type WeekDayConfig,
   type WeekDaySleep,
+  type WeekDayEve,
   type WeekDirectorConfig,
   type WeekGate,
   type WeeksConfig,
@@ -1328,7 +1329,7 @@ function readDayReactions(list: Field, known: Known): Reaction[] {
     const parsed = readReaction(reaction, known, ['goTo', 'goBack', 'enterWorld', 'converse']);
     const effectsField = reaction.get('effects');
     for (const [i, effect] of parsed.effects.entries()) {
-      if ('endDay' in effect || 'startDay' in effect) {
+      if ('endDay' in effect || 'startDay' in effect || 'sleep' in effect) {
         effectsField.get(i).problem('cannot be used inside weeks.day reactions');
       }
     }
@@ -1348,23 +1349,11 @@ function readWeekDay(file: Field, known: Known, rooms: Readonly<Record<string, R
     if (typeof f.value === 'number' && !(value >= 0)) f.problem('must be 0 or more');
     return value;
   });
-  const sleep = file.get('sleep').optional((f): WeekDaySleep | undefined => {
+  const sleep = file.get('sleep').optional((f): WeekDaySleep | undefined => (f.object() ? readRoomPoint(f, known, rooms) : undefined));
+  const eve = file.get('eve').optional((f): WeekDayEve | undefined => {
     if (!f.object()) return undefined;
-    const room = f.get('room').id('room', known.room);
-    const target = Object.hasOwn(rooms, room) ? rooms[room] : undefined;
-    const at = f.get('at').optional((pointField) => {
-      const point = pointField.checked((p) => p.point());
-      if (point && target) {
-        const written = unitsOf(point);
-        if (written && written !== target.units) {
-          pointField.problem(`is ${WRITTEN[written]}, and the floor of "${room}" is ${WRITTEN[target.units]}`);
-        } else if (isSimplePolygon(target.walkable) && !insidePolygon(point, target.walkable)) {
-          pointField.problem(`is not on the floor of "${room}"`);
-        }
-      }
-      return point ?? NOWHERE;
-    });
-    return { room, ...(at !== undefined && { at }) };
+    const onArrive = f.get('onArrive').optional((list) => readDayReactions(list, known));
+    return { ...readRoomPoint(f, known, rooms), ...(onArrive !== undefined && { onArrive }) };
   });
   const onEnd = file.get('onEnd').optional((list) => readDayReactions(list, known));
   const onMorning = file.get('onMorning').optional((list) => readDayReactions(list, known));
@@ -1377,7 +1366,27 @@ function readWeekDay(file: Field, known: Known, rooms: Readonly<Record<string, R
     ...(onEnd !== undefined && { onEnd }),
     ...(onMorning !== undefined && { onMorning }),
     ...(startWith !== undefined && { startWith }),
+    ...(eve !== undefined && { eve }),
   };
+}
+
+/** A `room` and an optional floor point `at` on its floor, as `weeks.day`'s `sleep` and `eve` (1.72) give them. */
+function readRoomPoint(f: Field, known: Known, rooms: Readonly<Record<string, Room>>): WeekDaySleep {
+  const room = f.get('room').id('room', known.room);
+  const target = Object.hasOwn(rooms, room) ? rooms[room] : undefined;
+  const at = f.get('at').optional((pointField) => {
+    const point = pointField.checked((p) => p.point());
+    if (point && target) {
+      const written = unitsOf(point);
+      if (written && written !== target.units) {
+        pointField.problem(`is ${WRITTEN[written]}, and the floor of "${room}" is ${WRITTEN[target.units]}`);
+      } else if (isSimplePolygon(target.walkable) && !insidePolygon(point, target.walkable)) {
+        pointField.problem(`is not on the floor of "${room}"`);
+      }
+    }
+    return point ?? NOWHERE;
+  });
+  return { room, ...(at !== undefined && { at }) };
 }
 
 function readWeekDirector(field: Field, known: Known): WeekDirectorConfig | undefined {
@@ -2942,6 +2951,7 @@ const EFFECTS = kindsOf<Effect>()([
   'connect',
   'startDay',
   'endDay',
+  'sleep',
 ]);
 
 /** How many places a chart shows: a whole number, 1 or more. */
@@ -3429,6 +3439,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const endDay = effect.get('endDay');
       if (endDay.value !== true) endDay.problem('must be true');
       return { endDay: true };
+    }
+    case 'sleep': {
+      const sleep = effect.get('sleep');
+      if (sleep.value !== true) sleep.problem('must be true');
+      return { sleep: true };
     }
     case 'ask':
       return { ask: effect.get('ask').id('question', known.question) };

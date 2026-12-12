@@ -153,6 +153,7 @@ import {
   verses,
   weekActionsLeft,
   type WeekDayConfig,
+  type WeekDayEve,
   type WeekDirectorInput,
   type WeekDirectorProposal,
   type WeekResult,
@@ -2384,6 +2385,9 @@ function run(
     if (!weeksActive(content, state) || state.dayPending !== undefined || isShowNight(content, state)) return state;
     return { ...state, dayPending: 'end' };
   }
+  if ('sleep' in effect) {
+    return state.dayPending === 'eve' ? { ...state, dayPending: 'sleep' } : state;
+  }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
     if (who !== null) events.push({ type: 'expressed', who, expression: effect.expression });
@@ -3471,7 +3475,8 @@ function finalizeWeekClose(
  */
 function runPendingDay(content: Content, state: GameState, events: GameEvent[]): GameState {
   const pending = state.dayPending;
-  if (!pending || playing(state)) return state;
+  // The eve before show night waits for a `sleep` effect, however long the player plays it.
+  if (!pending || pending === 'eve' || playing(state)) return state;
   const { dayPending: _, ...withoutPending } = state;
   const weeks = content.weeks;
   if (!weeks || !weeksActive(content, withoutPending)) {
@@ -3517,6 +3522,16 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
     (dayConfig?.onEnd ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
   );
   const nextDay = (beforeEnd.day ?? 0) + 1;
+  const eve = dayConfig?.eve;
+  if (eve && pending === 'end' && isShowNight(content, { ...beforeEnd, day: nextDay })) {
+    // The day that brings show night ends on the eve, played where it is (1.72), not in sleep.
+    const atEve: GameState = { ...beforeEnd, dayPending: 'eve' };
+    const onArrive = filterSafe(
+      (eve.onArrive ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
+    );
+    events.push({ type: 'eveStarted', day: beforeEnd.day ?? 0 });
+    return startDaySequence(content, state, atEve, buildEveSequence(dayConfig, eve, onArrive), events);
+  }
   const { townClockMs: _endClockMs, waking: _endWaking, ...cleanEnd } = beforeEnd;
   const afterEnd: GameState = {
     ...cleanEnd,
@@ -3532,8 +3547,20 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
   if (!dayConfig) {
     return settle(content, state, afterEnd, events, roomOf(content, afterEnd.room));
   }
-  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, true);
+  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, pending === 'end');
   return startDaySequence(content, state, afterEnd, sequence, events);
+}
+
+/** The eve's evening (1.72): the end line, a fade to the eve's room, and its `onArrive` there. */
+function buildEveSequence(day: WeekDayConfig, eve: WeekDayEve, onArrive: readonly Effect[]): Effect[] {
+  const fadeOpts = day.fadeMs !== undefined ? { ms: day.fadeMs } : {};
+  return [
+    ...paced(day.endLine !== undefined ? [{ say: day.endLine }] : []),
+    { fade: 'out', ...fadeOpts },
+    { goTo: eve.room, ...(eve.at !== undefined && { at: eve.at }) },
+    { fade: 'in', ...fadeOpts },
+    ...exchange(onArrive),
+  ];
 }
 
 function buildDaySequence(

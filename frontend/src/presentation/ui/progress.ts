@@ -391,7 +391,7 @@ export function createProgress(doc: Document, session: Session): Progress {
   function onEvent(event: GameEvent): void {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
-    if (['saved', 'itemShown', 'actStarted', 'dayStarted', 'dayEnded', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
+    if (['saved', 'itemShown', 'actStarted', 'dayStarted', 'dayEnded', 'eveStarted', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
       renderWeek();
       if (content.weeks) renderBand();
     }
