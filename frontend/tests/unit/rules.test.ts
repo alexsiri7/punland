@@ -13,6 +13,7 @@ import {
   pathLength,
   speechMs,
   walkPath,
+  BEAT_MS,
 } from '../../src/domain';
 import { gameFacts } from '../../src/domain/dialogue';
 import { apply, CHAT_DISTANCE, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
@@ -140,7 +141,10 @@ describe('walk and tick', () => {
       room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({ verb: 'look', effects: [{ zoom: 'sign' }, { say: 'Close up.' }, { zoomOut: true }] });
     });
     const step = walkOn(apply(given, newGame(given), activate('sign')), given);
-    expect(step.events).toEqual(expect.arrayContaining([{ type: 'zoomed', hotspot: 'sign' }, { type: 'zoomed', hotspot: null }]));
+    expect(step.events).toContainEqual({ type: 'zoomed', hotspot: 'sign' });
+    // The camera's move is a beat: the line waits for it, and the zoom out comes after.
+    expect(step.state.cue).toMatchObject({ ms: BEAT_MS, line: true });
+    expect(apply(given, step.state, tick(BEAT_MS)).events).toContainEqual({ type: 'zoomed', hotspot: null });
   });
 
   it('pulls the camera back to a scene camera and zooms back out, as events for the renderer', () => {

@@ -1066,7 +1066,7 @@ export type Effect =
    * The effects after this one run once `ms` have passed; until then the player has no control
    * (a cutscene's beat, CANON "Systems: Cutscenes").
    */
-  | { wait: number }
+  | { wait: number; beat?: true }
   /** The item goes into the inventory, and counts as picked up for good. */
   | { pickUp: ItemId }
   /** The item goes into the inventory. */
@@ -1540,6 +1540,13 @@ export const DOOR_MS = 1500;
 
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;
+
+/**
+ * The pause after a beat of a cutscene or reaction (a sound, a gesture, a pose, a camera move) before
+ * the next thing seen or heard, so beats read one at a time rather than all at once. A `wait` that
+ * content puts there instead takes its place.
+ */
+export const BEAT_MS = 700;
 
 /** How long a `pullBack` takes when its effect gives no `ms`. */
 export const PULL_BACK_MS = 8000;
