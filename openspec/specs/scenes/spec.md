@@ -703,7 +703,7 @@ A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Pulling the camera back
-A `pullBack` effect (schema 1.75) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
+A `pullBack` effect (schema 1.76) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
 
 #### Scenario: The stage was a stadium all along
 - WHEN the band has played its song on the Punland Bowl's stage

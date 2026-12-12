@@ -378,7 +378,7 @@ describe('activate', () => {
     expect(events.slice(-5)).toEqual([
       { type: 'arrived' },
       { type: 'turned', hotspot: 'sign' },
-      { type: 'interacted', hotspot: 'sign', verb: 'look' },
+      { type: 'interacted', hotspot: 'sign', verb: 'look', post: { node: 'sign' } },
       { type: 'said', line: 'A sign.', by: 'player' },
       { type: 'saved' },
     ]);

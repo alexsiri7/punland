@@ -267,6 +267,11 @@ While the player is in a conversation, and while lines go between the player and
 - WHEN a cutscene's lines go between two characters, such as the dog and the shop owner
 - THEN the room stays in its own view, the two turn to face each other, and a character walking to its place keeps walking until it gets there
 
+#### Scenario: A companion keeps the room's view
+- GIVEN a character whose sheet says `closeUp: false`, such as a companion who goes everywhere with the player
+- WHEN the player talks with it, or lines go between the two
+- THEN the room stays in its own view and the two turn to face each other
+
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room

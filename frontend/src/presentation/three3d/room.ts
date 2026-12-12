@@ -199,6 +199,8 @@ function isNamedNode(node: Object3D, prefix: string): boolean {
 export const PHOTO_FILL = 0.78;
 /** The longest lens a photo uses, in degrees of view: a small thing is not blown up past this. */
 const PHOTO_MIN_FOV = 6;
+/** What is flatter than this, its height over its width, lies on the floor: its photo looks down on it. */
+const PHOTO_FLAT = 0.12;
 
 /** The box round what `object` draws: its shown meshes, not its pick-only `proxy_` parts; else its whole box. */
 function drawnBox(object: Object3D): Box3 {
@@ -2845,8 +2847,25 @@ export class Room {
       this.camera.near,
       this.camera.far,
     );
+    const centre = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    if (size.y < PHOTO_FLAT * Math.max(size.x, size.z)) {
+      // Flat on the floor (a mat, a hashtag): from straight above, filling the frame, so the photo
+      // is of it and not of the floor round it; its far side up, as the room's camera sees it.
+      const away = centre.clone().sub(eye.position).setY(0);
+      if (away.lengthSq() < 1e-6) away.set(0, 0, -1);
+      camera.up.copy(away.normalize());
+      const reach = Math.max(size.x, size.z) / 2;
+      const distance = reach / (Math.tan(MathUtils.degToRad(camera.fov) / 2) * PHOTO_FILL);
+      camera.position.copy(centre).add(new Vector3(0, distance, 0));
+      camera.lookAt(centre);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld(true);
+      camera.userData.topDown = true;
+      return camera;
+    }
     camera.position.copy(eye.position);
-    camera.lookAt(box.getCenter(new Vector3()));
+    camera.lookAt(centre);
     camera.updateMatrixWorld(true);
     const inverse = camera.matrixWorldInverse;
     let reach = 0;
@@ -2872,15 +2891,20 @@ export class Room {
     );
   }
 
-  /** Draws the room without the player (who stands before what they check), for a photo. */
-  withoutPlayer<T>(draw: () => T): T {
-    const player = this.player;
-    const was = player?.visible ?? false;
-    if (player) player.visible = false;
+  /**
+   * Draws the room without the player (who stands before what they check), for a photo; with
+   * `everyone`, without anyone or anything placed on the floor either (a photo looking down on a
+   * mat would be of the tops of their heads).
+   */
+  withoutPlayer<T>(draw: () => T, everyone = false): T {
+    const hidden = [this.player, ...(everyone ? this.entities.values() : [])].filter(
+      (o): o is Object3D => !!o && o.visible,
+    );
+    for (const o of hidden) o.visible = false;
     try {
       return draw();
     } finally {
-      if (player) player.visible = was;
+      for (const o of hidden) o.visible = true;
     }
   }
 

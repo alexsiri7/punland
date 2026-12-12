@@ -4333,6 +4333,7 @@
     },
     {
       "id": "starchy",
+      "closeUp": false,
       "name": "Starchy",
       "model": "character/starchy",
       "doesNotKnow": [
@@ -4459,6 +4460,7 @@
     },
     {
       "id": "husk",
+      "closeUp": false,
       "name": "Husk",
       "model": "character/husk",
       "doesNotKnow": [
