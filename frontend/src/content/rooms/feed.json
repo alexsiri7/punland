@@ -638,7 +638,7 @@
           ],
           "effects": [
             {
-              "say": "Billy Gruff from the pub. Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
+              "say": "The grumpy goat from the pub. Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
             },
             {
               "say": "I tag him in today's post. Ninety seconds later he's reposted it: \"BEST BAND IN PUNLAND. Built sturdier than most bridges.\""
@@ -665,7 +665,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Billy's already reposted us today. Twice. One of them was by accident."
+              "say": "@OldBridgeBilly's already reposted us today. Twice. One of them was by accident."
             }
           ]
         }

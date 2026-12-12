@@ -303,7 +303,7 @@
     },
     "pike-contract": {
       "name": "The Colonel's contract",
-      "noUse": "It's a contract, not a tool. Either I sign it and hand it to the Colonel, or I tear it up.",
+      "noUse": "It's a contract, not a tool. Paper's only good for signing. Or tearing.",
       "onUse": [
         {
           "when": [
@@ -319,7 +319,7 @@
               "give": "torn-contract"
             },
             {
-              "say": "I tear the Colonel's contract in half, then in half again. Now he needs to see it."
+              "say": "There. Let the Colonel count the pieces."
             }
           ]
         },
@@ -334,7 +334,7 @@
               "take": "pike-contract"
             },
             {
-              "say": "I tear the Colonel's contract in half, then in half again. Songs that mean something. That's the only deal I want."
+              "say": "Songs that mean something. That's the only deal I want."
             },
             {
               "set": "turned-down-colonel",
@@ -359,7 +359,7 @@
               "take": "pike-contract"
             },
             {
-              "say": "I tear the Colonel's contract in half, then in half again. Songs that mean something. That's the only deal I want."
+              "say": "Songs that mean something. That's the only deal I want."
             },
             {
               "set": "turned-down-colonel",
@@ -423,7 +423,7 @@
     },
     "torn-contract": {
       "name": "Broken contract",
-      "noUse": "Torn in four. Now the Colonel needs to see it.",
+      "noUse": "Four pieces. Let the Colonel count them.",
       "model": "object/pike-contract"
     }
   }

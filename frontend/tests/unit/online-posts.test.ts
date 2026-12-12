@@ -36,7 +36,7 @@ describe('online posts', () => {
   });
 
   it('the detectives ad shows Starchy and Husk', () => {
-    const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => 'say' in e && /STARCHY/.test(e.say)));
+    const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => ('say' in e && /STARCHY/.test(e.say)) || ('caption' in e && /STARCHY/.test(e.caption))));
     expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['starchy', 'husk'] });
   });
 });

@@ -55,7 +55,7 @@
           ],
           "effects": [
             {
-              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+              "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
             },
             {
               "hold": "guitar"
@@ -96,7 +96,7 @@
           ],
           "effects": [
             {
-              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+              "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
             },
             {
               "hold": "guitar"
@@ -133,7 +133,7 @@
           ],
           "effects": [
             {
-              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+              "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
             },
             {
               "hold": "guitar"
@@ -252,7 +252,7 @@
           "wait": 400
         },
         {
-          "say": "Home. The Colonel kept the songs and the followers. I kept the guitar."
+          "say": "Home. Smaller than I remember."
         },
         {
           "say": "And the good ones come lying down."

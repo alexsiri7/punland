@@ -37,7 +37,7 @@
       ],
       "effects": [
         {
-          "say": "Name cleared. Song Master found. And a song that's mine. Not a bad night."
+          "say": "Not a bad night's work."
         }
       ]
     },
@@ -728,7 +728,7 @@
       ],
       "effects": [
         {
-          "say": "That's the band. A show tonight, a new song nobody's heard, and lyrics that got better every week. All of it goes on Starchy's board."
+          "say": "Everyone in the band has had their say. Whether it was worth hearing is another matter."
         },
         {
           "reachGoal": "question-band"

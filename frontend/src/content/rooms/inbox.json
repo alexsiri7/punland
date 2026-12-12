@@ -111,7 +111,7 @@
               "by": "starchy"
             },
             {
-              "say": "Get back to Punland, kid. We'll meet you at the coach station.",
+              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've put us on your map.",
               "by": "starchy"
             },
             {
@@ -139,7 +139,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Starchy & Husk, live from their pigeonhole. Starchy looks like the last case never ended."
+              "say": "The detectives, live from their pigeonhole. The potato looks like the last case never ended."
             }
           ]
         }
@@ -212,7 +212,7 @@
               "by": "starchy"
             },
             {
-              "say": "Get back to Punland, kid. We'll meet you at the coach station.",
+              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've put us on your map.",
               "by": "starchy"
             },
             {
@@ -240,7 +240,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Husk, the bigger half of Starchy & Husk, waving at me through the pigeonhole."
+              "say": "The bigger detective, the husky, waving at me through the pigeonhole."
             }
           ]
         }

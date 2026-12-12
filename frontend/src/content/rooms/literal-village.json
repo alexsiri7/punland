@@ -111,10 +111,6 @@
               "ms": 900
             },
             {
-              "set": "back-in-punland",
-              "to": true
-            },
-            {
               "fade": "in"
             },
             {

@@ -566,9 +566,6 @@
               }
             },
             {
-              "say": "The band Bark stole is already up here, instruments in hand. They know me now, without the glasses. Nobody needs asking twice."
-            },
-            {
               "zoom": "player"
             },
             {
@@ -1423,6 +1420,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "jimi-hendricks"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Jimi, on stage with me. Our band, our night."
@@ -1432,18 +1442,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "jimi-hendricks"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "jimi-hendricks"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-jimi-hendricks"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1469,6 +1523,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "bob-marrow"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Bob, off the High Street and up on a real stage. With me."
@@ -1478,18 +1545,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "bob-marrow"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "bob-marrow"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-bob-marrow"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1515,6 +1626,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Ozzy, on stage with the band. Wide awake for once."
@@ -1524,18 +1648,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "ozzy-owlsbourne"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "ozzy-owlsbourne"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-ozzy-owlsbourne"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1561,6 +1729,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "elvis-parsley"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Elvis, on stage with the band. The quiff alone fills the room."
@@ -1570,18 +1751,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "elvis-parsley"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "elvis-parsley"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-elvis-parsley"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1607,6 +1832,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "kurt-cobbain"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Kurt, on stage with the band, hair in his eyes."
@@ -1616,18 +1854,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "kurt-cobbain"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "kurt-cobbain"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-kurt-cobbain"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1653,6 +1935,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Frank, on stage with the band. Smooth as ever."
@@ -1662,18 +1957,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "frank-sinatrout"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "frank-sinatrout"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-frank-sinatrout"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1699,6 +2038,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "mariah-carrot"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Mariah, on stage with the band. Saving the high note for the end."
@@ -1708,18 +2060,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "mariah-carrot"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "mariah-carrot"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-mariah-carrot"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -1745,6 +2141,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "talk": "hare-styles"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Hare, on stage with the band. The front row can't take their eyes off him."
@@ -1754,18 +2163,62 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "hare-styles"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "hare-styles"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-took-hare-styles"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2285,6 +2738,32 @@
               "flag": "prime-slot-booked"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-hare-styles"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-on-stage"
+                  },
+                  {
+                    "flag": "bark-show-seen"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2343,6 +2822,32 @@
             },
             {
               "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-ozzy-owlsbourne"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-on-stage"
+                  },
+                  {
+                    "flag": "bark-show-seen"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2405,6 +2910,32 @@
               "flag": "prime-slot-booked"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-mariah-carrot"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-on-stage"
+                  },
+                  {
+                    "flag": "bark-show-seen"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2465,6 +2996,32 @@
               "flag": "prime-slot-booked"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-jimi-hendricks"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-on-stage"
+                  },
+                  {
+                    "flag": "bark-show-seen"
+                  }
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -2523,6 +3080,32 @@
             },
             {
               "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-kurt-cobbain"
+              }
+            },
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-on-stage"
+                  },
+                  {
+                    "flag": "bark-show-seen"
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2626,6 +3209,18 @@
         },
         {
           "flag": "act3-woke"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "husk-after-bark"
+              }
+            },
+            {
+              "flag": "cop-gone"
+            }
+          ]
         }
       ]
     },
@@ -3021,7 +3616,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Tina Turnip, singing along. She knows the words better than I do."
+              "say": "The turnip with the big hair, singing along. She knows the words better than I do."
             }
           ]
         }
@@ -3070,7 +3665,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Snoop Hog, nodding slowly. From him that's a standing ovation."
+              "say": "The hog off the bench, nodding slowly. From him that's a standing ovation."
             }
           ]
         }
@@ -3119,7 +3714,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Bruce Sproutsteen came down to see us. The Boss. Of sprouts."
+              "say": "The sprout in denim came down to see us. The Boss. Of sprouts."
             }
           ]
         }
@@ -3168,7 +3763,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Dolly Partridge, up from the pub. Working nine to five, and she still came."
+              "say": "The partridge from the pub. Working nine to five, and she still came."
             }
           ]
         }
@@ -3217,7 +3812,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Egg Sheeran, at the front, mouthing every chord."
+              "say": "The young hen from the Co-op, at the front, mouthing every chord."
             }
           ]
         }
@@ -3266,7 +3861,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Henny Lennox from the Co-op. She shut the shop early for this."
+              "say": "The hen from the Co-op till. She shut the shop early for this."
             }
           ]
         }
@@ -3405,6 +4000,10 @@
           "by": "baa-no"
         },
         {
+          "hold": "electric-guitar",
+          "by": "rival"
+        },
+        {
           "move": "rival",
           "to": {
             "x": -0.1,
@@ -3416,6 +4015,10 @@
         },
         {
           "say": "This one's my biggest yet. Finished it tonight. Hit it!",
+          "by": "rival"
+        },
+        {
+          "perform": "strum",
           "by": "rival"
         },
         {
@@ -3468,7 +4071,7 @@
           "wait": 400
         },
         {
-          "say": "Hold it right there! The young cat from Literal Village. No glasses now, eh? You're nicked, son.",
+          "say": "Hold it right there! The young cat from Literal Village. You're nicked, son.",
           "by": "cop",
           "gesture": "point"
         },
@@ -3531,7 +4134,7 @@
           }
         },
         {
-          "say": "Lost him. He jumped in a cheese van. Who has a getaway cheese van?",
+          "say": "Lost him. He went over the yard wall and rolled right through the bins. All I can smell is onions.",
           "by": "husk"
         },
         {

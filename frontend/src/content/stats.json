@@ -52,12 +52,6 @@
       "hidden": true
     },
     {
-      "id": "posts",
-      "name": "Posts",
-      "start": 0,
-      "hidden": true
-    },
-    {
       "id": "score",
       "name": "Score",
       "sumOf": [
@@ -77,6 +71,12 @@
     {
       "id": "bond",
       "name": "Bond with the bartender",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "posts",
+      "name": "Posts",
       "start": 0,
       "hidden": true
     }

@@ -362,6 +362,25 @@
           "when": [
             {
               "act": "3"
+            },
+            {
+              "not": {
+                "goal": "meet-at-station"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Police tape across the door, and it's locked. I'm not going in there alone. Starchy and Husk first."
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
             }
           ],
           "effects": [
@@ -554,6 +573,25 @@
             }
           ],
           "clip": "open_door"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "meet-at-station"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Police tape across the door, and it's locked. I'm not going in there alone. Starchy and Husk first."
+            }
+          ],
+          "clip": "knock"
         },
         {
           "verb": "go",
@@ -1128,9 +1166,6 @@
               "perform": "strum"
             },
             {
-              "say": "I strike up next to Bob Marrow. He looks over, then starts strumming along."
-            },
-            {
               "say": "Now that's a sound! A cat and a marrow, jamming on the High Street.",
               "by": "bob-marrow"
             },
@@ -1144,7 +1179,7 @@
               "putAway": true
             },
             {
-              "say": "A few coins land in the case. Bob's grinning from rind to rind."
+              "say": "A few coins land in the case. The marrow's grinning from rind to rind."
             },
             {
               "say": "You've got it, little cat. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
@@ -2078,7 +2113,7 @@
           "by": "coop-shopper-radish"
         },
         {
-          "say": "That's... a lot of triangle. I'll keep it in mind, Ruby."
+          "say": "That's... a lot of triangle. I'll keep it in mind."
         },
         {
           "changeStat": "followers",
@@ -2358,7 +2393,7 @@
           "by": "coop-shopper-radish"
         },
         {
-          "say": "Eleven more milks, or eleven more kids? Thanks, Ruby!"
+          "say": "Eleven more milks, or eleven more kids? Thanks!"
         },
         {
           "move": "passer-radish",

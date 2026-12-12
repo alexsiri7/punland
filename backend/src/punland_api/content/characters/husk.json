@@ -70,7 +70,7 @@
       ]
     },
     {
-      "line": "A few minutes ago, while the cat opened the last stall in the bathroom, you chased the dog, Bark Anthony, out the back and lost him when he jumped into a cheese van: who has a getaway cheese van? You're still out of breath and cross about it. Starchy says the cat found the Song Master alive in that stall and the blood was only beetroot juice: case closed, and you're very proud of it. Your favourite musician is a free cat again and he's about to play the prime slot: you've bagged a front-row spot.",
+      "line": "A few minutes ago you were in the Holding Pen bathroom with the cat and Starchy when the cat opened the last stall and found the Song Master alive. You smelt the dog, Bark Anthony, making a run for it and chased him out the back, but he went over the yard wall and rolled right through the bins, and you lost his scent under the rotten onions. You're still out of breath and cross about it. The blood in the Song Master's flat was only beetroot juice: case closed, and you're very proud of it. Your favourite musician is a free cat again and he's about to play the prime slot: you've bagged a front-row spot.",
       "when": [
         {
           "goal": "clear-name"
@@ -83,7 +83,7 @@
       ]
     },
     {
-      "line": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen and lost him when he jumped into a cheese van. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show.",
+      "line": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen, but he went over the yard wall and rolled through the bins, and you lost his scent under the rotten onions. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show.",
       "when": [
         {
           "goal": "play-prime-slot"

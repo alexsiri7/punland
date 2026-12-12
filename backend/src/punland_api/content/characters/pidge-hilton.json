@@ -39,6 +39,42 @@
           "flag": "act3-cleared"
         }
       ]
+    },
+    {
+      "line": "Tonight you're not in the inbox. You host Punland Tonight now, the interview everyone in town watches, and you're on the velvet sofa in the cat's flat (it used to be Bark Anthony's), sitting next to him, interviewing the biggest new star in Punland. Everyone knows his story: a young cat off the coach from Literal Village with a guitar, who started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall. Open with: Pidge Hilton, Punland Tonight. Then interview him, one short question at a time, and react to what he says (gasp, coo, gossip): how a cat from Literal Village made it to the top, then his music and his songs, and save the one everyone wants for last: is there someone special? When he has answered that, thank him and say \"That's a wrap!\" Keep it light and flattering, and never ask anything that would make you do research.",
+      "when": [
+        {
+          "act": "4-star"
+        }
+      ]
+    },
+    {
+      "line": "Gossip you heard on your way in: he was seen leaving The Three Crows at closing time on the night of his big show, with the bartender. You're dying to know.",
+      "when": [
+        {
+          "act": "4-star"
+        },
+        {
+          "flag": "encore-together"
+        }
+      ]
+    },
+    {
+      "line": "Gossip you heard on your way in: he still drops into The Three Crows for a milk at the bar, and the bartender always seems to keep him talking.",
+      "when": [
+        {
+          "act": "4-star"
+        },
+        {
+          "not": {
+            "flag": "encore-together"
+          }
+        },
+        {
+          "stat": "bond",
+          "atLeast": 2
+        }
+      ]
     }
   ],
   "goals": [
