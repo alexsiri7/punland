@@ -284,6 +284,12 @@ export interface Renderer {
    */
   setZoom(hotspot: string | null, dolly?: number): void;
   /**
+   * Pulls the camera back from where it is to the scene's camera `cam_<shot>` over `ms` (a
+   * `pullBack` effect), held there until `setZoom(null)` or the next room. A scene without that
+   * camera keeps its view.
+   */
+  setPullBack(shot: string, ms: number): void;
+  /**
    * The face of the player ("player") or of the character of `hotspot` shows an expression (an
    * `expression` effect) until another, or the next room drawn; a model without the face's parts
    * keeps its own.

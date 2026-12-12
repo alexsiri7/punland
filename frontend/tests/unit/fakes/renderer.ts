@@ -25,6 +25,7 @@ export type RendererCall =
   | { method: 'through'; who: string; door: string; way: 'in' | 'out'; path: readonly FloorPoint[]; doorMs: number }
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
+  | { method: 'setPullBack'; shot: string; ms: number }
   | { method: 'setExpression'; who: string; expression: string }
   | { method: 'hold'; who: string; model: string | null; state?: string }
   | { method: 'placeProp'; at: string; model: string | null; state?: string }
@@ -116,6 +117,10 @@ export class FakeRenderer implements Renderer {
 
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number): void {
     this.calls.push({ method: 'moveEntity', hotspot, from, to, ms });
+  }
+
+  setPullBack(shot: string, ms: number): void {
+    this.calls.push({ method: 'setPullBack', shot, ms });
   }
 
   setZoom(hotspot: string | null, dolly?: number): void {

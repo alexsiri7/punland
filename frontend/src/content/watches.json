@@ -971,6 +971,42 @@
           "addGoal": "get-pass"
         }
       ]
+    },
+    {
+      "id": "studio-torn-contract",
+      "when": [
+        {
+          "act": "4-studio"
+        },
+        {
+          "flag": "ending-intro"
+        },
+        {
+          "not": {
+            "has": "pike-contract"
+          }
+        },
+        {
+          "not": {
+            "has": "torn-contract"
+          }
+        },
+        {
+          "not": {
+            "flag": "contract-handed"
+          }
+        },
+        {
+          "not": {
+            "goal": "studio-choice"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "give": "torn-contract"
+        }
+      ]
     }
   ]
 }

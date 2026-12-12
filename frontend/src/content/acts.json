@@ -980,7 +980,7 @@
           "by": "baa-no"
         },
         {
-          "say": "My first show. And my own song. Even Edgar Allan Caw was nodding along."
+          "say": "My first show. And my own song. Even the gloomy crow was nodding along."
         },
         {
           "hold": "glass-of-milk",
@@ -1176,7 +1176,7 @@
             },
             {
               "id": "meet-at-station",
-              "name": "Meet the detectives",
+              "name": "Meet the detectives at their office",
               "hidden": true,
               "opens": [
                 "find-suspect"
@@ -1203,7 +1203,13 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Starchy and Husk said they'd meet him at the coach station."
+                  "text": "Starchy and Husk aren't waiting at the coach station. They said to come to their office on Gutter Lane."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "From the coach station, take the way out to the map: Starchy and Husk's office is the pin near his old room on Gutter Lane."
                 }
               ]
             },
@@ -1444,7 +1450,7 @@
               ],
               "effects": [
                 {
-                  "say": "Phones up all over the room. Not for the song: for me. Somebody screams my name and faints onto Billy Gruff."
+                  "say": "Phones up all over the room. Not for the song: for me. Somebody screams my name and faints onto the grumpy goat."
                 },
                 {
                   "say": "That's the show, Punland! The bar upstairs is shut, so go home!",
@@ -1683,6 +1689,9 @@
           "act": "4-band"
         }
       ],
+      "start": {
+        "room": "pub"
+      },
       "onStart": [
         {
           "fade": "out",
@@ -1707,14 +1716,20 @@
       "goals": [
         {
           "id": "studio-choice",
-          "name": "Tell the Colonel what I've decided",
+          "name": "Tell the Colonel: sing his jingle, or quit",
           "ask": false,
           "hints": [
             {
               "after": {
-                "asks": 1
+                "steps": 0
               },
-              "text": "The contract is still in the guitar case. Sing the Colonel's jingle, or hand him back his contract."
+              "text": "Talk to the Colonel and tell him what I've decided."
+            },
+            {
+              "after": {
+                "steps": 2
+              },
+              "text": "The contract is still in the guitar case. Tell the Colonel I'm ready to sing, or tear up the contract and show him."
             }
           ]
         }
@@ -1732,6 +1747,9 @@
           "act": "4-home"
         }
       ],
+      "start": {
+        "room": "studio"
+      },
       "onStart": [
         {
           "caption": "Some time later."
@@ -1755,6 +1773,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "star-flat"
+      },
       "onStart": [
         {
           "caption": "Some time later."
@@ -1778,6 +1799,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "photo-booth-later"
+      },
       "onStart": [
         {
           "caption": "Some time later."
@@ -1802,6 +1826,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "high-street-later"
+      },
       "onStart": [
         {
           "caption": "Some time later."
@@ -1826,6 +1853,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "backstage"
+      },
       "onStart": [
         {
           "caption": "Some time later."
@@ -1849,6 +1879,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "co-op-later"
+      },
       "onStart": [
         {
           "zoom": "player"
@@ -1881,6 +1914,9 @@
           "ask": false
         }
       ],
+      "start": {
+        "room": "literal-village-later"
+      },
       "onStart": [
         {
           "caption": "The night coach to Literal Village."

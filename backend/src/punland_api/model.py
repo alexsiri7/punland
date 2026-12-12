@@ -164,8 +164,10 @@ class RequestyModel:
         base_url: str = REQUESTY_BASE_URL,
         transport: httpx.AsyncBaseTransport | None = None,
         effort: str | None = None,
+        timeout: float = 15,
     ) -> None:
         self._api_key = api_key
+        self._timeout = timeout
         self._model = model
         self._base_url = base_url.rstrip("/")
         self._transport = transport
@@ -180,7 +182,7 @@ class RequestyModel:
     def _http(self) -> httpx.AsyncClient:
         loop = asyncio.get_running_loop()
         if self._client is None or self._client_loop is not loop or self._client.is_closed:
-            self._client = httpx.AsyncClient(transport=self._transport, timeout=15)
+            self._client = httpx.AsyncClient(transport=self._transport, timeout=self._timeout)
             self._client_loop = loop
         return self._client
 

@@ -39,7 +39,7 @@
             },
             {
               "not": {
-                "flag": "back-in-punland"
+                "goal": "leave-home"
               }
             }
           ],
@@ -290,7 +290,7 @@
     },
     "cheese": {
       "name": "Wedge of cheese",
-      "noUse": "Gordon's cheese, borrowed forever."
+      "noUse": "The chef's cheese, borrowed forever."
     },
     "herb-omelette": {
       "name": "Herb omelette",
@@ -305,6 +305,24 @@
       "name": "The Colonel's contract",
       "noUse": "It's a contract, not a tool. Either I sign it and hand it to the Colonel, or I tear it up.",
       "onUse": [
+        {
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "effects": [
+            {
+              "take": "pike-contract"
+            },
+            {
+              "give": "torn-contract"
+            },
+            {
+              "say": "I tear the Colonel's contract in half, then in half again. Now he needs to see it."
+            }
+          ]
+        },
         {
           "when": [
             {
@@ -402,6 +420,11 @@
       "name": "Phone",
       "noUse": "That's not what a phone's for.",
       "model": "object/placeholder"
+    },
+    "torn-contract": {
+      "name": "Broken contract",
+      "noUse": "Torn in four. Now the Colonel needs to see it.",
+      "model": "object/pike-contract"
     }
   }
 }

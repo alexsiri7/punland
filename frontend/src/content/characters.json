@@ -7594,6 +7594,96 @@
       "id": "colonel",
       "name": "Colonel Tom Pike",
       "model": "character/pike-turner",
+      "deals": [
+        {
+          "id": "sing-jingle",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "judge": "engine",
+          "say": "Yes, I'm ready.",
+          "gives": {
+            "effects": [
+              {
+                "set": "signed-jingle",
+                "to": true
+              },
+              {
+                "reachGoal": "studio-choice"
+              }
+            ],
+            "line": "Good kitten. Red light's on."
+          },
+          "done": "He sang the jingle.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "judge": "engine",
+          "say": "Later.",
+          "gives": {
+            "effects": [],
+            "line": "Ten minutes, kitten. Then the red light goes on, whether you're ready or not."
+          },
+          "done": "Clock's ticking.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "repeat": true
+        },
+        {
+          "id": "quit",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "has": "torn-contract"
+            }
+          ],
+          "judge": "engine",
+          "show": [
+            "torn-contract"
+          ],
+          "gives": {
+            "effects": [
+              {
+                "set": "contract-handed",
+                "to": true
+              },
+              {
+                "take": "torn-contract"
+              },
+              {
+                "say": "I quit. Keep the songs. Keep the followers. I'm going home. I'll be nobody I chose to be."
+              },
+              {
+                "reachGoal": "studio-choice"
+              }
+            ],
+            "line": "Torn in four. Well, well, kitten. You walk out that door, you're nobody from nowhere."
+          },
+          "done": "He quit.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ]
+        }
+      ],
       "stranger": "Pike in a white suit"
     },
     {

@@ -1,44 +1,45 @@
-import { BEAT_MS, type Effect } from "../domain";
+import { BEAT_MS, type Effect } from '../domain';
 
 /** Setting up a pose: a run of these is one beat (picking up a guitar and starting to strum). */
-const POSE = new Set(["hold", "putAway", "perform", "sit", "stand", "face"]);
+const POSE = new Set(['hold', 'putAway', 'perform', 'sit', 'stand', 'face']);
 
 /** Beats (not `hide` or `show`, staging the player out of sight) that are over at once on the rules' clock but take a moment to see or hear. */
 const BEAT = new Set([
   ...POSE,
-  "sound",
-  "gesture",
-  "expression",
-  "propState",
-  "announce",
-  "zoom",
-  "dollyZoom",
-  "zoomOut",
-  "wear",
-  "takeOff",
+  'sound',
+  'gesture',
+  'expression',
+  'propState',
+  'announce',
+  'zoom',
+  'dollyZoom',
+  'pullBack',
+  'zoomOut',
+  'wear',
+  'takeOff',
 ]);
 
 /** What changes no one sees: skipped over when looking for what comes next. */
 const SILENT = new Set([
-  "set",
-  "changeStat",
-  "addGoal",
-  "gather",
-  "give",
-  "take",
-  "pickUp",
+  'set',
+  'changeStat',
+  'addGoal',
+  'gather',
+  'give',
+  'take',
+  'pickUp',
 ]);
 
 /** What a beat waits before: the next thing seen or heard in the same place. */
 const SEEN = new Set([
   ...BEAT,
-  "say",
-  "sing",
-  "move",
-  "enter",
-  "exit",
-  "fade",
-  "caption",
+  'say',
+  'sing',
+  'move',
+  'enter',
+  'exit',
+  'fade',
+  'caption',
 ]);
 
 function kind(effect: Effect): string {
@@ -61,7 +62,7 @@ export function beats(effects: readonly Effect[]): readonly Effect[] {
     const k = kind(effect);
     out?.push(effect);
     // Singing is its lines, sung as they come up (`singing` in apply.ts).
-    if (!BEAT.has(k) || ("perform" in effect && effect.perform === "sing"))
+    if (!BEAT.has(k) || ('perform' in effect && effect.perform === 'sing'))
       continue;
     let j = i + 1;
     while (j < effects.length && SILENT.has(kind(effects[j]!))) j++;

@@ -80,6 +80,28 @@ describe('content validation', () => {
     );
   });
 
+  it('warns when two hotspots could draw the same character twice in a room', () => {
+    const doubled = (copy: ContentFiles) =>
+      readContent(copy).warnings.filter(({ message }) => message.includes('draws it twice'));
+    const studio = 'content/rooms/studio.json';
+    // The Encore and the studio have one hotspot per character now: nothing in them is drawn twice.
+    expect(doubled(files).filter(({ file }) => file === studio || file === 'content/rooms/pub-closed.json')).toEqual([]);
+
+    const copy = structuredClone(files);
+    const hotspots = (copy[studio] as Json).hotspots;
+    const colonel = hotspots.find((h: Json) => h.id === 'colonel');
+    hotspots.push({ ...structuredClone(colonel), id: 'colonel-again' });
+    expect(doubled(copy)).toContainEqual(expect.objectContaining({ file: studio, message: expect.stringContaining('"colonel"') }));
+
+    // Conditions that can't both hold, such as two acts, are fine.
+    colonel.presentWhen = [{ act: '4-studio' }];
+    hotspots.at(-1).presentWhen = [{ not: { act: '4-studio' } }];
+    expect(doubled(copy).filter(({ file }) => file === studio)).toEqual([]);
+    hotspots.at(-1).presentWhen = [{ stat: 'bond', atLeast: 4 }];
+    colonel.presentWhen = [{ not: { stat: 'bond', atLeast: 2 } }];
+    expect(doubled(copy).filter(({ file }) => file === studio)).toEqual([]);
+  });
+
   it('has a backend sheet for every character the player can talk to', () => {
     // A character's id names its sheet in the backend (domain/content.ts, CharacterId): without one, talking 404s.
     const sheets = Object.keys(import.meta.glob('../../../backend/src/punland_api/content/characters/*.json')).map(
@@ -452,6 +474,28 @@ describe('content validation', () => {
       problem: 'a dolly zoom that takes no time',
       file: PUB,
       edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ dollyZoom: 'player', ms: 0 }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
+    // scenes spec, "Pulling the camera back": Scenario: A pull back the engine can't play
+    {
+      problem: 'a pull back never zoomed out of',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'wide' }),
+      field: 'hotspots[0].interactions[0].effects',
+      message: /zooms in with no `zoomOut` after it/,
+    },
+    {
+      problem: 'a pull back to a camera no scene could name',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'Wide Shot' }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].pullBack',
+      message: /must be lowercase letters, digits and dashes/,
+    },
+    {
+      problem: 'a pull back that takes no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'wide', ms: 0 }, { zoomOut: true }),
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be more than 0/,
     },

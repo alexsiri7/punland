@@ -566,6 +566,13 @@ The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene
 - WHEN the seated player clicks the floor
 - THEN they stand up, then walk there
 
+### Requirement: A character sits down
+The effects `{sit: <seat>, by: <character>}` and `{stand: true, by: <character>}` (schema 1.76) SHALL sit a character placed in the room on that seat of the room's scene from where it stands, stepping onto it, sitting down with `sit_down` and resting in `sit`, and stand it up again with `stand_up`. A seat the player sits on, or that another character's placement holds, is refused. A `move` of the character stands it up first. Its sitting is presentation, not saved.
+
+#### Scenario: A guest takes the sofa
+- WHEN a cutscene walks a character in through the door to the sofa's front and then sits it `by` that character on `sofa-2`
+- THEN the character sits down on the sofa, and the player can sit on the cushion next to it
+
 ### Requirement: The player lies down
 The effect `{lie: <seat>, stay?, allow?}` (schema 1.63) SHALL put the player on that seat of the room's scene at once, lying in `lie` (`sit` for a model without it). `{stand: true}`, a `move` of the player, hiding them or a room change SHALL get them up. Lying is not saved.
 
@@ -713,6 +720,21 @@ A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what
 - WHEN a room's content dolly-zooms with no `zoomOut` after it, on something that is neither a hotspot of the room nor the player, or with an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Pulling the camera back
+A `pullBack` effect (schema 1.77) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
+
+#### Scenario: The stage was a stadium all along
+- WHEN the band has played its song on the Punland Bowl's stage
+- THEN the camera pulls back and up, past the crowd in front of the stage, until the whole stadium shows, every stand full, and goes back to the room's view at the zoom out
+
+#### Scenario: A pull back the engine can't play
+- WHEN a room's content pulls back with no `zoomOut` after it, to a name that is not lowercase letters, digits and dashes, or with an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
+#### Scenario: A pull back to a camera the scene lacks
+- WHEN a room's content pulls back to a camera its scene has no `cam_<name>` node for
+- THEN the asset check names the room's file and the field
+
 ### Requirement: Fading the view
 A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default, or `white`) and hold it there (`"out"`), or fade it back (`"in"`), over its `ms` (default 1000); the effects after it SHALL wait until it is done, as after a `wait`. A view still faded when the cutscene ends, or when the player leaves the conversation it opened, SHALL fade back in. With reduced motion asked for, the fade SHALL be a short cut instead.
 
@@ -769,26 +791,33 @@ A `connect` effect with `check: "end"` SHALL let every string stay as it is tied
 - THEN the board is solved once the last is tied
 
 ### Requirement: A deduction board
-A `connect` effect with `cards` SHALL hang conclusion cards beside its photos. A string SHALL run only from a photo to a card, each photo taking one string and a card any number, and nothing SHALL snap. The content check SHALL refuse a link that is not a photo and a card, a photo or card in no link, and `cards` without a `story` or a `story` without `cards`. A `middle` photo (a name and a picture), allowed only with `cards`, SHALL hang in the middle of the board and take no string.
+A `connect` effect with `cards` SHALL be a deduction: its cards are the conclusions the player works out, and they SHALL stay hidden until the story is told right. A string SHALL run only from one photo to another, a photo taking any number, so the strings tie the photos into groups; tying a pair already strung SHALL take its string off, and nothing SHALL snap. A `middle` photo (a name and a picture), allowed only with `cards`, SHALL hang in the middle of the board and take no string.
 
-#### Scenario: Strings run from photos to cards only
-- WHEN the player ties two photos together, or a photo to a card and then that photo to another card
-- THEN the first string is not tied, and the photo's string moves to the second card
+#### Scenario: Strings run from photo to photo, and the conclusions stay hidden
+- WHEN a deduction board opens, and the player ties two photos, then ties the same two again
+- THEN no card shows, the first tie strings them, and the second takes the string off
 
 #### Scenario: The middle photo takes no string
 - WHEN a deduction board has a `middle` photo
 - THEN it hangs in the middle of the board with the other photos either side of it, and no string can be tied to it
 
+### Requirement: A deduction board's content is checked
+Each card's `links` SHALL name the photos that prove it. The content check SHALL refuse a link that is not a photo and a card, a photo in no link or in more than one, a card with fewer than two photos, and `cards` without a `story` or a `story` without `cards`.
+
+#### Scenario: A photo that proves two cards is refused
+- WHEN a deduction board links one photo to two cards
+- THEN the content check refuses it
+
 ### Requirement: A deduction board tells its story
-Once every photo is strung the player SHALL be able to ask for the story. Its teller SHALL tell it from the strings as tied: the AI is sent only the pairs and whether all are right, else the board's `right` or `wrong` lines are told. Told right, the board SHALL be solved; told wrong, every string SHALL come off as the player tries again.
+Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell from the strings: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and its cards SHALL show; told wrong, every string SHALL come off as the player tries again.
 
 #### Scenario: A wrong board's story falls apart
-- WHEN every photo is strung, one to a card it is not linked with, and the player asks for the story
+- WHEN every photo is strung, into groups one of which is not exactly the photos of one card, and the player asks for the story
 - THEN the teller tells a story that ends by saying it doesn't make sense, and as the player tries again every string comes off
 
 #### Scenario: A right board's story solves it
-- WHEN every photo is strung to a card it is linked with and the player asks for the story
-- THEN the teller tells it, and once the player goes on the board closes solved
+- WHEN every photo is strung into groups that are each exactly the photos of one card, and the player asks for the story
+- THEN the teller tells it, the cards show, and once the player goes on the board closes solved
 
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.

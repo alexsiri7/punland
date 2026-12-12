@@ -147,6 +147,24 @@ describe('walk and tick', () => {
     expect(apply(given, step.state, tick(BEAT_MS)).events).toContainEqual({ type: 'zoomed', hotspot: null });
   });
 
+  it('pulls the camera back to a scene camera and zooms back out, as events for the renderer', () => {
+    // Requirement: Pulling the camera back (scenes spec).
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions.unshift({
+        verb: 'look',
+        effects: [{ pullBack: 'wide' }, { say: 'Far out.' }, { pullBack: 'wide', ms: 3000 }, { zoomOut: true }],
+      });
+    });
+    const step = walkOn(apply(given, newGame(given), activate('sign')), given);
+    expect(step.events).toEqual(
+      expect.arrayContaining([
+        { type: 'pulledBack', shot: 'wide', ms: 8000 },
+        { type: 'pulledBack', shot: 'wide', ms: 3000 },
+        { type: 'zoomed', hotspot: null },
+      ]),
+    );
+  });
+
   it("holds an object and puts it away, as events for the renderer: the player's, or a placed character's", () => {
     // Requirement: Holding things (scenes spec).
     const given = editedRoom('pub', (room) => {

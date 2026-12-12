@@ -148,6 +148,7 @@ import {
   whereaboutsNamed,
   lineupsNamed,
 } from "../domain";
+import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
 import { readSheet, SHEET_FILE } from "./sheets";
 
@@ -2525,6 +2526,26 @@ function readRoom(room: Field, everywhere: Known): Room {
     });
   });
 
+  // Two hotspots that place the same character and could be present together draw it twice.
+  hotspots.forEach((h, hi) => {
+    if (!("entity" in h.target)) return;
+    const entity = h.target.entity;
+    const earlier = hotspots
+      .slice(0, hi)
+      .find(
+        (other) =>
+          "entity" in other.target &&
+          other.target.entity === entity &&
+          couldBothHold(other.presentWhen ?? [], h.presentWhen ?? []),
+      );
+    if (earlier)
+      hotspotFields[hi]
+        ?.get("target")
+        .warn(
+          `places "${entity}" as hotspot "${earlier.id}" does, and both can be present at once, which draws it twice: use one hotspot (a prompt can offer the choices), or presentWhen conditions that can't both hold`,
+        );
+  });
+
   const seatGroups = room.get("seatGroups").optional((list) =>
     list.list((group) => {
       const seats = readSeatList(group);
@@ -4093,6 +4114,7 @@ const EFFECTS = kindsOf<Effect>()([
   "zoom",
   "zoomOut",
   "dollyZoom",
+  "pullBack",
   "fade",
   "caption",
   "enterWorld",
@@ -4153,7 +4175,7 @@ function readEffects(
     );
   const zoomed = effects.reduce(
     (out, effect) =>
-      "zoom" in effect || "dollyZoom" in effect
+      "zoom" in effect || "dollyZoom" in effect || "pullBack" in effect
         ? true
         : "zoomOut" in effect
           ? false
@@ -4336,16 +4358,31 @@ function readConnect(effect: Field, known: Known): Effect {
     return [ends[0] ?? "", ends[1] ?? ""] as [string, string];
   });
   if (cards !== undefined && Array.isArray(linksField.value)) {
-    // Every photo is strung before the story, so each needs a card it is right on, and each card a photo.
+    // The player strings photos to photos, and each group they make must be all of one card's photos:
+    // so every photo belongs with exactly one card, and every card with two photos or more.
     pins.forEach((pin, i) => {
-      if (!links.some((link) => link.includes(pin.id)))
+      const count = links.filter((link) => link.includes(pin.id)).length;
+      if (count === 0)
         pinsField
           .get(i)
           .problem(`"${pin.id}" belongs with no card: give it a link`);
+      else if (count > 1)
+        pinsField
+          .get(i)
+          .problem(
+            `"${pin.id}" belongs with more than one card: a photo proves one`,
+          );
     });
     cards.forEach((card, i) => {
-      if (!links.some((link) => link.includes(card.id)))
+      const count = links.filter((link) => link.includes(card.id)).length;
+      if (count === 0)
         cardsField.get(i).problem(`"${card.id}" has no photo: give it a link`);
+      else if (count === 1)
+        cardsField
+          .get(i)
+          .problem(
+            `"${card.id}" has one photo: a card needs two or more, strung to each other`,
+          );
     });
   }
   if (Array.isArray(linksField.value) && links.length === 0)
@@ -4645,6 +4682,22 @@ function readEffect(effect: Field, known: Known): Effect {
       if (zoomOut.value !== true) zoomOut.problem("must be true");
       return { zoomOut: true };
     }
+    case "pullBack": {
+      // The scene's camera `cam_<name>`: whether the scene has it is for the asset validators.
+      const shot = effect.get("pullBack");
+      const name = shot.text();
+      if (typeof shot.value === "string" && !/^[a-z0-9][a-z0-9-]*$/.test(name))
+        shot.problem(
+          "must be lowercase letters, digits and dashes: the scene camera cam_<name>",
+        );
+      const ms = effect.get("ms").optional((field) => {
+        const value = field.number();
+        if (typeof field.value === "number" && !(value > 0))
+          field.problem("must be more than 0");
+        return value;
+      });
+      return { pullBack: name, ...(ms !== undefined && { ms }) };
+    }
     case "dollyZoom": {
       const on = effect.get("dollyZoom");
       const id = on.text();
@@ -4910,8 +4963,13 @@ function readEffect(effect: Field, known: Known): Effect {
         .optional((f) => f.id("character", known.character));
       return { perform, ...(by !== undefined && { by }) };
     }
-    case "sit":
-      return { sit: readSeat(effect.get("sit")) };
+    case "sit": {
+      const sit = readSeat(effect.get("sit"));
+      const by = effect
+        .get("by")
+        .optional((f) => f.id("character", known.character));
+      return { sit, ...(by !== undefined && { by }) };
+    }
     case "lie": {
       const lie = readSeat(effect.get("lie"));
       const stay = effect
@@ -4938,7 +4996,10 @@ function readEffect(effect: Field, known: Known): Effect {
     case "stand": {
       const stand = effect.get("stand");
       if (stand.value !== true) stand.problem("must be true");
-      return { stand: true };
+      const by = effect
+        .get("by")
+        .optional((f) => f.id("character", known.character));
+      return { stand: true, ...(by !== undefined && { by }) };
     }
     case "propState":
       return {

@@ -262,6 +262,8 @@ export type GameEvent =
    * `zoomOut`); with `dolly`, a dolly zoom on its face over that many ms (`dollyZoom`).
    */
   | { type: 'zoomed'; hotspot: string | null; dolly?: number }
+  /** The camera pulls back to the scene's camera `cam_<shot>` over `ms`, held until a `zoomOut` (a `pullBack`). */
+  | { type: 'pulledBack'; shot: string; ms: number }
   /** The view fades to `colour` and stays so (`out`), or back from it (`in`), over `ms` (a `fade` effect, or the cutscene ending faded). */
   | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
   /** A title card shows `text` for `ms` (a `caption` effect, schema 1.62). */
@@ -272,10 +274,13 @@ export type GameEvent =
   | { type: 'gestured'; who: string; gesture: Gesture }
   /** The player ("player") or the character placed by the hotspot `who` performs a stage loop, or with null stops (schema 1.38). */
   | { type: 'performed'; who: string; perform: Performance | null }
-  /** The player sits on the seat of the room's scene `seat` (schema 1.39), or lies on it (`lying`, schema 1.63). */
-  | { type: 'sat'; seat: string; lying?: true }
-  /** The player stands up from where they sat. */
-  | { type: 'stood' }
+  /**
+   * The player sits on the seat of the room's scene `seat` (schema 1.39), or lies on it (`lying`,
+   * schema 1.63); with `who`, the character placed by that hotspot sits there (schema 1.76).
+   */
+  | { type: 'sat'; seat: string; lying?: true; who?: string }
+  /** The player stands up from where they sat; with `who`, that character does (schema 1.76). */
+  | { type: 'stood'; who?: string }
   /** The prop standing on `place_<at>` changes to `state` (a `propState` effect, schema 1.45, #581). */
   | { type: 'propStateChanged'; at: PlaceId; state: PropState }
   /**
@@ -395,10 +400,11 @@ export type GameEvent =
 
 /**
  * A deduction board's story, asked of the AI (schema 1.74, POST /board/story): its teller's name,
- * each photo's name with the words of the card its string runs to, and whether all are right.
+ * the groups of photos its strings make, by name, and whether all are right (only then each group's card).
  */
 export interface StoryAsk {
   by: string;
-  pairs: { photo: string; card: string }[];
+  /** Each group of photos the strings tie together, by name, with its card's words only when every group is right. */
+  groups: { photos: string[]; conclusion?: string }[];
   right: boolean;
 }

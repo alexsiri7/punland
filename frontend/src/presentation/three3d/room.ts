@@ -512,6 +512,8 @@ export class Room {
   private zoomAge = 0;
   /** The dolly zoom the view is in, if a zoom is one, and how far into it it is, in ms. */
   private dolly: { shot: DollyShot; elapsed: number } | null = null;
+  /** A `pullBack` the view is in: from where the view was to a scene camera, over `ms`, then held. */
+  private pull: { from: Pose; to: Pose; ms: number; elapsed: number } | null = null;
   /** The expression on each face (by 'player' or hotspot id), how much of it shows, and the one asked for. */
   private readonly faces = new Map<
     string,
@@ -2275,8 +2277,14 @@ export class Room {
   setZoom(hotspot: string | null, dolly?: number): void {
     const target = hotspot === null ? null : this.zoomTarget(hotspot);
     const on = target ? hotspot : null;
-    if (on === this.zoomOn && dolly === undefined && this.dolly === null)
+    if (
+      on === this.zoomOn &&
+      dolly === undefined &&
+      this.dolly === null &&
+      this.pull === null
+    )
       return;
+    this.pull = null;
     this.zoomOn = on;
     this.zoomAge = 0;
     this.drift = null;
@@ -2315,6 +2323,29 @@ export class Room {
       this.shot = { from: pose(this.view), elapsed: 0 };
     }
     this.aimView(0);
+  }
+
+  /**
+   * Pulls the view back from where it is to the scene's camera `cam_<shot>` over `ms`, eased in
+   * and out, and holds it there until `setZoom(null)` (a `pullBack` effect): a reveal, such as
+   * a stage turning out to stand at the end of a whole stadium. A scene without that camera keeps
+   * its view.
+   */
+  setPullBack(shot: string, ms: number): void {
+    const camera = this.model?.getObjectByName(`cam_${shot}`);
+    if (!(camera instanceof PerspectiveCamera)) return;
+    camera.updateMatrixWorld(true);
+    this.zoomOn = null;
+    this.dolly = null;
+    this.drift = null;
+    this.shot = null;
+    this.pull = { from: pose(this.view), to: pose(camera), ms, elapsed: 0 };
+    this.aimView(0);
+  }
+
+  /** Whether the view is in a `pullBack`, and how far along it is, 0 to 1 (for tests). */
+  get pulledBack(): number | null {
+    return this.pull ? Math.min(1, this.pull.elapsed / this.pull.ms) : null;
   }
 
   /** The dolly zoom the view is in, if any (for tests). */
@@ -2667,6 +2698,25 @@ export class Room {
       this.view.updateProjectionMatrix();
       this.view.updateMatrixWorld(true);
       this.moved = true;
+      return;
+    }
+    if (this.pull) {
+      // Its own path, eased in and out, then held where it ends.
+      const pull = this.pull;
+      const settled = pull.elapsed >= pull.ms;
+      pull.elapsed = Math.min(pull.ms, pull.elapsed + dtMs);
+      let t = pull.elapsed / pull.ms;
+      t = t * t * t * (t * (t * 6 - 15) + 10);
+      this.view.position.lerpVectors(pull.from.position, pull.to.position, t);
+      this.view.quaternion.slerpQuaternions(
+        pull.from.quaternion,
+        pull.to.quaternion,
+        t,
+      );
+      this.view.fov = MathUtils.lerp(pull.from.fov, pull.to.fov, t);
+      this.view.updateProjectionMatrix();
+      this.view.updateMatrixWorld(true);
+      if (!settled) this.moved = true;
       return;
     }
     const own = this.zoomOn === null && this.closeUpOn === null;
