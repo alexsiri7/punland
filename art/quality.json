@@ -650,6 +650,10 @@
       "status": "pending",
       "issue": 705
     },
+    "scene/backstage": {
+      "status": "pending",
+      "issue": 767
+    },
     "scene/bark-flat": {
       "status": "passed",
       "date": "2026-12-08",
@@ -755,10 +759,22 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/pub"
     },
+    "scene/pub-closed": {
+      "status": "pending",
+      "issue": 767
+    },
     "scene/rehearsal-room": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/rehearsal-room"
+    },
+    "scene/stadium": {
+      "status": "pending",
+      "issue": 767
+    },
+    "scene/studio": {
+      "status": "pending",
+      "issue": 767
     },
     "scene/timeline": {
       "status": "passed",
