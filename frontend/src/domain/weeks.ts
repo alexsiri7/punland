@@ -53,7 +53,29 @@ export interface WeekDayConfig {
   onMorning?: Reaction[];
   /** Ordered content reactions run on `startDay` (first sleep to begin day 1, before fading out). */
   startWith?: Reaction[];
+  /**
+   * The eve before show night (schema 1.72): the day whose end brings show night does not end in
+   * sleep. The protagonist says `endLine`, the view fades to `room` (at `at`), `onArrive`'s reactions
+   * run, and the evening is played (the bar's closing shift) until a `sleep` effect lets the day
+   * end: `onEnd`, sleep and morning, as any other day. Meanwhile `dayOver` holds.
+   */
+  eve?: WeekDayEve;
 }
+
+/** Where, and with what, the eve before show night is played (schema 1.72). */
+export interface WeekDayEve {
+  room: RoomId;
+  at?: FloorPoint;
+  onArrive?: Reaction[];
+}
+
+/**
+ * A pending day transition: `start` (from `startDay`) and `end` (from `endDay`) wait for the current
+ * reaction or conversation to finish; `eve` is the eve before show night being played, until a
+ * `sleep` effect turns it into `sleep`, which ends the day as `end` does, without the eve or `endLine`.
+ */
+export type DayPending = 'start' | 'end' | 'eve' | 'sleep';
+export const DAY_PENDING: readonly DayPending[] = ['start', 'end', 'eve', 'sleep'];
 
 /** A musician the week director may bring into the band when `when` holds. */
 export interface RecruitableMusician {
@@ -311,7 +333,7 @@ export interface WeekCounterState {
   weekStartStep?: number;
   day?: number;
   weekStartDay?: number;
-  dayPending?: 'start' | 'end';
+  dayPending?: DayPending;
 }
 
 /** Actions (or days, when `weeks.unit === "days"`) remaining in the current week (0 when the show is due; undefined when weeks are not active). */
@@ -332,9 +354,9 @@ export function isShowNight(content: Pick<Content, 'weeks'>, state: WeekCounterS
   return weekActionsLeft(content, state) === 0;
 }
 
-/** Whether a day end is pending (the day's big action has been taken; schema 1.51, #604). */
+/** Whether a day end is pending (the day's big action has been taken; schema 1.51, #604), the eve before show night included (1.72). */
 export function isDayOver(state: Pick<WeekCounterState, 'dayPending'>): boolean {
-  return state.dayPending === 'end';
+  return state.dayPending === 'end' || state.dayPending === 'eve' || state.dayPending === 'sleep';
 }
 
 /** Whether big day actions (effects including `endDay`) are unavailable right now: day end pending or show night (#604). */

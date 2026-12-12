@@ -4484,3 +4484,91 @@ body {
   background: transparent;
   color: var(--muted-text);
 }
+
+/* A `prompt` effect's question (schema 1.73): a card over the scene, a button per option. */
+.prompt-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.55);
+}
+
+.prompt-view[hidden] {
+  display: none;
+}
+
+.game.busy .prompt-view,
+.game.busy .prompt-view * {
+  cursor: default !important;
+}
+
+.prompt-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--s));
+  width: calc(460px * var(--s));
+  max-width: 90%;
+  padding: calc(24px * var(--s)) calc(28px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+}
+
+.prompt-title {
+  margin: 0;
+  font: 400 calc(40px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.prompt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: calc(10px * var(--s));
+}
+
+.prompt-option {
+  padding: calc(10px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  font: 600 calc(15px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.prompt-option:first-child {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.prompt-option:hover,
+.prompt-option:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.ui.phone .prompt-sheet {
+  width: min(380px, 92%);
+  gap: 12px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  box-shadow: 6px 6px 0 var(--cast-shadow);
+}
+
+.ui.phone .prompt-title {
+  font-size: 30px;
+}
+
+.ui.phone .prompt-option {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}

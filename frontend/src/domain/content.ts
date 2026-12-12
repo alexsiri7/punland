@@ -1225,6 +1225,13 @@ export type Effect =
    */
   | { endDay: true }
   /**
+   * Ends the eve before show night (schema 1.72): while the player plays `weeks.day.eve`, the day's
+   * end waits; this lets it go on, after the current reaction or conversation finishes, with the
+   * day-end sequence's `onEnd`, sleep and morning (no `endLine`, which the eve already said).
+   * Anywhere else it does nothing.
+   */
+  | { sleep: true }
+  /**
    * The string board (schema 1.66): the `connect` pins, each a photo, over the whole view, and
    * the player ties red string between two of them at a time. A pair that `links` names stays
    * tied; any other pair's string snaps and falls. Once every link is tied the board is solved,
@@ -1234,7 +1241,21 @@ export type Effect =
    * one string (tying it again moves it), and only once there are as many strings as links are
    * they judged, all at once: every one a link, solved; otherwise every string snaps.
    */
-  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[]; check?: 'end' };
+  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[]; check?: 'end' }
+  /**
+   * A question put to the player (schema 1.73), such as "Should we do a photo shoot?": `prompt`
+   * over the view with a button for each option whose `when` holds as it opens. The player picks
+   * one (Escape picks the last, so put "Not now" last); its effects run, then the effects after
+   * this one. With no option that holds, nothing opens and the rest runs at once.
+   */
+  | { prompt: string; options: PromptOption[] };
+
+/** One answer to a `prompt` (schema 1.73): its button's text, when it is offered, and what it does. */
+export interface PromptOption {
+  text: string;
+  when?: Condition[];
+  effects: Effect[];
+}
 
 /** A pin on a `connect` string board (schema 1.66): its id, its name (the photo's label) and its photo. */
 export interface StringPin {

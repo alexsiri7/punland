@@ -82,6 +82,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
       event.type === 'actStarted' ||
       event.type === 'dayStarted' ||
       event.type === 'dayEnded' ||
+      event.type === 'eveStarted' ||
       event.type === 'weekShowDue' ||
       event.type === 'weekDirectorRequested' ||
       event.type === 'weekClosed' ||

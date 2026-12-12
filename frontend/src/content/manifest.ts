@@ -103,8 +103,12 @@ export interface Manifest {
  * description, or a line he heard said it), so a name is a fact he obtains.
  * And 71 an object hotspot's `place` and `state`: the object stands on a `place_<id>` of the
  * scene (a glass on a table) showing that `state_<name>`, so things to pick up can sit on tables.
+ * And 72 `weeks.day.eve`: the day that brings show night ends on its eve, played in a room (the
+ * bar's closing shift) with `dayOver` holding, until the `sleep` effect lets the day end.
+ * And 73 the `prompt` effect: a question put to the player with a button per option, each with
+ * its own effects (the camera's "Should we do a photo shoot?").
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 71 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 73 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

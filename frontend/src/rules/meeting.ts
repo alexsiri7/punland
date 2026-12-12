@@ -1,5 +1,5 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, hasMusiciansStat, highestOf, isShowNight, MUSICIANS_STAT, playsOf, statAmount, statValue, withStamp } from '../domain';
+import { bandHolds, goalsBefore, goalTree, hasMusiciansStat, highestOf, isDayOver, isShowNight, MUSICIANS_STAT, playsOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
@@ -251,7 +251,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       }
     } else if ('dayOver' in condition) {
       if (holds) s.dayPending = 'end';
-      else if (s.dayPending === 'end') delete s.dayPending;
+      else if (isDayOver(s)) delete s.dayPending;
     } else if ('ago' in condition) {
       const { ago, steps, of } = condition;
       if (holds) {

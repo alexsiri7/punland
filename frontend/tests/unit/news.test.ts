@@ -97,6 +97,15 @@ describe("news in the online world", () => {
     );
   });
 
+  it("flashes nothing while a cutscene plays: the band turning up for a photo shoot", () => {
+    // Seen before the band turned up, so the band at the shoot is new.
+    const before = seen(online("photo-booth", { band: [{ character: "bob-marrow", instrument: "ukulele" }] }));
+    const state = { ...before, flags: { ...before.flags, "photo-shoot": true } };
+    expect(news(content, state).hotspots).toContain("shoot-bob-marrow");
+    const cutscene = { ...state, cue: { ms: 1000, effects: [], hotspot: null } };
+    expect(news(content, cutscene).hotspots).toEqual([]);
+  });
+
   it("flashes the door to a room with news, and through it to the rooms beyond", () => {
     const state = seen(online("trending"));
     // The viral lamp in trending is a daily action, two rooms away through the timeline.

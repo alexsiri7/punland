@@ -64,6 +64,7 @@ export function validatePinPictures(content: Content, files: ReadonlySet<string>
   const issues: AssetIssue[] = [];
   const walk = (effects: readonly Effect[], file: string, at: string) =>
     effects.forEach((effect, e) => {
+      if ('prompt' in effect) effect.options.forEach((o, n) => walk(o.effects, file, `${at}[${e}].options[${n}].effects`));
       if (!('connect' in effect)) return;
       effect.connect.forEach((pin, p) => {
         if (!files.has(pin.picture)) {

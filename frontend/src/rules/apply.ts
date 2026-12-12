@@ -153,6 +153,7 @@ import {
   verses,
   weekActionsLeft,
   type WeekDayConfig,
+  type WeekDayEve,
   type WeekDirectorInput,
   type WeekDirectorProposal,
   type WeekResult,
@@ -351,7 +352,8 @@ function playing(state: GameState): boolean {
     state.board !== undefined ||
     state.namingBand !== undefined ||
     state.weekClosing !== undefined ||
-    state.connecting !== undefined
+    state.connecting !== undefined ||
+    state.prompting !== undefined
   );
 }
 
@@ -578,6 +580,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.board && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
+  // While a prompt is open, only answering it does anything.
+  if (state.prompting && INPUT.has(command.type)) return state;
   // While the string board is open, only tying string and closing it do anything.
   if (state.connecting && INPUT.has(command.type)) return state;
   // While a week is closing (asking the director or showing the week's news), only closing it does anything.
@@ -743,6 +747,15 @@ function step(content: Content, state: GameState, command: Command, events: Game
           ? null
           : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
       return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
+    }
+    case 'answer': {
+      const prompting = state.prompting;
+      const picked = prompting?.options[command.option];
+      if (!prompting || !picked) return state;
+      const { prompting: _, ...rest } = state;
+      events.push({ type: 'answered', option: command.option });
+      const on = prompting.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === prompting.hotspot) ?? null);
+      return runEffects(content, rest, [...picked.effects, ...prompting.effects], on, events, 0, 0, state);
     }
     case 'tieString':
       return tieString(state, command.a, command.b, events);
@@ -2326,6 +2339,17 @@ function runEffects(
       events.push({ type: 'stringsShown' });
       return settle(content, before, { ...next, walk: null, connecting }, events, room);
     }
+    if ('prompt' in effect) {
+      // The question opens with the options that hold now; with none, it is skipped.
+      const options = effect.options
+        .filter(({ when }) => allHold(content, next, when))
+        .map(({ text, effects: picked }) => ({ text: withBandName(text, next.bandName), effects: picked }));
+      if (options.length === 0) continue;
+      const text = withBandName(effect.prompt, next.bandName);
+      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'prompted', text, options: options.map((o) => o.text) });
+      return settle(content, before, { ...next, walk: null, prompting }, events, room);
+    }
     if ('nameBand' in effect) {
       const namingBand = { effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
       events.push({ type: 'bandNamePrompted' });
@@ -2362,7 +2386,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown }
+    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -2405,6 +2429,9 @@ function run(
   if ('endDay' in effect) {
     if (!weeksActive(content, state) || state.dayPending !== undefined || isShowNight(content, state)) return state;
     return { ...state, dayPending: 'end' };
+  }
+  if ('sleep' in effect) {
+    return state.dayPending === 'eve' ? { ...state, dayPending: 'sleep' } : state;
   }
   if ('expression' in effect) {
     const who = holder(content, state, effect.by);
@@ -3493,7 +3520,8 @@ function finalizeWeekClose(
  */
 function runPendingDay(content: Content, state: GameState, events: GameEvent[]): GameState {
   const pending = state.dayPending;
-  if (!pending || playing(state)) return state;
+  // The eve before show night waits for a `sleep` effect, however long the player plays it.
+  if (!pending || pending === 'eve' || playing(state)) return state;
   const { dayPending: _, ...withoutPending } = state;
   const weeks = content.weeks;
   if (!weeks || !weeksActive(content, withoutPending)) {
@@ -3539,6 +3567,16 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
     (dayConfig?.onEnd ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
   );
   const nextDay = (beforeEnd.day ?? 0) + 1;
+  const eve = dayConfig?.eve;
+  if (eve && pending === 'end' && isShowNight(content, { ...beforeEnd, day: nextDay })) {
+    // The day that brings show night ends on the eve, played where it is (1.72), not in sleep.
+    const atEve: GameState = { ...beforeEnd, dayPending: 'eve' };
+    const onArrive = filterSafe(
+      (eve.onArrive ?? []).filter(({ when }) => allHold(content, beforeEnd, when)).flatMap((r) => r.effects),
+    );
+    events.push({ type: 'eveStarted', day: beforeEnd.day ?? 0 });
+    return startDaySequence(content, state, atEve, buildEveSequence(dayConfig, eve, onArrive), events);
+  }
   const { townClockMs: _endClockMs, waking: _endWaking, ...cleanEnd } = beforeEnd;
   const afterEnd: GameState = {
     ...cleanEnd,
@@ -3554,8 +3592,20 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
   if (!dayConfig) {
     return settle(content, state, afterEnd, events, roomOf(content, afterEnd.room));
   }
-  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, true);
+  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, pending === 'end');
   return startDaySequence(content, state, afterEnd, sequence, events);
+}
+
+/** The eve's evening (1.72): the end line, a fade to the eve's room, and its `onArrive` there. */
+function buildEveSequence(day: WeekDayConfig, eve: WeekDayEve, onArrive: readonly Effect[]): Effect[] {
+  const fadeOpts = day.fadeMs !== undefined ? { ms: day.fadeMs } : {};
+  return [
+    ...paced(day.endLine !== undefined ? [{ say: day.endLine }] : []),
+    { fade: 'out', ...fadeOpts },
+    { goTo: eve.room, ...(eve.at !== undefined && { at: eve.at }) },
+    { fade: 'in', ...fadeOpts },
+    ...exchange(onArrive),
+  ];
 }
 
 function buildDaySequence(
