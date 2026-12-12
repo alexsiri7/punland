@@ -9,6 +9,7 @@ import {
   gameFacts,
   matchedHintTopics,
   type MemorySongPick,
+  type StoryAsk,
   nameOf,
   namesIn,
   type Offer,
@@ -52,6 +53,11 @@ export interface DialogueBackend {
    * null when unavailable or malformed, so the game falls back to authored lines and tag score.
    */
   composeMemories?(memories: readonly MemorySongPick[], facts: GameFacts): Promise<{ lines: string[]; score: number } | null>;
+  /**
+   * A deduction board's story told by the AI from the player's strings (schema 1.74): its lines,
+   * or null when there are none, and the board's own lines are told instead.
+   */
+  tellStory?(ask: StoryAsk, facts: GameFacts): Promise<string[] | null>;
 }
 
 export interface DialoguePanel {

@@ -169,6 +169,15 @@ export type Command =
   | { type: 'tieString'; a: string; b: string }
   /** The player closes the string board, solved or not; what waits for it goes on. */
   | { type: 'closeStrings' }
+  /** On a deduction board (schema 1.74), every photo strung: the player asks for the story its strings tell. */
+  | { type: 'tellStory' }
+  /**
+   * The story asked for (`storyRequested`) is told: the AI's lines, or null when it told none and
+   * the board's own `right` or `wrong` lines are told instead.
+   */
+  | { type: 'storyTold'; lines: string[] | null }
+  /** After a deduction board's wrong story (schema 1.74), the player starts again: every string comes off. */
+  | { type: 'retryStrings' }
   /**
    * From the conversation panel: a line the player heard that the rules didn't make, such as a
    * character's improv line; a stranger whose name it says is a stranger no more (`named`, schema 1.65).
@@ -358,9 +367,26 @@ export type GameEvent =
   | { type: 'stringUntied'; a: string; b: string }
   /** The board's last link was tied. */
   | { type: 'stringsSolved' }
+  /**
+   * A deduction board's story is asked for (schema 1.74): who tells it, each photo's name with the
+   * words of the card its string runs to, and whether every string is right.
+   */
+  | ({ type: 'storyRequested' } & StoryAsk)
+  /** The deduction board's story, told: its teller's lines and whether the strings were right. */
+  | { type: 'storyTold'; by: string; lines: string[]; right: boolean }
   /** The string board closed, solved or not. */
   | { type: 'stringsClosed'; solved: boolean }
   /** The player heard a stranger's name (schema 1.65, domain/names.ts): it is called by its name from now on. */
   | { type: 'named'; character: string }
   /** State worth persisting changed. */
   | { type: 'saved' };
+
+/**
+ * A deduction board's story, asked of the AI (schema 1.74, POST /board/story): its teller's name,
+ * each photo's name with the words of the card its string runs to, and whether all are right.
+ */
+export interface StoryAsk {
+  by: string;
+  pairs: { photo: string; card: string }[];
+  right: boolean;
+}

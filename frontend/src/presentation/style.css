@@ -3233,6 +3233,102 @@ body {
   outline: none;
 }
 
+/* A deduction board (schema 1.74): smaller photos over the top, conclusion cards along the bottom. */
+.strings-board.deduction .strings-pin {
+  width: 15%;
+  padding: calc(5px * var(--s)) calc(5px * var(--s)) calc(7px * var(--s));
+}
+
+.strings-board.deduction .strings-label {
+  font-size: calc(13px * var(--s));
+}
+
+.strings-board.deduction .strings-middle {
+  width: 24%;
+  margin: 0;
+  cursor: default;
+  --tilt: -1deg;
+}
+
+.strings-board.deduction .strings-middle .strings-label {
+  font-size: calc(20px * var(--s));
+}
+
+.strings-board.deduction .strings-card {
+  width: 14.5%;
+  min-height: 16%;
+  justify-content: center;
+  padding: calc(10px * var(--s)) calc(8px * var(--s));
+  background: var(--sign-gold-hover);
+}
+
+.strings-card-text {
+  font: 600 calc(13px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-ground);
+  text-align: center;
+}
+
+.strings-tell,
+.strings-after {
+  padding: calc(9px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(8px * var(--s));
+  background: var(--sign-gold);
+  font: 600 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-ground);
+  cursor: pointer;
+}
+
+.strings-tell:hover,
+.strings-tell:focus-visible,
+.strings-after:hover,
+.strings-after:focus-visible {
+  background: var(--sign-gold-hover);
+  outline: none;
+}
+
+.strings-tell[hidden],
+.strings-after[hidden],
+.strings-story[hidden] {
+  display: none;
+}
+
+/* The story, told over the bottom of the board, in the teller's voice. */
+.strings-story {
+  position: absolute;
+  bottom: calc(24px * var(--s));
+  width: min(70%, calc(760px * var(--s)));
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+  padding: calc(16px * var(--s)) calc(20px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(8px * var(--s)) calc(8px * var(--s)) 0 var(--cast-shadow);
+}
+
+.strings-teller {
+  margin: 0;
+  font: 400 calc(20px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.strings-story-lines p {
+  margin: 0 0 calc(6px * var(--s));
+  font: 400 calc(16px * var(--s)) / 1.4 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.strings-story-lines p.strings-thinking {
+  color: var(--muted-text);
+}
+
+.strings-after {
+  align-self: flex-end;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .strings-line.snapped {
     animation-duration: 1ms;

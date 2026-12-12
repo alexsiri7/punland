@@ -16,6 +16,7 @@ import {
   type GameFacts,
   GESTURES,
   type MemorySongPick,
+  type StoryAsk,
   MOODS,
   type SongPick,
   type WeekDirectorInput,
@@ -96,7 +97,7 @@ export interface DeviceDialogueOptions {
   /** Optional Annie project ref when playing live from Annie on the dev site. */
   annie?: { project: string; token: string };
   /** Standard server dialogue client used when Server is selected or as fallback. */
-  server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories'>;
+  server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'>;
   /** Dev-only backend prompt/evaluate client. */
   api: Pick<AiLabApi, 'prompt' | 'evaluate'>;
   /** Registered providers keyed by ProviderId. */
@@ -110,7 +111,7 @@ export interface DeviceDialogueOptions {
 export class DeviceDialogue {
   private readonly game: string | null;
   private readonly annie?: { project: string; token: string };
-  private readonly server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories'>;
+  private readonly server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'>;
   private readonly api: Pick<AiLabApi, 'prompt' | 'evaluate'>;
   private readonly providers: Partial<Record<ProviderId, DialogueModelProvider>>;
   private readonly selected: () => ProviderId;
@@ -256,5 +257,9 @@ export class DeviceDialogue {
     facts: GameFacts,
   ): Promise<{ lines: string[]; score: number } | null> {
     return this.server.composeMemories(memories, facts);
+  }
+
+  tellStory(ask: StoryAsk, facts: GameFacts): Promise<string[] | null> {
+    return this.server.tellStory(ask, facts);
   }
 }

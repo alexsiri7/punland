@@ -1,5 +1,6 @@
-import type { StringPin } from '../../domain';
+import { type BoardMiddle, gameFacts, type StringCard, type StringPin } from '../../domain';
 import type { Session } from '../session';
+import type { DialogueBackend } from './dialogue';
 
 /** How long a snapped string takes to fall before it is gone, in ms (style.css's animation). */
 export const SNAP_MS = 700;
@@ -35,13 +36,36 @@ export function pinHeads(count: number): Head[] {
 }
 
 /**
+ * Where a deduction board's (schema 1.74) photos' and cards' heads go, in percent: the photos in
+ * rows over the top of the board, the cards in one row along the bottom. With a `middle` photo the
+ * photos move out to either side of it, leaving the middle of the top free.
+ */
+export function deductionHeads(photos: number, cards: number, middle = false): { photos: Head[]; cards: Head[] } {
+  const side = (x: number) => (!middle ? x : x < 50 ? x * 0.72 : 100 - (100 - x) * 0.72);
+  return {
+    photos: pinHeads(photos).map((head) => ({ x: side(head.x), y: head.y * 0.62 })),
+    cards: Array.from({ length: cards }, (_, i) => ({ x: ((i + 0.5) / cards) * 100, y: 74 })),
+  };
+}
+
+/**
  * The string board (`connect`, schema 1.66): the pins' photos on a cork board over the whole
  * view. The player picks one pin and then another, and red string runs between their heads: a
  * pair the content links stays tied, any other snaps and falls (the session's `stringTied` and
  * `stringSnapped`, whose sounds app/sound.ts plays). Nothing says which go together. Once every
  * link is tied the board holds a moment and closes; Leave or Escape closes it before.
+ *
+ * With cards (schema 1.74) strings run from photos to cards and nothing snaps; once every photo is
+ * strung "Tell the story" asks the board's teller (`backend.tellStory`, else the board's own lines),
+ * whose story shows on the board: told right, Go on closes it; told wrong, Try again snaps every
+ * string off to start again.
  */
-export function createStringsView(doc: Document, session: Session, schedule: (f: () => void, ms: number) => unknown = (f, ms) => setTimeout(f, ms)): StringsView {
+export function createStringsView(
+  doc: Document,
+  session: Session,
+  schedule: (f: () => void, ms: number) => unknown = (f, ms) => setTimeout(f, ms),
+  backend?: Pick<DialogueBackend, 'tellStory'>,
+): StringsView {
   const element = doc.createElement('div');
   element.className = 'strings-view';
   element.hidden = true;
@@ -65,7 +89,25 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
   leave.type = 'button';
   leave.className = 'strings-leave';
   leave.textContent = 'Leave';
-  element.append(board, status, leave);
+  const tell = doc.createElement('button');
+  tell.type = 'button';
+  tell.className = 'strings-tell';
+  tell.textContent = 'Tell the story';
+  tell.hidden = true;
+  // The story, told on the board: its teller, the lines, and Go on or Try again.
+  const story = doc.createElement('div');
+  story.className = 'strings-story';
+  story.hidden = true;
+  story.setAttribute('aria-live', 'polite');
+  const teller = doc.createElement('p');
+  teller.className = 'strings-teller';
+  const lines = doc.createElement('div');
+  lines.className = 'strings-story-lines';
+  const after = doc.createElement('button');
+  after.type = 'button';
+  after.className = 'strings-after';
+  story.append(teller, lines, after);
+  element.append(board, status, tell, story, leave);
 
   let heads = new Map<string, Head>();
   let buttons = new Map<string, HTMLButtonElement>();
@@ -95,6 +137,25 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
   };
 
   leave.addEventListener('click', shut);
+  tell.addEventListener('click', () => session.dispatch({ type: 'tellStory' }));
+  after.addEventListener('click', () => {
+    if (session.state.connecting?.solved) shut();
+    else {
+      story.hidden = true;
+      session.dispatch({ type: 'retryStrings' });
+      showTell();
+    }
+  });
+  /** "Tell the story" shows once every photo of a deduction board is strung, and no story is on. */
+  const showTell = () => {
+    const connecting = session.state.connecting;
+    const strung = connecting?.strung ?? [];
+    tell.hidden =
+      !connecting?.cards ||
+      connecting.solved === true ||
+      !story.hidden ||
+      !connecting.pins.every((pin) => strung.some(([photo]) => photo === pin.id));
+  };
   // Nothing behind it takes a click or a key.
   element.addEventListener('click', (event) => event.stopPropagation());
   element.addEventListener('pointerdown', (event) => event.stopPropagation());
@@ -114,32 +175,88 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
   const open = () => {
     const connecting = session.state.connecting;
     if (!connecting) return;
-    const at = pinHeads(connecting.pins.length);
-    heads = new Map(connecting.pins.map((pin, i) => [pin.id, at[i]!]));
-    buttons = new Map(connecting.pins.map((pin, i) => [pin.id, card(pin, at[i]!, i)]));
-    pins.replaceChildren(...buttons.values());
+    const cards = connecting.cards ?? [];
+    const at =
+      cards.length > 0
+        ? deductionHeads(connecting.pins.length, cards.length, connecting.middle !== undefined)
+        : { photos: pinHeads(connecting.pins.length), cards: [] };
+    heads = new Map([...connecting.pins.map((pin, i) => [pin.id, at.photos[i]!] as const), ...cards.map((c, i) => [c.id, at.cards[i]!] as const)]);
+    buttons = new Map([
+      ...connecting.pins.map((pin, i) => [pin.id, card(pin, at.photos[i]!, i)] as const),
+      ...cards.map((c, i) => [c.id, conclusion(c, at.cards[i]!, i)] as const),
+    ]);
+    pins.replaceChildren(...buttons.values(), ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []));
     svg.replaceChildren();
     for (const i of connecting.tied) string(...connecting.links[i]!, 'tied');
-    if (!connecting.solved) for (const pair of connecting.strung ?? []) string(...pair, 'tied');
+    if (!connecting.solved || cards.length > 0) for (const pair of connecting.strung ?? []) string(...pair, 'tied');
     picked = null;
     status.textContent = '';
+    board.classList.toggle('deduction', cards.length > 0);
     board.classList.remove('solved');
+    story.hidden = true;
+    showTell();
     element.hidden = false;
     // Once the view is in the page, as it may not be yet while the UI is put together.
     const first = buttons.values().next().value;
     queueMicrotask(() => first?.focus());
   };
-  const card = (pin: StringPin, head: Head, i: number): HTMLButtonElement => {
+  /** A pin's button: picked, then another picked, string between them. */
+  const pinButton = (id: string, name: string, head: Head, i: number, className: string): HTMLButtonElement => {
     const button = doc.createElement('button');
     button.type = 'button';
-    button.className = 'strings-pin';
+    button.className = className;
     button.setAttribute('aria-pressed', 'false');
-    button.setAttribute('aria-label', pin.name);
-    button.dataset.pin = pin.id;
+    button.setAttribute('aria-label', name);
+    button.dataset.pin = id;
     button.style.left = `${head.x}%`;
     button.style.top = `${head.y}%`;
-    // Each photo pinned a little crooked, the same way every time.
+    // Each pinned a little crooked, the same way every time.
     button.style.setProperty('--tilt', `${[-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5][i % 8]}deg`);
+    button.addEventListener('click', () => {
+      const connecting = session.state.connecting;
+      if (!connecting || connecting.solved || (connecting.telling && !connecting.telling.lines)) return;
+      if (picked === null) pick(id);
+      else if (picked === id) pick(null);
+      else {
+        const from = picked;
+        pick(null);
+        session.dispatch({ type: 'tieString', a: from, b: id });
+      }
+    });
+    return button;
+  };
+  /** A deduction board's card (schema 1.74): a conclusion, written on a card. */
+  const conclusion = (c: StringCard, head: Head, i: number): HTMLButtonElement => {
+    const button = pinButton(c.id, c.text, head, i + 3, 'strings-pin strings-card');
+    const tack = doc.createElement('span');
+    tack.className = 'strings-tack';
+    const text = doc.createElement('span');
+    text.className = 'strings-card-text';
+    text.textContent = c.text;
+    button.append(tack, text);
+    return button;
+  };
+  /** A deduction board's photo in the middle: pinned up, but no string runs to it. */
+  const centre = (middle: BoardMiddle): HTMLElement => {
+    const figure = doc.createElement('figure');
+    figure.className = 'strings-pin strings-middle';
+    figure.style.left = '50%';
+    figure.style.top = '4%';
+    const photo = doc.createElement('img');
+    photo.className = 'strings-photo';
+    photo.src = `/${middle.picture}`;
+    photo.alt = middle.name;
+    photo.draggable = false;
+    const label = doc.createElement('figcaption');
+    label.className = 'strings-label';
+    label.textContent = middle.name;
+    const tack = doc.createElement('span');
+    tack.className = 'strings-tack';
+    figure.append(tack, photo, label);
+    return figure;
+  };
+  const card = (pin: StringPin, head: Head, i: number): HTMLButtonElement => {
+    const button = pinButton(pin.id, pin.name, head, i, 'strings-pin');
     const photo = doc.createElement('img');
     photo.className = 'strings-photo';
     photo.src = `/${pin.picture}`;
@@ -151,16 +268,6 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
     const tack = doc.createElement('span');
     tack.className = 'strings-tack';
     button.append(tack, photo, label);
-    button.addEventListener('click', () => {
-      if (!session.state.connecting || session.state.connecting.solved) return;
-      if (picked === null) pick(pin.id);
-      else if (picked === pin.id) pick(null);
-      else {
-        const from = picked;
-        pick(null);
-        session.dispatch({ type: 'tieString', a: from, b: pin.id });
-      }
-    });
     return button;
   };
 
@@ -169,8 +276,28 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
     else if (event.type === 'stringTied') {
       string(event.a, event.b, 'tied');
       status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: tied.`;
+      showTell();
     } else if (event.type === 'stringUntied') {
       lineOf(event.a, event.b)?.remove();
+    } else if (event.type === 'storyRequested') {
+      tell.hidden = true;
+      teller.textContent = event.by;
+      lines.replaceChildren(paragraph('…', 'strings-thinking'));
+      after.hidden = true;
+      story.hidden = false;
+      const { type: _type, ...ask } = event;
+      void (backend?.tellStory?.(ask, gameFacts(session.content, session.state)) ?? Promise.resolve(null))
+        .catch(() => null)
+        .then((told) => {
+          if (session.state.connecting?.telling && !session.state.connecting.telling.lines) session.dispatch({ type: 'storyTold', lines: told });
+        });
+    } else if (event.type === 'storyTold') {
+      teller.textContent = event.by;
+      lines.replaceChildren(...event.lines.map((line) => paragraph(line)));
+      after.textContent = event.right ? 'Go on' : 'Try again';
+      after.hidden = false;
+      story.hidden = false;
+      queueMicrotask(() => after.focus());
     } else if (event.type === 'stringSnapped') {
       // On a board judged at the end the string was tied first: it is the one that snaps.
       lineOf(event.a, event.b)?.remove();
@@ -179,17 +306,27 @@ export function createStringsView(doc: Document, session: Session, schedule: (f:
       schedule(() => path?.remove(), SNAP_MS);
     } else if (event.type === 'stringsSolved') {
       board.classList.add('solved');
-      schedule(shut, SOLVED_MS);
+      // A deduction board closes from its story's Go on.
+      if (!session.state.connecting?.cards) schedule(shut, SOLVED_MS);
     } else if (event.type === 'stringsClosed') {
       element.hidden = true;
       pins.replaceChildren();
       svg.replaceChildren();
+      story.hidden = true;
+      tell.hidden = true;
       picked = null;
     }
   });
   const lineOf = (a: string, b: string) =>
     svg.querySelector<SVGPathElement>(`.strings-line.tied[data-pins="${[a, b].sort().join(' ')}"]`);
-  const nameOf = (id: string) => session.state.connecting?.pins.find((p) => p.id === id)?.name ?? id;
+  const nameOf = (id: string) =>
+    session.state.connecting?.pins.find((p) => p.id === id)?.name ?? session.state.connecting?.cards?.find((c) => c.id === id)?.text ?? id;
+  const paragraph = (text: string, className?: string) => {
+    const p = doc.createElement('p');
+    if (className) p.className = className;
+    p.textContent = text;
+    return p;
+  };
   if (session.state.connecting) open();
 
   return { element, open: () => !element.hidden };

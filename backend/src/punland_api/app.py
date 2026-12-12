@@ -10,7 +10,18 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.concurrency import run_in_threadpool
 
-from . import __version__, auth, dialogue, dialogue_store, director, limits, saves, song, usage
+from . import (
+    __version__,
+    auth,
+    board,
+    dialogue,
+    dialogue_store,
+    director,
+    limits,
+    saves,
+    song,
+    usage,
+)
 from .annie import AnnieSheets
 from .bundles import BundleSheets
 from .characters import HintLadder, Says, load_characters, load_hints, load_says
@@ -35,6 +46,7 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/dialogue/evaluate", limits.RateLimiter(60, 60)),
         limits.Rule(frozenset({"POST"}), "/song/compose", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/week/direct", limits.RateLimiter(5, 5)),
+        limits.Rule(frozenset({"POST"}), "/board/story", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"PUT", "DELETE"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/saves", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
@@ -218,6 +230,7 @@ def create_app(
     )
     app.include_router(song.router(budgeted, characters, store, turns, bundles, annie))
     app.include_router(director.router(budgeted, turns, world_says))
+    app.include_router(board.router(budgeted, turns))
     return app
 
 

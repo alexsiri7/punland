@@ -71,6 +71,9 @@ export function validatePinPictures(content: Content, files: ReadonlySet<string>
           issues.push({ file, field: `${at}[${e}].connect[${p}].picture`, message: `"${pin.picture}" is not under public/` });
         }
       });
+      if (effect.middle && !files.has(effect.middle.picture)) {
+        issues.push({ file, field: `${at}[${e}].middle.picture`, message: `"${effect.middle.picture}" is not under public/` });
+      }
       if (effect.onSolved) walk(effect.onSolved, file, `${at}[${e}].onSolved`);
     });
   for (const [id, room] of Object.entries(content.rooms)) {

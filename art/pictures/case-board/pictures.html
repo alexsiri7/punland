@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  The case board's new photos (frontend/public/pictures/detectives-office/{beet-it,cheese-song,charts}.webp),
+  The case board's new photos (frontend/public/pictures/detectives-office/{beet-it,cheese-song,charts,backstage-pass}.webp),
   drawn flat in the STYLE.md way: two tones per material, light from the upper left, hard flat shadows,
   no outlines, a grain over it. render.mjs opens this page with ?shot=<name> and screenshots the 1024 x 768
   frame at twice the pixels.
@@ -199,6 +199,49 @@
         </g>
       </g>
     </svg>
+    <!-- The crew pass: Mr P. Ano's laminate for tonight's show, hanging off the music shop's till. -->
+    <svg id="backstage-pass" width="1024" height="768" viewBox="0 0 1024 768">
+      <g filter="url(#grain)">
+        <!-- the shop behind: dark wood, lit from the upper left -->
+        <rect width="1024" height="768" fill="#3a2a24" />
+        <polygon points="0,0 760,0 420,768 0,768" fill="#4a352c" />
+        <!-- the till's top edge, where the lanyard hangs from -->
+        <rect x="0" y="0" width="1024" height="70" fill="#26272e" />
+        <rect x="0" y="0" width="1024" height="30" fill="#3a3c46" />
+        <!-- the lanyard, its hard shadow first -->
+        <polygon points="472,60 492,60 470,250 450,250" fill="#141218" opacity="0.4" />
+        <polygon points="552,60 572,60 594,250 574,250" fill="#141218" opacity="0.4" />
+        <polygon points="456,50 476,50 456,240 436,240" fill="#c8483b" />
+        <polygon points="536,50 556,50 580,240 560,240" fill="#a83a30" />
+        <rect x="486" y="224" width="40" height="34" rx="6" fill="#a9a6b2" />
+        <!-- the pass, its shadow, then the laminate -->
+        <g transform="rotate(-3 512 470)">
+          <rect x="318" y="262" width="420" height="440" rx="18" fill="#141218" opacity="0.5" />
+          <rect x="296" y="240" width="420" height="440" rx="18" fill="#e8e4dc" />
+          <polygon points="296,258 716,240 716,300 296,380" fill="#ffffff" opacity="0.25" />
+          <rect x="488" y="256" width="36" height="10" rx="5" fill="#3a2a24" />
+          <rect x="296" y="282" width="420" height="96" fill="#26272e" />
+          <text x="506" y="326" text-anchor="middle" font-family="Bebas Neue" font-size="34" letter-spacing="3" fill="#e3c58a">THE HOLDING PEN</text>
+          <text x="506" y="362" text-anchor="middle" font-family="Bebas Neue" font-size="26" letter-spacing="2" fill="#e8e4dc">BARK ANTHONY · LIVE TONIGHT</text>
+          <!-- a photo of Mr P. Ano: a mane of white hair and round glasses -->
+          <rect x="326" y="404" width="132" height="160" fill="#5fa39a" />
+          <polygon points="326,404 458,404 458,440 326,500" fill="#77b8ae" />
+          <ellipse cx="392" cy="540" rx="52" ry="40" fill="#26272e" />
+          <circle cx="392" cy="470" r="38" fill="#c99a54" />
+          <path d="M350 462 Q392 410 434 462 Q420 438 392 436 Q364 438 350 462 Z" fill="#e8e4dc" />
+          <circle cx="378" cy="474" r="10" fill="none" stroke="#26272e" stroke-width="4" />
+          <circle cx="406" cy="474" r="10" fill="none" stroke="#26272e" stroke-width="4" />
+          <text x="482" y="436" font-family="Bebas Neue" font-size="56" fill="#c8483b">SOUND CREW</text>
+          <text x="482" y="476" font-family="Bebas Neue" font-size="30" letter-spacing="1" fill="#26272e">ACCESS ALL AREAS</text>
+          <text x="482" y="512" font-family="Inter" font-size="17" fill="#5e5a62">Mr P. Ano</text>
+          <text x="482" y="536" font-family="Inter" font-size="17" fill="#5e5a62">Sound &amp; strings</text>
+          <rect x="326" y="590" width="360" height="62" fill="#c8483b" />
+          <text x="506" y="618" text-anchor="middle" font-family="Bebas Neue" font-size="24" letter-spacing="2" fill="#e8e4dc">WORLD PREMIERE</text>
+          <text x="506" y="642" text-anchor="middle" font-family="Inter" font-style="italic" font-size="16" fill="#e8e4dc">his brand-new song, sung for the first time</text>
+        </g>
+      </g>
+    </svg>
+
     <script>
       const shot = new URLSearchParams(location.search).get('shot');
       document.getElementById(shot)?.classList.add('on');

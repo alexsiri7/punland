@@ -39,7 +39,8 @@ function makeServer(reply: DialogueTurn = { line: 'Server line.', options: [{ te
   const compose = vi.fn(async () => ['Line 1']);
   const directWeek = vi.fn(async () => ({ moves: [], news: [] }));
   const composeMemories = vi.fn(async () => ({ lines: ['Mem 1'], score: 4 }));
-  const server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories'> = {
+  const server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'> = {
+    tellStory: vi.fn(async () => null),
     turn,
     compose,
     directWeek,

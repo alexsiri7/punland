@@ -1,6 +1,6 @@
 import type { BandMember } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
-import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin } from './content';
+import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -106,6 +106,15 @@ export interface GameState {
     tied: number[];
     check?: 'end';
     strung?: [string, string][];
+    /**
+     * A deduction board's conclusion cards and the story told from its strings (schema 1.74): `strung`
+     * holds one [photo, card] string per photo strung so far; `telling` is the story asked for (its
+     * teller's name, and whether the strings are right) and, once told, its lines.
+     */
+    cards?: StringCard[];
+    story?: BoardStory;
+    middle?: BoardMiddle;
+    telling?: { right: boolean; by: string; lines?: string[] };
     solved?: true;
     onSolved: Effect[];
     effects: Effect[];

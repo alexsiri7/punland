@@ -11,6 +11,7 @@ import {
   GESTURES,
   isValidSongScore,
   type MemorySongPick,
+  type StoryAsk,
   MOODS,
   type SongPick,
   type WeekDirectorInput,
@@ -166,6 +167,34 @@ export class BackendDialogue {
   }
 
   /**
+   * A deduction board's story told from the player's strings (POST /board/story, schema 1.74): its
+   * lines, or null when the AI told none, can't be reached or takes longer than STORY_WAIT_MS.
+   */
+  async tellStory(ask: StoryAsk, facts: GameFacts): Promise<string[] | null> {
+    try {
+      const res = await this.options.fetch(`${this.options.base}/board/story`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        body: JSON.stringify({
+          game: this.options.game,
+          by: ask.by,
+          pairs: ask.pairs,
+          right: ask.right,
+          state: facts,
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
+        signal: AbortSignal.timeout(STORY_WAIT_MS),
+      });
+      if (!res.ok) return null;
+      const story: unknown = await res.json();
+      const lines = isObject(story) ? story.lines : null;
+      return Array.isArray(lines) && lines.length > 0 && lines.every((l) => typeof l === 'string') ? lines : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /**
    * The week director's bounded outcomes and news (POST /week/direct; progress spec, "The week
    * director", #571): returns the proposal or null when unavailable, refused, or timed out, so the
    * engine runs the deterministic seeded fallback.
@@ -231,6 +260,9 @@ export class BackendDialogue {
     }
   }
 }
+
+/** How long the game waits for the AI's telling of a deduction board's story before its own lines. */
+export const STORY_WAIT_MS = 20_000;
 
 /** How long the game waits for the AI's song before composing one itself. */
 export const SONG_WAIT_MS = 30_000;

@@ -1,4 +1,4 @@
-export type { Command, GameEvent, ShowMatch, ShowMatchKind } from './commands';
+export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,
   agoHolds,
@@ -195,6 +195,9 @@ export {
   type SeatId,
   type PromptOption,
   type StringPin,
+  type StringCard,
+  type BoardMiddle,
+  type BoardStory,
   SEATED_CLIPS,
   type SeatedClip,
   isSeatedClip,
