@@ -3921,7 +3921,7 @@
           "by": "pub-regular-leek"
         },
         {
-          "say": "Forty leeks on one stage? Let me get back to you, Len."
+          "say": "Forty leeks on one stage? Let me get back to you."
         },
         {
           "changeStat": "followers",
@@ -4068,7 +4068,7 @@
           "by": "bartender"
         },
         {
-          "say": "Cheers, Stew!"
+          "say": "Cheers!"
         },
         {
           "set": "fan-moment",

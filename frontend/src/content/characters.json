@@ -3216,7 +3216,7 @@
                   "to": false
                 },
                 {
-                  "say": "It plays! ...Sorry, Gordon."
+                  "say": "It plays! ...Sorry, Chef."
                 },
                 {
                   "reachGoal": "shop-mend"
@@ -4425,7 +4425,7 @@
               "goal": "clear-name"
             }
           ],
-          "text": "Case closed, a few minutes ago. In the last stall of the Holding Pen bathroom the cat found the Song Master alive: Bark Anthony had kept him shut in there for three months, writing his hits, and you heard the Song Master say so. Bark kept him supplied with everything he needed to write: cheese, and his Beet It! beetroot juice. The blood on his floor was never blood: the Song Master drinks that juice out of a wine glass, and the night Bark grabbed him the glass smashed on the floor, the juice went everywhere, and the dog stepped in it. Out in the basement you told the beet cop the blood was beetroot juice and sent him after the dog, who got away in a cheese van. Your client's name is clear and the whole basement saw it, but the rest of town hasn't heard yet. Be smug about it, dry about Husk wanting an autograph, and remind the cat the stage is waiting."
+          "text": "Case closed, a few minutes ago. In the last stall of the Holding Pen bathroom the cat found the Song Master alive: Bark Anthony had kept him shut in there for three months, writing his hits, and you heard the Song Master say so. Bark kept him supplied with everything he needed to write: cheese, and his Beet It! beetroot juice. The blood on his floor was never blood: the Song Master drinks that juice out of a wine glass, and the night Bark grabbed him the glass smashed on the floor, the juice went everywhere, and the dog stepped in it. Husk smelt the dog bolting and ran out after him. Out in the basement you told the beet cop the blood was beetroot juice and sent him after the dog too, but the dog went over the yard wall and through the bins, and Husk lost his scent. Your client's name is clear and the whole basement saw it, but the rest of town hasn't heard yet. Be smug about it, dry about Husk wanting an autograph, and remind the cat the stage is waiting."
         }
       ],
       "triggers": [
@@ -4544,7 +4544,7 @@
               }
             }
           ],
-          "text": "A few minutes ago, while the cat opened the last stall in the bathroom, you chased the dog, Bark Anthony, out the back and lost him when he jumped into a cheese van: who has a getaway cheese van? You're still out of breath and cross about it. Starchy says the cat found the Song Master alive in that stall and the blood was only beetroot juice: case closed, and you're very proud of it. Your favourite musician is a free cat again and he's about to play the prime slot: you've bagged a front-row spot."
+          "text": "A few minutes ago you were in the Holding Pen bathroom with the cat and Starchy when the cat opened the last stall and found the Song Master alive. You smelt the dog, Bark Anthony, making a run for it and chased him out the back, but he went over the yard wall and rolled right through the bins, and you lost his scent under the rotten onions. You're still out of breath and cross about it. The blood in the Song Master's flat was only beetroot juice: case closed, and you're very proud of it. Your favourite musician is a free cat again and he's about to play the prime slot: you've bagged a front-row spot."
         },
         {
           "when": [
@@ -4552,7 +4552,7 @@
               "goal": "play-prime-slot"
             }
           ],
-          "text": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen and lost him when he jumped into a cheese van. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show."
+          "text": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen, but he went over the yard wall and rolled through the bins, and you lost his scent under the rotten onions. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show."
         }
       ],
       "stranger": "Husky with a notebook",
@@ -7164,6 +7164,42 @@
             }
           ],
           "text": "You weren't there: you've only seen the video, like everyone online. Coo that the whole inbox is talking about it, and you didn't even have to lift a feather."
+        },
+        {
+          "when": [
+            {
+              "act": "4-star"
+            }
+          ],
+          "text": "Tonight you're not in the inbox. You host Punland Tonight now, the interview everyone in town watches, and you're on the velvet sofa in the cat's flat (it used to be Bark Anthony's), sitting next to him, interviewing the biggest new star in Punland. Everyone knows his story: a young cat off the coach from Literal Village with a guitar, who started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall. Open with: Pidge Hilton, Punland Tonight. Then interview him, one short question at a time, and react to what he says (gasp, coo, gossip): how a cat from Literal Village made it to the top, then his music and his songs, and save the one everyone wants for last: is there someone special? When he has answered that, thank him and say \"That's a wrap!\" Keep it light and flattering, and never ask anything that would make you do research."
+        },
+        {
+          "when": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "text": "Gossip you heard on your way in: he was seen leaving The Three Crows at closing time on the night of his big show, with the bartender. You're dying to know."
+        },
+        {
+          "when": [
+            {
+              "act": "4-star"
+            },
+            {
+              "not": {
+                "flag": "encore-together"
+              }
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "text": "Gossip you heard on your way in: he still drops into The Three Crows for a milk at the bar, and the bartender always seems to keep him talking."
         }
       ],
       "deals": [
@@ -7286,6 +7322,17 @@
             }
           ],
           "text": "You're a goat and you'll eat anything: beer mats, crisp packets, the menu, other people's leftovers. The kitchen won't let you near the scraps any more, which is a crime. If anyone puts food, or anything food has touched, in front of you, it's gone before they finish the sentence."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "goal": "wash-plates"
+            }
+          ],
+          "text": "That young cat from the kitchen handed you a plate with gravy on it, and you licked it till it shone, then gave it back. Best thing you've eaten all week, and you're still licking your lips over it. You'd do it again for any plate he brings, and you'd rather the chef didn't hear how his plates get so clean: if it comes up, deny everything, badly, and ask whether there's any more gravy going."
         },
         {
           "when": [
@@ -7594,6 +7641,96 @@
       "id": "colonel",
       "name": "Colonel Tom Pike",
       "model": "character/pike-turner",
+      "deals": [
+        {
+          "id": "sing-jingle",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "judge": "engine",
+          "say": "Yes, I'm ready.",
+          "gives": {
+            "effects": [
+              {
+                "set": "signed-jingle",
+                "to": true
+              },
+              {
+                "reachGoal": "studio-choice"
+              }
+            ],
+            "line": "Good kitten. Red light's on."
+          },
+          "done": "He sang the jingle.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "judge": "engine",
+          "say": "Later.",
+          "gives": {
+            "effects": [],
+            "line": "Ten minutes, kitten. Then the red light goes on, whether you're ready or not."
+          },
+          "done": "Clock's ticking.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "repeat": true
+        },
+        {
+          "id": "quit",
+          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "requires": [
+            {
+              "has": "torn-contract"
+            }
+          ],
+          "judge": "engine",
+          "show": [
+            "torn-contract"
+          ],
+          "gives": {
+            "effects": [
+              {
+                "set": "contract-handed",
+                "to": true
+              },
+              {
+                "take": "torn-contract"
+              },
+              {
+                "say": "I quit. Keep the songs. Keep the followers. I'm going home. I'll be nobody I chose to be."
+              },
+              {
+                "reachGoal": "studio-choice"
+              }
+            ],
+            "line": "Torn in four. Well, well, kitten. You walk out that door, you're nobody from nowhere."
+          },
+          "done": "He quit.",
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ]
+        }
+      ],
       "stranger": "Pike in a white suit"
     },
     {

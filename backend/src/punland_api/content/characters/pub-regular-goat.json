@@ -22,6 +22,17 @@
       ]
     },
     {
+      "line": "That young cat from the kitchen handed you a plate with gravy on it, and you licked it till it shone, then gave it back. Best thing you've eaten all week, and you're still licking your lips over it. You'd do it again for any plate he brings, and you'd rather the chef didn't hear how his plates get so clean: if it comes up, deny everything, badly, and ask whether there's any more gravy going.",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "goal": "wash-plates"
+        }
+      ]
+    },
+    {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from The Three Crows or the news, you still know, and you talk about him as that cat if asked, gruffly. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
       "when": [
         {

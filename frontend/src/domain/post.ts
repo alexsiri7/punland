@@ -60,7 +60,9 @@ export function postSubject(
   interaction: Pick<Interaction, 'effects'>,
 ): PostSubject | null {
   const lines = playerLines(interaction.effects);
-  const named = lines.map((line) => namedIn(content, line)).find((ids) => ids.length > 0) ?? [];
+  // A caption on the look (an ad's text) names who the post is about as well as a line does.
+  const captions = interaction.effects.flatMap((effect) => ('caption' in effect ? [effect.caption] : []));
+  const named = [...lines, ...captions].map((line) => namedIn(content, line)).find((ids) => ids.length > 0) ?? [];
   const target = hotspot.target;
   // A character looked at is the post's subject, with whoever its lines name with it (Starchy & Husk).
   if ('entity' in target && Object.hasOwn(content.characters, target.entity)) {

@@ -1449,7 +1449,11 @@
               "say": "'Suggested for you.' For once, it's right."
             },
             {
-              "say": "An ad: STARCHY & HUSK, PRIVATE DETECTIVES. Lost something? Lost someone? Framed for something you didn't do?"
+              "say": "An ad."
+            },
+            {
+              "caption": "STARCHY & HUSK, PRIVATE DETECTIVES. Lost something? Lost someone? Framed for something you didn't do?",
+              "ms": 4000
             },
             {
               "say": "'Talk to us in the pigeonholes. The inbox. We read everything.'"

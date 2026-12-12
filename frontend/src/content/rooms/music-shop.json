@@ -300,7 +300,7 @@
           ],
           "effects": [
             {
-              "say": "Felix Purrlitzer, Punland Echo. I'm writing up Bark Anthony's show tonight. Will you be there, Mr P. Ano?"
+              "say": "Felix Purrlitzer, Punland Echo. I'm writing up Bark Anthony's show tonight. Will you be there?"
             },
             {
               "say": "Be there? I'm doing the sound, young sir!",
@@ -650,7 +650,7 @@
           ],
           "effects": [
             {
-              "say": "That sub-contra string, Mr P. Ano. Could you dig it out? The Echo's doing a piece on the lowest note in Punland."
+              "say": "That sub-contra string. Could you dig it out? The Echo's doing a piece on the lowest note in Punland."
             },
             {
               "say": "A sub-contra! For the Echo, young sir, I'll turn that shelf inside out.",
@@ -692,7 +692,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "What do you keep up on that top shelf, Mr P. Ano?"
+              "say": "What do you keep up on that top shelf?"
             },
             {
               "say": "The rare ones, young sir! Nobody ever asks. I'll show you.",
@@ -787,7 +787,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Mr P. Ano's counter. A till, a jar of plectrums, and a sign: NO NOODLING."
+              "say": "The shop counter. A till, a jar of plectrums, and a sign: NO NOODLING."
             }
           ]
         }
@@ -1138,7 +1138,7 @@
           "verb": "go",
           "effects": [
             {
-              "say": "Mr P. Ano's back room. Bands rehearse in there. I'd need a band first."
+              "say": "The shop's back room. Bands rehearse in there. I'd need a band first."
             }
           ],
           "clip": "knock"

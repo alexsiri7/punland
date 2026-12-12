@@ -648,7 +648,7 @@
               "to": true
             },
             {
-              "say": "A contract. Kurt would hate this. My bank balance would love it."
+              "say": "A contract. The band would hate this. My bank balance would love it."
             }
           ]
         },
@@ -1021,7 +1021,7 @@
           "act": "3"
         },
         {
-          "flag": "back-in-punland"
+          "goal": "leave-home"
         },
         {
           "not": {
@@ -1037,23 +1037,8 @@
           "say": "Off the coach and back in Punland, three months older. Every lamp post still has my face on it, and with my glasses on, not one beet looks twice."
         },
         {
-          "say": "There he is! Glasses and all. I'd know that tail anywhere!",
-          "by": "husk",
-          "gesture": "wave"
-        },
-        {
-          "say": "Keep it down, Husk. The whole point is that nobody knows him.",
-          "by": "starchy"
-        },
-        {
-          "say": "Starchy and Husk. In the fur, at last."
-        },
-        {
           "set": "back-lines-done",
           "to": true
-        },
-        {
-          "reachGoal": "meet-at-station"
         }
       ]
     },
@@ -1063,7 +1048,7 @@
           "act": "3"
         },
         {
-          "flag": "back-lines-done"
+          "goal": "meet-at-station"
         },
         {
           "flag": "tried-sm-door"
@@ -1413,7 +1398,7 @@
           "by": "tina-turnip"
         },
         {
-          "say": "You'd be wasted on backing, Tina. Let me think on it."
+          "say": "You'd be wasted on backing. Let me think on it."
         },
         {
           "changeStat": "followers",
@@ -1633,7 +1618,7 @@
           "by": "tina-turnip"
         },
         {
-          "say": "Thanks, Tina!"
+          "say": "Thanks!"
         },
         {
           "set": "fan-moment",

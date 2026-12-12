@@ -57,7 +57,7 @@
           ],
           "effects": [
             {
-              "say": "Back streets all the way to the coach station. Head down. Glasses on."
+              "say": "The back way. Nobody looks twice at a cat in glasses."
             },
             {
               "goTo": "coach-station",

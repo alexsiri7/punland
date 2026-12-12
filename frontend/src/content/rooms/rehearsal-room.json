@@ -126,7 +126,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Mr P. Ano's old keyboard. Half the keys stick, but it holds a chord."
+              "say": "The shop's old keyboard. Half the keys stick, but it holds a chord."
             }
           ]
         }
@@ -936,7 +936,7 @@
           "wait": 400
         },
         {
-          "say": "Mr P. Ano's rehearsal room. Lovely. Except a rehearsal needs a band, and mine is just me."
+          "say": "The music shop's rehearsal room. Lovely. Except a rehearsal needs a band, and mine is just me."
         },
         {
           "say": "First I find a musician who'll join. Then we rehearse in here."

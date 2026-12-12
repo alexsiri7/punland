@@ -1,7 +1,7 @@
 {
+  "music": "music/online-world",
   "world": "online",
   "model": "scene/photo-booth",
-  "music": "music/online-world",
   "label": "THE PHOTO PLACE",
   "place": {
     "verb": "In",
@@ -179,7 +179,6 @@
               }
             }
           ],
-          "clip": "reach_mid",
           "effects": [
             {
               "prompt": "Should we do a photo shoot?",
@@ -445,7 +444,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -456,7 +456,6 @@
               }
             }
           ],
-          "clip": "reach_mid",
           "effects": [
             {
               "prompt": "Should I take a profile picture?",
@@ -536,7 +535,8 @@
                 }
               ]
             }
-          ]
+          ],
+          "clip": "reach_mid"
         },
         {
           "verb": "look",
@@ -621,7 +621,7 @@
           ],
           "effects": [
             {
-              "say": "Foxy Chipps from the pub, filming card tricks under the ring light. Online he's @FoxyTheFantastic. \"The comeback tour,\" he calls it."
+              "say": "The fox in the red scarf, from the pub, filming card tricks under the ring light. Online he's @FoxyTheFantastic. \"The comeback tour,\" he calls it."
             },
             {
               "say": "We film a collab: he makes my plectrum vanish, I play him off with a big finish. He finds the plectrum in my ear."
@@ -648,7 +648,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Foxy's already posted our trick today. A magician never does the same trick twice in one night, he says."
+              "say": "@FoxyTheFantastic's already posted our trick today. A magician never does the same trick twice in one night, he says."
             }
           ]
         }

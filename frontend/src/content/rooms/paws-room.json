@@ -107,7 +107,7 @@
           ],
           "effects": [
             {
-              "say": "Lie back, close my eyes, and drift off. Maybe a song finds me. Maybe I just sleep."
+              "say": "Maybe a song finds me. Maybe I just sleep."
             },
             {
               "goTo": "dream"

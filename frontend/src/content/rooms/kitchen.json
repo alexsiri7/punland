@@ -601,7 +601,7 @@
           ],
           "effects": [
             {
-              "say": "The chain's hanging loose. Gordon's got his back to me..."
+              "say": "The chain's hanging loose. The chef's got his back to me..."
             },
             {
               "give": "cheese"

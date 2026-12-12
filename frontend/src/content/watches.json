@@ -37,7 +37,7 @@
       ],
       "effects": [
         {
-          "say": "Name cleared. Song Master found. And a song that's mine. Not a bad night."
+          "say": "Not a bad night's work."
         }
       ]
     },
@@ -728,7 +728,7 @@
       ],
       "effects": [
         {
-          "say": "That's the band. A show tonight, a new song nobody's heard, and lyrics that got better every week. All of it goes on Starchy's board."
+          "say": "That's the band, all asked. The detectives will want every word of it."
         },
         {
           "reachGoal": "question-band"
@@ -969,6 +969,42 @@
         },
         {
           "addGoal": "get-pass"
+        }
+      ]
+    },
+    {
+      "id": "studio-torn-contract",
+      "when": [
+        {
+          "act": "4-studio"
+        },
+        {
+          "flag": "ending-intro"
+        },
+        {
+          "not": {
+            "has": "pike-contract"
+          }
+        },
+        {
+          "not": {
+            "has": "torn-contract"
+          }
+        },
+        {
+          "not": {
+            "flag": "contract-handed"
+          }
+        },
+        {
+          "not": {
+            "goal": "studio-choice"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "give": "torn-contract"
         }
       ]
     }

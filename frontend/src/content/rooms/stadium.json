@@ -102,6 +102,9 @@
               "sound": "sfx/crowd-cheer"
             },
             {
+              "wait": 1500
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -125,6 +128,9 @@
             },
             {
               "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 1500
             },
             {
               "say": "And in the first row, a panther with a glass of milk, singing every word. Nina."
@@ -157,6 +163,9 @@
               "sound": "sfx/crowd-cheer"
             },
             {
+              "wait": 1500
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -180,6 +189,9 @@
             },
             {
               "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 1500
             },
             {
               "say": "Somewhere near the front, a panther raises a glass of milk. I'm going back to that bar tomorrow. I mean it this time."
@@ -208,6 +220,9 @@
               "sound": "sfx/crowd-cheer"
             },
             {
+              "wait": 1500
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -231,6 +246,9 @@
             },
             {
               "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 1500
             },
             {
               "say": "Up on the big screen they show the crowd, and there's the bartender from The Three Crows, cheering like a big sister."
@@ -578,7 +596,7 @@
       ],
       "effects": [
         {
-          "wait": 400
+          "wait": 1000
         },
         {
           "say": "The Punland Bowl. The lights, the noise, the whole town and half of Literal Village."
