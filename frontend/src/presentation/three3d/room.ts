@@ -24,17 +24,43 @@ import {
   SkinnedMesh,
   Vector2,
   Vector3,
-} from 'three';
-import { type Expression, type FloorPoint, type FloorUnits, formatBandSub, type Rect, type RoomCamera, withBandName } from '../../domain';
-import type { AnimationName, PickOptions, RoomLight, ScenePoint, SceneView } from '../renderer';
-import { palette, SCENE_HEIGHT, SCENE_WIDTH } from '../theme';
-import { Actor } from './actor';
-import { aimAt, type DollyShot, dollyPose, dollyShot, songPose, THIRDS } from './dolly';
-import { EXPRESSION_MS, setBlink, showFace } from './face';
-import { light } from './look';
-import { type Mirror, makeMirrors } from './mirror';
-import type { Models } from './models';
-import { isPerformanceClip, type PerformanceClip, type PerformanceSource, RoomParticles } from './particles';
+} from "three";
+import {
+  type Expression,
+  type FloorPoint,
+  type FloorUnits,
+  formatBandSub,
+  type Rect,
+  type RoomCamera,
+  withBandName,
+} from "../../domain";
+import type {
+  AnimationName,
+  PickOptions,
+  RoomLight,
+  ScenePoint,
+  SceneView,
+} from "../renderer";
+import { palette, SCENE_HEIGHT, SCENE_WIDTH } from "../theme";
+import { Actor } from "./actor";
+import {
+  aimAt,
+  type DollyShot,
+  dollyPose,
+  dollyShot,
+  songPose,
+  THIRDS,
+} from "./dolly";
+import { EXPRESSION_MS, setBlink, showFace } from "./face";
+import { light } from "./look";
+import { type Mirror, makeMirrors } from "./mirror";
+import type { Models } from "./models";
+import {
+  isPerformanceClip,
+  type PerformanceClip,
+  type PerformanceSource,
+  RoomParticles,
+} from "./particles";
 
 /** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
 const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
@@ -45,7 +71,13 @@ const PAGE_FACE_SIZE = 0.42;
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
  * and above it the camera is; how far from their reflected face toward their own it aims; its lens.
  */
-const MIRROR_SHOT = { back: 0.85, side: 0.3, up: 0.1, towardHead: 0.15, fov: 36 };
+const MIRROR_SHOT = {
+  back: 0.85,
+  side: 0.3,
+  up: 0.1,
+  towardHead: 0.15,
+  fov: 36,
+};
 
 /** How far over the top of a model its crown is taken to be, in metres (Room.crownOf): its fur, ears and hair. */
 const CROWN_OVER = 0.05;
@@ -54,16 +86,24 @@ const CROWN_OVER = 0.05;
  * A close-up's over-the-shoulder shot on a desktop (Room.twoShot): how far behind and to the side
  * of the player's head the camera stands, in the player's heights (a medium shot: the owner found a
  * closer one "too zoomed in", 2026-12-09), the share of the frame's height,
- * from its top, clear of the conversation panel (which covers the scene's last 160 of 640 px,
- * style.css `.dialogue`), and the narrowest and widest lens, in degrees. Each head's top (Room.crownOf)
+ * from its top, clear of the conversation panel (all of it: the drawer lies at the scene's right,
+ * not over its foot, and twoShot frames left of it), and the narrowest and widest lens, in degrees. Each head's top (Room.crownOf)
  * stays at least `headroom` under the frame's top (in normalised device coordinates, 2 is the
  * frame's height: 80 of 640 px, two lines of speech over it), and within `inside` of its middle across.
  * The player's eyes stay at least `chin` over the panel's top, so their whole head shows.
  */
-const TWO_SHOT = { back: 1.1, aside: 0.8, clear: 0.75, fov: { min: 30, max: 60 }, headroom: 0.25, inside: 0.8, chin: 0.35 };
+const TWO_SHOT = {
+  back: 1.1,
+  aside: 0.8,
+  clear: 1,
+  fov: { min: 30, max: 60 },
+  headroom: 0.25,
+  inside: 0.8,
+  chin: 0.35,
+};
 
 /** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
-export const PROXY = 'proxy_';
+export const PROXY = "proxy_";
 
 /** How many rays `hotspotNear` casts round each ring about a point a finger touched. */
 const RAYS = 12;
@@ -97,13 +137,13 @@ export const HOLD_DROP = 0.18;
  * with an `anchor_grip_front` node or a `two_handed` custom property (`extras`), needing no code.
  */
 const FRONT_HELD = new Set([
-  'guitar',
-  'broken-guitar',
-  'electric-guitar',
-  'bass-guitar',
-  'ukulele',
-  'double-bass',
-  'hand-drums',
+  "guitar",
+  "broken-guitar",
+  "electric-guitar",
+  "bass-guitar",
+  "ukulele",
+  "double-bass",
+  "hand-drums",
 ]);
 
 /**
@@ -111,13 +151,15 @@ const FRONT_HELD = new Set([
  * (glTF extras `busy: true`, e.g. the Song Master's baton) and the rig has an `anchor_hand_l`.
  */
 export function holdingHand(holder: Object3D): Object3D | null {
-  const right = holder.getObjectByName('anchor_hand_r') ?? null;
+  const right = holder.getObjectByName("anchor_hand_r") ?? null;
   if (!(right?.userData as { busy?: unknown } | undefined)?.busy) return right;
-  return holder.getObjectByName('anchor_hand_l') ?? right;
+  return holder.getObjectByName("anchor_hand_l") ?? right;
 }
 
 function hasTwoHanded(node: Object3D | null | undefined): boolean {
-  return Boolean((node?.userData as { two_handed?: unknown } | undefined)?.two_handed);
+  return Boolean(
+    (node?.userData as { two_handed?: unknown } | undefined)?.two_handed,
+  );
 }
 
 /**
@@ -126,16 +168,21 @@ function hasTwoHanded(node: Object3D | null | undefined): boolean {
  * nodes, or the legacy instrument set.
  */
 export function isFrontHeld(object: Object3D, model?: string | null): boolean {
-  if (object.getObjectByName('anchor_grip_front')) return true;
-  const grip = object.getObjectByName('anchor_grip');
-  if (hasTwoHanded(grip) || hasTwoHanded(object) || object.children.some(hasTwoHanded)) return true;
-  const shortName = model?.split('/').pop() ?? null;
+  if (object.getObjectByName("anchor_grip_front")) return true;
+  const grip = object.getObjectByName("anchor_grip");
+  if (
+    hasTwoHanded(grip) ||
+    hasTwoHanded(object) ||
+    object.children.some(hasTwoHanded)
+  )
+    return true;
+  const shortName = model?.split("/").pop() ?? null;
   return shortName !== null && FRONT_HELD.has(shortName);
 }
 /** The name of a character's node for a thing they carry: `carried_<name>`, for item and object/<name>. */
-const CARRIED = 'carried_';
+const CARRIED = "carried_";
 /** The name of the player's node for an item they wear: `worn_<item>`, drawn only while it is worn. */
-const WORN = 'worn_';
+const WORN = "worn_";
 
 /**
  * Whether `node` is the player's `carried_<item>` or `worn_<item>` node itself, not one of its
@@ -159,7 +206,10 @@ function drawnBox(object: Object3D): Box3 {
     if ((node as Mesh).isMesh) {
       const mesh = node as Mesh;
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
-      if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+      if (mesh.geometry.boundingBox)
+        box.union(
+          mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld),
+        );
     }
     for (const child of node.children) visit(child);
   };
@@ -174,17 +224,25 @@ function withFov(camera: PerspectiveCamera, fov: number): PerspectiveCamera {
   return camera;
 }
 
-const PLACE_PREFIX = 'place_';
+const PLACE_PREFIX = "place_";
 /** The prefix of an object model's state variants: `state_<name>` (schema 1.45, #581). */
-const STATE_PREFIX = 'state_';
+const STATE_PREFIX = "state_";
 
 /** All `state_<name>` variant nodes of an object model, in node order (excluding nested ones). */
-export function stateNodesOf(object: Object3D): { name: string; node: Object3D }[] {
+export function stateNodesOf(
+  object: Object3D,
+): { name: string; node: Object3D }[] {
   const found: { name: string; node: Object3D }[] = [];
   const walk = (node: Object3D) => {
     for (const child of node.children) {
-      if (child.name.startsWith(STATE_PREFIX) && child.name.length > STATE_PREFIX.length) {
-        found.push({ name: child.name.slice(STATE_PREFIX.length), node: child });
+      if (
+        child.name.startsWith(STATE_PREFIX) &&
+        child.name.length > STATE_PREFIX.length
+      ) {
+        found.push({
+          name: child.name.slice(STATE_PREFIX.length),
+          node: child,
+        });
       } else {
         walk(child);
       }
@@ -199,10 +257,14 @@ export function stateNodesOf(object: Object3D): { name: string; node: Object3D }
  * is undefined) and hides the rest. Returns the shown state name, or null if the model has no
  * `state_*` nodes (or `state` was given and not found, leaving existing visibility unchanged).
  */
-export function applyPropState(object: Object3D, state?: string): string | null {
+export function applyPropState(
+  object: Object3D,
+  state?: string,
+): string | null {
   const variants = stateNodesOf(object);
   if (variants.length === 0) return null;
-  const target = state === undefined ? variants[0]! : variants.find((v) => v.name === state);
+  const target =
+    state === undefined ? variants[0]! : variants.find((v) => v.name === state);
   if (!target) return null;
   for (const v of variants) v.node.visible = v === target;
   return target.name;
@@ -243,15 +305,15 @@ export const GLANCE_MAX_PITCH = MathUtils.degToRad(20);
 export const GLANCE_MS = 220;
 /** Active light-source materials that receive a gentle warm ambient shimmer (never flat windows). */
 const SHIMMER_MATERIALS = new Set([
-  'bulb',
-  'bulbs',
-  'lamp-glow',
-  'lamp-inner',
-  'lamp-liner',
-  'screen-glow',
-  'flame',
-  'flame-hot',
-  'neon',
+  "bulb",
+  "bulbs",
+  "lamp-glow",
+  "lamp-inner",
+  "lamp-liner",
+  "screen-glow",
+  "flame",
+  "flame-hot",
+  "neon",
 ]);
 const UP_AXIS = new Vector3(0, 1, 0);
 /** Gentle spin rates (rad/s) for freestanding rotating display props (`hit_stories`). */
@@ -261,7 +323,8 @@ const STORIES_HOVER_SPIN_RAD_S = 0.1;
 /** Deterministic 0..1 seed from an id so idle breathing and blink timings stay staggered yet repeatable. */
 function seedOf(id: string): number {
   let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  for (let i = 0; i < id.length; i++)
+    h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return ((h >>> 0) % 1000) / 1000;
 }
 
@@ -284,10 +347,20 @@ const pose = (camera: PerspectiveCamera): Pose => ({
  * validator checks for every room. A room whose scene model fails to load is the empty dusk sky.
  */
 /** A hovered material's colour: its own, brighter by a factor and a touch lighter, hue kept. */
-function lift(material: MeshToonMaterial, color: Color, brighter: number): void {
+function lift(
+  material: MeshToonMaterial,
+  color: Color,
+  brighter: number,
+): void {
   // A merged part's colours are on its vertices, under a white material: brighter scales them all.
-  if (material.vertexColors) return void material.color.copy(color).multiplyScalar(brighter + HOVER_LIGHTER);
-  material.color.copy(color).multiplyScalar(brighter).offsetHSL(0, 0, HOVER_LIGHTER);
+  if (material.vertexColors)
+    return void material.color
+      .copy(color)
+      .multiplyScalar(brighter + HOVER_LIGHTER);
+  material.color
+    .copy(color)
+    .multiplyScalar(brighter)
+    .offsetHSL(0, 0, HOVER_LIGHTER);
 }
 
 /**
@@ -325,7 +398,7 @@ interface Trip {
   /** A character walks it easing in and out; an object glides at one speed. */
   eased: boolean;
   /** Through a door (schema 1.40): in from behind it, or out, out of sight at the end. */
-  door?: 'in' | 'out';
+  door?: "in" | "out";
 }
 
 /** A door of the scene (schema 1.40): its leaf, which swings open about its own up axis, and the point behind it. */
@@ -342,7 +415,8 @@ interface Door {
 /** The length of a way through `points`, in metres. */
 function groundLength(points: readonly Vector3[]): number {
   let length = 0;
-  for (let i = 1; i < points.length; i++) length += points[i]!.distanceTo(points[i - 1]!);
+  for (let i = 1; i < points.length; i++)
+    length += points[i]!.distanceTo(points[i - 1]!);
   return length;
 }
 
@@ -435,9 +509,15 @@ export class Room {
   /** The dolly zoom the view is in, if a zoom is one, and how far into it it is, in ms. */
   private dolly: { shot: DollyShot; elapsed: number } | null = null;
   /** The expression on each face (by 'player' or hotspot id), how much of it shows, and the one asked for. */
-  private readonly faces = new Map<string, { shown: Expression; weight: number; wanted: Expression }>();
+  private readonly faces = new Map<
+    string,
+    { shown: Expression; weight: number; wanted: Expression }
+  >();
   /** Natural staggered blink timers for 'player' and placed characters. */
-  private readonly blinks = new Map<string, { elapsed: number; waitMs: number; count: number }>();
+  private readonly blinks = new Map<
+    string,
+    { elapsed: number; waitMs: number; count: number }
+  >();
   /** Currently hovered hotspot id, materials lit by hover, and lazily cloned materials owned by this room. */
   private hoveredOn: string | null = null;
   private hoverElapsed = 0;
@@ -449,14 +529,28 @@ export class Room {
   private gazePitch = 0;
   private readonly gazeApplied = new Quaternion();
   private readonly gazeTmpQuat = new Quaternion();
-  private readonly gazeTmpEuler = new Euler(0, 0, 0, 'YXZ');
+  private readonly gazeTmpEuler = new Euler(0, 0, 0, "YXZ");
   /**
    * Placed characters' heads turned to someone (#731), by hotspot: whom to (null: back to straight
    * ahead, then forgotten), the head bone, how far it is turned now and the turn applied to it this frame.
    */
-  private readonly glances = new Map<string, { toward: string | null; bone: Object3D; yaw: number; pitch: number; applied: Quaternion }>();
+  private readonly glances = new Map<
+    string,
+    {
+      toward: string | null;
+      bone: Object3D;
+      yaw: number;
+      pitch: number;
+      applied: Quaternion;
+    }
+  >();
   /** Cloned self-lit materials (bulbs, screens, neon) owned by this room for subtle warm ambient shimmer. */
-  private readonly glowShimmers: { material: MeshBasicMaterial; base: Color; phase: number; speed: number }[] = [];
+  private readonly glowShimmers: {
+    material: MeshBasicMaterial;
+    base: Color;
+    phase: number;
+    speed: number;
+  }[] = [];
   /** Freestanding rotating display prop (`hit_stories` carousel rack), pivoted cleanly on its base. */
   private storiesRack: {
     node: Object3D;
@@ -469,7 +563,8 @@ export class Room {
   /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
   private walkRingOuter: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
-  private walkPulse: { elapsed: number; ms: number; run: boolean } | null = null;
+  private walkPulse: { elapsed: number; ms: number; run: boolean } | null =
+    null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
   private shot: { from: Pose; elapsed: number } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
@@ -484,9 +579,15 @@ export class Room {
    */
   private readonly levels: Object3D[] = [];
   /** What each holder ('player' or hotspot id) holds, and the carried thing hidden meanwhile. */
-  private readonly holding = new Map<string, { object: Object3D; carried: Object3D | null }>();
+  private readonly holding = new Map<
+    string,
+    { object: Object3D; carried: Object3D | null }
+  >();
   /** Props currently standing on `place_<id>` nodes of the scene (schema 1.45, #581), by place id. */
-  private readonly placedProps = new Map<string, { object: Object3D; model: string; state: string | null }>();
+  private readonly placedProps = new Map<
+    string,
+    { object: Object3D; model: string; state: string | null }
+  >();
   private player: Object3D | null = null;
   /** The items the player carries: only their `carried_<item>` nodes are drawn; null, every one. */
   private carries: ReadonlySet<string> | null = null;
@@ -503,8 +604,8 @@ export class Room {
     mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
     texture: CanvasTexture | null;
   } | null = null;
-  private bandSignText = '';
-  private followerSubText = '';
+  private bandSignText = "";
+  private followerSubText = "";
   /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
   private page: {
     node: Object3D;
@@ -515,7 +616,7 @@ export class Room {
     frames: readonly Vector3[];
     meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
   } | null = null;
-  private pageKey = '';
+  private pageKey = "";
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -542,21 +643,22 @@ export class Room {
   /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
   private inHotspot(object: Object3D): boolean {
     for (let o: Object3D | null = object; o && o !== this.model; o = o.parent) {
-      if (o.name.startsWith('hit_')) return true;
+      if (o.name.startsWith("hit_")) return true;
     }
     return false;
   }
 
   private constructor(
     private readonly model: Object3D | null,
-    private readonly units: FloorUnits = 'scene',
+    private readonly units: FloorUnits = "scene",
     private readonly following?: RoomCamera,
     private readonly walkable: readonly FloorPoint[] = [],
-    roomId = '',
-    lit: RoomLight = 'dusk',
+    roomId = "",
+    lit: RoomLight = "dusk",
   ) {
-    const camera = model?.getObjectByName('cam_main');
-    this.camera = camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
+    const camera = model?.getObjectByName("cam_main");
+    this.camera =
+      camera instanceof PerspectiveCamera ? camera : new PerspectiveCamera();
     this.camera.aspect = SCENE_WIDTH / SCENE_HEIGHT;
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld(true);
@@ -564,9 +666,9 @@ export class Room {
     this.camera.getWorldPosition(this.view.position);
     this.camera.getWorldQuaternion(this.view.quaternion);
     this.view.updateMatrixWorld(true);
-    this.floorMesh = model?.getObjectByName('floor') ?? null;
+    this.floorMesh = model?.getObjectByName("floor") ?? null;
     model?.traverse((object) => {
-      if (object.name.startsWith('floor_')) this.levels.push(object);
+      if (object.name.startsWith("floor_")) this.levels.push(object);
     });
     if (model) {
       model.traverse((object) => {
@@ -593,14 +695,27 @@ export class Room {
     const [scene, player, ...entities] = await Promise.all([
       models.instance(view.model),
       models.instance(view.player.model),
-      ...view.entities.map((e) => (e.model === undefined ? null : models.instance(e.model))),
+      ...view.entities.map((e) =>
+        e.model === undefined ? null : models.instance(e.model),
+      ),
     ]);
-    const room = new Room(scene, view.units, view.units === 'metres' ? view.camera : undefined, view.walkable ?? [], view.room, view.light);
+    const room = new Room(
+      scene,
+      view.units,
+      view.units === "metres" ? view.camera : undefined,
+      view.walkable ?? [],
+      view.room,
+      view.light,
+    );
     if (player) {
       room.player = player;
-      room.gazeBone = player.getObjectByName('head') ?? null;
-      room.actors.set('player', new Actor(player));
-      room.blinks.set('player', { elapsed: 0, waitMs: BLINK_MIN_MS + seedOf('player') * BLINK_SPAN_MS, count: 0 });
+      room.gazeBone = player.getObjectByName("head") ?? null;
+      room.actors.set("player", new Actor(player));
+      room.blinks.set("player", {
+        elapsed: 0,
+        waitMs: BLINK_MIN_MS + seedOf("player") * BLINK_SPAN_MS,
+        count: 0,
+      });
       room.scene.add(player);
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
@@ -640,18 +755,27 @@ export class Room {
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
       const seed = seedOf(entity.hotspot);
-      room.actors.set(entity.hotspot, new Actor(object, entity.pose, seed * 1.9));
-      if (entity.model.startsWith('character/')) {
+      room.actors.set(
+        entity.hotspot,
+        new Actor(object, entity.pose, seed * 1.9),
+      );
+      if (entity.model.startsWith("character/")) {
         room.characters.add(entity.hotspot);
-        room.blinks.set(entity.hotspot, { elapsed: 0, waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS, count: 0 });
+        room.blinks.set(entity.hotspot, {
+          elapsed: 0,
+          waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS,
+          count: 0,
+        });
       } else {
         // Object models with `state_<name>` variants show only the first by default (schema 1.45).
         applyPropState(object);
       }
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
-      if (entity.faces && room.characters.has(entity.hotspot)) room.setFacing(entity.hotspot, entity.faces);
+      if (entity.faces && room.characters.has(entity.hotspot))
+        room.setFacing(entity.hotspot, entity.faces);
       // On a seat of the scene (schema 1.39): drawn on it, turned the way it faces, already seated.
-      if (entity.seat !== undefined) room.onSeat(entity.hotspot, object, entity.seat, true);
+      if (entity.seat !== undefined)
+        room.onSeat(entity.hotspot, object, entity.seat, true);
       // Placed turned already, not turning there as the room is first seen.
       room.turnAll(Infinity);
       if (entity.pose) room.seated.set(entity.hotspot, object.rotation.y);
@@ -662,12 +786,17 @@ export class Room {
     });
     // A part of the scene is drawn while any hotspot on it is present.
     for (const node of new Set(room.nodes.values())) {
-      node.visible = [...room.nodes].some(([id, n]) => n === node && !room.hidden.has(id));
+      node.visible = [...room.nodes].some(
+        ([id, n]) => n === node && !room.hidden.has(id),
+      );
     }
     room.setBandName(view.bandName ?? null);
     if (room.page) {
       room.page.node.visible = false;
-      room.followerSubText = formatBandSub(view.page?.followers ?? 0, view.page?.posts ?? 0);
+      room.followerSubText = formatBandSub(
+        view.page?.followers ?? 0,
+        view.page?.posts ?? 0,
+      );
     }
     return room;
   }
@@ -711,17 +840,17 @@ export class Room {
   placePlayer(at: FloorPoint): void {
     if (!this.player) return;
     // Coming in through a door, a walk cuts it short (from where they are); going out, they go.
-    const trip = this.trips.get('player');
-    if (trip?.door === 'out') return;
+    const trip = this.trips.get("player");
+    if (trip?.door === "out") return;
     if (trip) {
-      this.trips.delete('player');
-      this.afterTrip.delete('player');
-      this.actors.get('player')?.play(this.arriving.get('player') ?? 'idle');
-      this.arriving.delete('player');
+      this.trips.delete("player");
+      this.afterTrip.delete("player");
+      this.actors.get("player")?.play(this.arriving.get("player") ?? "idle");
+      this.arriving.delete("player");
     }
     const goal = this.ground(at);
     // Seated, the player stays on the seat until they stand (the rules stand them before a walk).
-    if (goal && !this.sitting.has('player')) this.walkTo(this.player, goal);
+    if (goal && !this.sitting.has("player")) this.walkTo(this.player, goal);
   }
 
   /** Who sits on which seat of the scene now (`sit`, a placement's `seat`), by 'player' or hotspot. */
@@ -731,7 +860,10 @@ export class Room {
    * Walkers held where they are while they stand up (`stand_up`), by object: how long still, and
    * the height their feet come down to from the seat meanwhile.
    */
-  private readonly holds = new Map<Object3D, { ms: number; total: number; fromY: number }>();
+  private readonly holds = new Map<
+    Object3D,
+    { ms: number; total: number; fromY: number }
+  >();
 
   /** The seat `seat_<id>` of the scene: its front edge on the seat, and the way a sitter on it faces. */
   private seatOf(seat: string): { at: Vector3; yaw: number } | null {
@@ -739,7 +871,9 @@ export class Room {
     if (!node) return null;
     node.updateWorldMatrix(true, false);
     const at = node.getWorldPosition(new Vector3());
-    const facing = new Vector3(0, 0, 1).applyQuaternion(node.getWorldQuaternion(new Quaternion()));
+    const facing = new Vector3(0, 0, 1).applyQuaternion(
+      node.getWorldQuaternion(new Quaternion()),
+    );
     return { at, yaw: Math.atan2(facing.x, facing.z) };
   }
 
@@ -748,7 +882,7 @@ export class Room {
    * null stands up from it.
    */
   sit(who: string, seat: string | null, lying = false): void {
-    const object = who === 'player' ? this.player : this.entities.get(who);
+    const object = who === "player" ? this.player : this.entities.get(who);
     const actor = this.actors.get(who);
     if (!object || !actor) return;
     if (seat !== null) {
@@ -759,11 +893,17 @@ export class Room {
     this.sitting.delete(who);
     this.seated.delete(who);
     const ms = actor.sit(false);
-    const floor = this.groundBelow({ x: object.position.x, y: object.position.z }) ?? object.position.clone().setY(0);
+    const floor =
+      this.groundBelow({ x: object.position.x, y: object.position.z }) ??
+      object.position.clone().setY(0);
     // Up off the seat before it goes anywhere: its feet come down to the floor as it stands.
     const lag = this.lags.get(object);
     if (lag) lag.goal.setY(floor.y);
-    else this.lags.set(object, { goal: object.position.clone().setY(floor.y), turning: false });
+    else
+      this.lags.set(object, {
+        goal: object.position.clone().setY(floor.y),
+        turning: false,
+      });
     this.holds.set(object, { ms, total: ms, fromY: object.position.y });
   }
 
@@ -772,7 +912,13 @@ export class Room {
    * sitting down), or lying on it (`lying`, at once: the `lie` clip lies on the ground under it,
    * so it is put on the seat's surface).
    */
-  private onSeat(who: string, object: Object3D, seat: string, now: boolean, lying = false): void {
+  private onSeat(
+    who: string,
+    object: Object3D,
+    seat: string,
+    now: boolean,
+    lying = false,
+  ): void {
     const place = this.seatOf(seat);
     const actor = this.actors.get(who);
     if (!place || !actor) return;
@@ -783,7 +929,11 @@ export class Room {
       ? Math.max(0, place.at.y - floor)
       : height === null
         ? 0
-        : MathUtils.clamp(place.at.y - floor - height, -SEAT_LOWER_MAX, SEAT_LIFT_MAX);
+        : MathUtils.clamp(
+            place.at.y - floor - height,
+            -SEAT_LOWER_MAX,
+            SEAT_LIFT_MAX,
+          );
     const goal = new Vector3(place.at.x, floor + lift, place.at.z);
     this.sitting.set(who, seat);
     this.seated.set(who, place.yaw);
@@ -831,12 +981,16 @@ export class Room {
       this.headings.delete(object);
       return;
     }
-    if (Math.abs(turnBetween(object.rotation.y, yaw)) < 1e-6) this.headings.delete(object);
+    if (Math.abs(turnBetween(object.rotation.y, yaw)) < 1e-6)
+      this.headings.delete(object);
     else this.headings.set(object, yaw);
   }
 
   /** Seated characters' twists towards whom they talk with (#496), by hotspot: where it twists to, how far now, and the turn applied to each bone this frame. */
-  private readonly twists = new Map<string, { target: number; now: number; applied: [Object3D, Quaternion][] }>();
+  private readonly twists = new Map<
+    string,
+    { target: number; now: number; applied: [Object3D, Quaternion][] }
+  >();
 
   /**
    * Turns the character of `hotspot` to face `yaw`; a seated one twists its chest and head that
@@ -847,7 +1001,11 @@ export class Room {
       this.turn(object, yaw);
       return;
     }
-    const target = MathUtils.clamp(turnBetween(object.rotation.y, yaw), -TWIST_MAX, TWIST_MAX);
+    const target = MathUtils.clamp(
+      turnBetween(object.rotation.y, yaw),
+      -TWIST_MAX,
+      TWIST_MAX,
+    );
     const twist = this.twists.get(hotspot);
     if (twist) twist.target = target;
     else this.twists.set(hotspot, { target, now: 0, applied: [] });
@@ -856,7 +1014,8 @@ export class Room {
   /** Takes off the twists applied last frame, before the clips pose the bones afresh. */
   private untwist(): void {
     for (const twist of this.twists.values()) {
-      for (const [bone, turn] of twist.applied) bone.quaternion.multiply(turn.invert());
+      for (const [bone, turn] of twist.applied)
+        bone.quaternion.multiply(turn.invert());
       twist.applied = [];
     }
   }
@@ -871,10 +1030,16 @@ export class Room {
         continue;
       }
       const object = this.entities.get(hotspot);
-      for (const [name, share] of [['chest', TWIST_CHEST], ['head', 1 - TWIST_CHEST]] as const) {
+      for (const [name, share] of [
+        ["chest", TWIST_CHEST],
+        ["head", 1 - TWIST_CHEST],
+      ] as const) {
         const bone = object?.getObjectByName(name);
         if (!bone) continue;
-        const turn = new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), twist.now * share);
+        const turn = new Quaternion().setFromAxisAngle(
+          new Vector3(0, 1, 0),
+          twist.now * share,
+        );
         bone.quaternion.multiply(turn);
         twist.applied.push([bone, turn]);
       }
@@ -883,14 +1048,18 @@ export class Room {
 
   /** Turns `object` to face along `step` (ground plane), if it goes anywhere. */
   private turnAlong(object: Object3D, step: Vector3, now = false): void {
-    if (step.x * step.x + step.z * step.z > 1e-8) this.turn(object, Math.atan2(step.x, step.z), now);
+    if (step.x * step.x + step.z * step.z > 1e-8)
+      this.turn(object, Math.atan2(step.x, step.z), now);
   }
 
   /**
    * Walkers turning on the spot before they set off (#493), by object: where they are walked to
    * meanwhile, and whether they are still turning (else catching up, at CATCH_UP_MPS).
    */
-  private readonly lags = new Map<Object3D, { goal: Vector3; turning: boolean }>();
+  private readonly lags = new Map<
+    Object3D,
+    { goal: Vector3; turning: boolean }
+  >();
 
   /**
    * A walker's next point, from the rules' walk or its rounds, a step at a time: it faces the way
@@ -920,7 +1089,8 @@ export class Room {
     }
     const yaw = Math.atan2(step.x, step.z);
     if (lag) lag.goal.copy(goal);
-    else if (Math.abs(turnBetween(object.rotation.y, yaw)) > TURN_IN_PLACE) this.lags.set(object, { goal: goal.clone(), turning: true });
+    else if (Math.abs(turnBetween(object.rotation.y, yaw)) > TURN_IN_PLACE)
+      this.lags.set(object, { goal: goal.clone(), turning: true });
     else object.position.copy(goal);
     this.turn(object, yaw);
   }
@@ -933,7 +1103,13 @@ export class Room {
     while (i < trip.points.length - 1 && trip.lengths[i]! < s) i++;
     const [a, b] = [trip.points[i - 1]!, trip.points[i]!];
     const span = trip.lengths[i]! - trip.lengths[i - 1]!;
-    object.position.lerpVectors(a, b, span > 1e-9 ? Math.min(1, Math.max(0, (s - trip.lengths[i - 1]!) / span)) : 1);
+    object.position.lerpVectors(
+      a,
+      b,
+      span > 1e-9
+        ? Math.min(1, Math.max(0, (s - trip.lengths[i - 1]!) / span))
+        : 1,
+    );
     if (t < 1) this.turnAlong(object, b.clone().sub(a));
   }
 
@@ -969,7 +1145,7 @@ export class Room {
 
   /** Whether the player or an entity is turning on the spot now, before it sets off (for tests). */
   turningOnTheSpot(who: string): boolean {
-    const object = who === 'player' ? this.player : this.entities.get(who);
+    const object = who === "player" ? this.player : this.entities.get(who);
     return !!object && this.lags.get(object)?.turning === true;
   }
 
@@ -983,18 +1159,18 @@ export class Room {
    * Where each character with a `faces` (or a `face` effect) looks while idle, by hotspot: a point
    * on the ground, or the camera. The others keep whichever way they last turned.
    */
-  private readonly rests = new Map<string, Vector3 | 'camera'>();
+  private readonly rests = new Map<string, Vector3 | "camera">();
 
   /**
    * Where the character of `hotspot` looks while idle (`faces`, a `face` effect): it turns there
    * now and each time it stands idle again, or with null keeps whichever way it last turned.
    */
-  setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {
+  setFacing(hotspot: string, toward: FloorPoint | "camera" | null): void {
     if (toward === null) {
       this.rests.delete(hotspot);
       return;
     }
-    const point = toward === 'camera' ? 'camera' : this.ground(toward);
+    const point = toward === "camera" ? "camera" : this.ground(toward);
     if (!point || !this.entities.has(hotspot)) return;
     this.rests.set(hotspot, point);
     this.rest(hotspot);
@@ -1007,11 +1183,12 @@ export class Room {
   private rest(hotspot: string): void {
     const toward = this.rests.get(hotspot);
     const object = this.entities.get(hotspot);
-    if (!object || this.trips.has(hotspot) || hotspot === this.closeUpOn) return;
+    if (!object || this.trips.has(hotspot) || hotspot === this.closeUpOn)
+      return;
     const twist = this.twists.get(hotspot);
     if (twist) twist.target = 0;
     if (toward === undefined) return;
-    if (toward === 'camera') {
+    if (toward === "camera") {
       this.turn(object, 0);
       return;
     }
@@ -1021,11 +1198,21 @@ export class Room {
   play(who: string, clip: AnimationName): void {
     const facing = this.seated.get(who);
     const object = this.entities.get(who);
-    if (clip === 'idle' && facing !== undefined && object && !this.trips.has(who)) this.turn(object, facing);
-    if (clip === 'idle') this.rest(who);
+    if (
+      clip === "idle" &&
+      facing !== undefined &&
+      object &&
+      !this.trips.has(who)
+    )
+      this.turn(object, facing);
+    if (clip === "idle") this.rest(who);
     // Performing (a `perform` effect), it keeps at it where it would stand idle or talk.
     const performing = this.performing.get(who);
-    if (performing !== undefined && (clip === 'idle' || clip === 'listen' || clip.startsWith('talk'))) clip = performing;
+    if (
+      performing !== undefined &&
+      (clip === "idle" || clip === "listen" || clip.startsWith("talk"))
+    )
+      clip = performing;
     // An entity on its way somewhere keeps walking; the clip asked for plays once it arrives.
     if (this.trips.has(who)) {
       this.arriving.set(who, clip);
@@ -1045,11 +1232,11 @@ export class Room {
    * talk, or with null stands idle again; a `move` of it stops it.
    */
   perform(hotspot: string, clip: AnimationName | null): void {
-    if (!this.actors.has(hotspot) || hotspot === 'player') return;
+    if (!this.actors.has(hotspot) || hotspot === "player") return;
     if (clip === null) this.performing.delete(hotspot);
     else this.performing.set(hotspot, clip);
     if (this.trips.has(hotspot)) return;
-    this.play(hotspot, 'idle');
+    this.play(hotspot, "idle");
   }
 
   /** The player or the character of `hotspot` plays `clip` once with its upper body (Renderer.gesture). */
@@ -1061,22 +1248,31 @@ export class Room {
    * Turns the character of `hotspot` once toward a floor point or the camera (Renderer.turnToward),
    * keeping where it looks while idle; not one on its way somewhere.
    */
-  turnToward(hotspot: string, toward: FloorPoint | 'camera'): void {
+  turnToward(hotspot: string, toward: FloorPoint | "camera"): void {
     const object = this.entities.get(hotspot);
     if (!object || this.trips.has(hotspot)) return;
-    if (toward === 'camera') {
+    if (toward === "camera") {
       this.turn(object, 0);
       return;
     }
     const point = this.ground(toward);
-    if (point) this.turnAlong(object, point.sub(this.lags.get(object)?.goal ?? object.position));
+    if (point)
+      this.turnAlong(
+        object,
+        point.sub(this.lags.get(object)?.goal ?? object.position),
+      );
   }
 
   /**
    * The clips each actor plays now, by 'player' or hotspot: its base clip, then "+" and its upper
    * body's when that plays something else (Renderer.drawn); and how many musical notes are in flight.
    */
-  drawn(): { clips: Record<string, string>; notes: number; doors: string[]; props: Record<string, string> } {
+  drawn(): {
+    clips: Record<string, string>;
+    notes: number;
+    doors: string[];
+    props: Record<string, string>;
+  } {
     const clips: Record<string, string> = {};
     for (const [who, actor] of this.actors) {
       const base = actor.clip;
@@ -1084,10 +1280,12 @@ export class Room {
       const upper = actor.upper;
       clips[who] = upper !== null && upper !== base ? `${base}+${upper}` : base;
     }
-    const doors = [...this.doors].filter(([, door]) => door.open > 0).map(([id]) => id);
+    const doors = [...this.doors]
+      .filter(([, door]) => door.open > 0)
+      .map(([id]) => id);
     const props: Record<string, string> = {};
     for (const [place, { model, state }] of this.placedProps) {
-      const short = model.split('/').pop() ?? model;
+      const short = model.split("/").pop() ?? model;
       props[place] = state !== null ? `${short}:${state}` : short;
     }
     return { clips, notes: this.particles.activeNoteCount, doors, props };
@@ -1099,22 +1297,32 @@ export class Room {
    * the scene (its `hit_<node>`), at the middle of what it draws.
    */
   face(hotspot: string, toward: string): void {
-    if (hotspot === 'player') {
+    if (hotspot === "player") {
       const target = this.hotspots.get(toward);
       if (!this.player || !target || target === this.player) return;
       const at = this.entities.has(toward)
         ? target.getWorldPosition(new Vector3())
         : new Box3().setFromObject(target).getCenter(new Vector3());
-      this.turnAlong(this.player, at.sub(this.lags.get(this.player)?.goal ?? this.player.position));
+      this.turnAlong(
+        this.player,
+        at.sub(this.lags.get(this.player)?.goal ?? this.player.position),
+      );
       return;
     }
     // In a phone's close-up the two stand cheated out to the camera (bandShot), which keeps them so.
-    if (toward === 'player' && hotspot === this.closeUpOn && this.band < 1 && this.zoomOn === null) return;
+    if (
+      toward === "player" &&
+      hotspot === this.closeUpOn &&
+      this.band < 1 &&
+      this.zoomOn === null
+    )
+      return;
     const object = this.entities.get(hotspot);
-    const other = toward === 'player' ? this.player : this.entities.get(toward);
+    const other = toward === "player" ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
     const step = other.position.clone().sub(object.position);
-    if (step.x * step.x + step.z * step.z > 1e-8) this.turnCharacter(hotspot, object, Math.atan2(step.x, step.z));
+    if (step.x * step.x + step.z * step.z > 1e-8)
+      this.turnCharacter(hotspot, object, Math.atan2(step.x, step.z));
   }
 
   /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
@@ -1127,10 +1335,18 @@ export class Room {
    * Sends a placed entity from one scene point to another over `ms`: it faces the way it goes and
    * walks (an object with no walk clip just glides), then stands idle. Points may be off-screen.
    */
-  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via: readonly FloorPoint[] = []): void {
+  moveEntity(
+    hotspot: string,
+    from: FloorPoint,
+    to: FloorPoint,
+    ms: number,
+    via: readonly FloorPoint[] = [],
+  ): void {
     // Coming in through a door, it goes on from there once it is through.
-    if (this.trips.get(hotspot)?.door === 'in') {
-      this.afterTrip.set(hotspot, () => this.moveEntity(hotspot, from, to, ms, via));
+    if (this.trips.get(hotspot)?.door === "in") {
+      this.afterTrip.set(hotspot, () =>
+        this.moveEntity(hotspot, from, to, ms, via),
+      );
       return;
     }
     if (this.goingOut.has(hotspot)) return;
@@ -1140,7 +1356,9 @@ export class Room {
     if (!object || !start || !end) return;
     if (ms <= 0) {
       // A step of its rounds, or put somewhere: as the player's walk.
-      if (start.distanceTo(this.lags.get(object)?.goal ?? object.position) > 1e-6) {
+      if (
+        start.distanceTo(this.lags.get(object)?.goal ?? object.position) > 1e-6
+      ) {
         this.lags.delete(object);
         object.position.copy(start);
       }
@@ -1153,24 +1371,36 @@ export class Room {
     // Sent somewhere by the story, it stops performing, and stands up from its seat first.
     this.performing.delete(hotspot);
     let standing = 0;
-    if (this.sitting.delete(hotspot) || (this.seated.has(hotspot) && this.actors.get(hotspot)?.sits)) {
+    if (
+      this.sitting.delete(hotspot) ||
+      (this.seated.has(hotspot) && this.actors.get(hotspot)?.sits)
+    ) {
       this.seated.delete(hotspot);
       standing = this.actors.get(hotspot)?.sit(false) ?? 0;
     }
     // A character's way through its corners and bends (#494), eased in and out; an object glides straight.
-    const corners = via.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
+    const corners = via
+      .map((p) => this.ground(p))
+      .filter((p): p is Vector3 => p !== null);
     const points = [start, ...corners, end];
     const lengths = [0];
-    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
+    for (let i = 1; i < points.length; i++)
+      lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
     this.turnAlong(object, points[1]!.clone().sub(start));
-    this.actors.get(hotspot)?.play('walk');
+    this.actors.get(hotspot)?.play("walk");
     // Standing up first: the trip starts once it is up.
-    this.trips.set(hotspot, { points, lengths, elapsed: -standing, ms, eased: this.characters.has(hotspot) });
+    this.trips.set(hotspot, {
+      points,
+      lengths,
+      elapsed: -standing,
+      ms,
+      eased: this.characters.has(hotspot),
+    });
   }
 
   /** The player ("player") or the placed entity of a hotspot. */
   private objectOf(who: string): Object3D | null {
-    return who === 'player' ? this.player : (this.entities.get(who) ?? null);
+    return who === "player" ? this.player : (this.entities.get(who) ?? null);
   }
 
   /** The scene's doors (schema 1.40), by hotspot. */
@@ -1187,16 +1417,24 @@ export class Room {
    * then DOOR_MS on to behind the door, a character out of sight at the end. A scene without the
    * door's leaf and the point behind it: in, from the first point; out, only hidden.
    */
-  through(who: string, door: string, way: 'in' | 'out', path: readonly FloorPoint[], doorMs: number): void {
+  through(
+    who: string,
+    door: string,
+    way: "in" | "out",
+    path: readonly FloorPoint[],
+    doorMs: number,
+  ): void {
     const object = this.objectOf(who);
     if (!object) return;
     const parts = this.doors.get(door);
-    const points = path.map((p) => this.ground(p)).filter((p): p is Vector3 => p !== null);
-    if (way === 'in') {
-      if (this.trips.get(who)?.door === 'in') return;
+    const points = path
+      .map((p) => this.ground(p))
+      .filter((p): p is Vector3 => p !== null);
+    if (way === "in") {
+      if (this.trips.get(who)?.door === "in") return;
       this.goingOut.delete(who);
       this.afterTrip.delete(who);
-      if (who !== 'player') this.hidden.delete(who);
+      if (who !== "player") this.hidden.delete(who);
       object.visible = true;
       const start = parts?.spawn ?? points.shift();
       if (!start) return;
@@ -1206,7 +1444,13 @@ export class Room {
       if (points.length === 0) return;
       this.openDoor(door, doorMs);
       const on = groundLength([points[0]!, ...points.slice(1)]);
-      this.startTrip(who, object, [start, ...points], doorMs + (on / FROM_DOOR_MPS) * 1000, 'in');
+      this.startTrip(
+        who,
+        object,
+        [start, ...points],
+        doorMs + (on / FROM_DOOR_MPS) * 1000,
+        "in",
+      );
       return;
     }
     if (this.goingOut.has(who)) return;
@@ -1218,18 +1462,22 @@ export class Room {
         this.wentOut(who);
         return;
       }
-      const ms = (groundLength(way.slice(0, -1)) / FROM_DOOR_MPS) * 1000 + doorMs;
+      const ms =
+        (groundLength(way.slice(0, -1)) / FROM_DOOR_MPS) * 1000 + doorMs;
       this.openDoor(door, ms);
-      this.startTrip(who, object, way, ms, 'out');
+      this.startTrip(who, object, way, ms, "out");
       // Pushing the door open as it goes (#500), with its arms over its walk.
-      this.actors.get(who)?.gesture('open_door');
+      this.actors.get(who)?.gesture("open_door");
     };
     if (this.trips.has(who)) this.afterTrip.set(who, go);
     else go();
   }
 
   /** How long the clip of the player's or a character's model plays once, and when its hand meets what it reaches (Renderer.clipTiming). */
-  clipTiming(who: string, clip: AnimationName): { ms: number; contactMs: number | null } | null {
+  clipTiming(
+    who: string,
+    clip: AnimationName,
+  ): { ms: number; contactMs: number | null } | null {
     return this.actors.get(who)?.clipTiming(clip) ?? null;
   }
 
@@ -1239,31 +1487,45 @@ export class Room {
    * floor, against the player's height above the floor under them: `pickup` below 0.35 of it,
    * `reach_mid` below 0.8, else `reach_high`.
    */
-  reach(hotspot: string): 'pickup' | 'reach_mid' | 'reach_high' | null {
+  reach(hotspot: string): "pickup" | "reach_mid" | "reach_high" | null {
     const object = this.nodes.get(hotspot) ?? this.entities.get(hotspot);
-    const tall = this.actors.get('player')?.tall ?? 0;
+    const tall = this.actors.get("player")?.tall ?? 0;
     if (!object || !this.player || !(tall > 0)) return null;
     const box = new Box3().setFromObject(object);
     if (box.isEmpty()) return null;
     const share = (box.max.y - this.player.position.y) / tall;
-    return share < 0.35 ? 'pickup' : share < 0.8 ? 'reach_mid' : 'reach_high';
+    return share < 0.35 ? "pickup" : share < 0.8 ? "reach_mid" : "reach_high";
   }
 
   /** Someone gone out through a door: a character is out of sight (the player stays, the room changing). */
   private wentOut(who: string): void {
-    if (!this.goingOut.delete(who) || who === 'player') return;
+    if (!this.goingOut.delete(who) || who === "player") return;
     const object = this.entities.get(who);
     this.hidden.add(who);
     if (object) object.visible = false;
     if (this.hoveredOn === who) this.setHover(null);
   }
 
-  private startTrip(who: string, object: Object3D, points: Vector3[], ms: number, door: 'in' | 'out'): void {
+  private startTrip(
+    who: string,
+    object: Object3D,
+    points: Vector3[],
+    ms: number,
+    door: "in" | "out",
+  ): void {
     const lengths = [0];
-    for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
+    for (let i = 1; i < points.length; i++)
+      lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
     this.turnAlong(object, points[1]!.clone().sub(points[0]!), true);
-    this.actors.get(who)?.play('walk');
-    this.trips.set(who, { points, lengths, elapsed: 0, ms: Math.max(1, ms), eased: true, door });
+    this.actors.get(who)?.play("walk");
+    this.trips.set(who, {
+      points,
+      lengths,
+      elapsed: 0,
+      ms: Math.max(1, ms),
+      eased: true,
+      door,
+    });
   }
 
   /** The door opens now, and stays open `ms` and DOOR_STAYS_MS more before it shuts. */
@@ -1283,7 +1545,11 @@ export class Room {
       }
       if (!door.leaf) continue;
       const eased = 1 - (1 - door.open) * (1 - door.open);
-      door.leaf.quaternion.copy(door.shut).multiply(new Quaternion().setFromAxisAngle(UP_AXIS, (eased * Math.PI) / 2));
+      door.leaf.quaternion
+        .copy(door.shut)
+        .multiply(
+          new Quaternion().setFromAxisAngle(UP_AXIS, (eased * Math.PI) / 2),
+        );
     }
   }
 
@@ -1291,7 +1557,9 @@ export class Room {
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
     if (this.gazeBone && (this.gazeYaw !== 0 || this.gazePitch !== 0)) {
-      this.gazeBone.quaternion.multiply(this.gazeTmpQuat.copy(this.gazeApplied).invert());
+      this.gazeBone.quaternion.multiply(
+        this.gazeTmpQuat.copy(this.gazeApplied).invert(),
+      );
       this.gazeApplied.identity();
     }
     // The glances went on over the twists, so they come off first.
@@ -1308,9 +1576,9 @@ export class Room {
       if (object) this.alongTrip(object, trip, t);
       if (t >= 1) {
         this.trips.delete(hotspot);
-        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? 'idle');
+        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? "idle");
         this.arriving.delete(hotspot);
-        if (trip.door === 'out') this.wentOut(hotspot);
+        if (trip.door === "out") this.wentOut(hotspot);
         done.push(hotspot);
       }
     }
@@ -1354,12 +1622,14 @@ export class Room {
         this.strides.set(who, { at: at.clone(), mps: 0 });
         continue;
       }
-      const mps = Math.hypot(at.x - last.at.x, at.z - last.at.z) / (dtMs / 1000);
+      const mps =
+        Math.hypot(at.x - last.at.x, at.z - last.at.z) / (dtMs / 1000);
       last.at.copy(at);
       if (mps > MAX_PACE) continue;
       last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
       // Turning on the spot (#493), it steps round at half its walk's own rate.
-      if (this.lags.get(actor.object)?.turning) actor.setPace((actor.clipSpeed('walk') ?? 0) * 0.5);
+      if (this.lags.get(actor.object)?.turning)
+        actor.setPace((actor.clipSpeed("walk") ?? 0) * 0.5);
       else actor.setPace(last.mps);
     }
   }
@@ -1388,7 +1658,11 @@ export class Room {
       // A stage loop that is all arms (`strum`, `keys`) plays over a standing idle, in the upper body (#496).
       const clip = isPerformanceClip(actor.clip) ? actor.clip : actor.upper;
       if (!isPerformanceClip(clip) || !actor.object.visible) continue;
-      this.performerSources.push({ id: who, clip, origin: this.noteOrigin(actor.object, clip) });
+      this.performerSources.push({
+        id: who,
+        clip,
+        origin: this.noteOrigin(actor.object, clip),
+      });
     }
     this.particles.update(dtMs, this.performerSources, this.view.quaternion);
   }
@@ -1396,8 +1670,8 @@ export class Room {
   /** World-space spawn anchor for a performer's musical notes (near head for singing, instrument/head for playing). */
   private noteOrigin(model: Object3D, clip: PerformanceClip): Vector3 {
     const head = this.head(model);
-    if (clip === 'sing') return head.add(new Vector3(0, 0.06, 0));
-    const hand = model.getObjectByName('anchor_hand_r');
+    if (clip === "sing") return head.add(new Vector3(0, 0.06, 0));
+    const hand = model.getObjectByName("anchor_hand_r");
     if (hand) return hand.getWorldPosition(new Vector3()).lerp(head, 0.55);
     return head.add(new Vector3(0, -0.18, 0));
   }
@@ -1423,21 +1697,40 @@ export class Room {
       return;
     }
     const object = this.entities.get(hotspot);
-    if (toward === null || toward === hotspot || !object || !this.characters.has(hotspot)) return;
-    const bone = object.getObjectByName('head');
-    if (bone) this.glances.set(hotspot, { toward, bone, yaw: 0, pitch: 0, applied: new Quaternion() });
+    if (
+      toward === null ||
+      toward === hotspot ||
+      !object ||
+      !this.characters.has(hotspot)
+    )
+      return;
+    const bone = object.getObjectByName("head");
+    if (bone)
+      this.glances.set(hotspot, {
+        toward,
+        bone,
+        yaw: 0,
+        pitch: 0,
+        applied: new Quaternion(),
+      });
   }
 
   /** How far the head of the character of `hotspot` is turned by its glance now, in radians (for tests). */
-  glanceOf(hotspot: string): { toward: string | null; yaw: number; pitch: number } | null {
+  glanceOf(
+    hotspot: string,
+  ): { toward: string | null; yaw: number; pitch: number } | null {
     const glance = this.glances.get(hotspot);
-    return glance ? { toward: glance.toward, yaw: glance.yaw, pitch: glance.pitch } : null;
+    return glance
+      ? { toward: glance.toward, yaw: glance.yaw, pitch: glance.pitch }
+      : null;
   }
 
   /** Takes off the glances turned last frame, before the clips pose the bones afresh. */
   private unglance(): void {
     for (const glance of this.glances.values()) {
-      glance.bone.quaternion.multiply(this.gazeTmpQuat.copy(glance.applied).invert());
+      glance.bone.quaternion.multiply(
+        this.gazeTmpQuat.copy(glance.applied).invert(),
+      );
       glance.applied.identity();
     }
   }
@@ -1457,24 +1750,46 @@ export class Room {
       const other =
         glance.toward === null
           ? null
-          : glance.toward === 'player'
+          : glance.toward === "player"
             ? this.player?.visible
               ? this.player
               : null
             : this.hidden.has(glance.toward)
               ? null
               : (this.entities.get(glance.toward) ?? null);
-      if (object && other && other !== object && object.visible && !this.hidden.has(hotspot) && !this.trips.has(hotspot)) {
+      if (
+        object &&
+        other &&
+        other !== object &&
+        object.visible &&
+        !this.hidden.has(hotspot) &&
+        !this.trips.has(hotspot)
+      ) {
         const focus = this.head(other);
         const from = glance.bone.getWorldPosition(new Vector3());
-        const local = focus.sub(from).applyQuaternion(object.getWorldQuaternion(new Quaternion()).invert());
+        const local = focus
+          .sub(from)
+          .applyQuaternion(
+            object.getWorldQuaternion(new Quaternion()).invert(),
+          );
         if (local.lengthSq() > 1e-4) {
           // A seated character's chest and head already twist toward whom it talks with (#496).
-          const rawYaw = turnBetween(this.twists.get(hotspot)?.now ?? 0, Math.atan2(local.x, local.z));
+          const rawYaw = turnBetween(
+            this.twists.get(hotspot)?.now ?? 0,
+            Math.atan2(local.x, local.z),
+          );
           if (Math.abs(rawYaw) < GAZE_BEHIND_CUTOFF) {
-            targetYaw = MathUtils.clamp(rawYaw, -GLANCE_MAX_YAW, GLANCE_MAX_YAW);
+            targetYaw = MathUtils.clamp(
+              rawYaw,
+              -GLANCE_MAX_YAW,
+              GLANCE_MAX_YAW,
+            );
             const horiz = Math.hypot(local.x, local.z);
-            targetPitch = MathUtils.clamp(-Math.atan2(local.y, Math.max(horiz, 0.05)), -GLANCE_MAX_PITCH, GLANCE_MAX_PITCH);
+            targetPitch = MathUtils.clamp(
+              -Math.atan2(local.y, Math.max(horiz, 0.05)),
+              -GLANCE_MAX_PITCH,
+              GLANCE_MAX_PITCH,
+            );
           }
         }
       }
@@ -1486,7 +1801,7 @@ export class Room {
         if (glance.toward === null || !object) this.glances.delete(hotspot);
         continue;
       }
-      this.gazeTmpEuler.set(glance.pitch, glance.yaw, 0, 'YXZ');
+      this.gazeTmpEuler.set(glance.pitch, glance.yaw, 0, "YXZ");
       glance.applied.setFromEuler(this.gazeTmpEuler);
       glance.bone.quaternion.multiply(glance.applied);
     }
@@ -1499,7 +1814,8 @@ export class Room {
    */
   setHover(hotspot: string | null): void {
     if (hotspot === this.hoveredOn) return;
-    for (const { material, color } of this.hoveredMaterials) material.color.copy(color);
+    for (const { material, color } of this.hoveredMaterials)
+      material.color.copy(color);
     this.hoveredMaterials = [];
     this.hoverElapsed = 0;
     this.hoveredOn = hotspot;
@@ -1511,8 +1827,12 @@ export class Room {
     for (const root of roots) {
       root.traverse((object) => {
         if (!(object instanceof Mesh)) return;
-        for (let o: Object3D | null = object; o && o !== root.parent; o = o.parent) {
-          if (o.name.startsWith(PROXY) || o.name.startsWith('mirror_')) return;
+        for (
+          let o: Object3D | null = object;
+          o && o !== root.parent;
+          o = o.parent
+        ) {
+          if (o.name.startsWith(PROXY) || o.name.startsWith("mirror_")) return;
         }
         const own = (mat: unknown): unknown => {
           if (!(mat instanceof MeshToonMaterial)) return mat;
@@ -1520,12 +1840,16 @@ export class Room {
           this.hoverClones.add(owned);
           if (!seen.has(owned)) {
             seen.add(owned);
-            this.hoveredMaterials.push({ material: owned, color: owned.color.clone() });
+            this.hoveredMaterials.push({
+              material: owned,
+              color: owned.color.clone(),
+            });
             lift(owned, owned.color.clone(), HOVER_BRIGHTER);
           }
           return owned;
         };
-        if (Array.isArray(object.material)) object.material = object.material.map(own) as typeof object.material;
+        if (Array.isArray(object.material))
+          object.material = object.material.map(own) as typeof object.material;
         else object.material = own(object.material) as typeof object.material;
       });
     }
@@ -1535,8 +1859,10 @@ export class Room {
   private pulseHover(dtMs: number): void {
     if (this.hoveredMaterials.length === 0 || dtMs <= 0) return;
     this.hoverElapsed += dtMs / 1000;
-    const brighter = HOVER_BRIGHTER + HOVER_PULSE * Math.sin(this.hoverElapsed * 4.5);
-    for (const { material, color } of this.hoveredMaterials) lift(material, color, brighter);
+    const brighter =
+      HOVER_BRIGHTER + HOVER_PULSE * Math.sin(this.hoverElapsed * 4.5);
+    for (const { material, color } of this.hoveredMaterials)
+      lift(material, color, brighter);
   }
 
   /**
@@ -1568,14 +1894,20 @@ export class Room {
         if (focus) {
           this.player.updateMatrixWorld(true);
           const headWorld = this.gazeBone.getWorldPosition(new Vector3());
-          const invPlayer = this.player.getWorldQuaternion(new Quaternion()).invert();
+          const invPlayer = this.player
+            .getWorldQuaternion(new Quaternion())
+            .invert();
           const local = focus.sub(headWorld).applyQuaternion(invPlayer);
           if (local.lengthSq() > 1e-4) {
             const rawYaw = Math.atan2(local.x, local.z);
             if (Math.abs(rawYaw) < GAZE_BEHIND_CUTOFF) {
               targetYaw = MathUtils.clamp(rawYaw, -GAZE_MAX_YAW, GAZE_MAX_YAW);
               const horiz = Math.hypot(local.x, local.z);
-              targetPitch = MathUtils.clamp(-Math.atan2(local.y, Math.max(horiz, 0.05)), -GAZE_MAX_PITCH, GAZE_MAX_PITCH);
+              targetPitch = MathUtils.clamp(
+                -Math.atan2(local.y, Math.max(horiz, 0.05)),
+                -GAZE_MAX_PITCH,
+                GAZE_MAX_PITCH,
+              );
             }
           }
         }
@@ -1585,9 +1917,10 @@ export class Room {
     this.gazeYaw = MathUtils.lerp(this.gazeYaw, targetYaw, k);
     this.gazePitch = MathUtils.lerp(this.gazePitch, targetPitch, k);
     if (targetYaw === 0 && Math.abs(this.gazeYaw) < 1e-4) this.gazeYaw = 0;
-    if (targetPitch === 0 && Math.abs(this.gazePitch) < 1e-4) this.gazePitch = 0;
+    if (targetPitch === 0 && Math.abs(this.gazePitch) < 1e-4)
+      this.gazePitch = 0;
     if (this.gazeYaw !== 0 || this.gazePitch !== 0) {
-      this.gazeTmpEuler.set(this.gazePitch, this.gazeYaw, 0, 'YXZ');
+      this.gazeTmpEuler.set(this.gazePitch, this.gazeYaw, 0, "YXZ");
       this.gazeApplied.setFromEuler(this.gazeTmpEuler);
       this.gazeBone.quaternion.multiply(this.gazeApplied);
     } else {
@@ -1602,7 +1935,7 @@ export class Room {
       if (!(object instanceof Mesh)) return;
       const own = (mat: unknown): unknown => {
         if (!(mat instanceof MeshBasicMaterial)) return mat;
-        const baseName = mat.name.split('.')[0] ?? '';
+        const baseName = mat.name.split(".")[0] ?? "";
         if (!SHIMMER_MATERIALS.has(baseName)) return mat;
         let owned = cloned.get(mat);
         if (!owned) {
@@ -1618,7 +1951,8 @@ export class Room {
         }
         return owned;
       };
-      if (Array.isArray(object.material)) object.material = object.material.map(own) as typeof object.material;
+      if (Array.isArray(object.material))
+        object.material = object.material.map(own) as typeof object.material;
       else object.material = own(object.material) as typeof object.material;
     });
   }
@@ -1626,14 +1960,15 @@ export class Room {
   /** Applies an ultra-subtle (±3.5%) warm hum to active bulbs, lamps, neon, and online UI screens. */
   private shimmerGlows(): void {
     for (const entry of this.glowShimmers) {
-      const factor = 1 + 0.035 * Math.sin(this.ambientTimeS * entry.speed + entry.phase);
+      const factor =
+        1 + 0.035 * Math.sin(this.ambientTimeS * entry.speed + entry.phase);
       entry.material.color.copy(entry.base).multiplyScalar(factor);
     }
   }
 
   /** Finds freestanding ambient animated scene props (such as the spinning `hit_stories` carousel rack). */
   private initAmbientProps(model: Object3D): void {
-    const stories = model.getObjectByName('hit_stories');
+    const stories = model.getObjectByName("hit_stories");
     if (!stories) return;
     stories.updateMatrixWorld(true);
     const box = new Box3().setFromObject(stories);
@@ -1654,11 +1989,18 @@ export class Room {
   private animateProps(dtMs: number): void {
     const rack = this.storiesRack;
     if (!rack || !rack.node.visible || dtMs <= 0) return;
-    const speed = this.hoveredOn === 'stories' ? STORIES_HOVER_SPIN_RAD_S : STORIES_SPIN_RAD_S;
+    const speed =
+      this.hoveredOn === "stories"
+        ? STORIES_HOVER_SPIN_RAD_S
+        : STORIES_SPIN_RAD_S;
     rack.angle = (rack.angle + speed * (dtMs / 1000)) % (Math.PI * 2);
     const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
     rack.node.quaternion.copy(q).multiply(rack.baseQuat);
-    rack.node.position.copy(rack.basePos).sub(rack.pivot).applyQuaternion(q).add(rack.pivot);
+    rack.node.position
+      .copy(rack.basePos)
+      .sub(rack.pivot)
+      .applyQuaternion(q)
+      .add(rack.pivot);
   }
 
   /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk, with a concentric double-ring pulse when running. */
@@ -1676,7 +2018,7 @@ export class Room {
         side: DoubleSide,
       });
       this.walkRing = new Mesh(geo, mat);
-      this.walkRing.name = 'walk_target_ring';
+      this.walkRing.name = "walk_target_ring";
       this.walkRing.renderOrder = 2;
       this.scene.add(this.walkRing);
     }
@@ -1696,7 +2038,7 @@ export class Room {
           side: DoubleSide,
         });
         this.walkRingOuter = new Mesh(outerGeo, outerMat);
-        this.walkRingOuter.name = 'walk_target_ring_outer';
+        this.walkRingOuter.name = "walk_target_ring_outer";
         this.walkRingOuter.renderOrder = 2;
         this.scene.add(this.walkRingOuter);
       }
@@ -1742,9 +2084,9 @@ export class Room {
   /** Drives staggered natural eye blinks on neutral characters without interrupting expressions. */
   private blinkFaces(dtMs: number): void {
     for (const [who, state] of this.blinks) {
-      const model = who === 'player' ? this.player : this.entities.get(who);
+      const model = who === "player" ? this.player : this.entities.get(who);
       if (!model || !model.visible) continue;
-      if (this.expression(who).shown !== 'neutral') {
+      if (this.expression(who).shown !== "neutral") {
         setBlink(model, 0);
         continue;
       }
@@ -1758,7 +2100,8 @@ export class Room {
         setBlink(model, 0);
         state.elapsed = 0;
         state.count++;
-        state.waitMs = BLINK_MIN_MS + seedOf(`${who}:${state.count}`) * BLINK_SPAN_MS;
+        state.waitMs =
+          BLINK_MIN_MS + seedOf(`${who}:${state.count}`) * BLINK_SPAN_MS;
       }
     }
   }
@@ -1780,18 +2123,32 @@ export class Room {
     const home = this.camera.getWorldPosition(new Vector3());
     const at = home.clone().add(this.follow);
     const quaternion = this.camera.getWorldQuaternion(new Quaternion());
-    const across = new Vector3(1, 0, 0).applyQuaternion(quaternion).setY(0).normalize();
-    const ahead = new Vector3(0, 0, -1).applyQuaternion(quaternion).setY(0).normalize();
+    const across = new Vector3(1, 0, 0)
+      .applyQuaternion(quaternion)
+      .setY(0)
+      .normalize();
+    const ahead = new Vector3(0, 0, -1)
+      .applyQuaternion(quaternion)
+      .setY(0)
+      .normalize();
     const to = this.player.position.clone().sub(at).setY(0);
     const side = to.dot(across);
     const depth = to.dot(ahead);
-    const halfWidth = Math.max(depth, 0.5) * Math.tan(MathUtils.degToRad(this.camera.fov) / 2) * this.camera.aspect;
+    const halfWidth =
+      Math.max(depth, 0.5) *
+      Math.tan(MathUtils.degToRad(this.camera.fov) / 2) *
+      this.camera.aspect;
     const slack = DEAD_ZONE * halfWidth;
-    const target = at.clone().addScaledVector(across, side - MathUtils.clamp(side, -slack, slack));
+    const target = at
+      .clone()
+      .addScaledVector(across, side - MathUtils.clamp(side, -slack, slack));
     const bounds = this.following.bounds ?? this.floorBounds();
     if (bounds.minZ !== undefined && bounds.maxZ !== undefined) {
       const front = this.frontDepth();
-      target.addScaledVector(ahead, depth - MathUtils.clamp(depth, front - DEAD_DEPTH, front + DEAD_DEPTH));
+      target.addScaledVector(
+        ahead,
+        depth - MathUtils.clamp(depth, front - DEAD_DEPTH, front + DEAD_DEPTH),
+      );
       target.z = MathUtils.clamp(target.z, bounds.minZ, bounds.maxZ);
     } else {
       target.z = home.z;
@@ -1810,19 +2167,34 @@ export class Room {
   }
 
   /** A following camera's bounds when the room gives none: across the floor's width. */
-  private floorBounds(): { minX: number; maxX: number; minZ?: number; maxZ?: number } {
+  private floorBounds(): {
+    minX: number;
+    maxX: number;
+    minZ?: number;
+    maxZ?: number;
+  } {
     const xs = this.walkable.map((p) => p.x);
     const home = this.camera.getWorldPosition(new Vector3()).x;
-    return xs.length > 0 ? { minX: Math.min(...xs), maxX: Math.max(...xs) } : { minX: home, maxX: home };
+    return xs.length > 0
+      ? { minX: Math.min(...xs), maxX: Math.max(...xs) }
+      : { minX: home, maxX: home };
   }
 
   /** How far ahead along the ground `cam_main` sees the floor in the lower middle of its frame, where the player stands. */
   private frontDepth(): number {
     this.aim({ x: SCENE_WIDTH / 2, y: SCENE_HEIGHT * 0.85 });
-    const height = this.floorMesh ? new Box3().setFromObject(this.floorMesh).max.y : 0;
-    const hit = this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
+    const height = this.floorMesh
+      ? new Box3().setFromObject(this.floorMesh).max.y
+      : 0;
+    const hit = this.raycaster.ray.intersectPlane(
+      new Plane(new Vector3(0, 1, 0), -height),
+      new Vector3(),
+    );
     const home = this.camera.getWorldPosition(new Vector3());
-    const ahead = new Vector3(0, 0, -1).applyQuaternion(this.camera.getWorldQuaternion(new Quaternion())).setY(0).normalize();
+    const ahead = new Vector3(0, 0, -1)
+      .applyQuaternion(this.camera.getWorldQuaternion(new Quaternion()))
+      .setY(0)
+      .normalize();
     return hit ? hit.sub(home).setY(0).dot(ahead) : 0;
   }
 
@@ -1844,10 +2216,16 @@ export class Room {
    * moves there over CUT_MS. Without the player or the character drawn, it stays on the room.
    */
   setCloseUp(hotspot: string | null): void {
-    const on = hotspot !== null && this.player?.visible && this.entities.get(hotspot)?.visible ? hotspot : null;
+    const on =
+      hotspot !== null &&
+      this.player?.visible &&
+      this.entities.get(hotspot)?.visible
+        ? hotspot
+        : null;
     if (on === this.closeUpOn) return;
     const was = this.closeUpOn;
     this.closeUpOn = on;
+    this.shotSide = null;
     // Out of the close-up, the character turns back to where it looks while idle.
     if (was !== null) this.rest(was);
     this.held = null;
@@ -1882,16 +2260,30 @@ export class Room {
   setZoom(hotspot: string | null, dolly?: number): void {
     const target = hotspot === null ? null : this.zoomTarget(hotspot);
     const on = target ? hotspot : null;
-    if (on === this.zoomOn && dolly === undefined && this.dolly === null) return;
+    if (on === this.zoomOn && dolly === undefined && this.dolly === null)
+      return;
     this.zoomOn = on;
     this.zoomAge = 0;
     this.drift = null;
     this.dolly = null;
     // A zoom on someone is a performer's moment (a song on a stage, a face filling the frame): they
     // turn to the room's camera, the crowd, whichever way their last steps left them.
-    const performer = on === 'player' ? this.player : on !== null ? this.entities.get(on) : undefined;
-    if (performer && target && !this.trips.has(on!) && (on === 'player' || this.characters.has(on!))) {
-      const toward = this.roomPose().position.clone().sub(performer.position).setY(0);
+    const performer =
+      on === "player"
+        ? this.player
+        : on !== null
+          ? this.entities.get(on)
+          : undefined;
+    if (
+      performer &&
+      target &&
+      !this.trips.has(on!) &&
+      (on === "player" || this.characters.has(on!))
+    ) {
+      const toward = this.roomPose()
+        .position.clone()
+        .sub(performer.position)
+        .setY(0);
       // A dolly zoom cuts straight to the face: turned already. A song's slow push turns them as it goes.
       this.turnAlong(performer, toward, dolly !== undefined);
     }
@@ -1899,7 +2291,10 @@ export class Room {
       // A dolly zoom cuts straight to the face, so the face is the same size from its first frame.
       const { subject, half } = this.faceOf(target);
       const room = this.roomPose().position;
-      this.dolly = { shot: dollyShot(subject, room, half, dolly, subject.distanceTo(room)), elapsed: 0 };
+      this.dolly = {
+        shot: dollyShot(subject, room, half, dolly, subject.distanceTo(room)),
+        elapsed: 0,
+      };
       this.shot = null;
     } else {
       this.shot = { from: pose(this.view), elapsed: 0 };
@@ -1920,7 +2315,12 @@ export class Room {
     model.updateMatrixWorld(true);
     let eyes: Object3D | null = null;
     model.traverse((o) => {
-      if (!eyes && o instanceof Mesh && (o.material as { name?: string }).name === 'eyes') eyes = o;
+      if (
+        !eyes &&
+        o instanceof Mesh &&
+        (o.material as { name?: string }).name === "eyes"
+      )
+        eyes = o;
     });
     const box = eyes ? new Box3().setFromObject(eyes) : new Box3();
     if (!box.isEmpty()) {
@@ -1929,7 +2329,10 @@ export class Room {
     }
     const whole = new Box3().setFromObject(model);
     const height = whole.isEmpty() ? 1 : whole.max.y - whole.min.y;
-    return { subject: this.head(model).add(new Vector3(0, -0.12 * height, 0)), half: 0.16 * height };
+    return {
+      subject: this.head(model).add(new Vector3(0, -0.12 * height, 0)),
+      half: 0.16 * height,
+    };
   }
 
   /**
@@ -1937,9 +2340,13 @@ export class Room {
    * EXPRESSION_MS: the one shown fades out, then the new one in (face.ts).
    */
   setExpression(who: string, expression: Expression): void {
-    const model = who === 'player' ? this.player : this.entities.get(who);
+    const model = who === "player" ? this.player : this.entities.get(who);
     if (!model) return;
-    const face = this.faces.get(who) ?? { shown: 'neutral' as Expression, weight: 0, wanted: expression };
+    const face = this.faces.get(who) ?? {
+      shown: "neutral" as Expression,
+      weight: 0,
+      wanted: expression,
+    };
     face.wanted = expression;
     this.faces.set(who, face);
   }
@@ -1947,24 +2354,30 @@ export class Room {
   /** The expression on a face now and how much of it shows (for tests and the mirror). */
   expression(who: string): { shown: Expression; weight: number } {
     const face = this.faces.get(who);
-    return face ? { shown: face.shown, weight: face.weight } : { shown: 'neutral', weight: 0 };
+    return face
+      ? { shown: face.shown, weight: face.weight }
+      : { shown: "neutral", weight: 0 };
   }
 
   /** Moves each face towards the expression asked for, by `dtMs`. */
   private changeFaces(dtMs: number): void {
     for (const [who, face] of this.faces) {
-      const model = who === 'player' ? this.player : this.entities.get(who);
+      const model = who === "player" ? this.player : this.entities.get(who);
       if (!model) continue;
       const step = EXPRESSION_MS > 0 ? dtMs / EXPRESSION_MS : 1;
       // From neutral straight into the new one; from another, out of it first.
-      if (face.shown !== face.wanted && (face.shown === 'neutral' || face.weight === 0)) face.shown = face.wanted;
+      if (
+        face.shown !== face.wanted &&
+        (face.shown === "neutral" || face.weight === 0)
+      )
+        face.shown = face.wanted;
       if (face.shown !== face.wanted) {
         face.weight = Math.max(0, face.weight - step);
         if (face.weight === 0) face.shown = face.wanted;
       } else {
         face.weight = Math.min(1, face.weight + step);
       }
-      showFace(model, face.shown, face.shown === 'neutral' ? 0 : face.weight);
+      showFace(model, face.shown, face.shown === "neutral" ? 0 : face.weight);
     }
   }
 
@@ -1979,29 +2392,38 @@ export class Room {
    * riding the chest bone. The holder's `carried_<name>` node for the object's model
    * (`object/<name>`) is hidden meanwhile.
    */
-  hold(who: string, object: Object3D | null, model: string | null, state?: string): void {
-    const holder = who === 'player' ? this.player : this.entities.get(who);
+  hold(
+    who: string,
+    object: Object3D | null,
+    model: string | null,
+    state?: string,
+  ): void {
+    const holder = who === "player" ? this.player : this.entities.get(who);
     const was = this.holding.get(who);
     if (was) {
       was.object.removeFromParent();
       this.holding.delete(who);
-      if (was.carried) was.carried.visible = this.carriedShown(who, was.carried);
+      if (was.carried)
+        was.carried.visible = this.carriedShown(who, was.carried);
     }
     // Standing or walking, a holder carries what it holds with its arms up (#496, #542, #582).
-    const shortName = model?.split('/').pop() ?? null;
-    this.actors.get(who)?.hold(Boolean(holder && object), shortName === 'tray');
+    const shortName = model?.split("/").pop() ?? null;
+    this.actors.get(who)?.hold(Boolean(holder && object), shortName === "tray");
     if (!holder || !object) return;
-    applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
+    applyPropState(object, state) ??
+      (state !== undefined ? applyPropState(object) : null);
     holder.updateMatrixWorld(true);
     const frontHeld = isFrontHeld(object, model);
     const hand = frontHeld ? null : holdingHand(holder);
-    const back = holder.getObjectByName('anchor_back');
+    const back = holder.getObjectByName("anchor_back");
     const bone = (hand ? hand.parent : back?.parent) ?? holder;
     object.position.set(0, 0, 0);
     object.quaternion.identity();
     object.scale.set(1, 1, 1);
     object.updateMatrixWorld(true);
-    const grip = object.getObjectByName('anchor_grip_front') ?? object.getObjectByName('anchor_grip');
+    const grip =
+      object.getObjectByName("anchor_grip_front") ??
+      object.getObjectByName("anchor_grip");
     const gripMatrix = grip ? grip.matrixWorld.clone() : new Matrix4();
     let target: Matrix4;
     if (hand) {
@@ -2010,15 +2432,22 @@ export class Room {
       const holderScale = holder.getWorldScale(new Vector3());
       target = new Matrix4().compose(handWorld, holderQuat, holderScale);
     } else {
-      const behind = back ? holder.worldToLocal(back.getWorldPosition(new Vector3())) : new Vector3(0, 0.5, -0.1);
+      const behind = back
+        ? holder.worldToLocal(back.getWorldPosition(new Vector3()))
+        : new Vector3(0, 0.5, -0.1);
       const front = new Vector3(0, behind.y - HOLD_DROP, -behind.z);
-      target = holder.matrixWorld.clone().multiply(new Matrix4().makeTranslation(front));
+      target = holder.matrixWorld
+        .clone()
+        .multiply(new Matrix4().makeTranslation(front));
     }
     const world = target.multiply(gripMatrix.invert());
     world.decompose(object.position, object.quaternion, object.scale);
     this.scene.add(object);
     bone.attach(object);
-    const carried = shortName === null ? null : (holder.getObjectByName(`${CARRIED}${shortName}`) ?? null);
+    const carried =
+      shortName === null
+        ? null
+        : (holder.getObjectByName(`${CARRIED}${shortName}`) ?? null);
     if (carried) carried.visible = false;
     this.holding.set(who, { object, carried });
   }
@@ -2027,7 +2456,12 @@ export class Room {
    * Places `object` standing on the room scene's `place_<at>` node (schema 1.45, #581), showing
    * `state` (or its first `state_*` child when left out), or with null removes what stands there.
    */
-  placeProp(at: string, object: Object3D | null, model: string | null, state?: string): void {
+  placeProp(
+    at: string,
+    object: Object3D | null,
+    model: string | null,
+    state?: string,
+  ): void {
     const was = this.placedProps.get(at);
     if (was) {
       was.object.removeFromParent();
@@ -2040,7 +2474,9 @@ export class Room {
     object.position.copy(anchor.getWorldPosition(new Vector3()));
     object.quaternion.copy(anchor.getWorldQuaternion(new Quaternion()));
     object.scale.set(1, 1, 1);
-    const shown = applyPropState(object, state) ?? (state !== undefined ? applyPropState(object) : null);
+    const shown =
+      applyPropState(object, state) ??
+      (state !== undefined ? applyPropState(object) : null);
     this.scene.add(object);
     this.placedProps.set(at, { object, model, state: shown });
   }
@@ -2066,20 +2502,29 @@ export class Room {
     if (!anchor) return null;
     anchor.updateWorldMatrix(true, false);
     const pos = anchor.getWorldPosition(new Vector3());
-    if (this.units === 'metres') return { x: pos.x, y: pos.z };
-    const ground = this.groundBelow({ x: pos.x, y: pos.z }) ?? new Vector3(pos.x, 0, pos.z);
+    if (this.units === "metres") return { x: pos.x, y: pos.z };
+    const ground =
+      this.groundBelow({ x: pos.x, y: pos.z }) ?? new Vector3(pos.x, 0, pos.z);
     const ndc = ground.project(this.camera);
-    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+    return {
+      x: ((ndc.x + 1) / 2) * SCENE_WIDTH,
+      y: ((1 - ndc.y) / 2) * SCENE_HEIGHT,
+    };
   }
 
   /** The floor point (in the room's `units`) of `seat_<seat>`, or null if the scene has no such node (#583). */
   seatPoint(seat: string): FloorPoint | null {
     const place = this.seatOf(seat);
     if (!place) return null;
-    if (this.units === 'metres') return { x: place.at.x, y: place.at.z };
-    const ground = this.groundBelow({ x: place.at.x, y: place.at.z }) ?? new Vector3(place.at.x, 0, place.at.z);
+    if (this.units === "metres") return { x: place.at.x, y: place.at.z };
+    const ground =
+      this.groundBelow({ x: place.at.x, y: place.at.z }) ??
+      new Vector3(place.at.x, 0, place.at.z);
     const ndc = ground.project(this.camera);
-    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+    return {
+      x: ((ndc.x + 1) / 2) * SCENE_WIDTH,
+      y: ((1 - ndc.y) / 2) * SCENE_HEIGHT,
+    };
   }
 
   /** The ordered `state_<name>` variants of the object currently held by `who`, or null if holding nothing (#583). */
@@ -2090,7 +2535,9 @@ export class Room {
   }
 
   /** What stands on `place_<at>` now (for tests). */
-  propAt(at: string): { object: Object3D; model: string; state: string | null } | null {
+  propAt(
+    at: string,
+  ): { object: Object3D; model: string; state: string | null } | null {
     return this.placedProps.get(at) ?? null;
   }
 
@@ -2101,9 +2548,10 @@ export class Room {
    */
   setCarried(items: readonly string[]): void {
     this.carries = new Set(items);
-    const held = this.holding.get('player')?.carried ?? null;
+    const held = this.holding.get("player")?.carried ?? null;
     this.player?.traverse((node) => {
-      if (isNamedNode(node, CARRIED)) node.visible = node !== held && this.carriedShown('player', node);
+      if (isNamedNode(node, CARRIED))
+        node.visible = node !== held && this.carriedShown("player", node);
     });
   }
 
@@ -2114,18 +2562,23 @@ export class Room {
   setWorn(items: readonly string[]): void {
     this.wears = new Set(items);
     this.player?.traverse((node) => {
-      if (isNamedNode(node, WORN)) node.visible = this.wears.has(node.name.slice(WORN.length));
+      if (isNamedNode(node, WORN))
+        node.visible = this.wears.has(node.name.slice(WORN.length));
     });
   }
 
   /** Whether `who`'s carried node is drawn when not held: the player's only while they carry its item. */
   private carriedShown(who: string, node: Object3D): boolean {
-    return who !== 'player' || this.carries === null || this.carries.has(node.name.slice(CARRIED.length));
+    return (
+      who !== "player" ||
+      this.carries === null ||
+      this.carries.has(node.name.slice(CARRIED.length))
+    );
   }
 
   /** What a zoom on `hotspot` frames: the player ("player") while drawn, else the hotspot's model or node. */
   private zoomTarget(hotspot: string): Object3D | null {
-    if (hotspot === 'player') return this.player?.visible ? this.player : null;
+    if (hotspot === "player") return this.player?.visible ? this.player : null;
     return this.hotspots.get(hotspot) ?? null;
   }
 
@@ -2144,7 +2597,8 @@ export class Room {
 
   /** Eases the lens shift towards the drawer's while in a close-up (not a zoom), or back to none. */
   private shiftView(dtMs: number): boolean {
-    const target = this.closeUpOn !== null && this.zoomOn === null ? this.aside : 0;
+    const target =
+      this.closeUpOn !== null && this.zoomOn === null ? this.aside : 0;
     const was = this.asideNow;
     const k = dtMs >= CUT_MS ? 1 : 1 - Math.exp((-4 * dtMs) / CUT_MS);
     this.asideNow += (target - this.asideNow) * k;
@@ -2153,7 +2607,14 @@ export class Room {
     else {
       const high = 1000;
       const wide = high * this.view.aspect;
-      this.view.setViewOffset(wide, high, (this.asideNow * wide) / 2, 0, wide, high);
+      this.view.setViewOffset(
+        wide,
+        high,
+        (this.asideNow * wide) / 2,
+        0,
+        wide,
+        high,
+      );
     }
     return Math.abs(this.asideNow - was) > 1e-6;
   }
@@ -2184,7 +2645,9 @@ export class Room {
     const own = this.zoomOn === null && this.closeUpOn === null;
     const live =
       (this.zoomOn !== null ? this.focus(this.zoomOn) : null) ??
-      (this.closeUpOn === null ? this.roomPose() : this.swayed(this.twoShot(this.closeUpOn)));
+      (this.closeUpOn === null
+        ? this.roomPose()
+        : this.swayed(this.twoShot(this.closeUpOn)));
     if (!live) return;
     // The room's own view is where it is (a following camera eases itself); a held shot drifts.
     const target = own ? live : this.drifted(live, dtMs);
@@ -2197,7 +2660,11 @@ export class Room {
     }
     const from = this.shot?.from ?? target;
     this.view.position.lerpVectors(from.position, target.position, t);
-    this.view.quaternion.slerpQuaternions(from.quaternion, target.quaternion, t);
+    this.view.quaternion.slerpQuaternions(
+      from.quaternion,
+      target.quaternion,
+      t,
+    );
     this.view.fov = MathUtils.lerp(from.fov, target.fov, t);
     this.view.updateProjectionMatrix();
     this.view.updateMatrixWorld(true);
@@ -2217,7 +2684,11 @@ export class Room {
    */
   private drifted(live: Pose, dtMs: number): Pose {
     if (!this.drift) {
-      this.drift = { position: live.position.clone(), quaternion: live.quaternion.clone(), fov: live.fov };
+      this.drift = {
+        position: live.position.clone(),
+        quaternion: live.quaternion.clone(),
+        fov: live.fov,
+      };
       return this.drift;
     }
     const k = 1 - Math.exp(-dtMs / DRIFT_MS);
@@ -2246,7 +2717,8 @@ export class Room {
     const object = this.zoomTarget(hotspot);
     if (!object) return null;
     const mirror = this.mirrorIn(object);
-    if (mirror && this.player?.visible) return this.mirrorShot(mirror, this.player);
+    if (mirror && this.player?.visible)
+      return this.mirrorShot(mirror, this.player);
     object.updateMatrixWorld(true);
     const box = new Box3().setFromObject(object);
     if (box.isEmpty()) return null;
@@ -2263,13 +2735,20 @@ export class Room {
     const distance = Math.min(far, reach / Math.tan(half));
     const position = centre.clone().addScaledVector(towards, -distance);
     // On a character (a singer on a stage), the song's camera: slowly in, and a little way round them.
-    if (hotspot === 'player' || this.entities.has(hotspot)) {
-      return { ...songPose(position, centre, this.zoomAge), fov: this.camera.fov };
+    if (hotspot === "player" || this.entities.has(hotspot)) {
+      return {
+        ...songPose(position, centre, this.zoomAge),
+        fov: this.camera.fov,
+      };
     }
     const camera = new PerspectiveCamera();
     camera.position.copy(position);
     camera.lookAt(centre);
-    return { position, quaternion: camera.quaternion.clone(), fov: this.camera.fov };
+    return {
+      position,
+      quaternion: camera.quaternion.clone(),
+      fov: this.camera.fov,
+    };
   }
 
   /**
@@ -2285,7 +2764,12 @@ export class Room {
     const box = drawnBox(object);
     if (box.isEmpty()) return null;
     const eye = this.roomPose();
-    const camera = new PerspectiveCamera(this.camera.fov, aspect, this.camera.near, this.camera.far);
+    const camera = new PerspectiveCamera(
+      this.camera.fov,
+      aspect,
+      this.camera.near,
+      this.camera.far,
+    );
     camera.position.copy(eye.position);
     camera.lookAt(box.getCenter(new Vector3()));
     camera.updateMatrixWorld(true);
@@ -2298,12 +2782,19 @@ export class Room {
           corner.set(x, y, z).applyMatrix4(inverse);
           // Behind or at the camera: it can't be framed from here; the widest lens will do.
           if (corner.z > -1e-3) return withFov(camera, this.camera.fov);
-          reach = Math.max(reach, Math.abs(corner.y) / -corner.z, Math.abs(corner.x) / -corner.z / aspect);
+          reach = Math.max(
+            reach,
+            Math.abs(corner.y) / -corner.z,
+            Math.abs(corner.x) / -corner.z / aspect,
+          );
         }
       }
     }
     const fov = MathUtils.radToDeg(2 * Math.atan(reach / PHOTO_FILL));
-    return withFov(camera, MathUtils.clamp(fov, PHOTO_MIN_FOV, this.camera.fov));
+    return withFov(
+      camera,
+      MathUtils.clamp(fov, PHOTO_MIN_FOV, this.camera.fov),
+    );
   }
 
   /** Draws the room without the player (who stands before what they check), for a photo. */
@@ -2322,7 +2813,8 @@ export class Room {
   private mirrorIn(object: Object3D): Mirror | null {
     return (
       this.mirrors.find((mirror) => {
-        for (let o: Object3D | null = mirror.glass; o; o = o.parent) if (o === object) return true;
+        for (let o: Object3D | null = mirror.glass; o; o = o.parent)
+          if (o === object) return true;
         return false;
       }) ?? null
     );
@@ -2353,10 +2845,45 @@ export class Room {
     const camera = new PerspectiveCamera();
     camera.position.copy(position);
     camera.lookAt(reflected.clone().lerp(head, MIRROR_SHOT.towardHead));
-    return { position, quaternion: camera.quaternion.clone(), fov: MIRROR_SHOT.fov };
+    return {
+      position,
+      quaternion: camera.quaternion.clone(),
+      fov: MIRROR_SHOT.fov,
+    };
   }
 
   /** Over the player's shoulder at the character, both turned to face each other. */
+  /** Which shoulder a close-up looks over, by the hotspot it is on: flipped from the room camera's side (twoShot). */
+  private shotSide: { hotspot: string; flip: boolean } | null = null;
+
+  /** Whether anything drawn in the room, but `except`, stands between `from` and `to`. */
+  private blocked(from: Vector3, to: Vector3, except: Object3D[]): boolean {
+    const way = to.clone().sub(from);
+    const far = way.length();
+    if (far < 1e-6) return false;
+    const ray = new Raycaster(from, way.divideScalar(far), 0, far - 0.05);
+    const within = (object: Object3D) => {
+      for (let at: Object3D | null = object; at; at = at.parent)
+        if (except.includes(at)) return true;
+      return false;
+    };
+    const shown = (object: Object3D) => {
+      for (let at: Object3D | null = object; at; at = at.parent)
+        if (!at.visible) return false;
+      return true;
+    };
+    return ray
+      .intersectObjects(this.scene.children, true)
+      .some(
+        (hit) =>
+          (hit.object as Mesh).isMesh &&
+          !hit.object.name.startsWith("hit_") &&
+          !hit.object.name.startsWith(PROXY) &&
+          shown(hit.object) &&
+          !within(hit.object),
+      );
+  }
+
   private twoShot(hotspot: string): Pose | null {
     const player = this.player;
     const other = this.entities.get(hotspot);
@@ -2372,24 +2899,54 @@ export class Room {
     // To the side of the line between them that the room's own camera is on.
     const side = new Vector3(toward.z, 0, -toward.x);
     if (side.dot(this.roomPose().position.sub(near)) < 0) side.negate();
-    if (this.band < 1) return this.bandShot(hotspot, player, other, near, far, toward, side, apart, tall);
+    if (this.band < 1)
+      return this.bandShot(
+        hotspot,
+        player,
+        other,
+        near,
+        far,
+        toward,
+        side,
+        apart,
+        tall,
+      );
     this.turn(player, Math.atan2(toward.x, toward.z));
     this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
-    const position = near
-      .clone()
-      .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall))
-      .addScaledVector(side, TWO_SHOT.aside * tall)
-      .add(new Vector3(0, 0.02 * tall, 0));
+    const from = (aside: Vector3) =>
+      near
+        .clone()
+        .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall))
+        .addScaledVector(aside, TWO_SHOT.aside * tall)
+        .add(new Vector3(0, 0.02 * tall, 0));
+    // Over the other shoulder where something in the room (the coach station's map stand) stands
+    // between the camera and the character's face on this side and not on that one; chosen once
+    // per close-up, so the shot doesn't jump as someone walks past.
+    if (this.shotSide?.hotspot !== hotspot) {
+      const face = this.eyesOf(other, far);
+      const flip =
+        this.blocked(from(side), face, [player, other]) &&
+        !this.blocked(from(side.clone().negate()), face, [player, other]);
+      this.shotSide = { hotspot, flip };
+    }
+    if (this.shotSide.flip) side.negate();
+    const position = from(side);
     // The rule of thirds: the character's eyes where the upper third line of the part of the frame
     // over the conversation panel crosses the third line away from the player, and the player's
     // head towards the other third line. The lens is as long as puts the two heads a third of the
     // frame apart, as seen from over the player's shoulder, but never narrower than
     // TWO_SHOT.fov.min: a medium shot, not a close-up of one face.
+    // All of it in the part of the frame clear of the conversation drawer on the right: the lens
+    // shift (shiftView) centres that part, so its thirds are the frame's, narrowed by the drawer.
+    const open = 1 - this.aside;
     const right = toward.clone().cross(new Vector3(0, 1, 0));
-    const across = side.dot(right) > 0 ? THIRDS : -THIRDS;
-    const seen = (head: Vector3) => Math.atan2(head.x - position.x, head.z - position.z);
+    const across = (side.dot(right) > 0 ? THIRDS : -THIRDS) * open;
+    const seen = (head: Vector3) =>
+      Math.atan2(head.x - position.x, head.z - position.z);
     const between = Math.abs(turnBetween(seen(near), seen(far)));
-    const lens = MathUtils.radToDeg(2 * Math.atan((3 * Math.tan(between / 2)) / this.camera.aspect));
+    const lens = MathUtils.radToDeg(
+      2 * Math.atan((3 * Math.tan(between / 2)) / (this.camera.aspect * open)),
+    );
     // Never so long that a head, or a line said over it, leaves the frame: where a head would be
     // too near the top, the view tilts up until it is TWO_SHOT.headroom under it, so long as the
     // character's eyes stay in the upper half of the part clear of the panel; past that, and where
@@ -2407,15 +2964,21 @@ export class Room {
       camera.updateProjectionMatrix();
       let y = third;
       for (let i = 0; i < 4; i++) {
-        camera.quaternion.copy(aimAt(position, eyes, across, y, fov, this.camera.aspect));
+        camera.quaternion.copy(
+          aimAt(position, eyes, across, y, fov, this.camera.aspect),
+        );
         camera.updateMatrixWorld(true);
         const seen = crowns.map((crown) => crown.clone().project(camera));
-        if (seen.some((p) => Math.abs(p.x) > TWO_SHOT.inside)) return null;
-        const over = Math.max(...seen.map((p) => p.y)) - (1 - TWO_SHOT.headroom);
+        if (seen.some((p) => Math.abs(p.x) > TWO_SHOT.inside * open))
+          return null;
+        const over =
+          Math.max(...seen.map((p) => p.y)) - (1 - TWO_SHOT.headroom);
         if (over <= 1e-3) {
           // The player's whole head over the panel, not just the tips of their ears.
           const face = mine.clone().project(camera).y;
-          return face >= 1 - 2 * TWO_SHOT.clear + TWO_SHOT.chin ? camera.quaternion.clone() : null;
+          return face >= 1 - 2 * TWO_SHOT.clear + TWO_SHOT.chin
+            ? camera.quaternion.clone()
+            : null;
         }
         y -= over;
         if (y < lowest) return null;
@@ -2428,7 +2991,13 @@ export class Room {
       fov = Math.min(fov + 1, TWO_SHOT.fov.max);
       quaternion = shot(fov);
     }
-    return { position, quaternion: quaternion ?? aimAt(position, eyes, across, third, fov, this.camera.aspect), fov };
+    return {
+      position,
+      quaternion:
+        quaternion ??
+        aimAt(position, eyes, across, third, fov, this.camera.aspect),
+      fov,
+    };
   }
 
   /**
@@ -2440,7 +3009,9 @@ export class Room {
     let drop = this.crowns.get(model);
     if (drop === undefined) {
       const top = new Box3().setFromObject(model).max.y;
-      drop = Number.isFinite(top) ? Math.max(this.head(model).y - (top + CROWN_OVER), 0) : 0;
+      drop = Number.isFinite(top)
+        ? Math.max(this.head(model).y - (top + CROWN_OVER), 0)
+        : 0;
       this.crowns.set(model, drop);
     }
     return head.clone().setY(head.y - drop);
@@ -2470,7 +3041,11 @@ export class Room {
     tall: number,
   ): Pose {
     const { cheat, shows, maxFov } = BAND_SHOT;
-    const facing = (ahead: Vector3) => ahead.clone().multiplyScalar(Math.cos(cheat)).addScaledVector(side, Math.sin(cheat));
+    const facing = (ahead: Vector3) =>
+      ahead
+        .clone()
+        .multiplyScalar(Math.cos(cheat))
+        .addScaledVector(side, Math.sin(cheat));
     const mine = facing(toward);
     const theirs = facing(toward.clone().negate());
     this.turn(player, Math.atan2(mine.x, mine.z));
@@ -2478,15 +3053,30 @@ export class Room {
     const band = this.band;
     // From over the taller head down to under the lower face (`shows` of each one's height), or
     // wide enough for both: how tall the band is where they stand, and its middle between them.
-    const ownTall = (head: Vector3, model: Object3D) => Math.max(head.y - model.position.y, 0.1);
-    const top = Math.max(near.y + 0.12 * tall, far.y + 0.12 * ownTall(far, other));
-    const foot = Math.min(near.y - shows * tall, far.y - shows * ownTall(far, other));
+    const ownTall = (head: Vector3, model: Object3D) =>
+      Math.max(head.y - model.position.y, 0.1);
+    const top = Math.max(
+      near.y + 0.12 * tall,
+      far.y + 0.12 * ownTall(far, other),
+    );
+    const foot = Math.min(
+      near.y - shows * tall,
+      far.y - shows * ownTall(far, other),
+    );
     const across = apart + 1.2 * tall;
     // The rule of thirds in the band: their eyes on its upper third line, so a third of it is over
     // their eyes (the tops of their heads) and two thirds under (faces and shoulders).
     const eyes = (this.eyesOf(player, near).y + this.eyesOf(other, far).y) / 2;
-    const high = Math.max(top - foot, (band * across) / 2, 3 * (top - eyes), 1.5 * (eyes - foot));
-    const middle = near.clone().lerp(far, 0.5).setY((top + foot) / 2);
+    const high = Math.max(
+      top - foot,
+      (band * across) / 2,
+      3 * (top - eyes),
+      1.5 * (eyes - foot),
+    );
+    const middle = near
+      .clone()
+      .lerp(far, 0.5)
+      .setY((top + foot) / 2);
     // The whole frame is `high / band` tall there: the lens for it, at most maxFov.
     const half = MathUtils.degToRad(maxFov) / 2;
     let distance = high / band / 2 / Math.tan(half);
@@ -2494,9 +3084,19 @@ export class Room {
     const room = this.roomPose().position.sub(middle).setY(0);
     distance = Math.min(distance, Math.max(room.dot(side) * 0.9, tall));
     const fov = MathUtils.radToDeg(2 * Math.atan(high / band / 2 / distance));
-    const position = middle.clone().addScaledVector(side, distance).add(new Vector3(0, 0.15 * tall, 0));
+    const position = middle
+      .clone()
+      .addScaledVector(side, distance)
+      .add(new Vector3(0, 0.15 * tall, 0));
     // Aimed so their eyes, between them, are on the band's upper third line, in the middle across.
-    const quaternion = aimAt(position, middle.clone().setY(eyes), 0, 1 - (2 * band) / 3, fov, this.camera.aspect);
+    const quaternion = aimAt(
+      position,
+      middle.clone().setY(eyes),
+      0,
+      1 - (2 * band) / 3,
+      fov,
+      this.camera.aspect,
+    );
     return { position, quaternion, fov };
   }
 
@@ -2507,21 +3107,27 @@ export class Room {
     const yaw = this.headings.get(model);
     if (yaw === undefined) return head;
     const offset = head.clone().sub(model.position);
-    return offset.applyAxisAngle(new Vector3(0, 1, 0), turnBetween(model.rotation.y, yaw)).add(model.position);
+    return offset
+      .applyAxisAngle(new Vector3(0, 1, 0), turnBetween(model.rotation.y, yaw))
+      .add(model.position);
   }
 
   private head(model: Object3D): Vector3 {
     model.updateMatrixWorld(true);
-    const anchor = model.getObjectByName('anchor_head');
+    const anchor = model.getObjectByName("anchor_head");
     if (anchor) return anchor.getWorldPosition(new Vector3());
     const box = new Box3().setFromObject(model);
     if (box.isEmpty()) return model.position.clone();
-    return new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2);
+    return new Vector3(
+      (box.min.x + box.max.x) / 2,
+      box.max.y,
+      (box.min.z + box.max.z) / 2,
+    );
   }
 
   /** Shows or hides a hotspot's entity, or the player ("player"). */
   setVisible(hotspot: string, visible: boolean): void {
-    if (hotspot === 'player') {
+    if (hotspot === "player") {
       if (!this.player) return;
       // Someone who appears (a `show`) stands facing the camera, whichever way they were put there.
       if (visible && !this.player.visible) {
@@ -2544,7 +3150,9 @@ export class Room {
     // unless another present hotspot of the room shows the same node.
     const node = this.nodes.get(hotspot);
     if (node) {
-      const shownByAnother = [...this.nodes].some(([id, n]) => n === node && id !== hotspot && !this.hidden.has(id));
+      const shownByAnother = [...this.nodes].some(
+        ([id, n]) => n === node && id !== hotspot && !this.hidden.has(id),
+      );
       node.visible = visible || shownByAnother;
     }
   }
@@ -2558,13 +3166,19 @@ export class Room {
     if (!this.floorMesh) return null;
     this.aim(screen, this.view);
     // In metres, a raised floor (a stage) is the floor drawn there.
-    const floors = this.units === 'metres' ? [this.floorMesh, ...this.levels] : [this.floorMesh];
+    const floors =
+      this.units === "metres"
+        ? [this.floorMesh, ...this.levels]
+        : [this.floorMesh];
     const hit = this.raycaster.intersectObjects(floors)[0]?.point;
     if (!hit) return null;
     // In metres, the floor point is where it is, whatever the view.
-    if (this.units === 'metres') return { x: hit.x, y: hit.z };
+    if (this.units === "metres") return { x: hit.x, y: hit.z };
     const ndc = hit.project(this.camera);
-    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+    return {
+      x: ((ndc.x + 1) / 2) * SCENE_WIDTH,
+      y: ((1 - ndc.y) / 2) * SCENE_HEIGHT,
+    };
   }
 
   /**
@@ -2573,12 +3187,19 @@ export class Room {
    * passing character never steals clicks meant for what stands behind it; `options.prefer` wins
    * ties within the winning tier when hit too.
    */
-  hotspotAt(screen: ScenePoint, view: PerspectiveCamera = this.view, options?: PickOptions): string | null {
+  hotspotAt(
+    screen: ScenePoint,
+    view: PerspectiveCamera = this.view,
+    options?: PickOptions,
+  ): string | null {
     this.aim(screen, view);
     const hits: { hotspot: string; distance: number }[] = [];
     for (const [hotspot, object] of this.hotspots) {
       if (this.hidden.has(hotspot)) continue;
-      const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
+      const hit = this.raycaster.intersectObjects(
+        this.hitArea(hotspot, object),
+        true,
+      )[0];
       if (hit) hits.push({ hotspot, distance: hit.distance });
     }
     return chooseHit(hits, options);
@@ -2608,14 +3229,24 @@ export class Room {
       const rect = this.hotspotBounds(hotspot, view);
       return rect !== null && Math.min(rect.width, rect.height) < 2 * reach;
     });
-    if (exact !== null && small.some(([hotspot]) => hotspot === exact)) return exact;
+    if (exact !== null && small.some(([hotspot]) => hotspot === exact))
+      return exact;
     for (const ring of [reach / 3, (2 * reach) / 3, reach]) {
       const ringHits: { hotspot: string; distance: number }[] = [];
       for (let k = 0; k < RAYS; k++) {
         const angle = (2 * Math.PI * k) / RAYS;
-        this.aim({ x: screen.x + ring * Math.cos(angle), y: screen.y + ring * Math.sin(angle) }, view);
+        this.aim(
+          {
+            x: screen.x + ring * Math.cos(angle),
+            y: screen.y + ring * Math.sin(angle),
+          },
+          view,
+        );
         for (const [hotspot, object] of small) {
-          const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
+          const hit = this.raycaster.intersectObjects(
+            this.hitArea(hotspot, object),
+            true,
+          )[0];
           if (hit) ringHits.push({ hotspot, distance: hit.distance });
         }
       }
@@ -2631,8 +3262,18 @@ export class Room {
    * stood before the close-up, made as the camera is still on its way back (QA 2026-12-04, item 13).
    * Null when the view is not cutting back to the room's own view.
    */
-  settledHotspotNear(screen: ScenePoint, reach: number, options?: PickOptions): string | null {
-    if (!this.shot || this.dolly || this.zoomOn !== null || this.closeUpOn !== null) return null;
+  settledHotspotNear(
+    screen: ScenePoint,
+    reach: number,
+    options?: PickOptions,
+  ): string | null {
+    if (
+      !this.shot ||
+      this.dolly ||
+      this.zoomOn !== null ||
+      this.closeUpOn !== null
+    )
+      return null;
     const settled = this.view.clone();
     const { position, quaternion, fov } = this.roomPose();
     settled.position.copy(position);
@@ -2645,7 +3286,7 @@ export class Room {
 
   /** Finds the feed scene's `band-name` sign node (`art/blender/feed.py`) for dynamic naming. */
   private initBandSign(model: Object3D): void {
-    const node = model.getObjectByName('band-name');
+    const node = model.getObjectByName("band-name");
     if (!node) return;
     model.updateMatrixWorld(true);
     const box = new Box3().setFromObject(node);
@@ -2657,8 +3298,16 @@ export class Room {
     const hitWidth = Math.max(planeWidth, 3.6);
     const hitHeight = Math.max(planeHeight, 0.54);
     const hitBox = new Box3(
-      new Vector3(center.x - hitWidth / 2, center.y - hitHeight / 2, box.min.z - 0.08),
-      new Vector3(center.x + hitWidth / 2, center.y + hitHeight / 2, box.max.z + 0.08),
+      new Vector3(
+        center.x - hitWidth / 2,
+        center.y - hitHeight / 2,
+        box.min.z - 0.08,
+      ),
+      new Vector3(
+        center.x + hitWidth / 2,
+        center.y + hitHeight / 2,
+        box.max.z + 0.08,
+      ),
     );
     this.bandSign = {
       node,
@@ -2698,17 +3347,17 @@ export class Room {
    */
   setBandName(name: string | null): void {
     const clean = name?.trim() || null;
-    const label = withBandName('{band}', clean ?? undefined).toUpperCase();
+    const label = withBandName("{band}", clean ?? undefined).toUpperCase();
     this.bandSignText = label;
     const sign = this.bandSign;
     if (!sign) return;
     sign.node.visible = false;
     const renderCanvas = (): HTMLCanvasElement | null => {
-      if (typeof document === 'undefined') return null;
-      const canvas = document.createElement('canvas');
+      if (typeof document === "undefined") return null;
+      const canvas = document.createElement("canvas");
       canvas.width = 1024;
       canvas.height = 160;
-      const ctx = canvas.getContext('2d');
+      const ctx = canvas.getContext("2d");
       if (!ctx) return null;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       const maxWidth = canvas.width - 48;
@@ -2721,14 +3370,15 @@ export class Room {
         ctx.font = fontFor(fontSize);
       }
       ctx.fillStyle = palette.signGold;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4);
       return canvas;
     };
 
     const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.bandSignText !== label || !this.bandSign) return;
+      if (this.disposed || this.bandSignText !== label || !this.bandSign)
+        return;
       this.disposeBandSignMesh();
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -2736,9 +3386,13 @@ export class Room {
       texture.magFilter = LinearFilter;
       texture.needsUpdate = true;
       const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
-      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const material = new MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        toneMapped: false,
+      });
       const mesh = new Mesh(geometry, material);
-      mesh.name = 'band-name-text';
+      mesh.name = "band-name-text";
       const parent = sign.node.parent ?? this.scene;
       parent.updateMatrixWorld(true);
       const worldPos = new Vector3(sign.center.x, sign.center.y, sign.z);
@@ -2752,7 +3406,7 @@ export class Room {
     if (canvas) {
       applyTexture(canvas);
       // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
-      if (typeof document !== 'undefined' && document.fonts?.ready) {
+      if (typeof document !== "undefined" && document.fonts?.ready) {
         void document.fonts.ready.then(() => {
           if (this.disposed || this.bandSignText !== label) return;
           const refreshed = renderCanvas();
@@ -2764,7 +3418,7 @@ export class Room {
 
   /** Finds the feed scene's `follower-sub` line and the photo frames on its fence (`art/blender/feed.py`). */
   private initPage(model: Object3D): void {
-    const node = model.getObjectByName('follower-sub');
+    const node = model.getObjectByName("follower-sub");
     if (!node) return;
     model.updateMatrixWorld(true);
     const box = new Box3().setFromObject(node);
@@ -2774,8 +3428,13 @@ export class Room {
     const ray = new Raycaster();
     const frames: Vector3[] = [];
     for (const x of PAGE_FRAME_XS) {
-      ray.set(new Vector3(x, PAGE_FRAME_Y, box.max.z + 4), new Vector3(0, 0, -1));
-      const hit = ray.intersectObject(model, true).find((at) => at.object.visible);
+      ray.set(
+        new Vector3(x, PAGE_FRAME_Y, box.max.z + 4),
+        new Vector3(0, 0, -1),
+      );
+      const hit = ray
+        .intersectObject(model, true)
+        .find((at) => at.object.visible);
       if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
     }
     node.visible = false;
@@ -2795,40 +3454,59 @@ export class Room {
    * static `follower-sub` mesh), and a face in each photo frame (`faces` are image URLs, the
    * band's in order; a frame without one keeps its empty "+").
    */
-  async setPage(page: { followers: number; posts: number }, faces: readonly (string | null)[]): Promise<void> {
+  async setPage(
+    page: { followers: number; posts: number },
+    faces: readonly (string | null)[],
+  ): Promise<void> {
     const at = this.page;
     if (!at) return;
     const label = formatBandSub(page.followers, page.posts);
     this.followerSubText = label;
     at.node.visible = false;
-    if (typeof document === 'undefined') return;
+    if (typeof document === "undefined") return;
     const key = JSON.stringify([page.followers, page.posts, faces]);
     if (key === this.pageKey) return;
     this.pageKey = key;
     this.disposePageMeshes();
-    const add = (canvas: HTMLCanvasElement, width: number, height: number, center: Vector3, name: string) => {
+    const add = (
+      canvas: HTMLCanvasElement,
+      width: number,
+      height: number,
+      center: Vector3,
+      name: string,
+    ) => {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
       texture.minFilter = LinearFilter;
       texture.magFilter = LinearFilter;
-      const material = new MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false });
+      const material = new MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        toneMapped: false,
+      });
       const mesh = new Mesh(new PlaneGeometry(width, height), material);
       mesh.name = name;
       mesh.position.copy(center);
       this.scene.add(mesh);
       at.meshes.push(mesh);
     };
-    const line = document.createElement('canvas');
+    const line = document.createElement("canvas");
     line.width = 1024;
     line.height = 96;
-    const ctx = line.getContext('2d');
+    const ctx = line.getContext("2d");
     if (ctx) {
       ctx.font = '400 64px "Bebas Neue", sans-serif';
       ctx.fillStyle = palette.mutedText;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText(label, line.width / 2, line.height / 2 + 3);
-      add(line, at.width, (at.width * line.height) / line.width, new Vector3(at.center.x, at.center.y, at.z), 'follower-text');
+      add(
+        line,
+        at.width,
+        (at.width * line.height) / line.width,
+        new Vector3(at.center.x, at.center.y, at.z),
+        "follower-text",
+      );
     }
     const loads = at.frames.map(async (center, slot) => {
       const face = faces[slot];
@@ -2842,22 +3520,33 @@ export class Room {
       }
       {
         if (this.disposed || this.pageKey !== key) return;
-        const canvas = document.createElement('canvas');
+        const canvas = document.createElement("canvas");
         canvas.width = 256;
         canvas.height = 256;
-        const draw = canvas.getContext('2d');
+        const draw = canvas.getContext("2d");
         if (!draw) return;
         draw.fillStyle = palette.signGold;
         draw.fillRect(0, 0, 256, 256);
         draw.drawImage(image, 0, 0, 256, 256);
-        add(canvas, PAGE_FACE_SIZE, PAGE_FACE_SIZE, center, `page-face-${slot}`);
+        add(
+          canvas,
+          PAGE_FACE_SIZE,
+          PAGE_FACE_SIZE,
+          center,
+          `page-face-${slot}`,
+        );
       }
     });
     await Promise.all(loads);
   }
 
   /** What the feed scene's banner signs currently display (for tests). */
-  get feedSign(): { band: string; sub: string; bandNodeVisible: boolean; subNodeVisible: boolean } | null {
+  get feedSign(): {
+    band: string;
+    sub: string;
+    bandNodeVisible: boolean;
+    subNodeVisible: boolean;
+  } | null {
     if (!this.bandSign && !this.page) return null;
     return {
       band: this.bandSignText,
@@ -2868,7 +3557,10 @@ export class Room {
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */
-  hitsBandName(screen: ScenePoint, view: PerspectiveCamera = this.view): boolean {
+  hitsBandName(
+    screen: ScenePoint,
+    view: PerspectiveCamera = this.view,
+  ): boolean {
     const sign = this.bandSign;
     if (!sign) return false;
     if (sign.node.parent && !sign.node.parent.visible) return false;
@@ -2885,7 +3577,10 @@ export class Room {
   }
 
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */
-  hotspotBounds(hotspot: string, view: PerspectiveCamera = this.view): Rect | null {
+  hotspotBounds(
+    hotspot: string,
+    view: PerspectiveCamera = this.view,
+  ): Rect | null {
     const object = this.hotspots.get(hotspot);
     if (!object) return null;
     object.updateMatrixWorld(true);
@@ -2907,20 +3602,31 @@ export class Room {
     }
     const left = Math.min(...xs);
     const top = Math.min(...ys);
-    return { x: left, y: top, width: Math.max(...xs) - left, height: Math.max(...ys) - top };
+    return {
+      x: left,
+      y: top,
+      width: Math.max(...xs) - left,
+      height: Math.max(...ys) - top,
+    };
   }
 
   /** Where a model's `anchor_<name>` node is in the scene, if it has one. */
-  anchor(who: string, name: 'head' | 'hand_r'): ScenePoint | null {
-    const model = who === 'player' ? this.player : this.entities.get(who);
+  anchor(who: string, name: "head" | "hand_r"): ScenePoint | null {
+    const model = who === "player" ? this.player : this.entities.get(who);
     const node = model?.getObjectByName(`anchor_${name}`);
     if (node) return this.toScene(node.getWorldPosition(new Vector3()));
     // A part of the scene that speaks (a crowd): its head is the top middle of what it draws.
     const part = model ? undefined : this.nodes.get(who);
-    if (name !== 'head' || !part?.visible) return null;
+    if (name !== "head" || !part?.visible) return null;
     const box = new Box3().setFromObject(part);
     if (box.isEmpty()) return null;
-    return this.toScene(new Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2));
+    return this.toScene(
+      new Vector3(
+        (box.min.x + box.max.x) / 2,
+        box.max.y,
+        (box.min.z + box.max.z) / 2,
+      ),
+    );
   }
 
   /**
@@ -2932,7 +3638,7 @@ export class Room {
     if (!this.entities.has(hotspot)) return [object];
     const area = this.areas.get(hotspot);
     const extra = area ? [area] : [];
-    const proxy = object.getObjectByName('hit');
+    const proxy = object.getObjectByName("hit");
     if (proxy) return [proxy, ...extra];
     const meshes: Object3D[] = [];
     object.traverseVisible((child) => {
@@ -2949,7 +3655,7 @@ export class Room {
 
   /** The ground under a floor point, which may be off-screen or past the floor's edge. */
   private ground(at: FloorPoint): Vector3 | null {
-    return this.units === 'metres' ? this.groundBelow(at) : this.groundSeen(at);
+    return this.units === "metres" ? this.groundBelow(at) : this.groundSeen(at);
   }
 
   /**
@@ -2960,10 +3666,14 @@ export class Room {
   private groundBelow({ x, y: z }: FloorPoint): Vector3 | null {
     if (!this.floorMesh) return new Vector3(x, 0, z);
     const height = new Box3().setFromObject(this.floorMesh).max.y;
-    const above = new Box3().setFromObject(this.model ?? this.floorMesh).max.y + 1;
+    const above =
+      new Box3().setFromObject(this.model ?? this.floorMesh).max.y + 1;
     this.raycaster.set(new Vector3(x, above, z), new Vector3(0, -1, 0));
     // The topmost of the floor and the raised floors over it.
-    const floor = this.raycaster.intersectObjects([this.floorMesh, ...this.levels])[0];
+    const floor = this.raycaster.intersectObjects([
+      this.floorMesh,
+      ...this.levels,
+    ])[0];
     if (floor) return floor.point;
     const grounds = this.model
       ? this.raycaster
@@ -2971,11 +3681,14 @@ export class Room {
           .filter(
             (hit) =>
               !!hit.face &&
-              hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7 &&
+              hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+                .y > 0.7 &&
               !this.inHotspot(hit.object),
           )
       : [];
-    const nearest = grounds.sort((a, b) => Math.abs(a.point.y - height) - Math.abs(b.point.y - height))[0];
+    const nearest = grounds.sort(
+      (a, b) => Math.abs(a.point.y - height) - Math.abs(b.point.y - height),
+    )[0];
     return nearest ? nearest.point : new Vector3(x, height, z);
   }
 
@@ -2996,14 +3709,18 @@ export class Room {
         .find(
           (hit) =>
             !!hit.face &&
-            hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y > 0.7 &&
+            hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+              .y > 0.7 &&
             !this.inHotspot(hit.object),
         );
       if (ground) return ground.point;
     }
     const height = new Box3().setFromObject(this.floorMesh).max.y;
     this.aim(screen);
-    return this.raycaster.ray.intersectPlane(new Plane(new Vector3(0, 1, 0), -height), new Vector3());
+    return this.raycaster.ray.intersectPlane(
+      new Plane(new Vector3(0, 1, 0), -height),
+      new Vector3(),
+    );
   }
 
   /** The floor under a point of the scene, or null where the camera sees no floor. */
@@ -3014,15 +3731,27 @@ export class Room {
   }
 
   /** Points the raycaster through a point of the scene, from the room's own camera unless told another. */
-  private aim(screen: ScenePoint, camera: PerspectiveCamera = this.camera): void {
-    const ndc = new Vector2((screen.x / SCENE_WIDTH) * 2 - 1, 1 - (screen.y / SCENE_HEIGHT) * 2);
+  private aim(
+    screen: ScenePoint,
+    camera: PerspectiveCamera = this.camera,
+  ): void {
+    const ndc = new Vector2(
+      (screen.x / SCENE_WIDTH) * 2 - 1,
+      1 - (screen.y / SCENE_HEIGHT) * 2,
+    );
     this.raycaster.setFromCamera(ndc, camera);
   }
 
   /** Where a point of the world is drawn, in the view the room is drawn with. */
-  private toScene(world: Vector3, view: PerspectiveCamera = this.view): ScenePoint {
+  private toScene(
+    world: Vector3,
+    view: PerspectiveCamera = this.view,
+  ): ScenePoint {
     const ndc = world.project(view);
-    return { x: ((ndc.x + 1) / 2) * SCENE_WIDTH, y: ((1 - ndc.y) / 2) * SCENE_HEIGHT };
+    return {
+      x: ((ndc.x + 1) / 2) * SCENE_WIDTH,
+      y: ((1 - ndc.y) / 2) * SCENE_HEIGHT,
+    };
   }
 }
 
@@ -3037,7 +3766,10 @@ function chooseHit(
 ): string | null {
   if (hits.length === 0) return null;
   const moving = options?.moving;
-  const still = moving && moving.size > 0 ? hits.filter((h) => !moving.has(h.hotspot)) : hits;
+  const still =
+    moving && moving.size > 0
+      ? hits.filter((h) => !moving.has(h.hotspot))
+      : hits;
   const pool = still.length > 0 ? still : hits;
   const prefer = options?.prefer;
   if (prefer && pool.some((h) => h.hotspot === prefer)) return prefer;
