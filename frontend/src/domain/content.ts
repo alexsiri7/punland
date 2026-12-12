@@ -1,32 +1,32 @@
-import type { FloorPoint, FloorUnits } from './geometry';
-import type { WeeksConfig } from './weeks';
+import type { FloorPoint, FloorUnits } from "./geometry";
+import type { WeeksConfig } from "./weeks";
 
 /**
  * Ids of things that are in the content. Only the content validators (src/content/validate.ts)
  * make them, so an id in a `Content` names something that exists. Lookups by id take any
  * string: commands and saves hand ids in unchecked.
  */
-export type RoomId = string & { readonly __brand: 'RoomId' };
-export type ItemId = string & { readonly __brand: 'ItemId' };
-export type WorldId = string & { readonly __brand: 'WorldId' };
-export type HotspotId = string & { readonly __brand: 'HotspotId' };
+export type RoomId = string & { readonly __brand: "RoomId" };
+export type ItemId = string & { readonly __brand: "ItemId" };
+export type WorldId = string & { readonly __brand: "WorldId" };
+export type HotspotId = string & { readonly __brand: "HotspotId" };
 /** A character's id is also the id of its sheet in the backend (backend/src/punland_api/content/characters). */
-export type CharacterId = string & { readonly __brand: 'CharacterId' };
-export type ObjectId = string & { readonly __brand: 'ObjectId' };
-export type ActId = string & { readonly __brand: 'ActId' };
+export type CharacterId = string & { readonly __brand: "CharacterId" };
+export type ObjectId = string & { readonly __brand: "ObjectId" };
+export type ActId = string & { readonly __brand: "ActId" };
 /** Unique across all acts, nested goals included. */
-export type GoalId = string & { readonly __brand: 'GoalId' };
-export type StatId = string & { readonly __brand: 'StatId' };
+export type GoalId = string & { readonly __brand: "GoalId" };
+export type StatId = string & { readonly __brand: "StatId" };
 /** A conversation's id is its file's name, content/conversations/<id>.json. */
-export type ConversationId = string & { readonly __brand: 'ConversationId' };
+export type ConversationId = string & { readonly __brand: "ConversationId" };
 /** A question the player can have (content/knowledge.json, docs/CONVERSATIONS.md "Knowledge and the player's open questions"). */
-export type QuestionId = string & { readonly __brand: 'QuestionId' };
+export type QuestionId = string & { readonly __brand: "QuestionId" };
 /** A knowledge item: an answer a character can give (content/knowledge.json). */
-export type KnowledgeId = string & { readonly __brand: 'KnowledgeId' };
+export type KnowledgeId = string & { readonly __brand: "KnowledgeId" };
 /** An instrument a band member can play (content/instruments.json). */
-export type InstrumentId = string & { readonly __brand: 'InstrumentId' };
+export type InstrumentId = string & { readonly __brand: "InstrumentId" };
 /** A ranking (content/rankings.json), e.g. the charts. */
-export type RankingId = string & { readonly __brand: 'RankingId' };
+export type RankingId = string & { readonly __brand: "RankingId" };
 /**
  * A model's id in the model registry (src/assets/models.json), e.g. `character/bartender`: how a
  * room, character or object looks. Unbranded: the content can't see the registry, so the asset
@@ -42,7 +42,7 @@ export type ModelId = string;
 export type SoundId = string;
 
 /** The kinds of sound there are: a room's music, its background sound, and short one-shots. */
-export const SOUND_KINDS = ['music', 'ambience', 'sfx'] as const;
+export const SOUND_KINDS = ["music", "ambience", "sfx"] as const;
 export type SoundKind = (typeof SOUND_KINDS)[number];
 
 /**
@@ -92,7 +92,16 @@ export interface Content {
  * The stage loops a character model may have (asset contract, "Animations"): what a band member
  * plays an instrument with, an instrument's `clip`.
  */
-export const STAGE_CLIPS = ['strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos'] as const;
+export const STAGE_CLIPS = [
+  "strum",
+  "sing",
+  "drum",
+  "keys",
+  "trumpet",
+  "bass",
+  "tambourine",
+  "bongos",
+] as const;
 export type StageClip = (typeof STAGE_CLIPS)[number];
 
 /** An instrument a band member can play. */
@@ -233,16 +242,23 @@ export interface Knowledge {
 
 /** Whether a knowledge item is common knowledge (either `common: true` or `common: { acts? }`). */
 export function isCommonKnowledge(knowledge: Knowledge): boolean {
-  return knowledge.common === true || (typeof knowledge.common === 'object' && knowledge.common !== null);
+  return (
+    knowledge.common === true ||
+    (typeof knowledge.common === "object" && knowledge.common !== null)
+  );
 }
 
 /** The acts a common knowledge item is limited to, or `undefined` when it applies in every act. */
 export function commonActs(knowledge: Knowledge): readonly ActId[] | undefined {
-  if (typeof knowledge.common === 'object' && knowledge.common !== null) {
-    return knowledge.common.acts && knowledge.common.acts.length > 0 ? knowledge.common.acts : undefined;
+  if (typeof knowledge.common === "object" && knowledge.common !== null) {
+    return knowledge.common.acts && knowledge.common.acts.length > 0
+      ? knowledge.common.acts
+      : undefined;
   }
   if (knowledge.common === true) {
-    return knowledge.acts && knowledge.acts.length > 0 ? knowledge.acts : undefined;
+    return knowledge.acts && knowledge.acts.length > 0
+      ? knowledge.acts
+      : undefined;
   }
   return undefined;
 }
@@ -268,16 +284,17 @@ export interface Spread {
 }
 
 /** The placeholder in a spread's `refer` for the character who knows. */
-export const REFER_NAME = '{name}';
+export const REFER_NAME = "{name}";
 /** The placeholder in a spread's `refer` for where that character is to be found. */
-export const REFER_WHERE = '{where}';
+export const REFER_WHERE = "{where}";
 /** What a pointer says without the AI, when the spread has no `refer` of its own. */
-export const DEFAULT_REFER = "Couldn't tell you myself. But {name} might know. Try {where}.";
+export const DEFAULT_REFER =
+  "Couldn't tell you myself. But {name} might know. Try {where}.";
 
 /** A character's trigger that gives a knowledge item, while it answers an open question or goal: `answer-<knowledge>`. */
-export const ANSWER_PREFIX = 'answer-';
+export const ANSWER_PREFIX = "answer-";
 /** A pointer's trigger that names who knows a spread knowledge item it can't give: `refer-<knowledge>`. */
-export const REFER_PREFIX = 'refer-';
+export const REFER_PREFIX = "refer-";
 
 /**
  * A conversation (docs/CONVERSATIONS.md, dialogue spec "Conversations as graphs"): a graph of
@@ -301,7 +318,7 @@ export interface Conversation {
  * `cutscene` the same, every line held while it is said, so the player waits. In the room and in a
  * cutscene a choice opens the panel for that node only; an improv node always plays in it.
  */
-export const PLAY_MODES = ['chat', 'room', 'cutscene'] as const;
+export const PLAY_MODES = ["chat", "room", "cutscene"] as const;
 export type PlayMode = (typeof PLAY_MODES)[number];
 
 /** Where a conversation goes next: a node of the same conversation, or null for its end. */
@@ -312,8 +329,8 @@ export type DialogueNode =
   /** A line, by the character or the player ("player"), held up while it is said. */
   | {
       id: string;
-      type: 'line';
-      speaker: CharacterId | 'player';
+      type: "line";
+      speaker: CharacterId | "player";
       text: string;
       next: NodeNext;
       play?: PlayMode;
@@ -322,17 +339,36 @@ export type DialogueNode =
       mood?: Mood;
     }
   /** The player picks one of the options whose conditions hold; with none, the conversation ends. */
-  | { id: string; type: 'choice'; options: ChoiceOption[]; play?: PlayMode }
+  | { id: string; type: "choice"; options: ChoiceOption[]; play?: PlayMode }
   /** Effects, run as an interaction's are, then on. */
-  | { id: string; type: 'action'; effects: Effect[]; next: NodeNext; play?: PlayMode }
+  | {
+      id: string;
+      type: "action";
+      effects: Effect[];
+      next: NodeNext;
+      play?: PlayMode;
+    }
   /** On to `then` while every condition holds, else to `else`. */
-  | { id: string; type: 'branch'; if: Condition[]; then: NodeNext; else: NodeNext; play?: PlayMode }
+  | {
+      id: string;
+      type: "branch";
+      if: Condition[];
+      then: NodeNext;
+      else: NodeNext;
+      play?: PlayMode;
+    }
   /**
    * The character improvises with the player (a `talk`), with its brief, triggers and goal, and
    * this node's `outcomes` as triggers of its own. Its persona and the rest are the backend's (its
    * character sheet). The conversation ends there, unless an outcome taken goes on to its `next`.
    */
-  | { id: string; type: 'improv'; outcomes?: Outcome[]; fallback?: ImprovFallback; play?: PlayMode };
+  | {
+      id: string;
+      type: "improv";
+      outcomes?: Outcome[];
+      fallback?: ImprovFallback;
+      play?: PlayMode;
+    };
 
 /**
  * What an improv node does when the AI can't answer (docs/CONVERSATIONS.md, the offline fallback),
@@ -366,8 +402,14 @@ export interface Outcome {
 }
 
 /** An improv node's outcome as the character's trigger it acts as while the node plays. */
-export function outcomeTrigger(conversation: string, outcome: Outcome): Trigger {
-  const next: Effect[] = outcome.next === null ? [] : [{ converse: conversation as ConversationId, at: outcome.next }];
+export function outcomeTrigger(
+  conversation: string,
+  outcome: Outcome,
+): Trigger {
+  const next: Effect[] =
+    outcome.next === null
+      ? []
+      : [{ converse: conversation as ConversationId, at: outcome.next }];
   return {
     id: outcome.id,
     condition: outcome.when,
@@ -427,7 +469,7 @@ export interface ComputedStatAmount {
 }
 
 /** How a `highest` condition breaks ties among equal top stats (schema 1.54, #540). */
-export const HIGHEST_TIES = ['first', 'recent'] as const;
+export const HIGHEST_TIES = ["first", "recent"] as const;
 export type HighestTie = (typeof HIGHEST_TIES)[number];
 
 /** A part of the story (progress spec, "Acts"): it ends when all its top-level goals are reached. */
@@ -472,7 +514,7 @@ export interface Act {
 }
 
 /** The looks an act may lay over the view (schema 1.64). */
-export const ACT_FILTERS = ['glitter', 'sepia'] as const;
+export const ACT_FILTERS = ["glitter", "sepia"] as const;
 export type ActFilter = (typeof ACT_FILTERS)[number];
 
 /**
@@ -533,8 +575,8 @@ export interface HintStep {
  * <goal>" didn't sound like anyone talking).
  */
 export function goalAsk(goal: Goal): string {
-  if (typeof goal.ask === 'string') return goal.ask;
-  let name = goal.name.trim().replace(/[.!?]+$/, '');
+  if (typeof goal.ask === "string") return goal.ask;
+  let name = goal.name.trim().replace(/[.!?]+$/, "");
   if (/^[A-Z][a-z]/.test(name)) name = name[0]!.toLowerCase() + name.slice(1);
   return `How do I ${name}?`;
 }
@@ -548,7 +590,10 @@ export interface PlacedGoal {
 /** The act's goals and all their children, depth first, in data order. */
 export function goalTree(act: Act): PlacedGoal[] {
   const walk = (goals: readonly Goal[], above: readonly Goal[]): PlacedGoal[] =>
-    goals.flatMap((goal) => [{ goal, above }, ...walk(goal.goals ?? [], [...above, goal])]);
+    goals.flatMap((goal) => [
+      { goal, above },
+      ...walk(goal.goals ?? [], [...above, goal]),
+    ]);
   return walk(act.goals, []);
 }
 
@@ -557,7 +602,7 @@ export function goalTree(act: Act): PlacedGoal[] {
  * shortest, an earlier listed `next` first on a tie. Empty for the first act, and for an act no
  * `next` leads to.
  */
-export function actsBefore(content: Pick<Content, 'acts'>, act: string): Act[] {
+export function actsBefore(content: Pick<Content, "acts">, act: string): Act[] {
   const first = content.acts[0];
   if (!first || first.id === act) return [];
   const from = new Map<string, Act>();
@@ -572,7 +617,8 @@ export function actsBefore(content: Pick<Content, 'acts'>, act: string): Act[] {
       from.set(id, at);
       if (id === act) {
         const path: Act[] = [];
-        for (let back = from.get(id); back; back = from.get(back.id)) path.unshift(back);
+        for (let back = from.get(id); back; back = from.get(back.id))
+          path.unshift(back);
         return path;
       }
       queue.push(next);
@@ -585,12 +631,20 @@ export function actsBefore(content: Pick<Content, 'acts'>, act: string): Act[] {
  * Every goal of the acts before `act` on its path (actsBefore), nested ones too: what a game
  * started in `act` has reached already (progress spec, "Goals of finished acts").
  */
-export function goalsBefore(content: Pick<Content, 'acts'>, act: string): string[] {
-  return actsBefore(content, act).flatMap((a) => goalTree(a).map(({ goal }) => goal.id));
+export function goalsBefore(
+  content: Pick<Content, "acts">,
+  act: string,
+): string[] {
+  return actsBefore(content, act).flatMap((a) =>
+    goalTree(a).map(({ goal }) => goal.id),
+  );
 }
 
 /** The acts that are over: those the current act can be reached from by `next`, and not the other way. */
-export function actsOver(content: Pick<Content, 'acts'>, current: string): Set<string> {
+export function actsOver(
+  content: Pick<Content, "acts">,
+  current: string,
+): Set<string> {
   const after = (from: string): Set<string> => {
     const seen = new Set<string>();
     const queue = [from];
@@ -607,7 +661,13 @@ export function actsOver(content: Pick<Content, 'acts'>, current: string): Set<s
     return seen;
   };
   const ahead = after(current);
-  return new Set(content.acts.filter((a) => a.id !== current && !ahead.has(a.id) && after(a.id).has(current)).map((a) => a.id));
+  return new Set(
+    content.acts
+      .filter(
+        (a) => a.id !== current && !ahead.has(a.id) && after(a.id).has(current),
+      )
+      .map((a) => a.id),
+  );
 }
 
 /** Effects that run when something happens, if every condition in `when` holds. */
@@ -681,6 +741,12 @@ export interface Character extends Entity {
   personality?: CharacterPersonality;
   /** Whether this character gives hints from open goals' and deals' hint ladders (schema 1.55, #553). */
   givesHints?: true;
+  /**
+   * `false`: talking with this character keeps the room's own view, with no close-up (schema 1.75):
+   * a companion who goes everywhere with the player and talks often, where a close-up each time
+   * breaks the flow (owner 2026-12-12, Starchy and Husk in Act 3). The two still turn to each other.
+   */
+  closeUp?: false;
 }
 
 /** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
@@ -765,11 +831,11 @@ export function firedKey(character: string, trigger: string): string {
 }
 
 /** Who decides whether a deal is fulfilled: engine (showing/facts) or model (persuasion/trust). */
-export const DEAL_JUDGES = ['engine', 'model'] as const;
+export const DEAL_JUDGES = ["engine", "model"] as const;
 export type DealJudge = (typeof DEAL_JUDGES)[number];
 
 /** Placeholder instrument token in a `choose: { from: 'plays' }` deal's `join` effect (schema 1.47). */
-export const CHOICE_TOKEN = '$choice' as const;
+export const CHOICE_TOKEN = "$choice" as const;
 
 export interface DealReveal {
   when?: Condition[];
@@ -784,7 +850,7 @@ export interface DealGives {
 }
 
 export interface DealChoose {
-  from: 'plays';
+  from: "plays";
 }
 
 /**
@@ -859,7 +925,15 @@ export interface ItemUse {
   effects: Effect[];
 }
 
-export const VERBS = ['look', 'use', 'talk', 'pickup', 'go', 'sit', 'write'] as const;
+export const VERBS = [
+  "look",
+  "use",
+  "talk",
+  "pickup",
+  "go",
+  "sit",
+  "write",
+] as const;
 
 /** A verb an interaction answers to; `use` with an `item` is "use X on Y". */
 export type Verb = (typeof VERBS)[number];
@@ -870,7 +944,18 @@ export type Verb = (typeof VERBS)[number];
  * the engine picks (`look` for a look; for a pickup or a use, `pickup`, `reach_mid` or
  * `reach_high` by how high the hotspot is): a knock on a door, a hand-over, a point.
  */
-export const INTERACT_CLIPS = ['knock', 'open_door', 'give', 'take', 'reach_high', 'reach_mid', 'pickup', 'use', 'point', 'look'] as const;
+export const INTERACT_CLIPS = [
+  "knock",
+  "open_door",
+  "give",
+  "take",
+  "reach_high",
+  "reach_mid",
+  "pickup",
+  "use",
+  "point",
+  "look",
+] as const;
 export type InteractClip = (typeof INTERACT_CLIPS)[number];
 
 export interface Interaction {
@@ -887,7 +972,10 @@ export interface Interaction {
 export type FlagValue = boolean | number | string;
 
 /** What an `ago` condition measures time since (schema 1.49, #538). */
-export type AgoTarget = { flag: string } | { talked: CharacterId } | { shown: GoalId };
+export type AgoTarget =
+  | { flag: string }
+  | { talked: CharacterId }
+  | { shown: GoalId };
 
 /** Something about the game that holds or not. */
 export type Condition =
@@ -944,7 +1032,7 @@ export type Condition =
    * That event (`flag` set, `talked` to character, or `shown` goal) happened at least `steps` ago,
    * counted in story steps (actions), or on `of` (a counter stat, `"week"`, or `"day"`, schema 1.49 / 1.51, #538, #604).
    */
-  | { ago: AgoTarget; steps: number; of?: StatId | 'week' | 'day' }
+  | { ago: AgoTarget; steps: number; of?: StatId | "week" | "day" }
   /** The current week is at least `atLeast` and/or at most `atMost` (schema 1.49, #570). */
   | { week: { atLeast?: number; atMost?: number } }
   /** The cumulative day counter is at least `atLeast` and/or at most `atMost` (schema 1.51, #604). */
@@ -958,7 +1046,7 @@ export type Condition =
   | { not: Condition };
 
 /** The buttons an `announce` can call out besides the worlds' (a world's id calls out its button). */
-export const ANNOUNCE_BUTTONS = ['bag', 'goals'] as const;
+export const ANNOUNCE_BUTTONS = ["bag", "goals"] as const;
 export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
 
 /** One thing an interaction does. */
@@ -1059,15 +1147,15 @@ export type Effect =
    * cutscene, such as the cat stepping off a coach. A `hide` is followed by a `show` in the same
    * effects, so the player is never left out of the scene.
    */
-  | { hide: 'player' }
-  | { show: 'player'; at?: FloorPoint }
+  | { hide: "player" }
+  | { show: "player"; at?: FloorPoint }
   /**
    * The camera moves in on a hotspot of the current room (a part of the scene, or a placed
    * character or object) or on the player ("player"), looking the way the room's camera does,
    * until a `zoomOut` or the room changes: for a cutscene's close look, such as the Wall of Fame,
    * or someone's song on a stage.
    */
-  | { zoom: HotspotId | 'player' }
+  | { zoom: HotspotId | "player" }
   /**
    * A dolly zoom (the "Vertigo" or "Jaws" shot) on the face of the player ("player") or of what a
    * hotspot of the current room places: the camera starts close on the face with a wide lens, then
@@ -1075,7 +1163,7 @@ export type Effect =
    * size and the room behind it stretches. It is held until a `zoomOut` or the room changes, as a
    * `zoom` is: for a moment of realisation.
    */
-  | { dollyZoom: HotspotId | 'player'; ms?: number }
+  | { dollyZoom: HotspotId | "player"; ms?: number }
   /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
   | { zoomOut: true }
   /**
@@ -1116,7 +1204,7 @@ export type Effect =
    * then on, as its placement's `faces` is, until another `face` for it or the room changes;
    * "player" turns it once, and it goes back to where it looks after.
    */
-  | { face: FloorPoint | 'player' | 'camera'; by: CharacterId }
+  | { face: FloorPoint | "player" | "camera"; by: CharacterId }
   /**
    * The player, or the character `by` (placed by a hotspot of the current room), holds the object
    * in front of them, ready to play, until a `putAway` or the room changes: the object's model goes
@@ -1254,7 +1342,7 @@ export type Effect =
       connect: StringPin[];
       links: [string, string][];
       onSolved?: Effect[];
-      check?: 'end';
+      check?: "end";
       cards?: StringCard[];
       story?: BoardStory;
       middle?: BoardMiddle;
@@ -1365,7 +1453,14 @@ export interface PropStateChange {
  * `bored`, `curious`, `smug` and `panicked` play their clip once with its upper body as the line
  * starts; `surprised` shows on its face for the line; `neutral` shows nothing.
  */
-export const MOODS = ['neutral', 'bored', 'curious', 'smug', 'panicked', 'surprised'] as const;
+export const MOODS = [
+  "neutral",
+  "bored",
+  "curious",
+  "smug",
+  "panicked",
+  "surprised",
+] as const;
 export type Mood = (typeof MOODS)[number];
 
 /**
@@ -1373,39 +1468,48 @@ export type Mood = (typeof MOODS)[number];
  * contract that a model may have.
  */
 export const GESTURES = [
-  'nod',
-  'headshake',
-  'shrug',
-  'point',
-  'wave',
-  'clap',
-  'look',
-  'bored',
-  'curious',
-  'smug',
-  'panicked',
-  'give',
-  'take',
+  "nod",
+  "headshake",
+  "shrug",
+  "point",
+  "wave",
+  "clap",
+  "look",
+  "bored",
+  "curious",
+  "smug",
+  "panicked",
+  "give",
+  "take",
 ] as const;
 export type Gesture = (typeof GESTURES)[number];
 
 /** The loops a `perform` effect plays (schema 1.38): the stage loops of the asset contract. */
-export const PERFORMANCES = ['strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos'] as const;
+export const PERFORMANCES = [
+  "strum",
+  "sing",
+  "drum",
+  "keys",
+  "trumpet",
+  "bass",
+  "tambourine",
+  "bongos",
+] as const;
 export type Performance = (typeof PERFORMANCES)[number];
 
 /** How long music takes to fade from one piece to the next, unless a `music` effect says. */
 export const MUSIC_FADE_MS = 1000;
 
 /** The faces an `expression` effect can put on: `neutral` is the model's own. */
-export const EXPRESSIONS = ['neutral', 'surprised'] as const;
+export const EXPRESSIONS = ["neutral", "surprised"] as const;
 export type Expression = (typeof EXPRESSIONS)[number];
 
 /** Which way a `fade` effect goes: out to its colour, or back in to the view. */
-export const FADES = ['out', 'in'] as const;
+export const FADES = ["out", "in"] as const;
 export type Fade = (typeof FADES)[number];
 
 /** The colours a `fade` effect can fade the view to. */
-export const FADE_COLOURS = ['black', 'white'] as const;
+export const FADE_COLOURS = ["black", "white"] as const;
 export type FadeColour = (typeof FADE_COLOURS)[number];
 
 /** How long a `fade` takes when its effect gives no `ms`. */
@@ -1529,7 +1633,7 @@ export interface Patrol {
  * Where a placed character looks while it stands idle: a floor point in the room's units, or the
  * camera ("camera"), as every character does unless told otherwise.
  */
-export type Facing = FloorPoint | 'camera';
+export type Facing = FloorPoint | "camera";
 
 /** A point of a character's rounds: a bare floor point, or a stop. */
 export type PatrolPoint = FloorPoint | PatrolStop;
@@ -1572,7 +1676,7 @@ export interface StopCounterpart {
 
 /** Whether a `PatrolEntry` is a seeded `{ pick, from }` stop pool. */
 export function isPatrolPool(entry: PatrolEntry): entry is PatrolPool {
-  return 'pick' in entry && 'from' in entry;
+  return "pick" in entry && "from" in entry;
 }
 
 /**
@@ -1604,7 +1708,7 @@ export interface PatrolStop {
    * Updates the `state_<name>` variant of the object currently held by this character (schema
    * 1.60, #583), e.g. `'some'` or `'full'`, or `'next'` to step to the next state node.
    */
-  heldState?: PropState | 'next';
+  heldState?: PropState | "next";
   /**
    * Single-occupancy queue at this stop (schema 1.60, #583): taken one at a time while others
    * wait in line behind it spaced by `KEEP_APART_M` and facing it.
@@ -1684,32 +1788,32 @@ export interface Serves {
 
 /** The `PlaceId` named by a `ServicePoint`, if any. */
 export function servicePointPlace(point: ServicePoint): PlaceId | undefined {
-  return typeof point === 'string' ? point : point.place;
+  return typeof point === "string" ? point : point.place;
 }
 
 /** The explicit floor point of a `ServicePoint`, if any. */
 export function servicePointAt(point: ServicePoint): FloorPoint | undefined {
-  return typeof point === 'string' ? undefined : point.at;
+  return typeof point === "string" ? undefined : point.at;
 }
 
 /** The explicit facing of a `ServicePoint`, if any. */
 export function servicePointFaces(point: ServicePoint): Facing | undefined {
-  return typeof point === 'string' ? undefined : point.faces;
+  return typeof point === "string" ? undefined : point.faces;
 }
 
 /** The `PlaceId` of a `ServiceTable` entry. */
 export function serviceTablePlace(table: ServiceTable): PlaceId {
-  return typeof table === 'string' ? table : table.place;
+  return typeof table === "string" ? table : table.place;
 }
 
 /** The explicit floor point of a `ServiceTable` entry, if any. */
 export function serviceTableAt(table: ServiceTable): FloorPoint | undefined {
-  return typeof table === 'string' ? undefined : table.at;
+  return typeof table === "string" ? undefined : table.at;
 }
 
 /** The explicit facing of a `ServiceTable` entry, if any. */
 export function serviceTableFaces(table: ServiceTable): Facing | undefined {
-  return typeof table === 'string' ? undefined : table.faces;
+  return typeof table === "string" ? undefined : table.faces;
 }
 
 /** Maps a customer's seat or explicit `place` to its table/bar `PlaceId` (`seat_<id>` -> `place_<id>`). */
@@ -1745,12 +1849,14 @@ export interface Visit {
  * (schema 1.56, #598): clips from #589 (`eat`, `drink`, `chat`, `laugh`), falling back to `idle`
  * (or `sit`) when a model lacks them.
  */
-export const SEATED_CLIPS = ['eat', 'drink', 'chat', 'laugh'] as const;
+export const SEATED_CLIPS = ["eat", "drink", "chat", "laugh"] as const;
 export type SeatedClip = (typeof SEATED_CLIPS)[number];
 
 /** Whether `clip` is one of the seated upper-body loops (`eat`, `drink`, `chat`, `laugh`). */
 export function isSeatedClip(clip: string | undefined): clip is SeatedClip {
-  return clip !== undefined && (SEATED_CLIPS as readonly string[]).includes(clip);
+  return (
+    clip !== undefined && (SEATED_CLIPS as readonly string[]).includes(clip)
+  );
 }
 
 /**
@@ -1764,12 +1870,18 @@ export function isSeatedClip(clip: string | undefined): clip is SeatedClip {
  * in its seat (`talk` over its upper body, #496); otherwise it stands to talk. It goes back to its
  * pose after; a model without the clip stands idle.
  */
-export const POSES = ['sit', 'play', 'lean', ...SEATED_CLIPS, ...PERFORMANCES] as const;
+export const POSES = [
+  "sit",
+  "play",
+  "lean",
+  ...SEATED_CLIPS,
+  ...PERFORMANCES,
+] as const;
 export type Pose = (typeof POSES)[number];
 
 /** Whether `pose` is a seated resting pose (`sit` or one of `SEATED_CLIPS`). */
 export function isSeatedPose(pose: string | undefined): boolean {
-  return pose === 'sit' || isSeatedClip(pose);
+  return pose === "sit" || isSeatedClip(pose);
 }
 
 /** A spot where a song candidate turns up during `compose`, optionally resting in a pose (`sit`). */
@@ -1780,17 +1892,29 @@ export type ComposeSpot = FloorPoint & { pose?: Pose };
  * `pickup`), the gestures (schema 1.38), `lean` (a standing loop), and the seated loops
  * (`eat`, `drink`, `chat`, `laugh`, schema 1.56).
  */
-export const PATROL_CLIPS = ['use', 'pickup', 'lean', ...SEATED_CLIPS, ...GESTURES] as const;
+export const PATROL_CLIPS = [
+  "use",
+  "pickup",
+  "lean",
+  ...SEATED_CLIPS,
+  ...GESTURES,
+] as const;
 export type PatrolClip = (typeof PATROL_CLIPS)[number];
 
 /** Normalizes a patrol stop's `hold` (object id or `{ object, state? }`, plus optional sibling `state`). */
-export function heldOf(stop: Pick<PatrolStop, 'hold' | 'state'>): HeldProp | undefined {
+export function heldOf(
+  stop: Pick<PatrolStop, "hold" | "state">,
+): HeldProp | undefined {
   if (stop.hold === undefined) return undefined;
-  if (typeof stop.hold === 'string') {
-    return stop.state !== undefined ? { object: stop.hold, state: stop.state } : { object: stop.hold };
+  if (typeof stop.hold === "string") {
+    return stop.state !== undefined
+      ? { object: stop.hold, state: stop.state }
+      : { object: stop.hold };
   }
   const state = stop.hold.state ?? stop.state;
-  return state !== undefined ? { object: stop.hold.object, state } : { object: stop.hold.object };
+  return state !== undefined
+    ? { object: stop.hold.object, state }
+    : { object: stop.hold.object };
 }
 
 /** A hotspot's name while all of `when` holds (schema 1.67, `Hotspot.names`). */

@@ -1,25 +1,32 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { playGame } from '../../src/app/game';
-import { GameSession } from '../../src/app/session';
-import { type Content, type GameState, newGame, speechMs } from '../../src/domain';
-import { FakeRenderer } from './fakes/renderer';
-import { content, editedRoom } from './fixtures/content';
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { playGame } from "../../src/app/game";
+import { GameSession } from "../../src/app/session";
+import {
+  type Content,
+  type GameState,
+  newGame,
+  speechMs,
+} from "../../src/domain";
+import { FakeRenderer } from "./fakes/renderer";
+import { content, editedRoom } from "./fixtures/content";
 
 // Close-up (dialogue spec): the room is drawn close up on the player and the character they talk
 // to, in a conversation and while lines go between them, and in its own view otherwise.
 
-describe('close-ups', () => {
+describe("close-ups", () => {
   let container: HTMLElement;
   let renderer: FakeRenderer;
   let game: GameSession;
 
   async function start(state: GameState, from: Content = content) {
     container?.remove();
-    container = document.createElement('div');
+    container = document.createElement("div");
     document.body.append(container);
     renderer = new FakeRenderer();
     game = new GameSession(from, state, { save: async () => {} });
-    await playGame(container, game, renderer, { turn: () => new Promise(() => {}) });
+    await playGame(container, game, renderer, {
+      turn: () => new Promise(() => {}),
+    });
   }
 
   beforeEach(() => vi.useFakeTimers());
@@ -36,96 +43,167 @@ describe('close-ups', () => {
   }
 
   const closeUps = () =>
-    renderer.calls.flatMap((call) => (call.method === 'setCloseUp' ? [call.hotspot] : []));
+    renderer.calls.flatMap((call) =>
+      call.method === "setCloseUp" ? [call.hotspot] : [],
+    );
 
   it("turns two characters to each other when they talk, with no close-up on the player", async () => {
-    const given = editedRoom('pub', (room) => {
-      room.onStart = [{ effects: [{ say: 'Evening.', by: 'busker' }, { say: 'Quiet tonight.', by: 'bartender' }] }];
+    const given = editedRoom("pub", (room) => {
+      room.onStart = [
+        {
+          effects: [
+            { say: "Evening.", by: "busker" },
+            { say: "Quiet tonight.", by: "bartender" },
+          ],
+        },
+      ];
     });
-    await start({ ...newGame(given), room: 'pub' }, given);
-    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Quiet tonight.') + 500);
+    await start({ ...newGame(given), room: "pub" }, given);
+    await vi.advanceTimersByTimeAsync(
+      speechMs("Evening.") + speechMs("Quiet tonight.") + 500,
+    );
     renderer.step(16);
     expect(closeUps().filter((h) => h !== null)).toEqual([]);
-    expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'busker', toward: 'bartender' });
-    expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'bartender', toward: 'busker' });
+    expect(renderer.calls).toContainEqual({
+      method: "face",
+      hotspot: "busker",
+      toward: "bartender",
+    });
+    expect(renderer.calls).toContainEqual({
+      method: "face",
+      hotspot: "bartender",
+      toward: "busker",
+    });
   });
 
-  it('is on the character for a conversation, until the player leaves it', async () => {
-    await start({ ...newGame(content), room: 'pub' });
-    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+  it("is on the character for a conversation, until the player leaves it", async () => {
+    await start({ ...newGame(content), room: "pub" });
+    game.dispatch({ type: "activate", hotspot: "bartender" });
     await walk();
-    expect(closeUps()).toEqual(['bartender']);
-    container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
-    expect(closeUps()).toEqual(['bartender', null]);
+    expect(closeUps()).toEqual(["bartender"]);
+    container.querySelector<HTMLButtonElement>(".dialogue-leave")!.click();
+    expect(closeUps()).toEqual(["bartender", null]);
   });
 
-  it('goes back to the room when the character ends the conversation', async () => {
+  it("keeps the room's view for a character whose sheet says closeUp: false, the two turned to each other", async () => {
+    // Owner 2026-12-12: Starchy's many chats in Act 3 zoomed in each time and broke the flow.
+    const wide: Content = {
+      ...content,
+      characters: {
+        ...content.characters,
+        bartender: { ...content.characters.bartender!, closeUp: false },
+      },
+    };
+    await start({ ...newGame(wide), room: "pub" }, wide);
+    game.dispatch({ type: "activate", hotspot: "bartender" });
+    await walk();
+    expect(closeUps().filter((h) => h !== null)).toEqual([]);
+    expect(renderer.calls).toContainEqual({
+      method: "face",
+      hotspot: "bartender",
+      toward: "player",
+    });
+    expect(renderer.calls).toContainEqual({
+      method: "face",
+      hotspot: "player",
+      toward: "bartender",
+    });
+  });
+
+  it("goes back to the room when the character ends the conversation", async () => {
     container?.remove();
-    container = document.createElement('div');
+    container = document.createElement("div");
     document.body.append(container);
     renderer = new FakeRenderer();
-    game = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    game = new GameSession(
+      content,
+      { ...newGame(content), room: "pub" },
+      { save: async () => {} },
+    );
     await playGame(container, game, renderer, {
-      turn: async () => ({ line: 'Not tonight, kid.', options: [], ended: true }),
+      turn: async () => ({
+        line: "Not tonight, kid.",
+        options: [],
+        ended: true,
+      }),
     });
-    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+    game.dispatch({ type: "activate", hotspot: "bartender" });
     await walk();
     await vi.advanceTimersByTimeAsync(0);
-    expect(closeUps()).toEqual(['bartender', null]);
+    expect(closeUps()).toEqual(["bartender", null]);
   });
 
-  it('keeps a conversation close-up while the player tries to walk away', async () => {
-    await start({ ...newGame(content), room: 'pub' });
-    game.dispatch({ type: 'activate', hotspot: 'bartender' });
+  it("keeps a conversation close-up while the player tries to walk away", async () => {
+    await start({ ...newGame(content), room: "pub" });
+    game.dispatch({ type: "activate", hotspot: "bartender" });
     await walk();
-    game.dispatch({ type: 'walk', to: { x: 600, y: 585 } });
+    game.dispatch({ type: "walk", to: { x: 600, y: 585 } });
     renderer.step(100);
     // Walking is refused while the conversation is open (dialogue spec, "Leaving and failure").
-    expect(closeUps()).toEqual(['bartender']);
+    expect(closeUps()).toEqual(["bartender"]);
   });
 
-  it('holds while a character and the player trade lines in a cutscene, then goes back to the room', async () => {
+  it("holds while a character and the player trade lines in a cutscene, then goes back to the room", async () => {
     const pub = content.rooms.pub!;
     const lines = [
-      { say: 'Hello?' },
-      { say: 'Evening.', by: 'busker' },
-      { say: 'Any requests?', by: 'busker' },
-      { say: 'Not tonight.' },
+      { say: "Hello?" },
+      { say: "Evening.", by: "busker" },
+      { say: "Any requests?", by: "busker" },
+      { say: "Not tonight." },
     ];
     const cutscene = {
       ...content,
-      rooms: { ...content.rooms, pub: { ...pub, onStart: [{ effects: [{ wait: 500 }, { say: 'Quiet in here.' }, { wait: 500 }, ...lines] }] } },
+      rooms: {
+        ...content.rooms,
+        pub: {
+          ...pub,
+          onStart: [
+            {
+              effects: [
+                { wait: 500 },
+                { say: "Quiet in here." },
+                { wait: 500 },
+                ...lines,
+              ],
+            },
+          ],
+        },
+      },
     } as Content;
-    await start({ ...newGame(cutscene), room: 'pub' }, cutscene);
+    await start({ ...newGame(cutscene), room: "pub" }, cutscene);
     const run = async (ms: number) => {
       for (let t = 0; t < ms; t += 50) {
         renderer.step(50);
         await vi.advanceTimersByTimeAsync(50);
       }
     };
-    await run(500 + speechMs('Quiet in here.'));
+    await run(500 + speechMs("Quiet in here."));
     // A line of the player's alone stays on the room.
     expect(closeUps()).toEqual([]);
     await run(500);
     // The player's line that the busker answers is already close up.
-    expect(closeUps()).toEqual(['busker']);
+    expect(closeUps()).toEqual(["busker"]);
     await run(lines.reduce((ms, l) => ms + speechMs(l.say), 0) + 200);
-    expect(closeUps()).toEqual(['busker', null]);
+    expect(closeUps()).toEqual(["busker", null]);
   });
 
   it("stays close up while a character goes on with its own lines, though another answers the last", async () => {
     // The bartender's vouch (QA 2026-12-04, item 23): three lines of hers to the cat, then Russell's.
     const lines = [
-      { say: 'Is that... a hair from the Mayor\'s mane?', by: 'bartender' },
-      { say: 'There\'s a job in my kitchen if you want it.', by: 'bartender' },
-      { say: 'And I\'ll have a word with Russell.', by: 'bartender' },
-      { say: 'Fine: I\'ll vouch for you.', by: 'busker' },
+      { say: "Is that... a hair from the Mayor's mane?", by: "bartender" },
+      { say: "There's a job in my kitchen if you want it.", by: "bartender" },
+      { say: "And I'll have a word with Russell.", by: "bartender" },
+      { say: "Fine: I'll vouch for you.", by: "busker" },
     ];
-    const given = editedRoom('pub', (room) => {
+    const given = editedRoom("pub", (room) => {
       // A beat between her lines, as a slow frame gives one: nothing is said for a moment.
-      room.onStart = [{ effects: [lines[0]!, lines[1]!, { wait: 300 }, lines[2]!, lines[3]!] }];
+      room.onStart = [
+        {
+          effects: [lines[0]!, lines[1]!, { wait: 300 }, lines[2]!, lines[3]!],
+        },
+      ];
     });
-    await start({ ...newGame(given), room: 'pub' }, given);
+    await start({ ...newGame(given), room: "pub" }, given);
     const run = async (ms: number) => {
       for (let t = 0; t < ms; t += 50) {
         renderer.step(50);
@@ -133,39 +211,45 @@ describe('close-ups', () => {
       }
     };
     await run(speechMs(lines[0]!.say) + speechMs(lines[1]!.say) + 300 + 200);
-    expect(game.state.cue?.effects.find((e) => 'say' in e)).toMatchObject({ by: 'busker' });
+    expect(game.state.cue?.effects.find((e) => "say" in e)).toMatchObject({
+      by: "busker",
+    });
     // Her last line, though Russell answers it, is still hers to the cat: no cut out of the close-up.
-    expect(closeUps()).toEqual(['bartender']);
+    expect(closeUps()).toEqual(["bartender"]);
     await run(speechMs(lines[2]!.say) + speechMs(lines[3]!.say) + 400);
-    expect(closeUps()).toEqual(['bartender', null]);
+    expect(closeUps()).toEqual(["bartender", null]);
   });
 
-  it('closes up on an exchange said on a click, and goes back once its lines are over', async () => {
-    await start({ ...newGame(content), room: 'pub' });
-    game.dispatch({ type: 'activate', hotspot: 'busker' });
+  it("closes up on an exchange said on a click, and goes back once its lines are over", async () => {
+    await start({ ...newGame(content), room: "pub" });
+    game.dispatch({ type: "activate", hotspot: "busker" });
     await walk();
-    expect(closeUps()).toEqual(['busker']);
-    await vi.advanceTimersByTimeAsync(speechMs('Evening.') + speechMs('Any requests?') + speechMs('Not tonight.'));
+    expect(closeUps()).toEqual(["busker"]);
+    await vi.advanceTimersByTimeAsync(
+      speechMs("Evening.") +
+        speechMs("Any requests?") +
+        speechMs("Not tonight."),
+    );
     renderer.step(16);
-    expect(closeUps()).toEqual(['busker', null]);
+    expect(closeUps()).toEqual(["busker", null]);
   });
 
-  it('moves on to the next line when one is skipped', async () => {
-    await start({ ...newGame(content), room: 'pub' });
-    game.dispatch({ type: 'activate', hotspot: 'busker' });
+  it("moves on to the next line when one is skipped", async () => {
+    await start({ ...newGame(content), room: "pub" });
+    game.dispatch({ type: "activate", hotspot: "busker" });
     await walk();
-    game.dispatch({ type: 'skip' });
-    game.dispatch({ type: 'skip' });
-    game.dispatch({ type: 'skip' });
+    game.dispatch({ type: "skip" });
+    game.dispatch({ type: "skip" });
+    game.dispatch({ type: "skip" });
     renderer.step(16);
-    expect(closeUps()).toEqual(['busker', null]);
+    expect(closeUps()).toEqual(["busker", null]);
   });
 
-  it('stays on the room for a line of the player alone', async () => {
+  it("stays on the room for a line of the player alone", async () => {
     await start(newGame(content));
-    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    game.dispatch({ type: "activate", hotspot: "sign" });
     await walk();
-    await vi.advanceTimersByTimeAsync(speechMs('A sign.'));
+    await vi.advanceTimersByTimeAsync(speechMs("A sign."));
     renderer.step(16);
     expect(closeUps()).toEqual([]);
   });
