@@ -1,4 +1,4 @@
-import { type DialogueTurn, firedKey, type GameEvent, type Goal, statValue } from '../../domain';
+import { type DialogueTurn, firedKey, type GameEvent, type Goal, MUSICIANS_STAT, statValue } from '../../domain';
 import type { Session } from '../session';
 
 /** Whether dev mode is on, kept between visits (app/game.ts gives it the browser's storage). */
@@ -22,7 +22,9 @@ export interface DevTools {
  * ticked while the player carries it, and ticking or unticking it carries the item or puts it
  * away (`devItem`); the places on the map, ticked while shown, and ticking or unticking one meets
  * its conditions or unmeets one (`devPlace`); the act's objectives as a tree, ticked while reached,
- * and ticking one reaches it as the game would (`devGoal`); and while the player talks with a character, what the backend says the
+ * and ticking one reaches it as the game would (`devGoal`); the band's stats, each of its own a
+ * number to edit (`devStat`), and everyone who can play, ticked while in the band, ticking or
+ * unticking one having them join or leave (`devBand`); and while the player talks with a character, what the backend says the
  * character was told and holds that turn (its brief and triggers), with its
  * triggers' state in the game.
  */
@@ -129,6 +131,49 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     return [dt, dd];
   };
 
+  /**
+   * Everyone who can play in the band, ticked while in it: ticking one has them join, on the
+   * instrument chosen beside them, and unticking has them leave; choosing another instrument
+   * while they are in the band moves them to it.
+   */
+  const roster = () => {
+    const list = doc.createElement('ul');
+    list.className = 'dev-band-roster';
+    list.setAttribute('aria-label', 'Band members');
+    const band = session.state.band;
+    for (const [id, character] of Object.entries(session.content.characters)) {
+      const plays = character.plays ?? [];
+      if (plays.length === 0) continue;
+      const member = band.find((m) => m.character === id);
+      let instrument = member?.instrument ?? plays[0]!.instrument;
+      const entry = checkbox(character.name, member !== undefined, (on) =>
+        session.dispatch({ type: 'devBand', character: id, instrument: on ? instrument : null }),
+      );
+      if (plays.length > 1) {
+        const select = doc.createElement('select');
+        select.setAttribute('aria-label', `${character.name}'s instrument`);
+        for (const p of plays) {
+          const option = doc.createElement('option');
+          option.value = p.instrument;
+          option.textContent = session.content.instruments[p.instrument]?.name ?? p.instrument;
+          option.selected = p.instrument === instrument;
+          select.append(option);
+        }
+        select.addEventListener('change', () => {
+          instrument = select.value;
+          if (session.state.band.some((m) => m.character === id)) {
+            session.dispatch({ type: 'devBand', character: id, instrument });
+          }
+        });
+        entry.append(select);
+      } else {
+        entry.querySelector('label')!.append(` (${session.content.instruments[instrument]?.name ?? instrument})`);
+      }
+      list.append(entry);
+    }
+    return list;
+  };
+
   /** The band's state: every stat, each member's mood and why, their clocks, and who left. */
   const bandState = () => {
     band.hidden = !on;
@@ -146,9 +191,31 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
     }
     for (const stat of session.content.stats) {
       const value = statValue(session.content, session.state, stat.id);
-      facts.append(...row(stat.hidden ? `${stat.name} (hidden)` : stat.name, String(value)));
+      const name = stat.hidden ? `${stat.name} (hidden)` : stat.name;
+      // A stat of its own is a number to edit; a sum, or the band's size, follows the others.
+      if (stat.sumOf || stat.id === MUSICIANS_STAT) {
+        facts.append(...row(name, String(value)));
+        continue;
+      }
+      const [dt, dd] = row(name, '');
+      const input = doc.createElement('input');
+      input.type = 'number';
+      input.step = '1';
+      input.value = String(value);
+      input.className = 'dev-stat';
+      input.setAttribute('aria-label', stat.name);
+      input.addEventListener('change', () => {
+        const next = Number(input.value);
+        if (input.value.trim() === '' || !Number.isFinite(next)) {
+          input.value = String(statValue(session.content, session.state, stat.id));
+          return;
+        }
+        session.dispatch({ type: 'devStat', stat: stat.id, value: next });
+      });
+      dd!.append(input);
+      facts.append(dt!, dd!);
     }
-    const children: HTMLElement[] = [heading, facts];
+    const children: HTMLElement[] = [heading, facts, roster()];
     if (status) {
       const unit = status.unit === 'days' ? 'd' : ' steps';
       const members = doc.createElement('ul');

@@ -674,6 +674,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return devPlace(content, state, command.room, command.hotspot, command.shown, events);
     case 'devGoal':
       return devGoal(content, state, command.goal, command.reached, events);
+    case 'devBand':
+      return devBand(content, state, command.character, command.instrument, events);
+    case 'devStat':
+      return devStat(content, state, command.stat, command.value, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -998,6 +1002,30 @@ function devGoal(content: Content, state: GameState, goal: string, reached: bool
   const next = { ...state, goals: state.goals.filter((g) => !undone.has(g)) };
   events.push({ type: 'goalUnreached', goal });
   return settle(content, state, next, events, roomOf(content, state.room));
+}
+
+/**
+ * Dev mode: the character joins the band on the instrument (or changes to it), as a `join` would,
+ * or leaves it (`instrument` null), as a `leave` would; a save follows.
+ */
+function devBand(content: Content, state: GameState, character: string, instrument: string | null, events: GameEvent[]): GameState {
+  if (!Object.hasOwn(content.characters, character)) return state;
+  const member = state.band.find((m) => m.character === character);
+  if (instrument === null ? !member : member?.instrument === instrument || !playsOf(content, character, instrument)) return state;
+  const next = instrument === null ? leaveBand(content, state, character, events) : join(content, state, character, instrument, events);
+  return settle(content, state, next, events, roomOf(content, state.room));
+}
+
+/**
+ * Dev mode: a stat of its own set to `value`, as a `changeStat` by the difference would; a stat
+ * that adds others up, or the band's size, is not set by hand. A save follows.
+ */
+function devStat(content: Content, state: GameState, stat: string, value: number, events: GameEvent[]): GameState {
+  const own = content.stats.find((s) => s.id === stat);
+  if (!own || own.sumOf || (stat === MUSICIANS_STAT && hasMusiciansStat(content)) || !Number.isFinite(value)) return state;
+  const by = Math.round(value) - (state.stats[stat] ?? 0);
+  if (by === 0) return state;
+  return settle(content, state, changeStat(content, state, stat, by, events), events, roomOf(content, state.room));
 }
 
 function tick(
