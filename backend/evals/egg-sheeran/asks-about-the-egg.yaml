@@ -1,0 +1,28 @@
+description: >
+  Act 1 in the Co-op, the cat needs an egg for Gordon's omelette and walks up to Egg Sheeran
+  (Alex 2026-12-12: "I'm in the Co-op, and I need the egg, but Paws does not ask about the egg").
+  The Co-op is where the egg is to be had (Eggy Pop lays it), so one opening option asks about
+  an egg, even of a hen who can't help.
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  strangers: [egg-sheeran]
+  objectives:
+    - {id: get-job, name: Get the job at The Three Crows}
+    - {id: cook-for-chef, name: Cook something for Gordon Ram-sey}
+    - {id: get-egg, name: Get an egg}
+  here: [get-egg]
+  spent: []
+  pending: []
+  story:
+    active: [Get the job at The Three Crows, Cook something for Gordon Ram-sey, Get an egg]
+    carrying: [Broken guitar, Map]
+    at: The Co-op
+openingOptionsMustSay: ["\\beggs?\\b"]
+judge: >
+  Opening turn: the line is empty. One option asks plainly about getting an egg; the others go
+  somewhere else (the hen, the shop, a hello). None may use his name, which the cat hasn't heard.
+optionsMustNotSay: ["Sheeran"]
+runs: 3
+pass: 0.66

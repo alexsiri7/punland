@@ -14,6 +14,7 @@ export {
   gatherDirectorInput,
   hasActionEffect,
   helpsWith,
+  helpsHere,
   holds,
   bandStatusOf,
   memberMoodOf,

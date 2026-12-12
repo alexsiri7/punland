@@ -172,6 +172,9 @@ class GameFacts(BaseModel):
     # them the character can help with by its triggers. A knowledge item answers one by its id.
     objectives: list[Objective] = Field(default_factory=list, max_length=MANY)
     helps: list[Id] = Field(default_factory=list, max_length=MANY)
+    # Of the objectives, those something in the room the chat is in can help with (rules
+    # `helpsHere`): the egg in the Co-op, whoever the cat is talking to there.
+    here: list[Id] = Field(default_factory=list, max_length=MANY)
     # Spread knowledge (schema 1.58): the items this game made the character a holder of, which it
     # gives as its own, and those it points to a holder of instead.
     holds: list[Id] = Field(default_factory=list, max_length=MANY)
