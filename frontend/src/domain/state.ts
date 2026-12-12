@@ -108,7 +108,7 @@ export interface GameState {
     strung?: [string, string][];
     /**
      * A deduction board's conclusion cards and the story told from its strings (schema 1.74): `strung`
-     * holds one [photo, card] string per photo strung so far; `telling` is the story asked for (its
+     * holds the [photo, photo] strings tied so far; `telling` is the story asked for (its
      * teller's name, and whether the strings are right) and, once told, its lines.
      */
     cards?: StringCard[];

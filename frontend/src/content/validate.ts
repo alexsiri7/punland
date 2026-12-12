@@ -3096,12 +3096,17 @@ function readConnect(effect: Field, known: Known): Effect {
     return [ends[0] ?? '', ends[1] ?? ''] as [string, string];
   });
   if (cards !== undefined && Array.isArray(linksField.value)) {
-    // Every photo is strung before the story, so each needs a card it is right on, and each card a photo.
+    // The player strings photos to photos, and each group they make must be all of one card's photos:
+    // so every photo belongs with exactly one card, and every card with two photos or more.
     pins.forEach((pin, i) => {
-      if (!links.some((link) => link.includes(pin.id))) pinsField.get(i).problem(`"${pin.id}" belongs with no card: give it a link`);
+      const count = links.filter((link) => link.includes(pin.id)).length;
+      if (count === 0) pinsField.get(i).problem(`"${pin.id}" belongs with no card: give it a link`);
+      else if (count > 1) pinsField.get(i).problem(`"${pin.id}" belongs with more than one card: a photo proves one`);
     });
     cards.forEach((card, i) => {
-      if (!links.some((link) => link.includes(card.id))) cardsField.get(i).problem(`"${card.id}" has no photo: give it a link`);
+      const count = links.filter((link) => link.includes(card.id)).length;
+      if (count === 0) cardsField.get(i).problem(`"${card.id}" has no photo: give it a link`);
+      else if (count === 1) cardsField.get(i).problem(`"${card.id}" has one photo: a card needs two or more, strung to each other`);
     });
   }
   if (Array.isArray(linksField.value) && links.length === 0) linksField.problem('must list at least one link');

@@ -55,9 +55,10 @@ export function deductionHeads(photos: number, cards: number, middle = false): {
  * `stringSnapped`, whose sounds app/sound.ts plays). Nothing says which go together. Once every
  * link is tied the board holds a moment and closes; Leave or Escape closes it before.
  *
- * With cards (schema 1.74) strings run from photos to cards and nothing snaps; once every photo is
- * strung "Tell the story" asks the board's teller (`backend.tellStory`, else the board's own lines),
- * whose story shows on the board: told right, Go on closes it; told wrong, Try again snaps every
+ * With cards (schema 1.74) strings run photo to photo, nothing snaps, and the cards (the
+ * conclusions) stay hidden; once every photo is strung "Tell the story" asks the board's teller
+ * (`backend.tellStory`, else the board's own lines), whose story shows on the board: told right,
+ * the cards come up and Go on closes it; told wrong, Try again snaps every
  * string off to start again.
  */
 export function createStringsView(
@@ -154,7 +155,7 @@ export function createStringsView(
       !connecting?.cards ||
       connecting.solved === true ||
       !story.hidden ||
-      !connecting.pins.every((pin) => strung.some(([photo]) => photo === pin.id));
+      !connecting.pins.every((pin) => strung.some((pair) => pair.includes(pin.id)));
   };
   // Nothing behind it takes a click or a key.
   element.addEventListener('click', (event) => event.stopPropagation());
@@ -181,11 +182,13 @@ export function createStringsView(
         ? deductionHeads(connecting.pins.length, cards.length, connecting.middle !== undefined)
         : { photos: pinHeads(connecting.pins.length), cards: [] };
     heads = new Map([...connecting.pins.map((pin, i) => [pin.id, at.photos[i]!] as const), ...cards.map((c, i) => [c.id, at.cards[i]!] as const)]);
-    buttons = new Map([
-      ...connecting.pins.map((pin, i) => [pin.id, card(pin, at.photos[i]!, i)] as const),
-      ...cards.map((c, i) => [c.id, conclusion(c, at.cards[i]!, i)] as const),
-    ]);
-    pins.replaceChildren(...buttons.values(), ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []));
+    buttons = new Map(connecting.pins.map((pin, i) => [pin.id, card(pin, at.photos[i]!, i)] as const));
+    const solved = connecting.solved === true;
+    pins.replaceChildren(
+      ...buttons.values(),
+      ...cards.map((c, i) => conclusion(c, at.cards[i]!, i, solved)),
+      ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []),
+    );
     svg.replaceChildren();
     for (const i of connecting.tied) string(...connecting.links[i]!, 'tied');
     if (!connecting.solved || cards.length > 0) for (const pair of connecting.strung ?? []) string(...pair, 'tied');
@@ -225,9 +228,18 @@ export function createStringsView(
     });
     return button;
   };
-  /** A deduction board's card (schema 1.74): a conclusion, written on a card. */
-  const conclusion = (c: StringCard, head: Head, i: number): HTMLButtonElement => {
-    const button = pinButton(c.id, c.text, head, i + 3, 'strings-pin strings-card');
+  /**
+   * A deduction board's card (schema 1.74): a conclusion, written on a card, which no string is tied
+   * to. It stays hidden until the story is told right: the player works the conclusions out.
+   */
+  const conclusion = (c: StringCard, head: Head, i: number, shown: boolean): HTMLElement => {
+    const button = doc.createElement('div');
+    button.className = 'strings-pin strings-card';
+    button.dataset.pin = c.id;
+    button.hidden = !shown;
+    button.style.left = `${head.x}%`;
+    button.style.top = `${head.y}%`;
+    button.style.setProperty('--tilt', `${[-3, 2, -1.5, 3][(i + 3) % 4]}deg`);
     const tack = doc.createElement('span');
     tack.className = 'strings-tack';
     const text = doc.createElement('span');
@@ -306,8 +318,10 @@ export function createStringsView(
       schedule(() => path?.remove(), SNAP_MS);
     } else if (event.type === 'stringsSolved') {
       board.classList.add('solved');
-      // A deduction board closes from its story's Go on.
-      if (!session.state.connecting?.cards) schedule(shut, SOLVED_MS);
+      const connecting = session.state.connecting;
+      // A deduction board closes from its story's Go on. Told right, its conclusions come up.
+      if (!connecting?.cards) schedule(shut, SOLVED_MS);
+      else for (const card of pins.querySelectorAll<HTMLElement>('.strings-card')) card.hidden = false;
     } else if (event.type === 'stringsClosed') {
       element.hidden = true;
       pins.replaceChildren();

@@ -383,10 +383,11 @@ export type GameEvent =
 
 /**
  * A deduction board's story, asked of the AI (schema 1.74, POST /board/story): its teller's name,
- * each photo's name with the words of the card its string runs to, and whether all are right.
+ * the groups of photos its strings make, by name, and whether all are right (only then each group's card).
  */
 export interface StoryAsk {
   by: string;
-  pairs: { photo: string; card: string }[];
+  /** Each group of photos the strings tie together, by name, with its card's words only when every group is right. */
+  groups: { photos: string[]; conclusion?: string }[];
   right: boolean;
 }
