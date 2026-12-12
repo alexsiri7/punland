@@ -17,6 +17,7 @@ import {
   apply,
   closedQuestions,
   helpsWith,
+  helpsHere,
   isPresent,
   stealsFrom,
   isUnlocked,
@@ -103,6 +104,10 @@ export class GameSession {
 
   helpsWith(character: string): string[] {
     return helpsWith(this.content, this.current, character);
+  }
+
+  helpsHere(): string[] {
+    return helpsHere(this.content, this.current);
   }
 
   rankings(): Record<string, string[]> {

@@ -2088,7 +2088,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (faces !== undefined && known.object.has(id) && !known.character.has(id)) {
     facesField.problem("is where a character looks: only a hotspot that places a character has one");
   }
-  // On an object, `place` is the table or shelf it stands on (schema 1.70).
+  // On an object, `place` is the table or shelf it stands on (schema 1.71).
   const place = target.get('place').optional(readPlace);
   const stateField = target.get('state');
   const state = stateField.optional(readPropState);
@@ -2667,6 +2667,7 @@ export const CONDITIONS = kindsOf<Condition>()([
   'world',
   'known',
   'talked',
+  'named',
   'inBand',
   'bandHas',
   'bandSize',
@@ -2740,6 +2741,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       return { known: condition.get('known').id('knowledge', known.knowledge) };
     case 'talked':
       return { talked: condition.get('talked').id('character', known.character) };
+    case 'named':
+      return { named: condition.get('named').id('character', known.character) };
     case 'inBand':
       return { inBand: condition.get('inBand').id('character', known.character) };
     case 'bandHas': {

@@ -183,6 +183,8 @@ test("A bundle's characters talk from its sheets", async ({ page }) => {
         // The player's open questions and what he knows (docs/CONVERSATIONS.md): none in this bundle.
         known: [],
         talked: ['keeper'],
+        // Talking with the keeper, not met yet: that comes once this first talk is over.
+        met: [],
         questions: [],
         closed: [],
         // The goals he can ask about (#443), and those the keeper's triggers help with: none.

@@ -923,6 +923,11 @@ export type Condition =
   | { known: KnowledgeId }
   /** The player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them, schema 1.43). */
   | { talked: CharacterId }
+  /**
+   * The player knows the character's name (schema 1.70): it has no `stranger` description, or a
+   * line he heard said it. A name is a fact he obtains, as a `known` one is.
+   */
+  | { named: CharacterId }
   /** The character is in the band. */
   | { inBand: CharacterId }
   /** Someone in the band plays the instrument, at `skill` or better when given. */
@@ -1399,13 +1404,13 @@ export type HotspotTarget =
       /**
        * Table or bar place paired with this character's seat or leaning spot (schema 1.59, #582);
        * defaults to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated character.
-       * On an object (schema 1.70): the object is drawn standing on the scene's `place_<id>`, a
+       * On an object (schema 1.71): the object is drawn standing on the scene's `place_<id>`, a
        * glass on a table, say, instead of on the floor at `at`, which stays where the player
        * walks to and the rules place it.
        */
       place?: PlaceId;
       /**
-       * The `state_<name>` an object shows (schema 1.70), as a prop's `state`: `empty` for an empty
+       * The `state_<name>` an object shows (schema 1.71), as a prop's `state`: `empty` for an empty
        * pint, say. Left out, its first. Only on an object.
        */
       state?: PropState;

@@ -377,7 +377,7 @@ A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first
 - THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
 
 ### Requirement: Object hotspots on places
-A hotspot that targets an object MAY name a `place` (schema 1.70): the object SHALL stand on the scene's `place_<id>` node, so it can sit on a table or a shelf, while `at` stays the floor point the player walks to and the rules use. Such a hotspot MAY name the object's `state` to show (`state_<name>`), else its first state. A hotspot that targets a character SHALL NOT name a `state`, and the assets check SHALL refuse a `place` the scene lacks or a `state` the object lacks.
+A hotspot that targets an object MAY name a `place` (schema 1.71): the object SHALL stand on the scene's `place_<id>` node, so it can sit on a table or a shelf, while `at` stays the floor point the player walks to and the rules use. Such a hotspot MAY name the object's `state` to show (`state_<name>`), else its first state. A hotspot that targets a character SHALL NOT name a `state`, and the assets check SHALL refuse a `place` the scene lacks or a `state` the object lacks.
 
 #### Scenario: A glass left on a table
 - WHEN a room's hotspot targets an object with `place` `table-1` and `state` `empty`

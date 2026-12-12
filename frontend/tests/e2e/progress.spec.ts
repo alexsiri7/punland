@@ -146,7 +146,8 @@ test('A stat changes', async ({ page }) => {
     inventory: { items: ['guitar'], pickedUp: [] },
   });
   await continueGame(page);
-  for (const name of [/followers/i, /musicians/i, /money/i]) {
+  // The money stat is shown by its name, Punds.
+  for (const name of [/followers/i, /musicians/i, /punds/i]) {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);

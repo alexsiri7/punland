@@ -149,6 +149,11 @@ export interface GameFacts {
   known?: string[];
   /** The characters the player has talked with (from `state.met`, schema 1.43), for `talked` conditions. */
   talked?: string[];
+  /**
+   * The characters the player has met (Met.parted): a talk with them is over. One talked with but
+   * not met is in its first conversation, so the cat greets it as a stranger, never "again".
+   */
+  met?: string[];
   /** The characters whose names the player hasn't heard yet (schema 1.65, domain/names.ts); left out when none. */
   strangers?: string[];
   /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
@@ -163,6 +168,8 @@ export interface GameFacts {
   objectives?: { id: string; name: string; ask?: string }[];
   /** Of those, the ones the character talked to can help with by its triggers (rules `helpsWith`). */
   helps?: string[];
+  /** Of those, the ones something in the room the chat is in can help with, deepest only (rules `helpsHere`). */
+  here?: string[];
   /**
    * Spread knowledge (schema 1.58, domain/spread.ts): the items this game made the character talked
    * to a holder of, by id, which it can give as its own, and those it points to a holder of: the
@@ -212,6 +219,8 @@ export interface GameFacts {
 export interface Objectives {
   open?: readonly Goal[];
   helps?: readonly string[];
+  /** The open goals something in the room can help with (rules `helpsHere`). */
+  here?: readonly string[];
   /** The character talked to, for the spread knowledge it holds or points to in this game (schema 1.58). */
   character?: string;
 }
@@ -274,6 +283,9 @@ export function gameFacts(
     talked: Object.entries(state.met)
       .filter(([, m]) => m.how === 'talked')
       .map(([id]) => id),
+    met: Object.entries(state.met)
+      .filter(([, m]) => m.parted === true)
+      .map(([id]) => id),
     ...(strangers(content, state).length > 0 && { strangers: strangers(content, state) }),
     questions: [...questions],
     closed: [...closed],
@@ -283,6 +295,7 @@ export function gameFacts(
       ...(typeof goal.ask === 'string' && { ask: goal.ask }),
     })),
     helps: [...(objectives.helps ?? [])],
+    ...((objectives.here ?? []).length > 0 && { here: [...objectives.here!] }),
     ...spreadFacts(content, state, objectives.character),
     ...whereaboutsFacts(content, state, objectives.character),
     band: state.band.map(({ character, instrument }) => ({

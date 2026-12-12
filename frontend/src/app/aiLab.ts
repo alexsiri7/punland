@@ -8,7 +8,7 @@
  */
 
 import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame } from '../domain';
-import { closedQuestions, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
+import { closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
 import { AiLabApi, type HistoryEntry, type LabPromptResponse } from '../services/aiLabApi';
 import {
   ContextWindowExceededError,
@@ -260,6 +260,7 @@ export function buildLabFacts(content: Content, state: GameState, characterId: s
     {
       open: openGoals(content, state),
       helps: helpsWith(content, state, characterId as CharacterId),
+      here: helpsHere(content, state),
       character: characterId,
     },
     rankingsOf(content, state),

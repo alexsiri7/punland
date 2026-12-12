@@ -76,6 +76,11 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   if ('visited' in condition) return state.visited.includes(condition.visited);
   if ('world' in condition) return condition.world === world;
   if ('known' in condition) return (state.known ?? []).includes(condition.known);
+  if ('named' in condition) {
+    // As domain/names.ts isNamed: no `stranger` description, or the name was heard.
+    const c = Object.hasOwn(content.characters, condition.named) ? content.characters[condition.named] : undefined;
+    return !c?.stranger || (state.named ?? []).includes(condition.named);
+  }
   if ('talked' in condition) {
     return Object.hasOwn(state.met, condition.talked) && state.met[condition.talked]!.how === 'talked';
   }

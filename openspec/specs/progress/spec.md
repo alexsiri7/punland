@@ -244,6 +244,18 @@ While the goals panel is folded, a goal added or reached, or a musician joining 
 - WHEN a goal is reached
 - THEN the panel opens with the goal ticked, and folds again once it has faded
 
+#### Scenario: A goal reached by showing an item in a chat
+- GIVEN the goals panel folded, and the cat in a chat
+- WHEN he shows an item that reaches a goal, and the character's line for it is still to come
+- THEN the panel stays as it was until that line is up
+- AND then it opens with the goal ticked
+
+#### Scenario: A goal the next act goes on with
+- GIVEN Act 1's top goal "Become a star", and Act 2 opening with a top goal of the same name
+- WHEN the first show under it ends Act 1
+- THEN "Play my first show" is ticked and announced as complete
+- AND "Become a star" is neither ticked nor announced as complete, and Act 2 shows it still to reach
+
 ### Requirement: News in the goals panel
 Something new the player gets SHALL show in the goals panel as a ticked line that fades as a reached goal does: an item going into the inventory ("Got: Map"), and a place coming onto the map ("New on the map: The Three Crows"). The bag SHALL glow with it, and for the map the item that opens it is marked new in the bag until the panel next closes. At most three such lines SHALL show at once, and the same news only once.
 
@@ -375,6 +387,14 @@ A knowledge item that answers no question or goal SHALL be a fact the player fin
 #### Scenario: Finding something out
 - WHEN the player does something whose effects learn a fact, and a hotspot's `names` hold only once that fact is known
 - THEN the hotspot goes by its own name before, and by the name for the known fact after
+
+### Requirement: A name is a fact
+A `named` condition SHALL hold for a character once the player knows its name: it has no `stranger` description, or a line he heard said its name. Like a fact, a name is obtained, so content that uses it can hold on it.
+
+#### Scenario: Holding on a name
+- WHEN a character has a `stranger` description and the player has not heard its name
+- THEN a `named` condition for it does not hold
+- AND once a line the player hears says its name, the condition holds
 
 ### Requirement: Story steps
 The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat, week and day. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), in days (`of: day`), or on the named counter stat.

@@ -177,7 +177,7 @@ describe('the 3D renderer, props on places and states', () => {
     await Promise.resolve();
     expect(placed.get('hatch')).toEqual({ model: null, state: undefined });
   });
-  it('stands an object hotspot on its place_<id> in the state it names (schema 1.70)', async () => {
+  it('stands an object hotspot on its place_<id> in the state it names (schema 1.71)', async () => {
     const models = {
       instance: async (id: ModelId) =>
         id === 'scene/cafe' ? sceneModel() : id === 'object/plate' ? plateModel() : id === 'character/protagonist' ? simpleCharacter() : null,

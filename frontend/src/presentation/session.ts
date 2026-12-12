@@ -30,6 +30,8 @@ export interface Session {
   openGoals?(): Goal[];
   /** The open goals `character` can help with (rules `helpsWith`). */
   helpsWith?(character: string): string[];
+  /** The open goals something in this room can help with, deepest only (rules `helpsHere`). */
+  helpsHere?(): string[];
   /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */
   rankings?(): Record<string, string[]>;
   /** A band member's current mood (rules `memberMoodOf`), for in-week hints (#571). */

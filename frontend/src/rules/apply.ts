@@ -1805,16 +1805,41 @@ function isActCondition(condition: Condition): boolean {
 export function helpsWith(content: Content, state: GameState, character: string): GoalId[] {
   const open = openGoals(content, state);
   if (open.length === 0) return [];
-  // What the character can set off now, and its own triggers and interactions of this act that will
-  // be its to give later (a play-test, 2026-12-09: Mr P. Ano was told he can't help mend the guitar
-  // before the cat had the string, so the model shrugged at the one who mends it).
-  const thisAct = (when: readonly Condition[] | undefined) => allHold(content, state, (when ?? []).filter(isActCondition));
-  const own = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
-  const triggers = [
-    ...triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id)),
-    ...own.filter((t) => !state.fired.includes(firedKey(character, t.id)) && thisAct(t.when)),
-  ];
+  return openUnder(content, state, open, reachedBy(content, state, character));
+}
+
+/**
+ * The open goals something in the room the player is in can help with, deepest only: what a
+ * character placed here can help with, or what an interaction on any of the room's hotspots of
+ * the act being played reaches, adds or answers. A chat there asks about them whoever it is with
+ * (Alex 2026-12-12: "I'm in the Co-op, and I need the egg, but Paws does not ask about the egg").
+ * Of a goal and one under it, only the one under it: the egg, not the omelette it is for.
+ */
+export function helpsHere(content: Content, state: GameState): GoalId[] {
+  const open = openGoals(content, state);
+  if (open.length === 0 || !Object.hasOwn(content.rooms, state.room)) return [];
+  const room = content.rooms[state.room]!;
   const reached = new Set<string>();
+  const characters = new Set<string>();
+  for (const hotspot of room.hotspots) {
+    if ('entity' in hotspot.target && Object.hasOwn(content.characters, hotspot.target.entity)) {
+      characters.add(hotspot.target.entity);
+    }
+  }
+  for (const character of characters) for (const id of reachedBy(content, state, character)) reached.add(id);
+  const thisAct = (when: readonly Condition[] | undefined) => allHold(content, state, (when ?? []).filter(isActCondition));
+  const walk = effectsWalker(content, reached);
+  for (const hotspot of room.hotspots) {
+    for (const interaction of hotspot.interactions) if (thisAct(interaction.when)) walk(interaction.effects);
+  }
+  const helped = new Set(openUnder(content, state, open, reached));
+  const tree = goalTree(actOf(content, state.act));
+  const below = (id: string, goal: string) => tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal) ?? false;
+  return [...helped].filter((goal) => ![...helped].some((other) => other !== goal && below(other, goal)));
+}
+
+/** Walks effects, adding to `reached` what they reach, add or answer (through what they `learn`). */
+function effectsWalker(content: Content, reached: Set<string>): (effects: readonly Effect[]) => void {
   const seen = new Set<string>();
   const walk = (effects: readonly Effect[]) => {
     for (const effect of effects) {
@@ -1829,6 +1854,29 @@ export function helpsWith(content: Content, state: GameState, character: string)
       }
     }
   };
+  return walk;
+}
+
+/** The goals of `open` that one of `reached` is, or is under. */
+function openUnder(content: Content, state: GameState, open: readonly Goal[], reached: ReadonlySet<string>): GoalId[] {
+  const tree = goalTree(actOf(content, state.act));
+  const under = (id: string, goal: Goal) => id === goal.id || (tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal.id) ?? false);
+  return open.filter((goal) => [...reached].some((id) => under(id, goal))).map((goal) => goal.id);
+}
+
+/** What the character's triggers, interactions and deals reach, add or answer (see `helpsWith`). */
+function reachedBy(content: Content, state: GameState, character: string): Set<string> {
+  // What the character can set off now, and its own triggers and interactions of this act that will
+  // be its to give later (a play-test, 2026-12-09: Mr P. Ano was told he can't help mend the guitar
+  // before the cat had the string, so the model shrugged at the one who mends it).
+  const thisAct = (when: readonly Condition[] | undefined) => allHold(content, state, (when ?? []).filter(isActCondition));
+  const own = (Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined) ?? [];
+  const triggers = [
+    ...triggersOf(content, state, character).filter((t) => triggerOf(content, state, character, t.id)),
+    ...own.filter((t) => !state.fired.includes(firedKey(character, t.id)) && thisAct(t.when)),
+  ];
+  const reached = new Set<string>();
+  const walk = effectsWalker(content, reached);
   for (const t of triggers) for (const reaction of t.onFire) walk(reaction.effects);
   for (const room of Object.values(content.rooms)) {
     for (const hotspot of room.hotspots) {
@@ -1843,11 +1891,7 @@ export function helpsWith(content: Content, state: GameState, character: string)
     if (deal.reveal) walk(deal.reveal.effects);
     walk(deal.gives.effects);
   }
-  const tree = goalTree(actOf(content, state.act));
-  const under = (id: string, goal: Goal) => id === goal.id || (tree.find((p) => p.goal.id === id)?.above.some((g) => g.id === goal.id) ?? false);
-  return open
-    .filter((goal) => [...reached].some((id) => under(id, goal)))
-    .map((goal) => goal.id);
+  return reached;
 }
 
 /**
@@ -2670,8 +2714,16 @@ function holder(content: Content, state: GameState, by: CharacterId | undefined)
 /** The conversation is over: the player's input goes to the room again. */
 function endTalk(state: GameState): GameState {
   if (state.talking === undefined && state.improv === undefined) return state;
-  const { talking: _, improv: __, ...rest } = state;
-  return rest;
+  const { talking, improv: __, ...rest } = state;
+  return parted(rest, talking);
+}
+
+/** The player has met `character` (Met.parted): a conversation with it is over. */
+function parted(state: GameState, character: string | undefined): GameState {
+  if (character === undefined || !Object.hasOwn(state.met, character)) return state;
+  const was = state.met[character]!;
+  if (was.parted || was.how !== 'talked') return state;
+  return { ...state, met: { ...state.met, [character]: { ...was, parted: true } } };
 }
 
 /** A `fade`: the view fades out to its colour, kept until it fades in, or fades back in from it. */
@@ -2714,8 +2766,8 @@ function endChat(state: GameState, events: GameEvent[]): GameState {
   if (state.chat === undefined && state.choosing === undefined) return state;
   if (state.chat !== undefined) events.push({ type: 'chatEnded' });
   // A choice offered goes with the chat.
-  const { chat: _, choosing: __, ...rest } = state;
-  return rest;
+  const { chat, choosing: __, ...rest } = state;
+  return parted(rest, chat);
 }
 
 /**

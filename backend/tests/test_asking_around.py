@@ -106,8 +106,8 @@ def test_the_prompt_has_its_goals_what_it_can_answer_and_what_it_cannot() -> Non
     assert "What you want for yourself: Find a cook for the kitchen." in text
     assert '- "Where do I get a string?": The music shop on the High Street sells strings.' in text
     assert '"Where are the musicians?". You don\'t know the answer: never invent one.' in text
-    # The cat's first open question it can answer is one of the suggested replies; one it can't
-    # answer never is, so the cat isn't steered into a shrug.
+    # The cat's first open question it can answer is one of the suggested replies, before any it
+    # can't answer.
     assert (
         'Make the first of your 3 suggested replies the cat asking you: "Where do I get a string?"'
         in text
@@ -364,3 +364,107 @@ def test_an_objective_is_asked_as_the_cat_would_say_it() -> None:
     ) == ("How do I bring your ears a song?")
     own = Objective(id="work", name="Get a job", ask="Is there any work going?")
     assert objective_ask(own) == "Is there any work going?"
+
+
+# Requirement (Alex 2026-12-12): the cat's open questions and current needs are front and centre:
+# "I'm in the Co-op, and I need the egg, but Paws does not ask about the egg". One reply always
+# asks what he most needs to ask, put there by the game when the model leaves it out.
+HEN = character_from(
+    {
+        "name": "Egg Sheeran",
+        "sheet": "You stack shelves in the Co-op.",
+        "canned": "Busy.",
+        "questions": [{"id": "room-to-rent", "text": "Who's got a room to rent?"}],
+    },
+    "egg-sheeran",
+    "test",
+)
+EGG_TREE = [
+    {"id": "get-job", "name": "Get a job"},
+    {"id": "cook", "name": "Cook something for Gordon Ram-sey"},
+    {"id": "get-egg", "name": "Get an egg"},
+]
+
+
+def hen_turn(reply: str | None, options: tuple[str, str, str], fired: tuple[str, ...] = ()):
+    from punland_api.conversation import Answer, conclude
+
+    facts = GameFacts.model_validate(
+        {
+            "objectives": EGG_TREE,
+            "here": ["get-egg"],
+            "questions": ["room-to-rent"],
+            "spent": [],
+            "pending": [],
+        }
+    )
+    prompt = prepare(HEN, Conversation(), reply, facts=facts)
+    _, outcome = conclude(Conversation(), prompt, Answer("Hello!", options), fired)
+    return prompt, [o.text for o in outcome.options]
+
+
+def test_the_need_this_place_helps_with_is_asked_even_of_someone_who_cannot_help() -> None:
+    prompt, options = hen_turn("Hi.", ("Nice shelves!", "What's the song?", "Bye. (leave)"))
+    assert prompt.suggest == "How do I get an egg?"
+    assert 'the cat asking you: "How do I get an egg?"' in prompt.messages[0]["content"]
+    assert options == ["How do I get an egg?", "What's the song?", "Bye."]
+
+
+def test_an_ask_the_model_made_in_its_own_words_stands() -> None:
+    _, options = hen_turn("Hi.", ("Got any eggs going?", "Nice shelves!", "Bye. (leave)"))
+    assert options == ["Got any eggs going?", "Nice shelves!", "Bye."]
+
+
+def test_an_open_question_is_asked_once_the_needs_here_are() -> None:
+    prompt, _ = hen_turn("How do I get an egg?", ("A", "B", "C"))
+    assert prompt.suggest == "Who's got a room to rent?"
+
+
+def test_nothing_is_put_in_on_a_turn_that_answered_a_question() -> None:
+    # Play-test 2026-12-12: Lionel answered the room, and the cat's next reply asked it again.
+    _, options = hen_turn(
+        "Hi.",
+        ("Nice shelves!", "What's the song?", "Bye. (leave)"),
+        fired=("answer-landlord-coop",),
+    )
+    assert options == ["Nice shelves!", "What's the song?", "Bye."]
+
+
+def test_a_holder_named_in_its_own_answer_says_it_as_itself() -> None:
+    # Play-test 2026-12-12: Lionel, asked for a room in the Co-op, said "Lionel Rent-chie lets
+    # rooms on Gutter Lane. You'll find him in the Co-op", the townsfolk's line about him.
+    lionel = character_from(
+        {
+            "name": "Lionel Rent-chie",
+            "sheet": "You let rooms.",
+            "canned": "Hm.",
+            "knowledge": [
+                {
+                    "id": "landlord-coop",
+                    "answers": ["room-to-rent"],
+                    "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane.",
+                    "line": "A room? Lionel Rent-chie lets rooms. You'll find him in the Co-op.",
+                }
+            ],
+            "questions": [{"id": "room-to-rent", "text": "Who's got a room to rent?"}],
+        },
+        "landlord",
+        "test",
+    )
+    facts = GameFacts(questions=["room-to-rent"])
+    answer = next(t for t in offered_triggers(lionel, facts) if t.id == "answer-landlord-coop")
+    assert not answer.line
+    assert "say it as yourself, in the first person" in answer.condition
+    text = prepare(lionel, Conversation(), "Who's got a room to rent?", facts=facts).messages[0][
+        "content"
+    ]
+    assert "Lionel Rent-chie lets rooms. You'll find him" not in text
+    assert "never tell him where to find you" in text
+
+
+def test_an_ask_is_covered_by_other_words_for_the_same_thing() -> None:
+    from punland_api.conversation import covers
+
+    assert covers("Any eggs about?", "How do I get an egg?")
+    assert covers("Is there a room going for rent?", "Who's got a room to rent?")
+    assert not covers("Nice shelves!", "How do I get an egg?")

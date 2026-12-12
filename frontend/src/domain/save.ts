@@ -213,7 +213,10 @@ const isSavedWeekClosing = (v: unknown): v is SavedWeekClosing => {
   return false;
 };
 const isMet = (value: unknown): boolean =>
-  isRecordOf(value, (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string');
+  isRecordOf(
+    value,
+    (v) => isObject(v) && ENCOUNTERS.includes(v.how) && typeof v.room === 'string' && (v.parted === undefined || v.parted === true),
+  );
 const SONG_SOURCES: readonly unknown[] = ['model', 'fallback'] satisfies SongSource[];
 const isSong = (value: unknown): boolean =>
   isObject(value) &&

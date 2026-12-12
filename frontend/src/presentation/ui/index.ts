@@ -122,6 +122,7 @@ export function mountUi(
         dev?.turn(character, turn);
         on.turn?.(character, turn);
       },
+      hold: () => progress.hold(),
     },
     sound,
   );

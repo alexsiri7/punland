@@ -334,12 +334,12 @@ function propsOf(room: Room) {
           }
         });
       }
-      // An object's state (schema 1.70).
+      // An object's state (schema 1.71).
       if (hotspot.target.state !== undefined) {
         objectStateRefs.push({ object: hotspot.target.entity, state: hotspot.target.state, field: `${at}.target.state` });
       }
       // Table service placement place (schema 1.59, #582): explicit `place`, or `seat` -> `place_<seat>` when ordering.
-      // On an object (schema 1.70), the place it stands on.
+      // On an object (schema 1.71), the place it stands on.
       if (hotspot.target.place !== undefined) {
         places.push({ place: hotspot.target.place, field: `${at}.target.place` });
       } else if (hotspot.target.orders !== undefined) {

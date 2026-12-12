@@ -109,7 +109,9 @@ OPTION_MARKS = (
 CAT_KNOWS = (
     "The cat's options hold only what he knows: what he is trying to do, what he carries, and "
     "what has been said to him. What you know, he hasn't heard until you say it, so never put a "
-    "name, a place or a fact of yours in his mouth before you have said it."
+    "name, a place or a fact of yours in his mouth before you have said it: nothing from your "
+    "notes (what is going on with you, your shop, your town) until you have said it out loud in "
+    "this chat. And never make an option ask what you have just told him."
 )
 # The three options are three different things to say, not one said three ways (Alex 2026-12-12:
 # the cop's opening offered "Where do the musicians play?" three times over): each takes the chat
@@ -162,7 +164,15 @@ MET_BEFORE = (
 # look until he hears it, so the character says it once, and his options never use it before then.
 NAME_UNKNOWN = (
     "The cat doesn't know your name yet. Tell it to him once, early and naturally, in your own "
-    "words, the way you'd introduce yourself; until you have, his options never use your name."
+    "words, the way you'd introduce yourself; until you have, his options never use your name, "
+    "not even in a greeting."
+)
+
+# The first conversation with someone (play-test 2026-12-12: "Hello, Edgar. Nice to see you again."
+# before the cat had ever talked to him): meeting is something the cat obtains when a talk is over.
+FIRST_MEETING = (
+    "This is the first time the cat has ever talked to you: his options greet you as someone new, "
+    'never as someone he knows, and never say "again".'
 )
 
 
@@ -297,6 +307,8 @@ class Prompt:
     # now: a reply always offers to show one (play-test 2026-12-10: Edgar never got the Song
     # Master's song, because no reply showed it).
     shows: tuple[str, ...] = ()
+    # What the cat most needs to ask this character now (suggested_ask): one reply always asks it.
+    suggest: str | None = None
 
     @property
     def opening(self) -> bool:
@@ -566,6 +578,13 @@ def prepare(
         if facts
         else (),
         shows=() if just_fired is not None else to_show(character, facts),
+        suggest=suggested_ask(
+            character,
+            prompt_conv,
+            facts,
+            hinted=frozenset(ladder.id for ladder, _, _ in unlocked_hints(character, facts, hints)),
+            reply=reply,
+        ),
     )
 
 
@@ -580,6 +599,12 @@ def to_show(character: Character, facts: GameFacts | None) -> tuple[str, ...]:
 
 # The reply that shows an item a trigger takes, when the model offered none that does.
 SHOW_LINE = "I've brought you something."
+
+
+def met_before(facts: GameFacts, character: str) -> bool:
+    """Whether the cat has met the character: a talk with it is over (facts `met`), or, from a
+    browser that doesn't send `met`, he has talked with it."""
+    return character in (facts.met if facts.met is not None else facts.talked)
 
 
 def with_shows(options: tuple[Option, ...], shows: tuple[str, ...]) -> tuple[Option, ...]:
@@ -732,13 +757,7 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
         if not asked:
             continue
         said = " or ".join(asked)
-        # Townsfolk's words about the character itself (play-test 2026-12-10: Lionel said "Lionel
-        # Rent-chie lets rooms" of himself).
-        yourself = (
-            " (that's you: say it as yourself, in the first person)"
-            if character.name in k.fact or character.name in k.line
-            else ""
-        )
+        yourself = about_yourself(character, k)
         out.append(
             (
                 k,
@@ -748,11 +767,25 @@ def answers(character: Character, facts: GameFacts | None) -> list[tuple[Knowled
                         f"the cat has asked you {said}, or as good as, and you have told him: "
                         f"{k.fact}{yourself}"
                     ),
-                    line=k.line,
+                    # The stored line is the townsfolk's words about the character: said by it,
+                    # it talks about itself as someone else (play-test 2026-12-12, Lionel).
+                    line="" if yourself else k.line,
                 ),
             )
         )
     return out
+
+
+def about_yourself(character: Character, k: Knowledge) -> str:
+    """A note for townsfolk's words about the character itself (play-tests 2026-12-10 and 12:
+    Lionel said "Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op" of
+    himself, standing in the Co-op), else ""."""
+    if not character.name or (character.name not in k.fact and character.name not in k.line):
+        return ""
+    return (
+        ' (that\'s you: say it as yourself, in the first person, as "I" and "my", and the '
+        "cat has found you already, so never tell him where to find you)"
+    )
 
 
 def asked_of(character: Character, facts: GameFacts, k: Knowledge) -> list[str]:
@@ -918,7 +951,16 @@ def conclude(
         history.append({"speaker": "character", "text": line})
 
     offered = with_shows(
-        tuple(option_of(text, prompt.carried) for text in real_asks(answer.options, prompt.asks)),
+        tuple(
+            option_of(text, prompt.carried)
+            for text in with_suggested(
+                real_asks(answer.options, prompt.asks),
+                # Not on a turn that answered something: what he asked may be closed by it.
+                None
+                if any(f.startswith((ANSWER_PREFIX, REFER_PREFIX)) for f in fired)
+                else prompt.suggest,
+            )
+        ),
         prompt.shows,
     )
     after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
@@ -1010,7 +1052,9 @@ def build_messages(
     if reply is None and not showing:
         system.append(OPENING_FORMAT)
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
-        if facts is not None and character.id in facts.talked and not facts.wearing:
+        if not met_before(facts, character.id):
+            system.append(FIRST_MEETING)
+        elif not facts.wearing:
             system.append(MET_BEFORE)
     if character.id in facts.strangers:
         system.append(NAME_UNKNOWN)
@@ -1067,7 +1111,11 @@ def npc_model(
             "The cat has questions you can answer. Answer one only once he asks it (or as good "
             "as), in your own words, and set off its answer trigger as you do:"
         )
-        lines.extend(f"- {' or '.join(asked_of(character, facts, k))}: {k.fact}" for k, _ in can)
+        lines.extend(
+            f"- {' or '.join(asked_of(character, facts, k))}: "
+            f"{k.fact}{about_yourself(character, k)}"
+            for k, _ in can
+        )
     answered = {q for k, _ in can for q in k.answers}
     refer = referrals(character, facts)
     if refer:
@@ -1099,24 +1147,93 @@ def npc_model(
             + " ".join(k.fact for k in told)
             + " Don't tell him again unless he asks."
         )
-    asked_before = {e["text"] for e in conv.history if e.get("speaker") == "cat"}
-    # Only objectives the character can do something about: one it can't help with would steer
-    # the cat into a shrug, and a bare goal name ("Ask about: Become a star") is no question.
-    # Those it can answer first; then those it helps with, deepest first: the goals come parents
-    # first, and a parent ("Fix the guitar") counts as helped whenever a goal under it is.
+    suggest = suggested_ask(character, conv, facts, hinted=hinted)
+    if suggest:
+        lines.append(f'Make the first of your 3 suggested replies the cat asking you: "{suggest}"')
+    return lines
+
+
+def suggested_ask(
+    character: Character,
+    conv: Conversation,
+    facts: GameFacts | None,
+    hinted: frozenset[str] = frozenset(),
+    reply: str | None = None,
+) -> str | None:
+    """What the cat most needs to ask this character now, in his words, which one of his replies
+    always asks (Alex 2026-12-12: "the open questions need to be front and center. I'm in the
+    Co-op, and I need the egg, but Paws does not ask about the egg"). In order: an open question
+    or objective it can answer or send him on with; an objective it helps with; one something
+    here helps with (the egg in the Co-op, whoever he talks to there); then his open questions.
+    Objectives go deepest first: the goals come parents first, and a parent ("Fix the guitar")
+    counts as helped whenever a goal under it is. Never one he has asked in this chat already."""
+    if facts is None:
+        return None
+    can = answers(character, facts)
+    answered = {q for k, _ in can for q in k.answers} | {
+        q for k, _, _ in referrals(character, facts) for q in k.answers
+    }
     objectives = objectives_of(character, facts)
     helped = (frozenset(facts.helps) | hinted) - answered
-    # Only questions it can answer or send him on with: one it can't would steer him into a shrug.
+    here = frozenset(facts.here) - answered - helped
     questions = character.questions or {}
     topics = (
         [questions[q] for q in facts.questions if q in questions and q in answered]
         + [objective_ask(o, character) for o in objectives if o.id in answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in helped]
+        + [objective_ask(o, character) for o in reversed(objectives) if o.id in here]
+        + [questions[q] for q in facts.questions if q in questions and q not in answered]
     )
-    suggest = next((q for q in topics if q not in asked_before), None)
-    if suggest:
-        lines.append(f'Make the first of your 3 suggested replies the cat asking you: "{suggest}"')
-    return lines
+    asked_before = [e["text"] for e in conv.history if e.get("speaker") == "cat"]
+    if reply:
+        asked_before.append(reply)
+    return next(
+        (q for q in topics if not any(covers(said, q) for said in asked_before)),
+        None,
+    )
+
+
+# Words that say nothing about what an ask is about.
+_ASK_FILLER = frozenset(
+    "a an the i me my you your yours how what where who who's whos when why which do does did can "
+    "could would will get got have has is are am be any some there here this that it to of in on "
+    "for at with about and or so please hey hi oh well just one".split()
+)
+
+
+def _ask_words(text: str) -> list[str]:
+    words = re.findall(r"[a-z']+", text.lower())
+    return [w.strip("'") for w in words if w.strip("'") not in _ASK_FILLER and len(w) > 1]
+
+
+def covers(option: str, ask: str) -> bool:
+    """Whether `option` asks about what `ask` does, in other words or not: it has at least half
+    of the ask's telling words (a word counts if one of the option's starts with its first four
+    letters, so "eggs" covers "egg" and "renting" "rent")."""
+    wanted = _ask_words(ask)
+    if not wanted:
+        return False
+    have = _ask_words(option)
+    hits = sum(
+        1
+        for w in wanted
+        if any(h.startswith(w[:4]) or w.startswith(h[:4]) for h in have if len(h) >= min(3, len(w)))
+    )
+    return hits * 2 >= len(wanted)
+
+
+def with_suggested(options: tuple[str, ...], suggest: str | None) -> tuple[str, ...]:
+    """The options, the first that is neither a goodbye nor a show swapped for `suggest` when
+    none of them asks it yet: the model was told to, and Haiku doesn't always."""
+    if not suggest or any(covers(o, suggest) for o in options):
+        return options
+    out = list(options)
+    for i, o in enumerate(out):
+        mark = o.rstrip().lower()
+        if not mark.endswith("(leave)") and "(show:" not in mark:
+            out[i] = suggest
+            return tuple(out)
+    return options
 
 
 def objectives_prompt(
