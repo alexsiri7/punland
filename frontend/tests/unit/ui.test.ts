@@ -791,7 +791,7 @@ describe('the DOM UI', () => {
   });
 
   describe('a cutscene chat', () => {
-    it("shows the chat's lines in the conversation panel, with no replies and no speech over the speakers, until the cutscene ends", () => {
+    it("shows the chat's lines in the conversation panel, with no replies and no speech over the speakers, until the cutscene ends", async () => {
       const given = editedRoom('pub', (room) => {
         room.onStart = [{ effects: [{ chat: 'bartender' }, { say: 'Evening.', by: 'bartender' }, { say: 'Hi.' }] }];
       });
@@ -807,6 +807,7 @@ describe('the DOM UI', () => {
       expect(panel.querySelector<HTMLElement>('.dialogue-leave')?.hidden).toBe(true);
       expect(speech.hidden).toBe(true);
       while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      await Promise.resolve();
       expect(panel.hidden).toBe(true);
     });
   });
@@ -836,12 +837,13 @@ describe('the DOM UI', () => {
       expect(panel.hidden).toBe(false);
       expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Busy night, kid.');
       while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      await Promise.resolve();
       expect(panel.hidden).toBe(true);
     });
   });
 
   describe("a conversation's choice", () => {
-    it('offers the choice in the conversation panel, numbered, and goes on with the one picked', () => {
+    it('offers the choice in the conversation panel, numbered, and goes on with the one picked', async () => {
       const copy = structuredClone(files);
       copy['content/conversations/hello.json'] = {
         id: 'hello',
@@ -865,6 +867,7 @@ describe('the DOM UI', () => {
       expect(buttons()).toEqual([]);
       expect(panel.querySelector('.dialogue-said')?.textContent).toBe('A job?');
       while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+      await Promise.resolve();
       expect(panel.hidden).toBe(true);
     });
   });
@@ -897,6 +900,114 @@ describe('the DOM UI', () => {
       answers.shift()!(next);
       for (let i = 0; i < 5; i++) await Promise.resolve();
     }
+
+    describe('one place for a chat (dialogue spec, "One place for a chat", "A chat\'s drawer until the player moves on")', () => {
+      /** Mounts the pub with the bartender's talk led in by `lead`, and the bartender's `triggers`. */
+      function pub(lead: object[], triggers: object[] = []) {
+        const given = edited({
+          'rooms/pub': (room) => {
+            room.hotspots.find((h: { id: string }) => h.id === 'bartender').interactions = [
+              { verb: 'talk', effects: [...lead, { talk: 'bartender' }] },
+            ];
+          },
+          characters: (file) => (file.characters[0].triggers = triggers),
+        });
+        const mounted = mount({ given, state: { ...newGame(given), room: 'pub' } });
+        const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+        const speech = container.querySelector<HTMLElement>('.speech')!;
+        const log = () => [...panel.querySelectorAll('.dialogue-log li')].map((li) => li.textContent);
+        const talkTo = () => {
+          mounted.game.dispatch({ type: 'activate', hotspot: 'bartender' });
+          while (mounted.game.state.walk) mounted.game.dispatch({ type: 'tick', dtMs: 100 });
+        };
+        return { ...mounted, panel, speech, log, talkTo };
+      }
+
+      it('lines that lead into a chat: the drawer opens with them, none over the speakers', async () => {
+        const { game, panel, speech, log, talkTo } = pub([
+          { say: 'Evening.' },
+          // The cat walks up to the bar as they talk: the drawer stays.
+          { move: 'player', to: { x: 600, y: 550 } },
+          { say: 'What can I get you?', by: 'bartender' },
+          { say: 'Two things, kid.', by: 'bartender' },
+        ]);
+        talkTo();
+        expect(panel.hidden).toBe(false);
+        expect(speech.hidden).toBe(true);
+        expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Evening.');
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(game.state.at).toEqual({ x: 600, y: 550 });
+        expect(speech.hidden).toBe(true);
+        expect(game.state.talking).toBe('bartender');
+        // The last line opens the chat; the ones before it are in the log above.
+        expect(log()).toEqual(['Evening.', 'What can I get you?']);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Two things, kid.');
+        answers.shift()!(turn(''));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(log()).toEqual(['Evening.', 'What can I get you?']);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Two things, kid.');
+      });
+
+      it("a trigger's lines mid-chat follow the answer in the drawer", async () => {
+        const { game, panel, speech, log, talkTo } = pub(
+          [],
+          [{ id: 'serve', condition: 'serve the cat', onFire: [{ effects: [{ say: 'Here you go.', by: 'bartender' }, { say: 'Thanks!' }] }] }],
+        );
+        talkTo();
+        answers.shift()!(turn(''));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+        answers.shift()!(turn('Coming right up.', { fired: 'serve' }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(speech.hidden).toBe(true);
+        expect(log()).toEqual([OPTIONS[0], 'Coming right up.']);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Here you go.');
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(speech.hidden).toBe(true);
+        expect(log()).toEqual([OPTIONS[0], 'Coming right up.', 'Here you go.']);
+        expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Thanks!');
+      });
+
+      it("a cutscene's chat that turns into a talk stays in the drawer's log", async () => {
+        const { game, panel, log, talkTo } = pub([{ chat: 'bartender' }, { say: 'Evening.', by: 'bartender' }, { say: 'Hi.' }]);
+        talkTo();
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        await Promise.resolve();
+        expect(game.state.talking).toBe('bartender');
+        expect(panel.hidden).toBe(false);
+        expect(log()).toEqual(['Evening.', 'Hi.']);
+      });
+
+      it('talking again after a chat that is over starts the new chat', async () => {
+        const { game, panel, talkTo } = pub([]);
+        talkTo();
+        answers.shift()!(turn('Closing time.', { options: [], ended: true }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        game.dispatch({ type: 'activate', hotspot: 'bar' });
+        while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+        talkTo();
+        expect(game.state.talking).toBe('bartender');
+        answers.shift()!(turn('Back already?'));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(game.state.talking).toBe('bartender');
+        expect(panel.classList.contains('over')).toBe(false);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Back already?');
+      });
+
+      it('doing something else after a chat closes the drawer, the line over the cat', async () => {
+        const { game, panel, talkTo } = pub([]);
+        talkTo();
+        answers.shift()!(turn('Closing time.', { options: [], ended: true }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(panel.hidden).toBe(false);
+        expect(panel.classList.contains('over')).toBe(true);
+        // Looking at the bar from where the cat stands: nothing walks, and the look is his own.
+        game.dispatch({ type: 'activate', hotspot: 'bar' });
+        while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(panel.hidden).toBe(true);
+        expect(container.querySelector('.speech')?.textContent).toBe('A bar.');
+      });
+    });
 
     it('opens on an item used on the character that nothing else takes, telling the character what the cat shows it', async () => {
       const { game, ui } = mount();
@@ -1086,7 +1197,9 @@ describe('the DOM UI', () => {
       expect(dispatch).not.toHaveBeenCalledWith({ type: 'leave' });
       panel.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
       expect(dispatch).toHaveBeenCalledWith({ type: 'offer', character: 'bartender', trigger: 'serve-milk' });
-      expect(panel.hidden).toBe(true);
+      // What the offer sets off is said in the drawer, folded to its card until the player moves on.
+      expect(panel.hidden).toBe(false);
+      expect(panel.classList.contains('over')).toBe(true);
     });
 
     it('lets the player try again when the AI is only out for a moment', async () => {
