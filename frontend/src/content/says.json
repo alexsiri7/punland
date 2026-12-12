@@ -1,6 +1,9 @@
 {
   "says": [
     {
+      "text": "Money in Punland is the Pund (plural Punds). Prices, pay and tips are always in Punds, never pounds, quid, dollars or coins."
+    },
+    {
       "when": [
         {
           "act": "2"
