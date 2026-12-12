@@ -376,6 +376,14 @@ A knowledge item that answers no question or goal SHALL be a fact the player fin
 - WHEN the player does something whose effects learn a fact, and a hotspot's `names` hold only once that fact is known
 - THEN the hotspot goes by its own name before, and by the name for the known fact after
 
+### Requirement: A name is a fact
+A `named` condition SHALL hold for a character once the player knows its name: it has no `stranger` description, or a line he heard said its name. Like a fact, a name is obtained, so content that uses it can hold on it.
+
+#### Scenario: Holding on a name
+- WHEN a character has a `stranger` description and the player has not heard its name
+- THEN a `named` condition for it does not hold
+- AND once a line the player hears says its name, the condition holds
+
 ### Requirement: Story steps
 The game SHALL count story steps (actions taken) and remember at which step each flag was set, each character talked with and each goal shown, and the value then of each counter stat, week and day. An `ago` condition SHALL hold once that happened at least the given number of steps ago, counted in actions, in weeks (`of: week`), in days (`of: day`), or on the named counter stat.
 

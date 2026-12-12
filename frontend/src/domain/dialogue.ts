@@ -149,6 +149,11 @@ export interface GameFacts {
   known?: string[];
   /** The characters the player has talked with (from `state.met`, schema 1.43), for `talked` conditions. */
   talked?: string[];
+  /**
+   * The characters the player has met (Met.parted): a talk with them is over. One talked with but
+   * not met is in its first conversation, so the cat greets it as a stranger, never "again".
+   */
+  met?: string[];
   /** The characters whose names the player hasn't heard yet (schema 1.65, domain/names.ts); left out when none. */
   strangers?: string[];
   /** The player's open questions (rules `openQuestions`), by id, in priority order: the character's sheet has their words. */
@@ -277,6 +282,9 @@ export function gameFacts(
     known: [...(state.known ?? [])],
     talked: Object.entries(state.met)
       .filter(([, m]) => m.how === 'talked')
+      .map(([id]) => id),
+    met: Object.entries(state.met)
+      .filter(([, m]) => m.parted === true)
       .map(([id]) => id),
     ...(strangers(content, state).length > 0 && { strangers: strangers(content, state) }),
     questions: [...questions],

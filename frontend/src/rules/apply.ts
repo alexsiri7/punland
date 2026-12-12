@@ -2714,8 +2714,16 @@ function holder(content: Content, state: GameState, by: CharacterId | undefined)
 /** The conversation is over: the player's input goes to the room again. */
 function endTalk(state: GameState): GameState {
   if (state.talking === undefined && state.improv === undefined) return state;
-  const { talking: _, improv: __, ...rest } = state;
-  return rest;
+  const { talking, improv: __, ...rest } = state;
+  return parted(rest, talking);
+}
+
+/** The player has met `character` (Met.parted): a conversation with it is over. */
+function parted(state: GameState, character: string | undefined): GameState {
+  if (character === undefined || !Object.hasOwn(state.met, character)) return state;
+  const was = state.met[character]!;
+  if (was.parted || was.how !== 'talked') return state;
+  return { ...state, met: { ...state.met, [character]: { ...was, parted: true } } };
 }
 
 /** A `fade`: the view fades out to its colour, kept until it fades in, or fades back in from it. */
@@ -2758,8 +2766,8 @@ function endChat(state: GameState, events: GameEvent[]): GameState {
   if (state.chat === undefined && state.choosing === undefined) return state;
   if (state.chat !== undefined) events.push({ type: 'chatEnded' });
   // A choice offered goes with the chat.
-  const { chat: _, choosing: __, ...rest } = state;
-  return rest;
+  const { chat, choosing: __, ...rest } = state;
+  return parted(rest, chat);
 }
 
 /**

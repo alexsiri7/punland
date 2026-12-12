@@ -410,3 +410,28 @@ describe('validator checks for talked and any', () => {
     });
   });
 });
+
+// Progress spec, "A name is a fact" (schema 1.70): `named` holds once the player knows the
+// character's name: it has no `stranger` description, or a line he heard said it.
+describe('named condition', () => {
+  const strange = edited({
+    characters: (file) => {
+      file.characters[0].stranger = 'Woman behind the bar';
+    },
+  });
+  const id = strange.characters[Object.keys(strange.characters)[0] as CharacterId]!.id;
+  const other = Object.keys(strange.characters).find((k) => k !== id) as CharacterId;
+
+  it('holds for a character with no stranger description', () => {
+    expect(holds(strange, newGame(strange), { named: other })).toBe(true);
+  });
+
+  it('holds for a stranger only once the name was heard', () => {
+    expect(holds(strange, newGame(strange), { named: id })).toBe(false);
+    expect(holds(strange, { ...newGame(strange), named: [id] }, { named: id })).toBe(true);
+  });
+
+  it('is read from content and made to hold by meeting', () => {
+    expect(meeting(strange, newGame(strange), [{ named: id }]).named).toContain(id);
+  });
+});

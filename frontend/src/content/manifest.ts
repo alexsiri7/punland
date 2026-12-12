@@ -99,8 +99,10 @@ export interface Manifest {
  * `mentions`, the words that give it away, for checking lines that use it before it is known.
  * And 69 a `connect` board's `check: "end"`: no string snaps until there are as many as links,
  * then all are judged at once, so the board gives nothing away pair by pair.
+ * And 70 `named`: the condition that the player knows a character's name (no `stranger`
+ * description, or a line he heard said it), so a name is a fact he obtains.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 69 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 70 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

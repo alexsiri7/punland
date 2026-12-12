@@ -923,6 +923,11 @@ export type Condition =
   | { known: KnowledgeId }
   /** The player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them, schema 1.43). */
   | { talked: CharacterId }
+  /**
+   * The player knows the character's name (schema 1.70): it has no `stranger` description, or a
+   * line he heard said it. A name is a fact he obtains, as a `known` one is.
+   */
+  | { named: CharacterId }
   /** The character is in the band. */
   | { inBand: CharacterId }
   /** Someone in the band plays the instrument, at `skill` or better when given. */

@@ -2663,6 +2663,7 @@ export const CONDITIONS = kindsOf<Condition>()([
   'world',
   'known',
   'talked',
+  'named',
   'inBand',
   'bandHas',
   'bandSize',
@@ -2736,6 +2737,8 @@ function readCondition(condition: Field, known: Known, inWorld: boolean): Condit
       return { known: condition.get('known').id('knowledge', known.knowledge) };
     case 'talked':
       return { talked: condition.get('talked').id('character', known.character) };
+    case 'named':
+      return { named: condition.get('named').id('character', known.character) };
     case 'inBand':
       return { inBand: condition.get('inBand').id('character', known.character) };
     case 'bandHas': {

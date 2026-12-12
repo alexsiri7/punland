@@ -161,6 +161,9 @@ class GameFacts(BaseModel):
     known: list[Id] = Field(default_factory=list, max_length=MANY)
     # Characters the player has talked with (state.met with how == "talked"), for `talked`.
     talked: list[Id] = Field(default_factory=list, max_length=MANY)
+    # Characters the cat has met: a talk with them is over (Met.parted). Talked with but not met is
+    # his first conversation with them. None from a browser that doesn't send it: talked counts.
+    met: list[Id] | None = Field(default=None, max_length=MANY)
     # The characters whose names the cat hasn't heard yet (schema 1.65): he calls them by how they
     # look until one of them, or someone else, says the name.
     strangers: list[Id] = Field(default_factory=list, max_length=MANY)
@@ -242,6 +245,7 @@ _STRING_KINDS = frozenset(
         "world",
         "known",
         "talked",
+        "named",
         "inBand",
     }
 )
@@ -473,6 +477,9 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return condition["known"] in facts.known
     if "talked" in condition:
         return condition["talked"] in facts.talked
+    if "named" in condition:
+        # The browser sends the characters whose names the cat hasn't heard (schema 1.70).
+        return condition["named"] not in facts.strangers
     if "inBand" in condition:
         return any(m.character == condition["inBand"] for m in facts.band)
     if "bandHas" in condition:

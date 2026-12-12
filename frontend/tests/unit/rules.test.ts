@@ -14,6 +14,7 @@ import {
   speechMs,
   walkPath,
 } from '../../src/domain';
+import { gameFacts } from '../../src/domain/dialogue';
 import { apply, CHAT_DISTANCE, type Command, type GameEvent, GLIDE_SPEED, hiddenOnBegin, RUN_SPEED, WALK_SPEED } from '../../src/rules';
 import { content, edited, editedRoom } from './fixtures/content';
 
@@ -967,6 +968,18 @@ describe('talk', () => {
     const { state, events } = play(left.state, [activate('busker')]);
     expect(events).toContainEqual({ type: 'said', line: 'Evening.', by: 'busker' });
     expect(state.talking).toBeUndefined();
+  });
+
+  // Play-test 2026-12-12: "Hello, Edgar. Nice to see you again." on the first talk. Talking
+  // counts from its start (talked conditions); meeting only once the talk is over.
+  it('has met the character only once the first conversation is over', () => {
+    const talking = talkingInPub();
+    expect(talking.met.bartender).toEqual({ how: 'talked', room: 'pub' });
+    expect(gameFacts(content, talking).talked).toContain('bartender');
+    expect(gameFacts(content, talking).met).not.toContain('bartender');
+    const left = apply(content, talking, { type: 'leave' }).state;
+    expect(left.met.bartender).toEqual({ how: 'talked', room: 'pub', parted: true });
+    expect(gameFacts(content, left).met).toContain('bartender');
   });
 
   it('leaving with no conversation open changes nothing', () => {

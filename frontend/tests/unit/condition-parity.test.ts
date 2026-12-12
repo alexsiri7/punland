@@ -44,6 +44,7 @@ interface FixtureFacts {
   world?: string | null;
   known?: string[];
   talked?: string[];
+  strangers?: string[];
   band?: { character: string; instrument: string; skill: number }[];
   band_name?: string;
   songs?: number;
@@ -82,7 +83,7 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
   const goalIds = [...new Set([...(facts.goals ?? []), ...(facts.shown ?? [])])];
   const statIds = Object.keys(facts.stats ?? {});
   const band = facts.band ?? [];
-  const characters: Content['characters'] = Object.fromEntries(
+  const characters: Record<string, Content['characters'][CharacterId]> = Object.fromEntries(
     band.map((m) => [
       m.character,
       {
@@ -93,6 +94,10 @@ function fromFacts(facts: FixtureFacts): { content: Content; state: GameState; w
       },
     ]),
   );
+  // Each stranger (schema 1.69, `named`): a character with a `stranger` description, its name unheard.
+  for (const id of facts.strangers ?? []) {
+    characters[id as CharacterId] = { id: id as CharacterId, name: id, model: `character/${id}`, stranger: `someone ${id}` };
+  }
   const instruments: Content['instruments'] = Object.fromEntries(
     band.map((m) => [m.instrument, { id: m.instrument as InstrumentId, name: m.instrument }]),
   );
