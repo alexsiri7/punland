@@ -10,6 +10,13 @@
           "player": true,
           "score": [
             {
+              "when": [
+                {
+                  "not": {
+                    "act": "3"
+                  }
+                }
+              ],
               "value": {
                 "stat": "score"
               }
@@ -140,6 +147,14 @@
           "name": "Bark Anthony",
           "character": "rival",
           "score": [
+            {
+              "when": [
+                {
+                  "act": "3"
+                }
+              ],
+              "value": 1000
+            },
             {
               "when": [
                 {
