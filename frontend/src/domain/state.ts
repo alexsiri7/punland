@@ -92,12 +92,15 @@ export interface GameState {
   /**
    * A `connect` string board is open (schema 1.66): its pins and links, the links tied so far (by
    * index), `solved` once all are, and what waits for it to close: `onSolved` (only if solved),
-   * then `effects`. Nothing else takes input meanwhile. Not saved.
+   * then `effects`. Nothing else takes input meanwhile. Not saved. With `check: "end"` (schema
+   * 1.69), `strung` holds the strings tied so far, right or wrong, until there are as many as links.
    */
   connecting?: {
     pins: StringPin[];
     links: [string, string][];
     tied: number[];
+    check?: 'end';
+    strung?: [string, string][];
     solved?: true;
     onSolved: Effect[];
     effects: Effect[];

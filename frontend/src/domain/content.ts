@@ -924,7 +924,7 @@ export type Condition =
   /** The player has talked with the character (a conversation, a cutscene's chat, a trigger fired by them, schema 1.43). */
   | { talked: CharacterId }
   /**
-   * The player knows the character's name (schema 1.69): it has no `stranger` description, or a
+   * The player knows the character's name (schema 1.70): it has no `stranger` description, or a
    * line he heard said it. A name is a fact he obtains, as a `known` one is.
    */
   | { named: CharacterId }
@@ -1230,8 +1230,11 @@ export type Effect =
    * tied; any other pair's string snaps and falls. Once every link is tied the board is solved,
    * and as it closes `onSolved` runs, then the effects after this one. Closed unsolved (Leave or
    * Escape), only the effects after this one run. No line says which pins go together.
+   * With `check: "end"` (schema 1.69) no string snaps while the player ties them: each pin takes
+   * one string (tying it again moves it), and only once there are as many strings as links are
+   * they judged, all at once: every one a link, solved; otherwise every string snaps.
    */
-  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[] };
+  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[]; check?: 'end' };
 
 /** A pin on a `connect` string board (schema 1.66): its id, its name (the photo's label) and its photo. */
 export interface StringPin {

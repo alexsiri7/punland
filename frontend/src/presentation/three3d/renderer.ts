@@ -6,6 +6,7 @@ import type { AnimationName, BandPage, Pick, PickOptions, Renderer, ScenePoint, 
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { type InspectorHandle, mountModelInspector } from './inspector';
 import { Models } from './models';
+import { Pace } from './pace';
 import { Room } from './room';
 import { Thumbnails } from './thumbnail';
 
@@ -18,6 +19,11 @@ export const TARGET = 44;
  * with the toon materials and the shadow map on a phone GPU.
  */
 const MAX_PIXEL_RATIO = 2;
+/**
+ * How long after a room is shown its frames don't count towards the pace (Pace): its shaders
+ * compile and its textures upload in the first few.
+ */
+const PACE_AFTER_SHOW_MS = 1500;
 /** The size the band page's portraits are rendered at (#608). */
 const PAGE_FACE_PX = 256;
 /**
@@ -33,6 +39,12 @@ const MOTION_MS = 1000 / 60;
 const CALM_MS = 1000 / 30;
 /** How long after a change the room is drawn at the full rate before it counts as calm. */
 const SETTLE_MS = 500;
+/**
+ * While the room is calm only the characters' idle breathing and glances move, which shifts their
+ * shadows by next to nothing: the shadow map, as many draws again as the room itself, is drawn
+ * again on one calm frame in this many.
+ */
+const CALM_SHADOW_EVERY = 3;
 /** How much earlier than its time a frame may be drawn: the display's ticks jitter a little. */
 const SLACK_MS = 2;
 /**
@@ -88,8 +100,14 @@ export class Three3dRenderer implements Renderer {
   private changing = 0;
   /** The time since the room was last moved on (Room.animate), in ms. */
   private undrawnMs = 0;
+  /** Lowers the pixel ratio on a device that can't draw the room at the full rate. */
+  private readonly pace = new Pace();
+  /** Until when, on the animation loop's clock, frames don't count towards the pace. */
+  private paceFrom = 0;
   /** When the room was last drawn; -Infinity: draw it on the next frame. */
   private drawnAt = -Infinity;
+  /** Calm frames drawn since the shadow map was last drawn. */
+  private calmFrames = 0;
   /** The view's matrices when it was last drawn, to tell a moving camera from a still one. */
   private readonly lastView = { world: new Matrix4(), projection: new Matrix4() };
   /** Hover and click hit what is drawn: the hotspot buttons are for the keyboard and screen readers. */
@@ -110,7 +128,10 @@ export class Three3dRenderer implements Renderer {
   mount(container: HTMLElement): Promise<void> {
     const document = container.ownerDocument;
     const canvas = document.createElement('canvas');
-    const context = canvas.getContext('webgl2', { antialias: true });
+    // At two or more drawn pixels per CSS pixel the toon edges are as smooth without multisampling,
+    // which would take four samples of each of those pixels: most of a laptop GPU's fill.
+    const dense = (document.defaultView?.devicePixelRatio ?? 1) >= 2;
+    const context = canvas.getContext('webgl2', { antialias: !dense });
     if (!context) {
       const message = document.createElement('p');
       message.className = 'game-message';
@@ -124,6 +145,8 @@ export class Three3dRenderer implements Renderer {
     // STYLE.md wants hard, flat shadows, and a filtered map costs much more to sample under a
     // software WebGL renderer (headless Chromium in CI), so the hard-edged map stays.
     gl.shadowMap.type = BasicShadowMap;
+    // Drawn again when draw() says so: on every frame while something moves, now and then when calm.
+    gl.shadowMap.autoUpdate = false;
     gl.autoClear = false;
     canvas.style.display = 'block';
     const grain = document.createElement('div');
@@ -141,13 +164,23 @@ export class Three3dRenderer implements Renderer {
     });
     this.observer.observe(container);
     let last: number | undefined;
+    let movedBefore = false;
     gl.setAnimationLoop((time) => {
       const dtMs = last === undefined ? 0 : time - last;
       last = time;
       // The game runs every frame; the room is drawn only as often as it needs to be, and its
       // clips, trips and camera move on by the time since it was last drawn when it is.
       this.undrawnMs += dtMs;
+      const before = this.drawnAt;
+      const moving = time < this.changing;
       const drawing = this.due(time);
+      // A gap between two frames drawn at the full rate tells how fast this device draws the room.
+      const paced = drawing && moving && movedBefore && time >= this.paceFrom;
+      if (paced && this.pace.observe(time - before, gl.getPixelRatio())) {
+        this.layout();
+        this.drawnAt = time;
+      }
+      if (drawing) movedBefore = moving;
       if (drawing) {
         // The room's trips first: a cue the frame ends finds the move it waited for over.
         this.room?.animate(this.undrawnMs);
@@ -187,6 +220,8 @@ export class Three3dRenderer implements Renderer {
     this.undrawnMs = 0;
     this.changed();
     this.drawnAt = -Infinity;
+    this.pace.reset();
+    this.paceFrom = performance.now() + PACE_AFTER_SHOW_MS;
   }
 
   setPlayer(at: FloorPoint): void {
@@ -519,7 +554,7 @@ export class Three3dRenderer implements Renderer {
     const { clientWidth, clientHeight } = container;
     const scale = Math.min(clientWidth / SCENE_WIDTH, clientHeight / (phone ? SCENE_HEIGHT : HEIGHT));
     const ratio = container.ownerDocument.defaultView?.devicePixelRatio ?? 1;
-    gl.setPixelRatio(Math.min(ratio, phone ? PHONE_PIXEL_RATIO : MAX_PIXEL_RATIO));
+    gl.setPixelRatio(this.pace.ratio(Math.min(ratio, phone ? PHONE_PIXEL_RATIO : MAX_PIXEL_RATIO)));
     const width = Math.floor(SCENE_WIDTH * scale);
     const height = phone ? Math.min(Math.floor(HEIGHT * scale), clientHeight) : Math.floor(HEIGHT * scale);
     gl.setSize(width, height);
@@ -580,6 +615,9 @@ export class Three3dRenderer implements Renderer {
     gl.setScissorTest(true);
     gl.setClearColor(this.room.sky);
     gl.clear();
+    const calm = performance.now() >= this.changing;
+    gl.shadowMap.needsUpdate = !calm || this.calmFrames === 0;
+    this.calmFrames = calm ? (this.calmFrames + 1) % CALM_SHADOW_EVERY : 0;
     gl.render(this.room.scene, this.room.view);
   }
 

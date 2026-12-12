@@ -238,7 +238,7 @@ def test_whereabouts_tell_where_people_in_town_are_right_now() -> None:
 
 
 def test_a_name_is_a_fact_the_cat_obtains() -> None:
-    # Requirement: A name is a fact (progress spec, schema 1.69): `named` holds unless the browser
+    # Requirement: A name is a fact (progress spec, schema 1.70): `named` holds unless the browser
     # says the character is still a stranger to the cat.
     facts = GameFacts(strangers=["second-crow"])
     assert not holds(facts, {"named": "second-crow"})

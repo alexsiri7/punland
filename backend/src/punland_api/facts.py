@@ -475,7 +475,7 @@ def holds(facts: GameFacts, condition: object) -> bool:
     if "talked" in condition:
         return condition["talked"] in facts.talked
     if "named" in condition:
-        # The browser sends the characters whose names the cat hasn't heard (schema 1.69).
+        # The browser sends the characters whose names the cat hasn't heard (schema 1.70).
         return condition["named"] not in facts.strangers
     if "inBand" in condition:
         return any(m.character == condition["inBand"] for m in facts.band)

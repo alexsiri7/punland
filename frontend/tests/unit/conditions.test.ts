@@ -411,7 +411,7 @@ describe('validator checks for talked and any', () => {
   });
 });
 
-// Progress spec, "A name is a fact" (schema 1.69): `named` holds once the player knows the
+// Progress spec, "A name is a fact" (schema 1.70): `named` holds once the player knows the
 // character's name: it has no `stranger` description, or a line he heard said it.
 describe('named condition', () => {
   const strange = edited({
