@@ -137,3 +137,28 @@ describe("news in the online world", () => {
     expect(back.checked).toEqual(after.checked);
   });
 });
+
+describe("news in the online world when an act starts", () => {
+  it("flashes what Act 3 brings to the inbox in a game started at Act 3", async () => {
+    // Alex, 2026-12-12: "I entered online in the start of act 3. I expect 3 things to be marked as new".
+    const { startState } = await import("../../src/app/draft");
+    const start = startState(content, { act: "3" });
+    if (!("state" in start)) throw new Error(start.problem);
+    // The detectives' ad is on the timeline (story sync, 12 Dec): Starchy and Husk write in once it is seen.
+    const ad = { ...start.state, flags: { ...start.state.flags, "detectives-ad": true } };
+    const inbox = seen({ ...ad, room: "inbox", at: content.rooms.inbox!.start ?? ad.at });
+    expect(news(content, inbox).hotspots).toEqual(
+      expect.arrayContaining(["starchy", "husk"]),
+    );
+    // What was there in Act 2 too doesn't flash.
+    expect(news(content, inbox).hotspots).not.toContain("spam");
+  });
+
+  it("flashes what the new act brings to a player who never went online in the act before", async () => {
+    const { seenBefore } = await import("../../src/rules");
+    const base = online("coach-station");
+    const never: GameState = { ...base, act: "3", room: "coach-station", flags: { ...base.flags, "detectives-ad": true } };
+    const inbox = seen({ ...seenBefore(content, never), room: "inbox", at: content.rooms.inbox!.start ?? never.at });
+    expect(news(content, inbox).hotspots).toEqual(expect.arrayContaining(["starchy", "husk"]));
+  });
+});

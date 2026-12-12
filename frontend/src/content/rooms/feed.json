@@ -798,6 +798,29 @@
           "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
         }
       ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-out"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Our page is full of comments. 'Is it true?' 'Where is he?' 'I always knew that cat was trouble.'"
+        },
+        {
+          "say": "Never mind my page. The news will be all over the feed."
+        }
+      ]
     }
   ]
 }

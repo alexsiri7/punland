@@ -11,6 +11,7 @@ import {
   playerPosition,
   skipCrowsExplaining,
   startOutsidePub,
+  talkTo,
   stubDialogue,
   type DialogueTurn,
 } from './play';
@@ -233,7 +234,7 @@ test('Talking to a crow', async ({ page }) => {
   await startOutsidePub(page);
   await enterPub(page);
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
-    await clickHotspot(page, crow);
+    await talkTo(page, crow);
     // The cat walks over to the crow first, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 15_000 });
     // Only the first crow's talk is a cutscene, explaining that all three must agree.
@@ -263,7 +264,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   const edgar = page.locator('[data-hotspot="second-crow"]');
   await expect.poll(() => edgar.boundingBox()).not.toBeNull();
   const box = (await edgar.boundingBox())!;
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });

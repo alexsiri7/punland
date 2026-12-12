@@ -55,7 +55,7 @@ describe('the goals panel through the Arrival', () => {
 
     vi.advanceTimersByTime(REACHED_MS);
     expect(game.state.act).toBe('crows');
-    expect(panel()).toEqual(['Become a star', '[ ] Go to The Three Crows']);
+    expect(panel()).toEqual(['Become a star', '[ ] Find where the musicians play']);
     expect(container.textContent).not.toContain('Arrive in Punland');
   });
 });

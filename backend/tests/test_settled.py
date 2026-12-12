@@ -111,7 +111,7 @@ CASES = [
         SHERYL_BEFORE,
         facts(
             act="3",
-            carrying=["guitar", "master-song", "own-song", "map"],
+            carrying=["guitar", "master-song", "own-song", "map", "incognito-glasses"],
             flags=AFTER_SHOW,
             fired=["sheryl-caw/saw-broken-guitar"],
             spent=SHERYL_SPENT,
@@ -254,10 +254,11 @@ CASES = [
             act="1",
             goals=["new-string", "shop-mend", "fix-guitar"],
             carrying=["guitar"],
-            flags={"string-sold-out": True, "mane-given": True},
-            fired=["shop-owner/mended-guitar"],
+            flags={"string-sold-out": True, "mane-given": True, "guitar-strung": True},
+            fired=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
             closed=["where-new-string"],
-            spent=["shop-owner/mended-guitar"],
+            known=["mem-mayor"],
+            spent=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
         ),
     ),
     Case(
@@ -300,6 +301,10 @@ CASES = [
                 "bartender/booked-prime-slot",
                 "bartender/serve-milk",
                 "bartender/milk-for-omelette",
+                "bartender/invited-to-rehearsals",
+                "bartender/told-her-home",
+                "bartender/asked-about-her",
+                "bartender/thanked-bartender",
             ],
         ),
     ),
@@ -356,7 +361,8 @@ def test_sheryl_after_the_guitar_neither_asks_for_it_nor_offers_her_trigger(
     sheets: dict[str, Character],
 ) -> None:
     sheryl = sheets["sheryl-caw"]
-    for case in [c for c in CASES if c.character == "sheryl-caw"]:
+    # Acts 1 and 2, while the guitar is still news; by Act 3 her briefs are about other things.
+    for case in [c for c in CASES if c.character == "sheryl-caw" and c.after.act in ("1", "2")]:
         text = system(sheryl, case.after)
         assert "make him show it to you" not in text
         assert "ask him to show it to you" not in text

@@ -1,0 +1,472 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/literal-village",
+  "label": "LITERAL VILLAGE · MY OLD ROOM",
+  "place": {
+    "verb": "In",
+    "name": "My old room in Literal Village"
+  },
+  "hint": "Home. Nobody here thinks I'm a murderer. Nobody here thinks about me at all.",
+  "hints": [
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-out"
+          }
+        }
+      ],
+      "text": "Three months without the feed. My phone's right here on the bed."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "meet-detectives"
+          }
+        }
+      ],
+      "text": "I can't sort this out alone. The feed online might know somebody who could help."
+    },
+    {
+      "when": [
+        {
+          "goal": "meet-detectives"
+        },
+        {
+          "not": {
+            "has": "incognito-glasses"
+          }
+        }
+      ],
+      "text": "Everyone in Punland knows my face. How does SuperMeow get away with it?"
+    },
+    {
+      "when": [
+        {
+          "goal": "meet-detectives"
+        }
+      ],
+      "text": "The detectives are waiting in Punland. Through the door, and onto the coach."
+    }
+  ],
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -4.09,
+      "z": -2.06
+    },
+    {
+      "x": 4.23,
+      "z": -2.06
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Door",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.6,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "goal": "meet-detectives"
+            },
+            {
+              "has": "incognito-glasses"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Bye, Mum. Back to Punland. I've got a name to clear."
+            },
+            {
+              "reachGoal": "leave-home"
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "fade": "out",
+              "ms": 900
+            },
+            {
+              "set": "back-in-punland",
+              "to": true
+            },
+            {
+              "fade": "in"
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": -1.25,
+                "z": -0.39
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "goal": "meet-detectives"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Hang on. Every face in Punland has seen mine on a WANTED poster. If I walk off the coach as me, I won't get past the station."
+            },
+            {
+              "say": "I need a disguise. Something even my own band wouldn't see through."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Mum's downstairs. If I go down, she'll ask how the music's going. Not yet. Not till I've worked out what's going on."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "alley"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "phone",
+      "name": "Phone",
+      "verb": "Check",
+      "target": {
+        "node": "phone"
+      },
+      "walkTo": {
+        "x": -1.7,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "phone-warned"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I haven't checked anything in months. I don't know what I can find."
+            },
+            {
+              "set": "phone-warned",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "enterWorld": "online"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bed",
+      "name": "My old cat bed",
+      "verb": "Lie on",
+      "target": {
+        "node": "bed"
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "goal": "meet-detectives"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three months curled up in my old cat bed, staring at the ceiling. The ceiling hasn't cleared my name yet."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The cat bed I used to dream about Punland in. My tail hangs over the edge now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "verb": "Look at",
+      "target": {
+        "node": "window"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Literal Village. A field, a fence, a cow being a cow. Nothing happens here, which is just what I need."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wardrobe",
+      "name": "Wardrobe",
+      "verb": "Look at",
+      "target": {
+        "node": "wardrobe"
+      },
+      "walkTo": {
+        "x": 1.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My school jumper, and the one Gran knitted with a guitar on it. The guitar has five strings. I never told her."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postcard",
+      "name": "Postcard from Punland",
+      "verb": "Look at",
+      "target": {
+        "node": "postcard"
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A postcard of Punland's lights, pinned up the day I decided to go. I wanted to be on it. I am now. On the WANTED posters."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "glasses",
+      "name": "Old glasses",
+      "verb": "Pick up",
+      "target": {
+        "node": "glasses"
+      },
+      "walkTo": {
+        "x": 3.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "incognito-glasses"
+              }
+            },
+            {
+              "goal": "meet-detectives"
+            }
+          ],
+          "effects": [
+            {
+              "say": "My old glasses from school. Thick frames, held together with tape."
+            },
+            {
+              "give": "incognito-glasses"
+            },
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "say": "If it works for SuperMeow, it works for me. Nobody in Punland has ever seen me in glasses."
+            },
+            {
+              "learn": "mem-glasses"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "incognito-glasses"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "My old school glasses. I don't need them to feel miserable. I can do that with my eyes shut."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "I'm wearing them. Thick frames, a bit wonky. Very convincing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "comic",
+      "name": "SuperMeow comic",
+      "verb": "Read",
+      "target": {
+        "node": "comic"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "meet-detectives"
+            },
+            {
+              "not": {
+                "has": "incognito-glasses"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "SuperMeow, issue twelve. By day he's a mild-mannered reporter, and nobody ever recognises him. All because of a pair of glasses."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SuperMeow, issue twelve. By day he's a mild-mannered reporter, and nobody ever recognises him. All because of a pair of glasses."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "home-arrived"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "home-arrived",
+          "to": true
+        },
+        {
+          "takeOff": "star-shades"
+        },
+        {
+          "takeOff": "sequin-scarf"
+        },
+        {
+          "takeOff": "leather-jacket"
+        },
+        {
+          "set": "lv-days",
+          "to": true
+        },
+        {
+          "lie": "bed",
+          "stay": "Don't want to move right now.",
+          "allow": [
+            "phone"
+          ]
+        },
+        {
+          "wait": 600
+        },
+        {
+          "caption": "Three months later."
+        },
+        {
+          "fade": "in",
+          "ms": 1200
+        }
+      ]
+    }
+  ]
+}

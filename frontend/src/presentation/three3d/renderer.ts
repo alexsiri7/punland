@@ -505,7 +505,7 @@ export class Three3dRenderer implements Renderer {
       gl.clear();
       gl.render(room.scene, camera);
       context.drawImage(gl.domElement, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
-    });
+    }, camera.userData.topDown === true);
     this.draw();
     return out.toDataURL('image/jpeg', 0.9);
   }

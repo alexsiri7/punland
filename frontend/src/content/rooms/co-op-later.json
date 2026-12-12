@@ -1,0 +1,220 @@
+{
+  "music": "music/co-op",
+  "world": "street",
+  "model": "scene/co-op",
+  "label": "PUNLAND · THE CO-OP",
+  "place": {
+    "verb": "In",
+    "name": "The Co-op"
+  },
+  "hint": "The Co-op, a year later. The tannoy plays the jingle every hour.",
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -9.3,
+      "z": -2.06
+    },
+    {
+      "x": -2.8,
+      "z": -2.06
+    },
+    {
+      "x": -2.8,
+      "z": -1.35
+    },
+    {
+      "x": -1,
+      "z": -1.35
+    },
+    {
+      "x": -1,
+      "z": -2.06
+    },
+    {
+      "x": 3.15,
+      "z": -2.06
+    },
+    {
+      "x": 3.15,
+      "z": -1.45
+    },
+    {
+      "x": 4.9,
+      "z": -1.45
+    },
+    {
+      "x": 4.9,
+      "z": -2.06
+    },
+    {
+      "x": 12.7,
+      "z": -2.06
+    },
+    {
+      "x": 12.7,
+      "z": 0
+    },
+    {
+      "x": -9.3,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "aisle",
+      "name": "Tins and cat food",
+      "verb": "Look at",
+      "target": {
+        "node": "aisle"
+      },
+      "walkTo": {
+        "x": 11.2,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Tins. My face is on the cat food now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "banner",
+      "name": "Banner",
+      "verb": "Look at",
+      "target": {
+        "node": "banner"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "CO-OP: IT'S ALL IN STOCK. Under it, a cardboard cut-out of me, smiling."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-jingle"
+        },
+        {
+          "flag": "encore-together"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "by": "crowd"
+        },
+        {
+          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+        },
+        {
+          "say": "Nobody looks up. Why would they? It's only the jingle."
+        },
+        {
+          "say": "Nina still keeps a stool for me at The Three Crows. I haven't sat on it in a year."
+        },
+        {
+          "say": "Between the tins. That's where I ended up."
+        },
+        {
+          "reachGoal": "jingle-done"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "4-jingle"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 2
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "by": "crowd"
+        },
+        {
+          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+        },
+        {
+          "say": "Nobody looks up. Why would they? It's only the jingle."
+        },
+        {
+          "say": "The bartender sent a postcard once: 'Your stool misses you.' I never wrote back."
+        },
+        {
+          "say": "Between the tins. That's where I ended up."
+        },
+        {
+          "reachGoal": "jingle-done"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "4-jingle"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 600
+        },
+        {
+          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "by": "crowd"
+        },
+        {
+          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+        },
+        {
+          "say": "Nobody looks up. Why would they? It's only the jingle."
+        },
+        {
+          "say": "Somebody from The Three Crows waved at me by the dairy fridges once. I pretended not to see."
+        },
+        {
+          "say": "Between the tins. That's where I ended up."
+        },
+        {
+          "reachGoal": "jingle-done"
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -5.5,
+      "maxX": 9
+    }
+  }
+}

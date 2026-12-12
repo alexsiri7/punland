@@ -165,6 +165,8 @@ import {
   MUSICIANS_STAT,
   statValue,
   sumsOf,
+  postSubject,
+  type PostSubject,
 } from '../domain';
 import { meeting } from './meeting';
 
@@ -282,18 +284,49 @@ function checking(content: Content, before: GameState, state: GameState, events:
 function seeing(content: Content, state: GameState): GameState {
   const world = content.rooms[state.room]?.world;
   if (world === undefined || !NEWS_WORLDS.includes(world)) return state;
-  const marker = `@${world}`;
-  if (state.checked?.[marker] !== undefined) return state;
-  const checked: Record<string, number[]> = { ...state.checked, [marker]: [] };
+  if (state.checked?.[`@${world}`] !== undefined) return state;
+  return seen(content, state, world, state);
+}
+
+/**
+ * `state` with `world` seen as it was in `as`: what each present hotspot of its rooms offered
+ * there, noted in `checked` unless already noted, and the world marked seen (rules `isNews`).
+ */
+export function seen(content: Content, state: GameState, world: string, as: GameState): GameState {
+  const checked: Record<string, number[]> = { ...state.checked, [`@${world}`]: [] };
   for (const [id, room] of Object.entries(content.rooms)) {
     if (room.world !== world) continue;
     for (const hotspot of room.hotspots) {
       const key = `${id}/${hotspot.id}`;
-      if (checked[key] !== undefined || !isPresent(content, state, hotspot)) continue;
-      checked[key] = faceOf(content, state, hotspot);
+      if (checked[key] !== undefined || !isPresent(content, as, hotspot)) continue;
+      checked[key] = faceOf(content, as, hotspot);
     }
   }
   return { ...state, checked };
+}
+
+/**
+ * A game started in an act after the first (a Play from Annie) has seen the news worlds as they
+ * were at the end of the act before, where it could reach them then: what this act brings to them
+ * (a message, someone waiting) is news, as it is to a player who played up to it.
+ */
+export function seenBefore(content: Content, state: GameState): GameState {
+  const before = content.acts.find((a) => a.next?.some((n) => n.act === state.act));
+  return before ? unseenBefore(content, state, { ...state, act: before.id }) : state;
+}
+
+/**
+ * Each news world `state` hasn't seen yet but could reach in `as` (the act just over), seen as
+ * it was there: a player who never went online in that act still finds what the new act brings.
+ */
+function unseenBefore(content: Content, state: GameState, as: GameState): GameState {
+  let next = state;
+  for (const world of content.worlds) {
+    if (!NEWS_WORLDS.includes(world.id) || next.checked?.[`@${world.id}`] !== undefined) continue;
+    if (!isUnlocked(content, as, world)) continue;
+    next = seen(content, next, world.id, as);
+  }
+  return next;
 }
 
 /** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
@@ -643,6 +676,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return devPlace(content, state, command.room, command.hotspot, command.shown, events);
     case 'devGoal':
       return devGoal(content, state, command.goal, command.reached, events);
+    case 'devBand':
+      return devBand(content, state, command.character, command.instrument, events);
+    case 'devStat':
+      return devStat(content, state, command.stat, command.value, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -984,6 +1021,30 @@ function devGoal(content: Content, state: GameState, goal: string, reached: bool
   const next = { ...state, goals: state.goals.filter((g) => !undone.has(g)) };
   events.push({ type: 'goalUnreached', goal });
   return settle(content, state, next, events, roomOf(content, state.room));
+}
+
+/**
+ * Dev mode: the character joins the band on the instrument (or changes to it), as a `join` would,
+ * or leaves it (`instrument` null), as a `leave` would; a save follows.
+ */
+function devBand(content: Content, state: GameState, character: string, instrument: string | null, events: GameEvent[]): GameState {
+  if (!Object.hasOwn(content.characters, character)) return state;
+  const member = state.band.find((m) => m.character === character);
+  if (instrument === null ? !member : member?.instrument === instrument || !playsOf(content, character, instrument)) return state;
+  const next = instrument === null ? leaveBand(content, state, character, events) : join(content, state, character, instrument, events);
+  return settle(content, state, next, events, roomOf(content, state.room));
+}
+
+/**
+ * Dev mode: a stat of its own set to `value`, as a `changeStat` by the difference would; a stat
+ * that adds others up, or the band's size, is not set by hand. A save follows.
+ */
+function devStat(content: Content, state: GameState, stat: string, value: number, events: GameEvent[]): GameState {
+  const own = content.stats.find((s) => s.id === stat);
+  if (!own || own.sumOf || (stat === MUSICIANS_STAT && hasMusiciansStat(content)) || !Number.isFinite(value)) return state;
+  const by = Math.round(value) - (state.stats[stat] ?? 0);
+  if (by === 0) return state;
+  return settle(content, state, changeStat(content, state, stat, by, events), events, roomOf(content, state.room));
 }
 
 function tick(
@@ -1462,6 +1523,12 @@ function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boole
  * item whose conditions hold, or with `item`, its first `use` of that item whose conditions
  * hold, else the item's refusal.
  */
+/** A look's post subject, as the `interacted` event's `post`, when it has one. */
+function lookSubject(content: Content, hotspot: Hotspot, interaction: Interaction): { post?: PostSubject } {
+  const post = postSubject(content, hotspot, interaction);
+  return post ? { post } : {};
+}
+
 function interact(
   content: Content,
   state: GameState,
@@ -1515,6 +1582,7 @@ function interact(
     verb: interaction.verb,
     ...(interaction.clip !== undefined && { clip: interaction.clip }),
     ...(talks !== undefined && { talks }),
+    ...(interaction.verb === 'look' && lookSubject(content, hotspot, interaction)),
   });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   const isShowSpot =
@@ -3289,7 +3357,7 @@ function reachGoal(
     addedGoals: [],
     pastGoals: [...(state.pastGoals ?? []), ...goals],
   };
-  return stampActShown(content, switched);
+  return stampActShown(content, unseenBefore(content, switched, reached));
 }
 
 /**

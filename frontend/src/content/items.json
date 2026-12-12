@@ -35,6 +35,26 @@
               "world": "street"
             },
             {
+              "flag": "went-home"
+            },
+            {
+              "not": {
+                "flag": "back-in-punland"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map of Punland, in Literal Village. Here a map is a drawing of a field. I'll take the coach when it's time."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
               "not": {
                 "flag": "crows-marked"
               }
@@ -157,11 +177,11 @@
     },
     "master-song": {
       "name": "The Song Master's song",
-      "noUse": "That song is for Edgar Allan Caw."
+      "noUse": "That song is for the gloomy crow."
     },
     "repair-ticket": {
       "name": "Repair ticket",
-      "noUse": "Mr P. Ano's ticket for my guitar. It's not coming back without a string."
+      "noUse": "The music shop's ticket for my guitar. It's not coming back without a string."
     },
     "glass-of-milk": {
       "name": "Glass of milk",
@@ -170,7 +190,7 @@
         {
           "when": [
             {
-              "shown": "cook-for-chef"
+              "known": "gordon-wants-omelette"
             },
             {
               "not": {
@@ -180,7 +200,7 @@
           ],
           "effects": [
             {
-              "say": "Paws off. This milk's going in Gordon's omelette."
+              "say": "Paws off. This milk's going in the chef's omelette."
             }
           ]
         },
@@ -252,8 +272,8 @@
       "noUse": "A proper biker jacket. It smells of rain, old stages and somebody else's aftershave."
     },
     "jimi-guitar": {
-      "name": "Jimi's guitar",
-      "noUse": "That's Jimi's axe, bought back from the pawn window. It belongs in her wings, not mine.",
+      "name": "Pawned guitar",
+      "noUse": "That's the hen's axe, bought back from the pawn window. It belongs in her wings, not mine.",
       "model": "object/jimi-guitar"
     },
     "egg": {
@@ -262,7 +282,7 @@
     },
     "herbs": {
       "name": "Bag of herbs",
-      "noUse": "Bob Marrow's herbs are for Gordon's omelette, not for that."
+      "noUse": "Herbs grown on a busking marrow. Too fresh to waste on that."
     },
     "butter": {
       "name": "Butter",
@@ -338,6 +358,50 @@
           ]
         }
       ]
+    },
+    "backstage-pass": {
+      "name": "Backstage pass",
+      "noUse": "SOUND CREW, ACCESS ALL AREAS. The music-shop pea's face on it. Close enough, with my glasses on.",
+      "model": "object/repair-ticket"
+    },
+    "ingredient-money": {
+      "name": "Twenty Punds",
+      "noUse": "Gordon's twenty Punds. For eggs and herbs and butter. Not for me.",
+      "model": "object/repair-ticket"
+    },
+    "dirty-plate": {
+      "name": "Dirty plate",
+      "noUse": "Last night's gravy, set like concrete. I'm a cat: water and I are not on speaking terms.",
+      "model": "object/plate"
+    },
+    "amp-manual": {
+      "name": "Amp manual",
+      "noUse": "I can't plug a manual in.",
+      "model": "object/flyer",
+      "onUse": [
+        {
+          "effects": [
+            {
+              "say": "\"HOOK-UP. Bass: triangle. Treble: star. Microphone: circle. Mains: square. NEVER mains into the star.\""
+            }
+          ]
+        }
+      ]
+    },
+    "bathroom-mess": {
+      "name": "Armful of bathroom mess",
+      "noUse": "That's not going in there. It needs flushing.",
+      "model": "object/bar-cloth"
+    },
+    "woolly-scarf": {
+      "name": "Woolly scarf",
+      "noUse": "It's not mine. It goes in the lost and found.",
+      "model": "object/woolly-scarf"
+    },
+    "found-phone": {
+      "name": "Phone",
+      "noUse": "That's not what a phone's for.",
+      "model": "object/placeholder"
     }
   }
 }

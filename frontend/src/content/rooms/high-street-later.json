@@ -1,0 +1,266 @@
+{
+  "music": "music/high-street-busker",
+  "world": "street",
+  "model": "scene/high-street",
+  "label": "PUNLAND · HIGH STREET",
+  "place": {
+    "verb": "On",
+    "name": "The High Street"
+  },
+  "hint": "Same street, same puns. Everything here is a line waiting to happen.",
+  "start": {
+    "x": -2.05,
+    "z": -0.5
+  },
+  "walkable": [
+    {
+      "x": -14.6,
+      "z": -1.56
+    },
+    {
+      "x": 14.6,
+      "z": -1.56
+    },
+    {
+      "x": 14.6,
+      "z": 0
+    },
+    {
+      "x": -14.6,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "shop",
+      "name": "Music shop",
+      "verb": "Look at",
+      "target": {
+        "node": "shop"
+      },
+      "walkTo": {
+        "x": -0.9,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mr P. Ano's window. My songbook's in it now, signed, next to a string nobody's seen in forty years."
+            },
+            {
+              "say": "\"A window full of strings, and one that's waiting for a song.\" That's a line. Keep it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "intercom",
+      "name": "Intercom",
+      "verb": "Look at",
+      "target": {
+        "node": "intercom"
+      },
+      "walkTo": {
+        "x": 1.35,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The buzzer still says S.M. Somebody's added a second name underneath, in my writing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "co-op",
+      "name": "The Co-op",
+      "verb": "Look at",
+      "target": {
+        "node": "co-op"
+      },
+      "walkTo": {
+        "x": 8.3,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "learn": "sm-is-rat"
+            },
+            {
+              "say": "The Co-op. Cheese on special, and not a rat in sight to buy it."
+            },
+            {
+              "say": "\"Every block on the shelf, and none of them for him.\" Another line."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "charity-shop",
+      "name": "Second Fiddle",
+      "verb": "Look at",
+      "target": {
+        "node": "charity-shop"
+      },
+      "walkTo": {
+        "x": -9.4,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SECOND FIDDLE. Clothes from bands that split up."
+            },
+            {
+              "say": "\"Somebody's whole tour, folded on a rail for a fiver.\" That one's sad. Good sad."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "laundrette",
+      "name": "Spin Cycle",
+      "verb": "Look at",
+      "target": {
+        "node": "laundrette"
+      },
+      "walkTo": {
+        "x": -13.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "SPIN CYCLE. The machine's still keeping better time than most drummers."
+            },
+            {
+              "say": "\"Round and round and clean again.\" A chorus, maybe."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bakery",
+      "name": "Bun Intended",
+      "verb": "Look at",
+      "target": {
+        "node": "bakery"
+      },
+      "walkTo": {
+        "x": 13.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "BUN INTENDED. A loaf iced with 'RISE AND SHINE'."
+            },
+            {
+              "say": "\"Rise and shine\" is taken. \"Rise and rhyme\" isn't."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Write with",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 2.6,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": 2,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "write",
+          "effects": [
+            {
+              "say": "There you are. I've had a line stuck in my whiskers all morning, and only you can finish it.",
+              "by": "song-master"
+            },
+            {
+              "say": "Where shall we write it?"
+            },
+            {
+              "say": "Where else? Close your eyes, partner.",
+              "by": "song-master"
+            },
+            {
+              "goTo": "dream-later"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Song Master, out in daylight, chewing nothing at all. He says he's off cheese for good."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-songwriter"
+        },
+        {
+          "not": {
+            "flag": "ending-intro"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Same street, same puns. But I hear it all differently now: everything here is a line waiting to happen."
+        },
+        {
+          "say": "And the Song Master's waiting for me outside the music shop. We've a song to write."
+        },
+        {
+          "set": "ending-intro",
+          "to": true
+        }
+      ]
+    }
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -11,
+      "maxX": 11
+    }
+  }
+}

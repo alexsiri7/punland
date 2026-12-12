@@ -1,0 +1,316 @@
+{
+  "ambience": "ambience/music-shop",
+  "world": "street",
+  "model": "scene/studio",
+  "label": "PIKE SOUND STUDIOS",
+  "place": {
+    "verb": "In",
+    "name": "Pike Sound Studios"
+  },
+  "hint": "Placeholder studio (scene/studio until agy's full one, #767): egg-box foam, a red light, and the Colonel.",
+  "start": {
+    "x": -0.25,
+    "z": -1.45
+  },
+  "walkable": [
+    {
+      "x": -3.95,
+      "z": -2.6
+    },
+    {
+      "x": 2.65,
+      "z": -2.6
+    },
+    {
+      "x": 2.95,
+      "z": -1.8
+    },
+    {
+      "x": 3.45,
+      "z": 0
+    },
+    {
+      "x": -3.45,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Way out",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.75,
+        "z": -2.4
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Not like this. If I go, I tell him to his face."
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "amps",
+      "name": "Speakers",
+      "verb": "Look at",
+      "target": {
+        "node": "amps"
+      },
+      "walkTo": {
+        "x": -2.35,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "These speakers played my own songs once, before the Colonel owned them. Kurt walked out the day I signed. He was right."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "setlist",
+      "name": "Jingle lyrics",
+      "verb": "Read",
+      "target": {
+        "node": "setlist"
+      },
+      "walkTo": {
+        "x": -2.35,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "\"CO-OP, CO-OP, IT'S ALL IN STOCK.\" Written by a committee. The committee is the Colonel."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "keyboard",
+      "name": "Mixing desk",
+      "verb": "Look at",
+      "target": {
+        "node": "keyboard"
+      },
+      "walkTo": {
+        "x": 1.8,
+        "z": -2.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Last week's jingle is still on the desk: 'Milk Is Mega'. My voice, selling milk. The first milk I ever had in Punland was on the house."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sofa",
+      "name": "Sofa",
+      "verb": "Sit on",
+      "target": {
+        "node": "sofa"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "bond",
+              "atLeast": 4
+            }
+          ],
+          "effects": [
+            {
+              "say": "She used to sit on a sofa like this at our rehearsals, filming us. She still leaves a light on over the bar for me. I haven't been back in weeks."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "The bartender used to sit on a sofa like this at rehearsals. I keep meaning to go back for a milk. I keep not going."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Song Master used to say the good songs come lying down. I haven't dreamed one since I signed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "verb": "Talk to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": 1.6,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "pike-contract",
+          "effects": [
+            {
+              "say": "Colonel. Your contract."
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "say": "I'm breaking it. Keep the songs. Keep the followers. I'm going home."
+            },
+            {
+              "say": "You walk out that door, kitten, you're nobody from nowhere.",
+              "by": "colonel"
+            },
+            {
+              "say": "Then I'll be nobody I chose to be."
+            },
+            {
+              "take": "pike-contract"
+            },
+            {
+              "reachGoal": "studio-choice"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Clock's ticking, kitten. You sing the jingle, the money keeps coming. That's the deal.",
+              "by": "colonel"
+            },
+            {
+              "say": "And if I don't?"
+            },
+            {
+              "say": "Then you're a nobody from Literal Village again. The songs are mine, and your followers follow the jingles, not you.",
+              "by": "colonel"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "colonel-agree",
+      "name": "Colonel Tom Pike",
+      "verb": "Say yes to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": 1.6,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Fine. I'll do it."
+            },
+            {
+              "say": "Good kitten. Red light's on.",
+              "by": "colonel"
+            },
+            {
+              "set": "signed-jingle",
+              "to": true
+            },
+            {
+              "reachGoal": "studio-choice"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-studio"
+        },
+        {
+          "not": {
+            "flag": "ending-intro"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Pike Sound Studios. Egg-box foam, a red light, and my seventh jingle this year."
+        },
+        {
+          "say": "Tea break, kitten. Ten minutes, then the Co-op. 'Co-op, Co-op, it's all in stock.' Sing it like you mean it.",
+          "by": "colonel"
+        },
+        {
+          "say": "Ten minutes. Long enough to remember why I got off that coach."
+        },
+        {
+          "give": "pike-contract"
+        },
+        {
+          "say": "And my copy of the contract, still in my guitar case. Every page of it."
+        },
+        {
+          "set": "ending-intro",
+          "to": true
+        }
+      ]
+    }
+  ]
+}

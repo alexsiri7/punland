@@ -356,6 +356,72 @@ body {
   display: none;
 }
 
+/* Safari on iPhone has no full screen for a page: the button opens how to play it from the home screen (ui/fullscreen.ts). */
+.fullscreen-how-wrap {
+  display: contents;
+}
+
+.fullscreen-how {
+  position: absolute;
+  z-index: 3;
+  top: calc(60px * var(--s));
+  right: calc(16px * var(--s));
+  width: calc(260px * var(--s));
+  padding: calc(12px * var(--s)) calc(14px * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+  border: calc(1px * var(--s)) solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(6px * var(--s)) calc(6px * var(--s)) 0 var(--cast-shadow);
+  color: var(--ui-text);
+  font-family: var(--font-ui);
+  font-size: calc(13px * var(--s));
+  line-height: 1.4;
+  pointer-events: auto;
+}
+
+.fullscreen-how[hidden] {
+  display: none;
+}
+
+.fullscreen-how-title {
+  margin: 0;
+  font-size: calc(12px * var(--s));
+  font-weight: 500;
+  letter-spacing: calc(2px * var(--s));
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.fullscreen-how ol {
+  margin: 0;
+  padding-left: 1.3em;
+}
+
+.fullscreen-how-note {
+  margin: 0;
+  color: var(--muted-text);
+}
+
+.fullscreen-how-close {
+  align-self: flex-end;
+  padding: calc(6px * var(--s)) calc(12px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: transparent;
+  color: var(--ui-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fullscreen-how-close:hover,
+.fullscreen-how-close:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
 /* The mute button (ui/mute.ts): left of the full-screen button. */
 .mute-toggle {
   right: calc(60px * var(--s));
@@ -2208,6 +2274,32 @@ body {
   right: 60px;
 }
 
+.ui.phone .fullscreen-how {
+  top: auto;
+  bottom: calc(var(--phone-bar) + 52px);
+  right: 8px;
+  width: min(280px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  padding: 10px 12px;
+  gap: 6px;
+  border-width: 1px;
+  border-radius: 10px;
+  box-shadow: 5px 5px 0 var(--cast-shadow);
+  font-size: 13px;
+}
+
+.ui.phone .fullscreen-how-title {
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.ui.phone .fullscreen-how-close {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+}
+
 .ui.phone .audio-settings-popover {
   top: 112px;
   max-height: calc(100% - 120px);
@@ -2914,6 +3006,31 @@ body {
 .dev-band-why {
   color: var(--label-text);
   font-size: calc(11px * var(--s));
+}
+
+/* A stat to edit, and a band member's instrument. */
+.dev-stat,
+.dev-band-roster select {
+  box-sizing: border-box;
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(3px * var(--s));
+  background: rgb(0 0 0 / 0.35);
+  color: var(--ui-text);
+  font: inherit;
+}
+
+.dev-stat {
+  width: calc(72px * var(--s));
+  padding: 0 calc(4px * var(--s));
+}
+
+.dev-band-roster {
+  margin-bottom: calc(8px * var(--s));
+}
+
+.dev-band-roster select {
+  margin-left: calc(18px * var(--s));
+  max-width: calc(170px * var(--s));
 }
 
 /* An objective's own objectives, under it. */

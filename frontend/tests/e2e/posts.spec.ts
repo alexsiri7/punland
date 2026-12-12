@@ -22,19 +22,48 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
   await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
   await skipLines(page);
 
-  await clickHotspot(page, 'Stories');
+  // Requirement: How a post's subject is drawn (something flat on the floor, from above).
+  // The hashtag on the floor names nobody: its post is the renderer's photo of it.
+  await clickHotspot(page, 'Hashtag');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
-  await expect(post(page)).toHaveAccessibleName('Stories');
-  await expect(post(page).locator('figcaption')).toHaveText(/stories/i);
+  await expect(post(page)).toHaveAccessibleName('Hashtag');
+  // Captioned with the line said about it.
+  await expect(post(page).locator('figcaption')).toHaveText(/\S/);
   // The photo is the renderer's, drawn as it came up.
   const photo = post(page).locator('img');
   await expect(photo).toHaveAttribute('src', /^data:image\/jpeg/);
   expect(await photo.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(100);
   // Not said over the player's head as well.
   await expect(page.locator('.speech')).toBeHidden();
-  await page.screenshot({ path: test.info().outputPath('post-stories.png') });
+  await page.screenshot({ path: test.info().outputPath('post-hashtag.png') });
 
   // Skipping the line takes the post away with it.
   await page.keyboard.press('.');
   await expect(post(page)).toBeHidden();
+});
+
+test('A post about two characters shows both', async ({ page }) => {
+  // Requirement: A post's photo.
+  test.slow();
+  await seedSave(page, {
+    room: 'timeline',
+    act: '3',
+    goals: ['find-out'],
+    flags: { 'page-made': true, 'online-open': true, 'clue-online-lines': true },
+    stats: { followers: 12, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
+  await skipLines(page);
+
+  await clickHotspot(page, 'Suggested for you');
+  await expect(post(page)).toBeVisible({ timeout: 15_000 });
+  // Its first line names nobody, but the post is already of Starchy & Husk: one group photo of
+  // their portraits, not the renderer's photo of the signpost and the floor round it.
+  await expect(post(page).locator('figcaption')).toHaveText(/Suggested for you/);
+  const photo = post(page).locator('img');
+  await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
+  await expect(photo).toHaveAttribute('src', /^data:image\/png/);
+  await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
 });

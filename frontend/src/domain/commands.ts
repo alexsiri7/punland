@@ -14,6 +14,7 @@ import type {
 import type { FloorPoint } from './geometry';
 import type { OtherWalker } from './giveway';
 import type { MemorySongPick, SongPick, SongSource } from './song';
+import type { PostSubject } from './post';
 import type { Speaker } from './state';
 import type { WeekDirectorInput, WeekDirectorProposal, WeekResult } from './weeks';
 
@@ -74,6 +75,13 @@ export type Command =
   | { type: 'devPlace'; room: string; hotspot: string; shown: boolean }
   /** Dev mode: a goal of the act being played reached (as a reachGoal would) or not yet. */
   | { type: 'devGoal'; goal: string; reached: boolean }
+  /**
+   * Dev mode: the character is in the band on `instrument` (one they play), or out of it
+   * (`instrument` null), as joining or leaving would: what they raise is added or taken back.
+   */
+  | { type: 'devBand'; character: string; instrument: string | null }
+  /** Dev mode: a stat of its own (not a sum, not the band size) set to `value`. */
+  | { type: 'devStat'; stat: string; value: number }
   /**
    * Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held
    * back once it is over. `others`: moving characters in the room (positions in room units,
@@ -208,7 +216,11 @@ export type GameEvent =
    * it out, the clip it names or the one the engine picks for the verb. `talks`: the character the
    * interaction goes on to talk or chat with, so its lines lead into that chat (in the chat drawer).
    */
-  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId }
+  /**
+   * `post`: on a look, what a post of it shows, should the look come up as one (worlds spec, "A
+   * post's photo", domain/post.ts).
+   */
+  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject }
   | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */

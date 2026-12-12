@@ -57,7 +57,7 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
   await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
   await expectReached(page, 'meet-crows');
-  await expect(objectives.getByRole('checkbox', { name: /Convince Sheryl Caw/ })).toBeVisible();
+  await expect(objectives.getByRole('checkbox', { name: /Convince the glamorous crow/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/dev-mode-places.png' });
   await openMap(page);
   await clickHotspot(page, content.places.pub);
@@ -115,9 +115,42 @@ test("Seeing the band's state", async ({ page }) => {
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const band = page.getByRole('region', { name: 'Dev: band' });
-  await expect(band).toContainText('Followers42');
+  await expect(band.getByRole('spinbutton', { name: 'Followers' })).toHaveValue('42');
   await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
   await expect(band).toContainText('has been ignored too long');
   await band.locator('.dev-band-members').scrollIntoViewIfNeeded();
   await page.screenshot({ path: 'test-results/dev-mode-band.png' });
+});
+
+test('Editing the band and its numbers', async ({ page }) => {
+  // Requirement: Dev mode edits the band. With dev mode on, each stat of its own is a number to
+  // edit, and everyone who can play is listed, ticked while in the band; ticking one has them
+  // join on the instrument chosen, unticking has them leave.
+  await seedSave(page, {
+    room: 'feed',
+    act: '2',
+    goals: [],
+    flags: { 'page-made': true },
+    week: 1,
+    day: 1,
+    weekStartDay: 0,
+    band: [],
+    stats: { followers: 3, musicians: 0, practice: 0, instruments: 0 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed');
+  await skipLines(page);
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  const band = page.getByRole('region', { name: 'Dev: band' });
+  const followers = band.getByRole('spinbutton', { name: 'Followers' });
+  await followers.fill('250');
+  await followers.press('Enter');
+  await expect(band.getByRole('spinbutton', { name: 'Followers' })).toHaveValue('250');
+  await band.getByRole('combobox', { name: "Bob Marrow's instrument" }).selectOption({ label: 'Vocals' });
+  await band.getByRole('checkbox', { name: 'Bob Marrow' }).check();
+  await expect(band.locator('.dev-band-members')).toContainText(/Bob Marrow \(Vocals\)/);
+  await band.getByRole('checkbox', { name: 'Bob Marrow' }).uncheck();
+  await expect(band.locator('.dev-band-members')).toContainText('No one in the band yet.');
+  await page.screenshot({ path: 'test-results/dev-mode-band-edit.png' });
 });

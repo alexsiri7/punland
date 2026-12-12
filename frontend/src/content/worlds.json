@@ -14,6 +14,29 @@
         {
           "flag": "online-open"
         }
+      ],
+      "press": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "phone-warned"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I haven't checked anything in months. I don't know what I can find."
+            },
+            {
+              "set": "phone-warned",
+              "to": true
+            }
+          ]
+        }
       ]
     },
     {

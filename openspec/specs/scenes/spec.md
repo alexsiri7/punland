@@ -191,6 +191,14 @@ Where the browser can put the page full screen, the first tap on a touch screen 
 - WHEN the game is added to the home screen of a phone with no Fullscreen API for a page (iOS Safari)
 - THEN it opens with no browser bars, and upright still asks for the phone to be turned (iOS ignores the manifest's orientation)
 
+#### Scenario: The full-screen button on iPhone Safari
+- WHEN the player presses the full-screen button on a phone whose browser has no Fullscreen API for a page (Safari on iPhone), not opened from the home screen
+- THEN it says how to add the game to the home screen (Share, then Add to Home Screen) and play it from there, with no browser bars
+
+#### Scenario: Opened from the home screen
+- WHEN the game is opened from the home screen of a phone with no Fullscreen API for a page
+- THEN there is no full-screen button, since the game is full screen already
+
 ### Requirement: Music and sound
 A room SHALL play its music and its ambience while the player is in it, looping, and cross-fade to the next room's; the same music SHALL carry on uninterrupted. A cutscene or interaction SHALL be able to change or stop the music until the room changes, and play a one-shot sound. Nothing SHALL sound before the player's first click or key press, and a sound that can't load SHALL be silence, never an error.
 
@@ -1005,3 +1013,10 @@ With dev mode on, the game SHALL show the band's state: the band's name, the wee
 #### Scenario: Seeing the band's state
 - WHEN dev mode is on and a band member has gone unspoken to past the threshold
 - THEN the band's stats are listed, and the member shows as unhappy, with the reason and how long since the player talked with them
+
+### Requirement: Dev mode edits the band
+With dev mode on, each stat that is not a sum of others or the band's size SHALL be a number the player can edit, and setting one SHALL change the stat as the game would, the stats that add it up with it. Everyone who can play in the band SHALL be listed, ticked while in it, with a choice of what they play; ticking one SHALL have them join the band on that instrument as joining would, and unticking one SHALL have them leave it as leaving would.
+
+#### Scenario: Editing the band and its numbers
+- WHEN dev mode is on and the player sets the followers to a number and ticks a musician on an instrument
+- THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out

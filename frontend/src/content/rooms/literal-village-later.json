@@ -1,0 +1,263 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/literal-village",
+  "label": "LITERAL VILLAGE · MY OLD ROOM",
+  "place": {
+    "verb": "In",
+    "name": "My old room in Literal Village"
+  },
+  "hint": "Home. Mum left the light on.",
+  "start": {
+    "x": -2.35,
+    "z": -0.59
+  },
+  "walkable": [
+    {
+      "x": -4.09,
+      "z": -2.06
+    },
+    {
+      "x": 4.23,
+      "z": -2.06
+    },
+    {
+      "x": 3.38,
+      "z": 0
+    },
+    {
+      "x": -3.38,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "bed",
+      "name": "My old cat bed",
+      "verb": "Write a song on",
+      "target": {
+        "node": "bed"
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-home"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "sing": "\"A door is just a door, and a song is just a song, until it's yours.\""
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Nina's going to hear this first. I'm getting the coach back on Saturday to play it to her."
+            },
+            {
+              "say": "It's mine. All of it. Even what comes next."
+            },
+            {
+              "reachGoal": "home-done"
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-home"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "sing": "\"A door is just a door, and a song is just a song, until it's yours.\""
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Maybe I'll play it at The Three Crows one day. The bartender would like this one."
+            },
+            {
+              "say": "It's mine. All of it. Even what comes next."
+            },
+            {
+              "reachGoal": "home-done"
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-home"
+            }
+          ],
+          "effects": [
+            {
+              "say": "No songs, no followers. Just a guitar, a lumpy bed, and nobody to sing for but me."
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "sing": "\"A door is just a door, and a song is just a song, until it's yours.\""
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Mum knocks on the wall: 'That's a good one, love.' It is."
+            },
+            {
+              "say": "It's mine. All of it. Even what comes next."
+            },
+            {
+              "reachGoal": "home-done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "verb": "Look at",
+      "target": {
+        "node": "window"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Literal Village. A tree is a tree. A door is a door. Mum left the light on."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "postcard",
+      "name": "Postcard from Punland",
+      "verb": "Look at",
+      "target": {
+        "node": "postcard"
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A new postcard on the old one, in the bartender's writing: 'Stool's still yours. Come back when you've written something. Nina x'"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "A postcard from The Three Crows: 'Milk's on the house whenever you're back, kid.'"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My old postcard from Punland. I bought it before I ever went."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-home"
+        },
+        {
+          "not": {
+            "goal": "home-done"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "Home. The Colonel kept the songs and the followers. I kept the guitar."
+        },
+        {
+          "say": "And the good ones come lying down."
+        }
+      ]
+    }
+  ]
+}

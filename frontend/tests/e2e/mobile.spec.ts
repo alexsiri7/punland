@@ -516,6 +516,57 @@ test('Full screen from the home screen', async ({ page, request }) => {
   expect(touchIcon && (await request.get(touchIcon)).ok()).toBe(true);
 });
 
+test('Full screen on iPhone Safari: the button says how to play from the home screen', async ({ page }) => {
+  // Requirement: Full screen. Where the browser has no Fullscreen API for a page (Safari on
+  // iPhone), the full-screen button is still there, and says how to add the game to the home
+  // screen, which plays it with no browser bars.
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false });
+    Object.defineProperty(Navigator.prototype, 'userAgent', {
+      get: () =>
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    });
+  });
+  await seedSave(page, { room: content.coachStation, act: '1', stats: content.newStats, goals: [] });
+  await turn(page, 'sideways');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  const button = page.getByRole('button', { name: 'Full screen', exact: true });
+  await expect(button).toBeVisible();
+  await button.tap();
+  const how = page.getByRole('region', { name: 'Play full screen' });
+  await expect(how).toBeVisible();
+  await expect(how).toContainText('Add to Home Screen');
+  await expect(how).toContainText('Share');
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  const box = await how.boundingBox();
+  const size = page.viewportSize();
+  if (!box || !size) throw new Error('no note or viewport');
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.y).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(size.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(size.height);
+  await page.screenshot({ path: test.info().outputPath('fullscreen-how.png') });
+  await how.getByRole('button', { name: 'Got it' }).tap();
+  await expect(how).toBeHidden();
+});
+
+test('Opened from the home screen, there is no full-screen button', async ({ page }) => {
+  // Requirement: Full screen. Added to the home screen on iPhone, the game is full screen already.
+  await page.addInitScript(() => {
+    Object.defineProperty(Document.prototype, 'fullscreenEnabled', { get: () => false });
+    Object.defineProperty(Navigator.prototype, 'standalone', { get: () => true });
+  });
+  await seedSave(page, { room: content.coachStation, act: '1', stats: content.newStats, goals: [] });
+  await turn(page, 'sideways');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Continue' }).tap();
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
+  await expect(page.getByRole('button', { name: 'Mute' }).or(page.getByRole('button', { name: 'Unmute' }))).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Full screen', exact: true })).toHaveCount(0);
+});
+
 test('Held sideways: the Wall of Fame zooms in, and a tap goes back', async ({ page }) => {
   // The picture view (presentation/ui/picture.ts) on a touch screen: the pictures cover the scene,
   // their caption and Leave can be read and reached, and a tap closes them without walking.

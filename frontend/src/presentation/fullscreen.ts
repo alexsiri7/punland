@@ -4,7 +4,7 @@ import { holds, TOUCH_FIRST } from './layout';
  * The game full screen (openspec scenes, "Full screen"): with the Fullscreen API where the
  * browser has it for the page, and turned sideways where the browser can lock that. iOS Safari
  * has no Fullscreen API for a page; there the game goes full screen added to the home screen
- * (index.html's manifest and apple-* tags), and none of this does anything.
+ * (index.html's manifest and apple-* tags), and the full-screen button says how (ui/fullscreen.ts).
  */
 
 /** Whether the browser can put the page full screen (the native app is immersive already). */
@@ -69,4 +69,30 @@ export function fullscreenOnFirstTap(doc: Document): void {
   };
   doc.addEventListener('pointerup', tapped, true);
   doc.addEventListener('click', tapped, true);
+}
+
+/**
+ * Whether the game is running as an app added to the home screen (iOS's `navigator.standalone`,
+ * or the manifest's display mode elsewhere): it is full screen already, with no browser bars.
+ */
+export function fromHomeScreen(doc: Document): boolean {
+  const view = doc.defaultView;
+  if (!view) return false;
+  if ((view.navigator as Navigator & { standalone?: boolean }).standalone === true) return true;
+  return ['fullscreen', 'standalone'].some((mode) => view.matchMedia?.(`(display-mode: ${mode})`).matches === true);
+}
+
+/**
+ * Whether full screen has to come from the home screen here: a touch screen whose browser has no
+ * Fullscreen API for a page (Safari on iPhone), not opened from the home screen already.
+ */
+export function homeScreenOnly(doc: Document): boolean {
+  return !__APP__ && !fullscreenSupported(doc) && holds(doc.defaultView, TOUCH_FIRST) && !fromHomeScreen(doc);
+}
+
+/** Whether the browser is Safari or another browser on iOS or iPadOS (an iPad says it is a Mac, with touch). */
+export function onIos(doc: Document): boolean {
+  const nav = doc.defaultView?.navigator;
+  if (!nav) return false;
+  return /iPhone|iPad|iPod/.test(nav.userAgent) || (/Macintosh/.test(nav.userAgent) && nav.maxTouchPoints > 1);
 }

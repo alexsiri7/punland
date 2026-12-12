@@ -28,6 +28,36 @@ describe('dev mode (rules)', () => {
   });
 });
 
+describe('dev mode: band and stats (rules)', () => {
+  const game = loadContent();
+  const playing = { ...newGame(game), act: '2' };
+  const [id, character] = Object.entries(game.characters).find(([, c]) => (c.plays?.length ?? 0) > 0)!;
+  const instrument = character.plays![0]!.instrument;
+
+  it('puts a character in the band and takes them out, as joining and leaving would, and saves', () => {
+    const joined = apply(game, playing, { type: 'devBand', character: id, instrument });
+    expect(joined.state.band).toEqual([{ character: id, instrument }]);
+    expect(joined.events).toContainEqual({ type: 'joinedBand', character: id, instrument });
+    expect(joined.events).toContainEqual({ type: 'saved' });
+    const left = apply(game, joined.state, { type: 'devBand', character: id, instrument: null });
+    expect(left.state.band).toEqual([]);
+    expect(left.events).toContainEqual({ type: 'leftBand', character: id });
+    expect(apply(game, playing, { type: 'devBand', character: id, instrument: null }).events).toEqual([]);
+    expect(apply(game, playing, { type: 'devBand', character: id, instrument: 'kazoo-of-nothing' }).events).toEqual([]);
+  });
+
+  it('sets a stat of its own, but not a sum of others or the band size', () => {
+    const set = apply(game, playing, { type: 'devStat', stat: 'followers', value: 250 });
+    expect(set.state.stats.followers).toBe(250);
+    expect(set.events).toContainEqual({ type: 'statChanged', stat: 'followers', value: 250 });
+    expect(set.events).toContainEqual({ type: 'saved' });
+    const sum = game.stats.find((s) => s.sumOf);
+    if (sum) expect(apply(game, playing, { type: 'devStat', stat: sum.id, value: 9 }).events).toEqual([]);
+    expect(apply(game, playing, { type: 'devStat', stat: 'musicians', value: 9 }).events).toEqual([]);
+    expect(apply(game, playing, { type: 'devStat', stat: 'nothing', value: 9 }).events).toEqual([]);
+  });
+});
+
 describe('dev mode: places on the map and objectives (rules)', () => {
   const game = loadContent();
   const act = game.acts[3]!;
@@ -140,13 +170,39 @@ describe('dev mode (ui)', () => {
     const band = dev.element.querySelector<HTMLElement>('.dev-band')!;
     expect(band.hidden).toBe(false);
     expect(band.textContent).toContain('The Whiskers');
-    expect(band.textContent).toContain('Followers42');
+    expect(band.querySelector<HTMLInputElement>('input[aria-label="Followers"]')!.value).toBe('42');
     const bob = band.querySelector<HTMLElement>('.dev-band-members li')!;
     // Joined on day 1 and never talked to since: four days on, he is neglected.
     expect(bob.dataset.mood).toBe('unhappy');
     expect(bob.textContent).toContain('talked 4d ago');
     expect(bob.textContent).toContain('has been ignored too long');
     expect(band.querySelector('.dev-band-left')!.textContent).toContain('can rejoin in 1d');
+  });
+
+  it('edits a stat, and ticks band members in and out, on the instrument chosen', () => {
+    const game = loadContent();
+    const session = new GameSession(game, { ...newGame(game), act: '2' }, { save: async () => {} });
+    const dev = createDevTools(document, session, { on: () => true, set: () => {} });
+    const band = () => dev.element.querySelector<HTMLElement>('.dev-band')!;
+    const followers = band().querySelector<HTMLInputElement>('input[aria-label="Followers"]')!;
+    followers.value = '120';
+    followers.dispatchEvent(new Event('change'));
+    expect(session.state.stats.followers).toBe(120);
+    const bob = [...band().querySelectorAll<HTMLLabelElement>('.dev-band-roster label')].find((l) =>
+      l.textContent!.includes(game.characters['bob-marrow']!.name),
+    )!;
+    const box = bob.querySelector('input')!;
+    expect(box.checked).toBe(false);
+    box.checked = true;
+    box.dispatchEvent(new Event('change'));
+    expect(session.state.band.map((m) => m.character)).toEqual(['bob-marrow']);
+    const again = [...band().querySelectorAll<HTMLLabelElement>('.dev-band-roster label')].find((l) =>
+      l.textContent!.includes(game.characters['bob-marrow']!.name),
+    )!.querySelector('input')!;
+    expect(again.checked).toBe(true);
+    again.checked = false;
+    again.dispatchEvent(new Event('change'));
+    expect(session.state.band).toEqual([]);
   });
 
   it('is there on the dev site and in local builds only', () => {

@@ -23,6 +23,7 @@ import {
   seedSave,
   serveBundle,
   skipCrowsExplaining,
+  talkTo,
   skipLines,
   startOutsidePub,
   stats,
@@ -214,7 +215,7 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('play-crows'))).not.toBeChecked();
   await expect(goal(page, goalNamed('go-crows'))).toHaveCount(0);
   await expect(goals).toHaveCount(3);
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
@@ -235,7 +236,7 @@ test('A working guitar', async ({ page }) => {
   // Requirement: Act 1: the first show. The dog buys the last string at the music shop, its pack
   // gone from the rack; the cat leaves his broken guitar with Mr P. Ano, who needs a string; the
   // Mayor gives him her rosette, a hair from her mane braided through it; Mr P. Ano strings
-  // the guitar with it, for the 20 he has; shown the working guitar, the first crow agrees. Played without the AI,
+  // the guitar with it, then hands it back for the chef's 20; shown the working guitar, the first crow agrees. Played without the AI,
   // each step by its trigger's item (dialogue spec, "Triggers without the AI").
   test.setTimeout(240_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
@@ -245,8 +246,7 @@ test('A working guitar', async ({ page }) => {
     room: content.highStreet,
     act: '1',
     goals: [],
-    // The 20 the chef gave for the ingredients, which pays for the repair.
-    stats: { ...STATS, money: 20 },
+    stats: STATS,
     flags: {
       'crows-marked': true,
       'mayor-lead': true,
@@ -254,7 +254,8 @@ test('A working guitar', async ({ page }) => {
       'talked-second-crow': true,
       'talked-third-crow': true,
     },
-    inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },
+    // The 20 the chef gave for the ingredients, which pays for the repair.
+    inventory: { items: ['broken-guitar', 'map', 'ingredient-money'], pickedUp: ['map'] },
     // Come by the map, as play does: the High Street's pin is on it once he has been outside the pub.
     visited: ['coach-station', 'opening', 'high-street'],
   });
@@ -267,7 +268,7 @@ test('A working guitar', async ({ page }) => {
   await expect(hotspot(page, content.lastString)).toHaveCount(0);
   // The broken guitar left with Mr P. Ano: he'll mend it, but it needs a string. A ticket for it.
   await useItemOn(page, content.brokenGuitar, content.shopOwner);
-  await expect(game(page)).toHaveAttribute('data-say', /leave her with me/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /here's your ticket/i, { timeout: 15_000 });
   await skipLines(page);
   await expect(inventoryItem(page, content.repairTicket)).toBeAttached();
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
@@ -289,11 +290,14 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 15_000 });
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', 'music-shop');
-  // Her hair handed to Mr P. Ano: he strings the guitar with it.
+  // Her hair handed to Mr P. Ano: he strings the guitar with it, and wants his 20.
   await useItemOn(page, content.maneString, content.shopOwner);
+  await expect(game(page)).toHaveAttribute('data-say', /strung and in tune/i, { timeout: 15_000 });
+  await skipLines(page);
+  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
+  await useItemOn(page, /^twenty punds$/i, content.shopOwner);
   await expect(inventoryItem(page, content.guitar)).toBeAttached({ timeout: 15_000 });
   await expect(inventoryItem(page, content.repairTicket)).toHaveCount(0);
-  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
   await expectReached(page, 'fix-guitar');
   await expect(goal(page, goalNamed('working-guitar'))).not.toBeChecked();
   await skipLines(page);
@@ -391,7 +395,7 @@ test('Someone who lives here', async ({ page }) => {
     }
     return { line: 'Tourists. Everywhere.', options: [{ text: 'Can I play?' }], ended: false };
   });
-  await clickHotspot(page, content.thirdCrow);
+  await talkTo(page, content.thirdCrow);
   await expect(conversation(page)).toContainText('Tourists. Everywhere.', { timeout: 15_000 });
   // He asks for his condition only once the cat asks to play.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
@@ -403,35 +407,42 @@ test('Someone who lives here', async ({ page }) => {
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expectReached(page, 'convince-russell');
-  await expect(game(page)).toHaveAttribute('data-say', /vouch for you/i);
+  await expect(game(page)).toHaveAttribute('data-say', /vouch(es)? for you/i);
 });
 
 test('Reaching the last act', async ({ page }) => {
-  // Requirement: Acts. The last act is chosen from the player's decisions and stats: the stat he
-  // had raised most as he went on for the prime slot in Act 2 picks which, once he plays it in Act 3.
+  // Requirement: Acts. Playing the prime slot once his name is cleared ends Act 3, and Act 4, the
+  // encore, starts; which of its endings follows is chosen from the player's decisions and stats.
   test.slow();
-  const lastActFor = async (ending: string): Promise<string | null> => {
-    await seedSave(page, {
-      room: 'holding-pen',
-      act: '3',
-      goals: ['meet-detectives', 'find-suspect', 'find-motive', 'go-to-show', 'rescue-song-master', 'find-object', 'clear-name'],
-      stats: STATS,
-      // Act 1's first show long over: the dog's song in the Holding Pen doesn't play again.
-      flags: { [ending]: true, 'dog-sang-first': true, 'crows-agreed': true, 'first-show-played': true },
-    });
-    await continueGame(page);
-    await clickHotspot(page, 'Stage');
-    // The cat walks up to the stage, and then sings his song.
-    await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 20_000 });
-    await skipLines(page);
-    await expect(game(page)).not.toHaveAttribute('data-act', '3', { timeout: 30_000 });
-    return game(page).getAttribute('data-act');
-  };
-  const looks = await lastActFor('ending-looks');
-  const lyrics = await lastActFor('ending-lyrics');
-  expect(looks).toMatch(/^4/);
-  expect(lyrics).toMatch(/^4/);
-  expect(looks).not.toEqual(lyrics);
+  await seedSave(page, {
+    room: 'holding-pen',
+    act: '3',
+    goals: [
+      'find-out',
+      'clear-name',
+      'meet-detectives',
+      'leave-home',
+      'meet-at-station',
+      'find-suspect',
+      'find-motive',
+      'question-band',
+      'talk-case',
+      'get-pass',
+      'go-to-show',
+      'rescue-song-master',
+    ],
+    addedGoals: ['find-out', 'clear-name', 'play-prime-slot'],
+    stats: STATS,
+    // Act 1's first show long over: the dog's song in the Holding Pen doesn't play again.
+    flags: { 'ending-looks': true, 'dog-sang-first': true, 'crows-agreed': true, 'first-show-played': true },
+    inventory: { items: ['guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  await clickHotspot(page, 'Stage');
+  // The cat walks up to the stage, and then sings his song.
+  await expect(game(page)).toHaveAttribute('data-cue', 'on', { timeout: 20_000 });
+  await skipLines(page);
+  await expect(game(page)).toHaveAttribute('data-act', '4', { timeout: 30_000 });
 });
 
 test('A goal tree that grows', async ({ page }) => {

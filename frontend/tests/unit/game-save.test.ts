@@ -35,6 +35,8 @@ describe('toSave', () => {
       met: { 'broken-guitar': { how: 'held', room: 'coach-station' } },
       // A game with weeks keeps its seed, so the week director plays the same weeks after a load.
       ...(state.weekSeed === undefined ? {} : { weekSeed: state.weekSeed }),
+      // A game with strangers keeps the names the player has heard.
+      ...(state.named === undefined ? {} : { named: state.named }),
     });
   });
 
