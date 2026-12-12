@@ -315,7 +315,8 @@ JUDGE_SYSTEM = (
     "a young cat musician; the other speaker is the character whose brief you are given. After "
     "the character speaks, the player picks one of three suggested replies. Judge strictly but "
     "fairly, and answer only with JSON: "
-    '{"line_ok": true|false, "options_ok": true|false, "why": "<one sentence>"}.\n'
+    '{"line_ok": true|false, "options_ok": true|false, "options_useful": true|false, '
+    '"why": "<one sentence>"}.\n'
     "line_ok: the line answers or reacts to what the cat just said (or greets him, on an opening "
     "turn, where the line may be empty), stays in character and true to the brief, and invents "
     "nothing the brief contradicts.\n"
@@ -323,7 +324,13 @@ JUDGE_SYSTEM = (
     "just said and what he is trying to do; they offer different directions; none is gibberish, "
     "off-topic or a reply the character's line already made pointless; none uses a name, place or "
     "fact the cat hasn't heard or doesn't know (the brief says what he knows); at most one is a "
-    "goodbye.\n"
+    "goodbye; no two are the same idea said in other words (three ways of asking one question "
+    "is false).\n"
+    "options_useful: at least one option plainly moves the cat toward what he is trying to do "
+    'right now (his current goal in the brief), the way a player would put it, e.g. "I want to '
+    'play here, how do I do that?" to whoever runs a stage he wants. False when all three are '
+    "small talk, or circle the goal without asking for it. True when the goal is done or this "
+    "character has nothing to do with it and one option asks where to go next, or is a goodbye.\n"
     'The game has already read the marks off the options ("(leave)", "(show: <item>)") and '
     "notes what each does in square brackets after it: [ends the chat] or [holds up: <item>]. "
     "An option with such a note meets the brief's rule for that mark."
@@ -382,8 +389,9 @@ async def judge_turn(
     except ValueError:
         return None, "judge gave no verdict"
     why = str(data.get("why", ""))[:300]
-    ok = data.get("line_ok") is True and data.get("options_ok") is True
-    parts = [k for k in ("line_ok", "options_ok") if data.get(k) is not True]
+    keys = ("line_ok", "options_ok", "options_useful")
+    parts = [k for k in keys if data.get(k) is not True]
+    ok = not parts
     return ok, why if ok else f"{', '.join(parts)} false: {why}"
 
 

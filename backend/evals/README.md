@@ -67,10 +67,14 @@ Every dialogue turn is also checked for what the player sees:
   whole case) check their words, e.g. that the cat never names a stranger he hasn't heard of.
 - **Opening.** `opening: true` starts the case with the opening turn: the cat walks up, the
   character says nothing yet, and the options are the player's ways to start.
+  `openingOptionsMustSay` (regexes) checks the opening options' words, e.g. that one asks to play.
 - **Judge** (`--judge`). An AI judge (the same model, with thinking) reads the brief, the chat so
   far, the line and the options, each marked with what it does (`[ends the chat]`,
   `[holds up: item]`), and says whether the line fits and the options make sense: things the cat
-  could say next, in different directions, using nothing he doesn't know. `judge:` on a case or a
+  could say next, in different directions (never one idea reworded three ways), using nothing he
+  doesn't know. It also rules `options_useful`: at least one option plainly moves the cat toward
+  his current goal ("I want to play here, how do I do that?"), unless the goal is done or the
+  character has nothing to do with it. `judge:` on a case or a
   turn tells it what a good turn looks like there. Judge verdicts are a run's failures like any
   other, so keep `pass` below 1.0 on judged cases.
 

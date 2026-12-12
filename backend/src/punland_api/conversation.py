@@ -115,9 +115,10 @@ CAT_KNOWS = (
 # somewhere else, in intent and in tone.
 DISTINCT_OPTIONS = (
     "The three options must be three different moves, never one idea said three ways: no two "
-    "may ask the same thing or make the same point. Make one go after what the cat is trying to "
-    "do; one follow something else, such as what you just said, you yourself or where you are, "
-    "out of curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
+    "may ask the same thing or make the same point. Make one ask plainly for what the cat is "
+    "trying to do right now, straight to the point, the way a player would ask it; one follow "
+    "something else, such as what you just said, you yourself or where you are, out of "
+    "curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
     "that fits."
 )
 ANSWER_FORMAT = (

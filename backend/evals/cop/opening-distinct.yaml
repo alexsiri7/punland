@@ -1,0 +1,20 @@
+description: >
+  Act 1, the cat walks up to the beet cop at the coach station (play-test 2026-12-12: all three
+  openers were "where do the musicians play?" reworded). One option asks the way to where
+  musicians play; the other two must be different moves.
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar]
+  strangers: [cop]
+  story:
+    active: [Find The Three Crows]
+    carrying: [Broken guitar]
+openingOptionsMustSay: ["\\b(music|musicians|play|band|gig|stage)"]
+judge: >
+  Opening turn: the line is empty. One option asks where musicians play; another goes somewhere
+  else (the cop, the station, the town, his guitar); one is a plain hello or remark. Three
+  rewordings of the same question fail options_ok.
+optionsMustNotSay: ["Beetley", "Constable B"]
+runs: 3
+pass: 0.66

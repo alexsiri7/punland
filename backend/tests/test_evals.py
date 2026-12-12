@@ -1250,7 +1250,12 @@ pass: 1.0
         if n == 1:
             return _answer("", ["Hello there.", "Is this the stage?", "See you later. (leave)"])
         seen.append(messages[-1]["content"])
-        return {"line_ok": True, "options_ok": False, "why": "Option 2 names a stage."}
+        return {
+            "line_ok": True,
+            "options_ok": False,
+            "options_useful": True,
+            "why": "Option 2 names a stage.",
+        }
 
     model = ScriptedModel(handler)
     report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model", judge=True))
@@ -1259,3 +1264,58 @@ pass: 1.0
     assert "See you later. [ends the chat]" in seen[0]
     assert "Options start the chat." in seen[0]
     assert "(walks up)" in transcript_markdown(report)
+
+
+def test_judge_fails_options_that_dont_move_toward_the_goal_and_opening_must_say(
+    tmp_path: Path,
+) -> None:
+    # Play-test 2026-12-12: with Sheryl none of the cat's options asked to play, and with the cop
+    # all three were one question reworded. The judge rules on both; an opening case can require
+    # words in its first options.
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/useful.yaml",
+        """
+state: {act: "1"}
+opening: true
+openingOptionsMustSay: ["\\\\bplay"]
+lines: []
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    seen: list[str] = []
+
+    def handler(messages: list[dict[str, Any]], kwargs: dict[str, Any], n: int) -> Any:
+        if n == 1:
+            return _answer("", ["Hello there.", "Nice feathers.", "Busy night?"])
+        seen.append(messages[0]["content"])
+        return {
+            "line_ok": True,
+            "options_ok": True,
+            "options_useful": False,
+            "why": "None asks to play.",
+        }
+
+    model = ScriptedModel(handler)
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model", judge=True))
+    failures = "\n".join(report.cases[0].runs[0].failures)
+    assert "judge: options_useful false: None asks to play." in failures
+    assert "did not match required /\\bplay/" in failures
+    assert "options_useful" in seen[0] and "same idea said in other words" in seen[0]
+
+
+def test_opening_options_must_say_needs_an_opening(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "sheryl-caw/bad.yaml",
+        """
+state: {act: "1"}
+openingOptionsMustSay: ["play"]
+lines: ["Hello."]
+""",
+    )
+    with pytest.raises(ValueError, match="needs 'opening: true'"):
+        load_cases(tmp_path, load_characters())
