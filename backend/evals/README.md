@@ -113,3 +113,26 @@ mustNotSay: []
 runs: 5
 pass: 0.8
 ```
+
+## Obvious-lines review (`punland-lines`)
+
+An AI judge reads every stored line of the story (`say`, `noUse`, deal and trigger `line`s, a
+band member's `notYet` answers) in the content folder, each with the lines and effects around it,
+and flags the ones that break the stored-lines rules: **obvious** (explains the joke, a clue's
+meaning or the solution, recaps Paws's motive or a to-do list, e.g. "Long enough to remember why I
+got off that coach"), **narrating** (Paws describes what he does or what the screen shows, e.g. "I
+press the buzzer") and **unknowable** (the speaker says what they can't know yet). Hints and chat
+briefs are not lines and are not read. The judge is Sonnet 5.5 (`--model` to change it): Haiku
+flagged a third of a room's lines.
+
+```bash
+cd backend
+REQUESTY_API_KEY=x punland-lines --md-out lines.md          # every line (~25 calls, a few minutes)
+REQUESTY_API_KEY=x punland-lines --since origin/main        # only lines new since main (a story sync)
+REQUESTY_API_KEY=x punland-lines --content /tmp/annie/content --filter rooms/kitchen
+punland-lines --dry-run                                     # count lines and calls, no model
+```
+
+Fix a flagged line where it is written (Annie, then the story sync brings it here). A line a
+person read and kept on purpose goes in `evals/lines-ok.json` with why, and is not read again.
+It exits 1 only when a batch got no answer; flags are a report, not a gate.

@@ -27,6 +27,7 @@ dev = [
 [project.scripts]
 punland-api = "punland_api.main:run"
 punland-evals = "punland_api.evals.cli:main"
+punland-lines = "punland_api.evals.lines:main"
 
 [build-system]
 requires = ["hatchling"]
