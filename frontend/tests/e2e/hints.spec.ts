@@ -69,6 +69,8 @@ async function openPubHints(page: Page, steps: number): Promise<void> {
     stamps: { shown: { 'fix-guitar': { step: 0 } } },
     flags: { 'crows-explained': true, 'talked-sheryl-caw': true },
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
+    // Everyone's name already heard: the crows are found by name.
+    named: ['sheryl-caw', 'second-crow', 'third-crow', 'bartender'],
   });
   await page.goto(bundleUrl('hints-test'));
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 30_000 });
