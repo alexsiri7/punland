@@ -97,6 +97,8 @@ export function mountUi(
   );
   const progress = createProgress(doc, session);
   const post = createPostView(doc, session, renderer, picturesOf);
+  /** The chat drawer, made after the speech line, which asks whether it is up. */
+  let drawer: HTMLElement | null = null;
   const speech = createSpeech(
     doc,
     session,
@@ -106,7 +108,8 @@ export function mountUi(
       strip: bar.element,
     }),
     sound,
-    post.takes,
+    // Every line said while the chat drawer is up shows in it, not over the speakers.
+    (by) => (drawer !== null && !drawer.hidden) || post.takes(by),
   );
   const dev = devStore ? createDevTools(doc, session, devStore) : null;
   const conversation = createDialoguePanel(
@@ -122,6 +125,7 @@ export function mountUi(
     },
     sound,
   );
+  drawer = conversation.element;
   const fullscreen = createFullscreenToggle(doc);
   const mute = sound ? createMuteToggle(doc, sound, characterAi) : null;
   const reveal = createHotspotReveal(doc, session, renderer);

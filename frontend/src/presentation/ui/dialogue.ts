@@ -143,8 +143,8 @@ export function createDialoguePanel(
   note.className = 'dialogue-note';
   note.setAttribute('role', 'status');
   note.hidden = true;
-  const own = doc.createElement('form');
-  own.className = 'dialogue-own';
+  const ownReply = doc.createElement('form');
+  ownReply.className = 'dialogue-own';
   const field = doc.createElement('textarea');
   field.rows = 2;
   field.maxLength = REPLY_MAX;
@@ -164,7 +164,7 @@ export function createDialoguePanel(
   const send = doc.createElement('button');
   send.type = 'submit';
   send.textContent = 'Say';
-  own.append(field, count, send);
+  ownReply.append(field, count, send);
   const actions = doc.createElement('div');
   actions.className = 'dialogue-actions';
   const leave = doc.createElement('button');
@@ -206,7 +206,7 @@ export function createDialoguePanel(
   const head = doc.createElement('header');
   head.className = 'dialogue-head';
   head.append(name, actions);
-  panel.append(head, talk, options, own, showTray);
+  panel.append(head, talk, options, ownReply, showTray);
   /** Keeps the newest line in sight at the foot of the talk. */
   const toFoot = () => {
     talk.scrollTop = talk.scrollHeight;
@@ -225,6 +225,25 @@ export function createDialoguePanel(
       entry.style.color = text.style.color;
       log.append(entry);
     }
+  };
+  /**
+   * A line said while the drawer is up (a cutscene's chat, the lines leading into a chat, what a
+   * trigger or an offer sets off): it goes here, after the talk so far, never over the speakers.
+   * Someone other than the one the drawer is with is named before their line.
+   */
+  const sayInDrawer = (text: string, by: string) => {
+    const mine = by === 'player';
+    // The line the character is already saying here (a fallback's, put up by `fellBack`).
+    if (!mine && !line.hidden && line.textContent === text) return;
+    archive();
+    const slot = mine ? said : line;
+    const other = !mine && by !== character && Object.hasOwn(session.content.characters, by);
+    slot.textContent = other ? `${nameOf(session.content, session.state, by)}: ${text}` : text;
+    slot.style.color = mine ? PLAYER_COLOUR : speakerColour(session.content, by);
+    slot.hidden = false;
+    (mine ? line : said).hidden = true;
+    toFoot();
+    voice.speak(by, text);
   };
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
@@ -251,6 +270,23 @@ export function createDialoguePanel(
   let conversation = 0;
 
   let fellBackLine = false;
+  // The drawer opened for an interaction that goes on to talk or chat with `character` (its
+  // `interacted` names it): the lines leading in show here, and carry into that chat.
+  let leading = false;
+  // A cutscene's chat ended: the drawer closes once the command's events are all in, unless a
+  // chat with the same character takes it over (a `chat` then `talk`), keeping the talk so far.
+  let ending = false;
+  // While the panel itself dispatches (a trigger, an offer, a show), what that sets off is part of
+  // this chat, not a new interaction of the player's.
+  let dispatching = 0;
+  const fromPanel = <T,>(run: () => T): T => {
+    dispatching += 1;
+    try {
+      return run();
+    } finally {
+      dispatching -= 1;
+    }
+  };
   // Last non-player line spoken in the current interaction before `conversationStarted` (#606).
   let lastSpoken: { character: string; line: string } | null = null;
 
@@ -298,6 +334,9 @@ export function createDialoguePanel(
     conversation += 1;
     scripted = false;
     isOver = false;
+    leading = false;
+    ending = false;
+    panel.classList.remove('over');
     closeTray();
     clearSource();
     voice.stop();
@@ -331,9 +370,27 @@ export function createDialoguePanel(
     return item;
   };
 
-  // Showing, asking for, or taking a deal's offline face ends the conversation and plays it.
+  // Showing, asking for, or taking a deal's offline face ends the conversation and plays it, what
+  // it sets off said here in the drawer, which folds to its card until the player moves on.
   const pick = (offer: Offer) => {
-    close();
+    conversation += 1;
+    closeTray();
+    voice.stop();
+    clearSource();
+    options.replaceChildren();
+    archive();
+    said.textContent = withBandName(offerText(offer), session.state.bandName);
+    said.hidden = false;
+    isOver = true;
+    ownReply.hidden = true;
+    updateShowButton();
+    note.textContent = OVER_NOTE;
+    note.hidden = false;
+    panel.classList.add('over');
+    fromPanel(() => dispatchOffer(offer));
+    on.ended?.();
+  };
+  const dispatchOffer = (offer: Offer) => {
     if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
     else if (offer.kind === 'hint') session.dispatch({ type: 'offer', character, hint: offer.target });
     else if (offer.kind === 'deal') {
@@ -345,7 +402,6 @@ export function createDialoguePanel(
         ...(offer.choice !== undefined && { choice: offer.choice }),
       });
     } else session.dispatch({ type: 'offer', character, trigger: offer.trigger });
-    on.ended?.();
   };
 
   const answered = (
@@ -388,14 +444,14 @@ export function createDialoguePanel(
     const fires = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
     for (const trigger of fires) {
       const choice = turn.choices?.[trigger];
-      session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) });
+      fromPanel(() => session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) }));
     }
     fellBackLine = false;
     if (reason && !alreadyEnded) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
       // of the conversation, which takes the panel over.
       const asked = conversation;
-      session.dispatch({ type: 'fallback', character });
+      fromPanel(() => session.dispatch({ type: 'fallback', character }));
       if (asked !== conversation || session.state.talking !== character) return;
     }
     if (reason && !fellBackLine && !showFiredLine && !keptScripted) {
@@ -423,7 +479,7 @@ export function createDialoguePanel(
     note.textContent = notes.filter(Boolean).join(' ');
     note.hidden = note.textContent === '';
     panel.classList.toggle('over', over);
-    own.hidden = over || (reason !== undefined && !PASSING.includes(reason));
+    ownReply.hidden = over || (reason !== undefined && !PASSING.includes(reason));
     updateShowButton();
     if (over) {
       if (session.state.talking === character) session.dispatch({ type: 'leave' });
@@ -448,17 +504,24 @@ export function createDialoguePanel(
     send.disabled = false;
     showButton.disabled = false;
     toFoot();
-    if (!session.state.namingBand) (options.querySelector('button') ?? (own.hidden ? leave : field)).focus();
+    if (!session.state.namingBand) (options.querySelector('button') ?? (ownReply.hidden ? leave : field)).focus();
   };
 
-  const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false, openingLine?: string) => {
+  const reply = async (text: string | null, show?: ShowReaction, alreadyEnded = false, openingLine?: string, placed = false) => {
     const asked = conversation;
     closeTray();
     voice.stop();
-    archive();
     const shownName = show === undefined ? undefined : itemName(show.item);
-    said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
-    said.hidden = said.textContent === '';
+    if (!placed) {
+      archive();
+      said.textContent = text ?? (shownName ? `(Shows: ${shownName})` : '');
+      said.hidden = said.textContent === '';
+    } else if (!line.hidden && line.textContent) {
+      // What showing it set off is said already, after the cat held it up: the answer comes after it.
+      archive();
+      said.hidden = true;
+    }
+    line.style.color = speakerColour(session.content, character);
     line.textContent = openingLine ? withBandName(openingLine, session.state.bandName) : '…';
     line.hidden = false;
     note.hidden = true;
@@ -515,7 +578,13 @@ export function createDialoguePanel(
     closeTray();
     const asked = conversation;
     const who = character;
-    const events = session.dispatch({ type: 'show', character: who, item: itemId });
+    // The cat holds it up first: what it sets off is said after it.
+    archive();
+    said.textContent = text ?? `(Shows: ${itemName(itemId)})`;
+    said.hidden = false;
+    line.textContent = '';
+    line.hidden = true;
+    const events = fromPanel(() => session.dispatch({ type: 'show', character: who, item: itemId }));
     const shown = events.find(
       (e): e is Extract<GameEvent, { type: 'itemShown' }> => e.type === 'itemShown' && e.character === who,
     );
@@ -537,7 +606,7 @@ export function createDialoguePanel(
       scripted = false;
       panel.hidden = false;
     }
-    void reply(text ?? null, reaction, endedByEffects);
+    void reply(text ?? null, reaction, endedByEffects, undefined, true);
     return reaction;
   };
 
@@ -564,10 +633,10 @@ export function createDialoguePanel(
   field.addEventListener('keydown', (event) => {
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      own.requestSubmit();
+      ownReply.requestSubmit();
     }
   });
-  own.addEventListener('submit', (event) => {
+  ownReply.addEventListener('submit', (event) => {
     event.preventDefault();
     const text = field.value.trim();
     if (!text) return;
@@ -596,8 +665,32 @@ export function createDialoguePanel(
     }
   });
 
-  const open = (id: string, item?: string, openingLine?: string) => {
-    close();
+  /** Whether the drawer is up with `id` now, so what is said there carries into a chat with them. */
+  const carries = (id: string) => !panel.hidden && character === id;
+  /** Keeps the talk so far up for the chat that takes the drawer over, starting afresh from it. */
+  const carryOn = () => {
+    conversation += 1;
+    scripted = false;
+    isOver = false;
+    leading = false;
+    ending = false;
+    closeTray();
+    clearSource();
+    voice.stop();
+    panel.classList.remove('over');
+    note.hidden = true;
+    options.replaceChildren();
+  };
+  const open = (id: string, item?: string, leadIn?: string) => {
+    let openingLine = leadIn;
+    if (carries(id)) {
+      carryOn();
+      // The line that leads in is up already: it opens the chat; any other is in the log above.
+      if (openingLine !== undefined && !line.hidden && line.textContent === openingLine) {
+        line.textContent = '';
+        line.hidden = true;
+      } else openingLine = undefined;
+    } else close();
     character = id;
     const title = nameOf(session.content, session.state, id);
     name.textContent = title;
@@ -608,13 +701,15 @@ export function createDialoguePanel(
     line.style.color = colour;
     said.style.color = PLAYER_COLOUR;
     panel.hidden = false;
-    own.hidden = false;
+    ownReply.hidden = false;
     leave.hidden = false;
     updateShowButton();
     void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
   const script = (id: string) => {
-    close();
+    const carried = carries(id);
+    if (carried) carryOn();
+    else close();
     scripted = true;
     character = id;
     const title = nameOf(session.content, session.state, id);
@@ -623,21 +718,33 @@ export function createDialoguePanel(
     // The character's colour for its name and lines, the player's for theirs.
     const colour = speakerColour(session.content, id);
     name.style.color = colour;
-    line.style.color = colour;
     said.style.color = PLAYER_COLOUR;
-    said.hidden = true;
-    line.textContent = '';
-    line.hidden = true;
+    if (!carried) {
+      line.style.color = colour;
+      said.hidden = true;
+      line.textContent = '';
+      line.hidden = true;
+    }
     note.hidden = true;
     options.replaceChildren();
-    own.hidden = true;
+    ownReply.hidden = true;
     leave.hidden = true;
     showButton.hidden = true;
     panel.hidden = false;
   };
   session.subscribe((event) => {
-    if (event.type === 'interacted') lastSpoken = null;
-    else if (event.type === 'conversationStarted') {
+    if (event.type === 'interacted') {
+      lastSpoken = null;
+      if (dispatching > 0) return;
+      if (event.talks !== undefined) {
+        // An interaction that goes on to talk or chat: the drawer opens now, its lines leading in.
+        if (!carries(event.talks)) script(event.talks);
+        leading = true;
+      } else if (!panel.hidden && session.state.talking === undefined && session.state.chat === undefined) {
+        // Something new of the player's: a chat that is over makes way for it.
+        close();
+      }
+    } else if (event.type === 'conversationStarted') {
       const opening =
         lastSpoken?.character === event.character
           ? lastSpoken.line
@@ -660,19 +767,17 @@ export function createDialoguePanel(
       }
     }
     else if (event.type === 'chatEnded') {
-      if (scripted) close();
+      if (scripted && !leading) {
+        // Closed once the command's events are in, unless a chat with the same character follows.
+        ending = true;
+        queueMicrotask(() => {
+          if (ending) close();
+        });
+      }
     } else if (event.type === 'said') {
       if (event.by !== 'player') lastSpoken = { character: event.by, line: event.line };
-      if (scripted) {
-        // The character's line, and the player's above it, as in a conversation.
-        const mine = event.by === 'player';
-        archive();
-        (mine ? said : line).textContent = event.line;
-        (mine ? said : line).hidden = false;
-        (mine ? line : said).hidden = true;
-        toFoot();
-        voice.speak(event.by, event.line);
-      }
+      // Every line said while the drawer is up goes in it, after the talk so far (speech.ts leaves it out of the room).
+      if (!panel.hidden) sayInDrawer(event.line, event.by);
     } else if (event.type === 'hushed') {
       lastSpoken = null;
       if (scripted) voice.stop();
@@ -692,7 +797,13 @@ export function createDialoguePanel(
     } else if (event.type === 'roomChanged') {
       lastSpoken = null;
       close();
-    } else if (event.type === 'moved' && !scripted && !panel.hidden) {
+    } else if (
+      event.type === 'moved' &&
+      !panel.hidden &&
+      session.state.chat === undefined &&
+      // Lines leading into a chat, or what an offer set off, may walk the cat as they play: only a walk of his own ends them.
+      ((!scripted && !isOver) || ((leading || isOver) && session.state.cue === null))
+    ) {
       // Walking is refused in a conversation; an effect that moves the player still ends it. Not
       // the step that walks up to the character: it comes with the conversation's start, the
       // panel not open yet, and leaving then would end the conversation the rules just began.

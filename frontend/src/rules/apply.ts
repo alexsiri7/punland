@@ -1345,7 +1345,14 @@ function interact(
     const noUse = item === null ? undefined : content.items[item]?.noUse;
     return noUse === undefined ? state : say(content, state, noUse, 'player', events);
   }
-  events.push({ type: 'interacted', hotspot: hotspot.id, verb: interaction.verb, ...(interaction.clip !== undefined && { clip: interaction.clip }) });
+  const talks = talksTo(content, interaction.effects);
+  events.push({
+    type: 'interacted',
+    hotspot: hotspot.id,
+    verb: interaction.verb,
+    ...(interaction.clip !== undefined && { clip: interaction.clip }),
+    ...(talks !== undefined && { talks }),
+  });
   if (item !== null) events.push({ type: 'used', item, hotspot: hotspot.id });
   const isShowSpot =
     weeksActive(content, state) &&
@@ -2653,6 +2660,23 @@ function fadeIn(state: GameState, events: GameEvent[]): GameState {
 }
 
 /** A cutscene's chat is over. */
+/**
+ * The character an interaction's effects go on to talk or chat with (a `talk`, a `chat`, or a
+ * `converse` of a conversation played in the panel), if any: the lines before it lead into that
+ * chat, so the UI shows them in its drawer rather than over the speakers.
+ */
+function talksTo(content: Content, effects: readonly Effect[]): CharacterId | undefined {
+  for (const effect of effects) {
+    if ('talk' in effect) return effect.talk;
+    if ('chat' in effect) return effect.chat;
+    if ('converse' in effect) {
+      const conversation = Object.hasOwn(content.conversations, effect.converse) ? content.conversations[effect.converse] : undefined;
+      if (conversation && (effect.play ?? conversation.play ?? 'chat') === 'chat') return conversation.character;
+    }
+  }
+  return undefined;
+}
+
 function endChat(state: GameState, events: GameEvent[]): GameState {
   if (state.chat === undefined && state.choosing === undefined) return state;
   if (state.chat !== undefined) events.push({ type: 'chatEnded' });

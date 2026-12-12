@@ -13,6 +13,28 @@ A cutscene SHALL be able to start a chat with a character (`chat`): from there u
 - WHEN a cutscene starts a chat with the beetroot cop and then says lines between him and the player
 - THEN each line shows in the conversation panel in turn, close up on the cop, and the panel closes when the cutscene ends
 
+### Requirement: One place for a chat
+Every line of a chat SHALL show in the chat drawer, none over the speakers: the lines of an interaction that goes on to talk or chat with a character, from its first line, and whatever a trigger, a deal, a shown item or an offer sets off while the drawer is up. A line by someone other than the character the drawer is with SHALL be headed with the speaker's name.
+
+#### Scenario: Lines that lead into a chat
+- WHEN the player talks to the bartender, whose talk first has the cat and the bartender say two lines each
+- THEN the drawer opens with the first line and shows all four, the last one opening the chat, and none shows over their heads
+
+#### Scenario: A trigger's lines mid-chat
+- WHEN the character's answer sets off a trigger that has the character and the cat say a line each
+- THEN both lines follow the answer in the drawer, not over the speakers
+
+### Requirement: A chat's drawer until the player moves on
+A cutscene's chat that a talk with the same character follows SHALL stay in the drawer's log as the talk opens. Once a chat is over, its drawer SHALL stay up, folded to its card, until the player walks or does something else; lines said after that, such as the cat's goodbye as he leaves, SHALL show in the room.
+
+#### Scenario: A cutscene's chat that turns into a talk
+- WHEN a cutscene's chat with a crow ends in a talk with the same crow
+- THEN the cutscene's lines stay in the drawer's log above the talk
+
+#### Scenario: Doing something else after a chat
+- WHEN a chat is over and the player looks at something in the room
+- THEN the drawer closes and the cat's line shows over him
+
 ### Requirement: The prompt from the NPC model
 An improvising character SHALL be told its holding goals, open questions it can or can't answer, and what the cat knows (docs/CONVERSATIONS.md). The browser SHALL name questions and knowledge only by id; their words come from the sheet. A character's situation, what it knows and what it must not reveal MAY each carry conditions; only the parts whose conditions hold SHALL be in its prompt. Common knowledge MAY be limited to acts.
 

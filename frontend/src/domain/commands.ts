@@ -194,9 +194,10 @@ export type GameEvent =
   | { type: 'turned'; hotspot: string }
   /**
    * An interaction with the hotspot runs (its verb, and its `clip`, schema 1.41): the player acts
-   * it out, the clip it names or the one the engine picks for the verb.
+   * it out, the clip it names or the one the engine picks for the verb. `talks`: the character the
+   * interaction goes on to talk or chat with, so its lines lead into that chat (in the chat drawer).
    */
-  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip }
+  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId }
   | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */

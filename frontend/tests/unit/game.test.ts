@@ -161,8 +161,11 @@ describe('the game, drawn by a renderer', () => {
     expect(renderer.shown()).toEqual(['street']);
     expect(button('Pub door')).not.toBeNull();
     expect(container.dataset.say).toBe('The door!');
-    expect(container.querySelector<HTMLElement>('.speech')!.hidden).toBe(false);
-    expect(container.querySelector<HTMLElement>('[aria-label="Bartender"]')!.hidden).toBe(false);
+    // The line leads into the chat: it is in the chat drawer, not over the cat.
+    expect(container.querySelector<HTMLElement>('.speech')!.hidden).toBe(true);
+    const drawer = container.querySelector<HTMLElement>('[aria-label="Bartender"]')!;
+    expect(drawer.hidden).toBe(false);
+    expect(drawer.querySelector('.dialogue-log')?.textContent).toBe('The door!');
   });
 
   it("plays the first room's cutscene once it is drawn, its frames ticking its waits", async () => {
