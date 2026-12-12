@@ -1404,8 +1404,16 @@ export type HotspotTarget =
       /**
        * Table or bar place paired with this character's seat or leaning spot (schema 1.59, #582);
        * defaults to `seat` (`seat_<id>` -> `place_<id>`) when omitted on a seated character.
+       * On an object (schema 1.71): the object is drawn standing on the scene's `place_<id>`, a
+       * glass on a table, say, instead of on the floor at `at`, which stays where the player
+       * walks to and the rules place it.
        */
       place?: PlaceId;
+      /**
+       * The `state_<name>` an object shows (schema 1.71), as a prop's `state`: `empty` for an empty
+       * pint, say. Left out, its first. Only on an object.
+       */
+      state?: PropState;
       /**
        * Objects this customer orders once seated or leaning at the bar (schema 1.59, #582), e.g.
        * `["pint", "plate-of-chips"]`.

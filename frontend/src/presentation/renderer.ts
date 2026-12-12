@@ -68,7 +68,17 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
   /** `pose`: the clip the character rests in instead of `idle`, e.g. `sit`. */
   /** `faces`: the floor point a character looks at while idle, in the view's units; the camera when left out. */
   /** `seat`: the seat of the scene (its `seat_<id>` node) the character sits on, drawn there instead of at `at` (schema 1.39). */
-  | { model: ModelId; at: FloorPoint; fit?: true; pose?: AnimationName; faces?: FloorPoint; seat?: string }
+  /** `place`: the place of the scene (its `place_<id>` node) an object stands on, drawn there instead of at `at`, and `state` the `state_<name>` it shows (schema 1.71). */
+  | {
+      model: ModelId;
+      at: FloorPoint;
+      fit?: true;
+      pose?: AnimationName;
+      faces?: FloorPoint;
+      seat?: string;
+      place?: string;
+      state?: string;
+    }
   | { model?: undefined; node: string }
 );
 

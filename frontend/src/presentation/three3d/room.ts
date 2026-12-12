@@ -767,8 +767,11 @@ export class Room {
           count: 0,
         });
       } else {
-        // Object models with `state_<name>` variants show only the first by default (schema 1.45).
-        applyPropState(object);
+        // Object models with `state_<name>` variants show only the first by default (schema 1.45),
+        // or the one the hotspot names (schema 1.71).
+        if (applyPropState(object, entity.state) === null && entity.state !== undefined) applyPropState(object);
+        // On a place of the scene (schema 1.71): standing on its `place_<id>`, a glass on a table.
+        if (entity.place !== undefined) room.standOnPlace(object, entity.place);
       }
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
       if (entity.faces && room.characters.has(entity.hotspot))
@@ -2479,6 +2482,18 @@ export class Room {
       (state !== undefined ? applyPropState(object) : null);
     this.scene.add(object);
     this.placedProps.set(at, { object, model, state: shown });
+  }
+
+  /**
+   * Stands `object` on the scene's `place_<at>` node (schema 1.71), as a prop stands there; where
+   * the scene has no such node it stays where it was.
+   */
+  standOnPlace(object: Object3D, at: string): void {
+    const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);
+    if (!anchor) return;
+    anchor.updateWorldMatrix(true, false);
+    object.position.copy(anchor.getWorldPosition(new Vector3()));
+    object.quaternion.copy(anchor.getWorldQuaternion(new Quaternion()));
   }
 
   /** Sets the shown `state_<state>` child of the prop standing on `place_<at>` (schema 1.45, #581). */

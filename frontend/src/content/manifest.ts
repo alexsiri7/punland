@@ -101,8 +101,10 @@ export interface Manifest {
  * then all are judged at once, so the board gives nothing away pair by pair.
  * And 70 `named`: the condition that the player knows a character's name (no `stranger`
  * description, or a line he heard said it), so a name is a fact he obtains.
+ * And 71 an object hotspot's `place` and `state`: the object stands on a `place_<id>` of the
+ * scene (a glass on a table) showing that `state_<name>`, so things to pick up can sit on tables.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 70 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 71 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

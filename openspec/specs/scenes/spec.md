@@ -376,6 +376,13 @@ A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first
 - WHEN a room's `props` entry has `presentWhen` conditions
 - THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
 
+### Requirement: Object hotspots on places
+A hotspot that targets an object MAY name a `place` (schema 1.71): the object SHALL stand on the scene's `place_<id>` node, so it can sit on a table or a shelf, while `at` stays the floor point the player walks to and the rules use. Such a hotspot MAY name the object's `state` to show (`state_<name>`), else its first state. A hotspot that targets a character SHALL NOT name a `state`, and the assets check SHALL refuse a `place` the scene lacks or a `state` the object lacks.
+
+#### Scenario: A glass left on a table
+- WHEN a room's hotspot targets an object with `place` `table-1` and `state` `empty`
+- THEN the object stands on the scene's `place_table-1` node showing its `state_empty`, and picking it up removes it like any object hotspot
+
 ### Requirement: Table service
 A customer with `orders` (`consumeMs`, `place` or `seat`) opens an order once seated or leaning. A server with `serves` (`from`, `tables`, `back`, `tray?`) SHALL deliver open orders in arrival order (`give`), else clear empties, else idle; leaving cancels open orders, talk pauses, `move` takes over.
 

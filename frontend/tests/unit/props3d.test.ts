@@ -177,4 +177,23 @@ describe('the 3D renderer, props on places and states', () => {
     await Promise.resolve();
     expect(placed.get('hatch')).toEqual({ model: null, state: undefined });
   });
+  it('stands an object hotspot on its place_<id> in the state it names (schema 1.71)', async () => {
+    const models = {
+      instance: async (id: ModelId) =>
+        id === 'scene/cafe' ? sceneModel() : id === 'object/plate' ? plateModel() : id === 'character/protagonist' ? simpleCharacter() : null,
+    } as unknown as Models;
+    const view: SceneView = {
+      room: 'cafe',
+      model: 'scene/cafe',
+      units: 'metres',
+      entities: [{ hotspot: 'plate', visible: true, model: 'object/plate' as ModelId, at: { x: 0, y: 0 }, place: 'table-1', state: 'empty' }],
+      player: { model: 'character/protagonist', at: { x: 0, y: 0 }, visible: true },
+    };
+    const room = await Room.build(view, models);
+    const plate = room.scene.children.find((c) => c.getObjectByName('plate_rim'))!;
+    expect(plate.position.x).toBeCloseTo(1.2);
+    expect(plate.position.y).toBeCloseTo(0.78);
+    expect(plate.position.z).toBeCloseTo(-1.5);
+    expect(stateNodesOf(plate).filter((v) => v.node.visible).map((v) => v.name)).toEqual(['empty']);
+  });
 });
