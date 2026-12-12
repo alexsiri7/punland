@@ -262,3 +262,43 @@ describe('the 3D renderer, a seated character turning to the player', () => {
     expect(chestBack.angleTo(chestBefore)).toBeLessThan(chestTurned.angleTo(chestBefore) / 3);
   });
 });
+
+// Scenes spec "A character sits down" (schema 1.76): the seated player, talked to by the guest
+// beside him on the sofa, keeps facing the way the seat faces and twists his chest and head.
+describe('the 3D renderer, the seated player turning to whom he talks with', () => {
+  it('twists his chest and head to them, not his seat', async () => {
+    const gltf = await new GLTFLoader().parseAsync(modelFiles['models/characters/protagonist.glb']!.slice().buffer, '');
+    gltf.scene.animations = gltf.animations;
+    const withSeat = () => {
+      const scene = sceneModel();
+      const seat = new Object3D();
+      seat.name = 'seat_sofa';
+      seat.position.set(0, 0.45, 0.3);
+      scene.add(seat);
+      return scene;
+    };
+    const r = await Room.build(
+      {
+        room: 'flat',
+        model: 'scene/station',
+        units: 'metres',
+        entities: [{ hotspot: 'guest', model: 'character/cop', at: { x: 2, y: 0.3 }, visible: true }],
+        player: { model: 'character/protagonist', at: { x: 0, y: 0.6 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({ 'scene/station': withSeat, 'character/protagonist': () => gltf.scene, 'character/cop': character }),
+    );
+    r.sit('player', 'sofa');
+    r.animate(3000);
+    r.animate(0);
+    const cat = gltf.scene;
+    expect(cat.rotation.y).toBeCloseTo(0, 2);
+    const chest = cat.getObjectByName('chest')!;
+    const before = chest.quaternion.clone();
+    r.face('player', 'guest');
+    r.animate(1000);
+    r.animate(0);
+    // The guest is to his right (+x): he twists, and still sits facing out from the seat.
+    expect(cat.rotation.y).toBeCloseTo(0, 2);
+    expect(chest.quaternion.angleTo(before)).toBeGreaterThan(0.2);
+  });
+});

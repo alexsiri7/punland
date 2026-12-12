@@ -909,6 +909,8 @@ export class Room {
     if (!this.sitting.has(who)) return;
     this.sitting.delete(who);
     this.seated.delete(who);
+    const twist = this.twists.get(who);
+    if (twist) twist.target = 0;
     const ms = actor.sit(false);
     const floor =
       this.groundBelow({ x: object.position.x, y: object.position.z }) ??
@@ -1046,7 +1048,8 @@ export class Room {
         this.twists.delete(hotspot);
         continue;
       }
-      const object = this.entities.get(hotspot);
+      const object =
+        hotspot === "player" ? this.player : this.entities.get(hotspot);
       for (const [name, share] of [
         ["chest", TWIST_CHEST],
         ["head", 1 - TWIST_CHEST],
@@ -1320,10 +1323,14 @@ export class Room {
       const at = this.entities.has(toward)
         ? target.getWorldPosition(new Vector3())
         : new Box3().setFromObject(target).getCenter(new Vector3());
-      this.turnAlong(
-        this.player,
-        at.sub(this.lags.get(this.player)?.goal ?? this.player.position),
-      );
+      const step = at.sub(this.lags.get(this.player)?.goal ?? this.player.position);
+      // Seated, the player stays facing the way the seat faces and twists to them instead (#496).
+      if (this.sitting.has("player")) {
+        if (step.x * step.x + step.z * step.z > 1e-8)
+          this.turnCharacter("player", this.player, Math.atan2(step.x, step.z));
+        return;
+      }
+      this.turnAlong(this.player, step);
       return;
     }
     // In a phone's close-up the two stand cheated out to the camera (bandShot), which keeps them so.

@@ -110,6 +110,24 @@ describe("close-ups", () => {
     });
   });
 
+  it("keeps the room's view while the player and the character sit side by side (schema 1.76)", async () => {
+    // A guest on the sofa beside him: the room's view frames the two, and they turn to each other.
+    const sofa = editedRoom("pub", (room) =>
+      room.hotspots
+        .find((h: { id: string }) => h.id === "bar")
+        .interactions.unshift({
+          verb: "look",
+          effects: [{ sit: "stool-2", by: "bartender" }, { sit: "stool-1" }, { talk: "bartender" }],
+        }),
+    );
+    await start({ ...newGame(sofa), room: "pub" }, sofa);
+    game.dispatch({ type: "activate", hotspot: "bar" });
+    await walk();
+    expect(game.state.talking).toBe("bartender");
+    expect(closeUps().filter((h) => h !== null)).toEqual([]);
+    expect(renderer.calls).toContainEqual({ method: "face", hotspot: "player", toward: "bartender" });
+  });
+
   it("goes back to the room when the character ends the conversation", async () => {
     container?.remove();
     container = document.createElement("div");
