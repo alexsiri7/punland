@@ -755,5 +755,20 @@
     "facts": { "dayOver": true },
     "condition": { "not": { "dayOver": true } },
     "expected": false
+  },
+  {
+    "facts": { "strangers": ["second-crow"] },
+    "condition": { "named": "second-crow" },
+    "expected": false
+  },
+  {
+    "facts": { "strangers": ["second-crow"] },
+    "condition": { "named": "bartender" },
+    "expected": true
+  },
+  {
+    "facts": {},
+    "condition": { "not": { "named": "second-crow" } },
+    "expected": false
   }
 ]

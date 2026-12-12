@@ -183,6 +183,10 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
       } else if (Object.hasOwn(s.met, condition.talked) && s.met[condition.talked]!.how === 'talked') {
         delete s.met[condition.talked];
       }
+    } else if ('named' in condition) {
+      const named = s.named ?? [];
+      if (holds && !named.includes(condition.named)) s.named = [...named, condition.named];
+      else if (!holds && named.includes(condition.named)) s.named = named.filter((id) => id !== condition.named);
     } else if ('week' in condition) {
       const { atLeast = 0, atMost } = condition.week;
       if (holds) {

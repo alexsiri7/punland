@@ -242,6 +242,7 @@ _STRING_KINDS = frozenset(
         "world",
         "known",
         "talked",
+        "named",
         "inBand",
     }
 )
@@ -473,6 +474,9 @@ def holds(facts: GameFacts, condition: object) -> bool:
         return condition["known"] in facts.known
     if "talked" in condition:
         return condition["talked"] in facts.talked
+    if "named" in condition:
+        # The browser sends the characters whose names the cat hasn't heard (schema 1.69).
+        return condition["named"] not in facts.strangers
     if "inBand" in condition:
         return any(m.character == condition["inBand"] for m in facts.band)
     if "bandHas" in condition:
