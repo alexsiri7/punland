@@ -513,10 +513,6 @@
               "zoomOut": true
             },
             {
-              "changeStat": "followers",
-              "by": 50
-            },
-            {
               "set": "first-show-played",
               "to": true
             },

@@ -8,6 +8,7 @@ import {
   isTownClockPaused,
   isVisitingHotspot,
   type ModelId,
+  pageLikes,
   type Pose,
   placedAt,
   stageClip,
@@ -133,6 +134,7 @@ export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandP
   return {
     followers,
     posts: state.songsWritten,
+    likes: pageLikes(followers, state.songsWritten),
     faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES),
     wears: [...(state.worn ?? [])],
   };

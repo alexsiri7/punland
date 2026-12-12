@@ -49,6 +49,24 @@ export function formatBandSub(followers: number, posts?: number): string {
   return `${f} · ${pCount} ${pCount === 1 ? 'POST' : 'POSTS'}`;
 }
 
+/**
+ * The likes on the band's page: every follower likes the page and each post on it, so they start
+ * at none with no followers and grow with both.
+ */
+export function pageLikes(followers: number, posts: number): number {
+  const f = Math.max(0, Math.round(Number.isFinite(followers) ? followers : 0));
+  const p = Math.max(0, Math.round(Number.isFinite(posts) ? posts : 0));
+  return f * (p + 1);
+}
+
+/** The like counter's number: in full below ten thousand, then 12.3K and 4.5M. */
+export function formatLikes(likes: number): string {
+  const n = Math.max(0, Math.round(Number.isFinite(likes) ? likes : 0));
+  if (n < 10_000) return String(n);
+  if (n < 1_000_000) return `${(Math.floor(n / 100) / 10).toFixed(n < 100_000 ? 1 : 0)}K`;
+  return `${(Math.floor(n / 100_000) / 10).toFixed(1)}M`;
+}
+
 /** A character in the band and the instrument they play in it. */
 export interface BandMember {
   character: string;
