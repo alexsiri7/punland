@@ -749,6 +749,24 @@ A `connect` effect with `check: "end"` SHALL let every string stay as it is tied
 - WHEN the player ties, on a board judged at the end, exactly the pairs its links name
 - THEN the board is solved once the last is tied
 
+### Requirement: A deduction board
+A `connect` effect with `cards` SHALL hang conclusion cards beside its photos. A string SHALL run only from a photo to a card, each photo taking one string and a card any number, and nothing SHALL snap. The content check SHALL refuse a link that is not a photo and a card, a photo or card in no link, and `cards` without a `story` or a `story` without `cards`.
+
+#### Scenario: Strings run from photos to cards only
+- WHEN the player ties two photos together, or a photo to a card and then that photo to another card
+- THEN the first string is not tied, and the photo's string moves to the second card
+
+### Requirement: A deduction board tells its story
+Once every photo is strung the player SHALL be able to ask for the story. Its teller SHALL tell it from the strings as tied: the AI is sent only the pairs and whether all are right, else the board's `right` or `wrong` lines are told. Told right, the board SHALL be solved; told wrong, its strings SHALL stay up to move and ask again.
+
+#### Scenario: A wrong board's story falls apart
+- WHEN every photo is strung, one to a card it is not linked with, and the player asks for the story
+- THEN the teller tells a story that ends by saying it doesn't make sense, and the strings stay
+
+#### Scenario: A right board's story solves it
+- WHEN every photo is strung to a card it is linked with and the player asks for the story
+- THEN the teller tells it, and once the player goes on the board closes solved
+
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.
 

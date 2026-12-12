@@ -107,8 +107,10 @@ export interface Manifest {
  * bar's closing shift) with `dayOver` holding, until the `sleep` effect lets the day end.
  * And 73 the `prompt` effect: a question put to the player with a button per option, each with
  * its own effects (the camera's "Should we do a photo shoot?").
+ * And 74 a `connect` board's `cards` and `story`: photos strung to conclusion cards, and once all
+ * are strung a character tells the story they make (the AI, else the board's own lines).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 73 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 74 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -3036,9 +3036,12 @@ function readPrompt(effect: Field, known: Known): Effect {
   return { prompt, options };
 }
 
+/** The longest a deduction board's card may be, in characters (schema 1.74). */
+const CARD_TEXT_MAX = 120;
+
 function readConnect(effect: Field, known: Known): Effect {
   for (const key of Object.keys(effect.value as object)) {
-    if (key !== 'connect' && key !== 'links' && key !== 'onSolved' && key !== 'check') effect.get(key).problem('is not part of a connect');
+    if (!['connect', 'links', 'onSolved', 'check', 'cards', 'story'].includes(key)) effect.get(key).problem('is not part of a connect');
   }
   const pinsField = effect.get('connect');
   const pins = pinsField.list((pin) => {
@@ -3056,7 +3059,29 @@ function readConnect(effect: Field, known: Known): Effect {
   pins.forEach((pin, i) => {
     if (pins.findIndex((p) => p.id === pin.id) !== i) pinsField.get(i).get('id').problem(`"${pin.id}" is another pin's id too`);
   });
-  const ids = new Set(pins.map((p) => p.id));
+  // A deduction board's conclusion cards (schema 1.74), each a string's other end.
+  const cardsField = effect.get('cards');
+  const cards = cardsField.optional((field) =>
+    field.list((card) => {
+      card.object();
+      for (const key of Object.keys(isObject(card.value) ? card.value : {})) {
+        if (key !== 'id' && key !== 'text') card.get(key).problem('is not part of a card');
+      }
+      const id = card.get('id').text();
+      if (typeof card.get('id').value === 'string' && !PIN_ID.test(id)) card.get('id').problem('must be lowercase-kebab-case');
+      const text = card.get('text').text();
+      if (typeof card.get('text').value === 'string' && text.length > CARD_TEXT_MAX) card.get('text').problem(`must be at most ${CARD_TEXT_MAX} characters`);
+      return { id, text };
+    }),
+  );
+  if (cards !== undefined && Array.isArray(cardsField.value) && cards.length === 0) cardsField.problem('must list at least one card');
+  cards?.forEach((card, i) => {
+    if (pins.some((p) => p.id === card.id) || cards.findIndex((c) => c.id === card.id) !== i) {
+      cardsField.get(i).get('id').problem(`"${card.id}" is another pin's or card's id too`);
+    }
+  });
+  const cardIds = new Set((cards ?? []).map((c) => c.id));
+  const ids = new Set([...pins.map((p) => p.id), ...cardIds]);
   const linksField = effect.get('links');
   const links = linksField.list((link) => {
     const ends = link.list((end) => {
@@ -3065,8 +3090,20 @@ function readConnect(effect: Field, known: Known): Effect {
       return id;
     });
     if (Array.isArray(link.value) && (ends.length !== 2 || ends[0] === ends[1])) link.problem('must be two different pins');
+    else if (cards !== undefined && ends.length === 2 && ends.every((end) => ids.has(end)) && cardIds.has(ends[0]!) === cardIds.has(ends[1]!)) {
+      link.problem('must be a photo and a card');
+    }
     return [ends[0] ?? '', ends[1] ?? ''] as [string, string];
   });
+  if (cards !== undefined && Array.isArray(linksField.value)) {
+    // Every photo is strung before the story, so each needs a card it is right on, and each card a photo.
+    pins.forEach((pin, i) => {
+      if (!links.some((link) => link.includes(pin.id))) pinsField.get(i).problem(`"${pin.id}" belongs with no card: give it a link`);
+    });
+    cards.forEach((card, i) => {
+      if (!links.some((link) => link.includes(card.id))) cardsField.get(i).problem(`"${card.id}" has no photo: give it a link`);
+    });
+  }
   if (Array.isArray(linksField.value) && links.length === 0) linksField.problem('must list at least one link');
   const key = ([a, b]: [string, string]) => [a, b].sort().join(' ');
   links.forEach((link, i) => {
@@ -3079,7 +3116,32 @@ function readConnect(effect: Field, known: Known): Effect {
   );
   const checkField = effect.get('check');
   if (checkField.value !== undefined && checkField.value !== 'end') checkField.problem('must be "end" (judge the strings once all are tied), or left out');
-  return { connect: pins, links, ...(onSolved !== undefined && { onSolved }), ...(checkField.value === 'end' && { check: 'end' as const }) };
+  if (cards !== undefined && checkField.value !== undefined) checkField.problem('is not needed with cards: a board with cards is judged when its story is told');
+  const storyField = effect.get('story');
+  const story = storyField.optional((field) => {
+    field.object();
+    for (const key of Object.keys(isObject(field.value) ? field.value : {})) {
+      if (key !== 'by' && key !== 'right' && key !== 'wrong') field.get(key).problem('is not part of a story');
+    }
+    const by = field.get('by').id('character', known.character);
+    const lines = (name: 'right' | 'wrong') => {
+      const list = field.get(name);
+      const read = list.list((line) => named(line.text(), known));
+      if (Array.isArray(list.value) && read.length === 0) list.problem('must list at least one line');
+      return read;
+    };
+    return { by, right: lines('right'), wrong: lines('wrong') };
+  });
+  if (cards !== undefined && story === undefined) storyField.problem('is needed with cards: who tells the story the strings make');
+  if (cards === undefined && story !== undefined) storyField.problem('needs cards: only a board of photos and cards tells a story');
+  return {
+    connect: pins,
+    links,
+    ...(onSolved !== undefined && { onSolved }),
+    ...(checkField.value === 'end' && cards === undefined && { check: 'end' as const }),
+    ...(cards !== undefined && { cards }),
+    ...(story !== undefined && { story }),
+  };
 }
 
 function readEffect(effect: Field, known: Known): Effect {

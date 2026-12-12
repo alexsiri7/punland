@@ -134,7 +134,7 @@ export function mountUi(
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
   const prompt = createPromptView(doc, session);
-  const strings = createStringsView(doc, session);
+  const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
   const bandName = createBandNamePrompt(doc, session);
   const credits = createCreditsView(doc, session);

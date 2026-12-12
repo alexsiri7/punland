@@ -108,7 +108,7 @@ frontend/
                         session.ts (the Session interface the UI sees)
   src/presentation/ui/  the DOM UI over the canvas: index.ts mountUi(container, session, renderer, on, dialogue), overlay.ts
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
-                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), board.ts (a ranking's chart, which a board hotspot or `showRanking` opens), strings.ts (a `connect` string board: photo pins the player ties red string between), fade.ts (the view faded to black or white and back by a `fade` effect, a short cut with reduced motion), song.ts (the dream's song: the picks, then
+                        inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), board.ts (a ranking's chart, which a board hotspot or `showRanking` opens), strings.ts (a `connect` string board: photo pins the player ties red string between; with cards, photos strung to conclusions and the story they make, told by the AI), fade.ts (the view faded to black or white and back by a `fade` effect, a short cut with reduced motion), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),
@@ -173,6 +173,8 @@ backend/
   src/punland_api/config.py  settings from env vars
   src/punland_api/auth.py    sign-in with Google (ID token checked against Google's keys), the API's bearer sessions,
                              the signed-in account a request is from; collaborators.py asks Annie who may use the dev site
+  src/punland_api/board.py   POST /board/story: a deduction board's story told from the player's strings (only the pairs and
+                             whether all are right are sent); {"lines": null} when the model can't, and the board's own lines play
   src/punland_api/song.py    POST /song/compose: the dream's song from the player's picks, by the dialogue's model and
                              budgets (PUNLAND_SONG_MAX_TOKENS); {"lines": null} when the model can't, and the game composes it
   tests/                     pytest

@@ -289,3 +289,182 @@ describe('the board on screen', () => {
     expect(five.slice(3).map((h) => Math.round(h.x))).toEqual([33, 67]);
   });
 });
+
+// A deduction board (`connect` with `cards` and `story`, schema 1.74): photos strung to conclusion
+// cards, every photo used; once all are strung the teller tells the story they make, by the AI or
+// the board's own lines. Told right, it is solved; told wrong, the strings stay to try again.
+const PHOTOS = PINS.slice(0, 4);
+const CARDS = [
+  { id: 'juice', text: "It isn't blood." },
+  { id: 'fed', text: 'Bark keeps him fed.' },
+];
+const DEDUCTION = {
+  links: [
+    ['carton', 'juice'],
+    ['stain', 'juice'],
+    ['carton', 'fed'],
+    ['song', 'fed'],
+    ['cheese', 'fed'],
+  ],
+  cards: CARDS,
+  story: { by: 'bartender', right: ['It all fits.'], wrong: ["That doesn't make sense."] },
+};
+
+function deductionContent(extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const copy = boardContent();
+  const effect = copy['content/rooms/pub.json' as never] as { hotspots: { interactions: { effects: Record<string, unknown>[] }[] }[] };
+  effect.hotspots[1]!.interactions[0]!.effects[1] = { connect: PHOTOS, onSolved: [{ set: 'solved', to: true }], ...DEDUCTION, ...extra };
+  return copy;
+}
+
+function deduction() {
+  const content = loadContent(deductionContent());
+  const start: GameState = { ...newGame(content), room: 'pub' };
+  return { content, ...run(content, start, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' }) };
+}
+
+const allRight: Command[] = [
+  { type: 'tieString', a: 'carton', b: 'fed' },
+  { type: 'tieString', a: 'juice', b: 'stain' },
+  { type: 'tieString', a: 'song', b: 'fed' },
+  { type: 'tieString', a: 'cheese', b: 'fed' },
+];
+
+describe('a deduction board in content (cards and story, schema 1.74)', () => {
+  it('is accepted with cards, photo-to-card links and a story', () => {
+    expect(validateContent(deductionContent())).toEqual([]);
+  });
+
+  it('refuses a photo-to-photo link, a photo or card in no link, a card id a pin has, no story, and a story without cards', () => {
+    const messages = (extra: Record<string, unknown>) => validateContent(deductionContent(extra)).map((p) => p.message).join(' | ');
+    expect(messages({ links: [['carton', 'stain'], ['song', 'fed'], ['cheese', 'fed']] })).toMatch(/must be a photo and a card/);
+    expect(messages({ links: [['carton', 'fed'], ['song', 'fed'], ['cheese', 'fed']] })).toMatch(/"stain" belongs with no card.*"juice" has no photo/);
+    expect(messages({ cards: [...CARDS, { id: 'song', text: 'Again' }] })).toMatch(/another pin's or card's id/);
+    expect(messages({ story: undefined })).toMatch(/is needed with cards/);
+    expect(messages({ story: { by: 'nobody', right: ['a'], wrong: ['b'] } })).toMatch(/nobody/);
+    expect(validateContent(boardContent({ story: DEDUCTION.story })).map((p) => p.message).join()).toContain('needs cards');
+  });
+});
+
+describe('a deduction board in play', () => {
+  it('strings photos to cards only, one string per photo, and judges nothing until the story is asked for', () => {
+    const { content, state } = deduction();
+    const odd = run(content, state, { type: 'tieString', a: 'carton', b: 'stain' }, { type: 'tieString', a: 'juice', b: 'fed' });
+    expect(odd.events).toEqual([]);
+    const moved = run(content, state, { type: 'tieString', a: 'carton', b: 'juice' }, { type: 'tieString', a: 'fed', b: 'carton' });
+    expect(moved.events).toContainEqual({ type: 'stringUntied', a: 'carton', b: 'juice' });
+    expect(moved.state.connecting?.strung).toEqual([['carton', 'fed']]);
+    // Not every photo is strung: no story yet.
+    expect(run(content, moved.state, { type: 'tellStory' }).events).toEqual([]);
+  });
+
+  it("asks for the story with the teller's name and each photo's card, never the answer", () => {
+    const { content, state } = deduction();
+    const wrong = run(content, state, ...allRight.slice(0, 3), { type: 'tieString', a: 'cheese', b: 'juice' }, { type: 'tellStory' });
+    expect(wrong.events.at(-1)).toEqual({
+      type: 'storyRequested',
+      by: 'Bartender',
+      right: false,
+      pairs: [
+        { photo: 'A carton of Beet It!', card: 'Bark keeps him fed.' },
+        { photo: 'The red on the floor', card: "It isn't blood." },
+        { photo: "Bark's cheese song", card: 'Bark keeps him fed.' },
+        { photo: "Bark's fridge", card: "It isn't blood." },
+      ],
+    });
+  });
+
+  it('told wrong, the strings stay up to move and ask again; told right, it is solved and closing runs onSolved', () => {
+    const { content, state } = deduction();
+    const wrong = run(content, state, ...allRight.slice(0, 3), { type: 'tieString', a: 'cheese', b: 'juice' }, { type: 'tellStory' }, { type: 'storyTold', lines: null });
+    expect(wrong.events.at(-1)).toEqual({ type: 'storyTold', by: 'Bartender', lines: ["That doesn't make sense."], right: false });
+    expect(wrong.state.connecting?.strung).toHaveLength(4);
+    expect(wrong.state.connecting?.solved).toBeUndefined();
+    const right = run(content, wrong.state, { type: 'tieString', a: 'cheese', b: 'fed' }, { type: 'tellStory' }, { type: 'storyTold', lines: ['Fed, then.', 'He lives.'] });
+    expect(right.events).toContainEqual({ type: 'storyTold', by: 'Bartender', lines: ['Fed, then.', 'He lives.'], right: true });
+    expect(right.events.at(-1)).toEqual({ type: 'stringsSolved' });
+    expect(run(content, right.state, { type: 'closeStrings' }).state.flags.solved).toBe(true);
+  });
+
+  it('a photo that belongs with two cards is right on either', () => {
+    const { content, state } = deduction();
+    const out = run(content, state, ...allRight.slice(1), { type: 'tieString', a: 'carton', b: 'juice' }, { type: 'tellStory' });
+    expect(out.events.at(-1)).toMatchObject({ type: 'storyRequested', right: true });
+  });
+});
+
+describe('a deduction board on screen', () => {
+  afterEach(() => document.body.replaceChildren());
+
+  function view(tellStory: (ask: unknown) => Promise<string[] | null>) {
+    const { content, state } = deduction();
+    const session = new GameSession(content, state, { save: async () => {} });
+    const asked: unknown[] = [];
+    const strings = createStringsView(document, session, () => {}, {
+      tellStory: (ask) => {
+        asked.push(ask);
+        return tellStory(ask);
+      },
+    });
+    document.body.append(strings.element);
+    const pin = (id: string) => strings.element.querySelector<HTMLButtonElement>(`[data-pin="${id}"]`)!;
+    const tie = (a: string, b: string) => {
+      pin(a).click();
+      pin(b).click();
+    };
+    const tell = strings.element.querySelector<HTMLButtonElement>('.strings-tell')!;
+    const story = strings.element.querySelector<HTMLElement>('.strings-story')!;
+    const after = strings.element.querySelector<HTMLButtonElement>('.strings-after')!;
+    return { session, strings, pin, tie, tell, story, after, asked };
+  }
+  const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('shows the cards as words, and Tell the story only once every photo is strung', () => {
+    const { pin, tie, tell } = view(async () => null);
+    expect(pin('juice').textContent).toBe("It isn't blood.");
+    expect(pin('juice').querySelector('img')).toBeNull();
+    tie('carton', 'fed');
+    tie('stain', 'juice');
+    tie('song', 'fed');
+    expect(tell.hidden).toBe(true);
+    tie('cheese', 'juice');
+    expect(tell.hidden).toBe(false);
+  });
+
+  it("tells a wrong story from the AI's lines, then Try again puts the board back to move strings", async () => {
+    const { tie, tell, story, after, asked, session } = view(async () => ['The fridge proves it.', "No, that doesn't make sense."]);
+    tie('carton', 'fed');
+    tie('stain', 'juice');
+    tie('song', 'fed');
+    tie('cheese', 'juice');
+    tell.click();
+    expect(story.hidden).toBe(false);
+    expect(asked).toHaveLength(1);
+    await flush();
+    expect(story.querySelector('.strings-teller')?.textContent).toBe('Bartender');
+    expect([...story.querySelectorAll('.strings-story-lines p')].map((p) => p.textContent)).toEqual([
+      'The fridge proves it.',
+      "No, that doesn't make sense.",
+    ]);
+    expect(after.textContent).toBe('Try again');
+    after.click();
+    expect(story.hidden).toBe(true);
+    expect(tell.hidden).toBe(false);
+    expect(session.state.connecting?.strung).toHaveLength(4);
+  });
+
+  it("without the AI, tells the board's own right lines, and Go on closes it solved", async () => {
+    const { tie, tell, story, after, strings, session } = view(async () => null);
+    tie('carton', 'fed');
+    tie('stain', 'juice');
+    tie('song', 'fed');
+    tie('cheese', 'fed');
+    tell.click();
+    await flush();
+    expect(story.querySelector('.strings-story-lines')?.textContent).toBe('It all fits.');
+    expect(after.textContent).toBe('Go on');
+    after.click();
+    expect(strings.open()).toBe(false);
+    expect(session.state.flags.solved).toBe(true);
+  });
+});

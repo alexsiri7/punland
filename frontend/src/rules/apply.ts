@@ -737,6 +737,10 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'tieString':
       return tieString(state, command.a, command.b, events);
+    case 'tellStory':
+      return tellStory(content, state, events);
+    case 'storyTold':
+      return storyTold(state, command.lines, events);
     case 'closeStrings': {
       if (!state.connecting) return state;
       const { connecting, ...rest } = state;
@@ -761,7 +765,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
 function tieString(state: GameState, a: string, b: string, events: GameEvent[]): GameState {
   const board = state.connecting;
   if (!board || board.solved || a === b) return state;
-  if (!board.pins.some((p) => p.id === a) || !board.pins.some((p) => p.id === b)) return state;
+  const known = (id: string) => board.pins.some((p) => p.id === id) || (board.cards?.some((c) => c.id === id) ?? false);
+  if (!known(a) || !known(b)) return state;
+  if (board.cards) return tieToCard(state, board, a, b, events);
   if (board.check === 'end') return tieUnchecked(state, board, a, b, events);
   const link = board.links.findIndex(([x, y]) => (x === a && y === b) || (x === b && y === a));
   if (link === -1 || board.tied.includes(link)) {
@@ -773,6 +779,69 @@ function tieString(state: GameState, a: string, b: string, events: GameEvent[]):
   if (tied.length < board.links.length) return { ...state, connecting: { ...board, tied } };
   events.push({ type: 'stringsSolved' });
   return { ...state, connecting: { ...board, tied, solved: true } };
+}
+
+/**
+ * String tied on a deduction board (schema 1.74): from a photo to a card, in either order, and
+ * any other pair (or any string while its story is being told) does nothing. A photo already
+ * strung gives up its old string. Nothing is judged until the player asks for the story.
+ */
+function tieToCard(
+  state: GameState,
+  board: NonNullable<GameState['connecting']>,
+  a: string,
+  b: string,
+  events: GameEvent[],
+): GameState {
+  if (board.telling && !board.telling.lines) return state;
+  const isCard = (id: string) => board.cards!.some((c) => c.id === id);
+  if (isCard(a) === isCard(b)) return state;
+  const [photo, card] = isCard(a) ? [b, a] : [a, b];
+  const strung: [string, string][] = [];
+  for (const pair of board.strung ?? []) {
+    if (pair[0] === photo) {
+      if (pair[1] === card) return state;
+      events.push({ type: 'stringUntied', a: pair[0], b: pair[1] });
+    } else strung.push(pair);
+  }
+  strung.push([photo, card]);
+  events.push({ type: 'stringTied', a: photo, b: card });
+  const { telling: _told, ...rest } = board;
+  return { ...state, connecting: { ...rest, strung } };
+}
+
+/**
+ * The player asks a deduction board for its story (schema 1.74): once every photo is strung, and
+ * not while one is being told, it is asked for (`storyRequested`), right if every string is a link.
+ */
+function tellStory(content: Content, state: GameState, events: GameEvent[]): GameState {
+  const board = state.connecting;
+  if (!board?.cards || !board.story || board.solved || (board.telling && !board.telling.lines)) return state;
+  const strung = board.strung ?? [];
+  if (!board.pins.every((pin) => strung.some(([photo]) => photo === pin.id))) return state;
+  const right = strung.every(([photo, card]) => board.links.some(([x, y]) => (x === photo && y === card) || (x === card && y === photo)));
+  const pairs = board.pins.map((pin) => {
+    const card = strung.find(([photo]) => photo === pin.id)![1];
+    return { photo: pin.name, card: board.cards!.find((c) => c.id === card)?.text ?? card };
+  });
+  const by = (Object.hasOwn(content.characters, board.story.by) && content.characters[board.story.by]!.name) || board.story.by;
+  events.push({ type: 'storyRequested', by, pairs, right });
+  return { ...state, connecting: { ...board, telling: { right, by } } };
+}
+
+/**
+ * The deduction board's story comes back (schema 1.74): the AI's lines, or the board's own. Told
+ * right, the board is solved; told wrong, it stays up, strings and all, to try again.
+ */
+function storyTold(state: GameState, told: string[] | null, events: GameEvent[]): GameState {
+  const board = state.connecting;
+  if (!board?.story || !board.telling || board.telling.lines) return state;
+  const { right, by } = board.telling;
+  const lines = told && told.length > 0 ? told : right ? board.story.right : board.story.wrong;
+  events.push({ type: 'storyTold', by, lines, right });
+  if (!right) return { ...state, connecting: { ...board, telling: { right, by, lines } } };
+  events.push({ type: 'stringsSolved' });
+  return { ...state, connecting: { ...board, telling: { right, by, lines }, solved: true } };
 }
 
 /**
@@ -2310,6 +2379,8 @@ function runEffects(
         links: effect.links,
         tied: [],
         ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),
+        ...(effect.cards && { cards: effect.cards, strung: [] }),
+        ...(effect.story && { story: effect.story }),
         onSolved: effect.onSolved ?? [],
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,
