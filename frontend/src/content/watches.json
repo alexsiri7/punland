@@ -728,7 +728,7 @@
       ],
       "effects": [
         {
-          "say": "That's the band, all asked. The detectives will want every word of it."
+          "say": "Everyone in the band has had their say. Whether it was worth hearing is another matter."
         },
         {
           "reachGoal": "question-band"
