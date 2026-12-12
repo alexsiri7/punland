@@ -65,6 +65,20 @@ describe('seats in content', () => {
   });
 });
 
+// scenes spec, "Pulling the camera back": Scenario: A pull back to a camera the scene lacks
+describe('a pull back in content', () => {
+  it("refuses a camera the room's scene hasn't (asset check)", () => {
+    const content = loadContent(
+      broken(COACH_STATION, (room) => (hotspot(room, 'bench').interactions[0].effects = [{ pullBack: 'aerial' }, { zoomOut: true }])),
+    );
+    expect(validateAssets(registryFile, content, modelFiles)).toContainEqual({
+      file: COACH_STATION,
+      field: 'hotspots[id=bench].interactions[0].effects[0].pullBack',
+      message: expect.stringMatching(/"aerial" is not a camera of public\/models\/scenes\/coach-station\.glb: it has no node "cam_aerial"/),
+    });
+  });
+});
+
 /** The fixture's bar sits the player on a seat when clicked. */
 const barDoes = (effects: unknown[]) =>
   edited({

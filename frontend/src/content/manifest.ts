@@ -111,8 +111,10 @@ export interface Manifest {
  * are strung a character tells the story they make (the AI, else the board's own lines).
  * And 76 `sit` and `stand` with `by`: a character placed in the room sits on a seat of the scene
  * (a guest who walks in and takes the sofa) and stands up from it.
+ * And 77 the `pullBack` effect: the camera pulls back to one of the scene's own cameras,
+ * `cam_<name>`, for a reveal (the band's stage at the end of a whole stadium).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 76 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 77 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

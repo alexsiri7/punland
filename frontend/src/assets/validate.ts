@@ -178,6 +178,11 @@ function sceneIssues(
     if (nodes.has(`seat_${seat}`)) continue;
     issues.push({ file: `content/rooms/${id}.json`, field, message: `"${seat}" is not a seat of ${file}: it has no node "seat_${seat}"` });
   }
+  // Shots (schema 1.77): every scene camera a `pullBack` pulls back to.
+  for (const { shot, field } of shotsOf(room)) {
+    if (nodes.has(`cam_${shot}`)) continue;
+    issues.push({ file: `content/rooms/${id}.json`, field, message: `"${shot}" is not a camera of ${file}: it has no node "cam_${shot}"` });
+  }
   // Places and prop states (schema 1.45, #581): every place must exist as `place_<id>`, and every
   // state must exist as `state_<name>` on the object's model.
   const { places, objectStateRefs, placeStateRefs, objectsAtPlace } = propsOf(room);
@@ -455,6 +460,21 @@ function seatsOf(room: Room): { seat: string; field: string }[] {
   }
   room.onStart?.forEach((reaction, i) => effects(reaction.effects, `onStart[${i}].effects`));
   return seats;
+}
+
+/** Every scene camera the room's `pullBack` effects name, by its field: its hotspots' and its cutscenes'. */
+function shotsOf(room: Room): { shot: string; field: string }[] {
+  const shots: { shot: string; field: string }[] = [];
+  const effects = (list: readonly Effect[], at: string) =>
+    list.forEach((effect, i) => {
+      if ('pullBack' in effect) shots.push({ shot: effect.pullBack, field: `${at}[${i}].pullBack` });
+      if ('compose' in effect && effect.onWritten) effects(effect.onWritten, `${at}[${i}].onWritten`);
+    });
+  for (const hotspot of room.hotspots) {
+    hotspot.interactions.forEach((interaction, i) => effects(interaction.effects, `hotspots[id=${hotspot.id}].interactions[${i}].effects`));
+  }
+  room.onStart?.forEach((reaction, i) => effects(reaction.effects, `onStart[${i}].effects`));
+  return shots;
 }
 
 /** Every floor point of the room `id`, by the file and field it is in: the exits into it are in other rooms. */

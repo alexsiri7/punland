@@ -262,6 +262,8 @@ export type GameEvent =
    * `zoomOut`); with `dolly`, a dolly zoom on its face over that many ms (`dollyZoom`).
    */
   | { type: 'zoomed'; hotspot: string | null; dolly?: number }
+  /** The camera pulls back to the scene's camera `cam_<shot>` over `ms`, held until a `zoomOut` (a `pullBack`). */
+  | { type: 'pulledBack'; shot: string; ms: number }
   /** The view fades to `colour` and stays so (`out`), or back from it (`in`), over `ms` (a `fade` effect, or the cutscene ending faded). */
   | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
   /** A title card shows `text` for `ms` (a `caption` effect, schema 1.62). */
