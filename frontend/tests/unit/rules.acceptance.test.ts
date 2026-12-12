@@ -112,7 +112,8 @@ describe('Rules as commands and events', () => {
         expect.objectContaining({ type: 'actStarted', act: '2' }),
       ]),
     );
-    expect(played.state.stats.followers).toBe(state.stats.followers! + 50);
+    // The first show wins no followers: there is no page to follow yet (it starts at 0).
+    expect(played.state.stats.followers).toBe(state.stats.followers);
     expect(played.state.act).toBe('2');
   });
 });

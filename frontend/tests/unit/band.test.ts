@@ -382,6 +382,7 @@ describe("the band's page", () => {
     expect(bandPage({ content: game, state })).toEqual({
       followers: 40,
       posts: 2,
+      likes: 120,
       faces: ['character/protagonist', 'character/busker'],
       wears: [],
     });

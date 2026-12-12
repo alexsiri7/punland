@@ -12,10 +12,17 @@ export interface News {
 }
 
 /**
- * Whether a present hotspot is news: it offers an interaction with conditions (one that came with
- * the story, such as a daily action that is ready again) that it didn't offer after the player
- * last used it; or, never used, it came into the room by its own conditions or offers such an
- * interaction.
+ * The key in `checked` that says the player has seen a news world: from their first step into it,
+ * what each of its rooms showed then is what they have seen (rules `checking`).
+ */
+export const seenKey = (world: string): string => `@${world}`;
+
+/**
+ * Whether a present hotspot is news, something about the player they haven't seen yet (Alex,
+ * 2026-12-12): it offers an interaction with conditions (one that came with the story, such as a
+ * daily action that is ready again) that it didn't offer when the player last saw or used it; or
+ * it came into the room by its own conditions after the player first came into the world. What
+ * was there when they first came in is not news.
  */
 export function isNews(
   content: Content,
@@ -28,8 +35,12 @@ export function isNews(
     (i) => (hotspot.interactions[i]!.when ?? []).length > 0,
   );
   const checked = state.checked?.[`${room}/${hotspot.id}`];
-  if (checked === undefined)
+  if (checked === undefined) {
+    const world = content.rooms[room]?.world;
+    if (world === undefined || state.checked?.[seenKey(world)] === undefined)
+      return false;
     return gated.length > 0 || (hotspot.presentWhen ?? []).length > 0;
+  }
   return gated.some((i) => !checked.includes(i));
 }
 

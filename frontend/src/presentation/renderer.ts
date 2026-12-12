@@ -51,6 +51,8 @@ export interface SceneView {
 export interface BandPage {
   followers: number;
   posts: number;
+  /** The likes the page's counter shows (domain pageLikes). */
+  likes?: number;
   faces: readonly ModelId[];
   /**
    * The items the player wears now: the player's photo (the first face) shows their `worn_<item>`

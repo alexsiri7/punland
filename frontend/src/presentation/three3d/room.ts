@@ -30,6 +30,8 @@ import {
   type FloorPoint,
   type FloorUnits,
   formatBandSub,
+  formatLikes,
+  pageLikes,
   type Rect,
   type RoomCamera,
   withBandName,
@@ -615,8 +617,11 @@ export class Room {
     z: number;
     frames: readonly Vector3[];
     meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
+    /** The like counter's drum window (`like-count`), drawn with the page's likes. */
+    likes: { node: Object3D; center: Vector3; width: number; height: number; z: number } | null;
   } | null = null;
   private pageKey = "";
+  private likeCountText = "0";
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -799,6 +804,11 @@ export class Room {
       room.followerSubText = formatBandSub(
         view.page?.followers ?? 0,
         view.page?.posts ?? 0,
+      );
+      if (room.page.likes) room.page.likes.node.visible = false;
+      room.likeCountText = formatLikes(
+        view.page?.likes ??
+          pageLikes(view.page?.followers ?? 0, view.page?.posts ?? 0),
       );
     }
     return room;
@@ -3453,6 +3463,23 @@ export class Room {
       if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
     }
     node.visible = false;
+    // The like counter's static "0" (art/blender/feed.py), replaced by the page's likes.
+    let likes: NonNullable<typeof this.page>["likes"] = null;
+    const count = model.getObjectByName("like-count");
+    if (count) {
+      const at = new Box3().setFromObject(count);
+      if (!at.isEmpty()) {
+        const extent = at.getSize(new Vector3());
+        count.visible = false;
+        likes = {
+          node: count,
+          center: at.getCenter(new Vector3()),
+          width: 0.3,
+          height: Math.max(extent.y * 1.4, 0.16),
+          z: at.max.z + 0.004,
+        };
+      }
+    }
     this.page = {
       node,
       center: box.getCenter(new Vector3()),
@@ -3461,6 +3488,7 @@ export class Room {
       z: box.max.z + 0.006,
       frames,
       meshes: [],
+      likes,
     };
   }
 
@@ -3470,16 +3498,19 @@ export class Room {
    * band's in order; a frame without one keeps its empty "+").
    */
   async setPage(
-    page: { followers: number; posts: number },
+    page: { followers: number; posts: number; likes?: number },
     faces: readonly (string | null)[],
   ): Promise<void> {
     const at = this.page;
     if (!at) return;
     const label = formatBandSub(page.followers, page.posts);
     this.followerSubText = label;
+    const likes = formatLikes(page.likes ?? pageLikes(page.followers, page.posts));
+    this.likeCountText = likes;
     at.node.visible = false;
+    if (at.likes) at.likes.node.visible = false;
     if (typeof document === "undefined") return;
-    const key = JSON.stringify([page.followers, page.posts, faces]);
+    const key = JSON.stringify([page.followers, page.posts, likes, faces]);
     if (key === this.pageKey) return;
     this.pageKey = key;
     this.disposePageMeshes();
@@ -3523,6 +3554,26 @@ export class Room {
         "follower-text",
       );
     }
+    if (at.likes) {
+      const tally = document.createElement("canvas");
+      tally.width = 256;
+      tally.height = 128;
+      const draw = tally.getContext("2d");
+      if (draw) {
+        draw.font = '400 104px "Bebas Neue", sans-serif';
+        draw.fillStyle = palette.uiGround;
+        draw.textAlign = "center";
+        draw.textBaseline = "middle";
+        draw.fillText(likes, tally.width / 2, tally.height / 2 + 4, tally.width - 16);
+        add(
+          tally,
+          at.likes.width,
+          (at.likes.width * tally.height) / tally.width,
+          new Vector3(at.likes.center.x, at.likes.center.y, at.likes.z),
+          "like-count-text",
+        );
+      }
+    }
     const loads = at.frames.map(async (center, slot) => {
       const face = faces[slot];
       if (!face) return;
@@ -3553,6 +3604,11 @@ export class Room {
       }
     });
     await Promise.all(loads);
+  }
+
+  /** What the feed's like counter shows (for tests), or null in a room without one. */
+  get likeCount(): string | null {
+    return this.page?.likes ? this.likeCountText : null;
   }
 
   /** What the feed scene's banner signs currently display (for tests). */

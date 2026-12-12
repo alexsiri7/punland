@@ -5,7 +5,8 @@ import { type GameState, newGame } from "../../src/domain";
 import { apply, type Command, type GameEvent, news } from "../../src/rules";
 
 // Things that are new in the online world flash, and so do the doors that lead to them and the
-// Online world's button while the player is elsewhere (Alex, 2026-12-10).
+// Online world's button while the player is elsewhere (Alex, 2026-12-10). Only what is new about
+// the player since they first came in flashes, not everything on the first visit (Alex, 2026-12-12).
 
 const content = loadContent();
 const tick = (dtMs = 50): Command => ({ type: "tick", dtMs });
@@ -42,10 +43,20 @@ const online = (room: string, more: Partial<GameState> = {}): GameState => ({
   ...more,
 });
 
+/** The player has come into the online world: what is there now has been seen. */
+const seen = (state: GameState): GameState => apply(content, state, tick()).state;
+
 describe("news in the online world", () => {
-  it("flashes a daily action that is ready, until the player does it", () => {
-    const state = online("feed");
-    expect(news(content, state).hotspots).toContain("superfan");
+  it("flashes nothing on the first visit", () => {
+    const first = online("feed", { stats: { followers: 12 } });
+    expect(news(content, first).hotspots).toEqual([]);
+    expect(news(content, seen(first)).hotspots).toEqual([]);
+    expect(news(content, { ...seen(first), room: "trending" }).hotspots).toEqual([]);
+  });
+
+  it("flashes a daily action that is ready again after the player did it", () => {
+    const state = seen(online("feed"));
+    expect(news(content, state).hotspots).not.toContain("superfan");
     const after = play(state, { type: "activate", hotspot: "superfan" }).state;
     expect(after.flags["online-tagged-billy"]).toBe(true);
     expect(news(content, after).hotspots).not.toContain("superfan");
@@ -56,7 +67,7 @@ describe("news in the online world", () => {
   });
 
   it("flashes a thing again once it has something else to show", () => {
-    const looked = play(online("feed"), {
+    const looked = play(seen(online("feed")), {
       type: "activate",
       hotspot: "likes",
     }).state;
@@ -66,10 +77,11 @@ describe("news in the online world", () => {
     ).toContain("likes");
   });
 
-  it("flashes a thing that came into the room until it is looked at", () => {
-    const state = online("feed", { stats: { followers: 12 } });
-    expect(news(content, state).hotspots).toContain("followers-10");
-    const after = play(state, {
+  it("flashes a thing that came into the room after, until it is looked at", () => {
+    const state = seen(online("feed"));
+    const more = { ...state, stats: { ...state.stats, followers: 12 } };
+    expect(news(content, more).hotspots).toContain("followers-10");
+    const after = play(more, {
       type: "activate",
       hotspot: "followers-10",
     }).state;
@@ -77,45 +89,50 @@ describe("news in the online world", () => {
   });
 
   it("does not flash what was always there", () => {
-    expect(news(content, online("feed")).hotspots).not.toContain("likes");
-    expect(news(content, online("timeline")).hotspots).not.toContain("thread");
-    expect(news(content, online("trending")).hotspots).not.toContain(
+    const state = seen(online("feed"));
+    expect(news(content, state).hotspots).not.toContain("likes");
+    expect(news(content, { ...state, room: "timeline" }).hotspots).not.toContain("thread");
+    expect(news(content, { ...state, room: "trending" }).hotspots).not.toContain(
       "kale-ie-jenner",
     );
   });
 
   it("flashes nothing while a cutscene plays: the band turning up for a photo shoot", () => {
-    const state = online("photo-booth", {
-      band: [{ character: "bob-marrow", instrument: "ukulele" }],
-      flags: { "online-open": true, "photo-shoot": true },
-    });
+    // Seen before the band turned up, so the band at the shoot is new.
+    const before = seen(online("photo-booth", { band: [{ character: "bob-marrow", instrument: "ukulele" }] }));
+    const state = { ...before, flags: { ...before.flags, "photo-shoot": true } };
     expect(news(content, state).hotspots).toContain("shoot-bob-marrow");
     const cutscene = { ...state, cue: { ms: 1000, effects: [], hotspot: null } };
     expect(news(content, cutscene).hotspots).toEqual([]);
   });
 
   it("flashes the door to a room with news, and through it to the rooms beyond", () => {
-    const state = online("feed");
+    const state = seen(online("trending"));
     // The viral lamp in trending is a daily action, two rooms away through the timeline.
-    expect(news(content, { ...state, room: "trending" }).hotspots).toContain(
-      "viral",
-    );
-    expect(news(content, state).hotspots).toContain("to-timeline");
+    const caught = play(state, { type: "activate", hotspot: "viral" }).state;
+    const tomorrow = { ...caught, day: (caught.day ?? 0) + 1 };
+    expect(news(content, tomorrow).hotspots).toContain("viral");
+    expect(news(content, { ...tomorrow, room: "feed" }).hotspots).toContain("to-timeline");
   });
 
   it("flashes the Online world from the street while it holds news, and not once in it", () => {
-    const street = { ...online("feed"), room: "coach-station" };
+    const state = seen(online("feed"));
+    const more = { ...state, stats: { ...state.stats, followers: 12 } };
+    const street = { ...more, room: "coach-station" };
     expect(news(content, street).worlds).toEqual(["online"]);
-    expect(news(content, online("feed")).worlds).toEqual([]);
+    expect(news(content, more).worlds).toEqual([]);
     expect(news(content, { ...street, flags: {} }).worlds).toEqual([]);
+    // Never been in: nothing there is news yet.
+    expect(news(content, { ...online("feed"), room: "coach-station" }).worlds).toEqual([]);
   });
 
-  it("keeps what was tried in the save", async () => {
+  it("keeps what was seen and tried in the save", async () => {
     const { fromSave, toSave } = await import("../../src/domain");
-    const after = play(online("feed"), {
+    const after = play(seen(online("feed")), {
       type: "activate",
       hotspot: "superfan",
     }).state;
+    expect(after.checked?.["@online"]).toEqual([]);
     const back = fromSave(toSave(after, content), content);
     expect(back.checked).toEqual(after.checked);
   });

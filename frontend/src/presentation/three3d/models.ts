@@ -168,9 +168,10 @@ const APART = ['proxy_', 'mirror_', 'floor_'];
 const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth']);
 /**
  * Placeholder lettering the room hides and writes over at run time (the feed's `[BAND NAME]`
- * banner and its follower line, room.ts): merged, hiding the node would leave its letters drawn.
+ * banner, its follower line and the like counter's number, room.ts): merged, hiding the node would
+ * leave its letters drawn.
  */
-const REDRAWN = new Set(['band-name', 'follower-sub']);
+const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count']);
 
 /**
  * Draws each part of a model that is in one flat toon colour together with its neighbours, in
