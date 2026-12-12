@@ -1,6 +1,6 @@
 import type { Content, GameState } from '../domain';
 import { goalsBefore, newGame } from '../domain';
-import { allHold, meeting } from '../rules';
+import { allHold, meeting, seenBefore } from '../rules';
 
 /**
  * A Play from Annie (scenes spec, "Playing a draft"): the author's draft and where to start,
@@ -105,12 +105,12 @@ export function startState(content: Content, start: DraftStart): { state: GameSt
   const startWith = act?.startWith ?? [];
   const begun = meeting(content, state, startWith);
   if (!allHold(content, begun, startWith)) return { problem: `act: the startWith of "${start.act}" can't all hold at once` };
-  if (start.cutscene === undefined) return { state: startWith.length === 0 ? state : begun };
+  if (start.cutscene === undefined) return { state: seenBefore(content, startWith.length === 0 ? state : begun) };
   const when = room.onStart![start.cutscene]!.when;
   const met = meeting(content, begun, when ?? []);
   if (!allHold(content, met, when))
     return { problem: `draft start.cutscene: the conditions of ${id}'s cutscene ${start.cutscene} can't all hold at once` };
-  return { state: met };
+  return { state: seenBefore(content, met) };
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

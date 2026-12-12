@@ -282,18 +282,49 @@ function checking(content: Content, before: GameState, state: GameState, events:
 function seeing(content: Content, state: GameState): GameState {
   const world = content.rooms[state.room]?.world;
   if (world === undefined || !NEWS_WORLDS.includes(world)) return state;
-  const marker = `@${world}`;
-  if (state.checked?.[marker] !== undefined) return state;
-  const checked: Record<string, number[]> = { ...state.checked, [marker]: [] };
+  if (state.checked?.[`@${world}`] !== undefined) return state;
+  return seen(content, state, world, state);
+}
+
+/**
+ * `state` with `world` seen as it was in `as`: what each present hotspot of its rooms offered
+ * there, noted in `checked` unless already noted, and the world marked seen (rules `isNews`).
+ */
+export function seen(content: Content, state: GameState, world: string, as: GameState): GameState {
+  const checked: Record<string, number[]> = { ...state.checked, [`@${world}`]: [] };
   for (const [id, room] of Object.entries(content.rooms)) {
     if (room.world !== world) continue;
     for (const hotspot of room.hotspots) {
       const key = `${id}/${hotspot.id}`;
-      if (checked[key] !== undefined || !isPresent(content, state, hotspot)) continue;
-      checked[key] = faceOf(content, state, hotspot);
+      if (checked[key] !== undefined || !isPresent(content, as, hotspot)) continue;
+      checked[key] = faceOf(content, as, hotspot);
     }
   }
   return { ...state, checked };
+}
+
+/**
+ * A game started in an act after the first (a Play from Annie) has seen the news worlds as they
+ * were at the end of the act before, where it could reach them then: what this act brings to them
+ * (a message, someone waiting) is news, as it is to a player who played up to it.
+ */
+export function seenBefore(content: Content, state: GameState): GameState {
+  const before = content.acts.find((a) => a.next?.some((n) => n.act === state.act));
+  return before ? unseenBefore(content, state, { ...state, act: before.id }) : state;
+}
+
+/**
+ * Each news world `state` hasn't seen yet but could reach in `as` (the act just over), seen as
+ * it was there: a player who never went online in that act still finds what the new act brings.
+ */
+function unseenBefore(content: Content, state: GameState, as: GameState): GameState {
+  let next = state;
+  for (const world of content.worlds) {
+    if (!NEWS_WORLDS.includes(world.id) || next.checked?.[`@${world.id}`] !== undefined) continue;
+    if (!isUnlocked(content, as, world)) continue;
+    next = seen(content, next, world.id, as);
+  }
+  return next;
 }
 
 /** How many places a ranking's chart shows, unless it says (progress spec, "Ranking boards"). */
@@ -3272,7 +3303,7 @@ function reachGoal(
     addedGoals: [],
     pastGoals: [...(state.pastGoals ?? []), ...goals],
   };
-  return stampActShown(content, switched);
+  return stampActShown(content, unseenBefore(content, switched, reached));
 }
 
 /**
