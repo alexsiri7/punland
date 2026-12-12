@@ -2760,4 +2760,5 @@ class HoldingPen:
         return mesh
 
 
-main()
+if __name__ == "__main__":
+    main()

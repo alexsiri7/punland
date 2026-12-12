@@ -1289,6 +1289,38 @@
         "file": "models/objects/coop-goods.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/studio",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/studio.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/backstage",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/backstage.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/stadium",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/stadium.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/pub-closed",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/pub-closed.glb",
+        "placeholder": false
+      }
     }
   ]
 }
