@@ -555,6 +555,13 @@ The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene
 - WHEN the seated player clicks the floor
 - THEN they stand up, then walk there
 
+### Requirement: A character sits down
+The effects `{sit: <seat>, by: <character>}` and `{stand: true, by: <character>}` (schema 1.76) SHALL sit a character placed in the room on that seat of the room's scene from where it stands, stepping onto it, sitting down with `sit_down` and resting in `sit`, and stand it up again with `stand_up`. A seat the player sits on, or that another character's placement holds, is refused. A `move` of the character stands it up first. Its sitting is presentation, not saved.
+
+#### Scenario: A guest takes the sofa
+- WHEN a cutscene walks a character in through the door to the sofa's front and then sits it `by` that character on `sofa-2`
+- THEN the character sits down on the sofa, and the player can sit on the cushion next to it
+
 ### Requirement: The player lies down
 The effect `{lie: <seat>, stay?, allow?}` (schema 1.63) SHALL put the player on that seat of the room's scene at once, lying in `lie` (`sit` for a model without it). `{stand: true}`, a `move` of the player, hiding them or a room change SHALL get them up. Lying is not saved.
 
@@ -703,7 +710,7 @@ A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Pulling the camera back
-A `pullBack` effect (schema 1.76) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
+A `pullBack` effect (schema 1.77) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
 
 #### Scenario: The stage was a stadium all along
 - WHEN the band has played its song on the Punland Bowl's stage

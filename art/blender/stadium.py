@@ -608,7 +608,7 @@ class Stadium(base.HoldingPen):
 
 
 #: `cam_wide`: high over the far stand, the whole bowl below it and the stage at its far end, for
-#: the band ending's pull back (the `pullBack` effect, schema 1.76).
+#: the band ending's pull back (the `pullBack` effect, schema 1.77).
 WIDE_EYE = (0.0, 46.0, 86.0)
 WIDE_AT = (0.0, 0.0, 12.0)
 WIDE_FOV = 50.0

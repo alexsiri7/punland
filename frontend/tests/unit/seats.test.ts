@@ -131,6 +131,32 @@ describe('the player sitting (rules)', () => {
   });
 });
 
+describe('a character sitting (rules, schema 1.76)', () => {
+  it('a sit with `by` sits that character on the seat, and a stand with `by` stands it up', () => {
+    const given = barDoes([{ sit: 'stool-1', by: 'busker' }, { stand: true, by: 'busker' }]);
+    const { state, events } = run(given, inPub(given), { type: 'activate', hotspot: 'bar' });
+    expect(seatEvents(events)).toEqual([
+      { type: 'sat', seat: 'stool-1', who: 'busker' },
+      { type: 'stood', who: 'busker' },
+    ]);
+    // The player's own seat is untouched.
+    expect(state.seated).toBeUndefined();
+  });
+
+  it('does not sit a character on the seat the player sits on', () => {
+    const given = barDoes([{ sit: 'stool-1' }, { sit: 'stool-1', by: 'busker' }]);
+    const { events } = run(given, inPub(given), { type: 'activate', hotspot: 'bar' });
+    expect(seatEvents(events)).toEqual([{ type: 'sat', seat: 'stool-1' }]);
+  });
+
+  it('reads `by` on sit and stand, and refuses a character the game hasn\'t', () => {
+    const ok = broken(COACH_STATION, (room) => (hotspot(room, 'bench').interactions[0].effects = [{ sit: 'bench-1', by: 'cop' }, { stand: true, by: 'cop' }]));
+    expect(validateContent(ok)).toEqual([]);
+    const bad = broken(COACH_STATION, (room) => (hotspot(room, 'bench').interactions[0].effects = [{ sit: 'bench-1', by: 'nobody' }]));
+    expect(validateContent(bad)).toContainEqual({ file: COACH_STATION, field: expect.stringMatching(/effects\[0\]\.by$/), message: expect.any(String) });
+  });
+});
+
 describe('sitting (app)', () => {
   let container: HTMLElement;
   let renderer: FakeRenderer;
@@ -168,6 +194,16 @@ describe('sitting (app)', () => {
     await frames(200);
     expect(sits('player')).toEqual(['stool-1', null]);
     expect(container.dataset.playerAnimation).toBe('walk');
+  });
+
+  it('sits a character down in the renderer with a sit `by` it (schema 1.76)', async () => {
+    const given = barDoes([{ sit: 'stool-1', by: 'busker' }]);
+    await start(given);
+    game.dispatch({ type: 'activate', hotspot: 'bar' });
+    await frames(3000);
+    expect(sits('busker')).toEqual(['stool-1']);
+    expect(sits('player')).toEqual([]);
+    expect(container.dataset.playerAnimation).not.toBe('sit');
   });
 
   it('draws a placement on its seat, seated', async () => {
