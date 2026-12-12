@@ -163,7 +163,7 @@ export type Command =
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
   | { type: 'cancelBandName' }
-  /** The player picks the option numbered `option` of the open `prompt` (schema 1.72). */
+  /** The player picks the option numbered `option` of the open `prompt` (schema 1.73). */
   | { type: 'answer'; option: number }
   /** On the string board (schema 1.66): the player ties string between pins `a` and `b`. */
   | { type: 'tieString'; a: string; b: string }
@@ -328,6 +328,8 @@ export type GameEvent =
   | { type: 'dayStarted'; day: number }
   /** A day ended via `endDay`, advancing `state.day` to `day` (#604). */
   | { type: 'dayEnded'; day: number }
+  /** Day `day` ended on the eve before show night (`weeks.day.eve`, 1.72), played until a `sleep` effect. */
+  | { type: 'eveStarted'; day: number }
   /** The week's actions reached 0: the game nudges the player to play the show (#570). */
   | { type: 'weekShowDue'; week: number; nudge: string }
   /** A show closed the week and the week director is to be asked for bounded outcomes (#571). */
@@ -338,7 +340,7 @@ export type GameEvent =
   | { type: 'weekResultsDismissed'; week: number }
   /** The band-name prompt opened (`nameBand` effect or clicking the feed banner, schema 1.50). */
   | { type: 'bandNamePrompted' }
-  /** A `prompt` opened (schema 1.72): its question and the options offered, in order. */
+  /** A `prompt` opened (schema 1.73): its question and the options offered, in order. */
   | { type: 'prompted'; text: string; options: string[] }
   /** The player picked option `option` of the `prompt`, which closed. */
   | { type: 'answered'; option: number }

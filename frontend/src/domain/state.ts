@@ -6,7 +6,7 @@ import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
 import { MUSICIANS_STAT } from './stats';
 import { hasSpread } from './spread';
-import { randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
+import { type DayPending, randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
 /** Who says a line: the protagonist, or a character by id. */
 export type Speaker = 'player' | string;
@@ -90,7 +90,7 @@ export interface GameState {
    */
   namingBand?: { effects: Effect[]; hotspot: string | null };
   /**
-   * A `prompt` is open (schema 1.72): its question, the options offered with what each does, and
+   * A `prompt` is open (schema 1.73): its question, the options offered with what each does, and
    * the effects after it, which wait until the player picks one. Not saved.
    */
   prompting?: { text: string; options: { text: string; effects: Effect[] }[]; effects: Effect[]; hotspot: string | null };
@@ -221,9 +221,11 @@ export interface GameState {
   weekStartDay?: number;
   /**
    * Pending day transition (`start` from `startDay`, `end` from `endDay`) waiting for the current
-   * reaction or conversation to finish (#604). Saved so a reload during an open chat still plays it.
+   * reaction or conversation to finish (#604), or the eve before show night being played (`eve`)
+   * and then let end by a `sleep` effect (`sleep`, schema 1.72). Saved so a reload during an open
+   * chat, or on the eve, still plays it.
    */
-  dayPending?: 'start' | 'end';
+  dayPending?: DayPending;
   /**
    * The game's seed (#571): for the offline week director fallback, and who in town holds spread
    * knowledge (schema 1.58, domain/spread.ts). Saved.

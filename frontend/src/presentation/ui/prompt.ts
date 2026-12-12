@@ -7,7 +7,7 @@ export interface PromptView {
 }
 
 /**
- * A `prompt` effect's question (schema 1.72), such as the camera's "Should we do a photo shoot?":
+ * A `prompt` effect's question (schema 1.73), such as the camera's "Should we do a photo shoot?":
  * a card over the scene with a button for each option. Picking one closes it and plays what it
  * does; Escape picks the last option, which content writes as the "not now" one.
  */

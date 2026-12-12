@@ -172,7 +172,7 @@ A door SHALL flash while the room it leads to, or any online room beyond it, hol
 - THEN the door on the way to it flashes, or the Online world's button does
 
 ### Requirement: A band photo shoot
-In Act 2, with at least one musician in the band, clicking the photo place's camera SHALL ask the player "Should we do a photo shoot?" (a `prompt`, schema 1.72). Saying yes SHALL bring the whole band into the picture with the player, strike a few poses to the camera's shutter, and post the result: it counts as a post on the band's page (the `posts` stat, added to the songs written), raises followers and online presence, and takes the day. "Not now" (or Escape) SHALL do nothing.
+In Act 2, with at least one musician in the band, clicking the photo place's camera SHALL ask the player "Should we do a photo shoot?" (a `prompt`, schema 1.73). Saying yes SHALL bring the whole band into the picture with the player, strike a few poses to the camera's shutter, and post the result: it counts as a post on the band's page (the `posts` stat, added to the songs written), raises followers and online presence, and takes the day. "Not now" (or Escape) SHALL do nothing.
 
 #### Scenario: The camera asks, and the band poses
 - GIVEN the player is in the photo place in Act 2 with musicians in the band

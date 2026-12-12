@@ -8,7 +8,7 @@ import { settled } from './settled';
 import { spreadOf } from './spread';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
-import { weekActionsLeft } from './weeks';
+import { isDayOver, weekActionsLeft } from './weeks';
 import { whereIs } from './whereabouts';
 
 /**
@@ -310,7 +310,7 @@ export function gameFacts(
     week: state.week ?? 0,
     ...((state.day ?? 0) > 0 && { day: state.day! }),
     ...(weekActionsLeft(content, state) !== undefined && { weekActionsLeft: weekActionsLeft(content, state)! }),
-    ...(state.dayPending === 'end' && { dayOver: true }),
+    ...(isDayOver(state) && { dayOver: true }),
     stamps: {
       flags: Object.fromEntries(
         Object.entries(state.stamps?.flags ?? {}).map(([k, s]) => [k, cloneStamp(s)]),

@@ -1167,3 +1167,115 @@ describe('HUD and mirror for weeks.unit: days (#604)', () => {
     expect(afterShowNight.events).toContainEqual({ type: 'statChanged', stat: 'musicians', value: 0 });
   });
 });
+
+// The eve before show night (progress spec, "The eve before show night", schema 1.72).
+describe('the eve before show night (1.72)', () => {
+  function eveFiles(edit?: (json: Json) => void): Json {
+    return dayFiles((j) => {
+      j['content/weeks.json'].day.sleep = { room: 'bedroom', at: { x: 320, y: 520 } };
+      j['content/weeks.json'].day.eve = {
+        room: 'street',
+        at: { x: 240, y: 520 },
+        onArrive: [{ effects: [{ set: 'closing-shift', to: true }, { say: 'Glasses everywhere.', by: 'bartender' }] }],
+      };
+      j['content/weeks.json'].day.onEnd = [{ effects: [{ set: 'worked-bar', to: true }, { set: 'closing-shift', to: false }] }];
+      j['content/rooms/street.json'].hotspots.push({
+        id: 'go-home',
+        name: 'Home to bed',
+        verb: 'Go',
+        target: { node: 'go-home' },
+        walkTo: { x: 260, y: 520 },
+        presentWhen: [{ flag: 'closing-shift' }],
+        interactions: [{ verb: 'look', effects: [{ say: 'Night, all.' }, { sleep: true }] }],
+      });
+      edit?.(j);
+    });
+  }
+
+  it('validates eve and sleep, and refuses sleep in day reactions and an eve room that does not exist', () => {
+    expect(validateContent(eveFiles())).toEqual([]);
+    expect(loadContent(eveFiles()).weeks?.day?.eve?.room).toBe('street');
+    const badRoom = eveFiles((j) => {
+      j['content/weeks.json'].day.eve.room = 'nowhere';
+    });
+    expect(validateContent(badRoom).some((i) => i.file === 'content/weeks.json' && i.field === 'day.eve.room')).toBe(true);
+    const nested = eveFiles((j) => {
+      j['content/weeks.json'].day.eve.onArrive = [{ effects: [{ sleep: true }] }];
+    });
+    expect(validateContent(nested).some((i) => i.file === 'content/weeks.json' && i.field.startsWith('day.eve.onArrive'))).toBe(true);
+    const notTrue = eveFiles((j) => {
+      const home = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'go-home');
+      home.interactions[0].effects = [{ sleep: 1 }];
+    });
+    expect(validateContent(notTrue).length).toBeGreaterThan(0);
+  });
+
+  it('the last day of the week ends at the eve room, waits there, and sleep ends it into show night', () => {
+    const content = loadContent(eveFiles());
+    let state: GameState = { ...newGame(content, 7), day: 1, weekStartDay: 1, week: 1 };
+
+    // Ordinary days end in sleep as before.
+    for (let i = 0; i < 5; i++) {
+      const r = play(content, state, { type: 'activate', hotspot: 'practice' });
+      state = r.state;
+      expect(r.events.some((e) => e.type === 'eveStarted')).toBe(false);
+      expect(state.room).toBe('bedroom');
+      state = { ...state, room: 'street', at: { x: 260, y: 520 } };
+    }
+    expect(state.day).toBe(6);
+    expect(state.flags['closing-shift']).not.toBe(true);
+
+    // The sixth day's big action: the eve.
+    const eve = play(content, state, { type: 'activate', hotspot: 'practice' });
+    state = eve.state;
+    expect(eve.events.some((e) => e.type === 'eveStarted' && e.day === 6)).toBe(true);
+    const said = eve.events.filter((e) => e.type === 'said').map((e) => (e as { line: string }).line);
+    expect(said).toContain(`It's late, ${content.protagonist.name} needs to go to work at the bar!`);
+    expect(said).toContain('Glasses everywhere.');
+    expect(state.room).toBe('street');
+    expect(state.at).toEqual({ x: 240, y: 520 });
+    expect(state.day).toBe(6);
+    expect(state.dayPending).toBe('eve');
+    expect(state.flags['closing-shift']).toBe(true);
+    expect(holds(content, state, { dayOver: true })).toBe(true);
+    expect(holds(content, state, { showNight: true })).toBe(false);
+    expect(isPresent(content, state, content.rooms.street!.hotspots.find((h) => h.id === 'go-home')!)).toBe(true);
+
+    // It waits, however long it is played; another big action is refused.
+    for (let i = 0; i < 20; i++) state = apply(content, state, { type: 'tick', dtMs: 500 }).state;
+    state = play(content, state, { type: 'activate', hotspot: 'sign' }).state;
+    expect(state.dayPending).toBe('eve');
+    expect(state.day).toBe(6);
+    const again = play(content, state, { type: 'activate', hotspot: 'practice' }).state;
+    expect(again.day).toBe(6);
+    expect(again.dayPending).toBe('eve');
+
+    // A save on the eve comes back on the eve.
+    const saved = { ...toSave(state, content), savedAt: '2026-12-12T00:00:00Z' };
+    expect(isSaveGame(saved)).toBe(true);
+    expect(fromSave(saved, content).dayPending).toBe('eve');
+
+    // Sleep ends it: onEnd, no second endLine, the bedroom, and show night.
+    const slept = play(content, state, { type: 'activate', hotspot: 'go-home' });
+    state = slept.state;
+    const lines = slept.events.filter((e) => e.type === 'said').map((e) => (e as { line: string }).line);
+    expect(lines).toContain('Night, all.');
+    expect(lines.filter((l) => l.startsWith("It's late"))).toEqual([]);
+    expect(slept.events.some((e) => e.type === 'dayEnded' && e.day === 7)).toBe(true);
+    expect(state.room).toBe('bedroom');
+    expect(state.day).toBe(7);
+    expect(state.dayPending).toBeUndefined();
+    expect(state.flags['worked-bar']).toBe(true);
+    expect(state.flags['closing-shift']).toBe(false);
+    expect(holds(content, state, { showNight: true })).toBe(true);
+  });
+
+  it('sleep does nothing when no eve is being played', () => {
+    const content = loadContent(eveFiles());
+    const state: GameState = { ...newGame(content, 7), day: 2, weekStartDay: 1, week: 1, flags: { 'closing-shift': true } };
+    const r = play(content, state, { type: 'activate', hotspot: 'go-home' });
+    expect(r.state.day).toBe(2);
+    expect(r.state.dayPending).toBeUndefined();
+    expect(r.events.some((e) => e.type === 'dayEnded')).toBe(false);
+  });
+});

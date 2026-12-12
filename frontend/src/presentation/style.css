@@ -4485,7 +4485,7 @@ body {
   color: var(--muted-text);
 }
 
-/* A `prompt` effect's question (schema 1.72): a card over the scene, a button per option. */
+/* A `prompt` effect's question (schema 1.73): a card over the scene, a button per option. */
 .prompt-view {
   position: absolute;
   inset: 0;

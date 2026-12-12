@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
 
 // Acceptance test for openspec/specs/worlds/spec.md ("A band photo shoot"): the photo place's
-// camera asks before a shoot, the band shows up and poses, and the shoot is a post (schema 1.72).
+// camera asks before a shoot, the band shows up and poses, and the shoot is a post (schema 1.73).
 
 test('The camera asks for a photo shoot, and the band shows up and poses for it', async ({ page }) => {
   // Requirement: A band photo shoot.

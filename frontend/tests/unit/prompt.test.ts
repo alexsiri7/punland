@@ -6,7 +6,7 @@ import { createPromptView } from '../../src/presentation/ui/prompt';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 
-// A `prompt` (schema 1.72): a question put to the player, such as the photo booth camera's
+// A `prompt` (schema 1.73): a question put to the player, such as the photo booth camera's
 // "Should we do a photo shoot?". A button per option whose conditions hold; the option picked
 // runs its effects, then the effects after the prompt run.
 
