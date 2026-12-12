@@ -121,7 +121,13 @@ export function createDialoguePanel(
   doc: Document,
   session: Session,
   backend: DialogueBackend,
-  on: { left(): void; ended?(): void; turn?(character: string, turn: DialogueTurn): void },
+  on: {
+    left(): void;
+    ended?(): void;
+    turn?(character: string, turn: DialogueTurn): void;
+    /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
+    hold?(): () => void;
+  },
   sound?: Pick<SoundPlayer, 'blip'>,
 ): DialoguePanel {
   const voice = createVoiceBurst(sound);
@@ -290,12 +296,27 @@ export function createDialoguePanel(
   // Lines a show's reaction says while the character's own line for it is still to come (the AI
   // voices it, or `itemShown.line` offline): held, then said after that line, in the order they
   // play, not before it. Held from the show until that line is up, the lines that play later too.
+  // The goals panel is held as long: a goal the show reached is ticked once the character says so.
   let held: { line: string; by: string }[] | null = null;
+  let letGo: (() => void) | null = null;
+  const holdLines = () => {
+    letGo?.();
+    held = [];
+    letGo = on.hold?.() ?? null;
+  };
+  /** Holds nothing more, saying nothing held. */
+  const drop = () => {
+    held = null;
+    const free = letGo;
+    letGo = null;
+    free?.();
+  };
   /** Says the held lines, and holds no more. */
   const release = () => {
     const now = held ?? [];
     held = null;
     if (!panel.hidden) for (const { line: text, by } of now) sayInDrawer(text, by);
+    drop();
   };
   // Last non-player line spoken in the current interaction before `conversationStarted` (#606).
   let lastSpoken: { character: string; line: string } | null = null;
@@ -352,7 +373,7 @@ export function createDialoguePanel(
     voice.stop();
     log.replaceChildren();
     // A show's own effects may close the drawer, which then opens again for its reaction.
-    if (dispatching === 0) held = null;
+    if (dispatching === 0) drop();
     // Nothing of this conversation carries into the next one's log.
     said.textContent = '';
     said.hidden = true;
@@ -604,12 +625,12 @@ export function createDialoguePanel(
     said.hidden = false;
     line.textContent = '';
     line.hidden = true;
-    held = [];
+    holdLines();
     let events: readonly GameEvent[];
     try {
       events = fromPanel(() => session.dispatch({ type: 'show', character: who, item: itemId }));
     } catch (error) {
-      held = null;
+      drop();
       throw error;
     }
     const shown = events.find(

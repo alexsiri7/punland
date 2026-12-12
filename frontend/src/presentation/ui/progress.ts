@@ -1,4 +1,4 @@
-import { type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { type GameEvent, type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -16,6 +16,13 @@ export interface Progress {
    * does, opening a folded panel for a moment as a goal does.
    */
   note(text: string): void;
+  /**
+   * Holds the panel as it is until the returned release is called (or HOLD_MAX_MS pass): what
+   * changes meanwhile (a goal reached or added, news, stats) is shown, ticked and opened for, only
+   * then. A show in a chat sets off its reaction at once, but the character's line for it comes
+   * later: the goal it reaches is marked done when the character says so, not before.
+   */
+  hold(): () => void;
 }
 
 /** At most this many lines of news under the goals at once: the oldest goes first. */
@@ -32,6 +39,9 @@ export const GOALS_OPEN_KEY = 'punland.goals-open';
 
 /** How long a folded panel opens by itself for a goal added or reached, in ms: the tick, its fade and a beat more. */
 export const PEEK_MS = REACHED_MS + 1500;
+
+/** The longest the panel is held for a line still to come, in ms: then it catches up anyway. */
+export const HOLD_MAX_MS = 20_000;
 
 const SVG = 'http://www.w3.org/2000/svg';
 /** A pennant on a pole, and a chevron, on a 24 unit grid. */
@@ -166,7 +176,40 @@ export function createProgress(doc: Document, session: Session): Progress {
       return [entry];
     });
 
+  /** The holds on the panel (`hold`), and what happened meanwhile, to play once they are all let go. */
+  let holding = 0;
+  let later: (() => void)[] = [];
+  let missed = false;
+  const whenFree = (run: () => void) => {
+    if (holding > 0) later.push(run);
+    else run();
+  };
+  const hold = () => {
+    holding += 1;
+    let done = false;
+    const timer = setTimeout(() => letGo(), HOLD_MAX_MS);
+    const letGo = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      holding -= 1;
+      if (holding > 0) return;
+      const run = later;
+      later = [];
+      for (const step of run) step();
+      if (missed) {
+        missed = false;
+        render();
+      }
+    };
+    return letGo;
+  };
+
   const render = () => {
+    if (holding > 0) {
+      missed = true;
+      return;
+    }
     const { state } = session;
     stats.replaceChildren(
       ...content.stats.filter((stat) => !stat.hidden).map((stat) => {
@@ -199,8 +242,22 @@ export function createProgress(doc: Document, session: Session): Progress {
    * Follows the act as the events come: the state is already the one after the whole command, so
    * a goal reached in an act that the same command then ended is added to what was known of it.
    */
+  /**
+   * A top goal of an act that just ended which the next act goes on with, under the same name:
+   * Act 1's "Become a star" ends with the first show, and Act 2 opens with "Become a star". It is
+   * not done, so it is neither ticked nor announced: the goals under it that were are.
+   */
+  const carried = (goal: string | undefined): boolean => {
+    const { state } = session;
+    if (goal === undefined || state.act === known.act) return false;
+    const was = content.acts.find((a) => a.id === known.act)?.goals.find((g) => g.id === goal);
+    const now = content.acts.find((a) => a.id === state.act);
+    return was !== undefined && now !== undefined && now.goals.some((g) => g.name === was.name);
+  };
+
   const follow = (event: { type: string; goal?: string; act?: string }) => {
     const { state } = session;
+    if (event.type === 'goalReached' && carried(event.goal)) return;
     if (event.type === 'actStarted') {
       clearTimeout(endedTimer);
       ended = known;
@@ -330,7 +387,8 @@ export function createProgress(doc: Document, session: Session): Progress {
   renderWeek();
   renderAsks();
   renderBand();
-  session.subscribe((event) => {
+  session.subscribe((event) => whenFree(() => onEvent(event)));
+  function onEvent(event: GameEvent): void {
     // Questions open and close with any change of state, which each ends in a save.
     if (['saved', 'learned', 'questionAsked', 'actStarted'].includes(event.type)) renderAsks();
     if (['saved', 'itemShown', 'actStarted', 'dayStarted', 'dayEnded', 'weekClosed', 'weekShowDue', 'weekResultsDismissed'].includes(event.type)) {
@@ -339,7 +397,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     }
     follow(event as { type: string; goal?: string; act?: string });
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
-    else if (event.type === 'goalReached') announce(event.goal, 'Objective complete', event.completedBy);
+    else if (event.type === 'goalReached' && !carried(event.goal)) announce(event.goal, 'Objective complete', event.completedBy);
     if (event.type === 'weekShowDue') note(event.nudge);
     if (['statChanged', 'joinedBand', 'leftBand', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted', 'bandNamed'].includes(event.type)) render();
     if (event.type === 'bandNamed') {
@@ -348,10 +406,11 @@ export function createProgress(doc: Document, session: Session): Progress {
     }
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
     if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();
-  });
+  }
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */
   const noted = new Map<string, { entry: HTMLElement; timer: ReturnType<typeof setTimeout> }>();
-  const note = (rawText: string) => {
+  const note = (rawText: string) => whenFree(() => noteNow(rawText));
+  const noteNow = (rawText: string) => {
     const text = withBandName(rawText, session.state.bandName);
     const old = noted.get(text);
     if (old) {
@@ -383,7 +442,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     peek();
   };
 
-  return { stats, goals, news, note };
+  return { stats, goals, news, note, hold };
 }
 
 /** The goal to work on now: the first shown goal still to reach in `from` with none still to reach under it. */
