@@ -287,6 +287,16 @@ export function createDialoguePanel(
       dispatching -= 1;
     }
   };
+  // Lines a show's reaction says while the character's own line for it is still to come (the AI
+  // voices it, or `itemShown.line` offline): held, then said after that line, in the order they
+  // play, not before it. Held from the show until that line is up, the lines that play later too.
+  let held: { line: string; by: string }[] | null = null;
+  /** Says the held lines, and holds no more. */
+  const release = () => {
+    const now = held ?? [];
+    held = null;
+    if (!panel.hidden) for (const { line: text, by } of now) sayInDrawer(text, by);
+  };
   // Last non-player line spoken in the current interaction before `conversationStarted` (#606).
   let lastSpoken: { character: string; line: string } | null = null;
 
@@ -341,6 +351,8 @@ export function createDialoguePanel(
     clearSource();
     voice.stop();
     log.replaceChildren();
+    // A show's own effects may close the drawer, which then opens again for its reaction.
+    if (dispatching === 0) held = null;
     // Nothing of this conversation carries into the next one's log.
     said.textContent = '';
     said.hidden = true;
@@ -440,6 +452,14 @@ export function createDialoguePanel(
           : '';
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
+    // What the show set off comes after the character's line for it.
+    let voiced = false;
+    if (held && held.length > 0 && line.textContent) {
+      voice.speak(character, line.textContent);
+      if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
+      voiced = true;
+    }
+    release();
     // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
     const fires = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
     for (const trigger of fires) {
@@ -462,7 +482,7 @@ export function createDialoguePanel(
         line.hidden = false;
       }
     }
-    if (line.textContent && !fellBackLine && !keptScripted) {
+    if (line.textContent && !fellBackLine && !keptScripted && !voiced) {
       voice.speak(character, line.textContent);
       // A name said in an improv line is heard (schema 1.65): its stranger is called by it from now on.
       if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
@@ -584,10 +604,19 @@ export function createDialoguePanel(
     said.hidden = false;
     line.textContent = '';
     line.hidden = true;
-    const events = fromPanel(() => session.dispatch({ type: 'show', character: who, item: itemId }));
+    held = [];
+    let events: readonly GameEvent[];
+    try {
+      events = fromPanel(() => session.dispatch({ type: 'show', character: who, item: itemId }));
+    } catch (error) {
+      held = null;
+      throw error;
+    }
     const shown = events.find(
       (e): e is Extract<GameEvent, { type: 'itemShown' }> => e.type === 'itemShown' && e.character === who,
     );
+    // No line of the character's still to come: what it set off is said now.
+    if (!shown || shown.line === undefined) release();
     if (!shown) return null;
     const reaction: ShowReaction = {
       item: itemId,
@@ -733,6 +762,10 @@ export function createDialoguePanel(
     panel.hidden = false;
   };
   session.subscribe((event) => {
+    if (held && (event.type === 'roomChanged' || event.type === 'chatStarted' || event.type === 'conversationStarted')) {
+      // Another screen takes over from the show: what it said so far comes first, in order.
+      release();
+    }
     if (event.type === 'interacted') {
       lastSpoken = null;
       if (dispatching > 0) return;
@@ -777,7 +810,8 @@ export function createDialoguePanel(
     } else if (event.type === 'said') {
       if (event.by !== 'player') lastSpoken = { character: event.by, line: event.line };
       // Every line said while the drawer is up goes in it, after the talk so far (speech.ts leaves it out of the room).
-      if (!panel.hidden) sayInDrawer(event.line, event.by);
+      if (held) held.push({ line: event.line, by: event.by });
+      else if (!panel.hidden) sayInDrawer(event.line, event.by);
     } else if (event.type === 'hushed') {
       lastSpoken = null;
       if (scripted) voice.stop();

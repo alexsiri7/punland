@@ -1471,5 +1471,50 @@ describe('the DOM UI', () => {
       expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Now that is a proper instrument — deal!');
       expect(panel.querySelector('.dialogue-said')?.textContent).toBe('(Shows: Guitar)');
     });
+
+    it("says what a show sets off after the character's line for it, in the order it plays", async () => {
+      const given = edited({
+        characters: (file) => {
+          const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+          bartender.triggers = [
+            {
+              id: 'show-map',
+              condition: 'the cat showed you his guitar',
+              when: [{ has: 'guitar' }],
+              onFire: [{ effects: [{ say: 'Thanks! Now I can play.' }, { say: 'Not on my watch.', by: 'bartender' }] }],
+              line: 'Hand it here. Lovely strings.',
+              useItem: 'guitar',
+            },
+          ];
+        },
+      });
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', inventory: { carried: ['guitar'], pickedUp: [] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+      const talk = () =>
+        [...panel.querySelectorAll<HTMLElement>('.dialogue-log li, .dialogue-said, .dialogue-line')]
+          .filter((e) => !e.hidden && e.textContent)
+          .map((e) => e.textContent);
+
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
+      // The cat's thanks, and what plays after it, wait for the bartender's line.
+      for (let i = 0; i < 100; i += 1) game.dispatch({ type: 'tick', dtMs: 100 });
+      expect(talk()).toEqual(['Evening.', '(Shows: Guitar)', '…']);
+      await answer(turn('Hand it here. Lovely strings, son.'));
+      expect(talk()).toEqual([
+        'Evening.',
+        '(Shows: Guitar)',
+        'Hand it here. Lovely strings, son.',
+        'Thanks! Now I can play.',
+        'Not on my watch.',
+      ]);
+    });
   });
 });

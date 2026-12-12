@@ -672,3 +672,29 @@ def test_an_unmarked_goodbye_still_leaves() -> None:
     # 2026-12-10: "I'll be back") leaves all the same; a question about later doesn't.
     answer = turn(dialogue_client(UnmarkedGoodbyeModel()), "sheryl-caw", "Hi.")
     assert [o["leave"] for o in answer["options"]] == [True, True, False]
+
+
+class QuestionMarkedLeaveModel:
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        return json.dumps(
+            {
+                "line": "Hm.",
+                "options": [
+                    "Hello, I'm hoping to get a slot to play here.",
+                    "Are you the one who decides who plays? (leave)",
+                    "See you later? (leave)",
+                ],
+            }
+        )
+
+
+def test_a_question_marked_leave_does_not_end_the_chat() -> None:
+    # Requirement: Options that leave or show. Play-test 2026-12-12: "Are you the one who decides
+    # who plays?" came marked "(leave)". A question waits for an answer, so the mark is dropped,
+    # unless the question is itself a goodbye.
+    answer = turn(dialogue_client(QuestionMarkedLeaveModel()), "sheryl-caw", "Hi.")
+    assert [(o["text"], o["leave"]) for o in answer["options"]] == [
+        ("Hello, I'm hoping to get a slot to play here.", False),
+        ("Are you the one who decides who plays?", False),
+        ("See you later?", True),
+    ]

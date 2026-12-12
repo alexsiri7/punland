@@ -96,7 +96,8 @@ GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 OPTION_MARKS = (
     'An option may end with one mark in brackets, which the game plays: "(leave)" when the cat '
     "says goodbye, says he'll be back, or goes off to do something, which ends the chat (every "
-    'option like that MUST end in "(leave)"), and "(show: <item>)" when '
+    'option like that MUST end in "(leave)", and never a question or anything else), and '
+    '"(show: <item>)" when '
     "the cat hands over or holds up an item he carries, named as in what he carries. Once the "
     "chat has given the cat what he came for, or goes nowhere, make one option a short goodbye "
     'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
@@ -115,9 +116,10 @@ CAT_KNOWS = (
 # somewhere else, in intent and in tone.
 DISTINCT_OPTIONS = (
     "The three options must be three different moves, never one idea said three ways: no two "
-    "may ask the same thing or make the same point. Make one go after what the cat is trying to "
-    "do; one follow something else, such as what you just said, you yourself or where you are, "
-    "out of curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
+    "may ask the same thing or make the same point. Make one ask plainly for what the cat is "
+    "trying to do right now, straight to the point, the way a player would ask it; one follow "
+    "something else, such as what you just said, you yourself or where you are, out of "
+    "curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
     "that fits."
 )
 ANSWER_FORMAT = (
@@ -217,7 +219,9 @@ def option_of(text: str, carried: Iterable[str] = ()) -> Option:
         return Option(text=text, leave=is_farewell(text))
     said = text[: mark.start()].strip() or text.strip()
     if mark.group(2) is None:
-        return Option(text=said, leave=True)
+        # A question waits for an answer, so a "(leave)" on one is the model's slip (play-test
+        # 2026-12-12: "Are you the one who decides who plays? (leave)"), unless it says goodbye.
+        return Option(text=said, leave=not said.endswith("?") or bool(FAREWELL.search(said)))
     wanted = _item_key(mark.group(2))
     item = next((c for c in carried if _item_key(c) == wanted), None)
     return Option(text=said, show=item)
