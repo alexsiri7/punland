@@ -448,6 +448,20 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
   await page.mouse.click(at.x, at.y);
 }
 
+/**
+ * Talks to a character through its hotspot's button, as a keyboard player would: in the busy pub
+ * the waitress serving the tables can be the one in front where the character is drawn, and a
+ * click on the room then lands on her.
+ */
+export async function talkTo(page: Page, name: string | RegExp): Promise<void> {
+  const cue = (await game(page).getAttribute('data-cue')) === 'on';
+  const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
+  if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
+  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  await expect(hotspot(page, name)).toBeAttached({ timeout: 30_000 });
+  await hotspot(page, name).dispatchEvent('click');
+}
+
 /** Waits until the page has drawn `count` more animation frames. */
 async function frames(page: Page, count: number): Promise<void> {
   await page.evaluate(
@@ -486,7 +500,13 @@ export async function pointUntilHovered(page: Page, name: string | RegExp): Prom
       // after the check, and the click lands on the character beside it (the crows' test).
       await frames(page, 3);
       const now = await hotspotCentre(page, name);
-      if (Math.hypot(now.x - at.x, now.y - at.y) < 2) return at;
+      if (Math.hypot(now.x - at.x, now.y - at.y) >= 2) continue;
+      // And still the one under the pointer: someone walking their rounds (the pub's waitress)
+      // can have stepped in front meanwhile. The game reads what is under the pointer as it moves.
+      const still = { x: at.x + 1, y: at.y };
+      await page.mouse.move(still.x, still.y);
+      await frames(page, 2);
+      if (wanted.test((await game(page).getAttribute('data-hover')) ?? '')) return still;
       continue;
     }
     // Missed (it walked on from under the pointer): point again where it is now.

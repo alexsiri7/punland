@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickHotspot, content, continueGame, conversation, game, holdItem, hotspot, seedSave, stubDialogue } from './play';
+import { content, continueGame, conversation, game, holdItem, hotspot, seedSave, stubDialogue, talkTo } from './play';
 
 // Acceptance tests for openspec/specs/dialogue/spec.md, "What is settled stays settled": once the
 // cat has what he came to a character for, every turn tells the backend that the trigger is spent,
@@ -39,7 +39,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect.poll(() => sent.at(-1)?.state?.pending).toContain(YES);
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
@@ -50,7 +50,7 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   await hotspot(page, content.sherylCaw).focus();
   await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-say', /guitar that works/i, { timeout: 15_000 });
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect.poll(() => sent.at(-1)?.state?.spent).toContain(YES);
   expect(sent.at(-1)?.state?.pending ?? []).not.toContain(YES);
@@ -71,7 +71,7 @@ test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {
     inventory: { items: ['guitar', 'map', 'own-song'], pickedUp: ['map'] },
   });
   await continueGame(page);
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect.poll(() => sent.at(-1)?.state?.spent).toEqual(
     expect.arrayContaining([YES, 'second-crow/heard-own-song', 'third-crow/saw-approval']),

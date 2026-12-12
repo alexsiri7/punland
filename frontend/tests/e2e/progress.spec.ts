@@ -23,6 +23,7 @@ import {
   seedSave,
   serveBundle,
   skipCrowsExplaining,
+  talkTo,
   skipLines,
   startOutsidePub,
   stats,
@@ -214,7 +215,7 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('play-crows'))).not.toBeChecked();
   await expect(goal(page, goalNamed('go-crows'))).toHaveCount(0);
   await expect(goals).toHaveCount(3);
-  await clickHotspot(page, content.sherylCaw);
+  await talkTo(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
@@ -394,7 +395,7 @@ test('Someone who lives here', async ({ page }) => {
     }
     return { line: 'Tourists. Everywhere.', options: [{ text: 'Can I play?' }], ended: false };
   });
-  await clickHotspot(page, content.thirdCrow);
+  await talkTo(page, content.thirdCrow);
   await expect(conversation(page)).toContainText('Tourists. Everywhere.', { timeout: 15_000 });
   // He asks for his condition only once the cat asks to play.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);

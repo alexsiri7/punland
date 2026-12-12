@@ -57,7 +57,7 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
   await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
   await expectReached(page, 'meet-crows');
-  await expect(objectives.getByRole('checkbox', { name: /Convince Sheryl Caw/ })).toBeVisible();
+  await expect(objectives.getByRole('checkbox', { name: /Convince the glamorous crow/ })).toBeVisible();
   await page.screenshot({ path: 'test-results/dev-mode-places.png' });
   await openMap(page);
   await clickHotspot(page, content.places.pub);
