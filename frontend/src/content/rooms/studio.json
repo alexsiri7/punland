@@ -74,7 +74,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "These speakers played my own songs once, before the Colonel owned them. Kurt walked out the day I signed. He was right."
+              "say": "These speakers played my own songs once, before the Colonel owned them. Half my old band walked out the day I signed. They were right."
             }
           ]
         }
@@ -195,13 +195,17 @@
           "item": "pike-contract",
           "effects": [
             {
+              "set": "contract-handed",
+              "to": true
+            },
+            {
               "say": "Colonel. Your contract."
             },
             {
               "gesture": "give"
             },
             {
-              "say": "I'm breaking it. Keep the songs. Keep the followers. I'm going home."
+              "say": "I quit. Keep the songs. Keep the followers. I'm going home."
             },
             {
               "say": "You walk out that door, kitten, you're nobody from nowhere.",
@@ -219,55 +223,70 @@
           ]
         },
         {
-          "verb": "talk",
+          "verb": "use",
+          "item": "torn-contract",
           "effects": [
             {
-              "say": "Clock's ticking, kitten. You sing the jingle, the money keeps coming. That's the deal.",
+              "set": "contract-handed",
+              "to": true
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "say": "Torn in four. Well, well, kitten. You walk out that door, you're nobody from nowhere.",
               "by": "colonel"
             },
             {
-              "say": "And if I don't?"
+              "say": "I quit. Keep the songs. Keep the followers. I'm going home. I'll be nobody I chose to be."
             },
             {
-              "say": "Then you're a nobody from Literal Village again. The songs are mine, and your followers follow the jingles, not you.",
-              "by": "colonel"
+              "take": "torn-contract"
+            },
+            {
+              "reachGoal": "studio-choice"
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "colonel-agree",
-      "name": "Colonel Tom Pike",
-      "verb": "Say yes to",
-      "target": {
-        "entity": "colonel",
-        "at": {
-          "x": 1.6,
-          "z": -1.9
-        }
-      },
-      "walkTo": {
-        "x": 0.6,
-        "z": -1.3
-      },
-      "interactions": [
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "not": {
+                "has": "pike-contract"
+              }
+            },
+            {
+              "not": {
+                "has": "torn-contract"
+              }
+            },
+            {
+              "not": {
+                "flag": "contract-handed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "torn-contract"
+            },
+            {
+              "say": "The pieces of my contract are still in my pocket. Torn in four."
+            },
+            {
+              "talk": "colonel"
+            }
+          ]
+        },
         {
           "verb": "talk",
           "effects": [
             {
-              "say": "Fine. I'll do it."
-            },
-            {
-              "say": "Good kitten. Red light's on.",
-              "by": "colonel"
-            },
-            {
-              "set": "signed-jingle",
-              "to": true
-            },
-            {
-              "reachGoal": "studio-choice"
+              "talk": "colonel"
             }
           ]
         }

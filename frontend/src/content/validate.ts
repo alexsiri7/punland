@@ -148,6 +148,7 @@ import {
   whereaboutsNamed,
   lineupsNamed,
 } from "../domain";
+import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
 import { readSheet, SHEET_FILE } from "./sheets";
 
@@ -2523,6 +2524,26 @@ function readRoom(room: Field, everywhere: Known): Room {
         entryField?.problem(`"${charId}" already has its own visit.with group`);
       }
     });
+  });
+
+  // Two hotspots that place the same character and could be present together draw it twice.
+  hotspots.forEach((h, hi) => {
+    if (!("entity" in h.target)) return;
+    const entity = h.target.entity;
+    const earlier = hotspots
+      .slice(0, hi)
+      .find(
+        (other) =>
+          "entity" in other.target &&
+          other.target.entity === entity &&
+          couldBothHold(other.presentWhen ?? [], h.presentWhen ?? []),
+      );
+    if (earlier)
+      hotspotFields[hi]
+        ?.get("target")
+        .warn(
+          `places "${entity}" as hotspot "${earlier.id}" does, and both can be present at once, which draws it twice: use one hotspot (a prompt can offer the choices), or presentWhen conditions that can't both hold`,
+        );
   });
 
   const seatGroups = room.get("seatGroups").optional((list) =>
