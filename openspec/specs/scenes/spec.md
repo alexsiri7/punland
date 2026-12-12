@@ -757,11 +757,11 @@ A `connect` effect with `cards` SHALL hang conclusion cards beside its photos. A
 - THEN the first string is not tied, and the photo's string moves to the second card
 
 ### Requirement: A deduction board tells its story
-Once every photo is strung the player SHALL be able to ask for the story. Its teller SHALL tell it from the strings as tied: the AI is sent only the pairs and whether all are right, else the board's `right` or `wrong` lines are told. Told right, the board SHALL be solved; told wrong, its strings SHALL stay up to move and ask again.
+Once every photo is strung the player SHALL be able to ask for the story. Its teller SHALL tell it from the strings as tied: the AI is sent only the pairs and whether all are right, else the board's `right` or `wrong` lines are told. Told right, the board SHALL be solved; told wrong, every string SHALL come off as the player tries again.
 
 #### Scenario: A wrong board's story falls apart
 - WHEN every photo is strung, one to a card it is not linked with, and the player asks for the story
-- THEN the teller tells a story that ends by saying it doesn't make sense, and the strings stay
+- THEN the teller tells a story that ends by saying it doesn't make sense, and as the player tries again every string comes off
 
 #### Scenario: A right board's story solves it
 - WHEN every photo is strung to a card it is linked with and the player asks for the story

@@ -176,6 +176,8 @@ export type Command =
    * the board's own `right` or `wrong` lines are told instead.
    */
   | { type: 'storyTold'; lines: string[] | null }
+  /** After a deduction board's wrong story (schema 1.74), the player starts again: every string comes off. */
+  | { type: 'retryStrings' }
   /**
    * From the conversation panel: a line the player heard that the rules didn't make, such as a
    * character's improv line; a stranger whose name it says is a stranger no more (`named`, schema 1.65).

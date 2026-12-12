@@ -763,6 +763,14 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return tellStory(content, state, events);
     case 'storyTold':
       return storyTold(state, command.lines, events);
+    case 'retryStrings': {
+      // A wrong story told, every string snaps off and the player starts again.
+      const board = state.connecting;
+      if (!board?.cards || board.solved || !board.telling?.lines) return state;
+      for (const [a, b] of board.strung ?? []) events.push({ type: 'stringSnapped', a, b });
+      const { telling: _told, ...rest } = board;
+      return { ...state, connecting: { ...rest, strung: [] } };
+    }
     case 'closeStrings': {
       if (!state.connecting) return state;
       const { connecting, ...rest } = state;
@@ -853,7 +861,8 @@ function tellStory(content: Content, state: GameState, events: GameEvent[]): Gam
 
 /**
  * The deduction board's story comes back (schema 1.74): the AI's lines, or the board's own. Told
- * right, the board is solved; told wrong, it stays up, strings and all, to try again.
+ * right, the board is solved; told wrong, its strings stay while it is told, and come off as the
+ * player tries again (`retryStrings`).
  */
 function storyTold(state: GameState, told: string[] | null, events: GameEvent[]): GameState {
   const board = state.connecting;

@@ -55,7 +55,8 @@ export function deductionHeads(photos: number, cards: number): { photos: Head[];
  *
  * With cards (schema 1.74) strings run from photos to cards and nothing snaps; once every photo is
  * strung "Tell the story" asks the board's teller (`backend.tellStory`, else the board's own lines),
- * whose story shows on the board: told right, Go on closes it; told wrong, Try again.
+ * whose story shows on the board: told right, Go on closes it; told wrong, Try again snaps every
+ * string off to start again.
  */
 export function createStringsView(
   doc: Document,
@@ -139,6 +140,7 @@ export function createStringsView(
     if (session.state.connecting?.solved) shut();
     else {
       story.hidden = true;
+      session.dispatch({ type: 'retryStrings' });
       showTell();
     }
   });

@@ -292,7 +292,7 @@ describe('the board on screen', () => {
 
 // A deduction board (`connect` with `cards` and `story`, schema 1.74): photos strung to conclusion
 // cards, every photo used; once all are strung the teller tells the story they make, by the AI or
-// the board's own lines. Told right, it is solved; told wrong, the strings stay to try again.
+// the board's own lines. Told right, it is solved; told wrong, every string comes off to start again.
 const PHOTOS = PINS.slice(0, 4);
 const CARDS = [
   { id: 'juice', text: "It isn't blood." },
@@ -374,13 +374,16 @@ describe('a deduction board in play', () => {
     });
   });
 
-  it('told wrong, the strings stay up to move and ask again; told right, it is solved and closing runs onSolved', () => {
+  it('told wrong, every string comes off as the player tries again; told right, it is solved and closing runs onSolved', () => {
     const { content, state } = deduction();
     const wrong = run(content, state, ...allRight.slice(0, 3), { type: 'tieString', a: 'cheese', b: 'juice' }, { type: 'tellStory' }, { type: 'storyTold', lines: null });
     expect(wrong.events.at(-1)).toEqual({ type: 'storyTold', by: 'Bartender', lines: ["That doesn't make sense."], right: false });
     expect(wrong.state.connecting?.strung).toHaveLength(4);
     expect(wrong.state.connecting?.solved).toBeUndefined();
-    const right = run(content, wrong.state, { type: 'tieString', a: 'cheese', b: 'fed' }, { type: 'tellStory' }, { type: 'storyTold', lines: ['Fed, then.', 'He lives.'] });
+    const retried = run(content, wrong.state, { type: 'retryStrings' });
+    expect(retried.events.filter((e) => e.type === 'stringSnapped')).toHaveLength(4);
+    expect(retried.state.connecting?.strung).toEqual([]);
+    const right = run(content, retried.state, ...allRight, { type: 'tellStory' }, { type: 'storyTold', lines: ['Fed, then.', 'He lives.'] });
     expect(right.events).toContainEqual({ type: 'storyTold', by: 'Bartender', lines: ['Fed, then.', 'He lives.'], right: true });
     expect(right.events.at(-1)).toEqual({ type: 'stringsSolved' });
     expect(run(content, right.state, { type: 'closeStrings' }).state.flags.solved).toBe(true);
@@ -431,7 +434,7 @@ describe('a deduction board on screen', () => {
     expect(tell.hidden).toBe(false);
   });
 
-  it("tells a wrong story from the AI's lines, then Try again puts the board back to move strings", async () => {
+  it("tells a wrong story from the AI's lines, then Try again takes every string off to start again", async () => {
     const { tie, tell, story, after, asked, session } = view(async () => ['The fridge proves it.', "No, that doesn't make sense."]);
     tie('carton', 'fed');
     tie('stain', 'juice');
@@ -449,8 +452,8 @@ describe('a deduction board on screen', () => {
     expect(after.textContent).toBe('Try again');
     after.click();
     expect(story.hidden).toBe(true);
-    expect(tell.hidden).toBe(false);
-    expect(session.state.connecting?.strung).toHaveLength(4);
+    expect(tell.hidden).toBe(true);
+    expect(session.state.connecting?.strung).toEqual([]);
   });
 
   it("without the AI, tells the board's own right lines, and Go on closes it solved", async () => {

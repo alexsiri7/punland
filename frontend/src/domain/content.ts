@@ -1247,7 +1247,7 @@ export type Effect =
    * card it belongs with (a photo may belong with more than one). Nothing snaps: once every photo
    * is strung the player asks for the `story`, which its teller tells from the strings as they
    * are, by the AI or, without it, from its `right` or `wrong` lines. A right board is solved
-   * once told; a wrong one stays up, strings and all, to try again.
+   * once told; told wrong, every string comes off and the player starts again.
    */
   | {
       connect: StringPin[];
