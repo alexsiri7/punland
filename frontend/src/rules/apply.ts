@@ -2333,8 +2333,8 @@ function runEffects(
       continue;
     }
     if ('wait' in effect) {
-      // A wait right after a line holds that line up: "." may cut it short.
-      const line = i > 0 && 'say' in effects[i - 1]! ? { line: true as const } : {};
+      // A wait right after a line holds that line up: "." may cut it short, as it may a beat's pause.
+      const line = effect.beat || (i > 0 && 'say' in effects[i - 1]!) ? { line: true as const } : {};
       next = { ...next, cue: { ms: effect.wait, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...line } };
       break;
     }

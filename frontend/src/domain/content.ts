@@ -1066,7 +1066,7 @@ export type Effect =
    * The effects after this one run once `ms` have passed; until then the player has no control
    * (a cutscene's beat, CANON "Systems: Cutscenes").
    */
-  | { wait: number }
+  | { wait: number; beat?: true }
   /** The item goes into the inventory, and counts as picked up for good. */
   | { pickUp: ItemId }
   /** The item goes into the inventory. */

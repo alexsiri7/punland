@@ -143,7 +143,7 @@ describe('walk and tick', () => {
     const step = walkOn(apply(given, newGame(given), activate('sign')), given);
     expect(step.events).toContainEqual({ type: 'zoomed', hotspot: 'sign' });
     // The camera's move is a beat: the line waits for it, and the zoom out comes after.
-    expect(step.state.cue?.ms).toBe(BEAT_MS);
+    expect(step.state.cue).toMatchObject({ ms: BEAT_MS, line: true });
     expect(apply(given, step.state, tick(BEAT_MS)).events).toContainEqual({ type: 'zoomed', hotspot: null });
   });
 
