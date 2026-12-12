@@ -75,6 +75,13 @@ export type Command =
   /** Dev mode: a goal of the act being played reached (as a reachGoal would) or not yet. */
   | { type: 'devGoal'; goal: string; reached: boolean }
   /**
+   * Dev mode: the character is in the band on `instrument` (one they play), or out of it
+   * (`instrument` null), as joining or leaving would: what they raise is added or taken back.
+   */
+  | { type: 'devBand'; character: string; instrument: string | null }
+  /** Dev mode: a stat of its own (not a sum, not the band size) set to `value`. */
+  | { type: 'devStat'; stat: string; value: number }
+  /**
    * Advances walking and a `wait`: runs what the walk was for on arrival, and what the wait held
    * back once it is over. `others`: moving characters in the room (positions in room units,
    * optional ground velocities in m/s) that the player smoothly steers clear of (#521).

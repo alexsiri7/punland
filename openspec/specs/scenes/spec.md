@@ -998,3 +998,10 @@ With dev mode on, the game SHALL show the band's state: the band's name, the wee
 #### Scenario: Seeing the band's state
 - WHEN dev mode is on and a band member has gone unspoken to past the threshold
 - THEN the band's stats are listed, and the member shows as unhappy, with the reason and how long since the player talked with them
+
+### Requirement: Dev mode edits the band
+With dev mode on, each stat that is not a sum of others or the band's size SHALL be a number the player can edit, and setting one SHALL change the stat as the game would, the stats that add it up with it. Everyone who can play in the band SHALL be listed, ticked while in it, with a choice of what they play; ticking one SHALL have them join the band on that instrument as joining would, and unticking one SHALL have them leave it as leaving would.
+
+#### Scenario: Editing the band and its numbers
+- WHEN dev mode is on and the player sets the followers to a number and ticks a musician on an instrument
+- THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out
