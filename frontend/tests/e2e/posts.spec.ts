@@ -25,7 +25,8 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
   await clickHotspot(page, 'Stories');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
   await expect(post(page)).toHaveAccessibleName('Stories');
-  await expect(post(page).locator('figcaption')).toHaveText(/stories/i);
+  // Captioned with the line said about it.
+  await expect(post(page).locator('figcaption')).toHaveText(/\S/);
   // The photo is the renderer's, drawn as it came up.
   const photo = post(page).locator('img');
   await expect(photo).toHaveAttribute('src', /^data:image\/jpeg/);

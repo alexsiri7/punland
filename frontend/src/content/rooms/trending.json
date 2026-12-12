@@ -1,7 +1,7 @@
 {
+  "music": "music/online-world",
   "world": "online",
   "model": "scene/trending",
-  "music": "music/online-world",
   "label": "THE BIRD PLACE · TRENDING",
   "place": {
     "verb": "On",
@@ -55,6 +55,13 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "act": "3"
+          }
+        }
       ]
     },
     {
@@ -81,6 +88,13 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "act": "3"
+          }
+        }
       ]
     },
     {
@@ -106,6 +120,179 @@
               "talk": "kim-kar-dachshund"
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trend-bark",
+      "name": "#1 trending: Bark Anthony",
+      "verb": "Look at",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": -0.1,
+          "z": -0.72
+        }
+      },
+      "walkTo": {
+        "x": -0.4,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "news-read"
+            },
+            {
+              "not": {
+                "flag": "news-bark-top"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Number one trending: Bark Anthony. Twelve weeks at the top of the Punland Charts."
+            },
+            {
+              "say": "And a photo of his new band. My band. Grinning behind him in matching collars."
+            },
+            {
+              "say": "There's a video. Bark, under a spotlight, singing his new single."
+            },
+            {
+              "say": "'Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.'"
+            },
+            {
+              "say": "The crowd's going wild. Twelve weeks at number one, and he's still going up."
+            },
+            {
+              "say": "Bark is using this time to reach the top of the charts, and I'm just here licking my wounds."
+            },
+            {
+              "say": "I need to clear my name and get back to the top!"
+            },
+            {
+              "set": "news-bark-top",
+              "to": true
+            },
+            {
+              "set": "clue-online-songs",
+              "to": true
+            },
+            {
+              "set": "clue-online-lines",
+              "to": true
+            },
+            {
+              "reachGoal": "find-out"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "news-bark-top"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Bark Anthony, still number one, still singing about cheese. And me, still hiding in my old bedroom."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Number one trending: Bark Anthony. 'Twelve weeks at the top of the Punland Charts. Where does he get those songs?'"
+            },
+            {
+              "say": "First I want to know what they're saying about the Song Master. The feed will have it all: the hashtag, the stories, the grazers and the thread."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "trend-song-master",
+      "name": "#2 trending: The Song Master",
+      "verb": "Look at",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 0.85,
+          "z": -0.75
+        }
+      },
+      "walkTo": {
+        "x": 0.7,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Number two trending: the Song Master. 'Three months missing. His flat found empty, blood on the floor. Police: one suspect, still at large.'"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "trend-paws",
+      "name": "#3 trending: Me",
+      "verb": "Look at",
+      "target": {
+        "entity": "paws-trending",
+        "at": {
+          "x": 1.9,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 1.8,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Number three trending: me. 'WANTED: the ginger cat who stormed out on the Song Master the night he vanished.' That's my school photo."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
         }
       ]
     },
@@ -371,6 +558,26 @@
         },
         {
           "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-out"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "The top three trends. A dog, my old teacher, and me. Nobody's talking about anything else."
         }
       ]
     }

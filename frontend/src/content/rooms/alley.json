@@ -1,0 +1,82 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/alley",
+  "label": "PUNLAND · BACK ALLEY",
+  "place": {
+    "verb": "In",
+    "name": "A back alley"
+  },
+  "hint": "Somewhere to catch my breath. Then out of Punland, fast.",
+  "start": {
+    "x": 0,
+    "z": -1.2
+  },
+  "walkable": [
+    {
+      "x": -4.2,
+      "z": -2.6
+    },
+    {
+      "x": 4.2,
+      "z": -2.6
+    },
+    {
+      "x": 3.2,
+      "z": 0
+    },
+    {
+      "x": -3.2,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Way out",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.4,
+        "z": -2.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "went-home"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Back streets all the way to the coach station. Head down. Glasses on."
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": -1.25,
+                "z": -0.39
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

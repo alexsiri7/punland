@@ -87,6 +87,27 @@
           "verb": "go",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "flag": "act3-cleared"
+            },
+            {
+              "not": {
+                "goal": "play-prime-slot"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not this time. The stage is empty, and the whole basement is waiting for me."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
               "not": {
                 "flag": "crows-agreed"
               }
@@ -184,14 +205,157 @@
               "not": {
                 "goal": "connect-amps"
               }
+            },
+            {
+              "has": "amp-manual"
             }
           ],
           "effects": [
             {
-              "say": "Guitar lead in, mic lead in, power on. Red light, green light, a low hum. Amps connected."
+              "say": "Manual open on the floor. Right. Let's do this by the book."
             },
             {
-              "reachGoal": "connect-amps"
+              "connect": [
+                {
+                  "id": "lead-bass",
+                  "name": "BASS lead",
+                  "picture": "pictures/holding-pen/lead-bass.webp"
+                },
+                {
+                  "id": "lead-treble",
+                  "name": "TREBLE lead",
+                  "picture": "pictures/holding-pen/lead-treble.webp"
+                },
+                {
+                  "id": "lead-mic",
+                  "name": "MIC lead",
+                  "picture": "pictures/holding-pen/lead-mic.webp"
+                },
+                {
+                  "id": "lead-mains",
+                  "name": "MAINS lead",
+                  "picture": "pictures/holding-pen/lead-mains.webp"
+                },
+                {
+                  "id": "socket-triangle",
+                  "name": "Triangle socket",
+                  "picture": "pictures/holding-pen/socket-triangle.webp"
+                },
+                {
+                  "id": "socket-square",
+                  "name": "Square socket",
+                  "picture": "pictures/holding-pen/socket-square.webp"
+                },
+                {
+                  "id": "socket-circle",
+                  "name": "Circle socket",
+                  "picture": "pictures/holding-pen/socket-circle.webp"
+                },
+                {
+                  "id": "socket-star",
+                  "name": "Star socket",
+                  "picture": "pictures/holding-pen/socket-star.webp"
+                }
+              ],
+              "links": [
+                [
+                  "lead-bass",
+                  "socket-triangle"
+                ],
+                [
+                  "lead-treble",
+                  "socket-star"
+                ],
+                [
+                  "lead-mic",
+                  "socket-circle"
+                ],
+                [
+                  "lead-mains",
+                  "socket-square"
+                ]
+              ],
+              "onSolved": [
+                {
+                  "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
+                },
+                {
+                  "reachGoal": "connect-amps"
+                }
+              ],
+              "check": "end"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "connect-amps"
+            },
+            {
+              "not": {
+                "goal": "connect-amps"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Four leads with tape on. The sockets on the amps only have shapes."
+            },
+            {
+              "connect": [
+                {
+                  "id": "lead-bass",
+                  "name": "BASS lead",
+                  "picture": "pictures/holding-pen/lead-bass.webp"
+                },
+                {
+                  "id": "lead-treble",
+                  "name": "TREBLE lead",
+                  "picture": "pictures/holding-pen/lead-treble.webp"
+                },
+                {
+                  "id": "lead-mic",
+                  "name": "MIC lead",
+                  "picture": "pictures/holding-pen/lead-mic.webp"
+                },
+                {
+                  "id": "lead-mains",
+                  "name": "MAINS lead",
+                  "picture": "pictures/holding-pen/lead-mains.webp"
+                },
+                {
+                  "id": "socket-triangle",
+                  "name": "Triangle socket",
+                  "picture": "pictures/holding-pen/socket-triangle.webp"
+                },
+                {
+                  "id": "socket-square",
+                  "name": "Square socket",
+                  "picture": "pictures/holding-pen/socket-square.webp"
+                },
+                {
+                  "id": "socket-circle",
+                  "name": "Circle socket",
+                  "picture": "pictures/holding-pen/socket-circle.webp"
+                },
+                {
+                  "id": "socket-star",
+                  "name": "Star socket",
+                  "picture": "pictures/holding-pen/socket-star.webp"
+                }
+              ],
+              "links": [
+                [
+                  "lead-mains",
+                  "lead-mic"
+                ]
+              ],
+              "check": "end"
+            },
+            {
+              "say": "Put MAINS in the wrong one and I'm a fried cat. Somewhere there's a diagram for this."
             }
           ]
         },
@@ -234,6 +398,32 @@
         "z": -0.91
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Cheddar in the morning, brie before I sleep...",
+              "by": "rival"
+            },
+            {
+              "say": "And now I am trapped... in the last stall... the last stall!",
+              "by": "rival"
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -655,18 +845,8 @@
               "say": "Me? I only shouted at him! I didn't do anything!"
             },
             {
-              "say": "I know. He doesn't. Here.",
+              "say": "I know. He doesn't. Out the back way, kid. Now run.",
               "by": "bartender"
-            },
-            {
-              "give": "incognito-glasses"
-            },
-            {
-              "say": "Glasses on, head down. Now run.",
-              "by": "bartender"
-            },
-            {
-              "say": "Glasses? Some disguise."
             },
             {
               "say": "Run!",
@@ -698,6 +878,403 @@
           "effects": [
             {
               "say": "The prime slot's waiting. But I'm not going up there alone. I need somebody in the band first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "week": {
+                "atLeast": 1
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "stat": "score",
+              "atLeast": 700
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! They're out the door and up the stairs tonight! It's {protagonist} and {band}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's the newest I've got."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "WOOOO! ENCORE! ENCORE!",
+              "by": "crowd"
+            },
+            {
+              "sound": "sfx/crowd-clap"
+            },
+            {
+              "gesture": "clap",
+              "by": "sheryl-caw"
+            },
+            {
+              "gesture": "clap",
+              "by": "second-crow"
+            },
+            {
+              "gesture": "clap",
+              "by": "third-crow"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "changeStat": "followers",
+              "by": 50
+            },
+            {
+              "say": "Not bad, kitty. Now stick around and hear a real act.",
+              "by": "rival"
+            },
+            {
+              "say": "Don't go! Next up, {lineup:charts}!",
+              "by": "baa-no"
+            },
+            {
+              "say": "Wall to wall, and still they're squeezing in. They came for us."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "week": {
+                "atLeast": 1
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "stat": "score",
+              "atLeast": 400
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! A packed house for {protagonist} and {band}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's the newest I've got."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "Go on, cat! Again!",
+              "by": "crowd"
+            },
+            {
+              "sound": "sfx/crowd-clap"
+            },
+            {
+              "gesture": "clap",
+              "by": "sheryl-caw"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "changeStat": "followers",
+              "by": 30
+            },
+            {
+              "say": "Not bad, kitty. Now stick around and hear a real act.",
+              "by": "rival"
+            },
+            {
+              "say": "Don't go! Next up, {lineup:charts}!",
+              "by": "baa-no"
+            },
+            {
+              "say": "A packed basement. Faces I've never seen, singing my words back at me."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "week": {
+                "atLeast": 1
+              }
+            },
+            {
+              "showNight": true
+            },
+            {
+              "stat": "score",
+              "atLeast": 100
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! Back on the Holding Pen stage, it's {protagonist} and {band}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's the newest I've got."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "Woo!",
+              "by": "crowd"
+            },
+            {
+              "sound": "sfx/crowd-clap"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "changeStat": "followers",
+              "by": 15
+            },
+            {
+              "say": "Not bad, kitty. Now stick around and hear a real act.",
+              "by": "rival"
+            },
+            {
+              "say": "Don't go! Next up, {lineup:charts}!",
+              "by": "baa-no"
+            },
+            {
+              "say": "More of them than last time. Word's getting round."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "week": {
+                "atLeast": 1
+              }
+            },
+            {
+              "showNight": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ewe-nited Punland! A cosy crowd tonight for {protagonist} and {band}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "This one's the newest I've got."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "*polite clapping*",
+              "by": "crowd"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "changeStat": "followers",
+              "by": 5
+            },
+            {
+              "say": "Not bad, kitty. Now stick around and hear a real act.",
+              "by": "rival"
+            },
+            {
+              "say": "Don't go! Next up, {lineup:charts}!",
+              "by": "baa-no"
+            },
+            {
+              "say": "Three crows, a sheep and the bartender. Everybody starts somewhere."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
             }
           ]
         },
@@ -2171,7 +2748,7 @@
         },
         {
           "stat": "score",
-          "atLeast": 200
+          "atLeast": 100
         }
       ]
     },
@@ -2220,7 +2797,7 @@
         },
         {
           "stat": "score",
-          "atLeast": 200
+          "atLeast": 100
         }
       ]
     },
@@ -2269,7 +2846,7 @@
         },
         {
           "stat": "score",
-          "atLeast": 500
+          "atLeast": 250
         }
       ]
     },
@@ -2318,7 +2895,7 @@
         },
         {
           "stat": "score",
-          "atLeast": 500
+          "atLeast": 250
         }
       ]
     },
@@ -2367,7 +2944,7 @@
         },
         {
           "stat": "score",
-          "atLeast": 500
+          "atLeast": 400
         }
       ]
     },
@@ -2416,7 +2993,375 @@
         },
         {
           "stat": "score",
-          "atLeast": 500
+          "atLeast": 400
+        }
+      ]
+    },
+    {
+      "id": "fan-tina",
+      "name": "Turnip in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "tina-turnip",
+        "at": {
+          "x": -1.75,
+          "z": -0.5
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -1.75,
+        "z": -0.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Tina Turnip, singing along. She knows the words better than I do."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 550
+        }
+      ]
+    },
+    {
+      "id": "fan-snoop",
+      "name": "Hog in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "snoop-hog",
+        "at": {
+          "x": 1.45,
+          "z": -0.75
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 1.45,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Snoop Hog, nodding slowly. From him that's a standing ovation."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 550
+        }
+      ]
+    },
+    {
+      "id": "fan-bruce",
+      "name": "Sprout in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "bruce-sproutsteen",
+        "at": {
+          "x": -3.55,
+          "z": -1.3
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -3.55,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bruce Sproutsteen came down to see us. The Boss. Of sprouts."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 550
+        }
+      ]
+    },
+    {
+      "id": "fan-dolly",
+      "name": "Partridge in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "dolly-partridge",
+        "at": {
+          "x": 3.55,
+          "z": -1
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 3.55,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Dolly Partridge, up from the pub. Working nine to five, and she still came."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 700
+        }
+      ]
+    },
+    {
+      "id": "fan-egg",
+      "name": "Hen in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": -1.45,
+          "z": -1.95
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -1.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Egg Sheeran, at the front, mouthing every chord."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 700
+        }
+      ]
+    },
+    {
+      "id": "fan-henny",
+      "name": "Hen in the crowd",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": -2.3,
+          "z": -0.3
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -2.3,
+        "z": -0.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Henny Lennox from the Co-op. She shut the shop early for this."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "prime-slot-booked"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 700
+        }
+      ]
+    },
+    {
+      "id": "rival-show",
+      "name": "Bark Anthony",
+      "verb": "Talk to",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 1.76,
+          "z": -1.65
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 1.1,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 2
+            },
+            {
+              "not": {
+                "rank": "charts",
+                "entry": "rival",
+                "atMost": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Enjoying the view from up there, Bark?"
+            },
+            {
+              "say": "Enjoy yours, kitty. Heights are funny. Folk fall off them.",
+              "by": "rival"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Come to watch, Bark?"
+            },
+            {
+              "say": "Come to take notes, kitty. On what not to do. I'm on later. Stick around and learn.",
+              "by": "rival",
+              "gesture": "shrug"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "showNight": true
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
         }
       ]
     }
@@ -2450,9 +3395,6 @@
             "x": 2.95,
             "z": -1.15
           }
-        },
-        {
-          "say": "Bark Anthony, coming out of the bathroom. Five minutes before his own show?"
         },
         {
           "say": "Cheese. Fresh cheese.",
@@ -2489,15 +3431,11 @@
           "by": "rival"
         },
         {
+          "say": "Trapped... in the last stall... the last stall!",
+          "by": "rival"
+        },
+        {
           "zoomOut": true
-        },
-        {
-          "say": "The last stall. OUT OF ORDER, taped on crooked. I mopped round it on my first night here."
-        },
-        {
-          "say": "The object, kid. Go!",
-          "by": "starchy",
-          "gesture": "point"
         },
         {
           "set": "bark-show-seen",

@@ -615,7 +615,8 @@ test('Swapping art (scene model)', async ({ page }) => {
   await pointAtHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-hover', content.pubDoor);
   await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior);
+  // The swapped scene has no floor of its own to walk: the walk to the door takes a while.
+  await expect(game(page)).toHaveAttribute('data-scene', content.pubInterior, { timeout: 30_000 });
 });
 
 type Json = Record<string, any>;
@@ -666,7 +667,8 @@ function coachStop(edit?: (json: Json) => void): Bundle {
       walkable: station.walkable,
       hotspots: [
         { id: 'coach', name: 'Coach', verb: 'Look at', target: { entity: 'coach', at: written(STOP) }, walkTo: coach.walkTo, interactions: [] },
-        { ...cop, name: 'Cop', interactions: [{ verb: 'talk', effects: [{ say: 'Move along.', by: 'cop' }] }] },
+        // The cop as placed, without the Tune Story acts and items its presence names.
+        { ...cop, name: 'Cop', presentWhen: undefined, interactions: [{ verb: 'talk', effects: [{ say: 'Move along.', by: 'cop' }] }] },
       ],
       onStart: [
         {

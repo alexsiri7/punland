@@ -733,6 +733,356 @@
             "say": "My phone's buzzing. Number One on the Punland Charts! But the prime slot's for a band, not a cat on his own. I need somebody in mine first."
           }
         ]
+      },
+      {
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "any": [
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "bob-marrow"
+                      }
+                    },
+                    {
+                      "flag": "news-join-bob-marrow"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "jimi-hendricks"
+                      }
+                    },
+                    {
+                      "flag": "news-join-jimi-hendricks"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "ozzy-owlsbourne"
+                      }
+                    },
+                    {
+                      "flag": "news-join-ozzy-owlsbourne"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "elvis-parsley"
+                      }
+                    },
+                    {
+                      "flag": "news-join-elvis-parsley"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "kurt-cobbain"
+                      }
+                    },
+                    {
+                      "flag": "news-join-kurt-cobbain"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "frank-sinatrout"
+                      }
+                    },
+                    {
+                      "flag": "news-join-frank-sinatrout"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "mariah-carrot"
+                      }
+                    },
+                    {
+                      "flag": "news-join-mariah-carrot"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "inBand": "hare-styles"
+                      }
+                    },
+                    {
+                      "flag": "news-join-hare-styles"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-bob-marrow"
+                      }
+                    },
+                    {
+                      "inBand": "bob-marrow"
+                    },
+                    {
+                      "flag": "news-left-bob-marrow"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-jimi-hendricks"
+                      }
+                    },
+                    {
+                      "inBand": "jimi-hendricks"
+                    },
+                    {
+                      "flag": "news-left-jimi-hendricks"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-ozzy-owlsbourne"
+                      }
+                    },
+                    {
+                      "inBand": "ozzy-owlsbourne"
+                    },
+                    {
+                      "flag": "news-left-ozzy-owlsbourne"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-elvis-parsley"
+                      }
+                    },
+                    {
+                      "inBand": "elvis-parsley"
+                    },
+                    {
+                      "flag": "news-left-elvis-parsley"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-kurt-cobbain"
+                      }
+                    },
+                    {
+                      "inBand": "kurt-cobbain"
+                    },
+                    {
+                      "flag": "news-left-kurt-cobbain"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-frank-sinatrout"
+                      }
+                    },
+                    {
+                      "inBand": "frank-sinatrout"
+                    },
+                    {
+                      "flag": "news-left-frank-sinatrout"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-mariah-carrot"
+                      }
+                    },
+                    {
+                      "inBand": "mariah-carrot"
+                    },
+                    {
+                      "flag": "news-left-mariah-carrot"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "flag": "news-join-hare-styles"
+                      }
+                    },
+                    {
+                      "inBand": "hare-styles"
+                    },
+                    {
+                      "flag": "news-left-hare-styles"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "rank": "charts",
+                        "entry": "paws",
+                        "atMost": 5
+                      }
+                    },
+                    {
+                      "flag": "news-chart-top5"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "rank": "charts",
+                        "entry": "paws",
+                        "atMost": 3
+                      }
+                    },
+                    {
+                      "flag": "news-chart-top3"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "rank": "charts",
+                        "entry": "paws",
+                        "atMost": 2
+                      }
+                    },
+                    {
+                      "flag": "news-chart-2"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "rank": "charts",
+                        "entry": "rival",
+                        "atMost": 3
+                      }
+                    },
+                    {
+                      "flag": "news-bark-climb"
+                    }
+                  ]
+                }
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "not": {
+                        "rank": "charts",
+                        "entry": "rival",
+                        "atMost": 2
+                      }
+                    },
+                    {
+                      "rank": "charts",
+                      "entry": "paws",
+                      "atMost": 1
+                    },
+                    {
+                      "flag": "news-bark-2"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ],
+        "effects": [
+          {
+            "announce": "Fresh stories about the band in the feed online.",
+            "at": "online"
+          }
+        ]
       }
     ],
     "startWith": [

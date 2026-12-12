@@ -1,0 +1,272 @@
+{
+  "music": "music/online-world",
+  "world": "online",
+  "model": "scene/photo-booth",
+  "label": "THE PHOTO PLACE",
+  "place": {
+    "verb": "In",
+    "name": "The photo place"
+  },
+  "hint": "One last photo shoot with the band.",
+  "start": {
+    "x": -2.55,
+    "z": -0.42
+  },
+  "walkable": [
+    {
+      "x": -3.13,
+      "z": -0.84
+    },
+    {
+      "x": 3.16,
+      "z": -0.84
+    },
+    {
+      "x": 2.99,
+      "z": 0
+    },
+    {
+      "x": -2.99,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "to-feed",
+      "name": "The bird place",
+      "verb": "Go to",
+      "target": {
+        "node": "feed"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "feed-later",
+              "at": {
+                "x": 2.55,
+                "z": -0.4
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "backdrop",
+      "name": "Backdrop",
+      "verb": "Look at",
+      "target": {
+        "node": "backdrop"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The painted Punland skyline, with the Punland Bowl added on. Somebody painted our name on it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "verb": "Take the photo with",
+      "target": {
+        "node": "camera"
+      },
+      "walkTo": {
+        "x": 1.8,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-online"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: everyone in. Last one. Make it count."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now a silly one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now one for us. Nobody's posting this one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Posted. The likes start before I've let go of the button."
+            },
+            {
+              "say": "Nina squeezes into the last one, behind me, milk moustache and all. Tagged."
+            },
+            {
+              "reachGoal": "online-viral"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-online"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: everyone in. Last one. Make it count."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now a silly one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now one for us. Nobody's posting this one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Posted. The likes start before I've let go of the button."
+            },
+            {
+              "say": "The bartender likes the post. Then unlikes it. Then likes it again."
+            },
+            {
+              "reachGoal": "online-viral"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Right, {band}: everyone in. Last one. Make it count."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now a silly one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Now one for us. Nobody's posting this one."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Posted. The likes start before I've let go of the button."
+            },
+            {
+              "say": "First comment, as always, from The Three Crows: 'proud of you, kid'."
+            },
+            {
+              "reachGoal": "online-viral"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An old box camera on a tripod, waiting for someone famous."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "4-online"
+        },
+        {
+          "not": {
+            "goal": "online-viral"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "The whole band, squashed in front of the backdrop, already arguing about angles."
+        }
+      ]
+    }
+  ]
+}

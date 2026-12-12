@@ -261,11 +261,17 @@ def test_a_call_without_its_argument_is_the_one_trigger_offered(client_for) -> N
         # Left with him: he may hand it back; nothing to string it with yet.
         (["map", "repair-ticket"], {"guitar-at-shop": True}, ["gave-guitar-back"]),
         # Left with him, and the Mayor's hair brought: he strings it.
-        (["map", "repair-ticket", "mane-string"], {"guitar-at-shop": True}, ["mended-guitar"]),
-        # Brought together: he mends it there and then, without keeping the guitar first.
-        (["broken-guitar", "map", "mane-string"], {}, ["mended-guitar"]),
+        (["map", "repair-ticket", "mane-string"], {"guitar-at-shop": True}, ["strung-guitar"]),
+        # Brought together: he strings it there and then, without keeping the guitar first.
+        (["broken-guitar", "map", "mane-string"], {}, ["strung-guitar"]),
         # Had back unstrung, then brought with the hair.
-        (["broken-guitar", "map", "mane-string"], {"guitar-at-shop": "back"}, ["mended-guitar"]),
+        (["broken-guitar", "map", "mane-string"], {"guitar-at-shop": "back"}, ["strung-guitar"]),
+        # Strung, and Gordon's twenty brought: he hands it over mended.
+        (
+            ["map", "repair-ticket", "ingredient-money"],
+            {"guitar-at-shop": True, "guitar-strung": True},
+            ["mended-guitar"],
+        ),
         # Mended: nothing left to do.
         (["guitar", "map"], {"guitar-at-shop": False}, []),
     ],

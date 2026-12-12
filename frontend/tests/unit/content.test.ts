@@ -299,7 +299,7 @@ describe('content validation', () => {
       file.acts[3].goals[0].goals = [
         { id: 'tour', name: 'Tour', hidden: true, goals: [{ id: 'van', name: 'Get a van', hidden: false }] },
       ];
-      file.acts[5].next[0].when.push({ shown: 'van' }, { not: { shown: 'tour' } });
+      file.acts[6].next[0].when.push({ shown: 'van' }, { not: { shown: 'tour' } });
     });
     (files[PUB] as Json).hotspots[0].interactions[0].effects.push({ addGoal: 'van' }, { reachGoal: 'van' });
     expect(validateContent(files)).toEqual([]);
@@ -314,7 +314,7 @@ describe('content validation', () => {
     expect(validateContent(content)).toContainEqual({ file: ACTS, field: 'acts', message: 'must list at least one act' });
   });
 
-  it.each<{ problem: string; file: string; edit: (file: Json) => void; field: string; message: RegExp }>([
+  it.each<{ problem: string; file: string; edit: (file: Json) => void; field: string; message: RegExp; elsewhere?: boolean }>([
     {
       problem: 'an unknown room in an exit',
       file: OPENING,
@@ -332,8 +332,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item to use',
       file: PUB,
-      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[3].item = 'kazoo'),
-      field: 'hotspots[2].interactions[3].item',
+      edit: (room) => (hotspot(room, 'sheryl-caw').interactions[4].item = 'kazoo'),
+      field: 'hotspots[2].interactions[4].item',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -353,8 +353,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown item in a pickup',
       file: MUSIC_SHOP,
-      edit: (room) => (hotspot(room, 'lesson-flyer').interactions[0].effects[1].pickUp = 'kazoo'),
-      field: 'hotspots[3].interactions[0].effects[1].pickUp',
+      edit: (room) => (hotspot(room, 'lesson-flyer').interactions[0].effects[2].pickUp = 'kazoo'),
+      field: 'hotspots[4].interactions[0].effects[2].pickUp',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -652,7 +652,7 @@ describe('content validation', () => {
       problem: 'an unknown item in a condition',
       file: MUSIC_SHOP,
       edit: (room) => (hotspot(room, 'lesson-flyer').presentWhen[0].not.pickedUp = 'kazoo'),
-      field: 'hotspots[3].presentWhen[0].not.pickedUp',
+      field: 'hotspots[4].presentWhen[0].not.pickedUp',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -721,8 +721,8 @@ describe('content validation', () => {
     {
       problem: 'a wait of no time',
       file: COACH_STATION,
-      edit: (room) => (room.onStart[0].effects[1].wait = 0),
-      field: 'onStart[0].effects[1].wait',
+      edit: (room) => (room.onStart[0].effects[2].wait = 0),
+      field: 'onStart[0].effects[2].wait',
       message: /more than 0/,
     },
     {
@@ -887,15 +887,15 @@ describe('content validation', () => {
     {
       problem: 'an unknown stat to choose the next act by',
       file: ACTS,
-      edit: (file) => (file.acts[5].next[0].when = [{ stat: 'fame', atLeast: 1 }]),
-      field: 'acts[5].next[0].when[0].stat',
+      edit: (file) => (file.acts[6].next[0].when = [{ stat: 'fame', atLeast: 1 }]),
+      field: 'acts[6].next[0].when[0].stat',
       message: /"fame" is not a known stat/,
     },
     {
       problem: 'a next act that may not start',
       file: ACTS,
-      edit: (file) => (file.acts[5].next[3].when = [{ stat: 'practice', atLeast: 1 }]),
-      field: 'acts[5].next[3].when',
+      edit: (file) => (file.acts[6].next[4].when = [{ stat: 'practice', atLeast: 1 }]),
+      field: 'acts[6].next[4].when',
       message: /left out of the last entry/,
     },
     {
@@ -950,8 +950,8 @@ describe('content validation', () => {
     {
       problem: 'a goal id in two acts',
       file: ACTS,
-      edit: (file) => (file.acts[6].goals[0].id = 'working-guitar'),
-      field: 'acts[6].goals[0].id',
+      edit: (file) => file.acts[8].goals.push({ id: 'working-guitar', name: 'Again' }),
+      field: 'acts[8].goals[1].id',
       message: /another goal/,
     },
     {
@@ -999,16 +999,18 @@ describe('content validation', () => {
     {
       problem: 'an unknown goal shown',
       file: ACTS,
-      edit: (file) => (file.acts[5].next[0].when[0] = { shown: 'encore' }),
-      field: 'acts[5].next[0].when[0].shown',
+      edit: (file) => (file.acts[6].next[0].when[0] = { shown: 'encore' }),
+      field: 'acts[6].next[0].when[0].shown',
       message: /"encore" is not a known goal/,
     },
     {
       problem: 'an act without goals',
       file: ACTS,
-      edit: (file) => (file.acts[6].goals = []),
-      field: 'acts[6].goals',
+      edit: (file) => (file.acts[8].goals = []),
+      field: 'acts[8].goals',
       message: /at least one goal/,
+      // Every act's goals are named by some room, which then names an unknown goal too.
+      elsewhere: true,
     },
     {
       problem: 'a duplicate stat id',
@@ -1031,8 +1033,9 @@ describe('content validation', () => {
       field: 'items.broken-guitar.model',
       message: /must be a string/,
     },
-  ])('reports $problem with its file and field', ({ file, edit, field, message }) => {
-    expect(validateContent(broken(file, edit))).toEqual([{ file, field, message: expect.stringMatching(message) }]);
+  ])('reports $problem with its file and field', ({ file, edit, field, message, elsewhere }) => {
+    const problems = validateContent(broken(file, edit)).filter((p) => !elsewhere || p.file === file);
+    expect(problems).toEqual([{ file, field, message: expect.stringMatching(message) }]);
   });
 
   // A changed world id also leaves the rooms that were in that world in an unknown one.

@@ -1,0 +1,322 @@
+{
+  "routines": [
+    {
+      "character": "elvis-parsley",
+      "slots": [
+        {
+          "id": "act2-coop",
+          "from": "09:00",
+          "to": "10:30",
+          "room": "co-op",
+          "errand": "shopper-onion",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "act2-street",
+          "from": "10:30",
+          "to": "12:00",
+          "room": "high-street",
+          "door": "shop",
+          "errand": "bug-walker",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "pub",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "pub"
+        }
+      ]
+    },
+    {
+      "character": "frank-sinatrout",
+      "slots": [
+        {
+          "id": "act2-street",
+          "from": "09:00",
+          "to": "10:30",
+          "room": "high-street",
+          "door": "shop",
+          "errand": "bug-walker",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "pub",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "pub"
+        }
+      ]
+    },
+    {
+      "character": "ozzy-owlsbourne",
+      "slots": [
+        {
+          "id": "act2-shop",
+          "from": "11:30",
+          "to": "13:30",
+          "room": "music-shop",
+          "door": "door",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "pub",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "pub"
+        }
+      ]
+    },
+    {
+      "character": "mariah-carrot",
+      "slots": [
+        {
+          "id": "act2-coop",
+          "from": "09:00",
+          "to": "10:30",
+          "room": "co-op",
+          "errand": "shopper-radish",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "street",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "high-street"
+        }
+      ]
+    },
+    {
+      "character": "jimi-hendricks",
+      "slots": [
+        {
+          "id": "act2-coop",
+          "from": "11:00",
+          "to": "12:30",
+          "room": "co-op",
+          "errand": "shopper-onion",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "shop",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "music-shop"
+        }
+      ]
+    },
+    {
+      "character": "hare-styles",
+      "slots": [
+        {
+          "id": "act2-street",
+          "from": "11:30",
+          "to": "13:00",
+          "room": "high-street",
+          "door": "shop",
+          "errand": "bug-walker",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "coop",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "co-op"
+        }
+      ]
+    },
+    {
+      "character": "kurt-cobbain",
+      "slots": [
+        {
+          "id": "act2-shop",
+          "from": "10:00",
+          "to": "11:30",
+          "room": "music-shop",
+          "door": "door",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "station",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "coach-station"
+        }
+      ]
+    },
+    {
+      "character": "landlord",
+      "slots": [
+        {
+          "id": "act2-shopping",
+          "from": "09:00",
+          "to": "12:30",
+          "room": "co-op",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "jitter": 15
+        },
+        {
+          "id": "coop",
+          "from": "00:00",
+          "to": "24:00",
+          "room": "co-op",
+          "when": [
+            {
+              "not": {
+                "act": "2"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

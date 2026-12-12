@@ -95,6 +95,9 @@
           ],
           "effects": [
             {
+              "learn": "sm-wants-cheese"
+            },
+            {
               "sound": "sfx/buzzer"
             },
             {
@@ -126,6 +129,9 @@
             }
           ],
           "effects": [
+            {
+              "learn": "sm-is-rat"
+            },
             {
               "sound": "sfx/buzzer"
             },
@@ -234,6 +240,9 @@
           ],
           "effects": [
             {
+              "learn": "sm-wants-cheese"
+            },
+            {
               "sound": "sfx/buzzer"
             },
             {
@@ -268,6 +277,9 @@
             }
           ],
           "effects": [
+            {
+              "learn": "sm-wants-cheese"
+            },
             {
               "sound": "sfx/buzzer"
             },
@@ -307,7 +319,7 @@
     },
     {
       "id": "flat-door",
-      "name": "Song Master's door",
+      "name": "Door",
       "verb": "Go up",
       "target": {
         "node": "flat-door"
@@ -329,7 +341,7 @@
           ],
           "effects": [
             {
-              "say": "The beet cop's keys. The big brass one fits."
+              "say": "Police tape across the street door: POLICE LINE - DO NOT CROSS. I duck under it. The beet cop's big brass key fits."
             },
             {
               "sound": "sfx/door"
@@ -354,7 +366,28 @@
           ],
           "effects": [
             {
-              "say": "Locked, and a police notice across it: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? The neighbours heard us rowing that night. Every one of them."
+              "learn": "sm-is-rat"
+            },
+            {
+              "say": "Yellow tape, corner to corner across the street door: POLICE LINE - DO NOT CROSS."
+            },
+            {
+              "say": "And a notice: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? Three months on and still sealed. Locked, too."
+            },
+            {
+              "say": "Whoever sealed it has the keys. That'll be your beet cop at the coach station.",
+              "by": "starchy"
+            },
+            {
+              "say": "Leave him to me. I'm very distracting.",
+              "by": "husk"
+            },
+            {
+              "set": "tried-sm-door",
+              "to": true
+            },
+            {
+              "addGoal": "get-keys"
             }
           ],
           "clip": "knock"
@@ -461,7 +494,103 @@
           ]
         }
       ],
-      "door": true
+      "door": true,
+      "names": [
+        {
+          "when": [
+            {
+              "pickedUp": "lesson-flyer"
+            }
+          ],
+          "name": "Song Master's door"
+        },
+        {
+          "when": [
+            {
+              "flag": "song-lesson"
+            }
+          ],
+          "name": "Song Master's door"
+        }
+      ]
+    },
+    {
+      "id": "police-tape",
+      "name": "Police tape",
+      "verb": "Duck under",
+      "target": {
+        "entity": "police-tape",
+        "at": {
+          "x": 0.44,
+          "z": -2.06
+        }
+      },
+      "walkTo": {
+        "x": 0.74,
+        "z": -1.05
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "has": "cop-keys"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Police tape across the street door: POLICE LINE - DO NOT CROSS. I duck under it. The beet cop's big brass key fits."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "learn": "sm-is-rat"
+            },
+            {
+              "say": "Yellow tape, corner to corner across the street door: POLICE LINE - DO NOT CROSS."
+            },
+            {
+              "say": "And a notice: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? Three months on and still sealed. Locked, too."
+            },
+            {
+              "say": "Whoever sealed it has the keys. That'll be your beet cop at the coach station.",
+              "by": "starchy"
+            },
+            {
+              "say": "Leave him to me. I'm very distracting.",
+              "by": "husk"
+            },
+            {
+              "set": "tried-sm-door",
+              "to": true
+            },
+            {
+              "addGoal": "get-keys"
+            }
+          ],
+          "clip": "knock"
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
     },
     {
       "id": "co-op-door",
@@ -574,6 +703,105 @@
               "talk": "bob-marrow"
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-bob-marrow"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ask-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Question",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -1.45,
+          "z": -1.45
+        }
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-bob-marrow"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Like I said, brother: the Holding Pen, tonight. One love.",
+              "by": "bob-marrow"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. Got a minute for a reporter, Bob?"
+            },
+            {
+              "say": "Always, brother. Pull up some pavement.",
+              "by": "bob-marrow"
+            },
+            {
+              "say": "You play with Bark Anthony now. What's he like these days?"
+            },
+            {
+              "say": "Bark? Changed dog, man. Used to sing about bins and lamp posts. Now it's all heart. Feelings. Proper songs.",
+              "by": "bob-marrow"
+            },
+            {
+              "say": "And they keep getting better. Every week a new verse, sweeter than the last. Don't ask me how.",
+              "by": "bob-marrow"
+            },
+            {
+              "say": "Tonight we play the Holding Pen. He says there's a brand-new song. None of us have heard it yet. Not one note.",
+              "by": "bob-marrow"
+            },
+            {
+              "reachGoal": "interview-bob-marrow"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bob Marrow. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-bob-marrow"
         }
       ]
     },
@@ -719,6 +947,82 @@
       ]
     },
     {
+      "id": "ask-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Question",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 0,
+          "z": -1.45
+        }
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -0.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-mariah-carrot"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Tonight, the Holding Pen, darling. Bring earplugs for the high notes.",
+              "by": "mariah-carrot"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. You sing with Bark Anthony, don't you? How's he been?"
+            },
+            {
+              "say": "Darling, Bark's songs used to be three notes and a sniff. Now I get to hit the high ones.",
+              "by": "mariah-carrot"
+            },
+            {
+              "say": "He stopped singing about smells and started singing about feelings. It made him a star. Every week the lyrics come back better.",
+              "by": "mariah-carrot"
+            },
+            {
+              "say": "There's a new one for tonight at the Holding Pen. He won't let anyone hear it. Not even me, and I hear EVERYTHING.",
+              "by": "mariah-carrot"
+            },
+            {
+              "reachGoal": "interview-mariah-carrot"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mariah Carrot. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-mariah-carrot"
+        }
+      ]
+    },
+    {
       "id": "passer-radish",
       "name": "Ruby Radish",
       "verb": "Look at",
@@ -815,6 +1119,9 @@
           ],
           "effects": [
             {
+              "learn": "bob-grows-herbs"
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -851,7 +1158,7 @@
               "by": 3
             },
             {
-              "say": "Fresh herbs! Just what Gordon's omelette needs. I'm not asking where on him they grew."
+              "say": "Fresh herbs! I'm not asking where on him they grew."
             },
             {
               "set": "busked-with-bob",
@@ -1529,6 +1836,84 @@
               "say": "The leather jacket is twenty-five Punds. One day, jacket. One day."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": 1.6,
+          "z": -0.5
+        }
+      },
+      "walkTo": {
+        "x": 1,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -3.2,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
         }
       ]
     }

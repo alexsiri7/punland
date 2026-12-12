@@ -157,7 +157,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(validateContent(badBrief)).toEqual([
       {
         file: 'characters/cop.json',
-        field: 'brief[0].when[2]',
+        field: 'brief[0].when[3]',
         message: expect.stringMatching(/must have exactly one of/),
       },
     ]);
@@ -208,7 +208,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(validateContent(bad)).toEqual([
       {
         file: 'characters/cop.json',
-        field: 'brief[0].when[2].world',
+        field: 'brief[0].when[3].world',
         message: '"mars" is not a known world',
       },
     ]);

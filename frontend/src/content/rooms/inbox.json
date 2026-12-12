@@ -1,7 +1,7 @@
 {
+  "music": "music/online-world",
   "world": "online",
   "model": "scene/inbox",
-  "music": "music/online-world",
   "label": "THE INBOX",
   "place": {
     "verb": "In",
@@ -60,7 +60,7 @@
     {
       "id": "starchy",
       "name": "Starchy",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "starchy",
         "at": {
@@ -74,7 +74,7 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "talk",
           "when": [
             {
               "not": {
@@ -84,14 +84,54 @@
           ],
           "effects": [
             {
-              "say": "An ad, between the spam: STARCHY & HUSK, INVESTIGATIONS. No case too small. Names cleared. Bodies found."
+              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just like it and scroll on.",
+              "by": "starchy"
             },
             {
-              "say": "Their office is on Gutter Lane. The bad part of town. It's on my map now."
+              "say": "I need help. Everybody thinks I hurt the Song Master. I didn't. I don't even think he's dead."
+            },
+            {
+              "say": "Funny. That's what they all say.",
+              "by": "starchy",
+              "gesture": "shrug"
+            },
+            {
+              "say": "Starchy. STARCHY. That's him! The cat from the Holding Pen! I know all the words!",
+              "by": "husk"
+            },
+            {
+              "say": "The most wanted cat in Punland, in our pigeonhole. Normally I'd log off. But my partner's your biggest fan, and he'd never let me hear the end of it.",
+              "by": "starchy"
+            },
+            {
+              "say": "Nobody's found a body. The police never looked past me."
+            },
+            {
+              "say": "That's a hunch, kid. Hunches don't clear names. Evidence does.",
+              "by": "starchy"
+            },
+            {
+              "say": "Get back to Punland, kid. We'll meet you at the coach station.",
+              "by": "starchy"
+            },
+            {
+              "say": "Back to Punland. After three months. Past every WANTED poster with my face on it."
             },
             {
               "set": "office-marked",
               "to": true
+            },
+            {
+              "reachGoal": "meet-detectives"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Office. Gutter Lane. We don't do business over the pigeons, kid.",
+              "by": "starchy"
             }
           ]
         },
@@ -99,7 +139,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Starchy & Husk. Their office is on my map, on Gutter Lane."
+              "say": "Starchy & Husk, live from their pigeonhole. Starchy looks like the last case never ended."
             }
           ]
         }
@@ -107,6 +147,9 @@
       "presentWhen": [
         {
           "act": "3"
+        },
+        {
+          "flag": "detectives-ad"
         },
         {
           "not": {
@@ -118,7 +161,7 @@
     {
       "id": "husk",
       "name": "Husk",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "husk",
         "at": {
@@ -132,7 +175,7 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "talk",
           "when": [
             {
               "not": {
@@ -142,14 +185,54 @@
           ],
           "effects": [
             {
-              "say": "An ad, between the spam: STARCHY & HUSK, INVESTIGATIONS. No case too small. Names cleared. Bodies found."
+              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just like it and scroll on.",
+              "by": "starchy"
             },
             {
-              "say": "Their office is on Gutter Lane. The bad part of town. It's on my map now."
+              "say": "I need help. Everybody thinks I hurt the Song Master. I didn't. I don't even think he's dead."
+            },
+            {
+              "say": "Funny. That's what they all say.",
+              "by": "starchy",
+              "gesture": "shrug"
+            },
+            {
+              "say": "Starchy. STARCHY. That's him! The cat from the Holding Pen! I know all the words!",
+              "by": "husk"
+            },
+            {
+              "say": "The most wanted cat in Punland, in our pigeonhole. Normally I'd log off. But my partner's your biggest fan, and he'd never let me hear the end of it.",
+              "by": "starchy"
+            },
+            {
+              "say": "Nobody's found a body. The police never looked past me."
+            },
+            {
+              "say": "That's a hunch, kid. Hunches don't clear names. Evidence does.",
+              "by": "starchy"
+            },
+            {
+              "say": "Get back to Punland, kid. We'll meet you at the coach station.",
+              "by": "starchy"
+            },
+            {
+              "say": "Back to Punland. After three months. Past every WANTED poster with my face on it."
             },
             {
               "set": "office-marked",
               "to": true
+            },
+            {
+              "reachGoal": "meet-detectives"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Office. Gutter Lane. We don't do business over the pigeons, kid.",
+              "by": "starchy"
             }
           ]
         },
@@ -157,7 +240,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Starchy & Husk. Their office is on my map, on Gutter Lane."
+              "say": "Husk, the bigger half of Starchy & Husk, waving at me through the pigeonhole."
             }
           ]
         }
@@ -165,6 +248,9 @@
       "presentWhen": [
         {
           "act": "3"
+        },
+        {
+          "flag": "detectives-ad"
         },
         {
           "not": {
@@ -211,6 +297,22 @@
         "z": -0.6
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A message in my pigeonhole, three months old. From the bartender at The Three Crows."
+            },
+            {
+              "say": "'Kid. I don't believe a word of it, and nor does anyone who heard you sing. Your milk's waiting when you're back.'"
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -338,6 +440,28 @@
         "z": -0.6
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "band-quit-msgs"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Unread: forty-two. The band chat. Three months of messages I never opened."
+            },
+            {
+              "say": "'Sorry, mate. Can't be in a band with a wanted cat.' 'Same.' 'Same, man.'"
+            },
+            {
+              "say": "Every one of them walked out. And they've all joined... Bark Anthony. Of course they have."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [

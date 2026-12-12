@@ -15,6 +15,24 @@ const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
 const leave: Command = { type: 'leave' };
+/** The Holding Pen's amps wired as the shop's manual says. */
+const AMP_LEADS: Command[] = [
+  ['lead-bass', 'socket-triangle'],
+  ['lead-treble', 'socket-star'],
+  ['lead-mic', 'socket-circle'],
+  ['lead-mains', 'socket-square'],
+].map(([a, b]) => ({ type: 'tieString', a: a!, b: b! }));
+/** The bathroom chore: the mess flushed down the last stall (which breaks it), the floor mopped, the stall shut. */
+const CLEAN_BATHROOM: Command[] = [
+  activate('mess-chips'),
+  activate('mess-glass'),
+  activate('mess-pint'),
+  activate('mess-cloth'),
+  activate('last-stall'),
+  ...use('bathroom-mess', 'last-stall-open'),
+  activate('mop'),
+  activate('last-stall-open'),
+];
 const useMap: Command = { type: 'useItem', item: 'map' };
 /** The AI's judgement in a conversation: the character's trigger fires. */
 const trigger = (character: string, id: string): Command => ({ type: 'trigger', character, trigger: id });
@@ -48,6 +66,24 @@ function exits(room: string): string[] {
   return effects.flatMap((e) => ('goTo' in e ? [e.goTo] : []));
 }
 
+/** The rooms an act sends the player to: its start, and every goTo in its effects (Act 4's endings). */
+function actRooms(): string[] {
+  const rooms = new Set<string>();
+  const walk = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(walk);
+    else if (value !== null && typeof value === 'object') {
+      const entry = value as Record<string, unknown>;
+      if (typeof entry.goTo === 'string') rooms.add(entry.goTo);
+      Object.values(entry).forEach(walk);
+    }
+  };
+  for (const act of Object.values(content.acts)) {
+    if (act.start?.room) rooms.add(act.start.room);
+    walk(act);
+  }
+  return [...rooms];
+}
+
 /** The places outdoors, each a pin on the map. */
 const OUTDOORS = ['coach-station', 'opening', 'high-street'];
 
@@ -60,10 +96,10 @@ describe('getting around by the map', () => {
     for (const room of [...OUTDOORS, 'mayors-office']) expect(pins).toContain(room);
   });
 
-  it('reaches every room of the street from the coach station, the map opening anywhere in the street', () => {
+  it('reaches every room of the street from the coach station or where an act takes the player, the map opening anywhere in the street', () => {
     const street = Object.keys(content.rooms).filter((id) => content.rooms[id]!.world === 'street');
-    const seen = new Set(['coach-station']);
-    const queue = ['coach-station'];
+    const seen = new Set(['coach-station', ...actRooms().filter((id) => content.rooms[id]?.world === 'street')]);
+    const queue = [...seen];
     while (queue.length > 0) {
       const room = queue.shift()!;
       for (const to of [...exits(room), 'map']) {
@@ -115,47 +151,57 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
     ]).state;
     expect(state.flags['mayor-lead']).toBe(true);
 
-    // The kitchen: Gordon's brief (and 20 for the ingredients), the pantry's butter and cheese, the plates.
+    // The kitchen: Gordon's brief (and 20 for the ingredients), the pantry's butter (the cheese is
+    // chained up), and a dirty plate from the sink.
     state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink')]).state;
-    expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'cheese']));
-    expect(state.stats['money']).toBe(20);
-    // The milk, poured by the bartender.
-    state = play(state, [activate('door'), activate('bartender'), offerTrigger('bartender', 'serve-milk'), leave]).state;
+    expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'dirty-plate', 'ingredient-money']));
+    expect(state.inventory.carried).not.toContain('cheese');
+    // The goat at the bar licks the plate clean, and the bartender pours the milk.
+    state = play(state, [activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
+    expect(state.goals).toContain('wash-plates');
+    state = play(state, [activate('bartender'), offerTrigger('bartender', 'serve-milk'), leave]).state;
 
     // The Holding Pen, and out by its steps to the street.
-    state = play(state, [activate('stairs'), activate('amps'), activate('bathroom-door'), activate('mop'), activate('door'), activate('stairs')]).state;
+    state = play(state, [activate('stairs'), activate('amps'), { type: 'closeStrings' }, activate('bathroom-door'), ...CLEAN_BATHROOM, activate('door'), activate('stairs')]).state;
     expect(state.room).toBe('opening');
 
-    // The High Street by the map: the shop's last string gone, the flyer, and the Song Master's
-    // lesson, which the intercom lets in only with the cheese.
-    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('lesson-flyer'), activate('door')]).state;
+    // The High Street by the map: the shop's last string gone, and the Song Master's flyer.
+    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('lesson-flyer'), activate('amp-manual'), activate('door')]).state;
     expect(state.flags['string-sold-out']).toBe(true);
-    state = play(state, [...use('cheese', 'intercom'), activate('flat-door')]).state;
-    expect(state.room).toBe('high-street');
-    expect(state.inventory.carried).toContain('master-song');
 
     // The Mayor: shown the broken guitar, she gives her rosette, and in it her approval and a hair.
     state = play(state, [...travel('mayors-office'), activate('mayor'), leave, ...use('broken-guitar', 'mayor'), { type: 'useItem', item: 'mayors-rosette' }, activate('door')]).state;
     expect(state.inventory.carried).toEqual(expect.arrayContaining(['mayors-approval', 'mane-string']));
 
-    // The shop mends the guitar for the 20, and busking by Bob earns the herbs.
-    state = play(state, [...travel('high-street'), activate('shop'), ...use('mane-string', 'shop-owner'), activate('door'), activate('busking-pitch')]).state;
+    // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
+    state = play(state, [...travel('high-street'), activate('shop'), ...use('mane-string', 'shop-owner'), ...use('ingredient-money', 'shop-owner'), activate('door'), activate('busking-pitch')]).state;
     expect(state.inventory.carried).toEqual(expect.arrayContaining(['guitar', 'herbs']));
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.addedGoals).toContain('working-guitar');
 
-    // An egg from a Co-op hen, then the omelette on the kitchen stove for Gordon, and the job.
-    state = play(state, [activate('co-op-door'), activate('henny-lennox'), activate('door')]).state;
+    // An egg from a Co-op hen, startled out of her hiccups by the guitar, then the omelette on the kitchen stove for Gordon, and the job.
+    state = play(state, [activate('co-op-door'), ...use('guitar', 'eggy-pop'), activate('laid-egg'), activate('door')]).state;
     expect(state.inventory.carried).toContain('egg');
     state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('stove')]).state;
     expect(state.inventory.carried).toContain('herb-omelette');
-    state = play(state, [...use('herb-omelette', 'gordon-ram-sey'), activate('door'), activate('bartender'), offerTrigger('bartender', 'answer-job-hired')]).state;
+    // The omelette gives Gordon the munchies: he unchains the cheese, and a slice goes missing.
+    state = play(state, [...use('herb-omelette', 'gordon-ram-sey'), activate('cheese-bell')]).state;
+    expect(state.inventory.carried).toContain('cheese');
+    // Down to the Holding Pen: the amps wired by the shop's manual.
+    state = play(state, [activate('door'), activate('stairs'), activate('amps'), ...AMP_LEADS, { type: 'closeStrings' }]).state;
+    expect(state.goals).toContain('connect-amps');
+    state = play(state, [activate('stairs'), activate('door'), activate('bartender'), offerTrigger('bartender', 'answer-job-hired')]).state;
     expect(state.goals).toContain('hired');
 
     // The landlord in the Co-op rents him a room on Gutter Lane, now he has a job.
     state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), activate('door')]).state;
     expect(state.inventory.carried).toContain('gutter-lane-key');
     expect(state.flags['room-rented']).toBe(true);
+
+    // The Song Master's lesson, which the intercom lets in only with the cheese.
+    state = play(state, [...travel('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;
+    expect(state.room).toBe('high-street');
+    expect(state.inventory.carried).toContain('master-song');
 
     state = play(state, [...travel('pub'), activate('door')]).state;
     expect(state.room).toBe('pub');

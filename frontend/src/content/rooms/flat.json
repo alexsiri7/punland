@@ -175,7 +175,7 @@
     },
     {
       "id": "crime-sheets",
-      "name": "Sheet music",
+      "name": "Songs on the floor",
       "verb": "Look at",
       "target": {
         "entity": "crime-sheets",
@@ -191,9 +191,41 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-old-songs"
+              }
+            }
+          ],
           "effects": [
             {
-              "say": "His lessons, all over the floor. The same lesson, a hundred times."
+              "say": "His songs, all over the floor. Not lessons: whole songs, in his handwriting. Some of these pages are years old."
+            },
+            {
+              "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' Bark's number one! Written here, years before Bark ever sang it."
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Hold that page up, kid. Click. One for the board.",
+              "by": "starchy"
+            },
+            {
+              "set": "clue-old-songs",
+              "to": true
+            },
+            {
+              "learn": "mem-old-songs"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Song Master's old songs, in his hand. Bark's number one among them."
             }
           ]
         }
@@ -236,6 +268,37 @@
       ]
     },
     {
+      "id": "crime-glass",
+      "name": "Broken glass",
+      "verb": "Look at",
+      "target": {
+        "entity": "broken-glass",
+        "at": {
+          "x": 1.25,
+          "z": -0.7
+        }
+      },
+      "walkTo": {
+        "x": 0.7,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Broken glass by the puddle. A stem, a foot, shards everywhere. Somebody dropped a drink."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
       "id": "beet-print",
       "name": "Red puddle",
       "verb": "Look at",
@@ -256,13 +319,13 @@
           "when": [
             {
               "not": {
-                "goal": "find-suspect"
+                "flag": "clue-print"
               }
             }
           ],
           "effects": [
             {
-              "say": "The blood. There's so much of it. Wait... there's a print in it."
+              "say": "Nobody's touched it since that night. The blood. There's so much of it. Wait... there's a print in it."
             },
             {
               "say": "A paw print. Four toes, big claws, a pad like a saucer. That's not a cat's."
@@ -273,19 +336,22 @@
               "gesture": "point"
             },
             {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Hold still, puddle. Click. Paw print, close up. That's going on the board.",
+              "by": "starchy"
+            },
+            {
               "say": "Funny. Smells like... salad.",
               "by": "husk"
             },
             {
-              "say": "Only one dog in this town had a grudge against the Song Master's best student. Bark Anthony. I've put his flat on your map.",
-              "by": "starchy"
-            },
-            {
-              "set": "bark-flat-marked",
+              "set": "clue-print",
               "to": true
             },
             {
-              "reachGoal": "find-suspect"
+              "learn": "mem-paw-print"
             }
           ]
         },
@@ -332,11 +398,6 @@
       "presentWhen": [
         {
           "act": "3"
-        },
-        {
-          "not": {
-            "goal": "find-suspect"
-          }
         }
       ]
     },
@@ -368,11 +429,6 @@
       "presentWhen": [
         {
           "act": "3"
-        },
-        {
-          "not": {
-            "goal": "find-suspect"
-          }
         }
       ]
     }
@@ -394,7 +450,7 @@
           "wait": 400
         },
         {
-          "say": "The flat. Last time I was here, I slammed this door."
+          "say": "Three months later, and it's exactly as it was. Sealed while the investigation's on. Last time I was here, I slammed this door."
         },
         {
           "say": "Touch nothing. Look at everything.",
@@ -420,6 +476,11 @@
       "effects": [
         {
           "wait": 400
+        },
+        {
+          "hold": "wine-glass",
+          "by": "song-master",
+          "state": "full"
         },
         {
           "move": "player",
@@ -537,7 +598,15 @@
       ],
       "effects": [
         {
+          "learn": "sm-is-rat"
+        },
+        {
           "wait": 400
+        },
+        {
+          "hold": "wine-glass",
+          "by": "song-master",
+          "state": "full"
         },
         {
           "move": "player",
@@ -684,7 +753,15 @@
       ],
       "effects": [
         {
+          "learn": "sm-is-rat"
+        },
+        {
           "wait": 400
+        },
+        {
+          "hold": "wine-glass",
+          "by": "song-master",
+          "state": "full"
         },
         {
           "say": "Whoa. We're back. The piano, the chair... the flat."

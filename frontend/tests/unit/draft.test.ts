@@ -29,7 +29,7 @@ describe('a draft played from Annie', () => {
     const content = loadContent();
     const start = startState(content, { room: 'music-shop', cutscene: 0 });
     expect(start).toMatchObject({ state: { room: 'music-shop', at: content.rooms['music-shop']!.start, visited: ['music-shop'] } });
-    expect(startState(content, { room: 'music-shop', cutscene: 5 })).toEqual({ problem: 'draft start.cutscene: music-shop has no cutscene 5' });
+    expect(startState(content, { room: 'music-shop', cutscene: 99 })).toEqual({ problem: 'draft start.cutscene: music-shop has no cutscene 99' });
     expect(startState(content, { room: 'pub', talk: 'nobody' })).toEqual({ problem: 'draft start.talk: "nobody" is not a character of this game' });
     expect(startState(content, { room: 'pub', talk: 'bartender' })).toMatchObject({ state: { room: 'pub' } });
     expect(startState(content, { room: 'nowhere' })).toEqual({ problem: 'draft start.room: "nowhere" is not a room of this game' });

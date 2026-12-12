@@ -1,11 +1,11 @@
 import type { BandMember, Condition, Content, GameState } from '../domain';
-import { bandHolds, goalsBefore, goalTree, hasMusiciansStat, highestOf, isDayOver, isShowNight, MUSICIANS_STAT, playsOf, statAmount, statValue, withStamp } from '../domain';
+import { allHold, bandHolds, goalsBefore, goalTree, hasMusiciansStat, highestOf, isDayOver, isShowNight, MUSICIANS_STAT, placeOf, playsOf, rankOf, statAmount, statValue, withStamp } from '../domain';
 
 /**
  * `state` changed as little as it takes for every condition of `when` to hold, as if the player had
  * played that far: items in the bag, flags set, stats raised, goals reached or shown in their act
  * (or, for a goal of an act before the one being played, reached in that act: #479),
- * items worn (and so carried), rooms visited, knowledge given, musicians in the band, and the opposite for each `not`.
+ * items worn (and so carried), rooms visited, knowledge given, musicians in the band, a place on a ranking, and the opposite for each `not`.
  * Conditions that contradict each other leave some unmet, which the caller checks.
  */
 export function meeting(content: Content, state: GameState, when: readonly Condition[]): GameState {
@@ -312,5 +312,24 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
   if (past.length > 0) s.pastGoals = past;
   else delete s.pastGoals;
   if (s.worn!.length === 0) delete s.worn;
+
+  // A place on a ranking, after the band and stats that the other entries' scores may follow: the
+  // entry's score stat raised just past the entry in that place (a tie goes to the entry listed
+  // first, so one more is enough). An entry with a fixed score is left as it is, and so is a `not`.
+  for (const { condition, holds } of wanted) {
+    if (!('rank' in condition) || !holds) continue;
+    const ranking = Object.hasOwn(content.rankings, condition.rank) ? content.rankings[condition.rank] : undefined;
+    const row = ranking?.entries.find((e) => e.id === condition.entry)?.score.find(({ when }) => allHold(content, s, when));
+    if (!ranking || !row || typeof row.value === 'number') continue;
+    const { stat, plus = 0 } = row.value;
+    // Other entries' scores may follow the same stat (a rival a step ahead): raised again until placed.
+    for (let tries = 0; tries < ranking.entries.length; tries++) {
+      const place = placeOf(content, s, ranking, (e) => e.id === condition.entry);
+      if (place !== undefined && place <= condition.atMost) break;
+      const beat = rankOf(content, s, ranking).filter((p) => p.entry.id !== condition.entry)[condition.atMost - 1];
+      if (!beat) break;
+      setStat(stat, beat.score + 1 - plus);
+    }
+  }
   return s;
 }

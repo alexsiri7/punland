@@ -8,6 +8,29 @@
     "name": "The music shop"
   },
   "hint": "Guitars on every wall, and strings on the rack.",
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "get-pass"
+        },
+        {
+          "not": {
+            "goal": "get-pass"
+          }
+        },
+        {
+          "not": {
+            "flag": "ano-pass-seen"
+          }
+        }
+      ],
+      "text": "Mr P. Ano is doing the sound for Bark's show tonight."
+    }
+  ],
   "start": {
     "x": -2.35,
     "z": -0.59
@@ -46,6 +69,10 @@
         {
           "verb": "go",
           "effects": [
+            {
+              "set": "ano-on-ladder",
+              "to": false
+            },
             {
               "sound": "sfx/shop-bell"
             },
@@ -101,6 +128,69 @@
         {
           "not": {
             "flag": "string-sold-out"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bark-shopping",
+      "name": "Bark Anthony",
+      "verb": "Look at",
+      "target": {
+        "entity": "rival",
+        "at": {
+          "x": 0.78,
+          "z": -1.27
+        },
+        "faces": {
+          "x": 0.6,
+          "z": -2.6
+        }
+      },
+      "walkTo": {
+        "x": -0.4,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark Anthony, buying half the shop. With cash."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "day": {
+            "atLeast": 2
+          }
+        },
+        {
+          "not": {
+            "flag": "bark-run-shop"
           }
         }
       ]
@@ -176,6 +266,59 @@
         },
         {
           "verb": "talk",
+          "when": [
+            {
+              "flag": "ano-on-ladder"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Sub-contra, sub-contra... Nearly there, young sir! Don't touch anything.",
+              "by": "shop-owner"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "shown": "get-pass"
+            },
+            {
+              "not": {
+                "has": "backstage-pass"
+              }
+            },
+            {
+              "not": {
+                "flag": "ano-pass-seen"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. I'm writing up Bark Anthony's show tonight. Will you be there, Mr P. Ano?"
+            },
+            {
+              "say": "Be there? I'm doing the sound, young sir!",
+              "by": "shop-owner"
+            },
+            {
+              "say": "Crew pass and all. SOUND CREW, ACCESS ALL AREAS. Never takes it off, me. Not even in the bath.",
+              "by": "shop-owner",
+              "gesture": "point"
+            },
+            {
+              "set": "ano-pass-seen",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "shop-owner"
@@ -204,6 +347,9 @@
           "verb": "pickup",
           "effects": [
             {
+              "learn": "sm-gives-lessons"
+            },
+            {
               "say": "\"Songwriting lessons with the Song Master. Ring the bell.\" Don't mind if I do."
             },
             {
@@ -219,6 +365,70 @@
         {
           "not": {
             "pickedUp": "lesson-flyer"
+          }
+        }
+      ]
+    },
+    {
+      "id": "amp-manual",
+      "name": "Amp manual",
+      "verb": "Look at",
+      "target": {
+        "entity": "amp-manual",
+        "at": {
+          "x": 1,
+          "z": -2.13
+        }
+      },
+      "walkTo": {
+        "x": 1,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "connect-amps"
+            },
+            {
+              "not": {
+                "goal": "connect-amps"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "\"AMPLIFIERS: THE MANUAL.\" A sticker on the front: SHOP COPY. DO NOT REMOVE."
+            },
+            {
+              "give": "amp-manual"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Borrowed. Strictly borrowed."
+            }
+          ],
+          "clip": "take"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "\"AMPLIFIERS: THE MANUAL.\" Four hundred pages. Riveting."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "pickedUp": "amp-manual"
           }
         }
       ]
@@ -337,6 +547,19 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Every hook full again. And above them, a top shelf of dusty little packets with handwritten labels."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Restocked. Every hook full: steel, nylon, bass, every gauge going. Where was all this when I needed one string?"
@@ -360,6 +583,293 @@
               "act": "4-star"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "shown": "get-pass"
+              }
+            },
+            {
+              "not": {
+                "flag": "ano-pass-seen"
+              }
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "goal": "get-pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "top-shelf",
+      "name": "Top shelf",
+      "verb": "Ask about",
+      "target": {
+        "entity": "strings-rack-full",
+        "at": {
+          "x": 1.58,
+          "z": -3.48
+        }
+      },
+      "walkTo": {
+        "x": 1.35,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "ano-on-ladder"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Patience, young sir! Forty years of dust up here.",
+              "by": "shop-owner"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "ano-ladder-seen"
+            }
+          ],
+          "effects": [
+            {
+              "say": "That sub-contra string, Mr P. Ano. Could you dig it out? The Echo's doing a piece on the lowest note in Punland."
+            },
+            {
+              "say": "A sub-contra! For the Echo, young sir, I'll turn that shelf inside out.",
+              "by": "shop-owner",
+              "gesture": "clap"
+            },
+            {
+              "move": "shop-owner",
+              "to": {
+                "x": 1,
+                "z": -3.25
+              }
+            },
+            {
+              "say": "Pass on the till, where I can see it.",
+              "by": "shop-owner",
+              "gesture": "give"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "say": "Sub-contra... sub-contra... This could take a while.",
+              "by": "shop-owner"
+            },
+            {
+              "set": "ano-on-ladder",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "What do you keep up on that top shelf, Mr P. Ano?"
+            },
+            {
+              "say": "The rare ones, young sir! Nobody ever asks. I'll show you.",
+              "by": "shop-owner"
+            },
+            {
+              "move": "shop-owner",
+              "to": {
+                "x": 1,
+                "z": -3.25
+              }
+            },
+            {
+              "say": "Pass off first. Caught it on a rung once and hung there like a church bell.",
+              "by": "shop-owner",
+              "gesture": "give"
+            },
+            {
+              "say": "On the till, where I can see it.",
+              "by": "shop-owner"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "say": "Harp. Lute. Banjolele. And somewhere up here, a sub-contra for a double bass. Not seen it in forty years.",
+              "by": "shop-owner"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "move": "shop-owner",
+              "to": {
+                "x": 1.73,
+                "z": -3.24
+              }
+            },
+            {
+              "say": "And back on it goes. Never without it, me.",
+              "by": "shop-owner",
+              "gesture": "nod"
+            },
+            {
+              "set": "ano-ladder-seen",
+              "to": true
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "get-pass"
+        },
+        {
+          "flag": "ano-pass-seen"
+        },
+        {
+          "not": {
+            "has": "backstage-pass"
+          }
+        },
+        {
+          "not": {
+            "goal": "get-pass"
+          }
+        }
+      ]
+    },
+    {
+      "id": "counter",
+      "name": "Counter",
+      "verb": "Look at",
+      "target": {
+        "node": "counter"
+      },
+      "walkTo": {
+        "x": 2.2,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mr P. Ano's counter. A till, a jar of plectrums, and a sign: NO NOODLING."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "ano-on-ladder"
+              }
+            },
+            {
+              "has": "backstage-pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crew-pass",
+      "name": "Crew pass",
+      "verb": "Take",
+      "target": {
+        "node": "counter"
+      },
+      "walkTo": {
+        "x": 2.2,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "backstage-pass"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "No... no... Sorry, young sir! Nobody's asked for a sub-contra in forty years.",
+              "by": "shop-owner",
+              "gesture": "shrug"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "move": "shop-owner",
+              "to": {
+                "x": 1.73,
+                "z": -3.24
+              }
+            },
+            {
+              "set": "ano-on-ladder",
+              "to": false
+            },
+            {
+              "say": "Now where's my pass? ...Oh, I'll have left it in the bath.",
+              "by": "shop-owner",
+              "gesture": "panicked"
+            },
+            {
+              "reachGoal": "get-pass"
+            }
+          ],
+          "clip": "take"
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "ano-on-ladder"
+        },
+        {
+          "not": {
+            "has": "backstage-pass"
+          }
         }
       ]
     },
@@ -388,6 +898,186 @@
           "effects": [
             {
               "talk": "jimi-hendricks"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ask-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Question",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": -2,
+          "z": -1.75
+        },
+        "faces": {
+          "x": -1.45,
+          "z": -2.9
+        }
+      },
+      "walkTo": {
+        "x": -2,
+        "z": -1.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-jimi-hendricks"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The Holding Pen, tonight, man. Bring your ears.",
+              "by": "jimi-hendricks"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. You play lead for Bark Anthony these days. What's he like?"
+            },
+            {
+              "say": "Bark? Man, his songs went from three chords to poetry. Not overnight. Over three months.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "say": "He used to sing about smells. Now it's love, loss, longing. I solo over feelings now, man.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "say": "And every new one's better than the last. Like the songs are growing up.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "say": "Tonight we play the Holding Pen. There's a new song, the big one. I haven't heard a note. Nobody has.",
+              "by": "jimi-hendricks"
+            },
+            {
+              "reachGoal": "interview-jimi-hendricks"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Jimi Hen-dricks. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Talk to",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": -1.15,
+          "z": -1.8
+        },
+        "faces": {
+          "x": -1,
+          "z": -2.9
+        }
+      },
+      "walkTo": {
+        "x": -1.15,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": -0.35,
+          "z": -1.85
+        },
+        "faces": {
+          "x": -0.2,
+          "z": -2.9
+        }
+      },
+      "walkTo": {
+        "x": -0.35,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kurt-cobbain"
             }
           ]
         }
@@ -455,6 +1145,84 @@
         }
       ],
       "door": true
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -1.1,
+          "z": -0.45
+        }
+      },
+      "walkTo": {
+        "x": -0.5,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -0.3,
+          "z": -0.75
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
@@ -472,6 +1240,9 @@
         }
       ],
       "effects": [
+        {
+          "learn": "strings-sold-out"
+        },
         {
           "wait": 400
         },
@@ -536,6 +1307,929 @@
         {
           "set": "string-sold-out",
           "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "day": {
+            "atLeast": 2
+          }
+        },
+        {
+          "not": {
+            "flag": "bark-run-shop"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "That one. The gold one on the wall. And the big amp. No, the BIGGER one.",
+          "by": "rival"
+        },
+        {
+          "say": "Cash? Ooh. Business is business, Mr Anthony. I'll fetch the ladder.",
+          "by": "shop-owner"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "face": "player",
+          "by": "rival"
+        },
+        {
+          "say": "Well, well. The kitty from Literal Village. Still playing that thing strung with a horse's hair?",
+          "by": "rival"
+        },
+        {
+          "say": "It's a lucky mane. And it's working."
+        },
+        {
+          "say": "Cute. I'm climbing the Punland Charts, kitty. Look me up. Bring a ladder.",
+          "by": "rival",
+          "gesture": "point"
+        },
+        {
+          "say": "Have the amp sent round. I've got a song to finish.",
+          "by": "rival"
+        },
+        {
+          "exit": "bark-shopping",
+          "via": "door"
+        },
+        {
+          "sound": "sfx/shop-bell"
+        },
+        {
+          "set": "bark-run-shop",
+          "to": true
+        },
+        {
+          "say": "Gold guitars and bigger amps. Where's a dog getting that kind of money?"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "bandSize": {
+              "atLeast": 1
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Just you and that guitar still, love? She sounds lovely. But my back room's for bands.",
+          "by": "shop-owner",
+          "gesture": "shrug"
+        },
+        {
+          "say": "Find yourself some musicians and I'll tell you how you sound together.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "stat": "practice",
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "You've a band now, love, and not one rehearsal? A band that hasn't rehearsed is four soloists in a queue.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "My back room's free. Through that door. Go on.",
+          "by": "shop-owner",
+          "gesture": "point"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandHas": "drums"
+        },
+        {
+          "not": {
+            "bandHas": "drums",
+            "skill": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Your drummer's rushing, love. Every fill lands a beat early and the rest of you chase it.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "Somebody steadier on the sticks, maybe. Or a lot more rehearsing.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandHas": "piano"
+        },
+        {
+          "not": {
+            "bandHas": "piano",
+            "skill": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Your piano's dragging, love. Clunk, clunk, a half-beat behind the guitar. I can hear it through the wall.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "Whoever's on those keys isn't a pianist. Not yet.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandHas": "double-bass"
+        },
+        {
+          "not": {
+            "bandHas": "double-bass",
+            "skill": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "That double bass is out of tune, love. Every song. I think they're guessing where the notes are.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "A bass player who knows the instrument would lift the whole band.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandHas": "tambourine"
+        },
+        {
+          "not": {
+            "bandHas": "tambourine",
+            "skill": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Your tambourine is... enthusiastic, love. Loud and nowhere near the beat.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "Pretty to look at, mind. Just not to listen to.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandHas": "vocals"
+        },
+        {
+          "not": {
+            "bandHas": "vocals",
+            "skill": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Your singer's flat, love. Not by much, but enough to make a dog howl. And not the good dog.",
+          "by": "shop-owner",
+          "gesture": "headshake"
+        },
+        {
+          "say": "A stronger voice up front would make all the difference.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandSize": {
+            "atLeast": 2
+          }
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "bandHas": "drums"
+              },
+              {
+                "bandHas": "hand-drums"
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Lovely tunes, love, but nobody's keeping time. A band without a beat is a choir with ambitions.",
+          "by": "shop-owner",
+          "gesture": "shrug"
+        },
+        {
+          "say": "Drums. Or hand drums, at a pinch. Something for the feet.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "bandSize": {
+            "atLeast": 2
+          }
+        },
+        {
+          "not": {
+            "any": [
+              {
+                "bandHas": "bass"
+              },
+              {
+                "bandHas": "double-bass"
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Sounds thin, love. All top, no bottom. Like a cake with no sponge.",
+          "by": "shop-owner",
+          "gesture": "shrug"
+        },
+        {
+          "say": "A bass would fill it out. Low and steady, under everything.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "stat": "practice",
+            "atLeast": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "Coming on, love. I heard you through the wall. The changes are still a bit rough.",
+          "by": "shop-owner"
+        },
+        {
+          "say": "A couple more days in the back room and you'll be tight.",
+          "by": "shop-owner",
+          "gesture": "nod"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pano-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pano-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "shop-owner"
+        },
+        {
+          "say": "I heard you lot through the wall yesterday. Stopped mending to listen. I never stop mending.",
+          "by": "shop-owner",
+          "gesture": "nod"
+        },
+        {
+          "say": "That's a proper band, love. Everyone in tune, everyone in time.",
+          "by": "shop-owner"
+        },
+        {
+          "set": "pano-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "flag": "ano-on-ladder"
+        }
+      ],
+      "effects": [
+        {
+          "set": "ano-on-ladder",
+          "to": false
         }
       ]
     }

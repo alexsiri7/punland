@@ -23,7 +23,7 @@
           }
         }
       ],
-      "text": "Every empty glass back to the bar, one at a time."
+      "text": "Every glass on every table, all the way along the pub."
     },
     {
       "when": [
@@ -403,11 +403,11 @@
               "chat": "bartender"
             },
             {
-              "say": "Still flying solo, kid? Find yourself a musician. Elvis and Frank drink in here most nights, and Ozzy dozes on the banquette in the corner.",
+              "say": "Still flying solo, kid? Find yourself a musician. Elvis, Frank and Ozzy drink in here, when they're not off wandering about town.",
               "by": "bartender"
             },
             {
-              "say": "By day the rest are about town: Bob Marrow and Mariah Carrot on the High Street, Jimi in the music shop, Hare Styles at the Co-op, and Kurt sulking down the coach station. Show night, they're all in the Holding Pen.",
+              "say": "Last I heard: Elvis, {where:elvis-parsley}. Mariah, {where:mariah-carrot}. Kurt, {where:kurt-cobbain}, sulking. The rest, ask around.",
               "by": "bartender"
             },
             {
@@ -506,7 +506,7 @@
               "chat": "bartender"
             },
             {
-              "say": "How's the new song coming? Mr P. Ano's shop keyboard, kid. Quiet as a cat's paw.",
+              "say": "How's the new song coming? Lie down on that lumpy bed of yours and dream one up, kid.",
               "by": "bartender"
             },
             {
@@ -534,7 +534,7 @@
               "chat": "bartender"
             },
             {
-              "say": "Band, page, name, new song. That's the lot, kid. Now get {band} up the charts on the board downstairs. Top of the board, past the dog, and the prime slot's yours.",
+              "say": "Band, page, name, new song. That's the lot, kid. Top the board downstairs and the prime slot's yours.",
               "by": "bartender"
             },
             {
@@ -563,7 +563,11 @@
           "z": -3.15
         },
         "pose": "sit",
-        "seat": "banquette-2"
+        "seat": "banquette-2",
+        "orders": [
+          "champagne-flute"
+        ],
+        "consumeMs": 90000
       },
       "walkTo": {
         "x": -2.2,
@@ -596,6 +600,24 @@
             },
             {
               "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "converse": "sheryl-caw-intro"
             }
           ]
         },
@@ -676,7 +698,11 @@
           "z": -3.15
         },
         "pose": "sit",
-        "seat": "banquette-4"
+        "seat": "banquette-4",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 80000
       },
       "walkTo": {
         "x": -0.15,
@@ -709,6 +735,24 @@
             },
             {
               "goTo": "holding-pen"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "converse": "second-crow-intro"
             }
           ]
         },
@@ -854,6 +898,24 @@
           "verb": "talk",
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "converse": "third-crow-intro"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
               "not": {
                 "flag": "talked-third-crow"
               }
@@ -970,6 +1032,30 @@
         "z": -3.1
       },
       "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "not": {
+                "has": "backstage-pass"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A rope across the steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. CREW AND BAND ONLY."
+            },
+            {
+              "say": "No pass, no show."
+            }
+          ]
+        },
         {
           "verb": "go",
           "when": [
@@ -1091,6 +1177,96 @@
           "not": {
             "flag": "pub-closed"
           }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-elvis-parsley"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ask-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Question",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": 0.85,
+          "z": -2.35
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-elvis-parsley"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Holding Pen, tonight. The King has left the building. Well, he will at eight.",
+              "by": "elvis-parsley"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. Mr Parsley, you sing with Bark Anthony now? What's he like?"
+            },
+            {
+              "say": "Uh-huh. Bark Anthony? That hound dog's a different dog, man. Used to be all lamp posts and bins.",
+              "by": "elvis-parsley"
+            },
+            {
+              "say": "Now it's feelings. Heartbreak. And every song comes out better than the last. Thank you very much.",
+              "by": "elvis-parsley"
+            },
+            {
+              "say": "We're playing the Holding Pen tonight. There's a new one coming, but he ain't let us hear it. Not even the King.",
+              "by": "elvis-parsley"
+            },
+            {
+              "reachGoal": "interview-elvis-parsley"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Elvis Parsley. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-elvis-parsley"
         }
       ]
     },
@@ -1104,155 +1280,62 @@
           "x": 3.1,
           "z": -0.9
         },
-        "patrol": {
-          "path": [
-            {
-              "at": {
-                "x": -2.2,
-                "z": -1.85
-              },
-              "clip": "take",
-              "faces": {
-                "x": -2.39,
-                "z": -3.08
-              },
-              "pickUp": "banquette-1"
+        "serves": {
+          "from": {
+            "at": {
+              "x": 3.95,
+              "z": -1.85
             },
-            {
-              "at": {
-                "x": 3.95,
-                "z": -1.85
-              },
-              "clip": "give",
-              "faces": {
-                "x": 4.46,
-                "z": -2.61
-              },
-              "putDown": {
-                "object": "plate-of-stew",
-                "at": "kitchen-hatch",
-                "state": "empty",
-                "becomes": "full",
-                "afterMs": 9000
-              }
-            },
-            {
-              "at": {
-                "x": 1.9,
-                "z": -1.85
-              },
-              "clip": "take",
-              "faces": {
-                "x": 1.62,
-                "z": -2.55
-              },
-              "pickUp": "bar-stool-2"
-            },
-            {
-              "at": {
-                "x": 3.6,
-                "z": -1.85
-              },
-              "clip": "give",
-              "faces": {
-                "x": 4.46,
-                "z": -2.61
-              },
-              "putAway": true
-            },
-            {
-              "at": {
-                "x": 3.95,
-                "z": -1.85
-              },
-              "clip": "take",
-              "faces": {
-                "x": 4.46,
-                "z": -2.61
-              },
-              "pickUp": "kitchen-hatch"
-            },
-            {
-              "at": {
-                "x": -2.2,
-                "z": -1.85
-              },
-              "clip": "give",
-              "faces": {
-                "x": -2.39,
-                "z": -3.08
-              },
-              "putDown": {
-                "object": "plate-of-stew",
-                "at": "banquette-1",
-                "state": "full",
-                "becomes": "empty",
-                "afterMs": 75000
-              }
-            },
-            {
-              "at": {
-                "x": 3.6,
-                "z": -1.85
-              },
-              "clip": "take",
-              "faces": {
-                "x": 4.46,
-                "z": -2.61
-              },
-              "hold": "pint"
-            },
-            {
-              "at": {
-                "x": 1.9,
-                "z": -1.85
-              },
-              "clip": "give",
-              "faces": {
-                "x": 1.62,
-                "z": -2.55
-              },
-              "putDown": {
-                "object": "pint",
-                "at": "bar-stool-2",
-                "state": "full",
-                "becomes": "empty",
-                "afterMs": 60000
-              }
-            },
-            {
-              "at": {
-                "x": 3.6,
-                "z": -1.85
-              },
-              "clip": "take",
-              "faces": {
-                "x": 4.46,
-                "z": -2.61
-              },
-              "hold": "plate-of-chips"
-            },
-            {
-              "at": {
-                "x": -1.95,
-                "z": -1.8
-              },
-              "clip": "give",
-              "faces": {
-                "x": -2.35,
-                "z": -2.75
-              },
-              "putDown": {
-                "object": "plate-of-chips",
-                "at": "stool-3",
-                "state": "full",
-                "becomes": "empty",
-                "afterMs": 80000
-              }
+            "place": "kitchen-hatch",
+            "faces": {
+              "x": 4.46,
+              "z": -2.61
             }
+          },
+          "tables": [
+            "banquette-1",
+            "banquette-2",
+            "banquette-3",
+            "banquette-4",
+            "stool-3",
+            "bar-stool-1",
+            "bar-stool-2",
+            "bar-stool-3",
+            "bar-stool-4",
+            "bar-stool-5",
+            "high1_1",
+            "high1_2",
+            "high2_1",
+            "high2_2",
+            "booth_1",
+            "booth_2",
+            "booth_3",
+            "booth_4",
+            "round1_1",
+            "round1_2",
+            "round2_1",
+            "round2_2",
+            "long_1",
+            "long_2",
+            "long_3",
+            "long_4",
+            "long_5",
+            "long_6",
+            "fireside_1",
+            "fireside_2"
           ],
-          "pauseMs": 3500,
-          "clip": "use"
+          "back": {
+            "at": {
+              "x": 3.6,
+              "z": -1.85
+            },
+            "faces": {
+              "x": 4.46,
+              "z": -2.61
+            }
+          },
+          "tray": "tray",
+          "capacity": 2
         },
         "visit": {
           "from": {
@@ -1296,7 +1379,11 @@
           "z": -2.89
         },
         "pose": "sit",
-        "seat": "high1_1"
+        "seat": "high1_1",
+        "orders": [
+          "wine-glass"
+        ],
+        "consumeMs": 90000
       },
       "walkTo": {
         "x": -6.6,
@@ -1317,6 +1404,102 @@
           "not": {
             "flag": "pub-closed"
           }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bark-took-frank-sinatrout"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ask-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Question",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -6.7,
+          "z": -2.89
+        },
+        "pose": "sit",
+        "seat": "high1_1",
+        "orders": [
+          "wine-glass"
+        ],
+        "consumeMs": 90000
+      },
+      "walkTo": {
+        "x": -6.6,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-frank-sinatrout"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The Holding Pen, tonight. Front row, kid.",
+              "by": "frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. Mr Sinatrout, you're in Bark Anthony's band now. How's he been?"
+            },
+            {
+              "say": "Bark? When I joined, his songs were about smells. Now they're about feelings. And better every week, I'll give him that.",
+              "by": "frank-sinatrout"
+            },
+            {
+              "say": "A crooner knows a good lyric, kid. These are good. Too good, if you ask me. Bark never wrote like that before.",
+              "by": "frank-sinatrout"
+            },
+            {
+              "say": "Tonight, the Holding Pen. A new song, he says. Nobody's heard it. He's doing it his way.",
+              "by": "frank-sinatrout"
+            },
+            {
+              "reachGoal": "interview-frank-sinatrout"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Frank Sinatrout. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-frank-sinatrout"
         }
       ]
     },
@@ -1372,7 +1555,11 @@
           "z": -3.14
         },
         "pose": "sit",
-        "seat": "booth_3"
+        "seat": "booth_3",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 80000
       },
       "walkTo": {
         "x": -11.5,
@@ -1413,6 +1600,92 @@
       ]
     },
     {
+      "id": "ask-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Question",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": -11.68,
+          "z": -3.14
+        },
+        "pose": "sit",
+        "seat": "booth_3",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 80000
+      },
+      "walkTo": {
+        "x": -11.5,
+        "z": -1.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "interview-ozzy-owlsbourne"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Tonight, the Holding Pen. After dark. Obviously.",
+              "by": "ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-suspect"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo. You play for Bark Anthony now, don't you? What's he like?"
+            },
+            {
+              "say": "Whoo's asking? Never mind.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "say": "Bark used to howl about bins. Now he sings about feelings. Dark, deep stuff. I love it.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "say": "And the songs keep getting better. A new verse every night. Like somebody's whispering them to him.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "say": "Tonight we play the Holding Pen. New song, apparently. Nobody's heard it. Very mysterious. Very me.",
+              "by": "ozzy-owlsbourne"
+            },
+            {
+              "reachGoal": "interview-ozzy-owlsbourne"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ozzy Owlsbourne. In Bark Anthony's band now. First the crime scene, then the questions."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-took-ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
       "id": "regular-badger",
       "name": "Stew Brock",
       "verb": "Talk to",
@@ -1423,7 +1696,12 @@
           "z": -3.1
         },
         "pose": "sit",
-        "seat": "banquette-1"
+        "seat": "banquette-1",
+        "orders": [
+          "pint",
+          "plate-of-stew"
+        ],
+        "consumeMs": 45000
       },
       "walkTo": {
         "x": -2.4,
@@ -1458,7 +1736,12 @@
           "z": -2.6
         },
         "pose": "sit",
-        "seat": "stool-3"
+        "seat": "stool-3",
+        "orders": [
+          "plate-of-chips",
+          "pint"
+        ],
+        "consumeMs": 60000
       },
       "walkTo": {
         "x": -2.4,
@@ -1493,7 +1776,11 @@
           "z": -2.3
         },
         "pose": "sit",
-        "seat": "bar-stool-2"
+        "seat": "bar-stool-2",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 70000
       },
       "walkTo": {
         "x": 1.6,
@@ -1528,7 +1815,11 @@
           "z": -2.3
         },
         "pose": "sit",
-        "seat": "bar-stool-3"
+        "seat": "bar-stool-3",
+        "orders": [
+          "wine-glass"
+        ],
+        "consumeMs": 60000
       },
       "walkTo": {
         "x": 2.2,
@@ -1553,44 +1844,61 @@
       ]
     },
     {
-      "id": "empty-glass-1",
-      "name": "Empty glass",
+      "id": "closing-pint-long",
+      "name": "Empty pint",
       "verb": "Pick up",
       "target": {
-        "entity": "empty-glass-1",
+        "entity": "closing-pint-long",
         "at": {
-          "x": -1.5,
-          "z": -0.45
-        }
+          "x": 8.85,
+          "z": -2.43
+        },
+        "place": "long_5",
+        "state": "empty"
       },
       "walkTo": {
-        "x": -1.5,
-        "z": -1.1
+        "x": 8.85,
+        "z": -1.5
       },
       "interactions": [
         {
           "verb": "pickup",
           "when": [
             {
-              "flag": "glass-2-cleared"
+              "flag": "cleared-closing-chips"
             },
             {
-              "flag": "glass-3-cleared"
+              "flag": "cleared-closing-pint-round"
             },
             {
-              "flag": "glass-4-cleared"
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
             }
           ],
           "effects": [
             {
-              "set": "glass-1-cleared",
+              "set": "cleared-closing-pint-long",
               "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "hold": "tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place."
+              "say": "That's the lot. Not a glass left in the place. Not one."
             },
             {
               "move": "player",
@@ -1625,16 +1933,22 @@
           "verb": "pickup",
           "effects": [
             {
-              "set": "glass-1-cleared",
+              "set": "cleared-closing-pint-long",
               "to": true
             },
             {
-              "say": "Glasses, glasses... and one with a sock in it."
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Empty. Of course."
             }
           ]
         }
       ],
       "presentWhen": [
+        {
+          "act": "2"
+        },
         {
           "flag": "closing-started"
         },
@@ -1645,50 +1959,67 @@
         },
         {
           "not": {
-            "flag": "glass-1-cleared"
+            "flag": "cleared-closing-pint-long"
           }
         }
       ]
     },
     {
-      "id": "empty-glass-2",
-      "name": "Empty glass",
+      "id": "closing-chips",
+      "name": "Plate",
       "verb": "Pick up",
       "target": {
-        "entity": "empty-glass-2",
+        "entity": "closing-chips",
         "at": {
-          "x": -0.55,
-          "z": -0.5
-        }
+          "x": 8.85,
+          "z": -2.87
+        },
+        "place": "long_2",
+        "state": "empty"
       },
       "walkTo": {
-        "x": -0.6,
-        "z": -1.15
+        "x": 9.3,
+        "z": -1.5
       },
       "interactions": [
         {
           "verb": "pickup",
           "when": [
             {
-              "flag": "glass-1-cleared"
+              "flag": "cleared-closing-pint-long"
             },
             {
-              "flag": "glass-3-cleared"
+              "flag": "cleared-closing-pint-round"
             },
             {
-              "flag": "glass-4-cleared"
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
             }
           ],
           "effects": [
             {
-              "set": "glass-2-cleared",
+              "set": "cleared-closing-chips",
               "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "hold": "tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place."
+              "say": "That's the lot. Not a glass left in the place. Not one."
             },
             {
               "move": "player",
@@ -1723,8 +2054,494 @@
           "verb": "pickup",
           "effects": [
             {
-              "set": "glass-2-cleared",
+              "set": "cleared-closing-chips",
               "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Two chips left. ...One chip left."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "not": {
+            "flag": "cleared-closing-chips"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing-pint-round",
+      "name": "Empty pint",
+      "verb": "Pick up",
+      "target": {
+        "entity": "closing-pint-round",
+        "at": {
+          "x": 7.77,
+          "z": -0.51
+        },
+        "place": "round2_1",
+        "state": "empty"
+      },
+      "walkTo": {
+        "x": 7.77,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "flag": "cleared-closing-pint-long"
+            },
+            {
+              "flag": "cleared-closing-chips"
+            },
+            {
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
+            }
+          ],
+          "effects": [
+            {
+              "set": "cleared-closing-pint-round",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "hold": "tray"
+            },
+            {
+              "say": "That's the lot. Not a glass left in the place. Not one."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 2.5,
+                "z": -1.85
+              }
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
+              "by": "bartender"
+            },
+            {
+              "learn": "mem-closing-up"
+            },
+            {
+              "reachGoal": "help-close"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "set": "cleared-closing-pint-round",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Froth rings all the way down. Classy."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "not": {
+            "flag": "cleared-closing-pint-round"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing-wine",
+      "name": "Wine glass",
+      "verb": "Pick up",
+      "target": {
+        "entity": "closing-wine",
+        "at": {
+          "x": 12.26,
+          "z": -2.08
+        },
+        "place": "fireside_2",
+        "state": "empty"
+      },
+      "walkTo": {
+        "x": 12.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "flag": "cleared-closing-pint-long"
+            },
+            {
+              "flag": "cleared-closing-chips"
+            },
+            {
+              "flag": "cleared-closing-pint-round"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
+            }
+          ],
+          "effects": [
+            {
+              "set": "cleared-closing-wine",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "hold": "tray"
+            },
+            {
+              "say": "That's the lot. Not a glass left in the place. Not one."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 2.5,
+                "z": -1.85
+              }
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
+              "by": "bartender"
+            },
+            {
+              "learn": "mem-closing-up"
+            },
+            {
+              "reachGoal": "help-close"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "set": "cleared-closing-wine",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Lipstick on the rim. Somebody had a night."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "not": {
+            "flag": "cleared-closing-wine"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing-pint-high",
+      "name": "Empty pint",
+      "verb": "Pick up",
+      "target": {
+        "entity": "closing-pint-high",
+        "at": {
+          "x": -6.44,
+          "z": -2.94
+        },
+        "place": "high1_1",
+        "state": "empty"
+      },
+      "walkTo": {
+        "x": -6.44,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "flag": "cleared-closing-pint-long"
+            },
+            {
+              "flag": "cleared-closing-chips"
+            },
+            {
+              "flag": "cleared-closing-pint-round"
+            },
+            {
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
+            }
+          ],
+          "effects": [
+            {
+              "set": "cleared-closing-pint-high",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "hold": "tray"
+            },
+            {
+              "say": "That's the lot. Not a glass left in the place. Not one."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 2.5,
+                "z": -1.85
+              }
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
+              "by": "bartender"
+            },
+            {
+              "learn": "mem-closing-up"
+            },
+            {
+              "reachGoal": "help-close"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "set": "cleared-closing-pint-high",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Up on the high table. Hiding from me."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "not": {
+            "flag": "cleared-closing-pint-high"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing-milk",
+      "name": "Glass of milk",
+      "verb": "Pick up",
+      "target": {
+        "entity": "closing-milk",
+        "at": {
+          "x": -1.17,
+          "z": -0.36
+        },
+        "place": "stool-1"
+      },
+      "walkTo": {
+        "x": -1.17,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "flag": "cleared-closing-pint-long"
+            },
+            {
+              "flag": "cleared-closing-chips"
+            },
+            {
+              "flag": "cleared-closing-pint-round"
+            },
+            {
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            },
+            {
+              "flag": "scarf-boxed"
+            }
+          ],
+          "effects": [
+            {
+              "set": "cleared-closing-milk",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "hold": "tray"
+            },
+            {
+              "say": "That's the lot. Not a glass left in the place. Not one."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 2.5,
+                "z": -1.85
+              }
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
+              "by": "bartender"
+            },
+            {
+              "learn": "mem-closing-up"
+            },
+            {
+              "reachGoal": "help-close"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "set": "cleared-closing-milk",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Still warm. Who drinks hot milk in a pub?"
@@ -1734,103 +2551,8 @@
       ],
       "presentWhen": [
         {
-          "flag": "closing-started"
+          "act": "2"
         },
-        {
-          "not": {
-            "goal": "help-close"
-          }
-        },
-        {
-          "not": {
-            "flag": "glass-2-cleared"
-          }
-        }
-      ]
-    },
-    {
-      "id": "empty-glass-3",
-      "name": "Empty glass",
-      "verb": "Pick up",
-      "target": {
-        "entity": "empty-glass-3",
-        "at": {
-          "x": 0.85,
-          "z": -2.35
-        }
-      },
-      "walkTo": {
-        "x": 0.6,
-        "z": -1.7
-      },
-      "interactions": [
-        {
-          "verb": "pickup",
-          "when": [
-            {
-              "flag": "glass-1-cleared"
-            },
-            {
-              "flag": "glass-2-cleared"
-            },
-            {
-              "flag": "glass-4-cleared"
-            }
-          ],
-          "effects": [
-            {
-              "set": "glass-3-cleared",
-              "to": true
-            },
-            {
-              "hold": "tray"
-            },
-            {
-              "say": "That's the lot. Not a glass left in the place."
-            },
-            {
-              "move": "player",
-              "to": {
-                "x": 2.5,
-                "z": -1.85
-              }
-            },
-            {
-              "putAway": true
-            },
-            {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
-            },
-            {
-              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
-              "by": "bartender"
-            },
-            {
-              "learn": "mem-closing-up"
-            },
-            {
-              "reachGoal": "help-close"
-            },
-            {
-              "talk": "bartender"
-            }
-          ]
-        },
-        {
-          "verb": "pickup",
-          "effects": [
-            {
-              "set": "glass-3-cleared",
-              "to": true
-            },
-            {
-              "say": "Lipstick on this one. Rabbit-sized lipstick."
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
         {
           "flag": "closing-started"
         },
@@ -1841,24 +2563,26 @@
         },
         {
           "not": {
-            "flag": "glass-3-cleared"
+            "flag": "cleared-closing-milk"
           }
         }
       ]
     },
     {
-      "id": "empty-glass-4",
-      "name": "Empty glass",
+      "id": "closing-pint-booth",
+      "name": "Empty pint",
       "verb": "Pick up",
       "target": {
-        "entity": "empty-glass-4",
+        "entity": "closing-pint-booth",
         "at": {
-          "x": -2.9,
-          "z": -1.95
-        }
+          "x": -11.96,
+          "z": -2.66
+        },
+        "place": "booth_2",
+        "state": "empty"
       },
       "walkTo": {
-        "x": -2.7,
+        "x": -11.6,
         "z": -1.4
       },
       "interactions": [
@@ -1866,25 +2590,40 @@
           "verb": "pickup",
           "when": [
             {
-              "flag": "glass-1-cleared"
+              "flag": "cleared-closing-pint-long"
             },
             {
-              "flag": "glass-2-cleared"
+              "flag": "cleared-closing-chips"
             },
             {
-              "flag": "glass-3-cleared"
+              "flag": "cleared-closing-pint-round"
+            },
+            {
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "scarf-boxed"
             }
           ],
           "effects": [
             {
-              "set": "glass-4-cleared",
+              "set": "cleared-closing-pint-booth",
               "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "hold": "tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place."
+              "say": "That's the lot. Not a glass left in the place. Not one."
             },
             {
               "move": "player",
@@ -1919,16 +2658,22 @@
           "verb": "pickup",
           "effects": [
             {
-              "set": "glass-4-cleared",
+              "set": "cleared-closing-pint-booth",
               "to": true
             },
             {
-              "say": "Half a pint left. Not mine to finish."
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Glasses, glasses... and one with a sock in it."
             }
           ]
         }
       ],
       "presentWhen": [
+        {
+          "act": "2"
+        },
         {
           "flag": "closing-started"
         },
@@ -1939,7 +2684,320 @@
         },
         {
           "not": {
-            "flag": "glass-4-cleared"
+            "flag": "cleared-closing-pint-booth"
+          }
+        }
+      ]
+    },
+    {
+      "id": "closing-scarf",
+      "name": "Scarf",
+      "verb": "Pick up",
+      "target": {
+        "entity": "closing-scarf",
+        "at": {
+          "x": -0.51,
+          "z": -3.08
+        },
+        "place": "banquette-3"
+      },
+      "walkTo": {
+        "x": -0.5,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "set": "took-scarf",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "woolly-scarf"
+            },
+            {
+              "say": "That's not a glass."
+            },
+            {
+              "say": "Somebody's scarf? Lost and found, kid. The box by the door.",
+              "by": "bartender"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "not": {
+            "flag": "took-scarf"
+          }
+        }
+      ]
+    },
+    {
+      "id": "lost-and-found",
+      "name": "Lost and found",
+      "verb": "Look at",
+      "target": {
+        "entity": "lost-and-found",
+        "at": {
+          "x": -5.5,
+          "z": -2.5
+        }
+      },
+      "walkTo": {
+        "x": -5.4,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "woolly-scarf",
+          "when": [
+            {
+              "flag": "cleared-closing-pint-long"
+            },
+            {
+              "flag": "cleared-closing-chips"
+            },
+            {
+              "flag": "cleared-closing-pint-round"
+            },
+            {
+              "flag": "cleared-closing-wine"
+            },
+            {
+              "flag": "cleared-closing-pint-high"
+            },
+            {
+              "flag": "cleared-closing-milk"
+            },
+            {
+              "flag": "cleared-closing-pint-booth"
+            }
+          ],
+          "effects": [
+            {
+              "take": "woolly-scarf"
+            },
+            {
+              "set": "scarf-boxed",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "In you go."
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "...Hello. Somebody lost a phone."
+            },
+            {
+              "say": "Nobody's looking."
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "found-phone"
+            },
+            {
+              "set": "online-open",
+              "to": true
+            },
+            {
+              "hold": "tray"
+            },
+            {
+              "say": "That's the lot. Not a glass left in the place. Not one."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 2.5,
+                "z": -1.85
+              }
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
+              "by": "bartender"
+            },
+            {
+              "learn": "mem-closing-up"
+            },
+            {
+              "reachGoal": "help-close"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "woolly-scarf",
+          "effects": [
+            {
+              "take": "woolly-scarf"
+            },
+            {
+              "set": "scarf-boxed",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "In you go."
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "...Hello. Somebody lost a phone."
+            },
+            {
+              "say": "Nobody's looking."
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "found-phone"
+            },
+            {
+              "set": "online-open",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "scarf-boxed"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Mittens, a brolly, a scarf. Nobody's missed that phone yet."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Lost and found. Mittens, a brolly, a book nobody wants back."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
+      "id": "starchy-with-me",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -4.3,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": -3.7,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-with-me",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -5,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": -4.4,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
           }
         }
       ]
@@ -1947,89 +3005,84 @@
   ],
   "props": [
     {
-      "object": "plate-of-stew",
-      "at": "kitchen-hatch",
-      "state": "full"
-    },
-    {
-      "object": "plate-of-stew",
-      "at": "banquette-1",
-      "state": "half",
-      "becomes": "empty",
-      "afterMs": 20000
-    },
-    {
-      "object": "plate-of-chips",
-      "at": "stool-3",
-      "state": "full",
-      "becomes": "empty",
-      "afterMs": 90000
-    },
-    {
-      "object": "pint",
-      "at": "bar-stool-2",
-      "state": "half",
-      "becomes": "empty",
-      "afterMs": 25000
-    },
-    {
-      "object": "wine-glass",
-      "at": "bar-stool-3",
-      "state": "full",
-      "becomes": "empty",
-      "afterMs": 120000
-    },
-    {
-      "object": "champagne-flute",
-      "at": "banquette-2",
-      "state": "full",
-      "becomes": "empty",
-      "afterMs": 150000
-    },
-    {
-      "object": "pint",
-      "at": "banquette-4",
-      "state": "full",
-      "becomes": "empty",
-      "afterMs": 150000
-    },
-    {
-      "object": "wine-glass",
-      "at": "high1_1",
-      "state": "full",
-      "becomes": "half",
-      "afterMs": 120000
-    },
-    {
-      "object": "pint",
-      "at": "booth_3",
-      "state": "half",
-      "becomes": "empty",
-      "afterMs": 180000
-    },
-    {
       "object": "plate-of-chips",
       "at": "long_2",
       "state": "half",
       "becomes": "empty",
-      "afterMs": 90000
+      "afterMs": 90000,
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "goal": "help-close"
+            }
+          ]
+        }
+      ]
     },
     {
       "object": "pint",
       "at": "long_5",
-      "state": "empty"
+      "state": "empty",
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "goal": "help-close"
+            }
+          ]
+        }
+      ]
     },
     {
       "object": "pint",
       "at": "round2_1",
       "state": "full",
       "becomes": "half",
-      "afterMs": 100000
+      "afterMs": 100000,
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "goal": "help-close"
+            }
+          ]
+        }
+      ]
     },
     {
       "object": "wine-glass",
       "at": "fireside_2",
-      "state": "half"
+      "state": "half",
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "goal": "help-close"
+            }
+          ]
+        }
+      ]
     }
   ],
   "onStart": [
@@ -2086,11 +3139,661 @@
           "say": "Last orders are long gone. Everyone's gone home. Glasses on every table."
         },
         {
-          "say": "There's my star. Bring me those empty glasses, kid, and I'll wash. One at a time, mind, they're the good ones.",
+          "say": "There's my star. Bring me every glass in the place, kid, every last one, and I'll wash. One at a time, mind, they're the good ones.",
           "by": "bartender"
         },
         {
           "set": "closing-started",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        },
+        {
+          "stat": "practice",
+          "atLeast": 1
+        },
+        {
+          "not": {
+            "flag": "bartender-rehearsals"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "I hear your band's been making a racket in Mr P. Ano's back room. Everyone's heard it but me.",
+          "by": "bartender"
+        },
+        {
+          "say": "Come and watch, then. We rehearse there most days."
+        },
+        {
+          "say": "Is that a date, kid?",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "say": "It's... a rehearsal."
+        },
+        {
+          "say": "Shame. I'll come anyway. Somebody has to tell you the truth.",
+          "by": "bartender",
+          "gesture": "nod"
+        },
+        {
+          "set": "bartender-rehearsals",
+          "to": true
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "bandSize": {
+              "atLeast": 1
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "Still a band of one? You're lovely to look at up there, kid, but a crowd wants a band.",
+          "by": "bartender"
+        },
+        {
+          "say": "Get one musician beside you. Just one, to start.",
+          "by": "bartender",
+          "gesture": "point"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "stat": "looks",
+            "atLeast": 20
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "Honest opinion? The songs are better than the jumper.",
+          "by": "bartender",
+          "gesture": "look"
+        },
+        {
+          "say": "There's a second-hand rail on the High Street. Find something that says star, not Literal Village. Not that I mind Literal Village.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "wrote-act2-song"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "I still hum your first song while I'm polishing. Every night. Don't let it go to your head.",
+          "by": "bartender"
+        },
+        {
+          "say": "But the regulars have heard it twenty times. They want a new one. Dream one up, kid.",
+          "by": "bartender",
+          "gesture": "nod"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "band-photos"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "Folk online follow a face, kid, and nobody online has seen your band yet.",
+          "by": "bartender"
+        },
+        {
+          "say": "A band photo at the photo booth. You'd look good in it. I mean, the band would.",
+          "by": "bartender",
+          "gesture": "shrug"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "stat": "looks",
+          "atLeast": 20
+        },
+        {
+          "not": {
+            "stat": "looks",
+            "atLeast": 60
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "The new look's working. Turn round. Hm. Yes, it's working.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "say": "One more bit of flash from the rail and you'd stop traffic.",
+          "by": "bartender"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "rank": "charts",
+          "entry": "paws",
+          "atMost": 3
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "Top three on the board, kid. The dog's started looking over his shoulder.",
+          "by": "bartender",
+          "gesture": "point"
+        },
+        {
+          "say": "Band's tight, songs are good, and you look the part. I'd tell you if you didn't. I'd enjoy it.",
+          "by": "bartender"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "stat": "score",
+          "atLeast": 400
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "You lot are getting good. The regulars argue about you now. That's how you know.",
+          "by": "bartender"
+        },
+        {
+          "say": "Keep climbing. I've a stool at the end of the bar with your name on it for when you're famous.",
+          "by": "bartender",
+          "gesture": "nod"
+        },
+        {
+          "set": "bartender-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "bartender-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "You're coming on, kid. Not there yet, but coming on.",
+          "by": "bartender"
+        },
+        {
+          "say": "Rehearse the band, sharpen the look, give the folk online something to see. And come back and tell me about it.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "set": "bartender-advice",
           "to": true
         }
       ]
