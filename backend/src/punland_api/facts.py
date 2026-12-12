@@ -75,6 +75,20 @@ class Whereabout(BaseModel):
 WHEREABOUTS_MAX = 24
 
 
+# The newest song a turn may carry (dialogue.ts LATEST_SONG_LINES, LATEST_SONG_LINE_MAX).
+LATEST_SONG_LINES = 8
+SongLine = Annotated[str, Field(max_length=120)]
+
+
+class LatestSong(BaseModel):
+    """The newest song the cat wrote (play-test 2026-12-12): its lines, the memories it is about by
+    name, and its 1-5 score from the dream, so a character who has heard it can judge that song."""
+
+    lines: list[SongLine] = Field(default_factory=list, max_length=LATEST_SONG_LINES)
+    about: list[SongLine] = Field(default_factory=list, max_length=3)
+    score: int | None = Field(default=None, ge=1, le=5)
+
+
 class BandMember(BaseModel):
     character: Id
     instrument: Id
@@ -192,6 +206,8 @@ class GameFacts(BaseModel):
     band_name: Annotated[str, Field(max_length=BAND_NAME_MAX)] | None = None
     # Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions.
     songs: int = Field(default=0, ge=0)
+    # The newest song written, when there is one.
+    latest_song: LatestSong | None = None
     # Each ranking's placed entry ids in order (1st first), for `rank` conditions.
     rankings: dict[Id, Annotated[list[Id], Field(max_length=MANY)]] = Field(default_factory=dict)
     # Story-step clock (#538), week tracking (#570), and day tracking (#604).

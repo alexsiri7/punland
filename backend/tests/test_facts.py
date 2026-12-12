@@ -244,3 +244,36 @@ def test_a_name_is_a_fact_the_cat_obtains() -> None:
     assert not holds(facts, {"named": "second-crow"})
     assert holds(facts, {"named": "bartender"})
     assert holds(GameFacts(), {"named": "second-crow"})
+
+
+def test_the_newest_song_is_told_with_its_lines_and_how_good_it_is() -> None:
+    # Play-test 2026-12-12: the Song Master's advice was generic. A turn carries the newest song,
+    # so whoever has heard it judges those lines by the dream's score, in words.
+    from punland_api.characters import load_characters
+    from punland_api.conversation import game_state
+    from punland_api.facts import LatestSong
+
+    facts = GameFacts(
+        songs=1,
+        latest_song=LatestSong(
+            lines=["Three black birds on a crooked wire", "Laughing at my first chord"],
+            about=["The three crows", "Grandma's ukulele", "The bus out of Literal Village"],
+            score=2,
+        ),
+    )
+    text = game_state(load_characters()["bartender"], facts)
+    assert '"Three black birds on a crooked wire" / "Laughing at my first chord"' in text
+    assert "The three crows" in text
+    assert "weak: the memories pull in different directions" in text
+    assert "Only his band has heard it" in text
+    assert " 2 " not in text
+    assert "newest song" not in game_state(load_characters()["bartender"], GameFacts())
+
+
+def test_a_song_line_too_long_is_refused() -> None:
+    from punland_api.facts import LatestSong
+
+    with pytest.raises(ValidationError):
+        LatestSong(lines=["x" * 121])
+    with pytest.raises(ValidationError):
+        LatestSong(lines=["a"], score=6)

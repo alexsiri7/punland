@@ -314,6 +314,11 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 - WHEN a dialogue turn builds the prompt for a character
 - THEN no flag name or value appears in the prompt
 
+#### Scenario: The newest song is told by its lines
+- GIVEN the player has written a song in the dream
+- WHEN a dialogue turn builds the prompt for a character
+- THEN the character is told the song's lines, the memories it is about and how good it is in words, never as a number, and that only the band has heard it
+
 #### Scenario: Game-wide `says` lines
 - GIVEN a game-wide `says` line in `content/says.json` gated on a stat
 - WHEN the stat is below its threshold
