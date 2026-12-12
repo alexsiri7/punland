@@ -128,6 +128,14 @@ describe('a patrol (rules)', () => {
     expect(state.walk!.target.x).toBeGreaterThan(650 - CHAT_DISTANCE.scene - 30);
   });
 
+  it('talks from where the player stands when they are already next to it, not from across the room', () => {
+    // Owner 2026-12-12: clicking Dolly Partridge from next to her walked Paws across the pub.
+    const near = { x: 300 + 1.2 * CHAT_DISTANCE.scene, y: 550 };
+    const { state } = apply(walking, inPub(), { type: 'activate', hotspot: 'busker', near });
+    expect(state.walk?.then).toEqual({ hotspot: 'busker', item: null });
+    expect(state.walk!.target).toEqual({ x: 300, y: 550 });
+  });
+
   it('walks to the walk-to point of a character with no patrol, wherever the app says it is', () => {
     const { state } = apply(walking, inPub(), { type: 'activate', hotspot: 'bartender', near: { x: 100, y: 520 } });
     // Its own walk-to point's side, at talking distance from where it stands (CHAT_DISTANCE), not by `near`.

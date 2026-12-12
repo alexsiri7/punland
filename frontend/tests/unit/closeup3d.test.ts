@@ -1,10 +1,25 @@
-import { BoxGeometry, Group, Mesh, MeshBasicMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Vector3 } from 'three';
-import { describe, expect, it } from 'vitest';
-import type { ModelId } from '../../src/domain';
-import type { SceneView } from '../../src/presentation/renderer';
-import type { Models } from '../../src/presentation/three3d/models';
-import { CUT_MS, DRIFT_MS, Room, SWAY } from '../../src/presentation/three3d/room';
-import { SCENE_HEIGHT, SCENE_WIDTH } from '../../src/presentation/theme';
+import {
+  BoxGeometry,
+  Group,
+  Mesh,
+  MeshBasicMaterial,
+  Object3D,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Quaternion,
+  Vector3,
+} from "three";
+import { describe, expect, it } from "vitest";
+import type { ModelId } from "../../src/domain";
+import type { SceneView } from "../../src/presentation/renderer";
+import type { Models } from "../../src/presentation/three3d/models";
+import {
+  CUT_MS,
+  DRIFT_MS,
+  Room,
+  SWAY,
+} from "../../src/presentation/three3d/room";
+import { SCENE_HEIGHT, SCENE_WIDTH } from "../../src/presentation/theme";
 
 // Close-up in 3D (dialogue spec): the view goes behind the player's head, at the character's face,
 // the two turned to each other; floor points still go by the room's own camera.
@@ -12,11 +27,11 @@ import { SCENE_HEIGHT, SCENE_WIDTH } from '../../src/presentation/theme';
 function sceneModel(): Group {
   const scene = new Group();
   const camera = new PerspectiveCamera(30);
-  camera.name = 'cam_main';
+  camera.name = "cam_main";
   camera.position.set(0, 1.5, 8);
   camera.lookAt(0, 0.8, 0);
   const floor = new Mesh(new PlaneGeometry(20, 20));
-  floor.name = 'floor';
+  floor.name = "floor";
   floor.rotation.x = -Math.PI / 2;
   scene.add(camera, floor);
   return scene;
@@ -27,7 +42,7 @@ function character(): Group {
   const mesh = new Mesh(new BoxGeometry(0.4, 1, 0.3));
   mesh.position.y = 0.5;
   const head = new Object3D();
-  head.name = 'anchor_head';
+  head.name = "anchor_head";
   head.position.y = 1;
   body.add(mesh, head);
   return body;
@@ -36,36 +51,56 @@ function character(): Group {
 /** A character with eyes: a mesh in the `eyes` material, under the top of its head. */
 function eyed(): Group {
   const body = character();
-  const eyes = new Mesh(new BoxGeometry(0.2, 0.05, 0.05), new MeshBasicMaterial({ name: 'eyes' }));
-  eyes.name = 'eyes';
+  const eyes = new Mesh(
+    new BoxGeometry(0.2, 0.05, 0.05),
+    new MeshBasicMaterial({ name: "eyes" }),
+  );
+  eyes.name = "eyes";
   eyes.position.set(0, 0.85, 0.15);
   body.add(eyes);
   return body;
 }
 
 const fakeModels = (models: Record<string, () => Group>) =>
-  ({ instance: async (id: ModelId) => models[id]?.() ?? null }) as unknown as Models;
+  ({
+    instance: async (id: ModelId) => models[id]?.() ?? null,
+  }) as unknown as Models;
 
 function room(): Promise<Room> {
   return Room.build(
     {
-      room: 'street',
-      model: 'scene/street',
-      units: 'scene',
-      entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: 900, y: 560 }, visible: true }],
-      player: { model: 'character/protagonist', at: { x: 400, y: 560 }, visible: true },
+      room: "street",
+      model: "scene/street",
+      units: "scene",
+      entities: [
+        {
+          hotspot: "cop",
+          model: "character/cop",
+          at: { x: 900, y: 560 },
+          visible: true,
+        },
+      ],
+      player: {
+        model: "character/protagonist",
+        at: { x: 400, y: 560 },
+        visible: true,
+      },
     } as SceneView,
-    fakeModels({ 'scene/street': sceneModel, 'character/protagonist': character, 'character/cop': character }),
+    fakeModels({
+      "scene/street": sceneModel,
+      "character/protagonist": character,
+      "character/cop": character,
+    }),
   );
 }
 
-describe('the 3D renderer, close-up', () => {
-  it('frames the character from behind the player, the two face to face', async () => {
+describe("the 3D renderer, close-up", () => {
+  it("frames the character from behind the player, the two face to face", async () => {
     const r = await room();
-    const playerAt = r.anchor('player', 'head')!;
-    r.setCloseUp('cop');
+    const playerAt = r.anchor("player", "head")!;
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
-    const cop = r.anchor('cop', 'head')!;
+    const cop = r.anchor("cop", "head")!;
     expect(cop.x).toBeGreaterThan(0);
     expect(cop.x).toBeLessThan(SCENE_WIDTH);
     // The faces are in the upper part of the scene, over the conversation panel.
@@ -73,16 +108,23 @@ describe('the 3D renderer, close-up', () => {
     expect(cop.y).toBeLessThan(SCENE_HEIGHT * 0.6);
     // The view is behind the player: their head is nearer the camera than the cop's.
     const camera = r.view.getWorldPosition(new Vector3());
-    const heads = r.scene.children.filter((o) => o.getObjectByName('anchor_head'));
-    const [near, far] = heads.map((o) => o.getObjectByName('anchor_head')!.getWorldPosition(new Vector3()).distanceTo(camera));
+    const heads = r.scene.children.filter((o) =>
+      o.getObjectByName("anchor_head"),
+    );
+    const [near, far] = heads.map((o) =>
+      o
+        .getObjectByName("anchor_head")!
+        .getWorldPosition(new Vector3())
+        .distanceTo(camera),
+    );
     expect(near).toBeLessThan(far!);
     // Turned to each other: the player towards +x, the cop towards -x.
     expect(heads[0]!.rotation.y).toBeCloseTo(Math.PI / 2, 1);
     expect(heads[1]!.rotation.y).toBeCloseTo(-Math.PI / 2, 1);
-    expect(r.anchor('player', 'head')).not.toEqual(playerAt);
+    expect(r.anchor("player", "head")).not.toEqual(playerAt);
   });
 
-  it('frames the two on the rule of thirds, the character on the upper third line clear of the panel', async () => {
+  it("frames the two on the rule of thirds, the character on the upper third line clear of the panel", async () => {
     // Owner (2026-12-08): the camera angles in chats use the rule of thirds.
     for (const [player, cop] of [
       [400, 900],
@@ -90,47 +132,69 @@ describe('the 3D renderer, close-up', () => {
     ] as const) {
       const r = await Room.build(
         {
-          room: 'street',
-          model: 'scene/street',
-          units: 'scene',
-          entities: [{ hotspot: 'cop', model: 'character/cop', at: { x: cop, y: 560 }, visible: true }],
-          player: { model: 'character/protagonist', at: { x: player, y: 560 }, visible: true },
+          room: "street",
+          model: "scene/street",
+          units: "scene",
+          entities: [
+            {
+              hotspot: "cop",
+              model: "character/cop",
+              at: { x: cop, y: 560 },
+              visible: true,
+            },
+          ],
+          player: {
+            model: "character/protagonist",
+            at: { x: player, y: 560 },
+            visible: true,
+          },
         } as SceneView,
-        fakeModels({ 'scene/street': sceneModel, 'character/protagonist': character, 'character/cop': eyed }),
+        fakeModels({
+          "scene/street": sceneModel,
+          "character/protagonist": character,
+          "character/cop": eyed,
+        }),
       );
-      r.setCloseUp('cop');
+      r.setCloseUp("cop");
       r.animate(CUT_MS);
       const third = SCENE_WIDTH / 3;
-      const them = r.anchor('cop', 'head')!.x;
-      const me = r.anchor('player', 'head')!.x;
+      const them = r.anchor("cop", "head")!.x;
+      const me = r.anchor("player", "head")!.x;
       // The character on the third line on its own side, the player's head on the other side,
       // towards the other third line but never out of the frame.
-      expect(Math.abs(them - (cop > player ? 2 * third : third))).toBeLessThan(SCENE_WIDTH * 0.02);
+      expect(Math.abs(them - (cop > player ? 2 * third : third))).toBeLessThan(
+        SCENE_WIDTH * 0.02,
+      );
       if (cop > player) expect(me).toBeLessThan(SCENE_WIDTH / 2);
       else expect(me).toBeGreaterThan(SCENE_WIDTH / 2);
       // Both heads in the frame, with room over each for a line of speech (owner, 2026-12-09:
       // "too zoomed in, so you can't see both heads and the chat messages").
-      for (const who of ['player', 'cop']) {
-        const head = r.anchor(who, 'head')!;
+      for (const who of ["player", "cop"]) {
+        const head = r.anchor(who, "head")!;
         expect(head.x).toBeGreaterThan(0.1 * SCENE_WIDTH);
         expect(head.x).toBeLessThan(0.9 * SCENE_WIDTH);
         expect(head.y).toBeGreaterThanOrEqual(0.16 * SCENE_HEIGHT - 1);
       }
-      // Its eyes on the upper third line of the part of the scene over the conversation panel,
-      // which covers the scene's last quarter.
-      const eyes = r.scene.getObjectByName('eyes')!.getWorldPosition(new Vector3()).project(r.view);
+      // Its eyes on the upper third line: the conversation drawer is at the side, so the whole
+      // height of the scene is clear.
+      const eyes = r.scene
+        .getObjectByName("eyes")!
+        .getWorldPosition(new Vector3())
+        .project(r.view);
       const y = ((1 - eyes.y) / 2) * SCENE_HEIGHT;
-      expect(Math.abs(y - (SCENE_HEIGHT * 0.75) / 3)).toBeLessThan(SCENE_HEIGHT * 0.02);
+      expect(Math.abs(y - SCENE_HEIGHT / 3)).toBeLessThan(SCENE_HEIGHT * 0.02);
     }
   });
 
-  it('sways only a little with the characters as they move about, and slowly', async () => {
+  it("sways only a little with the characters as they move about, and slowly", async () => {
     /** The view once the cop has moved 0.5 m, before the close-up or `after` ms into it, in `steps` frames. */
     const moved = async (before: boolean, after = 0, steps = 1) => {
       const r = await room();
-      const cop = r.scene.children.filter((o) => o.getObjectByName('anchor_head'))[1]!;
+      const cop = r.scene.children.filter((o) =>
+        o.getObjectByName("anchor_head"),
+      )[1]!;
       if (before) cop.position.x += 0.5;
-      r.setCloseUp('cop');
+      r.setCloseUp("cop");
       r.animate(CUT_MS);
       if (!before) {
         cop.position.x += 0.5;
@@ -140,14 +204,16 @@ describe('the 3D renderer, close-up', () => {
     };
     const still = await (async () => {
       const r = await room();
-      r.setCloseUp('cop');
+      r.setCloseUp("cop");
       r.animate(CUT_MS);
       return r.view.getWorldPosition(new Vector3());
     })();
     const framedThere = (await moved(true)).distanceTo(still);
     expect(framedThere).toBeGreaterThan(0.01);
     // Settled, it has swayed SWAY of the way.
-    expect((await moved(false, 20 * DRIFT_MS, 200)).distanceTo(still)).toBeCloseTo(SWAY * framedThere, 2);
+    expect(
+      (await moved(false, 20 * DRIFT_MS, 200)).distanceTo(still),
+    ).toBeCloseTo(SWAY * framedThere, 2);
     // A frame later it has hardly moved: it drifts there over DRIFT_MS, not at once.
     const aFrame = (await moved(false, 16)).distanceTo(still);
     expect(aFrame).toBeGreaterThan(0);
@@ -155,53 +221,60 @@ describe('the 3D renderer, close-up', () => {
     // The same drift in a second whatever the frame rate.
     const at60 = (await moved(false, 1000, 60)).distanceTo(still);
     const at15 = (await moved(false, 1000, 15)).distanceTo(still);
-    expect(at60).toBeCloseTo((1 - Math.exp(-1000 / DRIFT_MS)) * SWAY * framedThere, 2);
+    expect(at60).toBeCloseTo(
+      (1 - Math.exp(-1000 / DRIFT_MS)) * SWAY * framedThere,
+      2,
+    );
     expect(at15).toBeCloseTo(at60, 3);
   });
 
-  it('zooms in on a hotspot, centred and larger, over the close-up, and back out', async () => {
+  it("zooms in on a hotspot, centred and larger, over the close-up, and back out", async () => {
     const r = await room();
-    const before = r.hotspotBounds('cop')!;
-    r.setCloseUp('cop');
-    r.setZoom('cop');
+    const before = r.hotspotBounds("cop")!;
+    r.setCloseUp("cop");
+    r.setZoom("cop");
     r.animate(CUT_MS);
     expect(r.zoomed).toBe(true);
-    const near = r.hotspotBounds('cop')!;
+    const near = r.hotspotBounds("cop")!;
     expect(near.height).toBeGreaterThan(before.height * 1.5);
     expect(near.height).toBeLessThan(SCENE_HEIGHT);
-    expect(Math.abs(near.x + near.width / 2 - SCENE_WIDTH / 2)).toBeLessThan(SCENE_WIDTH * 0.1);
+    expect(Math.abs(near.x + near.width / 2 - SCENE_WIDTH / 2)).toBeLessThan(
+      SCENE_WIDTH * 0.1,
+    );
     r.setCloseUp(null);
     r.setZoom(null);
     r.animate(CUT_MS);
     expect(r.zoomed).toBe(false);
     // Back in the room's view: as large as before (the close-up has turned him, so within 5%).
-    const after = r.hotspotBounds('cop')!;
+    const after = r.hotspotBounds("cop")!;
     expect(Math.abs(after.height / before.height - 1)).toBeLessThan(0.05);
   });
 
-  it('keeps floor points where the room camera puts them, and goes back to it', async () => {
+  it("keeps floor points where the room camera puts them, and goes back to it", async () => {
     const r = await room();
-    const before = r.anchor('player', 'head')!;
-    r.setCloseUp('cop');
+    const before = r.anchor("player", "head")!;
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
     r.placePlayer({ x: 500, y: 560 });
     r.setCloseUp(null);
     r.animate(CUT_MS);
-    const after = r.anchor('player', 'head')!;
+    const after = r.anchor("player", "head")!;
     expect(after.x).toBeGreaterThan(before.x);
     expect(after.y).toBeCloseTo(before.y, 0);
     expect(r.closeUp).toBe(false);
   });
 
-  it('picks what the close-up draws: the character, and floor points as the room camera sees them', async () => {
+  it("picks what the close-up draws: the character, and floor points as the room camera sees them", async () => {
     const r = await room();
-    r.setCloseUp('cop');
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
-    const cop = r.hotspotBounds('cop')!;
-    expect(r.hotspotAt({ x: cop.x + cop.width / 2, y: cop.y + cop.height / 2 })).toBe('cop');
+    const cop = r.hotspotBounds("cop")!;
+    expect(
+      r.hotspotAt({ x: cop.x + cop.width / 2, y: cop.y + cop.height / 2 }),
+    ).toBe("cop");
     // The floor drawn at the frame's foot under the player's head, a close-up framed from the
     // chest up, is between the player and the cop, where the view looks.
-    const head = r.anchor('player', 'head')!;
+    const head = r.anchor("player", "head")!;
     const below = r.floorAt({ x: head.x, y: SCENE_HEIGHT - 2 });
     expect(below).not.toBeNull();
     expect(below!.x).toBeGreaterThan(400);
@@ -209,15 +282,15 @@ describe('the 3D renderer, close-up', () => {
   });
 });
 
-describe('the 3D renderer, close-up beside the conversation drawer', () => {
-  it('frames both faces in the part of the frame the drawer leaves clear on the right', async () => {
+describe("the 3D renderer, close-up beside the conversation drawer", () => {
+  it("frames both faces in the part of the frame the drawer leaves clear on the right", async () => {
     const r = await room();
     const aside = 0.42;
     r.setAside(aside);
-    r.setCloseUp('cop');
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
-    for (const who of ['player', 'cop']) {
-      const head = r.anchor(who, 'head')!;
+    for (const who of ["player", "cop"]) {
+      const head = r.anchor(who, "head")!;
       expect(head.x).toBeGreaterThan(0);
       expect(head.x).toBeLessThan((1 - aside) * SCENE_WIDTH);
       expect(head.y).toBeGreaterThan(0);
@@ -225,23 +298,25 @@ describe('the 3D renderer, close-up beside the conversation drawer', () => {
     }
   });
 
-  it('shifts the lens only: the camera stands and looks where it would without the drawer', async () => {
+  it("stands the camera where it would without the drawer, and aims it for the part left clear", async () => {
     const shot = async (aside: number) => {
       const r = await room();
       r.setAside(aside);
-      r.setCloseUp('cop');
+      r.setCloseUp("cop");
       r.animate(CUT_MS);
-      return { at: r.view.getWorldPosition(new Vector3()), facing: r.view.getWorldQuaternion(new Quaternion()) };
+      return {
+        at: r.view.getWorldPosition(new Vector3()),
+        facing: r.view.getWorldQuaternion(new Quaternion()),
+      };
     };
     const [clear, beside] = [await shot(0), await shot(0.42)];
     expect(beside.at.distanceTo(clear.at)).toBeLessThan(1e-9);
-    expect(Math.abs(beside.facing.dot(clear.facing))).toBeGreaterThan(1 - 1e-9);
   });
 
-  it('goes back to the full frame out of the close-up', async () => {
+  it("goes back to the full frame out of the close-up", async () => {
     const r = await room();
     r.setAside(0.42);
-    r.setCloseUp('cop');
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
     r.setCloseUp(null);
     r.animate(CUT_MS);
@@ -249,15 +324,15 @@ describe('the 3D renderer, close-up beside the conversation drawer', () => {
   });
 });
 
-describe('the 3D renderer, close-up on a phone', () => {
+describe("the 3D renderer, close-up on a phone", () => {
   it("frames both faces in the band the phone's conversation panel leaves clear at the top", async () => {
     const r = await room();
     const band = 0.4;
     r.setBand(band);
-    r.setCloseUp('cop');
+    r.setCloseUp("cop");
     r.animate(CUT_MS);
-    for (const who of ['player', 'cop']) {
-      const head = r.anchor(who, 'head')!;
+    for (const who of ["player", "cop"]) {
+      const head = r.anchor(who, "head")!;
       expect(head.x).toBeGreaterThan(0);
       expect(head.x).toBeLessThan(SCENE_WIDTH);
       expect(head.y).toBeGreaterThan(0);
@@ -266,22 +341,30 @@ describe('the 3D renderer, close-up on a phone', () => {
     }
     // From the side, not from behind the player: the two are about as far from the camera.
     const camera = r.view.getWorldPosition(new Vector3());
-    const heads = r.scene.children.filter((o) => o.getObjectByName('anchor_head'));
-    const [near, far] = heads.map((o) => o.getObjectByName('anchor_head')!.getWorldPosition(new Vector3()).distanceTo(camera));
+    const heads = r.scene.children.filter((o) =>
+      o.getObjectByName("anchor_head"),
+    );
+    const [near, far] = heads.map((o) =>
+      o
+        .getObjectByName("anchor_head")!
+        .getWorldPosition(new Vector3())
+        .distanceTo(camera),
+    );
     expect(Math.abs(near! - far!) / far!).toBeLessThan(0.15);
     // Each turned from the other part way to the camera, so both faces show (the camera is on +z).
-    const forward = (o: Object3D) => new Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y));
+    const forward = (o: Object3D) =>
+      new Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y));
     expect(forward(heads[0]!).x).toBeGreaterThan(0);
     expect(forward(heads[0]!).z).toBeGreaterThan(0.3);
     expect(forward(heads[1]!).x).toBeLessThan(0);
     expect(forward(heads[1]!).z).toBeGreaterThan(0.3);
   });
 
-  it('keeps the desktop close-up as it was with the whole frame clear', async () => {
+  it("keeps the desktop close-up as it was with the whole frame clear", async () => {
     const shotWith = async (band?: number) => {
       const r = await room();
       if (band !== undefined) r.setBand(band);
-      r.setCloseUp('cop');
+      r.setCloseUp("cop");
       r.animate(CUT_MS);
       return r.view.getWorldPosition(new Vector3());
     };
