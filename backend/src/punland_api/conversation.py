@@ -160,7 +160,15 @@ MET_BEFORE = (
 # look until he hears it, so the character says it once, and his options never use it before then.
 NAME_UNKNOWN = (
     "The cat doesn't know your name yet. Tell it to him once, early and naturally, in your own "
-    "words, the way you'd introduce yourself; until you have, his options never use your name."
+    "words, the way you'd introduce yourself; until you have, his options never use your name, "
+    "not even in a greeting."
+)
+
+# The first conversation with someone (play-test 2026-12-12: "Hello, Edgar. Nice to see you again."
+# before the cat had ever talked to him): meeting is something the cat obtains when a talk is over.
+FIRST_MEETING = (
+    "This is the first time the cat has ever talked to you: his options greet you as someone new, "
+    'never as someone he knows, and never say "again".'
 )
 
 
@@ -576,6 +584,12 @@ def to_show(character: Character, facts: GameFacts | None) -> tuple[str, ...]:
 
 # The reply that shows an item a trigger takes, when the model offered none that does.
 SHOW_LINE = "I've brought you something."
+
+
+def met_before(facts: GameFacts, character: str) -> bool:
+    """Whether the cat has met the character: a talk with it is over (facts `met`), or, from a
+    browser that doesn't send `met`, he has talked with it."""
+    return character in (facts.met if facts.met is not None else facts.talked)
 
 
 def with_shows(options: tuple[Option, ...], shows: tuple[str, ...]) -> tuple[Option, ...]:
@@ -1006,7 +1020,9 @@ def build_messages(
     if reply is None and not showing:
         system.append(OPENING_FORMAT)
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
-        if facts is not None and character.id in facts.talked and not facts.wearing:
+        if not met_before(facts, character.id):
+            system.append(FIRST_MEETING)
+        elif not facts.wearing:
             system.append(MET_BEFORE)
     if character.id in facts.strangers:
         system.append(NAME_UNKNOWN)

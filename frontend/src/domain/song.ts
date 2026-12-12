@@ -20,6 +20,12 @@ const STRENGTH: Record<Encounter, number> = { seen: 1, held: 2, talked: 3 };
 export interface Met {
   how: Encounter;
   room: string;
+  /**
+   * A character the player has met: a conversation with it has ended (play-test 2026-12-12, "Hello,
+   * Edgar. Nice to see you again." before the first talk). Talking makes `how` talked as the talk
+   * starts, for `talked` conditions; meeting is obtained only once it is over.
+   */
+  parted?: true;
 }
 
 /** The stronger of two encounters with the same thing. */

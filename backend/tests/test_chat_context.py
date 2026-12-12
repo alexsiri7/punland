@@ -4,6 +4,7 @@ from test_deals import ELVIS
 
 from punland_api.conversation import (
     CAT_KNOWS,
+    FIRST_MEETING,
     MET_BEFORE,
     NAME_UNKNOWN,
     SIGN_OFF,
@@ -47,6 +48,22 @@ def test_someone_the_cat_has_met_is_greeted_as_known_unless_he_is_disguised() ->
     assert MET_BEFORE not in system(
         GameFacts(talked=["elvis-parsley"], wearing=["incognito-glasses"])
     )
+
+
+def test_the_first_conversation_is_a_first_meeting_until_it_is_over() -> None:
+    # Requirement: meeting is something the cat obtains (play-test 2026-12-12: "Hello, Edgar. Nice
+    # to see you again." on the first talk). The browser counts a character as talked with from
+    # the moment the talk starts, and as met (`met`) only once a talk with it is over.
+    def system(facts: GameFacts) -> str:
+        return prepare(ELVIS, Conversation(), None, facts=facts).messages[0]["content"]
+
+    first = system(GameFacts(talked=["elvis-parsley"], met=[]))
+    assert FIRST_MEETING in first
+    assert MET_BEFORE not in first
+    again = system(GameFacts(talked=["elvis-parsley"], met=["elvis-parsley"]))
+    assert MET_BEFORE in again
+    assert FIRST_MEETING not in again
+    assert FIRST_MEETING in system(GameFacts())
 
 
 def test_the_cats_options_hold_only_what_he_knows() -> None:
