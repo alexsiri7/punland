@@ -2930,6 +2930,7 @@ const EFFECTS = kindsOf<Effect>()([
   'zoom',
   'zoomOut',
   'dollyZoom',
+  'pullBack',
   'fade',
   'caption',
   'enterWorld',
@@ -2978,7 +2979,7 @@ function readEffects(list: Field, known: Known, check?: (field: Field, effect: E
   const hidden = effects.reduce((out, effect) => ('hide' in effect ? true : 'show' in effect ? false : out), false);
   if (hidden) list.problem('hides the player with no `show` after it: the player would be left out of the scene');
   const zoomed = effects.reduce(
-    (out, effect) => ('zoom' in effect || 'dollyZoom' in effect ? true : 'zoomOut' in effect ? false : out),
+    (out, effect) => ('zoom' in effect || 'dollyZoom' in effect || 'pullBack' in effect ? true : 'zoomOut' in effect ? false : out),
     false,
   );
   if (zoomed) list.problem('zooms in with no `zoomOut` after it: the camera would stay in');
@@ -3313,6 +3314,18 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoomOut = effect.get('zoomOut');
       if (zoomOut.value !== true) zoomOut.problem('must be true');
       return { zoomOut: true };
+    }
+    case 'pullBack': {
+      // The scene's camera `cam_<name>`: whether the scene has it is for the asset validators.
+      const shot = effect.get('pullBack');
+      const name = shot.text();
+      if (typeof shot.value === 'string' && !/^[a-z0-9][a-z0-9-]*$/.test(name)) shot.problem('must be lowercase letters, digits and dashes: the scene camera cam_<name>');
+      const ms = effect.get('ms').optional((field) => {
+        const value = field.number();
+        if (typeof field.value === 'number' && !(value > 0)) field.problem('must be more than 0');
+        return value;
+      });
+      return { pullBack: name, ...(ms !== undefined && { ms }) };
     }
     case 'dollyZoom': {
       const on = effect.get('dollyZoom');

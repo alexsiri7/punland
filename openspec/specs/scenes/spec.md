@@ -702,6 +702,21 @@ A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what
 - WHEN a room's content dolly-zooms with no `zoomOut` after it, on something that is neither a hotspot of the room nor the player, or with an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Pulling the camera back
+A `pullBack` effect (schema 1.75) SHALL move the camera from wherever it is to one of the room's scene's own cameras, the node `cam_<name>` it names, easing in and out over its `ms` (default 8000), and hold it there until a `zoomOut`, which it needs after it in the same effects, or the room changes. The effects after it SHALL run at once; a `wait` holds the cutscene on the shot. A scene without that camera SHALL keep its view.
+
+#### Scenario: The stage was a stadium all along
+- WHEN the band has played its song on the Punland Bowl's stage
+- THEN the camera pulls back and up, past the crowd in front of the stage, until the whole stadium shows, every stand full, and goes back to the room's view at the zoom out
+
+#### Scenario: A pull back the engine can't play
+- WHEN a room's content pulls back with no `zoomOut` after it, to a name that is not lowercase letters, digits and dashes, or with an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
+#### Scenario: A pull back to a camera the scene lacks
+- WHEN a room's content pulls back to a camera its scene has no `cam_<name>` node for
+- THEN the asset check names the room's file and the field
+
 ### Requirement: Fading the view
 A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default, or `white`) and hold it there (`"out"`), or fade it back (`"in"`), over its `ms` (default 1000); the effects after it SHALL wait until it is done, as after a `wait`. A view still faded when the cutscene ends, or when the player leaves the conversation it opened, SHALL fade back in. With reduced motion asked for, the fade SHALL be a short cut instead.
 

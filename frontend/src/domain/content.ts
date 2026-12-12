@@ -1076,7 +1076,14 @@ export type Effect =
    * `zoom` is: for a moment of realisation.
    */
   | { dollyZoom: HotspotId | 'player'; ms?: number }
-  /** The camera goes back to the room's own view (after a `zoom` or a `dollyZoom`). */
+  /**
+   * The camera pulls back from where it is to the scene's camera `cam_<pullBack>` (schema 1.75),
+   * easing over `ms` (PULL_BACK_MS when not given), and is held there until a `zoomOut` or the room
+   * changes: for a reveal, such as the band's stage turning out to be the end of a whole stadium.
+   * The effects after it run at once; a `wait` holds the cutscene on the shot.
+   */
+  | { pullBack: string; ms?: number }
+  /** The camera goes back to the room's own view (after a `zoom`, a `dollyZoom` or a `pullBack`). */
   | { zoomOut: true }
   /**
    * The view fades to `colour` (black when left out) and stays so (`out`), or fades back (`in`),
@@ -1422,6 +1429,9 @@ export const DOOR_MS = 1500;
 
 /** How long a `dollyZoom` takes when its effect gives no `ms`. */
 export const DOLLY_MS = 3000;
+
+/** How long a `pullBack` takes when its effect gives no `ms`. */
+export const PULL_BACK_MS = 8000;
 
 /** What a hotspot is in the scene: a placed character or object, or a part of the scene itself. */
 export type HotspotTarget =

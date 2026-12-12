@@ -455,6 +455,28 @@ describe('content validation', () => {
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be more than 0/,
     },
+    // scenes spec, "Pulling the camera back": Scenario: A pull back the engine can't play
+    {
+      problem: 'a pull back never zoomed out of',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'wide' }),
+      field: 'hotspots[0].interactions[0].effects',
+      message: /zooms in with no `zoomOut` after it/,
+    },
+    {
+      problem: 'a pull back to a camera no scene could name',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'Wide Shot' }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].pullBack',
+      message: /must be lowercase letters, digits and dashes/,
+    },
+    {
+      problem: 'a pull back that takes no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ pullBack: 'wide', ms: 0 }, { zoomOut: true }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
     // scenes spec, "Fading the view": Scenario: A fade the engine can't play
     {
       problem: 'a fade neither out nor in',

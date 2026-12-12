@@ -37,6 +37,7 @@ import {
   dealNotYet,
   dealState,
   DOLLY_MS,
+  PULL_BACK_MS,
   DOOR_MS,
   FADE_MS,
   CAPTION_MS,
@@ -2538,6 +2539,10 @@ function run(
   }
   if ('dollyZoom' in effect) {
     events.push({ type: 'zoomed', hotspot: effect.dollyZoom, dolly: effect.ms ?? DOLLY_MS });
+    return state;
+  }
+  if ('pullBack' in effect) {
+    events.push({ type: 'pulledBack', shot: effect.pullBack, ms: effect.ms ?? PULL_BACK_MS });
     return state;
   }
   if ('zoomOut' in effect) {

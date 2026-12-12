@@ -320,6 +320,12 @@ export class Three3dRenderer implements Renderer {
     this.room?.setZoom(hotspot, dolly);
   }
 
+  setPullBack(shot: string, ms: number): void {
+    this.changed();
+    this.room?.setHover(null);
+    this.room?.setPullBack(shot, ms);
+  }
+
   setExpression(who: string, expression: Expression): void {
     this.changed();
     this.room?.setExpression(who, expression);

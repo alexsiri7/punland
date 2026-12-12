@@ -163,6 +163,7 @@ export {
   type DialogueNode,
   type Effect,
   DOLLY_MS,
+  PULL_BACK_MS,
   type Entity,
   EXPRESSIONS,
   GESTURES,
