@@ -430,6 +430,31 @@ describe('the DOM UI', () => {
     expect(goals()).toEqual(['[ ] Fix the guitar', '[ ] Get a job', '[ ] Become a star', '  [ ] Find the stage']);
   });
 
+  it('neither ticks nor announces a top goal that the next act goes on with under the same name', () => {
+    // Act 1's "Become a star" ends with the first show and Act 2 opens with "Become a star": it
+    // isn't done, so it isn't ticked off, only the goal under it that was.
+    const carriedOn = edited({
+      acts: (file) => {
+        file.acts[0].goals.push({ id: 'star-1', name: 'Become a star', goals: [{ id: 'first-show', name: 'Play my first show' }] });
+        file.acts[1].goals = [{ id: 'star-2', name: 'Become a star', goals: [{ id: 'gig', name: 'Play a gig' }] }];
+      },
+    });
+    const game = new GameSession(carriedOn, { ...newGame(carriedOn), room: 'pub', goals: ['guitar', 'job'] }, { save: async () => {} });
+    const progress = createProgress(document, game);
+    container.append(progress.goals, progress.news);
+    const goals = () =>
+      [...container.querySelectorAll<HTMLInputElement>('[aria-label="Goals"] input')].map(
+        (box) => `${box.checked ? '[x]' : '[ ]'}${box.closest('label')!.textContent}`,
+      );
+    const news = () => [...progress.news.children].map((toast) => toast.textContent);
+    game.dispatch({ type: 'devGoal', goal: 'first-show', reached: true });
+    expect(game.state.act).toBe('two');
+    expect(goals()).toEqual(['[ ] Become a star', '[x] Play my first show']);
+    expect(news()).toEqual(['Objective complete: Play my first show']);
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(goals()).toEqual(['[ ] Become a star', '[ ] Play a gig']);
+  });
+
   it("announces a goal's message once, though another goal of the same name is reached or added later", () => {
     // Tune Story's acts before Act 1 have goals named as Act 1's ("Go to The Three Crows", "Arrive in
     // Punland"): coming into the pub announced each of them again, five toasts at once.
@@ -1515,6 +1540,47 @@ describe('the DOM UI', () => {
         'Thanks! Now I can play.',
         'Not on my watch.',
       ]);
+    });
+
+    it("ticks a goal a show reaches once the character's line for it is up, not before", async () => {
+      const given = edited({
+        characters: (file) => {
+          const bartender = file.characters.find((c: { id: string }) => c.id === 'bartender');
+          bartender.triggers = [
+            {
+              id: 'show-guitar',
+              condition: 'the cat showed you his guitar',
+              when: [{ has: 'guitar' }],
+              onFire: [{ effects: [{ reachGoal: 'job' }] }],
+              line: 'Hand it here. Lovely strings.',
+              useItem: 'guitar',
+            },
+          ];
+        },
+      });
+      localStorage.setItem(GOALS_OPEN_KEY, 'folded');
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', inventory: { carried: ['guitar'], pickedUp: [] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+      const header = container.querySelector<HTMLButtonElement>('.goals-toggle')!;
+      const ticked = () => [...container.querySelectorAll<HTMLInputElement>('.goals-list input:checked')].length;
+
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
+      // Reached already, but the bartender hasn't said so: the panel stays folded, nothing ticked.
+      expect(game.state.goals).toContain('job');
+      expect(header.getAttribute('aria-expanded')).toBe('false');
+      expect(ticked()).toBe(0);
+      await answer(turn('Hand it here. Lovely strings, son.'));
+      // Her line is up: the panel opens for a moment, the goal ticked.
+      expect(header.getAttribute('aria-expanded')).toBe('true');
+      expect(ticked()).toBe(1);
     });
   });
 });
