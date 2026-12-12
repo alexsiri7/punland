@@ -1241,7 +1241,21 @@ export type Effect =
    * one string (tying it again moves it), and only once there are as many strings as links are
    * they judged, all at once: every one a link, solved; otherwise every string snaps.
    */
-  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[]; check?: 'end' };
+  | { connect: StringPin[]; links: [string, string][]; onSolved?: Effect[]; check?: 'end' }
+  /**
+   * A question put to the player (schema 1.73), such as "Should we do a photo shoot?": `prompt`
+   * over the view with a button for each option whose `when` holds as it opens. The player picks
+   * one (Escape picks the last, so put "Not now" last); its effects run, then the effects after
+   * this one. With no option that holds, nothing opens and the rest runs at once.
+   */
+  | { prompt: string; options: PromptOption[] };
+
+/** One answer to a `prompt` (schema 1.73): its button's text, when it is offered, and what it does. */
+export interface PromptOption {
+  text: string;
+  when?: Condition[];
+  effects: Effect[];
+}
 
 /** A pin on a `connect` string board (schema 1.66): its id, its name (the photo's label) and its photo. */
 export interface StringPin {

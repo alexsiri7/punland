@@ -1,0 +1,117 @@
+import { describe, expect, it } from 'vitest';
+import { GameSession } from '../../src/app/session';
+import { loadContent, validateContent } from '../../src/content';
+import { type Content, type GameState, isTownClockPaused, newGame } from '../../src/domain';
+import { createPromptView } from '../../src/presentation/ui/prompt';
+import { apply, type Command, type GameEvent } from '../../src/rules';
+import { files } from './fixtures/content';
+
+// A `prompt` (schema 1.73): a question put to the player, such as the photo booth camera's
+// "Should we do a photo shoot?". A button per option whose conditions hold; the option picked
+// runs its effects, then the effects after the prompt run.
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const cloneFiles = (): Record<string, any> => structuredClone(files);
+
+const PROMPT = {
+  prompt: 'Should we do a photo shoot?',
+  options: [
+    { text: 'Only with a flag', when: [{ flag: 'never' }], effects: [{ say: 'Never.' }] },
+    { text: 'Yes!', effects: [{ set: 'shot', to: true }, { say: 'Click.' }] },
+    { text: 'Not now', effects: [] },
+  ],
+};
+
+/** The fixture game, the pub's bar asking when looked at. */
+function promptContent(prompt: Record<string, unknown> = PROMPT): Record<string, unknown> {
+  const copy = cloneFiles();
+  copy['content/rooms/pub.json'].hotspots[1].interactions[0] = {
+    verb: 'look',
+    effects: [{ say: 'Before.' }, prompt, { say: 'After.' }],
+  };
+  return copy;
+}
+
+function run(content: Content, start: GameState, ...commands: Command[]): { state: GameState; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  let state = start;
+  for (const command of commands) {
+    const step = apply(content, state, command);
+    state = step.state;
+    events.push(...step.events);
+  }
+  return { state, events };
+}
+
+/** The prompt opened by looking at the bar. */
+function opened() {
+  const content = loadContent(promptContent());
+  const start: GameState = { ...newGame(content), room: 'pub' };
+  return { content, ...run(content, start, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' }) };
+}
+
+const said = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+
+describe('a prompt in content', () => {
+  it('is accepted with a question and options', () => {
+    expect(validateContent(promptContent())).toEqual([]);
+  });
+
+  it('refuses no options, an unknown key, and a prompt inside a prompt', () => {
+    const messages = (prompt: Record<string, unknown>) => validateContent(promptContent(prompt)).map((p) => `${p.field} ${p.message}`);
+    expect(messages({ prompt: 'Well?', options: [] }).some((m) => m.includes('at least one option'))).toBe(true);
+    expect(messages({ ...PROMPT, extra: 1 }).some((m) => m.includes('not part of a prompt'))).toBe(true);
+    const nested = { prompt: 'Well?', options: [{ text: 'Again', effects: [PROMPT] }] };
+    expect(messages(nested).some((m) => m.includes('another prompt'))).toBe(true);
+  });
+});
+
+describe('a prompt in play', () => {
+  it('opens after the lines before it with the options that hold, and holds the rest and the input', () => {
+    const { content, state, events } = opened();
+    expect(said(events)).toEqual(['Before.']);
+    expect(events).toContainEqual({ type: 'prompted', text: 'Should we do a photo shoot?', options: ['Yes!', 'Not now'] });
+    expect(isTownClockPaused(state)).toBe(true);
+    expect(run(content, state, { type: 'activate', hotspot: 'door' }).state).toBe(state);
+  });
+
+  it("runs the option picked, then the effects after it", () => {
+    const { content, state } = opened();
+    const yes = run(content, state, { type: 'answer', option: 0 }, { type: 'skip' }, { type: 'skip' });
+    expect(yes.events).toContainEqual({ type: 'answered', option: 0 });
+    expect(yes.state.prompting).toBeUndefined();
+    expect(yes.state.flags.shot).toBe(true);
+    expect(said(yes.events)).toEqual(['Click.', 'After.']);
+    const no = run(content, state, { type: 'answer', option: 1 }, { type: 'skip' });
+    expect(no.state.flags.shot).toBeUndefined();
+    expect(said(no.events)).toEqual(['After.']);
+  });
+
+  it('ignores an option it does not offer, and is skipped when none holds', () => {
+    const { content, state } = opened();
+    expect(run(content, state, { type: 'answer', option: 5 }).state).toBe(state);
+    const none = loadContent(promptContent({ prompt: 'Well?', options: [{ text: 'No', when: [{ flag: 'never' }], effects: [] }] }));
+    const out = run(none, { ...newGame(none), room: 'pub' }, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' });
+    expect(out.events.some((e) => e.type === 'prompted')).toBe(false);
+    expect(said(out.events)).toEqual(['Before.', 'After.']);
+  });
+});
+
+describe('the prompt card', () => {
+  it('shows the question with a button per option; a click answers, Escape picks the last', () => {
+    const { content, state } = opened();
+    const session = new GameSession(content, state, { save: async () => {} });
+    const view = createPromptView(document, session);
+    document.body.append(view.element);
+    expect(view.open()).toBe(true);
+    expect(view.element.getAttribute('role')).toBe('dialog');
+    expect(view.element.querySelector('h2')?.textContent).toBe('Should we do a photo shoot?');
+    const buttons = [...view.element.querySelectorAll('button')].map((b) => b.textContent);
+    expect(buttons).toEqual(['Yes!', 'Not now']);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(session.state.prompting).toBeUndefined();
+    expect(view.open()).toBe(false);
+    expect(session.state.flags.shot).toBeUndefined();
+    view.element.remove();
+  });
+});

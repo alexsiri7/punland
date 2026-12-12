@@ -191,6 +191,7 @@ export {
   type PropStateChange,
   type RoomProp,
   type SeatId,
+  type PromptOption,
   type StringPin,
   SEATED_CLIPS,
   type SeatedClip,

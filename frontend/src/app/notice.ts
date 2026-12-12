@@ -177,7 +177,7 @@ export function notice(
       const { room, watchers, companions } = visit;
       const calm = !still();
       const cutscene = state.cue !== null;
-      const busy = cutscene || state.talking !== undefined || state.chat !== undefined || state.choosing !== undefined;
+      const busy = cutscene || state.talking !== undefined || state.chat !== undefined || state.choosing !== undefined || state.prompting !== undefined;
       const inConversation = (w: Watcher) => state.talking === w.character || state.chat === w.character;
       const present = new Map<string, boolean>();
       const isHere = (w: Watcher) => {
