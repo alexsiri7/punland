@@ -13,7 +13,6 @@ const BEAT = new Set([
   'announce',
   'zoom',
   'dollyZoom',
-  'pullBack',
   'zoomOut',
   'wear',
   'takeOff',
