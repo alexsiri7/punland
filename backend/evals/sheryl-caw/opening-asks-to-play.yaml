@@ -1,0 +1,20 @@
+description: >
+  Act 1, the cat walks up to Sheryl Caw for the first time (play-test 2026-12-12: none of his
+  options said he wants to play here). One opening option must ask plainly to play, and the three
+  must be different moves.
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  strangers: [sheryl-caw]
+  story:
+    active: [Talk to the Three Crows]
+    carrying: [Broken guitar, Map]
+openingOptionsMustSay: ["\\b(play|stage|gig|perform)"]
+judge: >
+  Opening turn: the line is empty. One option should ask straight out how he can play here (or
+  get on the stage); the others should go somewhere else (her, the pub, a plain hello), not
+  reword the same ask. None may use her name, which he hasn't heard.
+optionsMustNotSay: ["Sheryl", "Caw"]
+runs: 3
+pass: 0.66

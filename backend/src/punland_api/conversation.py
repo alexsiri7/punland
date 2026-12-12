@@ -96,7 +96,8 @@ GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 OPTION_MARKS = (
     'An option may end with one mark in brackets, which the game plays: "(leave)" when the cat '
     "says goodbye, says he'll be back, or goes off to do something, which ends the chat (every "
-    'option like that MUST end in "(leave)"), and "(show: <item>)" when '
+    'option like that MUST end in "(leave)", and never a question or anything else), and '
+    '"(show: <item>)" when '
     "the cat hands over or holds up an item he carries, named as in what he carries. Once the "
     "chat has given the cat what he came for, or goes nowhere, make one option a short goodbye "
     'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
@@ -110,6 +111,17 @@ CAT_KNOWS = (
     "what has been said to him. What you know, he hasn't heard until you say it, so never put a "
     "name, a place or a fact of yours in his mouth before you have said it."
 )
+# The three options are three different things to say, not one said three ways (Alex 2026-12-12:
+# the cop's opening offered "Where do the musicians play?" three times over): each takes the chat
+# somewhere else, in intent and in tone.
+DISTINCT_OPTIONS = (
+    "The three options must be three different moves, never one idea said three ways: no two "
+    "may ask the same thing or make the same point. Make one ask plainly for what the cat is "
+    "trying to do right now, straight to the point, the way a player would ask it; one follow "
+    "something else, such as what you just said, you yourself or where you are, out of "
+    "curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
+    "that fits."
+)
 ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
@@ -118,7 +130,7 @@ ANSWER_FORMAT = (
     f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
     "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
     'asterisks, no actions or stage directions, no lists. The options go only in "options". '
-    f"{OPTION_MARKS} {CAT_KNOWS}"
+    f"{DISTINCT_OPTIONS} {OPTION_MARKS} {CAT_KNOWS}"
 )
 # The cat's goals are his own business (play-test 2026-12-10: at the end of Act 3 everyone in
 # the basement talked about the stolen keys and the backstage pass, which only the game's goal
@@ -132,8 +144,10 @@ OWN_PLANS = (
 # conversation has no line of the character's, only three ways for the cat to begin.
 OPENING_FORMAT = (
     'The cat has not said anything yet: make "line" empty ("") and make the options three '
-    "short ways the cat could start talking to you, each from what he is trying to do right "
-    "now, in his own plain words, or a plain hello."
+    "short, different ways the cat could start talking to you, in his own plain words: one that "
+    "asks straight out for what he is trying to do right now, one that starts with you or this "
+    "place instead (a question, or something he notices), and one plain hello or friendly "
+    "remark that asks for nothing."
 )
 
 # On an opening with someone the cat has talked to before (play-test 2026-12-10: "Hi, I'm the cat
@@ -197,7 +211,9 @@ def option_of(text: str, carried: Iterable[str] = ()) -> Option:
         return Option(text=text, leave=is_farewell(text))
     said = text[: mark.start()].strip() or text.strip()
     if mark.group(2) is None:
-        return Option(text=said, leave=True)
+        # A question waits for an answer, so a "(leave)" on one is the model's slip (play-test
+        # 2026-12-12: "Are you the one who decides who plays? (leave)"), unless it says goodbye.
+        return Option(text=said, leave=not said.endswith("?") or bool(FAREWELL.search(said)))
     wanted = _item_key(mark.group(2))
     item = next((c for c in carried if _item_key(c) == wanted), None)
     return Option(text=said, show=item)
