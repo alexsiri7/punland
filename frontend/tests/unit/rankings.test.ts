@@ -320,3 +320,22 @@ describe("the game's charts", () => {
     expect(board?.size).toBe(10);
   });
 });
+
+describe("the game's charts", () => {
+  // Act 3 canon: the cat is in hiding, presumed to have done away with the Song Master, so he is
+  // off the Punland Charts, and Bark Anthony tops them with the stolen songs.
+  const game = loadContent();
+  const ranking = game.rankings.charts!;
+  const top = (act: string) => rankOf(game, { ...newGame(game), act }, ranking);
+
+  it('leave the cat off in Act 3, with the dog on top and the board still full', () => {
+    const act3 = top('3');
+    expect(act3.some(({ entry }) => entry.player)).toBe(false);
+    expect(act3[0]!.entry.id).toBe('rival');
+    expect(act3.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keep the cat on them in Act 2', () => {
+    expect(top('2').some(({ entry }) => entry.player)).toBe(true);
+  });
+});
