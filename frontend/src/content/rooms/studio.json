@@ -74,7 +74,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "These speakers played my own songs once, before the Colonel owned them. Kurt walked out the day I signed. He was right."
+              "say": "These speakers played my own songs once, before the Colonel owned them. Half my old band walked out the day I signed. They were right."
             }
           ]
         }
@@ -226,48 +226,101 @@
               "by": "colonel"
             },
             {
-              "say": "And if I don't?"
-            },
-            {
-              "say": "Then you're a nobody from Literal Village again. The songs are mine, and your followers follow the jingles, not you.",
-              "by": "colonel"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "colonel-agree",
-      "name": "Colonel Tom Pike",
-      "verb": "Say yes to",
-      "target": {
-        "entity": "colonel",
-        "at": {
-          "x": 1.6,
-          "z": -1.9
-        }
-      },
-      "walkTo": {
-        "x": 0.6,
-        "z": -1.3
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "say": "Fine. I'll do it."
-            },
-            {
-              "say": "Good kitten. Red light's on.",
-              "by": "colonel"
-            },
-            {
-              "set": "signed-jingle",
-              "to": true
-            },
-            {
-              "reachGoal": "studio-choice"
+              "prompt": "Sing the jingle?",
+              "options": [
+                {
+                  "text": "Say yes",
+                  "effects": [
+                    {
+                      "say": "Fine. I'll do it."
+                    },
+                    {
+                      "say": "Good kitten. Red light's on.",
+                      "by": "colonel"
+                    },
+                    {
+                      "set": "signed-jingle",
+                      "to": true
+                    },
+                    {
+                      "reachGoal": "studio-choice"
+                    }
+                  ]
+                },
+                {
+                  "text": "Hand back the contract",
+                  "when": [
+                    {
+                      "has": "pike-contract"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Colonel. Your contract."
+                    },
+                    {
+                      "gesture": "give"
+                    },
+                    {
+                      "say": "I'm breaking it. Keep the songs. Keep the followers. I'm going home."
+                    },
+                    {
+                      "say": "You walk out that door, kitten, you're nobody from nowhere.",
+                      "by": "colonel"
+                    },
+                    {
+                      "say": "Then I'll be nobody I chose to be."
+                    },
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "reachGoal": "studio-choice"
+                    }
+                  ]
+                },
+                {
+                  "text": "Break the contract",
+                  "when": [
+                    {
+                      "not": {
+                        "has": "pike-contract"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "No more jingles, Colonel. I tore up my copy of your contract. Keep the songs. Keep the followers. I'm going home."
+                    },
+                    {
+                      "say": "You walk out that door, kitten, you're nobody from nowhere.",
+                      "by": "colonel"
+                    },
+                    {
+                      "say": "Then I'll be nobody I chose to be."
+                    },
+                    {
+                      "reachGoal": "studio-choice"
+                    }
+                  ]
+                },
+                {
+                  "text": "Ask what if I don't",
+                  "effects": [
+                    {
+                      "say": "And if I don't?"
+                    },
+                    {
+                      "say": "Then you're a nobody from Literal Village again. The songs are mine, and your followers follow the jingles, not you.",
+                      "by": "colonel"
+                    }
+                  ]
+                },
+                {
+                  "text": "Not yet",
+                  "effects": []
+                }
+              ]
             }
           ]
         }

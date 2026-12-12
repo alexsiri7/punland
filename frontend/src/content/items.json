@@ -39,7 +39,7 @@
             },
             {
               "not": {
-                "flag": "back-in-punland"
+                "goal": "leave-home"
               }
             }
           ],
@@ -290,7 +290,7 @@
     },
     "cheese": {
       "name": "Wedge of cheese",
-      "noUse": "Gordon's cheese, borrowed forever."
+      "noUse": "The chef's cheese, borrowed forever."
     },
     "herb-omelette": {
       "name": "Herb omelette",
@@ -305,6 +305,18 @@
       "name": "The Colonel's contract",
       "noUse": "It's a contract, not a tool. Either I sign it and hand it to the Colonel, or I tear it up.",
       "onUse": [
+        {
+          "when": [
+            {
+              "act": "4-studio"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not behind his back. If I'm breaking this contract, I hand it to the Colonel and tell him to his face."
+            }
+          ]
+        },
         {
           "when": [
             {

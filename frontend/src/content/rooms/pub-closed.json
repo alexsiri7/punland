@@ -172,147 +172,139 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "bartender"
+              "prompt": "Last orders.",
+              "options": [
+                {
+                  "text": "Ask her name",
+                  "when": [
+                    {
+                      "stat": "bond",
+                      "atLeast": 4
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "All this time, and I never asked. What's your name?"
+                    },
+                    {
+                      "say": "Took you long enough, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "It's Nina.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "Nina."
+                    },
+                    {
+                      "say": "Say it again. I like how it sounds when you say it.",
+                      "by": "bartender"
+                    },
+                    {
+                      "set": "encore-together",
+                      "to": true
+                    },
+                    {
+                      "reachGoal": "last-orders"
+                    }
+                  ]
+                },
+                {
+                  "text": "Say goodnight",
+                  "when": [
+                    {
+                      "stat": "bond",
+                      "atLeast": 4
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "I should go. It's late."
+                    },
+                    {
+                      "say": "It is. Come back tomorrow, kid. And the day after.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "I will."
+                    },
+                    {
+                      "reachGoal": "last-orders"
+                    }
+                  ]
+                },
+                {
+                  "text": "Say goodnight",
+                  "when": [
+                    {
+                      "stat": "bond",
+                      "atLeast": 2
+                    },
+                    {
+                      "not": {
+                        "stat": "bond",
+                        "atLeast": 4
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "I should go. It's late."
+                    },
+                    {
+                      "say": "Don't be a stranger, kid. Whatever happens next, there's a stool here with your name on it.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "I'll come back. I promise."
+                    },
+                    {
+                      "reachGoal": "last-orders"
+                    }
+                  ]
+                },
+                {
+                  "text": "Say goodnight",
+                  "when": [
+                    {
+                      "not": {
+                        "stat": "bond",
+                        "atLeast": 2
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "I should go. It's late."
+                    },
+                    {
+                      "say": "Go on, star. Proud of you, kid. Milk's always on the house.",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "Thanks. For everything."
+                    },
+                    {
+                      "reachGoal": "last-orders"
+                    }
+                  ]
+                },
+                {
+                  "text": "Talk a while",
+                  "effects": [
+                    {
+                      "talk": "bartender"
+                    }
+                  ]
+                },
+                {
+                  "text": "Not yet",
+                  "effects": []
+                }
+              ]
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "goodnight",
-      "name": "Bartender",
-      "verb": "Say goodnight to",
-      "target": {
-        "entity": "bartender",
-        "at": {
-          "x": 2.9,
-          "z": -3.2
-        }
-      },
-      "walkTo": {
-        "x": 2.7,
-        "z": -1.85
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "stat": "bond",
-              "atLeast": 4
-            }
-          ],
-          "effects": [
-            {
-              "say": "I should go. It's late."
-            },
-            {
-              "say": "It is. Come back tomorrow, kid. And the day after.",
-              "by": "bartender"
-            },
-            {
-              "say": "I will."
-            },
-            {
-              "reachGoal": "last-orders"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
-              "stat": "bond",
-              "atLeast": 2
-            }
-          ],
-          "effects": [
-            {
-              "say": "I should go. It's late."
-            },
-            {
-              "say": "Don't be a stranger, kid. Whatever happens next, there's a stool here with your name on it.",
-              "by": "bartender"
-            },
-            {
-              "say": "I'll come back. I promise."
-            },
-            {
-              "reachGoal": "last-orders"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "say": "I should go. It's late."
-            },
-            {
-              "say": "Go on, star. Proud of you, kid. Milk's always on the house.",
-              "by": "bartender"
-            },
-            {
-              "say": "Thanks. For everything."
-            },
-            {
-              "reachGoal": "last-orders"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "her-name",
-      "name": "Bartender",
-      "verb": "Ask the name of",
-      "target": {
-        "entity": "bartender",
-        "at": {
-          "x": 2.9,
-          "z": -3.2
-        }
-      },
-      "walkTo": {
-        "x": 2.7,
-        "z": -1.85
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "say": "All this time, and I never asked. What's your name?"
-            },
-            {
-              "say": "Took you long enough, kid.",
-              "by": "bartender"
-            },
-            {
-              "say": "It's Nina.",
-              "by": "bartender"
-            },
-            {
-              "say": "Nina."
-            },
-            {
-              "say": "Say it again. I like how it sounds when you say it.",
-              "by": "bartender"
-            },
-            {
-              "set": "encore-together",
-              "to": true
-            },
-            {
-              "reachGoal": "last-orders"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "stat": "bond",
-          "atLeast": 4
         }
       ]
     }
