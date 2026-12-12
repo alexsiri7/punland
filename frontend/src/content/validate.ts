@@ -3041,7 +3041,7 @@ const CARD_TEXT_MAX = 120;
 
 function readConnect(effect: Field, known: Known): Effect {
   for (const key of Object.keys(effect.value as object)) {
-    if (!['connect', 'links', 'onSolved', 'check', 'cards', 'story'].includes(key)) effect.get(key).problem('is not part of a connect');
+    if (!['connect', 'links', 'onSolved', 'check', 'cards', 'story', 'middle'].includes(key)) effect.get(key).problem('is not part of a connect');
   }
   const pinsField = effect.get('connect');
   const pins = pinsField.list((pin) => {
@@ -3132,6 +3132,21 @@ function readConnect(effect: Field, known: Known): Effect {
     };
     return { by, right: lines('right'), wrong: lines('wrong') };
   });
+  // The photo in the middle of a deduction board (schema 1.74), which takes no string.
+  const middleField = effect.get('middle');
+  const middle = middleField.optional((field) => {
+    field.object();
+    for (const key of Object.keys(isObject(field.value) ? field.value : {})) {
+      if (key !== 'name' && key !== 'picture') field.get(key).problem('is not part of a middle photo');
+    }
+    const name = field.get('name').text();
+    const picture = field.get('picture').text();
+    if (typeof field.get('picture').value === 'string' && !PIN_PICTURE.test(picture)) {
+      field.get('picture').problem('must be the path of a .webp under pictures/, e.g. pictures/detectives-office/fridge.webp');
+    }
+    return { name, picture };
+  });
+  if (cards === undefined && middle !== undefined) middleField.problem('needs cards: only a board of photos and cards has a middle photo');
   if (cards !== undefined && story === undefined) storyField.problem('is needed with cards: who tells the story the strings make');
   if (cards === undefined && story !== undefined) storyField.problem('needs cards: only a board of photos and cards tells a story');
   return {
@@ -3141,6 +3156,7 @@ function readConnect(effect: Field, known: Known): Effect {
     ...(checkField.value === 'end' && cards === undefined && { check: 'end' as const }),
     ...(cards !== undefined && { cards }),
     ...(story !== undefined && { story }),
+    ...(cards !== undefined && middle !== undefined && { middle }),
   };
 }
 

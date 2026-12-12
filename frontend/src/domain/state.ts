@@ -1,6 +1,6 @@
 import type { BandMember } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
-import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory } from './content';
+import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -113,6 +113,7 @@ export interface GameState {
      */
     cards?: StringCard[];
     story?: BoardStory;
+    middle?: BoardMiddle;
     telling?: { right: boolean; by: string; lines?: string[] };
     solved?: true;
     onSolved: Effect[];

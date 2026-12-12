@@ -196,6 +196,7 @@ export {
   type PromptOption,
   type StringPin,
   type StringCard,
+  type BoardMiddle,
   type BoardStory,
   SEATED_CLIPS,
   type SeatedClip,

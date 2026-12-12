@@ -2412,6 +2412,7 @@ function runEffects(
         ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),
         ...(effect.cards && { cards: effect.cards, strung: [] }),
         ...(effect.story && { story: effect.story }),
+        ...(effect.middle && { middle: effect.middle }),
         onSolved: effect.onSolved ?? [],
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,

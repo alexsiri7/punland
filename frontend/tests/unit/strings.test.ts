@@ -3,7 +3,7 @@ import { validatePinPictures } from '../../src/assets/pictures';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame, toSave } from '../../src/domain';
-import { createStringsView, pinHeads, SOLVED_MS } from '../../src/presentation/ui/strings';
+import { createStringsView, deductionHeads, pinHeads, SOLVED_MS } from '../../src/presentation/ui/strings';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 import { pictureFiles } from './support/files';
@@ -344,6 +344,13 @@ describe('a deduction board in content (cards and story, schema 1.74)', () => {
     expect(messages({ story: { by: 'nobody', right: ['a'], wrong: ['b'] } })).toMatch(/nobody/);
     expect(validateContent(boardContent({ story: DEDUCTION.story })).map((p) => p.message).join()).toContain('needs cards');
   });
+
+  it('takes a middle photo, with no string, only with cards', () => {
+    const middle = { name: 'Bark Anthony', picture: 'pictures/detectives-office/bark.webp' };
+    expect(validateContent(deductionContent({ middle }))).toEqual([]);
+    expect(validateContent(deductionContent({ middle: { ...middle, picture: 'bark.png' } })).map((p) => p.message).join()).toMatch(/\.webp under pictures/);
+    expect(validateContent(boardContent({ middle })).map((p) => p.message).join()).toContain('needs cards');
+  });
 });
 
 describe('a deduction board in play', () => {
@@ -421,6 +428,24 @@ describe('a deduction board on screen', () => {
     return { session, strings, pin, tie, tell, story, after, asked };
   }
   const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+  it('hangs a middle photo between the photos, which no string can be tied to', () => {
+    const content = loadContent(deductionContent({ middle: { name: 'Bark Anthony', picture: 'pictures/detectives-office/bark.webp' } }));
+    const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const strings = createStringsView(document, session, () => {});
+    document.body.append(strings.element);
+    session.dispatch({ type: 'activate', hotspot: 'bar' });
+    session.dispatch({ type: 'tick', dtMs: 10000 });
+    session.dispatch({ type: 'skip' });
+    expect(strings.element.hidden).toBe(false);
+    const middle = strings.element.querySelector<HTMLElement>('.strings-middle')!;
+    expect(middle.tagName).toBe('FIGURE');
+    expect(middle.textContent).toBe('Bark Anthony');
+    expect(middle.querySelector('img')!.getAttribute('src')).toBe('/pictures/detectives-office/bark.webp');
+    expect(strings.element.querySelectorAll('button.strings-pin')).toHaveLength(PHOTOS.length + CARDS.length);
+    // The photos stand aside for it.
+    expect(deductionHeads(8, 4, true).photos.every((head) => head.x < 30 || head.x > 70)).toBe(true);
+  });
 
   it('shows the cards as words, and Tell the story only once every photo is strung', () => {
     const { pin, tie, tell } = view(async () => null);

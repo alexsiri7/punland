@@ -1,4 +1,4 @@
-import { gameFacts, type StringCard, type StringPin } from '../../domain';
+import { type BoardMiddle, gameFacts, type StringCard, type StringPin } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -37,11 +37,13 @@ export function pinHeads(count: number): Head[] {
 
 /**
  * Where a deduction board's (schema 1.74) photos' and cards' heads go, in percent: the photos in
- * rows over the top of the board, the cards in one row along the bottom.
+ * rows over the top of the board, the cards in one row along the bottom. With a `middle` photo the
+ * photos move out to either side of it, leaving the middle of the top free.
  */
-export function deductionHeads(photos: number, cards: number): { photos: Head[]; cards: Head[] } {
+export function deductionHeads(photos: number, cards: number, middle = false): { photos: Head[]; cards: Head[] } {
+  const side = (x: number) => (!middle ? x : x < 50 ? x * 0.72 : 100 - (100 - x) * 0.72);
   return {
-    photos: pinHeads(photos).map((head) => ({ x: head.x, y: head.y * 0.62 })),
+    photos: pinHeads(photos).map((head) => ({ x: side(head.x), y: head.y * 0.62 })),
     cards: Array.from({ length: cards }, (_, i) => ({ x: ((i + 0.5) / cards) * 100, y: 74 })),
   };
 }
@@ -174,13 +176,16 @@ export function createStringsView(
     const connecting = session.state.connecting;
     if (!connecting) return;
     const cards = connecting.cards ?? [];
-    const at = cards.length > 0 ? deductionHeads(connecting.pins.length, cards.length) : { photos: pinHeads(connecting.pins.length), cards: [] };
+    const at =
+      cards.length > 0
+        ? deductionHeads(connecting.pins.length, cards.length, connecting.middle !== undefined)
+        : { photos: pinHeads(connecting.pins.length), cards: [] };
     heads = new Map([...connecting.pins.map((pin, i) => [pin.id, at.photos[i]!] as const), ...cards.map((c, i) => [c.id, at.cards[i]!] as const)]);
     buttons = new Map([
       ...connecting.pins.map((pin, i) => [pin.id, card(pin, at.photos[i]!, i)] as const),
       ...cards.map((c, i) => [c.id, conclusion(c, at.cards[i]!, i)] as const),
     ]);
-    pins.replaceChildren(...buttons.values());
+    pins.replaceChildren(...buttons.values(), ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []));
     svg.replaceChildren();
     for (const i of connecting.tied) string(...connecting.links[i]!, 'tied');
     if (!connecting.solved || cards.length > 0) for (const pair of connecting.strung ?? []) string(...pair, 'tied');
@@ -230,6 +235,25 @@ export function createStringsView(
     text.textContent = c.text;
     button.append(tack, text);
     return button;
+  };
+  /** A deduction board's photo in the middle: pinned up, but no string runs to it. */
+  const centre = (middle: BoardMiddle): HTMLElement => {
+    const figure = doc.createElement('figure');
+    figure.className = 'strings-pin strings-middle';
+    figure.style.left = '50%';
+    figure.style.top = '4%';
+    const photo = doc.createElement('img');
+    photo.className = 'strings-photo';
+    photo.src = `/${middle.picture}`;
+    photo.alt = middle.name;
+    photo.draggable = false;
+    const label = doc.createElement('figcaption');
+    label.className = 'strings-label';
+    label.textContent = middle.name;
+    const tack = doc.createElement('span');
+    tack.className = 'strings-tack';
+    figure.append(tack, photo, label);
+    return figure;
   };
   const card = (pin: StringPin, head: Head, i: number): HTMLButtonElement => {
     const button = pinButton(pin.id, pin.name, head, i, 'strings-pin');

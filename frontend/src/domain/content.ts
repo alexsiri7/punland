@@ -1247,7 +1247,8 @@ export type Effect =
    * card it belongs with (a photo may belong with more than one). Nothing snaps: once every photo
    * is strung the player asks for the `story`, which its teller tells from the strings as they
    * are, by the AI or, without it, from its `right` or `wrong` lines. A right board is solved
-   * once told; told wrong, every string comes off and the player starts again.
+   * once told; told wrong, every string comes off and the player starts again. A `middle` photo
+   * hangs in the middle of the board with no string.
    */
   | {
       connect: StringPin[];
@@ -1256,6 +1257,7 @@ export type Effect =
       check?: 'end';
       cards?: StringCard[];
       story?: BoardStory;
+      middle?: BoardMiddle;
     }
   /**
    * A question put to the player (schema 1.73), such as "Should we do a photo shoot?": `prompt`
@@ -1286,6 +1288,17 @@ export interface StringCard {
   id: string;
   /** The conclusion, as the board shows it: "Bark has him locked up somewhere." */
   text: string;
+}
+
+/**
+ * A deduction board's photo in the middle (schema 1.74), such as the suspect's: no string runs to
+ * or from it, and the photos sit either side of it.
+ */
+export interface BoardMiddle {
+  /** What the photo shows, under it and for a screen reader: "Bark Anthony". */
+  name: string;
+  /** The photo's path under public/, a `.webp` under pictures/ (assets/pictures.ts). */
+  picture: string;
 }
 
 /**
