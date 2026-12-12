@@ -22,6 +22,7 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
   await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
   await skipLines(page);
 
+  // Requirement: How a post's subject is drawn (something flat on the floor, from above).
   // The hashtag on the floor names nobody: its post is the renderer's photo of it.
   await clickHotspot(page, 'Hashtag');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });

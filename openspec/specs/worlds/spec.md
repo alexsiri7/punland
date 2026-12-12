@@ -55,7 +55,7 @@ In the online world, what the player looks at SHALL come up as a post: a photo o
 - AND once the lines are over, the post goes
 
 ### Requirement: A post's photo
-A post's photo SHALL show who or what the post is about, never just the room around it. Each look in the online world SHALL have a subject: a character looked at (with whoever the line that names it names with it); else the characters named in the first of the look's lines that names any, together in one photo when a line names several; else the band, as its faces, when a line is about the band (its name, "the band", "us", "our"); else the object looked at, drawn on its own; else the part of the scene looked at. A character is named by name, by online handle (`@RubyRadish`) or inside a hashtag (`#FindTheSongMaster`). Characters SHALL be shown as portraits. A part of the scene SHALL be the first picture of it in the picture registry when it has one, else a photo the renderer takes of it from where the room's camera stands, without the player in front of it, or from straight above when it lies flat on the floor. On a part of the scene, a later line that names someone else SHALL show them, until a line names someone else again.
+A post's photo SHALL show who or what the post is about, never just the room around it. Its subject SHALL be, in order: a character looked at, with whoever its line names with it; the characters named in the first line that names any, together in one photo; the band, as its faces, when a line is about the band; the object looked at, drawn on its own; else the part of the scene looked at.
 
 #### Scenario: A story about someone shows them
 - GIVEN the player looks at the Stories online
@@ -66,6 +66,14 @@ A post's photo SHALL show who or what the post is about, never just the room aro
 - GIVEN the detectives' ad is suggested to the player online
 - WHEN the player looks at it
 - THEN the post's photo shows Starchy and Husk together, from its first line, though that line names nobody
+
+### Requirement: How a post's subject is drawn
+A character SHALL be named by name, by online handle (`@RubyRadish`) or inside a hashtag (`#FindTheSongMaster`), and drawn as a portrait. A part of the scene SHALL be its first picture in the picture registry, else the renderer's photo of it without the player, from straight above when it lies flat on the floor. On a part of the scene, a later line naming someone else SHALL show them.
+
+#### Scenario: Something flat on the floor is photographed from above
+- GIVEN the player looks online at something that lies flat on the floor and names nobody
+- WHEN its post comes up
+- THEN its photo looks straight down on it
 
 #### Scenario: A post shows the renderer's photo
 - GIVEN the thing looked at online names nobody and has no picture in the registry
