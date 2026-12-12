@@ -228,7 +228,36 @@ function testBundle(editRoom?: (room: Json) => void) {
   return { contentFiles, registry, files };
 }
 
+/** A plate to pick up, standing on a table of the scene (schema 1.70). */
+function plateOnTable(target: Json = {}): Json {
+  return {
+    id: 'plate-on-table',
+    name: 'Plate',
+    verb: 'Pick up',
+    target: { entity: 'plate', at: { x: 1, z: -1 }, place: 'table-1', state: 'empty', ...target },
+    walkTo: { x: 1, z: -0.5 },
+    interactions: [{ verb: 'pickup', effects: [{ say: 'Mine.' }] }],
+  };
+}
+
 describe('places and prop states (content & asset validation)', () => {
+  it('accepts an object hotspot standing on a place in a state (schema 1.70)', () => {
+    const { contentFiles, registry, files } = testBundle((r) => r.hotspots.push(plateOnTable()));
+    expect(validateContent(contentFiles)).toEqual([]);
+    const loaded = loadContent(contentFiles);
+    expect(loaded.rooms['cafe']!.hotspots.find((h) => h.id === 'plate-on-table')!.target).toMatchObject({ place: 'table-1', state: 'empty' });
+    expect(validateAssets(registry, loaded, files)).toEqual([]);
+  });
+
+  it('refuses a state on a hotspot that places a character (schema 1.70)', () => {
+    const { contentFiles } = testBundle((r) => (r.hotspots[1].target.state = 'empty'));
+    expect(validateContent(contentFiles)).toContainEqual({
+      file: 'content/rooms/cafe.json',
+      field: expect.stringMatching(/target\.state$/),
+      message: expect.stringMatching(/only a hotspot that places an object/),
+    });
+  });
+
   it('accepts valid room props, patrol pickUp/putDown/propState, and propState effects', () => {
     const { contentFiles, registry, files } = testBundle();
     expect(validateContent(contentFiles)).toEqual([]);
@@ -263,6 +292,8 @@ describe('places and prop states (content & asset validation)', () => {
     ['a putDown becomes state the object model lacks', (r) => (r.hotspots[1].target.patrol.path[1].putDown.becomes = 'cracked'), /path\[1\]\.putDown\.becomes$/, /not a state of/],
     ['a stop propState the object model lacks', (r) => (r.hotspots[1].target.patrol.path[2].propState.state = 'melted'), /path\[2\]\.propState\.state$/, /not a state of/],
     ['an effect propState the object model lacks', (r) => (r.hotspots[0].interactions[0].effects[0].propState = 'melted'), /effects\[0\]\.propState$/, /not a state of/],
+    ['an object hotspot place the scene lacks (schema 1.70)', (r) => r.hotspots.push(plateOnTable({ place: 'shelf-9' })), /plate-on-table\]\.target\.place$/, /not a place of/],
+    ['an object hotspot state the model lacks (schema 1.70)', (r) => r.hotspots.push(plateOnTable({ state: 'melted' })), /plate-on-table\]\.target\.state$/, /not a state of/],
   ])('asset validator refuses %s', (_, edit, field, message) => {
     const { contentFiles, registry, files } = testBundle(edit);
     const loaded = loadContent(contentFiles);

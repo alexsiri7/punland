@@ -87,6 +87,9 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       const seat = target.seat !== undefined && !moved && !visiting ? target.seat : undefined;
       const seatedClip = !moved && !visiting ? target.clip : undefined;
       const restPose = seatedClip ?? (seat !== undefined ? (pose ?? ('sit' as const)) : pose);
+      // An object on a place of the scene (schema 1.70): a glass on a table, unless a `move` took it.
+      const isObject = !Object.hasOwn(content.characters, target.entity);
+      const place = isObject && target.place !== undefined && !moved ? target.place : undefined;
       return {
         hotspot: h.id,
         model,
@@ -96,6 +99,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         ...(restPose !== undefined && { pose: restPose }),
         ...(seat !== undefined && { seat }),
         ...(faces && seat === undefined && { faces }),
+        ...(place !== undefined && { place }),
+        ...(isObject && target.state !== undefined && { state: target.state }),
       };
     }),
     player: {

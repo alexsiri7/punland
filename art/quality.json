@@ -586,6 +586,16 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/sequin-scarf"
     },
+    "object/woolly-scarf": {
+      "status": "passed",
+      "date": "2026-12-12",
+      "previews": "docs/screenshots/blender/woolly-scarf"
+    },
+    "object/lost-and-found": {
+      "status": "passed",
+      "date": "2026-12-12",
+      "previews": "docs/screenshots/blender/lost-and-found"
+    },
     "object/smashed-lamp": {
       "status": "passed",
       "date": "2026-12-08",

@@ -2088,9 +2088,12 @@ function readTarget(target: Field, known: Known): HotspotTarget {
   if (faces !== undefined && known.object.has(id) && !known.character.has(id)) {
     facesField.problem("is where a character looks: only a hotspot that places a character has one");
   }
+  // On an object, `place` is the table or shelf it stands on (schema 1.70).
   const place = target.get('place').optional(readPlace);
-  if (place !== undefined && known.object.has(id) && !known.character.has(id)) {
-    target.get('place').problem('is a table or bar place for a customer: only a hotspot that places a character has one');
+  const stateField = target.get('state');
+  const state = stateField.optional(readPropState);
+  if (state !== undefined && !(known.object.has(id) && !known.character.has(id))) {
+    stateField.problem('is the state an object shows: only a hotspot that places an object has one');
   }
   const orders = readOrders(target, known, seat !== undefined || seats !== undefined || place !== undefined);
   if (orders.orders !== undefined && known.object.has(id) && !known.character.has(id)) {
@@ -2109,6 +2112,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
     ...(via !== undefined && { via }),
     ...(faces !== undefined && { faces }),
     ...(place !== undefined && { place }),
+    ...(state !== undefined && { state }),
     ...(orders.orders !== undefined && { orders: orders.orders }),
     ...(orders.consumeMs !== undefined && { consumeMs: orders.consumeMs }),
   };

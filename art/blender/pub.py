@@ -2849,7 +2849,7 @@ class Pub:
         thick bullnose oak counter top with stepped apron & carved brackets, deeply fielded front
         panels separated by fluted pilasters, recessed plinth base, smooth round brass foot rail
         on curved stanchions, Victorian brass beer-tap font with slotted drip tray and turned
-        pump handles with medallions, plus a sculpted tulip pint on a coaster and brass bar bell."""
+        pump handles with medallions, plus a beer mat and a brass bar bell."""
         lens, body = self.lens, self.body
         front = lens.depth_at(512)
         # Lowered from rows 356/382 (1.16 m) to rows 385/411 (~0.95 m waist height, #396),
@@ -3033,32 +3033,13 @@ class Pub:
             add_ellipsoid(body, (tx_p, top + 0.285, tz + 0.055), (0.025, 0.030, 0.007), badge_tone, u_segs=10, v_segs=4)
 
         # --- Right Bar Counter Props (clear of bartender at x=1010!) ---
-        # Sculpted tulip pint glass of golden ale with domed creamy head on a round pub beer mat
+        # A round pub beer mat
         px_pint = lens.at(1159, 356, front).x
         pz_pint = front - 0.13
         # Round beer mat coaster (cream with crimson inner ring)
         add_lathe(body, px_pint, pz_pint, [(top, 0.062), (top + 0.006, 0.062)], "photo", sides=14)
         add_lathe(body, px_pint, pz_pint, [(top + 0.005, 0.048), (top + 0.008, 0.048)], "poster-red", sides=12)
-        # Clear glass base foot
-        add_lathe(body, px_pint, pz_pint, [(top + 0.007, 0.034), (top + 0.024, 0.035)], "parchment", sides=14, smooth=True)
-        # Tulip pint golden ale body
-        pint_prof = [
-            (top + 0.024, 0.035),
-            (top + 0.070, 0.040),
-            (top + 0.118, 0.048),
-            (top + 0.146, 0.050),
-            (top + 0.158, 0.047),
-        ]
-        add_lathe(body, px_pint, pz_pint, pint_prof, "beer", sides=14, smooth=True)
-        # Creamy frothy beer head with soft rounded dome crown
-        froth_prof = [
-            (top + 0.156, 0.0475),
-            (top + 0.178, 0.0485),
-            (top + 0.194, 0.045),
-            (top + 0.204, 0.032),
-        ]
-        add_lathe(body, px_pint, pz_pint, froth_prof, "froth", sides=14, smooth=True)
-        add_ellipsoid(body, (px_pint, top + 0.202, pz_pint), (0.040, 0.016, 0.040), "froth", u_segs=12, v_segs=4)
+        # No pint on the mat: every glass in the pub is one somebody can pick up (Alex 2026-12-12).
 
         # Classic gleaming brass pub service bell sitting to the right of the pint
         bx_bell = lens.at(1214, 356, front).x

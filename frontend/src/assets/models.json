@@ -1083,6 +1083,22 @@
       }
     },
     {
+      "id": "object/woolly-scarf",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/woolly-scarf.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/lost-and-found",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/lost-and-found.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/leather-jacket",
       "kind": "object",
       "model3d": {

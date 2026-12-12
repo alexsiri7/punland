@@ -99,8 +99,10 @@ export interface Manifest {
  * `mentions`, the words that give it away, for checking lines that use it before it is known.
  * And 69 a `connect` board's `check: "end"`: no string snaps until there are as many as links,
  * then all are judged at once, so the board gives nothing away pair by pair.
+ * And 70 an object hotspot's `place` and `state`: the object stands on a `place_<id>` of the
+ * scene (a glass on a table) showing that `state_<name>`, so things to pick up can sit on tables.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 69 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 70 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
