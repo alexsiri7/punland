@@ -906,6 +906,56 @@ describe('table service (app + FakeRenderer)', () => {
     expect(renderer.calls).toContainEqual({ method: 'placeProp', at: 'table1_a', model: 'object/pint', state: 'full' });
   });
 
+  it('serves nobody while the story keeps the server and customers away (presentWhen), and starts once they are there', async () => {
+    // The Act 2 close-up: the pub is shut (`pub-closed`), Dolly and the regulars are gone, and no
+    // glass may turn up on a table that the player cannot collect.
+    const { contentFiles } = serviceBundle((r) => {
+      const closed = [{ not: { flag: 'closed' } }];
+      r.hotspots = [
+        r.hotspots[0],
+        {
+          id: 'open-up',
+          name: 'Open up',
+          verb: 'Look at',
+          target: { node: 'door' },
+          walkTo: { x: 2.5, z: -0.6 },
+          interactions: [{ verb: 'look', effects: [{ set: 'closed', to: false }] }],
+        },
+        { ...r.hotspots[1], presentWhen: closed },
+        {
+          id: 'patron-1',
+          name: 'Patron 1',
+          verb: 'Look at',
+          target: { entity: 'patron-1', at: { x: -1.5, z: -1.9 }, seat: 'table1_a', orders: ['pint'], consumeMs: 2_000 },
+          walkTo: { x: -1.5, z: -1.3 },
+          presentWhen: closed,
+          interactions: [{ verb: 'look', effects: [{ say: 'Thirsty.' }] }],
+        },
+      ];
+    });
+    const content = loadContent(contentFiles);
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    container = document.createElement('div');
+    document.body.append(container);
+    renderer = new FakeRenderer(undefined, { 'object/pint': ['full', 'half', 'empty'] });
+    const base = newGame(content);
+    const state: GameState = { ...base, room: 'tavern', at: { x: 2.5, y: -0.6 }, flags: { ...base.flags, closed: true } };
+    session = new GameSession(content, state, { save: async () => {} });
+    await playGame(container, session, renderer, { turn: () => new Promise(() => {}) });
+
+    await stepFrames(15_000, 100);
+    expect(renderer.calls.some((c) => c.method === 'placeProp' && c.model !== null)).toBe(false);
+    expect(renderer.calls.some((c) => c.method === 'moveEntity' && c.hotspot === 'waitress')).toBe(false);
+
+    // Open again: the patron orders and the waitress serves.
+    session.dispatch({ type: 'activate', hotspot: 'open-up' });
+    while (session.state.walk) await stepFrames(100, 100);
+    expect(session.state.flags.closed).toBe(false);
+    await stepFrames(10_000, 100);
+    expect(renderer.calls).toContainEqual({ method: 'placeProp', at: 'table1_a', model: 'object/pint', state: 'full' });
+  });
+
   it('handles patrol-stop orders and still clears empties after a customer leaves', async () => {
     const { contentFiles } = serviceBundle((r) => {
       r.hotspots = [
