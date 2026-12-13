@@ -1392,11 +1392,12 @@ export class Room {
     to: FloorPoint,
     ms: number,
     via: readonly FloorPoint[] = [],
+    run = false,
   ): void {
     // Coming in through a door, it goes on from there once it is through.
     if (this.trips.get(hotspot)?.door === "in") {
       this.afterTrip.set(hotspot, () =>
-        this.moveEntity(hotspot, from, to, ms, via),
+        this.moveEntity(hotspot, from, to, ms, via, run),
       );
       return;
     }
@@ -1438,7 +1439,7 @@ export class Room {
     for (let i = 1; i < points.length; i++)
       lengths.push(lengths[i - 1]! + points[i]!.distanceTo(points[i - 1]!));
     this.turnAlong(object, points[1]!.clone().sub(start));
-    this.actors.get(hotspot)?.play("walk");
+    this.actors.get(hotspot)?.play(run ? "run" : "walk");
     // Standing up first: the trip starts once it is up.
     this.trips.set(hotspot, {
       points,

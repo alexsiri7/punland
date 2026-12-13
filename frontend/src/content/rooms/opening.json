@@ -173,7 +173,8 @@
               "from": {
                 "x": -0.61,
                 "z": -1.05
-              }
+              },
+              "run": true
             },
             {
               "say": "Kid! Stop! Don't you go down those steps!",
@@ -198,6 +199,16 @@
               "say": "The police are looking for you, kid. Don't argue. Go home, lie low, and don't come back till this blows over. Run!",
               "by": "bartender",
               "gesture": "point"
+            },
+            {
+              "say": "Leave the guitar, kid. It'll only slow you down. I'll keep it safe till you're back.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "take": "guitar"
             },
             {
               "sound": "sfx/crowd-cheer"

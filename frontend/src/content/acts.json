@@ -1549,7 +1549,9 @@
           "has": "map"
         },
         {
-          "has": "guitar"
+          "not": {
+            "has": "guitar"
+          }
         },
         {
           "has": "gutter-lane-key"

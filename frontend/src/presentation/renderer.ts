@@ -252,9 +252,10 @@ export interface Renderer {
   sit?(who: 'player' | string, seat: string | null, lying?: boolean): void;
   /**
    * A placed entity goes from `from` to `to` over `ms` (a `move` effect); points may be off-screen.
-   * A character walks through `via` on the way (#494), easing in and out; an object glides straight.
+   * A character walks through `via` on the way (#494), easing in and out, or runs with `run`
+   * (schema 1.83); an object glides straight.
    */
-  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[]): void;
+  moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[], run?: boolean): void;
   /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").

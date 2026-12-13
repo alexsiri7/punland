@@ -652,6 +652,16 @@
               "by": "baa-no"
             },
             {
+              "say": "Kid. You'll be wanting this. Kept it safe, like I said. Tuned it, too.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "take"
+            },
+            {
+              "give": "guitar"
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -935,7 +945,8 @@
               "to": {
                 "x": 0.8,
                 "z": -2.3
-              }
+              },
+              "run": true
             },
             {
               "say": "Kid. Off the stage, now. The beet cop's coming down those stairs, and he's asking for you.",
@@ -956,7 +967,17 @@
               "expression": "neutral"
             },
             {
+              "say": "Leave the guitar, kid. It'll only slow you down. I'll keep it safe till you're back.",
+              "by": "bartender"
+            },
+            {
               "putAway": true
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "take": "guitar"
             },
             {
               "reachGoal": "go-on"
