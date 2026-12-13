@@ -18,6 +18,7 @@ import { playUpdate } from '../services/appUpdate';
 import { offerUpdate } from './update';
 import { createCharacterAi } from './characterAi';
 import { devStore } from './dev';
+import { PRESETS, presetState } from './presets';
 import type { DialogueBackend } from '../presentation/ui';
 
 /** Which model answers the characters: the Settings menu's Character AI choice. */
@@ -130,6 +131,30 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
       await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi);
     },
+    ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue) }),
+  });
+}
+
+/**
+ * Dev mode's playtest presets for `game` (scenes spec, "Playtest presets"): each starts a game set
+ * up where it says, with no saves, so the player's own game is never touched.
+ */
+function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBackend) {
+  return PRESETS.map((preset) => {
+    const result = presetState(game.content, preset);
+    return {
+      name: preset.name,
+      about: preset.about,
+      ...('problem' in result && { problem: result.problem }),
+      start: async () => {
+        if ('problem' in result) return;
+        destroyTitleBackdrop();
+        container.hidden = false;
+        document.title = `${game.name} (preset)`;
+        const session = new GameSession(game.content, result.state, NO_SAVES);
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi);
+      },
+    };
   });
 }
 

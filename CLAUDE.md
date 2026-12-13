@@ -138,6 +138,8 @@ frontend/
                         session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
                         sound.ts (soundtrack: the room's music and ambience, the `music` and `sound` effects, to the SoundPlayer),
                         dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
+                        presets.ts (dev mode's playtest presets on the title screen: ready-made games, e.g. a puzzle
+                        ready to play, built like a Play from Annie of an act plus conditions made to hold; no saves),
                         characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in
                         services/deviceDialogue.ts with the server as fallback),
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),

@@ -1026,6 +1026,13 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - WHEN the game is played on the production site
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
+### Requirement: Playtest presets
+On the dev site, and in local builds, the title screen SHALL offer playtest presets: ready-made games that start at a point worth playtesting (a puzzle ready to play, an act's start with chosen stats), each with a line on what it sets up. Starting one SHALL play the game set up as it says, as if saved there, without saving over the player's game. A preset the game being played can't start (an act, room, item, goal or character it no longer has) SHALL be offered disabled, saying why. The production site SHALL offer none.
+
+#### Scenario: Starting from a playtest preset
+- WHEN the player on the dev site opens the presets on the title screen and starts the case board one
+- THEN the game starts in the detectives' office with the case board open, and the saved game is unchanged
+
 ### Requirement: Dev mode sets places and objectives
 With dev mode on, the game SHALL also list the places on the map that show only once something has happened, each ticked while shown, and the objectives of the act being played as a tree, each ticked while reached. Ticking a place SHALL make what it needs hold; unticking it SHALL make one of those things not hold. Ticking an objective SHALL reach it as the game would, opening what it opens; unticking it SHALL take it and the objectives it completed back.
 

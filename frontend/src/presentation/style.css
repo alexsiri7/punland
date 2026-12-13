@@ -199,6 +199,62 @@ body {
   padding-left: 1.25rem;
 }
 
+.presets-open .tagline,
+.presets-open .kicker {
+  display: none;
+}
+
+.presets-open h1 {
+  margin-bottom: 1.5rem;
+  font-size: clamp(2.5rem, 5vw, 4rem);
+}
+
+/* Dev mode's playtest presets: a scrolling list under the menu, each a slot button and a line on it. */
+.title-presets {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0 0.25rem 0 0;
+  max-width: 24rem;
+  max-height: 50vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.title-presets button {
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  width: 100%;
+  padding: 0.55rem 0.9rem;
+  border: 1px solid var(--slot-edge);
+  border-radius: 8px;
+  background: var(--slot);
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.title-presets button:hover,
+.title-presets button:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.title-presets button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.title-presets p {
+  margin: 0.25rem 0 0 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--muted-text);
+}
+
 .title-problem .title-action {
   display: inline-block;
   margin-top: 0.75rem;
