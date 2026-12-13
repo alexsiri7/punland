@@ -151,6 +151,8 @@ import {
   SOCKET_SHAPES,
   CABLE_COLOURS,
   type CableColour,
+  LIGHTINGS,
+  type Lighting,
   socketsNamed,
   type SocketShape,
   type StringPin,
@@ -2479,6 +2481,12 @@ function readRoom(room: Field, everywhere: Known): Room {
   const ambience = room
     .get("ambience")
     .optional((field) => soundId(field, "ambience"));
+  const lighting = room.get("lighting").optional((field) => {
+    const name = field.text() as Lighting;
+    if (typeof field.value === "string" && !LIGHTINGS.includes(name))
+      field.problem(`must be one of ${LIGHTINGS.map((l) => `"${l}"`).join(", ")}`);
+    return name;
+  });
   const onFloor = (field: Field): FloorPoint => {
     const point = field.checked((f) => f.point(units));
     if (point && walkable && !insidePolygon(point, walkable))
@@ -2658,6 +2666,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(camera !== undefined && { camera }),
     ...(music !== undefined && { music }),
     ...(ambience !== undefined && { ambience }),
+    ...(lighting !== undefined && { lighting }),
     start,
     walkable: floor ?? [],
     hotspots,

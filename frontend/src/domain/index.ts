@@ -202,6 +202,8 @@ export {
   SOCKET_SHAPES,
   type CableColour,
   CABLE_COLOURS,
+  type Lighting,
+  LIGHTINGS,
   type StringCard,
   type BoardMiddle,
   type BoardStory,

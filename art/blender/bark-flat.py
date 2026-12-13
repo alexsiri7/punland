@@ -38,6 +38,7 @@ from mathutils import Euler, Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
+from lib.palette import material
 from lib.scene import FRONT, UP, Room
 
 # STYLE.md indie-dusk palette: muted violet-greys, warm amber/gold light, crimson & teal accents,
@@ -151,6 +152,7 @@ COLOURS = {
     "milk": "#F4EFE6",
     "milk-cap": "#5FA39A",
     "yarn": "#B96F7C",
+    "glass": "#CFE3EA",
 }
 
 #: Fallback layout metadata used until Annie exports frontend/src/content/rooms/bark-flat.json.
@@ -205,7 +207,8 @@ STAR_CONTENT = {
         else {"id": "cat-bed", "target": {"node": "cat-bed"}, "walkTo": {"x": 0.98, "z": -1.95}}
         for h in DEFAULT_CONTENT["hotspots"]
         if h["id"] != "handcuffs"
-    ],
+    ]
+    + [{"id": "guitar-case", "target": {"node": "guitar-case"}, "walkTo": {"x": 2.10, "z": -1.95}}],
 }
 
 
@@ -1168,6 +1171,8 @@ class BarkFlat:
         self.notepad()
         self.dog_bed()
         self.handcuffs()
+        if STAR:
+            self.guitar_case()
 
     # --- 1. Floor, staggered walnut planks, fringed velvet rug & studio mat ---
 
@@ -2975,6 +2980,55 @@ class BarkFlat:
         add_tube(cb, [(cx + 0.12, 0.13, cz + 0.12), (cx + 0.20, 0.14, cz + 0.22), (cx + 0.32, 0.005, cz + 0.36), (cx + 0.46, 0.005, cz + 0.30)], 0.006, "yarn", sides=5)
         self.room.hotspot("cat-bed", cb.finish("cat-bed"), strict=False)
 
+    def guitar_case(self) -> None:
+        """Paws's first acoustic guitar, taped neck and all, standing in a glass case on a walnut
+        pedestal in front of the radiator (`hit_guitar-case`, star flat only)."""
+        g = self.room.body()
+        cx, cz = 2.30, -2.55
+        # Walnut pedestal: plinth, column, gold-trimmed top
+        add_box(g, (cx - 0.27, 0.0, cz - 0.23), (cx + 0.27, 0.10, cz + 0.23), "wood-dark", bevel=0.012)
+        add_box(g, (cx - 0.22, 0.10, cz - 0.18), (cx + 0.22, 0.80, cz + 0.18), "wood-mid", bevel=0.010)
+        add_box(g, (cx - 0.27, 0.80, cz - 0.23), (cx + 0.27, 0.88, cz + 0.23), "wood-dark", bevel=0.010)
+        add_box(g, (cx - 0.275, 0.86, cz - 0.235), (cx + 0.275, 0.885, cz + 0.235), "gold")
+        add_box(g, (cx - 0.12, 0.40, cz + 0.18), (cx + 0.12, 0.48, cz + 0.186), "gold")
+        # Glass case with gold edges
+        x0, x1, y0, y1, z0, z1 = cx - 0.24, cx + 0.24, 0.885, 2.02, cz - 0.20, cz + 0.20
+        t = 0.006
+        add_box(g, (x0, y0, z1 - t), (x1, y1, z1), "glass")
+        add_box(g, (x0, y0, z0), (x1, y1, z0 + t), "glass")
+        add_box(g, (x0, y0, z0), (x0 + t, y1, z1), "glass")
+        add_box(g, (x1 - t, y0, z0), (x1, y1, z1), "glass")
+        add_box(g, (x0, y1 - t, z0), (x1, y1, z1), "glass")
+        e = 0.014
+        for ex in (x0, x1):
+            for ez in (z0, z1):
+                add_box(g, (ex - e, y0, ez - e), (ex + e, y1 + e, ez + e), "gold")
+        for ey in (y0, y1):
+            add_box(g, (x0 - e, ey - e, z0 - e), (x1 + e, ey + e, z0 + e), "gold")
+            add_box(g, (x0 - e, ey - e, z1 - e), (x1 + e, ey + e, z1 + e), "gold")
+            add_box(g, (x0 - e, ey - e, z0 - e), (x0 + e, ey + e, z1 + e), "gold")
+            add_box(g, (x1 - e, ey - e, z0 - e), (x1 + e, ey + e, z1 + e), "gold")
+        # A small stand, and the guitar upright on it, facing the room
+        add_box(g, (cx - 0.10, y0, cz - 0.08), (cx + 0.10, y0 + 0.04, cz + 0.06), "iron", bevel=0.006)
+        gz = cz + 0.0
+        add_ellipsoid(g, (cx, 1.13, gz), (0.165, 0.185, 0.045), "wood-warm", segs=16, rings=8)
+        add_ellipsoid(g, (cx, 1.34, gz), (0.125, 0.13, 0.044), "wood-warm", segs=16, rings=8)
+        add_ellipsoid(g, (cx, 1.13, gz - 0.008), (0.168, 0.188, 0.042), "wood-mid", segs=16, rings=8)
+        add_disc_z(g, cx, 1.27, gz + 0.040, gz + 0.050, 0.048, "ink", sides=14)
+        add_disc_z(g, cx, 1.27, gz + 0.039, gz + 0.046, 0.060, "gold", sides=14)
+        add_box(g, (cx - 0.06, 1.05, gz + 0.035), (cx + 0.06, 1.08, gz + 0.050), "wood-dark", bevel=0.004)
+        add_box(g, (cx - 0.024, 1.40, gz - 0.012), (cx + 0.024, 1.80, gz + 0.022), "wood-dark")
+        # Gaffer tape round the neck where it once snapped
+        add_box(g, (cx - 0.030, 1.58, gz - 0.018), (cx + 0.030, 1.63, gz + 0.028), "steel")
+        add_prism_z(g, [(cx - 0.032, 1.80), (cx + 0.032, 1.80), (cx + 0.040, 1.92), (cx - 0.040, 1.92)], gz - 0.012, gz + 0.020, "wood-dark", bevel=0.004)
+        for k in range(3):
+            for sgn in (-1.0, 1.0):
+                add_box(g, (cx + sgn * 0.040, 1.83 + k * 0.03, gz - 0.002), (cx + sgn * 0.058, 1.84 + k * 0.03, gz + 0.010), "steel-light")
+        for k in range(6):
+            sx = cx - 0.015 + k * 0.006
+            add_box(g, (sx - 0.0012, 1.065, gz + 0.050), (sx + 0.0012, 1.80, gz + 0.054), "paper")
+        self.room.hotspot("guitar-case", g.finish("guitar-case"), strict=False)
+
     # --- 15. Hotspot: handcuffs on the radiator under the window (`hit_handcuffs`, Act 3) ---
 
     def handcuffs(self) -> None:
@@ -3045,6 +3099,8 @@ def main() -> None:
     STAR = os.path.basename(args.out).startswith("star-flat")
     empty_scene()
     room = Room("star-flat" if STAR else "bark-flat", COLOURS, content=STAR_CONTENT if STAR else DEFAULT_CONTENT)
+    if STAR:
+        room.materials["glass"] = material("glass-case", COLOURS["glass"], alpha=0.18)
     BarkFlat(room).build_all()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)

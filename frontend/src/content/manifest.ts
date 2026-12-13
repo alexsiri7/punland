@@ -120,6 +120,8 @@ export interface Manifest {
  * And 80 a `connect` pin's `says`: what the board's teller says about a photo as it is picked up.
  * And 81 a deduction card's `says`: what the teller says as two photos that prove it are tied.
  * And 82 a `sing` effect's `with`: a duet, the player and a character taking a line each.
+ * And 83 a room's `lighting`: the mood its scene is lit in (street, pub, bright-interior, noir,
+ * dream, screen), instead of the renderer's own pick for the room.
  * And 84 a character's `pronouns` (he, she or they), told to every other character's chat that
  * mentions them.
  */
