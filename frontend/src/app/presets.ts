@@ -33,6 +33,24 @@ const when = (...list: (Loose | Loose[])[]): Condition[] => list.flat() as unkno
 /** The facts of having met someone and heard their name, together. */
 const met = (character: string): Loose[] => [{ talked: character }, { named: character }];
 
+/**
+ * What Paws remembers by the case board, to write the dream's song from (Alex 2026-12-13): the
+ * time out at home, the glasses he hides behind, storming out on the Song Master and the fear he
+ * lost him and let him down, then the case. Learned in this order in play, so the songbook offers them.
+ */
+const ACT3_MEMORIES = [
+  'mem-time-out',
+  'mem-stormed-out',
+  'mem-lost-him',
+  'mem-glasses',
+  'mem-detectives',
+  'mem-paw-print',
+  'mem-old-songs',
+  'mem-cheese-fridge',
+  'mem-chewed-cuffs',
+  'mem-notepad',
+];
+
 /** Act 3 up to the case board: everything found, every band member interviewed, the pass in the bag. */
 const ACT3_INTERVIEWS = [
   'bob-marrow',
@@ -76,11 +94,14 @@ export const PRESETS: readonly Preset[] = [
   {
     id: 'case-board',
     name: "Act 3: Starchy & Husk's case board",
-    about: 'In the detectives’ office with every clue found, all the band interviewed and the backstage pass. The board opens.',
+    about:
+      'In the detectives’ office with every clue found, all the band interviewed and the backstage pass. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.',
     act: '3',
     room: 'detectives-office',
     when: when(
       { wearing: 'incognito-glasses' },
+      { flag: 'lv-days' },
+      ACT3_MEMORIES.map((id) => ({ known: id })),
       { flag: 'met-detectives' },
       { flag: 'back-in-punland' },
       { goal: 'find-out' },
@@ -179,6 +200,7 @@ function missingIds(content: Content, when: readonly Condition[]): string[] {
     else if ('inBand' in condition) named('character', condition.inBand, Object.hasOwn(content.characters, condition.inBand));
     else if ('talked' in condition) named('character', condition.talked, Object.hasOwn(content.characters, condition.talked));
     else if ('named' in condition) named('character', condition.named, Object.hasOwn(content.characters, condition.named));
+    else if ('known' in condition) named('knowledge', condition.known, Object.hasOwn(content.knowledge, condition.known));
     else if ('visited' in condition) named('room', condition.visited, Object.hasOwn(content.rooms, condition.visited));
   };
   when.forEach(check);

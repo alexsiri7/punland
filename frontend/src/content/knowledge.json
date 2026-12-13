@@ -765,6 +765,49 @@
         "rooms on Gutter Lane",
         "lets cheap rooms"
       ]
+    },
+    {
+      "id": "mem-time-out",
+      "fact": "After running from Punland, Paws spent three months in his old room in Literal Village, hiding under the covers, not playing a note.",
+      "memory": {
+        "name": "Three months under the covers",
+        "model": "object/supermeow",
+        "reminisce": "Three months in my old bed, SuperMeow comics on the floor, my guitar in its case. I didn't play one note. I just hid.",
+        "line": "Three months hiding in the bed I slept in as a kitten",
+        "tags": [
+          "home",
+          "hiding"
+        ]
+      }
+    },
+    {
+      "id": "mem-stormed-out",
+      "fact": "The last time Paws saw the Song Master, the Song Master told him songs are for the audience, not for feelings, and Paws stormed out on him.",
+      "memory": {
+        "name": "The door I slammed",
+        "model": "object/wine-glass",
+        "reminisce": "He said songs are for the audience, not for feelings. I slammed his door. The last thing I gave him was my back.",
+        "line": "The last thing I gave him was a slammed door",
+        "tags": [
+          "song-master",
+          "regret"
+        ]
+      }
+    },
+    {
+      "id": "mem-lost-him",
+      "fact": "Since the Song Master's flat was found empty, Paws has been afraid he lost him for good, and that he let him down.",
+      "memory": {
+        "name": "Afraid I lost him",
+        "model": "object/overturned-chair",
+        "reminisce": "His flat empty, the chair on its side, red on the floor. I thought I'd lost him. I thought the last thing he knew of me was that I let him down.",
+        "line": "Afraid I lost him, and let him down",
+        "tags": [
+          "song-master",
+          "fear",
+          "case"
+        ]
+      }
     }
   ]
 }
