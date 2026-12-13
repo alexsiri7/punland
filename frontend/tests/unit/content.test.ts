@@ -1059,8 +1059,8 @@ describe('content validation', () => {
     {
       problem: 'a duplicate stat id',
       file: STATS,
-      edit: (file) => file.stats.unshift({ ...file.stats[0] }),
-      field: 'stats[1].id',
+      edit: (file) => file.stats.unshift({ ...file.stats[1] }),
+      field: 'stats[2].id',
       message: /another stat/,
     },
     {
