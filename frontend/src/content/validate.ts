@@ -148,6 +148,8 @@ import {
   whereaboutsNamed,
   lineupsNamed,
   SOCKET_SHAPES,
+  CABLE_COLOURS,
+  type CableColour,
   socketsNamed,
   type SocketShape,
   type StringPin,
@@ -4320,6 +4322,7 @@ function readConnect(effect: Field, known: Known): Effect {
         "shuffle",
         "onWrong",
         "onRight",
+        "chart",
       ].includes(key)
     )
       effect.get(key).problem("is not part of a connect");
@@ -4333,7 +4336,7 @@ function readConnect(effect: Field, known: Known): Effect {
   const pins = pinsField.list((pin): StringPin => {
     pin.object();
     for (const key of Object.keys(isObject(pin.value) ? pin.value : {})) {
-      if (!["id", "name", "picture", "socket"].includes(key))
+      if (!["id", "name", "picture", "socket", "cable"].includes(key))
         pin.get(key).problem("is not part of a pin");
     }
     const id = pin.get("id").text();
@@ -4363,11 +4366,21 @@ function readConnect(effect: Field, known: Known): Effect {
         socketField.problem(`must be one of ${SOCKET_SHAPES.join(", ")}`);
       else socket = socketField.value as SocketShape;
     }
+    const cableField = pin.get("cable");
+    let cable: CableColour | undefined;
+    if (cableField.value !== undefined) {
+      if (!cables || socket !== undefined)
+        cableField.problem('is for a lead on a look "cables" board');
+      else if (!(CABLE_COLOURS as readonly unknown[]).includes(cableField.value))
+        cableField.problem(`must be one of ${CABLE_COLOURS.join(", ")}`);
+      else cable = cableField.value as CableColour;
+    }
     return {
       id,
       name,
       ...(picture !== undefined && { picture }),
       ...(socket !== undefined && { socket }),
+      ...(cable !== undefined && { cable }),
     };
   });
   if (Array.isArray(pinsField.value) && pins.length < 2)
@@ -4387,6 +4400,11 @@ function readConnect(effect: Field, known: Known): Effect {
     shuffleField.problem("must be true, or left out");
   else if (shuffleField.value === true && !cables)
     shuffleField.problem('needs look "cables": only a patch bay\'s sockets shuffle');
+  const chartField = effect.get("chart");
+  if (chartField.value !== undefined && chartField.value !== true)
+    chartField.problem("must be true, or left out");
+  else if (chartField.value === true && !cables)
+    chartField.problem('needs look "cables": only a patch bay has a hook-up chart');
   const line = (name: "onWrong" | "onRight") => {
     const field = effect.get(name);
     const text = field.optional((f) => named(f.text(), known));
@@ -4576,6 +4594,7 @@ function readConnect(effect: Field, known: Known): Effect {
     ...(cables && shuffleField.value === true && { shuffle: true as const }),
     ...(onWrong !== undefined && { onWrong }),
     ...(onRight !== undefined && { onRight }),
+    ...(cables && chartField.value === true && { chart: true as const }),
   };
 }
 

@@ -196,7 +196,7 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "use",
           "when": [
             {
               "shown": "connect-amps"
@@ -205,32 +205,33 @@
               "not": {
                 "goal": "connect-amps"
               }
-            },
-            {
-              "has": "amp-manual"
             }
           ],
           "effects": [
             {
-              "say": "Manual open on the floor. Right. Let's do this by the book."
+              "say": "Right. By the book."
             },
             {
               "connect": [
                 {
                   "id": "lead-bass",
-                  "name": "BASS lead"
+                  "name": "BASS lead",
+                  "cable": "red"
                 },
                 {
                   "id": "lead-treble",
-                  "name": "TREBLE lead"
+                  "name": "TREBLE lead",
+                  "cable": "yellow"
                 },
                 {
                   "id": "lead-mic",
-                  "name": "MIC lead"
+                  "name": "MIC lead",
+                  "cable": "green"
                 },
                 {
                   "id": "lead-mains",
-                  "name": "MAINS lead"
+                  "name": "MAINS lead",
+                  "cable": "violet"
                 },
                 {
                   "id": "socket-1",
@@ -282,7 +283,106 @@
                 {
                   "reachGoal": "connect-amps"
                 }
-              ]
+              ],
+              "check": "end",
+              "chart": true
+            }
+          ],
+          "item": "amp-manual"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "connect-amps"
+            },
+            {
+              "not": {
+                "goal": "connect-amps"
+              }
+            },
+            {
+              "has": "amp-manual"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Manual open on the floor. Right. Let's do this by the book."
+            },
+            {
+              "connect": [
+                {
+                  "id": "lead-bass",
+                  "name": "BASS lead",
+                  "cable": "red"
+                },
+                {
+                  "id": "lead-treble",
+                  "name": "TREBLE lead",
+                  "cable": "yellow"
+                },
+                {
+                  "id": "lead-mic",
+                  "name": "MIC lead",
+                  "cable": "green"
+                },
+                {
+                  "id": "lead-mains",
+                  "name": "MAINS lead",
+                  "cable": "violet"
+                },
+                {
+                  "id": "socket-1",
+                  "name": "A socket",
+                  "socket": "triangle"
+                },
+                {
+                  "id": "socket-2",
+                  "name": "A socket",
+                  "socket": "square"
+                },
+                {
+                  "id": "socket-3",
+                  "name": "A socket",
+                  "socket": "circle"
+                },
+                {
+                  "id": "socket-4",
+                  "name": "A socket",
+                  "socket": "star"
+                }
+              ],
+              "look": "cables",
+              "shuffle": true,
+              "links": [
+                [
+                  "lead-bass",
+                  "socket-1"
+                ],
+                [
+                  "lead-treble",
+                  "socket-4"
+                ],
+                [
+                  "lead-mic",
+                  "socket-3"
+                ],
+                [
+                  "lead-mains",
+                  "socket-2"
+                ]
+              ],
+              "onRight": "That's it!",
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "onSolved": [
+                {
+                  "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
+                },
+                {
+                  "reachGoal": "connect-amps"
+                }
+              ],
+              "check": "end"
             }
           ]
         },
@@ -306,19 +406,23 @@
               "connect": [
                 {
                   "id": "lead-bass",
-                  "name": "BASS lead"
+                  "name": "BASS lead",
+                  "cable": "red"
                 },
                 {
                   "id": "lead-treble",
-                  "name": "TREBLE lead"
+                  "name": "TREBLE lead",
+                  "cable": "yellow"
                 },
                 {
                   "id": "lead-mic",
-                  "name": "MIC lead"
+                  "name": "MIC lead",
+                  "cable": "green"
                 },
                 {
                   "id": "lead-mains",
-                  "name": "MAINS lead"
+                  "name": "MAINS lead",
+                  "cable": "violet"
                 },
                 {
                   "id": "socket-1",
@@ -350,7 +454,8 @@
                 ]
               ],
               "onRight": "That's it!",
-              "onWrong": "Ouch! That wasn't it. I'll try again."
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "check": "end"
             },
             {
               "say": "Put MAINS in the wrong one and I'm a fried cat. Somewhere there's a diagram for this."
