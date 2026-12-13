@@ -218,63 +218,63 @@
               "connect": [
                 {
                   "id": "lead-bass",
-                  "name": "BASS lead",
-                  "picture": "pictures/holding-pen/lead-bass.webp"
+                  "name": "BASS lead"
                 },
                 {
                   "id": "lead-treble",
-                  "name": "TREBLE lead",
-                  "picture": "pictures/holding-pen/lead-treble.webp"
+                  "name": "TREBLE lead"
                 },
                 {
                   "id": "lead-mic",
-                  "name": "MIC lead",
-                  "picture": "pictures/holding-pen/lead-mic.webp"
+                  "name": "MIC lead"
                 },
                 {
                   "id": "lead-mains",
-                  "name": "MAINS lead",
-                  "picture": "pictures/holding-pen/lead-mains.webp"
+                  "name": "MAINS lead"
                 },
                 {
-                  "id": "socket-triangle",
-                  "name": "Triangle socket",
-                  "picture": "pictures/holding-pen/socket-triangle.webp"
+                  "id": "socket-1",
+                  "name": "A socket",
+                  "socket": "triangle"
                 },
                 {
-                  "id": "socket-square",
-                  "name": "Square socket",
-                  "picture": "pictures/holding-pen/socket-square.webp"
+                  "id": "socket-2",
+                  "name": "A socket",
+                  "socket": "square"
                 },
                 {
-                  "id": "socket-circle",
-                  "name": "Circle socket",
-                  "picture": "pictures/holding-pen/socket-circle.webp"
+                  "id": "socket-3",
+                  "name": "A socket",
+                  "socket": "circle"
                 },
                 {
-                  "id": "socket-star",
-                  "name": "Star socket",
-                  "picture": "pictures/holding-pen/socket-star.webp"
+                  "id": "socket-4",
+                  "name": "A socket",
+                  "socket": "star"
                 }
               ],
+              "look": "cables",
+              "shuffle": true,
               "links": [
                 [
                   "lead-bass",
-                  "socket-triangle"
+                  "socket-1"
                 ],
                 [
                   "lead-treble",
-                  "socket-star"
+                  "socket-4"
                 ],
                 [
                   "lead-mic",
-                  "socket-circle"
+                  "socket-3"
                 ],
                 [
                   "lead-mains",
-                  "socket-square"
+                  "socket-2"
                 ]
               ],
+              "onRight": "That's it!",
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
               "onSolved": [
                 {
                   "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
@@ -282,8 +282,7 @@
                 {
                   "reachGoal": "connect-amps"
                 }
-              ],
-              "check": "end"
+              ]
             }
           ]
         },
@@ -307,52 +306,51 @@
               "connect": [
                 {
                   "id": "lead-bass",
-                  "name": "BASS lead",
-                  "picture": "pictures/holding-pen/lead-bass.webp"
+                  "name": "BASS lead"
                 },
                 {
                   "id": "lead-treble",
-                  "name": "TREBLE lead",
-                  "picture": "pictures/holding-pen/lead-treble.webp"
+                  "name": "TREBLE lead"
                 },
                 {
                   "id": "lead-mic",
-                  "name": "MIC lead",
-                  "picture": "pictures/holding-pen/lead-mic.webp"
+                  "name": "MIC lead"
                 },
                 {
                   "id": "lead-mains",
-                  "name": "MAINS lead",
-                  "picture": "pictures/holding-pen/lead-mains.webp"
+                  "name": "MAINS lead"
                 },
                 {
-                  "id": "socket-triangle",
-                  "name": "Triangle socket",
-                  "picture": "pictures/holding-pen/socket-triangle.webp"
+                  "id": "socket-1",
+                  "name": "A socket",
+                  "socket": "triangle"
                 },
                 {
-                  "id": "socket-square",
-                  "name": "Square socket",
-                  "picture": "pictures/holding-pen/socket-square.webp"
+                  "id": "socket-2",
+                  "name": "A socket",
+                  "socket": "square"
                 },
                 {
-                  "id": "socket-circle",
-                  "name": "Circle socket",
-                  "picture": "pictures/holding-pen/socket-circle.webp"
+                  "id": "socket-3",
+                  "name": "A socket",
+                  "socket": "circle"
                 },
                 {
-                  "id": "socket-star",
-                  "name": "Star socket",
-                  "picture": "pictures/holding-pen/socket-star.webp"
+                  "id": "socket-4",
+                  "name": "A socket",
+                  "socket": "star"
                 }
               ],
+              "look": "cables",
+              "shuffle": true,
               "links": [
                 [
                   "lead-mains",
                   "lead-mic"
                 ]
               ],
-              "check": "end"
+              "onRight": "That's it!",
+              "onWrong": "Ouch! That wasn't it. I'll try again."
             },
             {
               "say": "Put MAINS in the wrong one and I'm a fried cat. Somewhere there's a diagram for this."

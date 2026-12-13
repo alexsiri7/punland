@@ -1,11 +1,14 @@
 import { type BoardMiddle, gameFacts, type StringPin } from '../../domain';
 import type { Session } from '../session';
+import { type Cables, createCables, pinLabel } from './cables';
 import type { DialogueBackend } from './dialogue';
 
 /** How long a snapped string takes to fall before it is gone, in ms (style.css's animation). */
 export const SNAP_MS = 700;
 /** How long a solved board stays up, every string tied, before it closes by itself, in ms. */
 export const SOLVED_MS = 1800;
+/** How long the board's `onWrong` line stays up after strings snap, in ms. */
+export const SAID_MS = 2600;
 
 /** A pin's head on the board, in percent of the board's width and height. */
 interface Head {
@@ -125,11 +128,19 @@ export function createStringsView(
   after.type = 'button';
   after.className = 'strings-after';
   story.append(teller, lines, after);
-  element.append(board, status, tell, story, leave);
+  // The player's `onWrong` line (schema 1.78), said over the board as strings snap.
+  const said = doc.createElement('p');
+  said.className = 'strings-said';
+  said.hidden = true;
+  said.setAttribute('aria-live', 'polite');
+  element.append(board, status, tell, story, said, leave);
 
   let heads = new Map<string, Head>();
-  let buttons = new Map<string, HTMLButtonElement>();
+  let buttons = new Map<string, Element & { focus(): void }>();
   let picked: string | null = null;
+  // A patch bay (look "cables", schema 1.78) drawn in place of the cork and string.
+  let cables: Cables | null = null;
+  let saying = 0;
 
   const shut = () => {
     if (session.state.connecting) session.dispatch({ type: 'closeStrings' });
@@ -138,6 +149,31 @@ export function createStringsView(
     if (picked !== null) buttons.get(picked)?.setAttribute('aria-pressed', 'false');
     picked = id;
     if (id !== null) buttons.get(id)?.setAttribute('aria-pressed', 'true');
+  };
+  /**
+   * A pin clicked: the first is picked up, the next one ties to it. On a patch bay a lead only
+   * goes into a socket, so a second lead (or socket) is picked up in place of the first.
+   */
+  const pinClicked = (id: string) => {
+    const connecting = session.state.connecting;
+    if (!connecting || connecting.solved || (connecting.telling && !connecting.telling.lines)) return;
+    if (picked === null) pick(id);
+    else if (picked === id) pick(null);
+    else if (cables && cables.isSocket(picked) === cables.isSocket(id)) pick(id);
+    else {
+      const from = picked;
+      pick(null);
+      session.dispatch({ type: 'tieString', a: from, b: id });
+    }
+  };
+  /** The board's `onWrong` line, up for a moment. */
+  const say = (line: string) => {
+    said.textContent = line;
+    said.hidden = false;
+    const mine = ++saying;
+    schedule(() => {
+      if (mine === saying) said.hidden = true;
+    }, SAID_MS);
   };
   /** A red string between two pins' heads, sagging a little, as a path in the board's percent. */
   const string = (a: string, b: string, className: string): SVGPathElement | null => {
@@ -194,6 +230,31 @@ export function createStringsView(
     const connecting = session.state.connecting;
     if (!connecting) return;
     const cards = connecting.cards ?? [];
+    cables?.element.remove();
+    cables = null;
+    said.hidden = true;
+    board.classList.toggle('cables', connecting.look === 'cables');
+    if (connecting.look === 'cables') {
+      cables = createCables(doc, connecting.pins, pinClicked, schedule);
+      buttons = cables.targets;
+      heads = new Map();
+      pins.replaceChildren();
+      svg.replaceChildren();
+      board.append(cables.element);
+      for (const [a, b] of connecting.strung ?? []) cables.plug(a, b);
+      for (const i of connecting.tied) cables.plug(...connecting.links[i]!);
+      picked = null;
+      status.textContent = '';
+      board.classList.remove('deduction', 'solved');
+      story.hidden = true;
+      tell.hidden = true;
+      element.setAttribute('aria-label', 'Amp leads');
+      element.hidden = false;
+      const lead = connecting.pins.find((pin) => !pin.socket);
+      queueMicrotask(() => (lead ? buttons.get(lead.id) : undefined)?.focus());
+      return;
+    }
+    element.setAttribute('aria-label', 'Case board');
     // A deduction board's photos are shuffled and scattered afresh each time it opens.
     const scattered = cards.length > 0 ? scatterHeads(connecting.pins.length, connecting.middle !== undefined, random) : undefined;
     const at = scattered?.at ?? pinHeads(connecting.pins.length);
@@ -235,17 +296,7 @@ export function createStringsView(
     button.style.top = `${head.y}%`;
     // Each pinned a little crooked, the same way every time.
     button.style.setProperty('--tilt', `${[-3, 2, -1.5, 3, -2.5, 1.5, -1, 2.5][i % 8]}deg`);
-    button.addEventListener('click', () => {
-      const connecting = session.state.connecting;
-      if (!connecting || connecting.solved || (connecting.telling && !connecting.telling.lines)) return;
-      if (picked === null) pick(id);
-      else if (picked === id) pick(null);
-      else {
-        const from = picked;
-        pick(null);
-        session.dispatch({ type: 'tieString', a: from, b: id });
-      }
-    });
+    button.addEventListener('click', () => pinClicked(id));
     return button;
   };
   /** A deduction board's photo in the middle: pinned up, but no string runs to it. */
@@ -272,7 +323,7 @@ export function createStringsView(
     if (tilt !== undefined) button.style.setProperty('--tilt', `${tilt}deg`);
     const photo = doc.createElement('img');
     photo.className = 'strings-photo';
-    photo.src = `/${pin.picture}`;
+    photo.src = `/${pin.picture ?? ''}`;
     photo.alt = '';
     photo.draggable = false;
     const label = doc.createElement('span');
@@ -287,11 +338,16 @@ export function createStringsView(
   session.subscribe((event) => {
     if (event.type === 'stringsShown') open();
     else if (event.type === 'stringTied') {
-      string(event.a, event.b, 'tied');
-      status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: tied.`;
+      if (cables) cables.plug(event.a, event.b);
+      else string(event.a, event.b, 'tied');
+      // On a board judged as each is tied, the player's line for a right one.
+      const onRight = session.state.connecting?.onRight;
+      if (onRight && !session.state.connecting?.check) say(onRight);
+      status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: ${cables ? 'plugged in' : 'tied'}.`;
       showTell();
     } else if (event.type === 'stringUntied') {
-      lineOf(event.a, event.b)?.remove();
+      if (cables) cables.unplug(event.a, event.b);
+      else lineOf(event.a, event.b)?.remove();
     } else if (event.type === 'storyRequested') {
       tell.hidden = true;
       teller.textContent = event.by;
@@ -312,6 +368,14 @@ export function createStringsView(
       story.hidden = false;
       queueMicrotask(() => after.focus());
     } else if (event.type === 'stringSnapped') {
+      const onWrong = session.state.connecting?.onWrong;
+      // Said once for all the strings that snap together.
+      if (onWrong) say(onWrong);
+      if (cables) {
+        cables.spark(event.a, event.b);
+        status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: it sparks and pops out.`;
+        return;
+      }
       // On a board judged at the end the string was tied first: it is the one that snaps.
       lineOf(event.a, event.b)?.remove();
       const path = string(event.a, event.b, 'snapped');
@@ -319,9 +383,15 @@ export function createStringsView(
       schedule(() => path?.remove(), SNAP_MS);
     } else if (event.type === 'stringsSolved') {
       board.classList.add('solved');
-      cheer.hidden = false;
-      status.textContent = "That's it!";
+      cables?.solved();
       const connecting = session.state.connecting;
+      // "That's it!" stamped over the board (Alex 2026-12-13); amp leads say their own right line.
+      if (!cables) {
+        cheer.hidden = false;
+        status.textContent = "That's it!";
+      }
+      // A board judged at the end says its right line once, as it is solved.
+      if (connecting?.onRight && connecting.check) say(connecting.onRight);
       // A deduction board closes from its story's Go on. Its cards (the conclusions) are never
       // pinned up: the story tells them (Alex 2026-12-13).
       if (!connecting?.cards) schedule(shut, SOLVED_MS);
@@ -329,6 +399,9 @@ export function createStringsView(
       element.hidden = true;
       pins.replaceChildren();
       svg.replaceChildren();
+      cables?.element.remove();
+      cables = null;
+      said.hidden = true;
       story.hidden = true;
       tell.hidden = true;
       picked = null;
@@ -336,8 +409,11 @@ export function createStringsView(
   });
   const lineOf = (a: string, b: string) =>
     svg.querySelector<SVGPathElement>(`.strings-line.tied[data-pins="${[a, b].sort().join(' ')}"]`);
-  const nameOf = (id: string) =>
-    session.state.connecting?.pins.find((p) => p.id === id)?.name ?? session.state.connecting?.cards?.find((c) => c.id === id)?.text ?? id;
+  const nameOf = (id: string) => {
+    const pin = session.state.connecting?.pins.find((p) => p.id === id);
+    return pin ? pinLabel(pin) : nameOfCard(id);
+  };
+  const nameOfCard = (id: string) => session.state.connecting?.cards?.find((c) => c.id === id)?.text ?? id;
   const paragraph = (text: string, className?: string) => {
     const p = doc.createElement('p');
     if (className) p.className = className;

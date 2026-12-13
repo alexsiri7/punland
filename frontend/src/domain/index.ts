@@ -34,6 +34,7 @@ export {
 } from './routine';
 export { errandPatrol, pathFrom, routineHotspot, routineRooms, withRoutineVisitors } from './visitors';
 export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
+export { hasShuffledSockets, SOCKET_PLACEHOLDER, shuffledShapes, socketsNamed, withSocketShapes, withSockets } from './sockets';
 export { LINEUP_PLACEHOLDER, LINEUP_SIZE, lineupOf, lineupsNamed, NOBODY_ELSE, sayList, withLineup } from './lineup';
 export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
 export {
@@ -197,6 +198,8 @@ export {
   type SeatId,
   type PromptOption,
   type StringPin,
+  type SocketShape,
+  SOCKET_SHAPES,
   type StringCard,
   type BoardMiddle,
   type BoardStory,
