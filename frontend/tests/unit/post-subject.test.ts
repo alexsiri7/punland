@@ -141,3 +141,34 @@ describe('the post view', () => {
     expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:prop/stories');
   });
 });
+
+describe("a post's label", () => {
+  it('shows an ad\'s caption on the post, and lets the lines after it be said over the head', async () => {
+    const listeners: ((event: GameEvent) => void)[] = [];
+    const session = {
+      content: {
+        ...content,
+        rooms: { timeline: { world: 'online', model: 'scene/timeline', hotspots: [{ id: 'suggested', name: 'Suggested for you', target: { node: 'suggested' } }] } },
+      },
+      state: { room: 'timeline', band: [] } as unknown as GameState,
+      dispatch: () => [],
+      subscribe: (l: (event: GameEvent) => void) => {
+        listeners.push(l);
+        return () => {};
+      },
+      isPresent: () => true,
+      isUnlocked: () => true,
+    } as unknown as Session;
+    const send = (event: GameEvent) => listeners.forEach((l) => l(event));
+    const view = createPostView(document, session, { photo: (h) => `data:prop/${h}`, thumbnail: async (m) => `data:portrait/${m}` });
+    send({ type: 'interacted', hotspot: 'suggested', verb: 'look', post: { characters: ['starchy', 'husk'] } });
+    send({ type: 'captioned', text: 'STARCHY & HUSK, PRIVATE DETECTIVES.', ms: 50 });
+    expect(view.element.hidden).toBe(false);
+    expect(view.labels()).toBe(true);
+    expect(view.element.querySelector('figcaption')!.textContent).toBe('STARCHY & HUSK, PRIVATE DETECTIVES.');
+    // The player's reaction is his own line, not the post's.
+    expect(view.takes('player')).toBe(false);
+    await new Promise((r) => setTimeout(r, 80));
+    expect(view.element.hidden).toBe(true);
+  });
+});

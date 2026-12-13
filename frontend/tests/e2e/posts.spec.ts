@@ -43,7 +43,7 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
 });
 
 test('A post about two characters shows both', async ({ page }) => {
-  // Requirement: A post's photo.
+  // Requirement: A post's photo; and An ad's text is its post's label (An ad's text is the label on its photo).
   test.slow();
   await seedSave(page, {
     room: 'timeline',
@@ -59,9 +59,10 @@ test('A post about two characters shows both', async ({ page }) => {
 
   await clickHotspot(page, 'Suggested for you');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
-  // Its first line names nobody, but the post is already of Starchy & Husk: one group photo of
-  // their portraits, not the renderer's photo of the signpost and the floor round it.
-  await expect(post(page).locator('figcaption')).toHaveText(/Suggested for you/);
+  // The ad's own text is the post's label, on one group photo of Starchy & Husk's portraits, not
+  // the renderer's photo of the signpost and the floor round it, and no title card over the view.
+  await expect(post(page).locator('figcaption')).toHaveText(/STARCHY & HUSK, PRIVATE DETECTIVES/);
+  await expect(page.locator('.caption')).toBeHidden();
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
   await expect(photo).toHaveAttribute('src', /^data:image\/png/);
