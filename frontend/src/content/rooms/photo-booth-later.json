@@ -130,10 +130,17 @@
               "wait": 1200
             },
             {
-              "say": "Posted. The likes start before I've let go of the button."
+              "say": "Room for one more, kid?",
+              "by": "bartender"
             },
             {
-              "say": "Nina squeezes into the last one, behind me, milk moustache and all. Tagged."
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Posted. The likes start before I've let go of the button."
             },
             {
               "reachGoal": "online-viral"

@@ -121,7 +121,8 @@
               "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
             },
             {
-              "say": "Ninety thousand voices sing the next line before I get to it."
+              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "by": "crowd"
             },
             {
               "pullBack": "wide",
@@ -143,7 +144,8 @@
               "wait": 1500
             },
             {
-              "say": "And in the first row, a panther with a glass of milk, singing every word. Nina."
+              "say": "{protagonist}! I love you!",
+              "by": "bartender"
             },
             {
               "putAway": true
@@ -192,7 +194,8 @@
               "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
             },
             {
-              "say": "Ninety thousand voices sing the next line before I get to it."
+              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "by": "crowd"
             },
             {
               "pullBack": "wide",
@@ -214,7 +217,8 @@
               "wait": 1500
             },
             {
-              "say": "Somewhere near the front, a panther raises a glass of milk. I'm going back to that bar tomorrow. I mean it this time."
+              "say": "That's my kid!",
+              "by": "bartender"
             },
             {
               "putAway": true
@@ -259,7 +263,8 @@
               "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
             },
             {
-              "say": "Ninety thousand voices sing the next line before I get to it."
+              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "by": "crowd"
             },
             {
               "pullBack": "wide",
