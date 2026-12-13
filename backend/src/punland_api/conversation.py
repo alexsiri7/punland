@@ -28,12 +28,14 @@ from typing import Any
 
 from . import config
 from .characters import (
+    PRONOUNS,
     Character,
     Deal,
     HintLadder,
     HintStep,
     Knowledge,
     NotYet,
+    Person,
     Says,
     Trigger,
     collect_hints,
@@ -1447,6 +1449,11 @@ def build_messages(
     if past:
         summary = _past_summary(past, compact=compact)
         system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
+    told_pronouns = pronouns_brief(
+        character, "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""])
+    )
+    if told_pronouns:
+        system.append(told_pronouns)
     messages = [{"role": "system", "content": "\n".join(system)}]
     history_sent = min(HISTORY_SENT, COMPACT_HISTORY_SENT) if compact else HISTORY_SENT
     for entry in current[-2 * history_sent :] if history_sent > 0 else ():
@@ -1472,6 +1479,33 @@ def build_messages(
     else:
         messages.append({"role": "user", "content": "(The cat walks up to you.)"})
     return messages
+
+
+def mentioned(person: Person, text: str) -> bool:
+    """Whether `text` names `person`: by name, first name or id in words, as a whole word."""
+    return any(
+        re.search(rf"(?<![\w-]){re.escape(word)}(?![\w-])", text, re.IGNORECASE)
+        for word in person.words
+    )
+
+
+def pronouns_brief(character: Character, text: str) -> str | None:
+    """How to refer to everyone the prompt mentions (schema 1.87), so a character never guesses
+    someone's gender (play-test 2026-12-13: a chat called Nina the bartender "he")."""
+    people = [p for p in character.people if p.id != character.id and mentioned(p, text)]
+    if not people:
+        return None
+
+    def label(person: Person) -> str:
+        role = person.id.replace("-", " ")
+        named = role.lower() in person.name.lower()
+        return person.name if named else f"{person.name} (the {role})"
+
+    told = "; ".join(f"{label(p)}: {PRONOUNS[p.pronouns]}" for p in people)
+    return (
+        "How to refer to people (use these pronouns whenever you talk about them; never guess "
+        f"anyone's gender): the cat: he/him; {told}."
+    )
 
 
 # What the browser says about the game goes into every model call, so it is kept short whatever

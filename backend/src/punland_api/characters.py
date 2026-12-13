@@ -147,6 +147,23 @@ class Knowledge:
     spread: bool = False
 
 
+# A character's pronouns in content/characters.json (schema 1.87), as the model is told them.
+PRONOUNS = {"he": "he/him", "she": "she/her", "they": "they/them"}
+
+
+@dataclass(frozen=True)
+class Person:
+    """Someone in the game, as other characters' prompts name them: how to refer to them.
+
+    `words` are what marks them as mentioned in a prompt: the name, the first name and the id in
+    words (the bartender's sheets say "the bartender", not "Nina")."""
+
+    id: str
+    name: str
+    pronouns: str
+    words: tuple[str, ...] = ()
+
+
 @dataclass(frozen=True)
 class Character:
     id: str
@@ -168,6 +185,11 @@ class Character:
     must_not_reveal: tuple[SheetPart, ...] = ()
     # Whether this character gives hints from open goals'/deals' hint ladders (schema 1.55, #553).
     gives_hints: bool = False
+    # The cast's pronouns (schema 1.87), every character of the game, read from
+    # content/characters.json: told for whoever the prompt mentions, so nobody is misgendered.
+    people: tuple[Person, ...] = ()
+    # Its own pronouns, from its sheet (schema 1.87), for when content/characters.json isn't there.
+    pronouns: str | None = None
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -483,6 +505,65 @@ def gives_hints_from_content(data: object, source: str) -> frozenset[str]:
     return frozenset(givers)
 
 
+# Words that start a name but don't pick out anyone on their own.
+_NOT_FIRST_NAMES = frozenset({"the", "mr", "mrs", "ms", "dr", "old", "big", "little", "young"})
+
+
+def _mention_words(char_id: str, name: str) -> tuple[str, ...]:
+    words = [name, char_id.replace("-", " ")]
+    first = re.split(r"[\s.]+", name.strip())[0]
+    if len(first) >= 3 and first.lower() not in _NOT_FIRST_NAMES and first != name:
+        words.append(first)
+    return tuple(dict.fromkeys(w for w in words if w.strip()))
+
+
+def _pronouns(data: dict, source: str) -> str | None:
+    raw = data.get("pronouns")
+    if raw is None:
+        return None
+    if raw not in PRONOUNS:
+        raise ValueError(f"{source}: 'pronouns' must be one of {', '.join(PRONOUNS)}")
+    return raw
+
+
+def people_from_content(data: object, source: str) -> tuple[Person, ...]:
+    """Every character's pronouns from `content/characters.json` (schema 1.87); those without
+    any are left out."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    characters = data.get("characters", [])
+    if not isinstance(characters, list) or not all(isinstance(c, dict) for c in characters):
+        raise ValueError(f"{source}: 'characters' must be a list of objects")
+    people = []
+    for char in characters:
+        raw = _pronouns(char, source)
+        if raw is None:
+            continue
+        char_id = _text(char, "id", source)
+        name = _text(char, "name", source)
+        people.append(
+            Person(id=char_id, name=name, pronouns=raw, words=_mention_words(char_id, name))
+        )
+    return tuple(people)
+
+
+def attach_people(
+    characters: dict[str, Character], people: tuple[Person, ...]
+) -> dict[str, Character]:
+    """Give every sheet the cast's pronouns: `people` from content/characters.json, and the
+    pronouns on the sheets themselves for anyone it doesn't list (the packaged sheets come
+    without content/characters.json)."""
+    listed = {p.id for p in people}
+    people = people + tuple(
+        Person(id=c.id, name=c.name, pronouns=c.pronouns, words=_mention_words(c.id, c.name))
+        for c in characters.values()
+        if c.pronouns is not None and c.id not in listed
+    )
+    if not people:
+        return characters
+    return {char_id: replace(char, people=people) for char_id, char in characters.items()}
+
+
 def attach_gives_hints(
     characters: dict[str, Character],
     hint_givers: frozenset[str],
@@ -610,6 +691,7 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         knows_text=_sheet_parts(data, "knowsText", source),
         must_not_reveal=_sheet_parts(data, "mustNotReveal", source),
         gives_hints=data.get("givesHints") is True,
+        pronouns=_pronouns(data, source),
     )
 
 
@@ -642,13 +724,15 @@ def load_characters() -> dict[str, Character]:
         character_id = entry.name.removesuffix(".json")
         characters[character_id] = character_from(data, character_id, entry.name)
     content = files("punland_api") / "content" / "characters.json"
+    people: tuple[Person, ...] = ()
     if content.is_file():
         data = json.loads(content.read_text(encoding="utf-8"))
         characters = attach_deals(characters, deals_from_content(data, "characters.json"))
         characters = attach_gives_hints(
             characters, gives_hints_from_content(data, "characters.json")
         )
-    return characters
+        people = people_from_content(data, "characters.json")
+    return attach_people(characters, people)
 
 
 def load_hints(characters: dict[str, Character]) -> tuple[HintLadder, ...]:

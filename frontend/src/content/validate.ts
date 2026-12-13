@@ -20,6 +20,7 @@ import {
   type Conversation,
   type ConversationId,
   DEAL_JUDGES,
+  PRONOUNS,
   type Deal,
   type DealChoose,
   type DealGives,
@@ -527,6 +528,15 @@ export function readContent(files: ContentFiles): ContentResult {
       const closeUp = entry.get("closeUp").optional((field) => field.boolean());
       // What the player calls them until they hear the name (schema 1.65, domain/names.ts).
       const stranger = entry.get("stranger").optional((field) => field.text());
+      // How every other character's chat refers to them (schema 1.87).
+      const pronouns = entry
+        .get("pronouns")
+        .optional((field) => {
+          const value = PRONOUNS.find((p) => p === field.value);
+          if (value === undefined)
+            field.problem(`must be ${PRONOUNS.map((p) => `"${p}"`).join(", ")}`);
+          return value;
+        });
       return {
         ...(stranger !== undefined && { stranger }),
         ...(playerObjective !== undefined && { playerObjective }),
@@ -541,6 +551,7 @@ export function readContent(files: ContentFiles): ContentResult {
         ...(personality !== undefined && { personality }),
         ...(givesHints === true && { givesHints: true as const }),
         ...(closeUp === false && { closeUp: false as const }),
+        ...(pronouns !== undefined && { pronouns }),
       };
     },
   );
@@ -2224,7 +2235,7 @@ function readStats(file: Field, knownIds: Known): Stat[] {
 }
 
 /**
- * A stat's `notice` (schema 1.85): numbers `from` and `full`, `full` the greater, and the
+ * A stat's `notice` (schema 1.87): numbers `from` and `full`, `full` the greater, and the
  * conditions it holds while.
  */
 function readNotice(field: Field, known: Known): StatNotice {

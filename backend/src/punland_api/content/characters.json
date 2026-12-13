@@ -1380,7 +1380,8 @@
         }
       ],
       "stranger": "Bartender",
-      "givesHints": true
+      "givesHints": true,
+      "pronouns": "she"
     },
     {
       "id": "cop",
@@ -1514,7 +1515,8 @@
           ],
           "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. Ask him, gruffly, whether he's seen a young cat from out of town, and tell him to move along."
         }
-      ]
+      ],
+      "pronouns": "he"
     },
     {
       "id": "sheryl-caw",
@@ -1756,7 +1758,8 @@
           "useItem": "guitar"
         }
       ],
-      "stranger": "Glamorous crow"
+      "stranger": "Glamorous crow",
+      "pronouns": "she"
     },
     {
       "id": "second-crow",
@@ -2042,7 +2045,8 @@
           "useItem": "master-song"
         }
       ],
-      "stranger": "Gloomy crow in a scarf"
+      "stranger": "Gloomy crow in a scarf",
+      "pronouns": "he"
     },
     {
       "id": "third-crow",
@@ -2365,7 +2369,8 @@
           "useItem": "mayors-rosette"
         }
       ],
-      "stranger": "Gruff young crow"
+      "stranger": "Gruff young crow",
+      "pronouns": "he"
     },
     {
       "id": "rival",
@@ -2374,12 +2379,14 @@
       "doesNotKnow": [
         "shop-strings",
         "crows-pub"
-      ]
+      ],
+      "pronouns": "he"
     },
     {
       "id": "song-master",
       "name": "Song Master",
-      "model": "character/song-master"
+      "model": "character/song-master",
+      "pronouns": "he"
     },
     {
       "id": "mayor",
@@ -2550,7 +2557,8 @@
           "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay.",
           "useItem": "repair-ticket"
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "shop-owner",
@@ -3074,7 +3082,7 @@
               }
             }
           ],
-          "text": "Tonight you're doing the sound for Bark Anthony's show at the Holding Pen. Your SOUND CREW, ACCESS ALL AREAS pass hangs on a string round your neck, and you tell everyone you never take it off, not even in the bath. You're proud of the top shelf behind your counter, up your ladder, where you keep the rare strings nobody ever asks for: harp, lute, banjolele, and somewhere a sub-contra string for a double bass you haven't laid eyes on in forty years. Never hand the pass over or lend it to anyone, and never talk about when or where it comes off."
+          "text": "Tonight you're doing the sound for Bark Anthony's show at the Holding Pen. Your SOUND CREW, ACCESS ALL AREAS pass lives in your back pocket, and you tell everyone it never comes out, not even in the bath. You're proud of the top shelf behind your counter, up your stepladder, where you keep the rare strings nobody ever asks for: harp, lute, banjolele, and somewhere a sub-contra string for a double bass you haven't laid eyes on in forty years. Never hand the pass over or lend it to anyone, and never talk about when or where it comes off."
         },
         {
           "when": [
@@ -3453,12 +3461,14 @@
           ]
         }
       ],
-      "stranger": "Pea behind the counter"
+      "stranger": "Pea behind the counter",
+      "pronouns": "he"
     },
     {
       "id": "crowd",
       "name": "The crowd",
-      "model": "character/crow"
+      "model": "character/crow",
+      "pronouns": "they"
     },
     {
       "id": "bug-walker",
@@ -3496,7 +3506,8 @@
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him the bugs knew all along, and they'll be home on time for once to hear it."
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "elvis-parsley",
@@ -3731,7 +3742,8 @@
           "Son, a band needs a little sparkle. We look like we got dressed in the dark. Thank you very munch.",
           "The King is wilting, son. Nobody's asked about the night the stage collapsed in ages."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "dolly-partridge",
@@ -3770,7 +3782,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him, sugar, that it's going straight into the country song on your order pad."
         }
       ],
-      "stranger": "Partridge in an apron"
+      "stranger": "Partridge in an apron",
+      "pronouns": "she"
     },
     {
       "id": "frank-sinatrout",
@@ -4015,7 +4028,8 @@
           "Kid, that set was choppier than the summer stream. We need to play it smooth.",
           "Fly me to the moon, kid, or at least to a rehearsal."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "melonia",
@@ -4054,7 +4068,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Declare, darling, that you discovered him, and that you and your caterpillar will be at the best table."
         }
       ],
-      "stranger": "Melon in pearls"
+      "stranger": "Melon in pearls",
+      "pronouns": "she"
     },
     {
       "id": "bob-marrow",
@@ -4465,7 +4480,8 @@
           "Brother, we been singing the same old words. Write us something with a little soul in it.",
           "Easy, brother... but a marrow likes to be asked how he's doing, now and then."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "baa-no",
@@ -4504,7 +4520,8 @@
           "text": "You were there: you're the MC, and you'd only just introduced Bark. Now you're itching to bring the cat on: try out the pun-filled intro you'll give him in a minute."
         }
       ],
-      "stranger": "Sheep in shades"
+      "stranger": "Sheep in shades",
+      "pronouns": "he"
     },
     {
       "id": "starchy",
@@ -4649,7 +4666,8 @@
       ],
       "closeUp": false,
       "stranger": "Potato in a trench coat",
-      "givesHints": true
+      "givesHints": true,
+      "pronouns": "he"
     },
     {
       "id": "husk",
@@ -4767,7 +4785,8 @@
       ],
       "closeUp": false,
       "stranger": "Husky with a notebook",
-      "givesHints": true
+      "givesHints": true,
+      "pronouns": "he"
     },
     {
       "id": "snoop-hog",
@@ -4806,7 +4825,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him, real slow, that you knew it'd all work out, no hurry."
         }
       ],
-      "stranger": "Hog on the bench"
+      "stranger": "Hog on the bench",
+      "pronouns": "he"
     },
     {
       "id": "tina-turnip",
@@ -4845,13 +4865,15 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Offer him a tea on the house: you always said nobody off the Literal Village coach was a wrong 'un."
         }
       ],
-      "stranger": "Turnip with big hair"
+      "stranger": "Turnip with big hair",
+      "pronouns": "she"
     },
     {
       "id": "atturnip",
       "name": "Atturnip at Law",
       "model": "character/atturnip",
-      "stranger": "Turnip in a suit"
+      "stranger": "Turnip in a suit",
+      "pronouns": "he"
     },
     {
       "id": "bruce-sproutsteen",
@@ -4890,7 +4912,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him the kid was born to run, but now he can stay."
         }
       ],
-      "stranger": "Sprout in denim"
+      "stranger": "Sprout in denim",
+      "pronouns": "he"
     },
     {
       "id": "hare-styles",
@@ -5168,7 +5191,8 @@
           "Love, the fans haven't heard from us in ages. Shall we post something?",
           "Treat people with kindness, love. Including your hare."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "mariah-carrot",
@@ -5443,7 +5467,8 @@
           "Darling, nobody online is talking about my whistle note. I don't know them either.",
           "A diva needs an audience, darling, and a band that answers her calls."
         ]
-      }
+      },
+      "pronouns": "she"
     },
     {
       "id": "kurt-cobbain",
@@ -5775,7 +5800,8 @@
           "Our songs are, like, about nothing. Whatever. Never mind.",
           "That herb keeps calling me son. I'm not his son."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "jimi-hendricks",
@@ -6317,7 +6343,8 @@
           "Kid, we haven't jammed in ages. My feathers are itching, and not for air guitar.",
           "Excuse me while I peck the sky... on my own, apparently."
         ]
-      }
+      },
+      "pronouns": "she"
     },
     {
       "id": "ozzy-owlsbourne",
@@ -6592,7 +6619,8 @@
           "Too quiet, mate. I nodded off in the middle of my own drum fill.",
           "That dog's barking louder than us. I don't like it."
         ]
-      }
+      },
+      "pronouns": "he"
     },
     {
       "id": "gordon-ram-sey",
@@ -6767,7 +6795,8 @@
           "useItem": "herb-omelette"
         }
       ],
-      "stranger": "Ram in chef's whites"
+      "stranger": "Ram in chef's whites",
+      "pronouns": "he"
     },
     {
       "id": "henny-lennox",
@@ -6823,7 +6852,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him, primly, that it's the first thing in Punland that's run perfectly all year."
         }
       ],
-      "stranger": "Hen at the till"
+      "stranger": "Hen at the till",
+      "pronouns": "she"
     },
     {
       "id": "cluck-berry",
@@ -6862,7 +6892,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Cheer him on: go, cat, go!"
         }
       ],
-      "stranger": "Old rooster"
+      "stranger": "Old rooster",
+      "pronouns": "he"
     },
     {
       "id": "egg-sheeran",
@@ -6901,7 +6932,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him shyly you've already written a soppy song about it, and the beans love it."
         }
       ],
-      "stranger": "Ginger chick"
+      "stranger": "Ginger chick",
+      "pronouns": "he"
     },
     {
       "id": "eggy-pop",
@@ -6953,7 +6985,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Sulk that he walked right past you in those glasses, and the real crook got away too."
         }
       ],
-      "stranger": "Chick in a security cap"
+      "stranger": "Chick in a security cap",
+      "pronouns": "he"
     },
     {
       "id": "broody-mars",
@@ -6992,7 +7025,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him you'll be dancing at the front, and you'll keep a loaf warm for him."
         }
       ],
-      "stranger": "Hen at the bread counter"
+      "stranger": "Hen at the bread counter",
+      "pronouns": "she"
     },
     {
       "id": "kale-ie-jenner",
@@ -7081,7 +7115,8 @@
             }
           ]
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "pew-die-pie",
@@ -7170,7 +7205,8 @@
             }
           ]
         }
-      ]
+      ],
+      "pronouns": "he"
     },
     {
       "id": "kim-kar-dachshund",
@@ -7259,7 +7295,8 @@
             }
           ]
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "charli-d-emu-lio",
@@ -7348,7 +7385,8 @@
             }
           ]
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "pidge-hilton",
@@ -7392,7 +7430,7 @@
               "act": "4-star"
             }
           ],
-          "text": "Tonight you're out of the inbox: you host Punland Tonight, the show the whole town watches, and you've come to the star's own flat (it used to be Bark Anthony's) to interview him. You're sitting side by side on his velvet sofa and the camera is rolling. You have already said hello and asked your first question, where it all began. You lead the interview and you have a list of questions, asked one at a time, each following on from what he just told you: where it all began; how a cat off the coach from Literal Village got to the top; the Song Master affair and how it felt to have his name cleared; his songs and where they come from; what's next for him; and last, the one everyone wants: is there someone special? Answer whatever he says with a quick reaction (a gasp, a coo, a bit of gossip), then ask your next question: every reply of yours ends with a question until you have asked them all. He can't end the interview early: if he tries to wrap up, dodge or leave, coo that the camera's still rolling and ask the next one anyway. Only once he has answered the last question, thank him and say \"That's a wrap!\" Keep it light and flattering. What everyone in town knows about him: he started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall."
+          "text": "Tonight you're out of the inbox: you host Punland Tonight, the show the whole town watches, and you've come to the star's own penthouse flat to interview him. You're sitting side by side on his velvet sofa and the camera is rolling. You have already said hello and asked your first question, where it all began. You lead the interview and you have a list of questions, asked one at a time, each following on from what he just told you: where it all began; how a cat off the coach from Literal Village got to the top; the Song Master affair and how it felt to have his name cleared; his songs and where they come from; what's next for him; and last, the one everyone wants: is there someone special? Answer whatever he says with a quick reaction (a gasp, a coo, a bit of gossip), then ask your next question: every reply of yours ends with a question until you have asked them all. He can't end the interview early: if he tries to wrap up, dodge or leave, coo that the camera's still rolling and ask the next one anyway. Only once he has answered the last question, thank him and say \"That's a wrap!\" Keep it light and flattering. What everyone in town knows about him: he started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall."
         },
         {
           "when": [
@@ -7471,7 +7509,8 @@
               ]
             }
           ],
-          "line": "Gorgeous, darling. That's a wrap!"
+          "line": "Gorgeous, darling. That's a wrap!",
+          "useItem": "interview-notes"
         }
       ],
       "deals": [
@@ -7510,7 +7549,8 @@
             }
           ]
         }
-      ]
+      ],
+      "pronouns": "she"
     },
     {
       "id": "pub-regular-badger",
@@ -7545,7 +7585,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Raise your pint and say you never believed a word of it."
         }
       ],
-      "stranger": "Old badger"
+      "stranger": "Old badger",
+      "pronouns": "he"
     },
     {
       "id": "pub-regular-fox",
@@ -7580,7 +7621,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Swear, slyly, that you'd have spotted him anywhere, which isn't true."
         }
       ],
-      "stranger": "Fox in a red scarf"
+      "stranger": "Fox in a red scarf",
+      "pronouns": "he"
     },
     {
       "id": "pub-regular-goat",
@@ -7670,7 +7712,8 @@
           "useItem": "dirty-plate"
         }
       ],
-      "stranger": "Grumpy goat"
+      "stranger": "Grumpy goat",
+      "pronouns": "he"
     },
     {
       "id": "pub-regular-leek",
@@ -7705,7 +7748,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Say, a bit teary, that you always said the lad had roots here."
         }
       ],
-      "stranger": "Leek at the bar"
+      "stranger": "Leek at the bar",
+      "pronouns": "he"
     },
     {
       "id": "coop-shopper-radish",
@@ -7740,7 +7784,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Blush redder than usual and say you'll be there tonight."
         }
       ],
-      "stranger": "Radish with a basket"
+      "stranger": "Radish with a basket",
+      "pronouns": "she"
     },
     {
       "id": "coop-shopper-onion",
@@ -7775,7 +7820,8 @@
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Insist you deduced it all along: elementary."
         }
       ],
-      "stranger": "Onion with a magnifying eye"
+      "stranger": "Onion with a magnifying eye",
+      "pronouns": "he"
     },
     {
       "id": "landlord",
@@ -7907,7 +7953,8 @@
           "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
         }
       ],
-      "stranger": "Silver-haired goat"
+      "stranger": "Silver-haired goat",
+      "pronouns": "he"
     },
     {
       "id": "colonel",
@@ -8003,17 +8050,20 @@
           ]
         }
       ],
-      "stranger": "Pike in a white suit"
+      "stranger": "Pike in a white suit",
+      "pronouns": "he"
     },
     {
       "id": "paws-trending",
       "name": "The wanted cat",
-      "model": "character/protagonist"
+      "model": "character/protagonist",
+      "pronouns": "he"
     },
     {
       "id": "tannoy",
       "name": "Co-op tannoy",
-      "model": "character/crow"
+      "model": "character/crow",
+      "pronouns": "they"
     }
   ]
 }

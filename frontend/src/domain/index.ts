@@ -225,6 +225,8 @@ export {
   goalsBefore,
   CHOICE_TOKEN,
   DEAL_JUDGES,
+  PRONOUNS,
+  type Pronouns,
   type Deal,
   type DealChoose,
   type DealGives,
