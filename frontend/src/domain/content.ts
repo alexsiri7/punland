@@ -762,14 +762,14 @@ export interface Character extends Entity {
    */
   closeUp?: false;
   /**
-   * How the character is referred to (schema 1.85): `he`, `she` or `they`. Every other
+   * How the character is referred to (schema 1.86): `he`, `she` or `they`. Every other
    * character's chat is told it whenever it mentions them, so nobody guesses their gender
    * (owner 2026-12-13: a chat called Nina the bartender "he"). For the backend.
    */
   pronouns?: Pronouns;
 }
 
-/** A character's pronouns (schema 1.85): he/him, she/her or they/them. */
+/** A character's pronouns (schema 1.86): he/him, she/her or they/them. */
 export const PRONOUNS = ["he", "she", "they"] as const;
 export type Pronouns = (typeof PRONOUNS)[number];
 
