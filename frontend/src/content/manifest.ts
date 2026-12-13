@@ -119,8 +119,9 @@ export interface Manifest {
  * and a patch bay judged at the end waits for every lead.
  * And 80 a `connect` pin's `says`: what the board's teller says about a photo as it is picked up.
  * And 81 a deduction card's `says`: what the teller says as two photos that prove it are tied.
+ * And 82 a `sing` effect's `with`: a duet, the player and a character taking a line each.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 81 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 82 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

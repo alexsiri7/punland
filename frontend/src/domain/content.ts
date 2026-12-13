@@ -1249,8 +1249,10 @@ export type Effect =
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
+   * With `with` (schema 1.82) it is a duet: the player and that character (placed in the room)
+   * take a line each in turn, the player first, both performing `sing` throughout.
    */
-  | { sing: string }
+  | { sing: string; with?: CharacterId }
   /** A sound plays once, and the effects after it don't wait for it: a door, a cheer, a string snapping. */
   | { sound: SoundId }
   /**

@@ -1334,6 +1334,9 @@
             {
               "effects": [
                 {
+                  "take": "empty-glass"
+                },
+                {
                   "wait": 1500
                 },
                 {
@@ -1342,7 +1345,8 @@
               ]
             }
           ],
-          "line": "Goodnight, kid. Come back tomorrow. Milk's on the house."
+          "line": "Goodnight, kid. Come back tomorrow. Milk's on the house.",
+          "useItem": "empty-glass"
         }
       ],
       "stranger": "Bartender",

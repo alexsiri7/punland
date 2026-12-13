@@ -447,6 +447,10 @@
       "name": "Broken contract",
       "noUse": "Four pieces. Let the Colonel count them.",
       "model": "object/pike-contract"
+    },
+    "empty-glass": {
+      "name": "Empty glass",
+      "noUse": "Licked clean. It goes back over the bar before I go."
     }
   }
 }
