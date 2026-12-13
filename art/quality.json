@@ -815,6 +815,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/trending"
     },
+    "object/guitar-fallen": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/guitar-fallen"
+    },
     "object/rare-strings-shelf": {
       "status": "passed",
       "date": "2026-12-13",

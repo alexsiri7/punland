@@ -1143,8 +1143,8 @@ export type Effect =
    * A character or object a hotspot of the current room places, or the player ("player"), moves
    * to `to`, put at `from` first when given. The effects after it run once it gets there.
    * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
-   * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player
-   * only, schema 1.63): they run there, as a double click runs, in half the time.
+   * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player,
+   * schema 1.63; a character too, schema 1.86): they run there, as a double click runs, in half the time.
    */
   | { move: string; to: FloorPoint; from?: FloorPoint; run?: true }
   /**

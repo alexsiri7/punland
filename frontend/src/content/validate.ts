@@ -4789,8 +4789,6 @@ function readEffect(effect: Field, known: Known): Effect {
       const from = effect.get("from").optional(point);
       const run = effect.get("run").optional((field) => {
         if (field.value !== true) field.problem("must be true");
-        else if (move !== "player")
-          field.problem("goes only with the player: only the player runs");
         return true as const;
       });
       return {

@@ -173,7 +173,8 @@
               "from": {
                 "x": -0.61,
                 "z": -1.05
-              }
+              },
+              "run": true
             },
             {
               "say": "Kid! Stop! Don't you go down those steps!",
@@ -439,7 +440,7 @@
       "name": "Guitar",
       "verb": "Look at",
       "target": {
-        "entity": "guitar",
+        "entity": "guitar-fallen",
         "at": {
           "x": 0.75,
           "z": -0.8
