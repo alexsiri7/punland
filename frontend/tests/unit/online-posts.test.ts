@@ -47,6 +47,11 @@ describe('online posts', () => {
     expect(stain && postSubject(content, stain.hotspot, stain.interaction)).toEqual({ characters: ['song-master'] });
   });
 
+  it('the lawyer ad shows the lawyer', () => {
+    const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => 'caption' in e && /ATTURNIP/.test(e.caption)));
+    expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['atturnip'] });
+  });
+
   it('the detectives ad shows Starchy and Husk', () => {
     const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => ('say' in e && /STARCHY/.test(e.say)) || ('caption' in e && /STARCHY/.test(e.caption))));
     expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['starchy', 'husk'] });

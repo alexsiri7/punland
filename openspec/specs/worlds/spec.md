@@ -90,6 +90,14 @@ A character SHALL be named by name, by what the player calls it before its name 
 - WHEN each look in the online world is checked
 - THEN each has a subject, and one whose lines name a character never shows just the scene
 
+### Requirement: An ad's text is its post's label
+In the online world, a title card (a `caption` effect) in a look SHALL be the post's caption, its label, for the caption's time, and not a card over the view. The player's lines after it SHALL be said over his head, as his reaction.
+
+#### Scenario: An ad's text is the label on its photo
+- GIVEN the detectives' ad is suggested to the player online
+- WHEN the player looks at it
+- THEN the ad's text is the caption under Starchy and Husk's photo, and no title card shows
+
 ### Requirement: A song from the dream
 A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
