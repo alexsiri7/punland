@@ -78,6 +78,35 @@
       "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
       "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
       "spread": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "eggs-lead",
+      "answers": [
+        "get-egg"
+      ],
+      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. Nobody knows what would stop the hiccups.",
+      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "spread": true
+    },
+    {
+      "id": "cheese-coop-lead",
+      "answers": [
+        "bring-cheese"
+      ],
+      "fact": "The Co-op has sold clean out of cheese, every last crumb, and nobody behind the counter knows when more is coming.",
+      "line": "Cheese? Sold clean out, love. Every last crumb.",
+      "spread": true
     }
   ],
   "questions": [
@@ -91,7 +120,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

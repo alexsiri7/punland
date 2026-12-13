@@ -150,6 +150,8 @@ import {
   SOCKET_SHAPES,
   CABLE_COLOURS,
   type CableColour,
+  LIGHTINGS,
+  type Lighting,
   socketsNamed,
   type SocketShape,
   type StringPin,
@@ -2468,6 +2470,12 @@ function readRoom(room: Field, everywhere: Known): Room {
   const ambience = room
     .get("ambience")
     .optional((field) => soundId(field, "ambience"));
+  const lighting = room.get("lighting").optional((field) => {
+    const name = field.text() as Lighting;
+    if (typeof field.value === "string" && !LIGHTINGS.includes(name))
+      field.problem(`must be one of ${LIGHTINGS.map((l) => `"${l}"`).join(", ")}`);
+    return name;
+  });
   const onFloor = (field: Field): FloorPoint => {
     const point = field.checked((f) => f.point(units));
     if (point && walkable && !insidePolygon(point, walkable))
@@ -2647,6 +2655,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(camera !== undefined && { camera }),
     ...(music !== undefined && { music }),
     ...(ambience !== undefined && { ambience }),
+    ...(lighting !== undefined && { lighting }),
     start,
     walkable: floor ?? [],
     hotspots,
@@ -5025,8 +5034,15 @@ function readEffect(effect: Field, known: Known): Effect {
         ...(onWritten !== undefined && { onWritten }),
       };
     }
-    case "sing":
-      return { sing: named(effect.get("sing").text(), known) };
+    case "sing": {
+      const duet = effect
+        .get("with")
+        .optional((field) => field.id("character", known.character));
+      return {
+        sing: named(effect.get("sing").text(), known),
+        ...(duet !== undefined && { with: duet }),
+      };
+    }
     case "showRanking": {
       for (const key of Object.keys(effect.value as object)) {
         if (key !== "showRanking" && key !== "size")

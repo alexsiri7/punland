@@ -262,7 +262,7 @@
     },
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
       "verb": "Talk to",
       "target": {
         "entity": "bartender",
@@ -1211,52 +1211,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-elvis-parsley"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Holding Pen, tonight. The King has left the building. Well, he will at eight.",
-              "by": "elvis-parsley"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. Mr Parsley, you sing with Bark Anthony now? What's he like?"
-            },
-            {
-              "say": "Uh-huh. Bark Anthony? That hound dog's a different dog, man. Used to be all lamp posts and bins.",
-              "by": "elvis-parsley"
-            },
-            {
-              "say": "Now it's feelings. Heartbreak. And every song comes out better than the last. Thank you very much.",
-              "by": "elvis-parsley"
-            },
-            {
-              "say": "We're playing the Holding Pen tonight. There's a new one coming, but he ain't let us hear it. Not even the King.",
-              "by": "elvis-parsley"
-            },
-            {
-              "reachGoal": "interview-elvis-parsley"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Elvis Parsley. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "elvis-parsley"
             }
           ]
         }
@@ -1444,52 +1402,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-frank-sinatrout"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "The Holding Pen, tonight. Front row, kid.",
-              "by": "frank-sinatrout"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. Mr Sinatrout, you're in Bark Anthony's band now. How's he been?"
-            },
-            {
-              "say": "Bark? When I joined, his songs were about smells. Now they're about feelings. And better every week, I'll give him that.",
-              "by": "frank-sinatrout"
-            },
-            {
-              "say": "A crooner knows a good lyric, kid. These are good. Too good, if you ask me. Bark never wrote like that before.",
-              "by": "frank-sinatrout"
-            },
-            {
-              "say": "Tonight, the Holding Pen. A new song, he says. Nobody's heard it. He's doing it his way.",
-              "by": "frank-sinatrout"
-            },
-            {
-              "reachGoal": "interview-frank-sinatrout"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Frank Sinatrout. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "frank-sinatrout"
             }
           ]
         }
@@ -1622,56 +1538,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-ozzy-owlsbourne"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Tonight, the Holding Pen. After dark. Obviously.",
-              "by": "ozzy-owlsbourne"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. You play for Bark Anthony now, don't you? What's he like?"
-            },
-            {
-              "say": "Whoo's asking? Never mind.",
-              "by": "ozzy-owlsbourne"
-            },
-            {
-              "say": "Bark used to howl about bins. Now he sings about feelings. Dark, deep stuff. I love it.",
-              "by": "ozzy-owlsbourne"
-            },
-            {
-              "say": "And the songs keep getting better. A new verse every night. Like somebody's whispering them to him.",
-              "by": "ozzy-owlsbourne"
-            },
-            {
-              "say": "Tonight we play the Holding Pen. New song, apparently. Nobody's heard it. Very mysterious. Very me.",
-              "by": "ozzy-owlsbourne"
-            },
-            {
-              "reachGoal": "interview-ozzy-owlsbourne"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Ozzy Owlsbourne. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "ozzy-owlsbourne"
             }
           ]
         }

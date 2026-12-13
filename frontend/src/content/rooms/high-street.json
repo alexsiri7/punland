@@ -394,19 +394,8 @@
               "say": "And a notice: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? Three months on and still sealed. Locked, too."
             },
             {
-              "say": "Whoever sealed it has the keys. That'll be your beet cop at the coach station.",
-              "by": "starchy"
-            },
-            {
-              "say": "Leave him to me. I'm very distracting.",
-              "by": "husk"
-            },
-            {
               "set": "tried-sm-door",
               "to": true
-            },
-            {
-              "addGoal": "get-keys"
             }
           ],
           "clip": "knock"
@@ -606,19 +595,8 @@
               "say": "And a notice: MISSING, PRESUMED DEAD. HAVE YOU SEEN THIS RAT? Three months on and still sealed. Locked, too."
             },
             {
-              "say": "Whoever sealed it has the keys. That'll be your beet cop at the coach station.",
-              "by": "starchy"
-            },
-            {
-              "say": "Leave him to me. I'm very distracting.",
-              "by": "husk"
-            },
-            {
               "set": "tried-sm-door",
               "to": true
-            },
-            {
-              "addGoal": "get-keys"
             }
           ],
           "clip": "knock"
@@ -777,59 +755,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-bob-marrow"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Like I said, brother: the Holding Pen, tonight. One love.",
-              "by": "bob-marrow"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. Got a minute for a reporter, Bob?"
-            },
-            {
-              "say": "Always, brother. Pull up some pavement.",
-              "by": "bob-marrow"
-            },
-            {
-              "say": "You play with Bark Anthony now. What's he like these days?"
-            },
-            {
-              "say": "Bark? Changed dog, man. Used to sing about bins and lamp posts. Now it's all heart. Feelings. Proper songs.",
-              "by": "bob-marrow"
-            },
-            {
-              "say": "And they keep getting better. Every week a new verse, sweeter than the last. Don't ask me how.",
-              "by": "bob-marrow"
-            },
-            {
-              "say": "Tonight we play the Holding Pen. He says there's a brand-new song. None of us have heard it yet. Not one note.",
-              "by": "bob-marrow"
-            },
-            {
-              "reachGoal": "interview-bob-marrow"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Bob Marrow. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "bob-marrow"
             }
           ]
         }
@@ -1001,52 +930,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-mariah-carrot"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Tonight, the Holding Pen, darling. Bring earplugs for the high notes.",
-              "by": "mariah-carrot"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. You sing with Bark Anthony, don't you? How's he been?"
-            },
-            {
-              "say": "Darling, Bark's songs used to be three notes and a sniff. Now I get to hit the high ones.",
-              "by": "mariah-carrot"
-            },
-            {
-              "say": "He stopped singing about smells and started singing about feelings. It made him a star. Every week the lyrics come back better.",
-              "by": "mariah-carrot"
-            },
-            {
-              "say": "There's a new one for tonight at the Holding Pen. He won't let anyone hear it. Not even me, and I hear EVERYTHING.",
-              "by": "mariah-carrot"
-            },
-            {
-              "reachGoal": "interview-mariah-carrot"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Mariah Carrot. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "mariah-carrot"
             }
           ]
         }

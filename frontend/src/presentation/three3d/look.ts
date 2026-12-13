@@ -18,6 +18,7 @@ import {
   Vector3,
   Vector4,
 } from 'three';
+import type { Lighting } from '../../domain';
 
 /**
  * docs/design/STYLE.md in 3D: two tones per material with a hard terminator, light from the
@@ -120,7 +121,8 @@ const ROOM_UNIFORMS = {
   uPoolColor: { value: Array.from({ length: MAX_POOLS }, () => new Vector3(0, 0, 0)) },
 };
 
-export type RoomMood = 'street' | 'pub' | 'bright-interior' | 'noir' | 'dream' | 'screen';
+/** A room's lighting mood: the content's `lighting` names one (schema 1.83). */
+export type RoomMood = Lighting;
 
 interface MoodConfig {
   keyPos: [number, number, number];
@@ -254,8 +256,13 @@ const PUB_INTERIORS = new Set([
   'studio',
 ]);
 
-export function moodForRoom(roomId: string | undefined, lit: 'dusk' | 'screen'): RoomMood {
+/**
+ * The mood a room is lit in: `screen` in the online world, else the room's own `lighting` from its
+ * content, else the renderer's pick for the room by id (the rooms below), else the street's.
+ */
+export function moodForRoom(roomId: string | undefined, lit: 'dusk' | 'screen', lighting?: Lighting): RoomMood {
   if (lit === 'screen') return 'screen';
+  if (lighting) return lighting;
   if (!roomId) return 'street';
   if (DREAM_ROOMS.has(roomId)) return 'dream';
   if (NOIR_ROOMS.has(roomId)) return 'noir';
@@ -500,6 +507,8 @@ function populateLightPools(model: Object3D | null, view: PerspectiveCamera | un
 
 export interface LightOptions {
   roomId?: string;
+  /** The room's own lighting mood from its content (schema 1.83), over the pick by room id. */
+  lighting?: Lighting;
   model?: Object3D | null;
   shadowMapSize?: number;
 }
@@ -518,7 +527,7 @@ export function light(
   options: LightOptions = {},
 ): DirectionalLight {
   const hasRoom = options.roomId !== undefined;
-  const mood = hasRoom ? MOODS[moodForRoom(options.roomId, lit)] : null;
+  const mood = hasRoom ? MOODS[moodForRoom(options.roomId, lit, options.lighting)] : null;
   const screen = lit === 'screen';
 
   const skyFill = mood ? mood.skyFill : screen ? SCREEN.sky : SKY_FILL;

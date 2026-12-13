@@ -580,6 +580,9 @@
           ],
           "effects": [
             {
+              "learn": "gordon-has-cheese"
+            },
+            {
               "zoom": "cheese-bell"
             },
             {
@@ -656,6 +659,9 @@
         {
           "verb": "look",
           "effects": [
+            {
+              "learn": "gordon-has-cheese"
+            },
             {
               "zoom": "cheese-bell"
             },

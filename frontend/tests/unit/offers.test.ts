@@ -58,7 +58,7 @@ describe('what a character still holds for the player without the AI', () => {
     expect(offers(content, state, 'cop')).toEqual([
       { kind: 'show', item: 'map', name: 'Map' },
       // The player's open question, which the cop answers by marking the map (docs/CONVERSATIONS.md).
-      { kind: 'say', trigger: 'answer-crows-pub', text: 'Ask: Where do the musicians go in Punland?' },
+      { kind: 'say', trigger: 'answer-crows-pub', text: 'Ask: Can you show me on my map where the musicians play?' },
     ]);
     const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
     expect(after.flags['crows-marked']).toBe(true);

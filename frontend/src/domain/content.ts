@@ -1249,8 +1249,10 @@ export type Effect =
   /**
    * The player sings the song composed by a `compose`, two lines at a time, each held up while it
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
+   * With `with` (schema 1.82) it is a duet: the player and that character (placed in the room)
+   * take a line each in turn, the player first, both performing `sing` throughout.
    */
-  | { sing: string }
+  | { sing: string; with?: CharacterId }
   /** A sound plays once, and the effects after it don't wait for it: a door, a cheer, a string snapping. */
   | { sound: SoundId }
   /**
@@ -1422,6 +1424,13 @@ export interface StringPin {
 }
 
 /** The colours a patch bay's lead may be (schema 1.79), each a palette colour (theme.ts). */
+/**
+ * A room's `lighting` (schema 1.83): the mood its scene is lit in. Left out, the renderer picks one
+ * for the room (the street's indie dusk for a room it doesn't know); the online world is always `screen`.
+ */
+export const LIGHTINGS = ["street", "pub", "bright-interior", "noir", "dream", "screen"] as const;
+export type Lighting = (typeof LIGHTINGS)[number];
+
 export const CABLE_COLOURS = ["red", "yellow", "green", "violet", "amber", "grey"] as const;
 export type CableColour = (typeof CABLE_COLOURS)[number];
 
@@ -2090,6 +2099,8 @@ export interface Room {
   music?: SoundId;
   /** The room's background sound (an `ambience/…` sound), looped under its music. */
   ambience?: SoundId;
+  /** The mood its scene is lit in (schema 1.83); left out, the renderer's own pick for the room. */
+  lighting?: Lighting;
   /** Where the player stands on arriving, unless the exit says otherwise. */
   start: FloorPoint;
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */

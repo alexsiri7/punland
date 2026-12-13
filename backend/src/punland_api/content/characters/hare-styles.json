@@ -138,6 +138,37 @@
       "line": "Enjoy the show like everyone else, without being mobbed."
     }
   ],
+  "knowledge": [
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "ano-does-sound",
+      "answers": [
+        "get-pass"
+      ],
+      "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his neck, not even in the bath.",
+      "line": "A way in tonight? Crew and band only. Mr P. Ano from the music shop does the sound, and he never takes his crew pass off.",
+      "spread": true
+    },
+    {
+      "id": "band-talk-hare-styles",
+      "answers": [
+        "interview-hare-styles"
+      ],
+      "fact": "Hare Styles plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark's songs were all, like, sniff sniff, lamp post. Then suddenly: feelings, and every one better. There's a new one tonight at the Holding Pen, babe, and nobody's heard it. Apparently his flat has this amazing rehearsal space? He won't let us anywhere near it.",
+      "spread": true
+    }
+  ],
   "questions": [
     {
       "id": "where-string",
@@ -149,7 +180,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

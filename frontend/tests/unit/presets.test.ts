@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRESETS, presetState } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
 import { type Condition, type GameState, memoryCandidates, statValue } from '../../src/domain';
-import { allHold, apply } from '../../src/rules';
+import { allHold, apply, offers } from '../../src/rules';
 
 // Scenes spec, "Playtest presets": dev mode offers ready-made games that start where a playtest wants to be.
 const content = loadContent();
@@ -49,6 +49,15 @@ describe('playtest presets', () => {
     for (const memory of ['mem-time-out', 'mem-glasses', 'mem-stormed-out', 'mem-lost-him']) expect(candidates).toContain(memory);
   });
 
+  it('the top-spot preset plays the moment the band hits Number One', () => {
+    const result = presetState(content, PRESETS.find((p) => p.id === 'top-spot')!);
+    if ('problem' in result) throw new Error(result.problem);
+    // The feed's first cutscene that holds on arrival is the one that shows the chart with the band on top.
+    const cutscene = content.rooms['feed']!.onStart!.find(({ when }) => allHold(content, result.state, when ?? []));
+    expect(cutscene?.effects).toContainEqual({ showRanking: 'charts' });
+    expect(cutscene?.effects).toContainEqual({ reachGoal: 'top-charts' });
+  });
+
   it("the Act 4 presets set the bartender's bond full or empty", () => {
     expect(statValue(content, started('act4-bond'), 'bond')).toBe(5);
     expect(statValue(content, started('act4-friends'), 'bond')).toBe(0);
@@ -66,6 +75,14 @@ describe('playtest presets', () => {
     const next = content.acts.find((a) => a.id === '4')!.next!;
     expect(next.find((n) => allHold(content, state, n.when ?? []))?.act).toBe(ending);
     expect(statValue(content, state, 'bond')).toBe(5);
+  });
+
+  // Invariant: every progress trigger has a way without the AI. The Encore ends on goodnight:
+  // without the AI, the panel offers to hand back the empty glass the bartender gave him.
+  it('the Encore can end without the AI: the bartender is offered the empty glass', () => {
+    const state = started('act4-friends');
+    expect(state.inventory.carried).toContain('empty-glass');
+    expect(offers(content, state, 'bartender')).toContainEqual({ kind: 'show', item: 'empty-glass', name: 'Empty glass' });
   });
 
   // Requirement: Presets the game can't start.

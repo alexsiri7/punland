@@ -911,6 +911,9 @@
           "by": "starchy"
         },
         {
+          "learn": "bark-is-suspect"
+        },
+        {
           "say": "I've put his flat on your map. Let's see what he keeps at home.",
           "by": "starchy"
         },
@@ -965,6 +968,9 @@
       ],
       "effects": [
         {
+          "learn": "bark-new-song-tonight"
+        },
+        {
           "say": "A brand-new song, tonight, at the Holding Pen, and not even his band has heard it. I'm going."
         },
         {
@@ -1005,6 +1011,61 @@
       "effects": [
         {
           "give": "torn-contract"
+        }
+      ]
+    },
+    {
+      "id": "act3-heard-lyric",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-show-seen"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "bark-lyric-last-stall"
+        }
+      ]
+    },
+    {
+      "id": "learn-found-phone",
+      "when": [
+        {
+          "has": "found-phone"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "found-lost-phone"
+        }
+      ]
+    },
+    {
+      "id": "learn-detectives-ad",
+      "when": [
+        {
+          "flag": "detectives-ad"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "detectives-advertise"
+        }
+      ]
+    },
+    {
+      "id": "learn-rosette-hair",
+      "when": [
+        {
+          "has": "mayors-rosette"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "rosette-hair"
         }
       ]
     },

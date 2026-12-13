@@ -108,6 +108,11 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 - WHEN a `sing` effect runs, as on the stage at the first show
 - THEN the player sings that song, two lines at a time
 
+#### Scenario: A song sung as a duet
+- GIVEN the player composed a song, and a character stands in the room
+- WHEN a `sing` effect with `with` naming that character runs (schema 1.82)
+- THEN the player and the character sing the song a line each in turn, the player first
+
 #### Scenario: Writing a song from memories
 - GIVEN the player has learned three or more memory knowledge items
 - WHEN a `compose` effect with `memories: true` runs in the dream

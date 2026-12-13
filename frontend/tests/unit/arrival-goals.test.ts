@@ -4,9 +4,10 @@ import { loadContent } from '../../src/content';
 import { newGame } from '../../src/domain';
 import { createProgress, REACHED_MS } from '../../src/presentation/ui/progress';
 
-// The goals panel through the Arrival, on the real content: the Arrival reaches the one-goal acts'
-// goals in turn ("arrive" → "star" → "crows"), each act giving way to the next at once. Each goal
-// is ticked in its act the moment it is reached, then fades, and the next act's goals take its place.
+// The goals panel through the Arrival, on the real content: the Arrival reaches the "arrive" act's
+// goal and leaves the cat in "star", finding out where musicians play, which the beet cop answers
+// by naming The Three Crows ("crows-named"); only then comes "crows", finding the way there. Each
+// goal is ticked in its act the moment it is reached, then fades, and the next act's goals take its place.
 
 const content = loadContent();
 
@@ -54,8 +55,17 @@ describe('the goals panel through the Arrival', () => {
     expect(ticked).not.toBeNull();
 
     vi.advanceTimersByTime(REACHED_MS);
-    expect(game.state.act).toBe('crows');
-    expect(panel()).toEqual(['Become a star', '[ ] Find where the musicians play']);
+    // Off the coach, the cat still has to find out where musicians play: the cop is asked.
+    expect(game.state.act).toBe('star');
+    expect(game.state.talking).toBe('cop');
+    expect(panel()).toEqual(['Become a star', '[ ] Find out where musicians play']);
     expect(container.textContent).not.toContain('Arrive in Punland');
+
+    // The cop names The Three Crows: that's found out, and the way there is next.
+    game.dispatch({ type: 'offer', character: 'cop', trigger: 'answer-crows-named' });
+    expect(game.state.known).toContain('crows-named');
+    vi.advanceTimersByTime(REACHED_MS);
+    expect(game.state.act).toBe('crows');
+    expect(panel()).toEqual(['Become a star', '[ ] Find the way to The Three Crows']);
   });
 });

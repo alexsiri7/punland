@@ -68,6 +68,17 @@
       "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
       "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
       "spread": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
     }
   ],
   "questions": [
@@ -81,7 +92,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

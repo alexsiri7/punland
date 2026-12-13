@@ -131,6 +131,28 @@
       "line": "Find a case big enough to put Starchy & Husk on the map: business has been slow for weeks and the bank account is drying up."
     }
   ],
+  "knowledge": [
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "keys-lead",
+      "answers": [
+        "find-suspect"
+      ],
+      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
+      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking.",
+      "spread": true
+    }
+  ],
   "questions": [
     {
       "id": "where-string",
@@ -142,7 +164,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",
