@@ -19,6 +19,10 @@ import type { GameSession } from "./session";
  *   after one of theirs keeps it, and so does a character's next line after its own. It ends
  *   once no line is up and the cutscene is over (`frame` checks), or when the player walks,
  *   someone moves or the room changes.
+ * - A character a cutscene turned away (a `face` to a point or the camera) says its lines to
+ *   itself, in the room's own view: muttering up a ladder with its back to the shop while the
+ *   player picks its pocket. It looks back as the face itself does once the cutscene is over, or
+ *   sooner once a `face` turns it to the player, it moves, or the room changes.
  */
 export function frameShots(
   session: GameSession,
@@ -35,6 +39,8 @@ export function frameShots(
   let shown: string | null = null;
   /** The characters a `sit` with `by` sat down, by hotspot, until they stand or the room changes. */
   const sitting = new Set<string>();
+  /** The characters a cutscene's `face` turned away from the player, by hotspot. */
+  const turnedAway = new Set<string>();
 
   const update = () => {
     let next = talker ?? partner;
@@ -101,6 +107,9 @@ export function frameShots(
     } else if (line.by !== "player" && line.by === lastBy) {
       // A character going on with its own lines says them to whom it said the first: the shot
       // holds, though someone else answers the last (the bartender's vouch, then Russell's).
+    } else if (line.by !== "player" && turnedAway.has(hotspotOf(line.by) ?? "")) {
+      // Turned away, it talks to itself: no close-up.
+      partner = null;
     } else if (line.by !== "player") {
       // Whom the line is to: who answers it, else who it answers, else the player.
       const ahead = next ? next.by : nextSay();
@@ -156,7 +165,12 @@ export function frameShots(
         talker = null;
         partner = null;
         sitting.clear();
+        turnedAway.clear();
         break;
+      case "faced":
+        if (event.toward === "player") turnedAway.delete(event.who);
+        else turnedAway.add(event.who);
+        return;
       case "sat":
         if (event.who !== undefined) sitting.add(event.who);
         break;
@@ -166,6 +180,7 @@ export function frameShots(
       case "entityMoved":
         partner = null;
         sitting.delete(event.hotspot);
+        turnedAway.delete(event.hotspot);
         break;
       default:
         return;
@@ -179,6 +194,7 @@ export function frameShots(
       update();
     },
     frame() {
+      if (!session.state.cue) turnedAway.clear();
       over();
       update();
     },
