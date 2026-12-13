@@ -53,6 +53,9 @@ const coachStation = contentFile('rooms/coach-station.json');
 const musicShop = contentFile('rooms/music-shop.json');
 const highStreet = contentFile('rooms/high-street.json');
 const acts = contentFile('acts.json');
+/** A character's name in the content (the e2e saves have heard every name). */
+const characterNamed = (id: string): string =>
+  (contentFile('characters.json').characters as { id: string; name: string }[]).find((c) => c.id === id)!.name;
 
 interface GoalData {
   id: string;
@@ -166,7 +169,7 @@ export const content = {
   guitar: /^guitar$/i,
   ownSong: /my own song/i,
   /** The bartender in the pub interior: she lets slip what she knows as the cat chats. */
-  bartender: /bartender/i,
+  bartender: new RegExp(`bartender|${characterNamed('bartender')}`, 'i'),
   /** The Three Crows behind the bar, in the order of their conditions. */
   sherylCaw: /sheryl caw/i,
   secondCrow: /edgar allan caw/i,

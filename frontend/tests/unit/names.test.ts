@@ -90,6 +90,16 @@ describe('a stranger', () => {
     expect(nameOf(c, fromSave(toSave(state, c), c), 'busker')).toBe('Bob Marrow');
   });
 
+  it('a hotspot called by the description goes by the name once it is heard', () => {
+    // The bartender's hotspots say "Bartender"; once the player hears "Nina", they say Nina.
+    const c = given((copy) => {
+      const hotspot = copy['content/rooms/pub.json'].hotspots.find((h: { id: string }) => h.id === 'busker');
+      hotspot.name = 'Busker in a scarf';
+    });
+    expect(hotspotName(c, inPub(c), busker(c))).toBe('Busker in a scarf');
+    expect(hotspotName(c, { ...inPub(c), named: ['busker'] }, busker(c))).toBe('Bob Marrow');
+  });
+
   it('is named by a line heard in a conversation (an improv line)', () => {
     const c = given();
     const { state, events } = play(c, inPub(c), { type: 'heard', line: 'That busker? Bob Marrow, the old softie.' });

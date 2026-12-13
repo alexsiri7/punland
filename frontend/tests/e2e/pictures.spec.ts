@@ -65,7 +65,9 @@ test('While the pictures are open, clicks on the room are ignored, and a click g
   const at = await game(page).getAttribute('data-player');
   // The bartender's spot, under the view: the click closes the view and nothing else.
   const bartender = await page.evaluate(() => {
-    const button = document.querySelector<HTMLElement>('[aria-label="Hotspots"] button[aria-label="Bartender"]');
+    const button = document.querySelector<HTMLElement>(
+      '[aria-label="Hotspots"] button[aria-label="Bartender"], [aria-label="Hotspots"] button[aria-label="Nina"]',
+    );
     const box = button?.getBoundingClientRect();
     return box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
   });
