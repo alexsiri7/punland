@@ -5219,3 +5219,32 @@ body {
   letter-spacing: 0.04em;
   color: var(--sign-gold);
 }
+
+/* A string or lead dragged from a pin to another (Alex 2026-12-13): drawn under the pointer. */
+.strings-view {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.strings-view [data-pin] {
+  touch-action: none;
+}
+
+.strings-drag {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.strings-drag:not(.dragging) {
+  display: none;
+}
+
+.strings-drag line {
+  stroke: var(--poster-red);
+  stroke-width: 3px;
+  stroke-linecap: round;
+  stroke-dasharray: 8 6;
+}

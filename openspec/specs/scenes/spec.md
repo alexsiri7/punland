@@ -836,6 +836,13 @@ A lead plugged into a socket no link names for it SHALL spark and drop back to h
 - WHEN the player plugs a lead into a socket no link names for it
 - THEN the plug sparks and drops back to hanging from its hook
 
+### Requirement: Dragging a string between pins
+On a string board or a patch bay, the player SHALL be able to drag from one pin to another to tie them, as a click on each does, with the string drawn under the pointer as they drag. A drag that ends off any pin, or back on the pin it began on, SHALL put that pin down. A press that barely moves SHALL still be a click.
+
+#### Scenario: A lead dragged onto a socket
+- WHEN the player drags from a lead and lets go over a socket
+- THEN the lead is plugged into that socket
+
 ### Requirement: A patch bay judged at the end
 On a patch bay with `check: "end"`, a plug SHALL say nothing and stay in until every lead is in. Then, if any plug is wrong, every plug SHALL pop out with a spark and the board's `onWrong` line, so the player never learns which plug was wrong; if all are right, the board is solved and says its `onRight` line.
 

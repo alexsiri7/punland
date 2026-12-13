@@ -9,6 +9,8 @@ export const SNAP_MS = 700;
 export const SOLVED_MS = 1800;
 /** How long the board's `onWrong` line stays up after strings snap, in ms. */
 export const SAID_MS = 2600;
+/** How far a press on a pin moves, in CSS px, before it is a drag rather than a click. */
+export const DRAG_PX = 6;
 
 /** A pin's head on the board, in percent of the board's width and height. */
 interface Head {
@@ -133,7 +135,13 @@ export function createStringsView(
   said.className = 'strings-said';
   said.hidden = true;
   said.setAttribute('aria-live', 'polite');
-  element.append(board, status, tell, story, said, leave);
+  // The string (or lead) the player drags from one pin to another, drawn under the pointer.
+  const dragLayer = doc.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  dragLayer.classList.add('strings-drag');
+  dragLayer.setAttribute('aria-hidden', 'true');
+  const dragLine = doc.createElementNS('http://www.w3.org/2000/svg', 'line');
+  dragLayer.append(dragLine);
+  element.append(board, status, tell, story, said, leave, dragLayer);
 
   let heads = new Map<string, Head>();
   let buttons = new Map<string, Element & { focus(): void }>();
@@ -198,6 +206,67 @@ export function createStringsView(
     svg.append(path);
     return path;
   };
+
+  /*
+   * Dragging from one pin to another ties them, as a click on each does (Alex 2026-12-13). A
+   * press that moves less than DRAG_PX is a click; a drag that ends off a pin puts the first down.
+   */
+  let drag: { pin: string; x: number; y: number; moved: boolean } | null = null;
+  let swallowClick = false;
+  const pinAt = (target: EventTarget | null): string | undefined => {
+    const pin = target instanceof Element ? target.closest<HTMLElement | SVGElement>('[data-pin]') : null;
+    return pin && element.contains(pin) ? pin.dataset.pin : undefined;
+  };
+  const endDrag = () => {
+    drag = null;
+    dragLayer.classList.remove('dragging');
+  };
+  element.addEventListener('pointerdown', (event) => {
+    const pin = pinAt(event.target);
+    if (pin === undefined || event.button !== 0) return;
+    drag = { pin, x: event.clientX, y: event.clientY, moved: false };
+  });
+  doc.addEventListener('pointermove', (event) => {
+    if (!drag) return;
+    if (!drag.moved) {
+      if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < DRAG_PX) return;
+      drag.moved = true;
+      // Pick up the pin dragged from, whatever was in hand.
+      pick(null);
+      pinClicked(drag.pin);
+      if (picked !== drag.pin) return endDrag();
+    }
+    const box = element.getBoundingClientRect();
+    dragLine.setAttribute('x1', String(drag.x - box.left));
+    dragLine.setAttribute('y1', String(drag.y - box.top));
+    dragLine.setAttribute('x2', String(event.clientX - box.left));
+    dragLine.setAttribute('y2', String(event.clientY - box.top));
+    dragLayer.classList.add('dragging');
+  });
+  doc.addEventListener('pointerup', (event) => {
+    if (!drag) return;
+    const { pin, moved } = drag;
+    endDrag();
+    if (!moved) return;
+    const end = pinAt(doc.elementFromPoint(event.clientX, event.clientY));
+    // Dragged out and back onto the same pin: its click is not a second pick.
+    swallowClick = end === pin;
+    if (end !== undefined && end !== pin && picked === pin) pinClicked(end);
+    else if (picked === pin) pick(null);
+  });
+  doc.addEventListener('pointercancel', endDrag);
+  element.addEventListener(
+    'click',
+    (event) => {
+      if (!swallowClick) return;
+      swallowClick = false;
+      event.stopPropagation();
+      event.preventDefault();
+    },
+    true,
+  );
+  // A photo is dragged as a string, never as an image.
+  element.addEventListener('dragstart', (event) => event.preventDefault());
 
   leave.addEventListener('click', shut);
   tell.addEventListener('click', () => session.dispatch({ type: 'tellStory' }));
