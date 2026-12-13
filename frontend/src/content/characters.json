@@ -7857,6 +7857,11 @@
       "id": "paws-trending",
       "name": "The wanted cat",
       "model": "character/protagonist"
+    },
+    {
+      "id": "tannoy",
+      "name": "Co-op tannoy",
+      "model": "character/crow"
     }
   ]
 }
