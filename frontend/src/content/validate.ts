@@ -4304,6 +4304,8 @@ function readPrompt(effect: Field, known: Known): Effect {
 
 /** The longest a deduction board's card may be, in characters (schema 1.74). */
 const CARD_TEXT_MAX = 120;
+/** The longest a pin's `says` line may be (schema 1.79). */
+const PIN_SAYS_MAX = 140;
 
 function readConnect(effect: Field, known: Known): Effect {
   for (const key of Object.keys(effect.value as object)) {
@@ -4333,7 +4335,7 @@ function readConnect(effect: Field, known: Known): Effect {
   const pins = pinsField.list((pin): StringPin => {
     pin.object();
     for (const key of Object.keys(isObject(pin.value) ? pin.value : {})) {
-      if (!["id", "name", "picture", "socket"].includes(key))
+      if (!["id", "name", "picture", "socket", "says"].includes(key))
         pin.get(key).problem("is not part of a pin");
     }
     const id = pin.get("id").text();
@@ -4363,11 +4365,16 @@ function readConnect(effect: Field, known: Known): Effect {
         socketField.problem(`must be one of ${SOCKET_SHAPES.join(", ")}`);
       else socket = socketField.value as SocketShape;
     }
+    // What is said about it as it is picked up (schema 1.79).
+    const says = pin.get("says").optional((field) => field.text());
+    if (says !== undefined && says.length > PIN_SAYS_MAX)
+      pin.get("says").problem(`must be at most ${PIN_SAYS_MAX} characters`);
     return {
       id,
       name,
       ...(picture !== undefined && { picture }),
       ...(socket !== undefined && { socket }),
+      ...(says !== undefined && { says }),
     };
   });
   if (Array.isArray(pinsField.value) && pins.length < 2)

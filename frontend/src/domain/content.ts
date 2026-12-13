@@ -1406,6 +1406,11 @@ export interface StringPin {
   picture?: string;
   /** On a `look: "cables"` board (schema 1.78): this pin is a socket, marked with this shape. */
   socket?: SocketShape;
+  /**
+   * What is said about the photo each time the player picks it up (schema 1.79): by the board's
+   * story teller, else the player. A plain description, "A broken glass on the floor."
+   */
+  says?: string;
 }
 
 /** The shapes a socket on a `look: "cables"` board may be marked with (schema 1.78). */

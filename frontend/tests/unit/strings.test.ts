@@ -340,6 +340,12 @@ describe('a deduction board in content (cards and story, schema 1.74)', () => {
     expect(validateContent(deductionContent())).toEqual([]);
   });
 
+  it("takes a photo's says line (schema 1.79), up to a length", () => {
+    const withSays = (says: string) => validateContent(deductionContent({ connect: PHOTOS.map((pin, i) => (i === 0 ? { ...pin, says } : pin)) }));
+    expect(withSays('A carton of Beet It!')).toEqual([]);
+    expect(withSays('x'.repeat(141)).map((p) => p.message).join()).toMatch(/at most 140 characters/);
+  });
+
   it('refuses a photo-to-photo link, a photo in no link or two, a card with fewer than two photos, a card id a pin has, no story, and a story without cards', () => {
     const messages = (extra: Record<string, unknown>) => validateContent(deductionContent(extra)).map((p) => p.message).join(' | ');
     expect(messages({ links: [['carton', 'stain'], ['song', 'fed'], ['cheese', 'fed']] })).toMatch(/must be a photo and a card/);
@@ -498,6 +504,25 @@ describe('a deduction board on screen', () => {
     tell.click();
     await flush();
     expect(cheer.hidden).toBe(false);
+  });
+
+  it("has the teller say each photo's line as it is picked up (schema 1.79)", () => {
+    const content = loadContent(
+      deductionContent({ connect: PHOTOS.map((pin) => (pin.id === 'carton' ? { ...pin, says: 'A carton of Beet It!, half drunk.' } : pin)) }),
+    );
+    const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const strings = createStringsView(document, session, () => {});
+    document.body.append(strings.element);
+    session.dispatch({ type: 'activate', hotspot: 'bar' });
+    session.dispatch({ type: 'tick', dtMs: 10000 });
+    session.dispatch({ type: 'skip' });
+    const said = strings.element.querySelector<HTMLElement>('.strings-said')!;
+    strings.element.querySelector<HTMLButtonElement>('[data-pin="stain"]')!.click();
+    expect(said.hidden).toBe(true);
+    strings.element.querySelector<HTMLButtonElement>('[data-pin="carton"]')!.click();
+    expect(said.hidden).toBe(false);
+    expect(said.querySelector('.strings-said-by')?.textContent).toBe('Bartender');
+    expect(said.textContent).toBe('BartenderA carton of Beet It!, half drunk.');
   });
 
   it('never pins up the cards, and shows Tell the story only once every photo is strung', () => {
