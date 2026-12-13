@@ -468,6 +468,11 @@
       "noUse": "Four pieces. Let the Colonel count them.",
       "model": "object/pike-contract"
     },
+    "interview-notes": {
+      "name": "Interview notes",
+      "noUse": "My notes for the interview: 'Be humble. Mention Mum. Do not mention the beetroot.'",
+      "model": "object/placeholder"
+    },
     "empty-glass": {
       "name": "Empty glass",
       "noUse": "Licked clean. It goes back over the bar before I go."

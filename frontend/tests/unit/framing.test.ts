@@ -205,6 +205,38 @@ describe("close-ups", () => {
     expect(closeUps()).toEqual(["busker", null]);
   });
 
+  it("stays on the room for a character a cutscene turned away, muttering to itself", async () => {
+    // Owner 2026-12-13: Mr P. Ano mutters up his ladder, his back to the shop, while the cat
+    // takes the pass from his pocket; a close-up would turn him round.
+    const pub = content.rooms.pub!;
+    const cutscene = {
+      ...content,
+      rooms: {
+        ...content.rooms,
+        pub: {
+          ...pub,
+          onStart: [
+            {
+              effects: [
+                { face: "camera", by: "busker" },
+                { gesture: "take" },
+                { say: "No... not here... not this one...", by: "busker" },
+                { say: "Got it." },
+              ],
+            },
+          ],
+        },
+      },
+    } as Content;
+    await start({ ...newGame(cutscene), room: "pub" }, cutscene);
+    for (let t = 0; t < 3000 + speechMs("No... not here... not this one...") + speechMs("Got it."); t += 50) {
+      renderer.step(50);
+      await vi.advanceTimersByTimeAsync(50);
+    }
+    expect(game.state.cue ?? null).toBeNull();
+    expect(closeUps().filter((h) => h !== null)).toEqual([]);
+  });
+
   it("stays close up while a character goes on with its own lines, though another answers the last", async () => {
     // The bartender's vouch (QA 2026-12-04, item 23): three lines of hers to the cat, then Russell's.
     const lines = [

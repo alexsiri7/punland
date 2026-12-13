@@ -41,7 +41,7 @@ from .characters import (
     collect_hints,
 )
 from .facts import DealFact, GameFacts, LatestSong, Objective, all_hold
-from .model import Reply, ToolCall
+from .model import GESTURES, MOODS, OPTION_KINDS, Reply, ToolCall
 
 # Up to MAX_FIRES triggers/deals may fire in one reply, in order (#536).
 MAX_FIRES = 3
@@ -62,8 +62,8 @@ THE_CAT = (
 # A line is one line on screen (play-test 2026-12-10: Haiku wrote an answer, a restatement and a
 # pun tag, over 140 characters in more than half its lines).
 LENGTH = (
-    "Stay in character. Say ONE short sentence, under 120 characters, with any pun inside it, "
-    "never tacked on after; a second sentence only if the first can't carry the answer."
+    "Stay in character. Say ONE short sentence, under 120 characters, with any pun woven in; "
+    "a second sentence only if the first can't carry the answer."
 )
 SOFT_MAX = 150
 # He is new in Punland only while he hardly knows anyone (play-test 2026-12-10: his own employer
@@ -83,27 +83,16 @@ def the_cat(facts: GameFacts) -> str:
 # its own nature (a beetroot cop on root vegetables, a crow on birds), now and then, never at the
 # cost of the conversation, and only in its own line: the cat is from Literal Village.
 PUNS = (
-    "Now and then, not in every line, slip in a pun on who or what you are (your kind, your job, "
-    "your world), in your own voice and as part of what you are saying, never instead of it. "
-    "Keep the line just as short. The cat's three suggested replies stay plain: he is from "
-    "Literal Village and doesn't make puns."
+    "Occasionally (not in every line) slip in a pun on who or what you are, naturally inside "
+    "what you say. The cat's suggested replies stay plain: no puns."
 )
-# How a character shows what it feels as it says its line (dialogue spec, "NPCs show how they
-# feel"): the game plays them on its body and face. Anything else is dropped.
-MOODS = ("neutral", "bored", "curious", "smug", "panicked", "surprised")
-GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
 # What picking an option also does (dialogue spec, "Options that leave or show"): an option that
-# ends in "(leave)" says goodbye and ends the chat; one that ends in "(show: <item>)" holds up an
-# item the cat carries as it is said, so the character never has to ask to see it.
+# leaves says goodbye and ends the chat; one that shows holds up an item the cat carries as it is
+# said, so the character never has to ask to see it.
 OPTION_MARKS = (
-    'An option may end with one mark in brackets, which the game plays: "(leave)" when the cat '
-    "says goodbye, says he'll be back, or goes off to do something, which ends the chat (every "
-    'option like that MUST end in "(leave)", and never a question or anything else), and '
-    '"(show: <item>)" when '
-    "the cat hands over or holds up an item he carries, named as in what he carries. Once the "
-    "chat has given the cat what he came for, or goes nowhere, make one option a short goodbye "
-    'ending in "(leave)". When the cat would mention an item he carries that matters to you, '
-    "make that option show it, so you never need to ask to see it."
+    'Option actions (JSON kind or end mark): "(leave)" / kind:"leave" for any goodbye or '
+    'leaving (never on a question), once the talk is done or stuck; "(show: <item>)" / '
+    'kind:"show" with carried item name when mentioning an item that matters to you.'
 )
 # A conversation the character ends, not the cat (Alex 2026-12-13, the star ending's interview:
 # "we don't need the leave option. She can decide when it is done"): a `converse` with `stay`.
@@ -116,32 +105,34 @@ STAY = (
 # words to the cop asked for The Three Crows, which only the cop knew; he is looking for where the
 # musicians play).
 CAT_KNOWS = (
-    "The cat's options hold only what he knows: what he is trying to do, what he carries, and "
-    "what has been said to him. What you know, he hasn't heard until you say it, so never put a "
-    "name, a place or a fact of yours in his mouth before you have said it: nothing from your "
-    "notes (what is going on with you, your shop, your town) until you have said it out loud in "
-    "this chat. And never make an option ask what you have just told him."
+    "The cat's options hold only what he knows (his goals, carried items, and what was said "
+    "out loud here): never facts from your notes before you say them, and never re-asking "
+    "what you just told him."
 )
 # The three options are three different things to say, not one said three ways (Alex 2026-12-12:
 # the cop's opening offered "Where do the musicians play?" three times over): each takes the chat
 # somewhere else, in intent and in tone.
 DISTINCT_OPTIONS = (
-    "The three options must be three different moves, never one idea said three ways: no two "
-    "may ask the same thing or make the same point. Make one ask plainly for what the cat is "
-    "trying to do right now, straight to the point, the way a player would ask it; one follow "
-    "something else, such as what you just said, you yourself or where you are, out of "
-    "curiosity; and one in another tone, cheeky, doubtful or warm, or a goodbye when "
-    "that fits."
+    "The 3 options must be distinct moves, never one idea said three ways: "
+    "(1) ask plainly for his current goal, (2) curiosity about you, this place, or what you "
+    "said, (3) another tone (cheeky, warm, doubtful) or a goodbye."
 )
 ANSWER_FORMAT = (
     "Answer only with JSON: "
-    '{"line": "<what you say>", "options": ["<reply>", "<reply>", "<reply>"], '
-    '"mood": "<how you feel>", "gesture": "<what you do>"}. '
-    f"The mood is one of {', '.join(MOODS)}; the gesture, which you may leave out, is one of "
-    f"{', '.join(GESTURES)}. The options are three short replies the cat could say next. "
-    "Write the line and the options as plain spoken words, as said out loud: no markdown, no "
-    'asterisks, no actions or stage directions, no lists. The options go only in "options". '
+    '{"line": "<speech>", "options": [{"text": "<reply>", '
+    '"kind": "talk|leave|name|show|trigger", "item"?: "<item>", "trigger"?: "<id>"}], '
+    f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}"}}. '
+    "Plain spoken words only: no markdown, asterisks, stage directions, or lists. "
     f"{DISTINCT_OPTIONS} {OPTION_MARKS} {CAT_KNOWS}"
+)
+# Slim JSON format brief for 4k-token on-device models (compact=True).
+COMPACT_ANSWER_FORMAT = (
+    'Answer only with JSON: {"line": "<1 short sentence>", '
+    '"options": ["<reply1>", "<reply2>", "<reply3>"], '
+    f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}"}}. '
+    "Plain speech only (no markdown/asterisks). 3 distinct cat replies (goal, curiosity, "
+    'other tone or goodbye) using only facts he knows; end goodbyes "(leave)" and shown '
+    'carried items "(show: <item>)".'
 )
 # The cat's goals are his own business (play-test 2026-12-10: at the end of Act 3 everyone in
 # the basement talked about the stolen keys and the backstage pass, which only the game's goal
@@ -154,11 +145,9 @@ OWN_PLANS = (
 # The player speaks first (dialogue spec, "The player speaks first"): the turn that opens a
 # conversation has no line of the character's, only three ways for the cat to begin.
 OPENING_FORMAT = (
-    'The cat has not said anything yet: make "line" empty ("") and make the options three '
-    "short, different ways the cat could start talking to you, in his own plain words: one that "
-    "asks straight out for what he is trying to do right now, one that starts with you or this "
-    "place instead (a question, or something he notices), and one plain hello or friendly "
-    "remark that asks for nothing."
+    'The cat has not said anything yet: make "line" empty ("") and give 3 short, different '
+    "ways to start: one asking straight out for what he is trying to do right now, one about "
+    "you or this place, and one plain friendly hello that asks for nothing."
 )
 
 # A conversation the character opens itself (a cutscene's line just before a `converse`, e.g. an
@@ -180,14 +169,13 @@ MET_BEFORE = (
 # for the first time with someone, we shouldn't know their name"): the game calls them by how they
 # look until he hears it, so the character says it once, and his options never use it before then.
 NAME_UNKNOWN = (
-    "The cat doesn't know your name yet. Tell it to him once, early and naturally, in your own "
-    "words, the way you'd introduce yourself, unless your notes say you keep it to yourself; "
-    "until you have, his options never use your name, not even in a greeting."
+    "The cat doesn't know your name yet: introduce yourself naturally once (unless your notes "
+    "say not to); until then, his options never use your name."
 )
 
 # An option asking a stranger's name is marked as it is made, so picking it is known to bring the
 # name back (Alex 2026-12-13): the answer says it, and the cat knows it from then on.
-NAME_OPTION = 'An option of his that asks your name ends in "(name)".'
+NAME_OPTION = 'Mark an option asking your name with kind:"name" or "(name)".'
 NAME_ASKED = (
     'The cat has just asked your name: your line tells him, saying "{name}" out loud. '
     "From now on he knows it."
@@ -199,6 +187,16 @@ FIRST_MEETING = (
     "This is the first time the cat has ever talked to you: his options greet you as someone new, "
     'never as someone he knows, and never say "again".'
 )
+
+
+@dataclass(frozen=True)
+class OptionSpec:
+    """Structured option metadata from ANSWER_SCHEMA before game-rule validation."""
+
+    kind: str = "talk"
+    item: str | None = None
+    trigger: str | None = None
+    instrument: str | None = None
 
 
 @dataclass(frozen=True)
@@ -214,6 +212,8 @@ class Option:
     fires: str | None = None
     # It asks a character the cat doesn't know the name of for it: the answer says the name.
     names: bool = False
+    # Optional chosen instrument when a structured trigger option names one for a choice deal.
+    instrument: str | None = None
 
 
 # An option's mark at its end: "(leave)", "(show: <item>)", "(trigger: <id>)" or "(name)", any
@@ -282,35 +282,119 @@ def option_of(
     triggers: Iterable[str] = (),
     stranger: bool = False,
 ) -> Option:
-    """An option from the model's text, its end mark taken off and played (OPTION_MARKS).
+    """An option from the model's text, all trailing end marks taken off and played (OPTION_MARKS).
 
-    A "(show: <item>)" mark counts only for an item the cat carries, by its name as the model was
-    told it; another item's mark is dropped and the option is a plain reply. An unmarked goodbye
-    ("I'll be back", "See you") leaves all the same. A "(trigger: <id>)" mark counts only for one
-    of `triggers`, those the model was told it may mark. With the cat a `stranger` to the
-    character, an option asking its name, marked "(name)" or not, `names` it.
+    Loops mark stripping so combined tags like "(name) (leave)" or "(trigger: x) (leave)" never
+    leak raw tag text onto buttons. A "(show: <item>)" mark counts only for an item the cat
+    carries; another item's mark is dropped. An unmarked goodbye ("I'll be back", "See you")
+    leaves all the same. A "(trigger: <id>)" mark counts only for one of `triggers`. With the cat
+    a `stranger` to the character, an option asking its name, marked "(name)" or not, `names` it.
     """
-    mark = OPTION_MARK.search(text)
-    if mark is None:
+    said = text.strip()
+    marks: list[re.Match[str]] = []
+    while (mark := OPTION_MARK.search(said)) is not None:
+        marks.append(mark)
+        rest = said[: mark.start()].strip()
+        if not rest:
+            break
+        said = rest
+    if not marks:
         return Option(text=text, leave=is_farewell(text), names=stranger and asks_name(text))
-    said = text[: mark.start()].strip() or text.strip()
-    kind = mark.group(1).lower()
-    if kind == "name" or kind.startswith("trigger"):
-        wanted_id = mark.group(3)
-        fires = next((t for t in triggers if wanted_id and t.lower() == wanted_id.lower()), None)
-        return Option(
-            text=said,
-            leave=is_farewell(said),
-            fires=fires,
-            names=stranger and (kind == "name" or asks_name(said)),
-        )
-    if mark.group(2) is None:
+
+    carried_list = tuple(carried)
+    triggers_list = tuple(triggers)
+    has_leave = False
+    has_name = False
+    has_show_mark = False
+    show_item: str | None = None
+    fires: str | None = None
+
+    for mark in reversed(marks):
+        kind = mark.group(1).lower()
+        if kind == "name":
+            has_name = True
+        elif kind.startswith("trigger"):
+            wanted_id = mark.group(3)
+            if fires is None and wanted_id:
+                fires = next((t for t in triggers_list if t.lower() == wanted_id.lower()), None)
+        elif mark.group(2) is not None:
+            has_show_mark = True
+            if show_item is None:
+                wanted = _item_key(mark.group(2))
+                show_item = next((c for c in carried_list if _item_key(c) == wanted), None)
+        else:
+            has_leave = True
+
+    if has_leave:
         # A question waits for an answer, so a "(leave)" on one is the model's slip (play-test
         # 2026-12-12: "Are you the one who decides who plays? (leave)"), unless it says goodbye.
-        return Option(text=said, leave=not said.endswith("?") or bool(FAREWELL.search(said)))
-    wanted = _item_key(mark.group(2))
-    item = next((c for c in carried if _item_key(c) == wanted), None)
-    return Option(text=said, show=item)
+        leave = not said.endswith("?") or bool(FAREWELL.search(said))
+    elif has_show_mark:
+        leave = False
+    else:
+        leave = is_farewell(said)
+
+    names = stranger and (has_name or (not has_show_mark and asks_name(said)))
+    return Option(text=said, leave=leave, show=show_item, fires=fires, names=names)
+
+
+def option_from_spec(
+    text: str,
+    spec: OptionSpec | None,
+    carried: Iterable[str] = (),
+    triggers: Iterable[str] = (),
+    stranger: bool = False,
+) -> Option:
+    """Build a validated Option from plain text and optional structured OptionSpec metadata.
+
+    Always runs `option_of` on `text` first so any legacy bracket tags accidentally included inside
+    structured option text are stripped cleanly.
+    """
+    carried_list = tuple(carried)
+    triggers_list = tuple(triggers)
+    base = option_of(text, carried_list, triggers_list, stranger)
+    if spec is None:
+        return base
+
+    said = base.text
+    leave = base.leave
+    show = base.show
+    fires = base.fires
+    names = base.names
+    instrument: str | None = None
+
+    kind = spec.kind.lower()
+    if kind == "leave":
+        leave = not said.endswith("?") or bool(FAREWELL.search(said))
+    elif kind == "name":
+        names = stranger
+    elif kind == "show":
+        if spec.item:
+            wanted = _item_key(spec.item)
+            matched = next((c for c in carried_list if _item_key(c) == wanted), None)
+            if matched is not None:
+                show = matched
+        leave = False
+    elif kind == "trigger":
+        if spec.trigger:
+            matched = next((t for t in triggers_list if t.lower() == spec.trigger.lower()), None)
+            if matched is not None:
+                fires = matched
+                if spec.instrument:
+                    instrument = spec.instrument
+    # Also honour item/trigger fields if provided alongside kind="talk" by a sloppy model.
+    if show is None and spec.item and kind != "show":
+        wanted = _item_key(spec.item)
+        show = next((c for c in carried_list if _item_key(c) == wanted), None)
+    if fires is None and spec.trigger and kind != "trigger":
+        matched = next((t for t in triggers_list if t.lower() == spec.trigger.lower()), None)
+        if matched is not None:
+            fires = matched
+            if spec.instrument:
+                instrument = spec.instrument
+    return Option(
+        text=said, leave=leave, show=show, fires=fires, names=names, instrument=instrument
+    )
 
 
 @dataclass(frozen=True)
@@ -350,6 +434,7 @@ class Conversation:
                 {
                     "text": str(o["text"]),
                     **({"fires": str(o["fires"])} if o.get("fires") else {}),
+                    **({"instrument": str(o["instrument"])} if o.get("instrument") else {}),
                     **({"names": True} if o.get("names") else {}),
                 }
                 for o in state.get("options", ())
@@ -424,6 +509,10 @@ class Prompt:
     # The cat doesn't know the character's name; and the option he picked asked it.
     stranger: bool = False
     asked_name: str | None = None
+    # Optional instrument explicitly attached to the picked structured trigger option.
+    picked_instrument: str | None = None
+    # Whether this prompt was built in slim on-device mode (compact=True).
+    compact: bool = False
 
     @property
     def opening(self) -> bool:
@@ -438,6 +527,8 @@ class Answer:
     # How the character shows what it feels as it says the line: one of MOODS and GESTURES, or None.
     mood: str | None = None
     gesture: str | None = None
+    # Structured metadata per option when parsed from structured option objects (None for legacy).
+    option_specs: tuple[OptionSpec | None, OptionSpec | None, OptionSpec | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -650,6 +741,7 @@ def prepare(
     fired: str | None = None,
     hints: tuple[HintLadder, ...] = (),
     said: str | None = None,
+    compact: bool = False,
     stay: bool = False,
 ) -> Prompt:
     reply = reply.strip() if reply is not None else None
@@ -662,6 +754,9 @@ def prepare(
     # if it still may, and the model only voices it (Alex 2026-12-13).
     tags = conv.picked(reply) if showing is None and just_fired is None else None
     picked = next((t for t in may_fire if tags and t.id == tags.get("fires")), None)
+    picked_instrument = (
+        str(tags["instrument"]) if picked and tags and tags.get("instrument") else None
+    )
     if picked is not None:
         just_fired = picked
     stranger = facts is not None and character.id in facts.strangers
@@ -707,6 +802,7 @@ def prepare(
             said=said,
             taggable=taggable,
             asked_name=asked_name,
+            compact=compact,
             stay=stay,
         ),
         said=said,
@@ -731,9 +827,11 @@ def prepare(
             reply=reply,
         ),
         picked=picked,
+        picked_instrument=picked_instrument,
         taggable=tuple(t.id for t in taggable),
         stranger=stranger,
         asked_name=asked_name,
+        compact=compact,
     )
 
 
@@ -758,12 +856,17 @@ def met_before(facts: GameFacts, character: str) -> bool:
 
 def with_shows(options: tuple[Option, ...], shows: tuple[str, ...]) -> tuple[Option, ...]:
     """The options, the last that isn't a goodbye swapped for showing each item in `shows` that no
-    option shows yet."""
+    option shows yet (preferring plain options over ones that name a stranger or fire a trigger)."""
     out = list(options)
     for item in shows:
         if any(o.show == item for o in out):
             continue
-        spare = [i for i, o in enumerate(out) if not o.leave and o.show is None]
+        plain_spare = [
+            i
+            for i, o in enumerate(out)
+            if not o.leave and o.show is None and o.fires is None and not o.names
+        ]
+        spare = plain_spare or [i for i, o in enumerate(out) if not o.leave and o.show is None]
         if not spare:
             break
         out[spare[-1]] = Option(text=SHOW_LINE, show=item)
@@ -1089,6 +1192,8 @@ def conclude(
     answer: Answer,
     fired: tuple[str, ...] = (),
     choices: dict[str, str] | None = None,
+    *,
+    metrics: dict[str, Any] | None = None,
 ) -> tuple[Conversation, Outcome]:
     conv = with_past(conv, prompt.settled)
     cat_entry = _cat_history_entry(prompt)
@@ -1102,25 +1207,43 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
+    name_prepended = False
     if prompt.asked_name and line and not says_name(prompt.asked_name, line):
         # Asked his name, the character says it: the cat knows it from this answer.
         line = f"I'm {prompt.asked_name}. {line}"
         history[-1] = {"speaker": "character", "text": line}
-    offered = with_shows(
-        tuple(
-            option_of(
-                text, prompt.carried, prompt.taggable, prompt.stranger and not prompt.asked_name
-            )
-            for text in with_suggested(
-                real_asks(answer.options, prompt.asks),
-                # Not on a turn that answered something: what he asked may be closed by it.
-                None
-                if any(f.startswith((ANSWER_PREFIX, REFER_PREFIX)) for f in fired)
-                else prompt.suggest,
-            )
-        ),
-        prompt.shows,
+        name_prepended = True
+
+    raw_texts = tuple(answer.options)
+    raw_specs = getattr(answer, "option_specs", None)
+    cleaned_texts = real_asks(raw_texts, prompt.asks)
+    asks_repaired = cleaned_texts != raw_texts
+    stranger = prompt.stranger and not prompt.asked_name
+    parsed_options = tuple(
+        option_from_spec(
+            text,
+            None
+            if (raw_specs is None or i >= len(raw_specs) or text != raw_texts[i])
+            else raw_specs[i],
+            prompt.carried,
+            prompt.taggable,
+            stranger,
+        )
+        for i, text in enumerate(cleaned_texts)
     )
+    # Not on a turn that answered something: what he asked may be closed by it.
+    suggest = (
+        None if any(f.startswith((ANSWER_PREFIX, REFER_PREFIX)) for f in fired) else prompt.suggest
+    )
+    after_suggested = with_suggested_options(parsed_options, suggest)
+    suggested_modified = after_suggested != parsed_options
+    offered = with_shows(after_suggested, prompt.shows)
+    shows_modified = offered != after_suggested
+    if metrics is not None:
+        metrics["asks_repaired"] = asks_repaired
+        metrics["name_prepended"] = name_prepended
+        metrics["suggested_modified"] = suggested_modified
+        metrics["shows_modified"] = shows_modified
     after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]), options=option_tags(offered))
     return after, Outcome(
         line=line,
@@ -1139,11 +1262,36 @@ def option_tags(options: Iterable[Option]) -> tuple[dict[str, Any], ...]:
         {
             "text": o.text,
             **({"fires": o.fires} if o.fires else {}),
+            **({"instrument": o.instrument} if o.fires and o.instrument else {}),
             **({"names": True} if o.names else {}),
         }
         for o in options
         if o.fires or o.names
     )
+
+
+def infer_choice(choices: tuple[str, ...], *texts: str | None) -> str | None:
+    """Return the choice in `choices` explicitly named in `texts`, if any.
+
+    Checks whole-word case-insensitive matches first (earliest mention wins), then
+    case-insensitive substring matches before callers fall back to `choices[0]`.
+    """
+    if not choices:
+        return None
+    haystacks = [t.lower() for t in texts if t and t.strip()]
+    for text in haystacks:
+        word_hits = [
+            (m.start(), choice)
+            for choice in choices
+            if (m := re.search(rf"\b{re.escape(choice.lower())}\b", text)) is not None
+        ]
+        if word_hits:
+            return min(word_hits, key=lambda pair: pair[0])[1]
+    for text in haystacks:
+        sub_hits = [(pos, choice) for choice in choices if (pos := text.find(choice.lower())) != -1]
+        if sub_hits:
+            return min(sub_hits, key=lambda pair: pair[0])[1]
+    return None
 
 
 def with_picked(
@@ -1154,7 +1302,12 @@ def with_picked(
         return fired, choices
     t = prompt.picked
     if t.choices and t.id not in (choices or {}):
-        choices = {**(choices or {}), t.id: t.choices[0]}
+        picked_choice = (
+            prompt.picked_instrument
+            if prompt.picked_instrument in t.choices
+            else infer_choice(t.choices, prompt.reply) or t.choices[0]
+        )
+        choices = {**(choices or {}), t.id: picked_choice}
     return (t.id, *(f for f in fired if f != t.id)), choices
 
 
@@ -1174,6 +1327,42 @@ def sheet_text(character: Character, facts: GameFacts) -> str:
     return "\n\n".join(parts)
 
 
+# Slim on-device mode caps (4k-token context windows: Gemini Nano, WebGPU Gemma).
+COMPACT_HISTORY_SENT = 3
+COMPACT_WHEREABOUTS_MAX = 4
+COMPACT_WHEREABOUTS_CHARS = 300
+COMPACT_STATE_ITEMS = 12
+COMPACT_STATE_MAX_CHARS = 1600
+
+
+def _past_summary(past: list[dict[str, Any]], *, compact: bool = False) -> str:
+    """Compact 1-line summary of the last settled exchange so NPCs retain continuity."""
+    if not past:
+        return ""
+    limit = 50 if compact else 80
+    last_cat = next(
+        (e for e in reversed(past) if e.get("speaker") in ("cat", "engine") and e.get("text")),
+        None,
+    )
+    last_char = next(
+        (e for e in reversed(past) if e.get("speaker") == "character" and e.get("text")),
+        None,
+    )
+    parts: list[str] = []
+    if last_cat is not None:
+        text = _capped(" ".join(str(last_cat["text"]).split()), limit)
+        if last_cat.get("speaker") == "engine":
+            parts.append(text)
+        else:
+            parts.append(f'cat said "{text}"')
+    if last_char is not None:
+        text = _capped(" ".join(str(last_char["text"]).split()), limit)
+        parts.append(f'you said "{text}"')
+    if not parts:
+        return ""
+    return f"Last exchange before that: {'; '.join(parts)}."
+
+
 def build_messages(
     character: Character,
     conv: Conversation,
@@ -1189,6 +1378,7 @@ def build_messages(
     said: str | None = None,
     taggable: tuple[Trigger, ...] = (),
     asked_name: str | None = None,
+    compact: bool = False,
     stay: bool = False,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
@@ -1205,7 +1395,7 @@ def build_messages(
         system.append(OBJECTIVE_DONE)
     elif character.player_objective:
         system.append(f"What the cat is trying to do: {sub(character.player_objective)}.")
-    system.append(game_state(character, facts, says, just_fired=just_fired))
+    system.append(game_state(character, facts, says, just_fired=just_fired, compact=compact))
     system.extend(
         f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
     )
@@ -1225,9 +1415,11 @@ def build_messages(
     system.extend(npc_model(character, conv, facts, hinted=hinted_ids, laddered=laddered))
     system.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
-        said = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
+        said_line = (
+            f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
+        )
         system.append(
-            f"Just now, this happened: {sub(just_fired.condition)}.{said} "
+            f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
             "Voice your reaction in character now."
         )
     if offered:
@@ -1235,7 +1427,7 @@ def build_messages(
     not_yet = not_yet_brief(character, facts, just_fired=just_fired)
     if not_yet:
         system.append(not_yet)
-    system.append(ANSWER_FORMAT)
+    system.append(COMPACT_ANSWER_FORMAT if compact else ANSWER_FORMAT)
     if stay:
         system.append(STAY)
     if taggable:
@@ -1253,15 +1445,18 @@ def build_messages(
         system.append(NAME_UNKNOWN + " " + NAME_OPTION)
 
     current = [entry for entry in conv.history if not entry.get("past")]
-    if len(current) < len(conv.history):
-        system.append(PAST_TALK)
+    past = [entry for entry in conv.history if entry.get("past")]
+    if past:
+        summary = _past_summary(past, compact=compact)
+        system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
     told_pronouns = pronouns_brief(
         character, "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""])
     )
     if told_pronouns:
         system.append(told_pronouns)
     messages = [{"role": "system", "content": "\n".join(system)}]
-    for entry in current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
+    history_sent = min(HISTORY_SENT, COMPACT_HISTORY_SENT) if compact else HISTORY_SENT
+    for entry in current[-2 * history_sent :] if history_sent > 0 else ():
         role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
         messages.append({"role": role, "content": entry["text"]})
     if showing:
@@ -1378,7 +1573,10 @@ def npc_model(
         )
     suggest = suggested_ask(character, conv, facts, hinted=hinted)
     if suggest:
-        lines.append(f'Make the first of your 3 suggested replies the cat asking you: "{suggest}"')
+        lines.append(
+            f'Make the first of your 3 suggested replies the cat asking you: "{suggest}" '
+            "(that fills his goal move; make the other two curiosity and another tone or goodbye)."
+        )
     return lines
 
 
@@ -1452,15 +1650,33 @@ def covers(option: str, ask: str) -> bool:
 
 
 def with_suggested(options: tuple[str, ...], suggest: str | None) -> tuple[str, ...]:
-    """The options, the first that is neither a goodbye nor a show swapped for `suggest` when
-    none of them asks it yet: the model was told to, and Haiku doesn't always."""
+    """The options, the first that is neither a goodbye, show, trigger, nor name-ask swapped for
+    `suggest` when none of them asks it yet: the model was told to, and Haiku doesn't always."""
     if not suggest or any(covers(o, suggest) for o in options):
         return options
     out = list(options)
     for i, o in enumerate(out):
         mark = o.rstrip().lower()
-        if not mark.endswith("(leave)") and "(show:" not in mark and "(trigger:" not in mark:
+        if (
+            not mark.endswith("(leave)")
+            and "(show:" not in mark
+            and "(trigger:" not in mark
+            and "(name)" not in mark
+            and not asks_name(o)
+        ):
             out[i] = suggest
+            return tuple(out)
+    return options
+
+
+def with_suggested_options(options: tuple[Option, ...], suggest: str | None) -> tuple[Option, ...]:
+    """Structured-Option counterpart of `with_suggested`: skips leave, show, fires, and names."""
+    if not suggest or any(covers(o.text, suggest) for o in options):
+        return options
+    out = list(options)
+    for i, o in enumerate(out):
+        if not o.leave and o.show is None and o.fires is None and not o.names:
+            out[i] = Option(text=suggest)
             return tuple(out)
     return options
 
@@ -1693,6 +1909,7 @@ def game_state(
     facts: GameFacts,
     says: tuple[Says, ...] = (),
     just_fired: Trigger | None = None,
+    compact: bool = False,
 ) -> str:
     """The game as it stands, in words, so the model never has to guess it.
 
@@ -1701,23 +1918,25 @@ def game_state(
     conditions whose `when` holds.
     """
     story = facts.story
+    item_limit = COMPACT_STATE_ITEMS if compact else STATE_ITEMS
+    state_limit = COMPACT_STATE_MAX_CHARS if compact else STATE_MAX_CHARS
     carrying = told_carrying(facts.carrying, facts)
     told = []
     if story is not None:
-        told.append(f"- The cat is working on: {_listed(story.active)}.")
-        told.append(f"- The cat has already done: {_listed(story.reached)}.")
+        told.append(f"- The cat is working on: {_listed(story.active, item_limit)}.")
+        told.append(f"- The cat has already done: {_listed(story.reached, item_limit)}.")
         told.append(f"  {OWN_PLANS}")
     told.append(
-        f"- The cat carries: {_listed(carrying)}. You know about an item only once the cat "
-        "mentions it or shows it to you in this conversation."
+        f"- The cat carries: {_listed(carrying, item_limit)}. You know about an item only once "
+        "the cat mentions it or shows it to you in this conversation."
     )
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
-        told.append(f"- The cat is wearing: {_listed(wearing)}.")
+        told.append(f"- The cat is wearing: {_listed(wearing, item_limit)}.")
     if story is not None and story.at:
         told.append(f"- The cat is at: {story.at} (if you're talking face to face, so are you).")
     if story is not None and story.band is not None and (story.band or character.deals):
-        members = _listed(story.band) if story.band else "nobody yet"
+        members = _listed(story.band, item_limit) if story.band else "nobody yet"
         told.append(
             f"- The cat's band right now: {members}. Anyone not listed is not in his band; "
             "never say you play in it unless you're listed."
@@ -1742,12 +1961,14 @@ def game_state(
             "for after the show."
         )
     lines = ["The game right now (this is the truth; never guess beyond it):"]
-    lines.append(_capped("\n".join(told), STATE_MAX_CHARS))
+    lines.append(_capped("\n".join(told), state_limit))
     if facts.whereabouts:
         # Where people are right now (#733): so the character can tell the cat where to find them.
-        where = "; ".join(f"{w.name}: {w.where}" for w in facts.whereabouts)
+        entries = facts.whereabouts[:COMPACT_WHEREABOUTS_MAX] if compact else facts.whereabouts
+        where_limit = COMPACT_WHEREABOUTS_CHARS if compact else WHEREABOUTS_MAX_CHARS
+        where = "; ".join(f"{w.name}: {w.where}" for w in entries)
         told_where = f"- Where people in town are right now: {where}."
-        lines.append(_capped(told_where, WHEREABOUTS_MAX_CHARS))
+        lines.append(_capped(told_where, where_limit))
     for line in says:
         if all_hold(facts, line.when):
             lines.append(f"- {with_band_name(line.text, facts.band_name, quoted=True)}")
@@ -1805,11 +2026,11 @@ def game_state(
     return "\n".join(lines)
 
 
-def _listed(names: list[str]) -> str:
+def _listed(names: list[str], limit: int = STATE_ITEMS) -> str:
     if not names:
         return "nothing"
-    more = len(names) - STATE_ITEMS
-    return "; ".join(names[:STATE_ITEMS]) + (f"; and {more} more" if more > 0 else "")
+    more = len(names) - limit
+    return "; ".join(names[:limit]) + (f"; and {more} more" if more > 0 else "")
 
 
 def _capped(text: str, limit: int) -> str:
@@ -1892,15 +2113,12 @@ def not_yet_brief(character: Character, facts: GameFacts, just_fired: Trigger | 
 
 def triggers_brief(offered: tuple[Trigger, ...], band_name: str | None = None) -> str:
     lines = [
-        f"You can set things off in the story with the {FIRE_TRIGGER} tool. Call it only when a "
-        "trigger's condition has clearly and fully happened in this conversation: not before, "
-        "not because you expect it, and not from what the cat carries alone. "
-        "Showing an item is an action the game handles itself: you are told directly when the "
-        "cat holds an item up, so never judge from typed words whether an item was shown. "
-        "Saying a trigger's line, or its gist, IS setting it off: never say it without setting "
-        "it off in the same answer. If you don't call the tool, add its id to your JSON instead, "
-        'as "trigger": "<id>". '
-        "Triggers:"
+        "Set off a trigger ONLY when its condition clearly happened in this chat (never early, "
+        "never from carried items alone; showing an item is an engine fact—you are told when the "
+        "cat holds an item up). Never say a trigger's line/gist without firing it. "
+        'Emit fired triggers inline in your JSON as "triggers": [{"id": "<id>"}] '
+        '(or legacy "trigger": "<id>"), with "instrument" if choosing one, '
+        f"or call {FIRE_TRIGGER}. Triggers:"
     ]
     for t in offered:
         line = with_band_name(t.line, band_name, quoted=True) if t.line else ""
@@ -1915,11 +2133,9 @@ def option_triggers_brief(
     """How the model marks an option with what saying it sets off, worked out as it is made, so
     picking it fires that without judging the reply again (Alex 2026-12-13)."""
     head = (
-        "When the cat saying one of his options would, by itself, make you set off one of the "
-        'triggers, end that option with "(trigger: <id>)": the game sets it off as he says it, '
-        "and you then only voice it. Mark only what hearing exactly those words would make you "
-        "do at once (he asks for what a trigger gives, or says what its condition needs); never "
-        "a hope, a hint or a maybe, and at most one trigger an option."
+        "If saying an option would immediately satisfy a trigger below, mark it with "
+        'kind:"trigger" + trigger:"<id>" (or end with "(trigger: <id>)")—only when those exact '
+        "words trigger it at once, never a maybe, max one per option."
     )
     if listed:
         return f"{head} The triggers are those above."
@@ -1960,7 +2176,12 @@ def fire_tool(offered: tuple[Trigger, ...]) -> dict[str, Any]:
     }
 
 
-def fired_triggers(reply: Reply, offered: tuple[Trigger, ...]) -> list[FiredAction]:
+def fired_triggers(
+    reply: Reply,
+    offered: tuple[Trigger, ...],
+    *,
+    context_text: str | None = None,
+) -> list[FiredAction]:
     """Up to MAX_FIRES distinct offered triggers/deals set off by the reply, in call order."""
     accepted: list[FiredAction] = []
     seen: set[str] = set()
@@ -1985,10 +2206,11 @@ def fired_triggers(reply: Reply, offered: tuple[Trigger, ...]) -> list[FiredActi
         choice: str | None = None
         if trigger.choices:
             raw_choice = args.get("instrument")
-            # None named: its best (play-test 2026-12-10: Frank kept asking which instrument
-            # instead of joining). One it doesn't play is a refusal.
+            # None named: infer from the player's reply if it names a choice, else its best
+            # (play-test 2026-12-10: Frank kept asking which instrument instead of joining).
+            # One it doesn't play is a refusal.
             if raw_choice is None:
-                raw_choice = trigger.choices[0]
+                raw_choice = infer_choice(trigger.choices, context_text) or trigger.choices[0]
             if not isinstance(raw_choice, str) or raw_choice not in trigger.choices:
                 continue
             choice = raw_choice
@@ -2044,20 +2266,39 @@ def after_firing(
 
 
 def json_fire(text: str | None) -> Reply | None:
-    """A `"trigger": "<id>"` the model put in its JSON answer instead of calling the tool
-    (play-test 2026-12-10: Haiku said trigger lines without the call), as a tool call."""
+    """Inline triggers the model put in its JSON answer (`"triggers": [{"id", "instrument"?}]` or
+    legacy `"trigger": "<id>"`), converted to tool calls for 1-call validation & execution."""
     if not text:
         return None
     try:
         data = json.loads(text[text.index("{") : text.rindex("}") + 1])
     except ValueError:
         return None
-    if not isinstance(data, dict) or not isinstance(data.get("trigger"), str):
+    if not isinstance(data, dict):
         return None
-    args = {"trigger": data["trigger"]}
-    if isinstance(data.get("instrument"), str):
-        args["instrument"] = data["instrument"]
-    return Reply(text=None, tool_calls=(ToolCall("json-trigger", FIRE_TRIGGER, json.dumps(args)),))
+    calls: list[ToolCall] = []
+    raw_list = data.get("triggers")
+    if isinstance(raw_list, list):
+        for i, entry in enumerate(raw_list):
+            if isinstance(entry, str) and entry.strip():
+                args: dict[str, Any] = {"trigger": entry.strip()}
+                calls.append(ToolCall(f"json-trigger-{i}", FIRE_TRIGGER, json.dumps(args)))
+            elif isinstance(entry, dict):
+                tid = entry.get("id") or entry.get("trigger")
+                if isinstance(tid, str) and tid.strip():
+                    args = {"trigger": tid.strip()}
+                    inst = entry.get("instrument")
+                    if isinstance(inst, str) and inst.strip():
+                        args["instrument"] = inst.strip()
+                    calls.append(ToolCall(f"json-trigger-{i}", FIRE_TRIGGER, json.dumps(args)))
+    if not calls and isinstance(data.get("trigger"), str) and data["trigger"].strip():
+        args = {"trigger": data["trigger"].strip()}
+        if isinstance(data.get("instrument"), str) and data["instrument"].strip():
+            args["instrument"] = data["instrument"].strip()
+        calls.append(ToolCall("json-trigger", FIRE_TRIGGER, json.dumps(args)))
+    if not calls:
+        return None
+    return Reply(text=None, tool_calls=tuple(calls))
 
 
 # Words too common to say whether a line gives a deal's terms.
@@ -2087,8 +2328,52 @@ def said_reveal(line: str, offered: tuple[Trigger, ...]) -> Reply | None:
     return None
 
 
-def parse_answer(text: str, opening: bool = False) -> Answer | None:
-    """The model's answer, or None if it is not one. An opening turn's line may be empty."""
+def _parse_option_item(raw: Any) -> tuple[str, OptionSpec | None] | None:
+    """Parse one option entry: either a legacy plain string or a structured option dict."""
+    if isinstance(raw, str):
+        if not raw.strip():
+            return None
+        cleaned = plain(raw)
+        return (cleaned, None) if cleaned else None
+    if isinstance(raw, dict):
+        text_val = raw.get("text")
+        if not isinstance(text_val, str) or not text_val.strip():
+            return None
+        cleaned = plain(text_val)
+        if not cleaned:
+            return None
+        raw_kind = raw.get("kind")
+        item_val = raw.get("item")
+        trigger_val = raw.get("trigger")
+        instrument_val = raw.get("instrument")
+        item = item_val.strip() if isinstance(item_val, str) and item_val.strip() else None
+        trigger = (
+            trigger_val.strip() if isinstance(trigger_val, str) and trigger_val.strip() else None
+        )
+        instrument = (
+            instrument_val.strip()
+            if isinstance(instrument_val, str) and instrument_val.strip()
+            else None
+        )
+        if isinstance(raw_kind, str) and raw_kind.strip().lower() in OPTION_KINDS:
+            kind = raw_kind.strip().lower()
+        elif item is not None:
+            kind = "show"
+        elif trigger is not None:
+            kind = "trigger"
+        else:
+            kind = "talk"
+        return cleaned, OptionSpec(kind=kind, item=item, trigger=trigger, instrument=instrument)
+    return None
+
+
+def parse_answer(text: str, opening: bool = False, *, allow_long: bool = False) -> Answer | None:
+    """The model's answer, or None if it is not one. An opening turn's line may be empty.
+
+    Accepts both structured option dicts (`{text, kind?, item?, trigger?, instrument?}`) and legacy
+    plain-string options. Pass `allow_long=True` on trigger confirmation turns so sentence 2 is not
+    prematurely cut at `SOFT_MAX` while the total fits within `LINE_MAX`.
+    """
     try:
         data = json.loads(text[text.index("{") : text.rindex("}") + 1])
     except ValueError:
@@ -2102,18 +2387,19 @@ def parse_answer(text: str, opening: bool = False) -> Answer | None:
         return None
     if not isinstance(options, list) or len(options) < 3:
         return None
-    first, second, third = options[:3]
-    if not all(isinstance(o, str) and o.strip() for o in (first, second, third)):
+    parsed_items = [_parse_option_item(o) for o in options[:3]]
+    if any(item is None for item in parsed_items):
         return None
-    replies = tuple(plain(o) for o in (first, second, third))
-    if not all(replies):
-        return None
+    texts = tuple(item[0] for item in parsed_items if item is not None)
+    specs = tuple(item[1] for item in parsed_items if item is not None)
+    option_specs = (specs[0], specs[1], specs[2]) if any(s is not None for s in specs) else None
     mood, gesture = data.get("mood"), data.get("gesture")
     return Answer(
-        line=trim_line(plain(line)),
-        options=(replies[0], replies[1], replies[2]),
+        line=trim_line(plain(line), soft=not allow_long),
+        options=(texts[0], texts[1], texts[2]),
         mood=mood if mood in MOODS else None,
         gesture=gesture if gesture in GESTURES else None,
+        option_specs=option_specs,
     )
 
 
@@ -2143,20 +2429,23 @@ def plain(text: str) -> str:
 SENTENCE_END = re.compile(r"[.!?…][\"'”’)\]]*(?=\s|$)")
 
 
-def trim_line(line: str, limit: int | None = None) -> str:
+def trim_line(line: str, limit: int | None = None, *, soft: bool = True) -> str:
     """The line, cut to at most `limit` characters (LINE_MAX) at its last full sentence.
 
     A line with no sentence end within the limit is cut at its last word, with an ellipsis.
+    When `soft=False` (e.g. a trigger confirmation needing two short sentences), the `SOFT_MAX`
+    cut is skipped as long as the whole line fits within `limit`.
     """
     limit = LINE_MAX if limit is None else limit
-    soft_max = min(SOFT_MAX, limit)
-    if len(line) <= soft_max:
-        return line
-    # Past SOFT_MAX, keep the sentences that fit in it, if a sentence ends there: the answer comes
-    # first, and what follows is a restatement or a pun tacked on.
-    soft = [m.end() for m in SENTENCE_END.finditer(line[:soft_max])]
-    if soft and soft[-1] >= soft_max // 3:
-        return line[: soft[-1]].rstrip()
+    if soft:
+        soft_max = min(SOFT_MAX, limit)
+        if len(line) <= soft_max:
+            return line
+        # Past SOFT_MAX, keep the sentences that fit in it, if a sentence ends there: the answer
+        # comes first, and what follows is a restatement or a pun tacked on.
+        soft_ends = [m.end() for m in SENTENCE_END.finditer(line[:soft_max])]
+        if soft_ends and soft_ends[-1] >= soft_max // 3:
+            return line[: soft_ends[-1]].rstrip()
     if len(line) <= limit:
         return line
     head = line[:limit]

@@ -112,11 +112,9 @@ def test_character_content_loads() -> None:
     assert ("crows-named", True) in [(k.id, k.own) for k in characters["cop"].knowledge]
     # The bartender tells what she knows as the cat chats: the music shop and the
     # Mayor are her knowledge (docs/CONVERSATIONS.md), the rest her triggers.
-    # Her own knowledge, and the common knowledge she can give too.
     assert [(k.id, k.own) for k in characters["bartender"].knowledge] == [
         ("shop-strings", True),
         ("meet-mayor", True),
-        ("crows-pub", False),
         ("trial-job", True),
         ("job-hired", True),
         ("prime-slot-ideas", True),

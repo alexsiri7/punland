@@ -228,3 +228,50 @@ describe('a show on a stage, in 3D', () => {
     expect(worn(next)).toBe(false);
   });
 });
+
+/** A stepladder, a placed object whose top step is a raised floor 0.6 m up, 0.4 m across. */
+function stepladder(): Group {
+  const ladder = new Group();
+  ladder.add(new Mesh(new BoxGeometry(0.4, 0.6, 0.4)));
+  const top = new Mesh(new PlaneGeometry(0.4, 0.4));
+  top.name = 'floor_top';
+  top.rotation.x = -Math.PI / 2;
+  top.position.y = 0.6;
+  ladder.add(top);
+  return ladder;
+}
+
+describe('a placed object to stand on, in 3D', () => {
+  const ladderModels = { instance: async (id: ModelId) => (id === 'object/stepladder' ? stepladder() : (builders[id]?.() ?? null)) } as unknown as Models;
+  const shop = (ladderShown: boolean, on: FloorPoint) =>
+    Room.build(
+      {
+        room: 'pen',
+        model: 'scene/pen' as ModelId,
+        units: 'metres',
+        walkable: [
+          { x: -4, y: -3 },
+          { x: 4, y: -3 },
+          { x: 4, y: 0 },
+          { x: -4, y: 0 },
+        ],
+        // The character before the ladder in the room's order: placed on it all the same.
+        entities: [
+          { hotspot: 'rival', model: 'character/rival' as ModelId, at: on, visible: true },
+          { hotspot: 'ladder', model: 'object/stepladder' as ModelId, at: { x: 3, y: -1 }, visible: ladderShown },
+        ],
+        player: { model: 'character/protagonist' as ModelId, at: { x: -2, y: -1 }, visible: true },
+      },
+      ladderModels,
+    );
+  const rivalOf = (r: Room) => r.scene.children.find((o) => o.getObjectByName('anchor_head') && o.position.x > 2)!;
+
+  it("stands a character over a placed object's floor_<name> on it, and off it beside it", async () => {
+    expect(rivalOf(await shop(true, { x: 3, y: -1 })).position.y).toBeCloseTo(0.6);
+    expect(rivalOf(await shop(true, { x: 3.6, y: -1 })).position.y).toBeCloseTo(0);
+  });
+
+  it('stands no one on an object that is not drawn', async () => {
+    expect(rivalOf(await shop(false, { x: 3, y: -1 })).position.y).toBeCloseTo(0);
+  });
+});

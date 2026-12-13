@@ -546,15 +546,6 @@
           "mood": "panicked"
         },
         {
-          "expression": "surprised"
-        },
-        {
-          "say": "Somebody's thumping on the wall. \"Keep it DOWN in there!\" The whole building heard that."
-        },
-        {
-          "expression": "neutral"
-        },
-        {
           "move": "player",
           "to": {
             "x": -3.27,
@@ -572,7 +563,7 @@
           "reachGoal": "see-song-master"
         },
         {
-          "say": "Slammed it. Good. OK, not great? I'm top of the charts. Tonight they'll hear just how great."
+          "say": "OK, not great? I'm top of the charts. Tonight they'll hear just how great."
         },
         {
           "goTo": "high-street",

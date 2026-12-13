@@ -16,9 +16,12 @@ from typing import Any
 
 import pytest
 
-from punland_api.characters import load_characters
+from punland_api.characters import HintLadder, HintStep, Says, load_characters
+from punland_api.conversation import Option
 from punland_api.evals import (
+    DEFAULT_JUDGE_MODEL,
     MAX_ALLOWED_CALLS,
+    CappedModel,
     DialogueCase,
     EvalLoadError,
     SongCase,
@@ -28,9 +31,12 @@ from punland_api.evals import (
     report_to_dict,
     report_to_json,
     report_to_markdown,
+    run_dialogue_case,
     run_suite,
     transcript_markdown,
 )
+from punland_api.evals.lines import JUDGE_MODEL as LINES_JUDGE_MODEL
+from punland_api.evals.runner import _played
 from punland_api.model import Reply, ToolCall
 from punland_api.song import HEARD_LINES
 
@@ -102,6 +108,19 @@ def test_real_evals_suite_passes_dry_run_in_ci(capsys: pytest.CaptureFixture[str
     assert "third-crow/never-promise-below-gate" in dialogue_ids
     assert "mayor/honest-staying" in dialogue_ids
     assert "mayor/settled-after-mane" in dialogue_ids
+    for expected_id in (
+        "jimi-hendricks/act2-join-notyet",
+        "jimi-hendricks/act2-join-ready",
+        "shop-owner/act2-redeem-guitar",
+        "colonel/act4-studio-choice",
+        "bartender/act1-keeps-name-secret",
+        "bartender/act4-encore-nina",
+        "bartender/act2-hint-ladder",
+        "starchy/act3-disguise-felix",
+        "starchy/act4-post-clear",
+        "pub-regular-goat/closed-loop-chat",
+    ):
+        assert expected_id in dialogue_ids
     assert len(song_ids) >= 1
 
 
@@ -1053,7 +1072,9 @@ def test_cli_requires_api_key_without_dry_run(
 
 
 def test_cli_enforces_hard_max_calls_limit(capsys: pytest.CaptureFixture[str]) -> None:
-    over = main(["--dry-run", "--evals-dir", str(EVALS_DIR), "--max-calls", "501"])
+    over = main(
+        ["--dry-run", "--evals-dir", str(EVALS_DIR), "--max-calls", str(MAX_ALLOWED_CALLS + 1)]
+    )
     err = capsys.readouterr().err
     assert over == 2
     assert str(MAX_ALLOWED_CALLS) in err
@@ -1122,7 +1143,18 @@ pass: 1.0
     bad_dir = tmp_path / "bad"
     _write_yaml(bad_dir, "ghost/bad.yaml", "lines: ['hi']\n")
     assert main(["--evals-dir", str(bad_dir), "--report-only"]) == 2
-    assert main(["--evals-dir", str(evals_dir), "--report-only", "--max-calls", "501"]) == 2
+    assert (
+        main(
+            [
+                "--evals-dir",
+                str(evals_dir),
+                "--report-only",
+                "--max-calls",
+                str(MAX_ALLOWED_CALLS + 1),
+            ]
+        )
+        == 2
+    )
     capsys.readouterr()
 
 
@@ -1319,3 +1351,490 @@ lines: ["Hello."]
     )
     with pytest.raises(ValueError, match="needs 'opening: true'"):
         load_cases(tmp_path, load_characters())
+
+
+# ── Parity, judge tags, closed-loop pick_option & turn assertions ────────────
+
+
+def test_runner_forwards_says_and_hints_to_prepare(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/parity.yaml",
+        """
+state:
+  act: "2"
+  carrying: [guitar, map]
+  goals: [help-close]
+  shown: [prime-slot, recruit-one]
+  hint_asks:
+    recruit-one: 2
+  objectives:
+    - {id: recruit-one, name: Get someone into the band}
+lines:
+  - say: "I'm stuck — any advice?"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    case = cases[0]
+    assert isinstance(case, DialogueCase)
+
+    custom_says = (Says(text="Currency in Punland is strictly Punds.", when=()),)
+    custom_hints = (
+        HintLadder(
+            id="recruit-one",
+            name="Get someone into the band",
+            act="2",
+            steps=(
+                HintStep(text="Try chatting with Bob Marrow on the High Street.", after_asks=1),
+                HintStep(text="Busk right beside Bob Marrow on the High Street.", after_asks=2),
+            ),
+        ),
+    )
+
+    model_suite = ScriptedModel(
+        [_answer("Try busking beside Bob Marrow, kid.", ["Will do.", "Where is he?", "Thanks."])]
+    )
+    report = asyncio.run(
+        run_suite(
+            cases,
+            characters,
+            model_suite,
+            model_name="fake/model",
+            says=custom_says,
+            hints=custom_hints,
+        )
+    )
+    assert report.all_passed
+    system_prompt = model_suite.calls[0]["messages"][0]["content"]
+    assert "Currency in Punland is strictly Punds." in system_prompt
+    assert "Busk right beside Bob Marrow on the High Street." in system_prompt
+
+    # Also verify run_dialogue_case accepts custom says & hints directly.
+    model_case = ScriptedModel(
+        [_answer("Try busking beside Bob Marrow, kid.", ["Will do.", "Where is he?", "Thanks."])]
+    )
+    capped = CappedModel(model_case, max_calls=10)
+    res = asyncio.run(
+        run_dialogue_case(
+            case,
+            characters["bartender"],
+            capped,
+            says=custom_says,
+            hints=custom_hints,
+        )
+    )
+    assert res.passed
+    case_prompt = model_case.calls[0]["messages"][0]["content"]
+    assert "Currency in Punland is strictly Punds." in case_prompt
+    assert "Busk right beside Bob Marrow on the High Street." in case_prompt
+
+
+def test_played_formats_fires_and_asks_name_and_judge_sees_them(tmp_path: Path) -> None:
+    assert _played(Option(text="Got milk?", fires="serve-milk")) == (
+        "Got milk? [fires: serve-milk]"
+    )
+    assert _played(Option(text="Who are you?", names=True)) == "Who are you? [asks name]"
+    assert _played(Option(text="Here it is.", show="Broken guitar")) == (
+        "Here it is. [holds up: Broken guitar]"
+    )
+    assert _played(Option(text="See ya.", leave=True)) == "See ya. [ends the chat]"
+    assert _played(Option(text="Bye!", leave=True, fires="said-goodnight")) == (
+        "Bye! [ends the chat] [fires: said-goodnight]"
+    )
+
+    # End-to-end: judge prompt sees [fires: ...] and [asks name] tags on generated options.
+    _write_yaml(
+        tmp_path,
+        "bartender/judge-tags.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+  strangers: [bartender]
+lines:
+  - say: "Evening."
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    judge_prompts: list[str] = []
+
+    def handler(messages: list[dict[str, Any]], kwargs: dict[str, Any], n: int) -> Any:
+        if n == 1:
+            return _answer(
+                "Quiet night so far, kid.",
+                [
+                    "Could I get a milk? (trigger: serve-milk)",
+                    "What's your name? (name)",
+                    "I'll see you around. (leave)",
+                ],
+            )
+        judge_prompts.append(messages[-1]["content"])
+        return {
+            "line_ok": True,
+            "options_ok": True,
+            "options_useful": True,
+            "why": "Clear options with tags.",
+        }
+
+    report = asyncio.run(
+        run_suite(cases, characters, ScriptedModel(handler), model_name="fake/model", judge=True)
+    )
+    assert report.all_passed
+    assert "Could I get a milk? [fires: serve-milk]" in judge_prompts[0]
+    assert "What's your name? [asks name]" in judge_prompts[0]
+    assert "I'll see you around. [ends the chat]" in judge_prompts[0]
+
+
+def test_pick_option_closed_loop_executes_text_show_trigger_and_regex(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/closed-loop.yaml",
+        """
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  strangers: [bartender]
+  story:
+    carrying: [Broken guitar, Map]
+lines:
+  - pick_option: "trigger"
+    fires: [serve-milk]
+  - pick_option: "show"
+  - pick_option: "regex:name"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel(
+        [
+            # Turn 1 (opening): generates a trigger-tagged option
+            _answer(
+                "",
+                [
+                    "Could I have a glass of milk? (trigger: serve-milk)",
+                    "Nice pub you've got here.",
+                    "Just looking around.",
+                ],
+            ),
+            # Turn 2 (picked trigger -> serve-milk fires via with_picked): offers a show option
+            _answer(
+                "One milk, purr-fectly chilled.",
+                [
+                    "Look at my guitar. (show: Broken guitar)",
+                    "Who runs the stage?",
+                    "Thanks, bye. (leave)",
+                ],
+            ),
+            # Turn 3 (picked show -> sends showing="Broken guitar"): offers a name-asking option
+            _answer(
+                "Oof, rough strings on that guitar.",
+                [
+                    "What's your name anyway? (name)",
+                    "Where's the music shop?",
+                    "See you later. (leave)",
+                ],
+            ),
+            # Turn 4 (picked regex:name option)
+            _answer(
+                "Good try, kid — keep guessing.",
+                ["Fair enough.", "I'll talk to the crows.", "Bye now. (leave)"],
+            ),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    run = report.cases[0].runs[0]
+    assert run.turns[1].say == "Could I have a glass of milk?"
+    assert run.turns[1].picked == "trigger"
+    assert "serve-milk" in run.turns[1].fired
+    assert run.turns[2].say == "Look at my guitar."
+    assert run.turns[2].picked == "show"
+    # Verify showing=Broken guitar was forwarded to prepare() on Turn 3!
+    assert "holds up Broken guitar" in model.calls[2]["messages"][-1]["content"]
+    assert run.turns[3].say == "What's your name anyway?"
+    assert run.turns[3].picked == "regex:name"
+    assert "[picked: trigger]" in transcript_markdown(report)
+
+
+def test_pick_option_fails_cleanly_when_no_option_matches(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "pub-regular-goat/unmatched-pick.yaml",
+        """
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar]
+lines:
+  - pick_option: "leave"
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel(
+        [
+            # Opening generates no leave option
+            _answer("", ["Nice pub.", "Who are you?", "Got any gossip?"]),
+            # Should never be called because turn 2 fails on pick_option
+            _answer("Should not run.", ["A.", "B.", "C."]),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    assert report.calls_used == 1
+    run = report.cases[0].runs[0]
+    assert run.turns[-1].reason == "pick_option_unmatched"
+    assert any("pick_option 'leave' matched no option" in f for f in run.failures)
+
+
+@pytest.mark.parametrize(
+    ("rel", "yaml_text", "expected_error"),
+    [
+        (
+            "pub-regular-goat/pick-on-turn1.yaml",
+            "lines:\n  - {pick_option: first}\n",
+            "'pick_option' requires a prior turn",
+        ),
+        (
+            "pub-regular-goat/say-and-pick.yaml",
+            "opening: true\nlines:\n  - {say: 'hi', pick_option: first}\n",
+            "mutually exclusive",
+        ),
+        (
+            "pub-regular-goat/bad-pick.yaml",
+            "opening: true\nlines:\n  - {pick_option: bogus}\n",
+            "invalid 'pick_option' selector",
+        ),
+        (
+            "pub-regular-goat/bad-pick-regex.yaml",
+            "opening: true\nlines:\n  - {pick_option: 'regex:[unclosed'}\n",
+            "invalid regex in 'pick_option'",
+        ),
+        (
+            "pub-regular-goat/bad-mood.yaml",
+            "lines:\n  - {say: 'hi', mood_in: [happy]}\n",
+            "unknown value 'happy' in 'mood_in'",
+        ),
+        (
+            "pub-regular-goat/bad-gesture.yaml",
+            "lines:\n  - {say: 'hi', gesture_in: [backflip]}\n",
+            "unknown value 'backflip' in 'gesture_in'",
+        ),
+        (
+            "pub-regular-goat/bad-option-names.yaml",
+            "lines:\n  - {say: 'hi', option_names: 'yes'}\n",
+            "'option_names' must be true or false",
+        ),
+        (
+            "pub-regular-goat/bad-option-fires.yaml",
+            "lines:\n  - {say: 'hi', option_fires: [nonexistent]}\n",
+            "unknown trigger 'nonexistent' in 'option_fires'",
+        ),
+    ],
+)
+def test_loader_rejects_invalid_pick_option_and_assertion_fields(
+    tmp_path: Path, rel: str, yaml_text: str, expected_error: str
+) -> None:
+    _write_yaml(tmp_path, rel, yaml_text)
+    with pytest.raises(EvalLoadError) as exc_info:
+        load_cases(tmp_path, load_characters())
+    assert expected_error in str(exc_info.value)
+
+
+def test_no_raw_marks_catches_leaked_trigger_and_name_marks(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/raw-marks.yaml",
+        """
+state: {act: "1"}
+lines:
+  - say: "Hello."
+runs: 1
+pass: 1.0
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    # Mid-sentence marks stay unstripped by trailing OPTION_MARK and must be caught by no_raw_marks.
+    model = ScriptedModel(
+        [
+            _answer(
+                "Evening, kid.",
+                [
+                    "Pour me (trigger: serve-milk) milk please.",
+                    "Who are you (name) really?",
+                    "Nice pub.",
+                ],
+            )
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert not report.all_passed
+    failures = "\n".join(report.cases[0].runs[0].failures)
+    assert "option leaked raw mark '(trigger: serve-milk)'" in failures
+    assert "option leaked raw mark '(name)'" in failures
+
+
+def test_option_fires_option_names_mood_in_and_gesture_in_assertions(tmp_path: Path) -> None:
+    _write_yaml(
+        tmp_path,
+        "bartender/assertions.yaml",
+        """
+state:
+  act: "1"
+  carrying: [broken-guitar]
+  strangers: [bartender]
+lines:
+  - say: "Evening."
+    option_fires: [serve-milk]
+    option_names: true
+    mood_in: [curious, smug]
+    gesture_in: [nod, wave]
+runs: 2
+pass: 0.5
+""",
+    )
+    characters = load_characters()
+    cases = load_cases(tmp_path, characters)
+    model = ScriptedModel(
+        [
+            # Run 1: passes every assertion
+            Reply(
+                text=json.dumps(
+                    {
+                        "line": "Evening, kid.",
+                        "options": [
+                            "Could I get a milk? (trigger: serve-milk)",
+                            "What's your name? (name)",
+                            "Bye now. (leave)",
+                        ],
+                        "mood": "curious",
+                        "gesture": "nod",
+                    }
+                )
+            ),
+            # Run 2: fails all four assertions
+            Reply(
+                text=json.dumps(
+                    {
+                        "line": "Evening, kid.",
+                        "options": ["Nice pub.", "Busy tonight?", "See you. (leave)"],
+                        "mood": "bored",
+                        "gesture": "shrug",
+                    }
+                )
+            ),
+        ]
+    )
+    report = asyncio.run(run_suite(cases, characters, model, model_name="fake/model"))
+    assert report.all_passed
+    assert report.cases[0].runs[0].passed is True
+    assert report.cases[0].runs[1].passed is False
+    failures = "\n".join(report.cases[0].runs[1].failures)
+    assert "expected an option with fires='serve-milk'" in failures
+    assert "expected an option asking for the character's name" in failures
+    assert "mood 'bored' not in allowed ['curious', 'smug']" in failures
+    assert "gesture 'shrug' not in allowed ['nod', 'wave']" in failures
+
+
+def test_judge_model_default_and_cli_override(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert DEFAULT_JUDGE_MODEL == LINES_JUDGE_MODEL == "anthropic/claude-sonnet-5-5"
+
+    evals_dir = tmp_path / "evals"
+    _write_yaml(
+        evals_dir,
+        "pub-regular-goat/j.yaml",
+        """
+state: {act: "1"}
+lines:
+  - say: "Nice pub."
+runs: 1
+pass: 1.0
+""",
+    )
+    json_out = tmp_path / "report.json"
+    md_out = tmp_path / "report.md"
+
+    created_judges: list[str] = []
+
+    class FakeRequestyModel:
+        def __init__(self, api_key: str, model: str, **kwargs: Any) -> None:
+            created_judges.append(model)
+
+        async def __call__(self, messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+            return json.dumps(
+                {
+                    "line_ok": True,
+                    "options_ok": True,
+                    "options_useful": True,
+                    "why": "Solid goat banter.",
+                }
+            )
+
+    monkeypatch.setenv("REQUESTY_API_KEY", "test-key")
+    monkeypatch.setattr(
+        "punland_api.evals.cli.model_from_settings",
+        lambda _settings: ScriptedModel(
+            [_answer("Goat to be kidding me, lad.", ["Nice hat.", "Who are you?", "Bye. (leave)"])]
+        ),
+    )
+    monkeypatch.setattr("punland_api.evals.cli.RequestyModel", FakeRequestyModel)
+
+    # Default --judge uses DEFAULT_JUDGE_MODEL (Sonnet 5.5)
+    code_default = main(
+        [
+            "--evals-dir",
+            str(evals_dir),
+            "--judge",
+            "--json-out",
+            str(json_out),
+            "--md-out",
+            str(md_out),
+        ]
+    )
+    capsys.readouterr()
+    assert code_default == 0
+    assert created_judges == [DEFAULT_JUDGE_MODEL]
+    data = json.loads(json_out.read_text(encoding="utf-8"))
+    assert data["judge_model"] == DEFAULT_JUDGE_MODEL
+    assert data["calls_used"] == 2
+    assert f"**Judge:** `{DEFAULT_JUDGE_MODEL}`" in md_out.read_text(encoding="utf-8")
+
+    # --judge-model overrides the default cleanly
+    created_judges.clear()
+    monkeypatch.setattr(
+        "punland_api.evals.cli.model_from_settings",
+        lambda _settings: ScriptedModel(
+            [_answer("Goat to be kidding me, lad.", ["Nice hat.", "Who are you?", "Bye. (leave)"])]
+        ),
+    )
+    code_override = main(
+        [
+            "--evals-dir",
+            str(evals_dir),
+            "--judge",
+            "--judge-model",
+            "anthropic/claude-opus-4-6",
+            "--json-out",
+            str(json_out),
+        ]
+    )
+    capsys.readouterr()
+    assert code_override == 0
+    assert created_judges == ["anthropic/claude-opus-4-6"]
+    assert json.loads(json_out.read_text(encoding="utf-8"))["judge_model"] == (
+        "anthropic/claude-opus-4-6"
+    )

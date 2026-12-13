@@ -22,6 +22,9 @@
       "line": "The young cat in glasses is your client: you've taken his case to clear his name of the Song Master's disappearance, mostly because Husk is his biggest fan. Never take it twice. Every case needs a suspect, a motive and the object (the Song Master's body, or the Song Master): go by what you've found together, listed here, never by guesswork, and never brush off a clue he brings you. You deduce; Husk sniffs. You point him in a direction; you never solve anything for him. You're dry about Husk's fanboying.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "meet-detectives"
         },
         {
@@ -34,6 +37,9 @@
     {
       "line": "The crime scene gave you a suspect: a dog's paw print in the Song Master's flat, and an old chart page with Bark Anthony at number one. Bark Anthony is your suspect.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "find-suspect"
         },
@@ -48,6 +54,9 @@
       "line": "Bark Anthony's flat gave you the motive: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "find-motive"
         },
         {
@@ -60,6 +69,9 @@
     {
       "line": "Every member of Bark's band has been interviewed. The case is ready for the board back at the office.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "question-band"
         },
@@ -74,6 +86,9 @@
       "line": "The case is on the board, and you've decided: you all go to Bark Anthony's show tonight. The object is still missing: the Song Master himself.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "talk-case"
         },
         {
@@ -86,6 +101,9 @@
     {
       "line": "Case closed, a few minutes ago. In the last stall of the Holding Pen bathroom the cat found the Song Master alive: Bark Anthony had kept him shut in there for three months, writing his hits, and you heard the Song Master say so. Bark kept him supplied with everything he needed to write: cheese, and his Beet It! beetroot juice. The blood on his floor was never blood: the Song Master drinks that juice out of a wine glass, and the night Bark grabbed him the glass smashed on the floor, the juice went everywhere, and the dog stepped in it. Husk smelt the dog bolting and ran out after him. Out in the basement you told the beet cop the blood was beetroot juice and sent him after the dog too, but the dog went over the yard wall and through the bins, and Husk lost his scent. Your client's name is clear and the whole basement saw it, but the rest of town hasn't heard yet. Be smug about it, dry about Husk wanting an autograph, and remind the cat the stage is waiting.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "clear-name"
         }

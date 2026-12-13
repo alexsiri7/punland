@@ -76,7 +76,8 @@
                     "convince-sheryl",
                     "convince-edgar",
                     "convince-russell"
-                  ]
+                  ],
+                  "ask": "How do I get a slot from the Three Crows?"
                 },
                 {
                   "id": "convince-sheryl",
@@ -105,9 +106,11 @@
                     {
                       "id": "working-guitar",
                       "name": "Bring the working guitar to the glamorous crow",
-                      "hidden": true
+                      "hidden": true,
+                      "ask": "Can I show Sheryl Caw my working guitar?"
                     }
-                  ]
+                  ],
+                  "ask": "How do I convince Sheryl Caw?"
                 },
                 {
                   "id": "convince-edgar",
@@ -122,9 +125,11 @@
                     {
                       "id": "own-song",
                       "name": "Bring the gloomy crow a song of my own",
-                      "hidden": true
+                      "hidden": true,
+                      "ask": "Can I bring Edgar Allan Caw a song of my own?"
                     }
-                  ]
+                  ],
+                  "ask": "How do I convince Edgar Allan Caw?"
                 },
                 {
                   "id": "convince-russell",
@@ -134,7 +139,8 @@
                     {
                       "id": "get-approval",
                       "name": "Get the Mayor's approval",
-                      "hidden": true
+                      "hidden": true,
+                      "ask": "How do I get The Mayor's approval?"
                     },
                     {
                       "id": "get-job",
@@ -366,12 +372,14 @@
                                 }
                               ]
                             }
-                          ]
+                          ],
+                          "ask": "What do I still need to do for the trial chores?"
                         },
                         {
                           "id": "hired",
                           "name": "Get the bartender to hire me",
-                          "hidden": true
+                          "hidden": true,
+                          "ask": "What do I need to get hired behind the bar?"
                         }
                       ]
                     },
@@ -385,7 +393,8 @@
                       "name": "Prove to Russell Caw I live here",
                       "hidden": true
                     }
-                  ]
+                  ],
+                  "ask": "How do I convince Russell Caw?"
                 }
               ],
               "onReach": [
@@ -491,7 +500,8 @@
                   },
                   "text": "Anything on the tables that isn't a glass is lost property. The bartender keeps a lost and found box behind the bar."
                 }
-              ]
+              ],
+              "ask": "What do I need to do to help close up?"
             },
             {
               "id": "prime-slot",
@@ -1182,7 +1192,8 @@
                   },
                   "text": "Old school glasses would do it. Nobody ever recognises a cat in glasses."
                 }
-              ]
+              ],
+              "ask": "How can I go back to Punland without being recognised?"
             },
             {
               "id": "meet-at-station",
@@ -1240,7 +1251,8 @@
                   },
                   "text": "Husk can keep the beet cop talking. Take the keys off his belt while he's busy."
                 }
-              ]
+              ],
+              "ask": "How do I get the keys to the crime scene?"
             },
             {
               "id": "find-suspect",
@@ -1384,19 +1396,19 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "Mr P. Ano at the music shop does the sound tonight. He swears his pass never leaves his neck."
+                  "text": "Mr P. Ano at the music shop does the sound tonight. He keeps his crew pass in his back pocket, day and night."
                 },
                 {
                   "after": {
                     "asks": 3
                   },
-                  "text": "Ask Mr P. Ano about the top shelf behind his counter, and watch where his pass goes when he climbs the ladder."
+                  "text": "Ask Mr P. Ano about the top shelf behind his counter. Up a ladder, he has his back to the shop."
                 },
                 {
                   "after": {
                     "asks": 4
                   },
-                  "text": "Ask him for the sub-contra string he hasn't seen in forty years. While he hunts for it up the ladder, take the backstage pass off the till."
+                  "text": "Ask him about the top shelf. While he hunts up the ladder for the sub-contra string, take the backstage pass from his back pocket."
                 }
               ]
             },
@@ -1549,7 +1561,9 @@
           "has": "map"
         },
         {
-          "has": "guitar"
+          "not": {
+            "has": "guitar"
+          }
         },
         {
           "has": "gutter-lane-key"
@@ -1799,6 +1813,36 @@
           "caption": "Some time later."
         },
         {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "take": "guitar"
+        },
+        {
+          "take": "broken-guitar"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "give": "interview-notes"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "wear": "leather-jacket"
+        },
+        {
           "goTo": "star-flat",
           "at": {
             "x": -1.2,
@@ -1877,6 +1921,27 @@
       "onStart": [
         {
           "caption": "Some time later."
+        },
+        {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "wear": "leather-jacket"
         },
         {
           "goTo": "backstage",

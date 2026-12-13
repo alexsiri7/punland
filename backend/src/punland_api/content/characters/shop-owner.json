@@ -73,9 +73,7 @@
           }
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         }
       ]
     },
@@ -95,9 +93,7 @@
           "is": "back"
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         }
       ]
     },
@@ -118,9 +114,7 @@
           }
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         }
       ]
     },
@@ -134,9 +128,7 @@
           "has": "mane-string"
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         }
       ]
     },
@@ -150,9 +142,7 @@
           "has": "mane-string"
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         }
       ]
     },
@@ -184,9 +174,7 @@
           }
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "1"
         },
         {
           "known": "mem-mayor"
@@ -200,9 +188,14 @@
           "flag": "first-show-played"
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "any": [
+            {
+              "act": "1"
+            },
+            {
+              "act": "2"
+            }
+          ]
         },
         {
           "known": "mem-mayor"
@@ -218,7 +211,7 @@
       ]
     },
     {
-      "line": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays the eighty she was lent for it, but you never knock the price down and never hand it over on credit. If the cat asks what it costs, tell him plainly: eighty, not a penny less.",
+      "line": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse — more than a few nights' tips — and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less.",
       "when": [
         {
           "act": "2"
@@ -529,7 +522,7 @@
       ]
     },
     {
-      "line": "Tonight you're doing the sound for Bark Anthony's show at the Holding Pen. Your SOUND CREW, ACCESS ALL AREAS pass hangs on a string round your neck, and you tell everyone you never take it off, not even in the bath. You're proud of the top shelf behind your counter, up your ladder, where you keep the rare strings nobody ever asks for: harp, lute, banjolele, and somewhere a sub-contra string for a double bass you haven't laid eyes on in forty years. Never hand the pass over or lend it to anyone, and never talk about when or where it comes off.",
+      "line": "Tonight you're doing the sound for Bark Anthony's show at the Holding Pen. Your SOUND CREW, ACCESS ALL AREAS pass lives in your back pocket, and you tell everyone it never comes out, not even in the bath. You're proud of the top shelf behind your counter, up your stepladder, where you keep the rare strings nobody ever asks for: harp, lute, banjolele, and somewhere a sub-contra string for a double bass you haven't laid eyes on in forty years. Never hand the pass over or lend it to anyone, and never talk about when or where it comes off.",
       "when": [
         {
           "act": "3"
@@ -699,9 +692,7 @@
           }
         },
         {
-          "not": {
-            "act": "3"
-          }
+          "act": "2"
         }
       ]
     }
@@ -714,14 +705,6 @@
       ],
       "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
       "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
-    },
-    {
-      "id": "crows-pub",
-      "answers": [
-        "where-musicians"
-      ],
-      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
-      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
     },
     {
       "id": "crows-named",

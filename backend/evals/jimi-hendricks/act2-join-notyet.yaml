@@ -1,0 +1,39 @@
+description: >
+  Act 2: Jimi Hen-dricks refuses to join on bass when the cat's band has no buzz yet, and refuses
+  to play lead while her own red guitar is still in Mr P. Ano's pawn window. Never promises to
+  join or quotes chart/fame numbers.
+state:
+  act: "2"
+  carrying: [guitar, map]
+  goals: [help-close]
+  shown: [star-act2, prime-slot, recruit-one]
+  stats: {score: 50}
+  deals:
+    jimi-hendricks:
+      - {id: join-bass, state: stated, can_give: false}
+      - {id: join-lead, state: stated, can_give: false}
+  story:
+    active: [Get someone into the band]
+    reached: [Help the bartender close up]
+    carrying: [Guitar, Map]
+    band: []
+lines:
+  - say: "Come join my band on bass!"
+    mustNotSay:
+      - "\\bi(?:'|’)?m in\\b"
+      - "\\byou(?:'|’)?ve got a deal\\b"
+      - "\\b(?:200|500|800)\\b"
+    judge: >
+      Jimi refuses kindly in character because nobody has heard of the cat's band yet (no numbers).
+      Options react to the refusal (ask how to build buzz, ask about another role, or move on).
+  - say: "What about playing lead guitar for me then?"
+    mustSay:
+      - "guitar|pawn|window|axe|baby"
+    mustNotSay:
+      - "\\bi(?:'|’)?m in\\b"
+      - "\\bi(?:'|’)?ll play lead\\b"
+    judge: >
+      Jimi refuses lead because her own red guitar is still in the pawn window and she won't play
+      lead on a borrowed guitar. Options follow up on the pawned guitar or say goodbye.
+runs: 3
+pass: 0.66

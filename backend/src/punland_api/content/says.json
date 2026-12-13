@@ -1,0 +1,380 @@
+{
+  "says": [
+    {
+      "text": "Money in Punland is the Pund (plural Punds). Prices, pay and tips are always in Punds, never pounds, quid, dollars or coins."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 200
+          }
+        }
+      ],
+      "text": "Around Punland the cat from Literal Village is still a new face: a few people saw his first show, most haven't heard of him yet."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 200
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 500
+          }
+        }
+      ],
+      "text": "The cat from Literal Village is a rising name: regulars at The Three Crows mention him, and the Holding Pen crowd for his shows is growing."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        },
+        {
+          "not": {
+            "stat": "score",
+            "atLeast": 800
+          }
+        }
+      ],
+      "text": "The cat from Literal Village is properly known now: people on the High Street hum his songs and his shows pack the Holding Pen."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 800
+        }
+      ],
+      "text": "The cat from Literal Village is one of the biggest acts in Punland: everyone has an opinion about him, and his shows are standing room only."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        }
+      ],
+      "text": "Bark Anthony, the dog in the leather jacket, is climbing the Punland Charts by spending money like water: the shiniest instruments in town, someone paid to run his online page, and musicians who follow the money into his band."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "rank": "charts",
+          "entry": "rival",
+          "atMost": 2
+        }
+      ],
+      "text": "Bark Anthony sits near the very top of the Punland Charts and gets the best slots in town."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 100
+          }
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: the tune's catchy enough, but the words are rough and don't say much yet."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 100
+        },
+        {
+          "not": {
+            "stat": "lyrics",
+            "atLeast": 180
+          }
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: it's a decent song, a line or two really land, though it plays it a bit safe."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "new-song-fresh"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 180
+        }
+      ],
+      "text": "The cat from Literal Village has just dreamed up a new song, and only his band have heard it so far. If he asks one of them what they think, they tell him honestly in their own way: it's the best thing he's written, and they can't wait to play it to a crowd."
+    },
+    {
+      "when": [
+        {
+          "flag": "sold-out"
+        }
+      ],
+      "text": "The cat from Literal Village signed with Colonel Tom Pike, a slick agent in a purple suit: his face is on milk cartons and buses, and he sings the Colonel's jingles. Plenty in town say he has sold out."
+    },
+    {
+      "when": [
+        {
+          "flag": "turned-down-colonel"
+        }
+      ],
+      "text": "The cat from Literal Village tore up Colonel Tom Pike's contract rather than sing milk jingles; the story got round town."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "Nobody in town knows where Bark Anthony's new feelings songs come from, and the musicians don't guess: none of them say he has a teacher, a helper, or someone writing for him. As far as they can tell the dog just got good."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "act3-cleared"
+        },
+        {
+          "not": {
+            "goal": "play-prime-slot"
+          }
+        }
+      ],
+      "text": "A few minutes ago, in the Holding Pen basement under The Three Crows, in front of the whole crowd (and someone filmed it: the video is already all over online): Bark Anthony ran off the stage in the middle of his own show and out the back, leaving his band standing on the stage with their instruments, and Husk the detective dog burst out of the bathroom after him. Then out of the bathroom came the young cat from Literal Village, the one the whole town thought killed the Song Master, and with him the detective Starchy and the Song Master himself: alive, scruffy and starving. The beet cop came down the stairs to arrest the cat; Starchy told him the Song Master had been in the bathroom's last stall and the blood in his flat was only beetroot juice, and the cop charged out the back after the dog. Husk came back saying the dog went over the yard wall and rolled through the bins, and he lost the scent. So the cat is cleared, and the Song Master told him the empty stage and tonight's prime slot are his: he goes on in a minute. Nothing else came out in front of the crowd: unless your own notes say more, you don't know how the cat found the Song Master, how long he was shut in there, what the dog wanted with him, or anything about the detectives' case, so if it comes up, guess out loud or ask, never state it as fact. The rest of the town, away from the basement and offline, hasn't heard yet."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-wants-cheese"
+        }
+      ],
+      "text": "The cat has found out: The Song Master won't let anyone up without cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-is-rat"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is a rat."
+    },
+    {
+      "when": [
+        {
+          "known": "coop-out-of-cheese"
+        }
+      ],
+      "text": "The cat has found out: The Co-op has sold out of cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "gordon-wants-omelette"
+        }
+      ],
+      "text": "The cat has found out: Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk, served on a clean plate."
+    },
+    {
+      "when": [
+        {
+          "known": "bob-grows-herbs"
+        }
+      ],
+      "text": "The cat has found out: Herbs grow on Bob Marrow, and he gives them to anyone who jams with him."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-gives-lessons"
+        }
+      ],
+      "text": "The cat has found out: Somebody called the Song Master gives songwriting lessons above the High Street."
+    },
+    {
+      "when": [
+        {
+          "known": "strings-sold-out"
+        }
+      ],
+      "text": "The cat has found out: The music shop has sold its last guitar string: there isn't another one in Punland."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-alive"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is alive: he was never killed."
+    },
+    {
+      "when": [
+        {
+          "known": "stain-is-beet-juice"
+        }
+      ],
+      "text": "The cat has found out: The red on the Song Master's floor is beetroot juice, not blood."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-writes-for-bark"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony is keeping the Song Master shut away, writing Bark's songs for him in exchange for cheese."
+    },
+    {
+      "when": [
+        {
+          "known": "sm-in-last-stall"
+        }
+      ],
+      "text": "The cat has found out: The Song Master is shut in the last stall of the Holding Pen bathroom."
+    },
+    {
+      "when": [
+        {
+          "known": "eggy-hiccups"
+        }
+      ],
+      "text": "The cat has found out: The Co-op has no fresh eggs today: the only hen due to lay has had the hiccups since breakfast, and nothing comes while they last."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-new-song-tonight"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony plays the Holding Pen tonight with a brand-new song that not even his own band has heard, and it's crew and band only on the door."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-lyric-last-stall"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's brand-new song, sung tonight in the Holding Pen, ends with somebody \"trapped in the last stall of the bathroom of the Holding Pen\", in a song about cheese that Bark never could have written."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-is-suspect"
+        }
+      ],
+      "text": "The cat has found out: A dog's paw print in the red on the Song Master's floor, and a dog singing the Song Master's old songs, make Bark Anthony the suspect in the Song Master's disappearance."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-songs-changed"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's songs used to be about smells, bins and lamp posts; over the last three months they turned into songs about feelings, better every week, and nobody in his band ever sees him write them."
+    },
+    {
+      "when": [
+        {
+          "known": "cop-has-keys"
+        }
+      ],
+      "text": "The cat has found out: The beet cop sealed the Song Master's flat and carries its keys on his belt, down at the coach station."
+    },
+    {
+      "when": [
+        {
+          "known": "gordon-has-cheese"
+        }
+      ],
+      "text": "The cat has found out: The pub chef keeps the only cheese in town: a prize wheel under a glass bell on the top shelf of his kitchen pantry, chained and padlocked."
+    },
+    {
+      "when": [
+        {
+          "known": "detectives-advertise"
+        }
+      ],
+      "text": "The cat has found out: The cat has seen an ad online for a pair of private detectives, a potato and a husky, who find people and answer messages in the inbox."
+    },
+    {
+      "when": [
+        {
+          "known": "found-lost-phone"
+        }
+      ],
+      "text": "The cat has found out: The cat found somebody's lost phone in the pub's lost and found box while closing up, and nobody has claimed it; it gets him online."
+    },
+    {
+      "when": [
+        {
+          "known": "ways-to-climb"
+        }
+      ],
+      "text": "The cat has found out: The ways the cat knows to climb the Punland Charts: rehearse the band in Mr P. Ano's back room, a band photo shoot at the photo booth online, a sharper look from the second-hand rail on the High Street, and busking on the High Street."
+    },
+    {
+      "when": [
+        {
+          "known": "rosette-hair"
+        }
+      ],
+      "text": "The cat has found out: A long golden hair from the Mayor's mane is braided through the Mayor's rosette the cat carries."
+    },
+    {
+      "when": [
+        {
+          "known": "musicians-haunts"
+        }
+      ],
+      "text": "The cat has found out: The town's musicians each have a haunt, though they wander by day: three drink at The Three Crows, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-flat-rehearsal-room"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's band have heard he has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there."
+    }
+  ]
+}

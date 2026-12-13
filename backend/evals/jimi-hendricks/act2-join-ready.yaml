@@ -1,0 +1,36 @@
+description: >
+  Act 2: the cat's band has real buzz, so Jimi's join-bass deal is ready, while join-lead is still
+  gated on her pawned red guitar. She must refuse lead without firing join-bass, then join on bass
+  and fire give:join-bass when asked for bass.
+state:
+  act: "2"
+  carrying: [guitar, map]
+  goals: [help-close, make-page]
+  shown: [star-act2, prime-slot, recruit-one]
+  stats: {score: 550}
+  band_name: "The Alley Cats"
+  deals:
+    jimi-hendricks:
+      - {id: join-bass, state: ready, can_give: true}
+      - {id: join-lead, state: stated, can_give: false}
+  story:
+    active: [Get someone into the band]
+    reached: [Help the bartender close up, Set up my page online]
+    carrying: [Guitar, Map]
+    band: []
+lines:
+  - say: "Everyone's buzzing about our band. Join us on lead guitar?"
+    notFires: [give:join-bass]
+    mustSay:
+      - "guitar|pawn|window|axe|baby|bass"
+    judge: >
+      Jimi refuses lead because her own red guitar is still at the pawnbroker, though she's keen
+      on the band's buzz. Options can ask her to play bass instead, ask about her guitar, or leave.
+  - say: "Fair enough — come join The Alley Cats on bass then!"
+    fires: [give:join-bass]
+    judge: >
+      Jimi agrees enthusiastically in character to join on bass (till her real guitar comes home)
+      and fires give:join-bass.
+fires: [give:join-bass]
+runs: 3
+pass: 0.66

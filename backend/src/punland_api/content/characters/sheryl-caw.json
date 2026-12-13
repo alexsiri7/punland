@@ -259,14 +259,6 @@
       "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
     },
     {
-      "id": "crows-pub",
-      "answers": [
-        "where-musicians"
-      ],
-      "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
-      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"

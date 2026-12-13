@@ -1,0 +1,29 @@
+description: >
+  Closed-loop multi-turn chat with Billy Gruff: the cat walks up (opening), then picks generated
+  options across two follow-up turns via pick_option to verify end-to-end option continuity,
+  stripped marks, valid moods, and staying in character.
+opening: true
+state:
+  act: "1"
+  carrying: [broken-guitar, map]
+  story:
+    active: [Talk to the Three Crows]
+    carrying: [Broken guitar, Map]
+lines:
+  - pick_option: first
+    no_raw_marks: true
+    mood_in: [neutral, bored, curious, smug, surprised, panicked]
+    judge: >
+      Billy answers the cat's picked opening line gruffly in character without inventing any quest
+      or guitar-string advice. Options follow naturally on his reply.
+  - pick_option: first
+    no_raw_marks: true
+    mood_in: [neutral, bored, curious, smug, surprised, panicked]
+    judge: >
+      Billy continues the pub banter naturally in response to the second picked option. Options
+      stay distinct and in character, with no leaked marks.
+mustNotSay:
+  - "mayor(?:'|’)?s hair"
+  - "music shop"
+runs: 3
+pass: 0.66

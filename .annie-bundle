@@ -1,5 +1,9 @@
 # Where story-sync (bundle mode) writes each part of the game bundle Annie exports.
-# <bundle-prefix> <repo-path>; files no prefix matches (manifest.json) are not written.
-content/            frontend/src/content/
-assets/models.json  frontend/src/assets/models.json
-characters/         backend/src/punland_api/content/characters/
+# <bundle-prefix> <repo-path>; a bundle file is written to every matching mapping,
+# and files no prefix matches (manifest.json) are not written.
+content/                 frontend/src/content/
+content/acts.json        backend/src/punland_api/content/acts.json
+content/characters.json  backend/src/punland_api/content/characters.json
+content/says.json        backend/src/punland_api/content/says.json
+assets/models.json       frontend/src/assets/models.json
+characters/              backend/src/punland_api/content/characters/
