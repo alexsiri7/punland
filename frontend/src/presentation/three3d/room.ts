@@ -53,7 +53,7 @@ import {
   songPose,
   THIRDS,
 } from "./dolly";
-import { EXPRESSION_MS, setBlink, showFace } from "./face";
+import { EXPRESSION_MS, setBlink, setTalk, showFace, talkOpen } from "./face";
 import { light } from "./look";
 import { type Mirror, makeMirrors } from "./mirror";
 import type { Models } from "./models";
@@ -519,6 +519,10 @@ export class Room {
     string,
     { shown: Expression; weight: number; wanted: Expression }
   >();
+  /** Who is saying a line now ('player' or a hotspot), and for how long, in ms. */
+  private readonly talking = new Map<string, number>();
+  /** Whose mouths stopped talking, to shut on the next frame. */
+  private readonly hushed = new Set<string>();
   /** Natural staggered blink timers for 'player' and placed characters. */
   private readonly blinks = new Map<
     string,
@@ -1617,6 +1621,7 @@ export class Room {
     this.pace(dtMs);
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
+    this.talkFaces(dtMs);
     this.updateGaze(dtMs);
     this.glanceAll(dtMs);
     this.pulseHover(dtMs);
@@ -2102,6 +2107,38 @@ export class Room {
       this.walkRing.visible = false;
       if (this.walkRingOuter) this.walkRingOuter.visible = false;
       this.walkPulse = null;
+    }
+  }
+
+  /**
+   * The player ("player") or the character of `hotspot` starts or stops saying a line: their mouth
+   * flaps (face.ts `talkOpen`) while they talk, and shuts after.
+   */
+  setTalking(who: string, talking: boolean): void {
+    if (talking) {
+      if (!this.talking.has(who)) this.talking.set(who, 0);
+      this.hushed.delete(who);
+    } else if (this.talking.delete(who)) this.hushed.add(who);
+  }
+
+  /** How open the mouth of someone talking is now, or null when they are not talking (for tests). */
+  talk(who: string): number | null {
+    const ms = this.talking.get(who);
+    return ms === undefined ? null : talkOpen(ms, seedOf(who));
+  }
+
+  /** Flaps the talking characters' mouths, and shuts the ones who stopped. */
+  private talkFaces(dtMs: number): void {
+    const modelOf = (who: string) => (who === "player" ? this.player : this.entities.get(who));
+    for (const who of this.hushed) {
+      const model = modelOf(who);
+      if (model) setTalk(model, 0);
+    }
+    this.hushed.clear();
+    for (const [who, ms] of this.talking) {
+      this.talking.set(who, ms + dtMs);
+      const model = modelOf(who);
+      if (model) setTalk(model, talkOpen(ms + dtMs, seedOf(who)));
     }
   }
 

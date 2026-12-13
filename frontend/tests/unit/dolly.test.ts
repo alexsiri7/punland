@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { FloorPoint, ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import { DOLLY_FOV, dollyDistance, dollyFov, dollyPose, dollyShot, SONG, songMove } from '../../src/presentation/three3d/dolly';
-import { addFace, OPEN_MOUTH, showFace } from '../../src/presentation/three3d/face';
+import { addFace, JAW, JAW_OPEN, OPEN_MOUTH, setTalk, showFace, TALK_SIZE, talkOpen } from '../../src/presentation/three3d/face';
 import type { Models } from '../../src/presentation/three3d/models';
 import { CUT_MS, Room } from '../../src/presentation/three3d/room';
 
@@ -251,6 +251,65 @@ describe('faces', () => {
     showFace(model, 'neutral', 0);
     expect(mesh('brows').morphTargetInfluences![0]).toBe(0);
     expect(mouth.visible).toBe(false);
+  });
+
+  it('flaps the open mouth while talking, keeps a surprised one open, and swings a jaw', () => {
+    const model = character();
+    addFace(model);
+    const mouth = model.getObjectByName(OPEN_MOUTH)!;
+    setTalk(model, 0.5);
+    expect(mouth.visible).toBe(true);
+    expect(mouth.userData.weight).toBeCloseTo(0.5 * TALK_SIZE);
+    // Surprised and talking: the wider of the two.
+    showFace(model, 'surprised', 1);
+    expect(mouth.userData.weight).toBeCloseTo(Math.max(1, 0.5 * TALK_SIZE));
+    showFace(model, 'neutral', 0);
+    expect(mouth.userData.weight).toBeCloseTo(0.5 * TALK_SIZE);
+    setTalk(model, 0);
+    expect(mouth.visible).toBe(false);
+    // A beak's lower half, hinged as `jaw`, opens about its x and shuts back where it was.
+    const jaw = new Group();
+    jaw.name = JAW;
+    jaw.rotation.x = 0.1;
+    model.add(jaw);
+    setTalk(model, 1);
+    expect(jaw.rotation.x).toBeCloseTo(0.1 + JAW_OPEN);
+    setTalk(model, 0);
+    expect(jaw.rotation.x).toBeCloseTo(0.1);
+  });
+
+  it('opens and shuts a talking mouth a few times a second, never quite shut', () => {
+    const samples = Array.from({ length: 100 }, (_, i) => talkOpen(i * 10, 0.3));
+    expect(Math.min(...samples)).toBeGreaterThan(0.1);
+    expect(Math.max(...samples)).toBeGreaterThan(0.6);
+    // Opens and shuts at least 4 times in the second.
+    let peaks = 0;
+    for (let i = 1; i < samples.length - 1; i++) if (samples[i]! > samples[i - 1]! && samples[i]! >= samples[i + 1]!) peaks++;
+    expect(peaks).toBeGreaterThanOrEqual(4);
+  });
+
+  it("flaps the player's mouth in a room while they talk, and shuts it after", async () => {
+    const r = await pen({ x: 0, y: -2 });
+    r.setTalking('player', true);
+    r.animate(60);
+    expect(r.talk('player')).toBeGreaterThan(0.1);
+    r.setTalking('player', false);
+    r.animate(16);
+    expect(r.talk('player')).toBeNull();
+  });
+
+  it('flaps a mouth the model made itself, shut until it talks', () => {
+    const model = character();
+    const own = new Mesh(new BoxGeometry(0.05, 0.03, 0.01), new MeshToonMaterial());
+    own.name = OPEN_MOUTH;
+    model.add(own);
+    addFace(model);
+    expect(own.visible).toBe(false);
+    expect(model.getObjectsByProperty('name', OPEN_MOUTH)).toHaveLength(1);
+    setTalk(model, 1);
+    expect(own.visible).toBe(true);
+    setTalk(model, 0);
+    expect(own.visible).toBe(false);
   });
 
   it('leaves a model with no eyes as it is', () => {

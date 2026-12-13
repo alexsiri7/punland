@@ -41,6 +41,9 @@ The townsfolk extras as they were on 2026-12-08 (`extras/lineup.png`) are what t
   recognisable as a black shape at game size. Crowd extras differ from each other too.
 - **A face that works.** The face materials (`eyes`, `pupils`, `eye-shine`, `eyelids`, `brows`,
   `mouth`) so `three3d/face.ts` can make the expressions and the open mouth.
+- **A mouth that talks.** Look at the talking previews: the mouth must read as opening at the room's
+  distance. Where the made oval doesn't (a mouth under a moustache or a long muzzle, a beak), give
+  the model its own `face_mouth_open` mesh or a hinged `jaw` node (asset contract, ARCHITECTURE.md §8).
 - **Clips look right.** Look at `idle`, `walk`, `talk`, `sit` and the instrument loops it uses: no
   limb through clothing, feet planted, nothing popping at the loop.
 - **Detail lands at 256 px.** A character stands about 256 px tall at the front of the walk line.

@@ -23,6 +23,8 @@ export interface Acting {
   gesture?(who: string, clip: AnimationName): void;
   /** A character shows an expression on its face (a line's mood). */
   expression?(who: string, expression: Expression): void;
+  /** The player ("player") or a character starts or stops saying a line: their mouth moves meanwhile. */
+  talking?(who: string, talking: boolean): void;
 }
 
 /** The talk loops a character may say a line with (#499), one per line. */
@@ -163,6 +165,7 @@ export function animate(
   /** A character's line starts: it talks, and shows what it does and how it feels (a gesture, a mood's clip, else a beat). */
   const startLine = (who: string, line: string, mood?: Mood | null, gesture?: Gesture | null) => {
     play(who, talkFor(who, line));
+    acting.talking?.(who, true);
     const clip = gesture ?? (mood ? MOOD_CLIPS[mood] : undefined) ?? beatOf(line);
     if (clip) acting.gesture?.(who, clip);
     if (mood === 'surprised') {
@@ -173,6 +176,7 @@ export function animate(
   /** Its line done, it listens if the player talks with it, else stands idle; its face settles. */
   const endLine = (who: string) => {
     play(who, who === talker ? 'listen' : 'idle');
+    acting.talking?.(who, false);
     if (faces.delete(who)) acting.expression?.(who, 'neutral');
   };
   /** How each line said with a gesture or a mood does it, in turn, by its text and speaker. */
@@ -185,7 +189,9 @@ export function animate(
       (h) => 'entity' in h.target && h.memoryModel === undefined && h.target.entity === character,
     )?.id ?? null;
   const lines = createLineQueue((line) => {
+    const was = talking;
     talking = line?.by === 'player';
+    if (talking !== was) acting.talking?.('player', talking);
     const next = line && line.by !== 'player' ? hotspotOf(line.by) : null;
     const at = line ? bodies.findIndex((b) => b.line === line.text && b.by === line.by) : -1;
     const body = at >= 0 ? bodies.splice(at, 1)[0] : undefined;

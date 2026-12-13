@@ -160,6 +160,7 @@ describe('character animation', () => {
     await walk();
     const of = (who: string) => renderer.calls.filter((call) => 'who' in call && call.who === who && call.method !== 'play');
     expect(of('busker')).toEqual([
+      { method: 'setTalking', who: 'busker', talking: true },
       { method: 'gesture', who: 'busker', clip: 'wave' },
       { method: 'setExpression', who: 'busker', expression: 'surprised' },
     ]);
@@ -180,6 +181,8 @@ describe('character animation', () => {
     container.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
     await vi.advanceTimersByTimeAsync(0);
     expect(played('bartender')).toEqual(['listen', 'talk']);
+    // An AI chat's line moves its mouth too.
+    expect(renderer.calls).toContainEqual({ method: 'setTalking', who: 'bartender', talking: true });
     // Its mood's clip, over the beat "Of course" would have had.
     expect(renderer.calls).toContainEqual({ method: 'gesture', who: 'bartender', clip: 'smug' });
     await vi.advanceTimersByTimeAsync(speechMs('Of course!'));

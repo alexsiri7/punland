@@ -331,6 +331,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.setExpression(who, expression);
   }
 
+  setTalking(who: string, talking: boolean): void {
+    this.changed();
+    this.room?.setTalking(who, talking);
+  }
+
   hold(who: string, model: ModelId | null, state?: PropState): void {
     const room = this.room;
     if (!room) return;

@@ -179,6 +179,7 @@ export async function playGame(
       ...(renderer.reach && { reach: (hotspot: string) => renderer.reach!(hotspot) }),
       ...(renderer.gesture && { gesture: (who: string, clip: AnimationName) => renderer.gesture!(who, clip) }),
       expression: (who: string, expression: Expression) => renderer.setExpression(who, expression),
+      talking: (who: string, talking: boolean) => renderer.setTalking?.(who, talking),
     },
   );
   const shots = frameShots(

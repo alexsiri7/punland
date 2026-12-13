@@ -296,6 +296,11 @@ export interface Renderer {
    */
   setExpression(who: 'player' | string, expression: Expression): void;
   /**
+   * The player ("player") or the character of `hotspot` starts or stops saying a line: their mouth
+   * moves while they talk (the face's open mouth, a model's own `face_mouth_open`, or a `jaw` node).
+   */
+  setTalking?(who: 'player' | string, talking: boolean): void;
+  /**
    * The player ("player") or the character of `hotspot` holds the model in front of them, ready to
    * play (a `hold` effect), or with null puts it away; the room changing puts it away too.
    * Optional `state` picks the model's `state_<name>` variant (schema 1.45; first by default).
