@@ -437,12 +437,12 @@ interface StatBase {
   name: string;
   /** Works as any other stat, but the player never sees it (schema 1.19). */
   hidden?: boolean;
-  /** Townsfolk start to notice the player as this stat climbs (schema 1.84). */
+  /** Townsfolk start to notice the player as this stat climbs (schema 1.85). */
   notice?: StatNotice;
 }
 
 /**
- * How the townsfolk notice the player by a stat, his fame (schema 1.84): below `from` no one turns
+ * How the townsfolk notice the player by a stat, his fame (schema 1.85): below `from` no one turns
  * to look at him as he walks by; at `full` and above everyone does; in between, a share that grows
  * with the stat. Only while every condition in `when` holds (a disguise, an act where nobody knows
  * him); otherwise no one does. A game with no stat that has `notice` has everyone look.
@@ -1105,9 +1105,11 @@ export type Effect =
   /**
    * The conversation plays, from its entry or the node `at`, as `play` says (else as it says
    * itself: in the conversation panel with its character by default); the effects after this one
-   * wait until it ends. A node's own `play` changes the mode from that node on.
+   * wait until it ends. A node's own `play` changes the mode from that node on. With `stay`
+   * (schema 1.84) the character ends an improvised conversation, not the player: no Leave and no
+   * option that leaves, until the character sets off one of its triggers or the talk is over.
    */
-  | { converse: ConversationId; at?: string; play?: PlayMode }
+  | { converse: ConversationId; at?: string; play?: PlayMode; stay?: true }
   /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */

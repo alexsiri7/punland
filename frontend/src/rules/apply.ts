@@ -2473,7 +2473,7 @@ function runEffects(
       if ('improv' in step) {
         // An improv node: the improvisation opens, and what comes after the conversation waits
         // for it to end (leaving it, or an outcome going on to the rest of the conversation).
-        const improv = { ...step.improv, after: effects.slice(i + 1) };
+        const improv = { ...step.improv, after: effects.slice(i + 1), ...(effect.stay && { stay: true as const }) };
         next = run(content, { ...step.state, improv }, { talk: contentCharacter(content, effect.converse) }, hotspot, events);
         return settle(content, before, next, events, room);
       }

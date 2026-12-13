@@ -78,7 +78,7 @@ export function noticeSeed(weekSeed: number, day: number, character: string, sal
 }
 
 /**
- * The share of the townsfolk who turn to look at the player as he walks by (schema 1.84), 0 to 1:
+ * The share of the townsfolk who turn to look at the player as he walks by (schema 1.85), 0 to 1:
  * by the stat with `notice`, his fame, none below its `from`, all at its `full`, growing in
  * between; none at all while its `when` fails (a disguise, an act where nobody knows him). With no
  * stat that has `notice`, everyone looks, as before.
@@ -141,7 +141,7 @@ export interface Noticed {
 /**
  * Whom the character glances at (#731): the speaker of the line up, within HEAR_M of it; else the
  * player, while he points at it, or stands within GLANCE_M and it notices him (his fame, schema
- * 1.84); else its companion at the table; else no one (null). A character that is not free glances
+ * 1.85); else its companion at the table; else no one (null). A character that is not free glances
  * at no one.
  */
 export function glanceOf(onlooker: Onlooker, noticed: Noticed): 'player' | string | null {

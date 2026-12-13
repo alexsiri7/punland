@@ -246,7 +246,7 @@ describe('noticing in the pub (app)', () => {
     const game = newGame(content);
     const state = {
       ...game,
-      // Famous by default: everyone turns to look at him (schema 1.84).
+      // Famous by default: everyone turns to look at him (schema 1.85).
       stats: { ...game.stats, followers: over.followers ?? 1000 },
       ...(over.act !== undefined && { act: over.act }),
       ...(over.worn !== undefined && { worn: over.worn }),
@@ -289,7 +289,7 @@ describe('noticing in the pub (app)', () => {
     expect(glances(renderer, 'regular-goat').at(-1)).not.toBe('player');
   });
 
-  // Schema 1.84: the townsfolk turn to look at him as he walks by only as he gets famous.
+  // Schema 1.85: the townsfolk turn to look at him as he walks by only as he gets famous.
   const lookers = (over: Parameters<typeof start>[0]) => {
     const { renderer, frames, moveTo } = start(over);
     const regulars = content.rooms.pub!.hotspots.filter((h) => h.id.startsWith('regular-'));

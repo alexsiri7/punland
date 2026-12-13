@@ -47,7 +47,7 @@ A stat MAY be the sum of other stats (`sumOf`, schema 1.20) instead of having a 
 - THEN the content is refused, naming the file and field
 
 ### Requirement: Fame that turns heads
-One stat MAY have `notice: { from, full, when? }` (schema 1.84). Below `from` no character SHALL turn to look at the player walking by; at `full` every character SHALL; in between, a share that grows with the stat, each character keeping its seeded place for the game. While `when` does not hold, none SHALL. Without such a stat, every character SHALL look.
+One stat MAY have `notice: { from, full, when? }` (schema 1.85). Below `from` no character SHALL turn to look at the player walking by; at `full` every character SHALL; in between, a share that grows with the stat, each character keeping its seeded place for the game. While `when` does not hold, none SHALL. Without such a stat, every character SHALL look.
 
 #### Scenario: Nobody knows him yet
 - WHEN the player walks past the pub's regulars with no followers
