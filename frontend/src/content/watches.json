@@ -1007,6 +1007,41 @@
           "give": "torn-contract"
         }
       ]
+    },
+    {
+      "id": "learn-time-out",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "lv-days"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "mem-time-out"
+        }
+      ]
+    },
+    {
+      "id": "learn-lost-him",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-out"
+        }
+      ],
+      "effects": [
+        {
+          "learn": "mem-stormed-out"
+        },
+        {
+          "learn": "mem-lost-him"
+        }
+      ]
     }
   ]
 }

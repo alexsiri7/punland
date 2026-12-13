@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PRESETS, presetState } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
-import { type Condition, type GameState, statValue } from '../../src/domain';
+import { type Condition, type GameState, memoryCandidates, statValue } from '../../src/domain';
 import { allHold, apply } from '../../src/rules';
 
 // Scenes spec, "Playtest presets": dev mode offers ready-made games that start where a playtest wants to be.
@@ -37,6 +37,16 @@ describe('playtest presets', () => {
 
   it('the case-board preset opens the board on arrival', () => {
     expect(started('case-board').connecting).toBeDefined();
+  });
+
+  it('the case-board preset remembers the time out, the glasses and the Song Master, for the song', () => {
+    const state = started('case-board');
+    const dream = content.rooms['dream']!;
+    const compose = dream.hotspots
+      .flatMap((h) => h.interactions.flatMap((i) => i.effects))
+      .flatMap((e) => ('compose' in e && e.memories ? [e] : []))[0]!;
+    const candidates = memoryCandidates(content, state, 'dream', compose);
+    for (const memory of ['mem-time-out', 'mem-glasses', 'mem-stormed-out', 'mem-lost-him']) expect(candidates).toContain(memory);
   });
 
   it("the Act 4 presets set the bartender's bond full or empty", () => {
