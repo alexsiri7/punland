@@ -148,6 +148,29 @@ describe("a world's press (rules)", () => {
     expect(second.state.room).toBe('dream');
   });
 
+  it('runs a press that says a line and then goes in with enterWorld, once', () => {
+    const grudging = edited({
+      'worlds': (file) => {
+        file.worlds.find((w: Json) => w.id === 'dream').press = [
+          { when: [{ not: { flag: 'warned' } }], effects: [{ say: 'Not sure about this.' }, { set: 'warned', to: true }] },
+          {
+            when: [{ flag: 'warned' }, { not: { flag: 'resigned' } }],
+            effects: [{ say: 'Fine. But I will not like it.' }, { set: 'resigned', to: true }, { enterWorld: 'dream' }],
+          },
+        ];
+      },
+    });
+    const first = run(grudging, inPub(grudging), { type: 'enterWorld', world: 'dream' });
+    const second = run(grudging, first.state, { type: 'enterWorld', world: 'dream' });
+    expect(lines(second.events)).toEqual(['Fine. But I will not like it.']);
+    expect(second.state.room).toBe('dream');
+    const back = run(grudging, second.state, { type: 'enterWorld', world: 'street' });
+    expect(back.state.room).toBe('pub');
+    const third = run(grudging, back.state, { type: 'enterWorld', world: 'dream' });
+    expect(lines(third.events)).toEqual([]);
+    expect(third.state.room).toBe('dream');
+  });
+
   it('reads a press like a reaction, refusing an effect only hotspots may run', () => {
     const copy = structuredClone(files);
     (copy['content/worlds.json'] as Json).worlds[2].press = [{ effects: [{ talk: 'busker' }] }];
