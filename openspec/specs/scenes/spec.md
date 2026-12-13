@@ -815,6 +815,17 @@ A pin MAY give `says` (schema 1.80), a plain description of its photo of at most
 - WHEN the player clicks a photo whose pin says "A broken glass on the floor." on a board told by Starchy
 - THEN "Starchy" and "A broken glass on the floor." show over the board for a moment
 
+### Requirement: A right pair is answered as it is tied
+A deduction card MAY give `says` (schema 1.81), at most 140 characters. When the player ties two photos that prove the same card, the board's story teller SHALL say that card's line over the board for a moment, with the teller's name. A tie of two photos that prove different cards SHALL get no line, so the player can make progress without being told which pairs are wrong.
+
+#### Scenario: Starchy answers a right pair
+- WHEN the player ties the broken glass to the carton of Beet It! on a board told by Starchy, whose card for both says "No blood, then."
+- THEN "Starchy" and "No blood, then." show over the board for a moment
+
+#### Scenario: A wrong pair gets no answer
+- WHEN the player ties two photos that prove different cards
+- THEN no line shows over the board
+
 ### Requirement: A deduction board's content is checked
 Each card's `links` SHALL name the photos that prove it. The content check SHALL refuse a link that is not a photo and a card, a photo in no link or in more than one, a card with fewer than two photos, and `cards` without a `story` or a `story` without `cards`.
 
