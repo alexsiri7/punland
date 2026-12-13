@@ -15,6 +15,8 @@ import {
   type HotspotTarget,
   isVisitingHotspot,
   noticeSeed,
+  noticeShare,
+  noticesPlayer,
   placedAt,
   type Room,
   stepFidget,
@@ -55,6 +57,8 @@ interface Watcher {
   fidget: FidgetClock;
   /** Placed standing with nothing to do and no rounds: it fidgets while idle. */
   standing: boolean;
+  /** Its seeded place, for the game, in the line of townsfolk who notice the player as he gets famous. */
+  fan: number;
 }
 
 /** What one visit of a room notices with. */
@@ -161,6 +165,7 @@ export function notice(
           greeting: greetingOf(seedOf(target.entity, 1)),
           fidget: fidgetClock(seedOf(target.entity, 2)),
           standing,
+          fan: noticeSeed(state.weekSeed ?? 0, 0, target.entity, 4),
         });
       }
       const tables = tablesOf(sitters, room.seatGroups).map((members) => tableChat(members, seedOf(`table:${members.join(',')}`, 3)));
@@ -202,6 +207,8 @@ export function notice(
 
       if (!cutscene && speaking === null) lookingAway.clear();
       const player = state.hidden ? null : inMetres(room, state.at);
+      // How many of the townsfolk turn to look at him as he walks by: more as he gets famous.
+      const share = noticeShare(content, state);
       let speaker: { who: string; at: FloorPoint } | null = null;
       if (speaking === 'player') speaker = player && { who: 'player', at: player };
       else if (speaking !== null) {
@@ -220,7 +227,7 @@ export function notice(
         // Turned away by a cutscene, or about to have its pocket picked, it doesn't see the player.
         const unaware = lookingAway.has(id) || (!inConversation(w) && session.stealsFrom(id));
         const toward = glanceOf(
-          { hotspot: id, at, free, companion: companions.get(id) ?? null },
+          { hotspot: id, at, free, companion: companions.get(id) ?? null, noticesPlayer: noticesPlayer(w.fan, share) },
           { player: unaware ? null : player, hovered: unaware ? null : hovered, speaker },
         );
         if (toward !== w.looking) {

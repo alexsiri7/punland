@@ -437,6 +437,20 @@ interface StatBase {
   name: string;
   /** Works as any other stat, but the player never sees it (schema 1.19). */
   hidden?: boolean;
+  /** Townsfolk start to notice the player as this stat climbs (schema 1.84). */
+  notice?: StatNotice;
+}
+
+/**
+ * How the townsfolk notice the player by a stat, his fame (schema 1.84): below `from` no one turns
+ * to look at him as he walks by; at `full` and above everyone does; in between, a share that grows
+ * with the stat. Only while every condition in `when` holds (a disguise, an act where nobody knows
+ * him); otherwise no one does. A game with no stat that has `notice` has everyone look.
+ */
+export interface StatNotice {
+  from: number;
+  full: number;
+  when?: readonly Condition[];
 }
 
 export interface StoredStat extends StatBase {

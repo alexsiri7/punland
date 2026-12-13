@@ -3,7 +3,23 @@
     {
       "id": "followers",
       "name": "Followers",
-      "start": 0
+      "start": 0,
+      "notice": {
+        "from": 50,
+        "full": 1000,
+        "when": [
+          {
+            "not": {
+              "act": "3"
+            }
+          },
+          {
+            "not": {
+              "wearing": "incognito-glasses"
+            }
+          }
+        ]
+      }
     },
     {
       "id": "musicians",
