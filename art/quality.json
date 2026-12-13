@@ -661,8 +661,9 @@
       "issue": 705
     },
     "scene/backstage": {
-      "status": "pending",
-      "issue": 767
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/backstage"
     },
     "scene/bark-flat": {
       "status": "passed",
