@@ -122,8 +122,9 @@ export interface Manifest {
  * And 82 a `sing` effect's `with`: a duet, the player and a character taking a line each.
  * And 83 a room's `lighting`: the mood its scene is lit in (street, pub, bright-interior, noir,
  * dream, screen), instead of the renderer's own pick for the room.
+ * And 84 a `converse` effect's `stay`: the character ends the conversation, not the player.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 83 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 84 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

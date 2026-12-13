@@ -92,6 +92,9 @@ class TurnRequest(BaseModel):
     # cutscene's line before a `converse`): the cat's ways to begin answer it, and it is the
     # character's first line in the conversation's history.
     said: str | None = Field(default=None, max_length=REPLY_MAX)
+    # A conversation the character ends, not the player (a `converse` with `stay`): no option
+    # leaves, and the character is told the cat stays until it has finished.
+    stay: bool = False
 
 
 # Why a turn was answered without the model (dialogue spec, "Never silent while a character holds
@@ -152,12 +155,18 @@ class TurnAnswer(BaseModel):
     gesture: str | None = None
 
     @classmethod
-    def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
+    def of(
+        cls, outcome: Outcome, reason: Fallback | None = None, stay: bool = False
+    ) -> "TurnAnswer":
         return cls(
             line=outcome.line,
             options=[
                 TurnOption(
-                    text=o.text, leave=o.leave, show=o.show, fires=o.fires, names=o.names or None
+                    text=o.text,
+                    leave=o.leave and not stay,
+                    show=o.show,
+                    fires=o.fires,
+                    names=o.names or None,
                 )
                 for o in outcome.options
             ],
@@ -477,6 +486,7 @@ def _evaluate_reply(
         hints=game_hints,
         said=body.said,
         compact=body.compact,
+        stay=body.stay,
     )
     tool_calls = tuple(
         ToolCall(
@@ -539,7 +549,7 @@ def _evaluate_reply(
         reason = "unavailable"
 
     _log_turn_telemetry(character.id, started, prompt, metrics, fired_ids, reason, source="device")
-    turn_answer = TurnAnswer.of(outcome, reason)
+    turn_answer = TurnAnswer.of(outcome, reason, stay=body.stay)
     if body.record:
         turn_answer.debug = debug_of(prompt, by_model=answer is not None)
 
@@ -601,6 +611,7 @@ def router(
                 fired=body.fired,
                 hints=game_hints,
                 said=body.said,
+                stay=body.stay,
             )
             answer: Answer | None = None
             fired: tuple[str, ...] = ()
@@ -626,7 +637,7 @@ def router(
                 reason = None
             await store.put(player, key, conv)
             _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
-            result = TurnAnswer.of(outcome, reason)
+            result = TurnAnswer.of(outcome, reason, stay=body.stay)
             if account.site == DEV:
                 result.debug = debug_of(prompt, by_model=answer is not None)
             return result
@@ -662,6 +673,7 @@ def router(
             hints=game_hints,
             said=body.said,
             compact=body.compact,
+            stay=body.stay,
         )
         return PromptResponse(
             messages=prompt.messages,

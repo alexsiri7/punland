@@ -1,6 +1,11 @@
 {
   "$comment": "Each shipped model's quality pass (docs/design/MODEL_QUALITY.md). pending: waiting on the issue named; passed: looked at against the bar on that date, previews in that folder. frontend/tests/unit/model-quality.test.ts checks every registry model has an entry.",
   "models": {
+    "character/atturnip": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/atturnip"
+    },
     "character/baa-no": {
       "status": "passed",
       "date": "2026-12-08",

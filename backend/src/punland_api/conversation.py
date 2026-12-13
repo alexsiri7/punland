@@ -92,6 +92,13 @@ OPTION_MARKS = (
     'leaving (never on a question), once the talk is done or stuck; "(show: <item>)" / '
     'kind:"show" with carried item name when mentioning an item that matters to you.'
 )
+# A conversation the character ends, not the cat (Alex 2026-12-13, the star ending's interview:
+# "we don't need the leave option. She can decide when it is done"): a `converse` with `stay`.
+STAY = (
+    "You decide when this conversation is over, not the cat: he stays until you have finished. "
+    "No option says goodbye, says he'll be back or goes off to do something, and none ends in "
+    '"(leave)".'
+)
 # The cat's options are his words, so they hold only what he knows (play-test 2026-12-10: his first
 # words to the cop asked for The Three Crows, which only the cop knew; he is looking for where the
 # musicians play).
@@ -733,6 +740,7 @@ def prepare(
     hints: tuple[HintLadder, ...] = (),
     said: str | None = None,
     compact: bool = False,
+    stay: bool = False,
 ) -> Prompt:
     reply = reply.strip() if reply is not None else None
     # A line said leading in counts only on a plain opening, as the conversation's first line.
@@ -793,6 +801,7 @@ def prepare(
             taggable=taggable,
             asked_name=asked_name,
             compact=compact,
+            stay=stay,
         ),
         said=said,
         offered=offered,
@@ -1368,6 +1377,7 @@ def build_messages(
     taggable: tuple[Trigger, ...] = (),
     asked_name: str | None = None,
     compact: bool = False,
+    stay: bool = False,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -1416,6 +1426,8 @@ def build_messages(
     if not_yet:
         system.append(not_yet)
     system.append(COMPACT_ANSWER_FORMAT if compact else ANSWER_FORMAT)
+    if stay:
+        system.append(STAY)
     if taggable:
         system.append(option_triggers_brief(taggable, listed=bool(offered), band_name=band))
     if reply is None and not showing:

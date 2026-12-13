@@ -57,6 +57,8 @@ export interface PostView {
   readonly element: HTMLElement;
   /** Whether a line the speaker says now is the post's caption, not a line over their head. */
   takes(by: Speaker): boolean;
+  /** Whether a title card (a `caption` effect) shown now is the post's label, not a card over the view. */
+  labels(): boolean;
 }
 
 /**
@@ -93,14 +95,19 @@ export function createPostView(
   element.append(header, photo, caption);
 
   /** The hotspot a look is on, in the online world, until its lines are said (or it had none). */
-  let armed: { hotspot: string; name: string; subject: PostSubject | undefined; onNode: boolean } | null = null;
+  let armed: { hotspot: string; name: string; subject: PostSubject | undefined; onNode: boolean; labelled?: boolean } | null = null;
 
   /** What the post shows now (domain/post.ts), by key, so the same subject is not drawn twice. */
   let shown: string | null = null;
   /** Each photo asked for: a newer one wins over a slower older one. */
   let asked = 0;
 
+  /** While a post shows a `caption` effect as its label: until the label's time is up. */
+  let label: ReturnType<typeof setTimeout> | undefined;
+
   const close = () => {
+    clearTimeout(label);
+    label = undefined;
     element.hidden = true;
     shown = null;
     asked += 1;
@@ -204,7 +211,8 @@ export function createPostView(
   };
 
   const queue = createLineQueue((line) => {
-    if (!line) return close();
+    // A label up keeps the post up for its time, though no line is.
+    if (!line) return label === undefined ? close() : undefined;
     caption.textContent = line.text;
     // On a part of the scene (the stories), a later line about someone else shows them; one about
     // nobody keeps the photo up. A post of a character stays on them.
@@ -220,13 +228,26 @@ export function createPostView(
         if (element.hidden) armed = null;
         return;
       }
+      clearTimeout(label);
+      label = undefined;
       queue.hush();
       armed = { hotspot: hotspot.id, name: hotspot.name, subject: event.post, onNode: 'node' in hotspot.target };
       // A look that says nothing leaves nothing armed for whatever is said next.
       queueMicrotask(() => {
         if (element.hidden) armed = null;
       });
-    } else if (event.type === 'said' && armed && event.by === 'player') {
+    } else if (event.type === 'captioned' && armed) {
+      // An ad's text (a `caption` effect) is the post's label, for the caption's time; the
+      // player's lines after it are said over his head, as his reaction to it.
+      if (element.hidden) open(armed.hotspot, armed.name, armed.subject);
+      clearTimeout(label);
+      label = setTimeout(close, event.ms);
+      queue.hush();
+      caption.textContent = event.text;
+      const named = namedIn(session.content, event.text);
+      if (named.length > 0 && armed.onNode) show({ characters: named }, armed.hotspot);
+      armed = { ...armed, labelled: true };
+    } else if (event.type === 'said' && armed && !armed.labelled && event.by === 'player') {
       if (element.hidden) open(armed.hotspot, armed.name, armed.subject);
       queue.say(event.line, event.by);
     } else if (event.type === 'hushed' || event.type === 'roomChanged' || event.type === 'chatStarted') {
@@ -237,5 +258,9 @@ export function createPostView(
     }
   });
 
-  return { element, takes: (by) => armed !== null && by === 'player' };
+  return {
+    element,
+    takes: (by) => armed !== null && !armed.labelled && by === 'player',
+    labels: () => armed !== null,
+  };
 }
