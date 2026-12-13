@@ -120,7 +120,8 @@
               "by": "song-master"
             },
             {
-              "say": "Nina hears it first. She always does, on the last stool at the bar."
+              "say": "Go on, then. Nina hears it first. She always does.",
+              "by": "song-master"
             },
             {
               "reachGoal": "songwriter-take-over"
@@ -205,7 +206,8 @@
               "by": "song-master"
             },
             {
-              "say": "I'll play it at The Three Crows first. For the bartender. Maybe this time I'll tell her why."
+              "say": "Play it at The Three Crows first. And this time tell her who it's for.",
+              "by": "song-master"
             },
             {
               "reachGoal": "songwriter-take-over"
@@ -286,7 +288,8 @@
               "by": "song-master"
             },
             {
-              "say": "First listen goes to the bartender at The Three Crows. She's earned it."
+              "say": "First listen goes to the Crows' bartender, mind. She's earned it.",
+              "by": "song-master"
             },
             {
               "reachGoal": "songwriter-take-over"

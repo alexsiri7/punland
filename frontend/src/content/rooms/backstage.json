@@ -166,7 +166,11 @@
           ],
           "effects": [
             {
-              "say": "A bunch of flowers on the sofa. The card says: 'Break a leg, kid. Milk's on the house after. x'"
+              "say": "Flowers on the sofa, with a card."
+            },
+            {
+              "say": "Break a leg, kid. Milk's on the house after. x",
+              "by": "bartender"
             }
           ]
         },
@@ -174,7 +178,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A good-luck card on the sofa from The Three Crows. The bartender's signed it 'proud of you, kid' and drawn a glass of milk."
+              "say": "A good-luck card from The Three Crows, with a glass of milk drawn on it."
+            },
+            {
+              "say": "Proud of you, kid.",
+              "by": "bartender"
             }
           ]
         }

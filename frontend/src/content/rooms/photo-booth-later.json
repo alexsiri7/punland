@@ -190,7 +190,17 @@
               "say": "Posted. The likes start before I've let go of the button."
             },
             {
-              "say": "The bartender likes the post. Then unlikes it. Then likes it again."
+              "sound": "sfx/ui-click"
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Liked. Unliked. Liked. Don't tell anyone.",
+              "by": "bartender"
             },
             {
               "reachGoal": "online-viral"
@@ -236,7 +246,11 @@
               "say": "Posted. The likes start before I've let go of the button."
             },
             {
-              "say": "First comment, as always, from The Three Crows: 'proud of you, kid'."
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Proud of you, kid.",
+              "by": "bartender"
             },
             {
               "reachGoal": "online-viral"
