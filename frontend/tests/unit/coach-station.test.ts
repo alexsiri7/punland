@@ -173,7 +173,11 @@ describe('the coach station', () => {
     const outside = play(state, [activate('pub')]).state;
     expect(outside.room).toBe('opening');
     expect(content.rooms.opening!.hotspots.map((h) => h.id)).not.toContain('cop');
-    expect(play(outside, [useMap, activate('coach-station')]).state.room).toBe('coach-station');
+    // Back from town, the cat comes in by the town-side door, the way out; only the coach sets him down at the stop.
+    const back = play(outside, [useMap, activate('coach-station')]).state;
+    expect(back.room).toBe('coach-station');
+    const door = content.rooms['coach-station']!.hotspots.find((h) => h.id === 'road')!.walkTo;
+    expect(back.at).toEqual(door);
   });
 });
 
