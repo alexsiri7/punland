@@ -2,7 +2,7 @@
   "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/rehearsal-room",
-  "label": "PUNLAND · REHEARSAL ROOM",
+  "label": "PUNLAND \u00b7 REHEARSAL ROOM",
   "place": {
     "verb": "In",
     "name": "The rehearsal room"
@@ -600,15 +600,15 @@
         },
         {
           "changeStat": "followers",
-          "by": 30
+          "by": 25
         },
         {
           "changeStat": "online-presence",
-          "by": 15
+          "by": 4
         },
         {
           "changeStat": "music-quality",
-          "by": 25
+          "by": 18
         },
         {
           "changeStat": "practice",
@@ -616,6 +616,14 @@
         },
         {
           "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "set": "rehearsal-song-check",
+          "to": true
+        },
+        {
+          "set": "rehearsal-gear-check",
+          "to": true
         },
         {
           "endDay": true
@@ -689,15 +697,15 @@
         },
         {
           "changeStat": "followers",
-          "by": 15
+          "by": 12
         },
         {
           "changeStat": "online-presence",
-          "by": 10
+          "by": 2
         },
         {
           "changeStat": "music-quality",
-          "by": 25
+          "by": 18
         },
         {
           "changeStat": "practice",
@@ -705,6 +713,14 @@
         },
         {
           "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "set": "rehearsal-song-check",
+          "to": true
+        },
+        {
+          "set": "rehearsal-gear-check",
+          "to": true
         },
         {
           "endDay": true
@@ -804,11 +820,11 @@
         },
         {
           "changeStat": "followers",
-          "by": 30
+          "by": 25
         },
         {
           "changeStat": "online-presence",
-          "by": 15
+          "by": 4
         },
         {
           "changeStat": "music-quality",
@@ -820,6 +836,14 @@
         },
         {
           "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "set": "rehearsal-song-check",
+          "to": true
+        },
+        {
+          "set": "rehearsal-gear-check",
+          "to": true
         },
         {
           "endDay": true
@@ -893,11 +917,11 @@
         },
         {
           "changeStat": "followers",
-          "by": 15
+          "by": 12
         },
         {
           "changeStat": "online-presence",
-          "by": 10
+          "by": 2
         },
         {
           "changeStat": "music-quality",
@@ -909,6 +933,14 @@
         },
         {
           "say": "That's a whole day's rehearsal. Back to the bar tonight."
+        },
+        {
+          "set": "rehearsal-song-check",
+          "to": true
+        },
+        {
+          "set": "rehearsal-gear-check",
+          "to": true
         },
         {
           "endDay": true

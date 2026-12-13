@@ -2,7 +2,7 @@
   "music": "music/high-street-busker",
   "world": "street",
   "model": "scene/high-street",
-  "label": "PUNLAND · HIGH STREET",
+  "label": "PUNLAND \u00b7 HIGH STREET",
   "place": {
     "verb": "On",
     "name": "The High Street"
@@ -1128,6 +1128,23 @@
               "act": "2"
             },
             {
+              "stat": "busks-today",
+              "atLeast": 3
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three sets on the cobbles today and my paws are buzzing. Even the pigeons know the chorus now. Tomorrow."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
               "stat": "street-buzz",
               "atLeast": 2
             },
@@ -1230,7 +1247,7 @@
             },
             {
               "changeStat": "followers",
-              "by": 1
+              "by": 2
             },
             {
               "changeStat": "music-quality",
@@ -1253,6 +1270,10 @@
                 "x": -4.7,
                 "z": -0.15
               }
+            },
+            {
+              "changeStat": "busks-today",
+              "by": 1
             }
           ]
         },
@@ -1347,11 +1368,11 @@
             },
             {
               "changeStat": "followers",
-              "by": 2
+              "by": 4
             },
             {
               "changeStat": "music-quality",
-              "by": 2
+              "by": 1
             },
             {
               "changeStat": "street-buzz",
@@ -1370,6 +1391,10 @@
                 "x": -4.7,
                 "z": -0.15
               }
+            },
+            {
+              "changeStat": "busks-today",
+              "by": 1
             }
           ]
         },
@@ -1454,11 +1479,11 @@
             },
             {
               "changeStat": "followers",
-              "by": 1
+              "by": 3
             },
             {
               "changeStat": "music-quality",
-              "by": 2
+              "by": 1
             },
             {
               "changeStat": "street-buzz",
@@ -1477,6 +1502,10 @@
                 "x": -4.7,
                 "z": -0.15
               }
+            },
+            {
+              "changeStat": "busks-today",
+              "by": 1
             }
           ]
         },
@@ -1536,7 +1565,7 @@
             },
             {
               "changeStat": "followers",
-              "by": 1
+              "by": 2
             },
             {
               "changeStat": "music-quality",
@@ -1552,6 +1581,10 @@
                 "x": -4.7,
                 "z": -0.3
               }
+            },
+            {
+              "changeStat": "busks-today",
+              "by": 1
             }
           ]
         }
@@ -1620,13 +1653,13 @@
             },
             {
               "stat": "money",
-              "atLeast": 8
+              "atLeast": 15
             }
           ],
           "effects": [
             {
               "changeStat": "money",
-              "by": -8
+              "by": -15
             },
             {
               "give": "star-shades"
@@ -1635,15 +1668,15 @@
               "wear": "star-shades"
             },
             {
-              "say": "The street got darker and I got cooler."
+              "say": "Fifteen Punds, and the street got darker while I got cooler."
             },
             {
               "changeStat": "looks",
-              "by": 20
+              "by": 12
             },
             {
               "changeStat": "followers",
-              "by": 2
+              "by": 5
             }
           ]
         },
@@ -1658,7 +1691,7 @@
           ],
           "effects": [
             {
-              "say": "A rail of second-hand stage clothes. STAR SHADES, eight Punds. SEQUIN SCARF, fifteen. LEATHER JACKET, twenty-five. I don't have eight Punds. Busking, or shifts at the bar."
+              "say": "A rail of second-hand stage clothes. STAR SHADES, fifteen Punds. SEQUIN SCARF, thirty. LEATHER JACKET, fifty. I don't have fifteen Punds yet. Busking, or shifts at the bar."
             }
           ]
         },
@@ -1672,13 +1705,13 @@
             },
             {
               "stat": "money",
-              "atLeast": 15
+              "atLeast": 30
             }
           ],
           "effects": [
             {
               "changeStat": "money",
-              "by": -15
+              "by": -30
             },
             {
               "give": "sequin-scarf"
@@ -1687,15 +1720,15 @@
               "wear": "sequin-scarf"
             },
             {
-              "say": "Fifteen Punds for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
+              "say": "Thirty Punds for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
             },
             {
               "changeStat": "looks",
-              "by": 30
+              "by": 18
             },
             {
               "changeStat": "followers",
-              "by": 3
+              "by": 8
             }
           ]
         },
@@ -1710,7 +1743,7 @@
           ],
           "effects": [
             {
-              "say": "The sequin scarf is fifteen Punds. My pockets say no. The scarf says soon."
+              "say": "The sequin scarf is thirty Punds. My pockets say no. The scarf says soon."
             }
           ]
         },
@@ -1724,13 +1757,13 @@
             },
             {
               "stat": "money",
-              "atLeast": 25
+              "atLeast": 50
             }
           ],
           "effects": [
             {
               "changeStat": "money",
-              "by": -25
+              "by": -50
             },
             {
               "give": "leather-jacket"
@@ -1739,15 +1772,15 @@
               "wear": "leather-jacket"
             },
             {
-              "say": "Twenty-five Punds. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
+              "say": "Fifty Punds. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
             },
             {
               "changeStat": "looks",
-              "by": 45
+              "by": 25
             },
             {
               "changeStat": "followers",
-              "by": 5
+              "by": 12
             }
           ]
         },
@@ -1755,7 +1788,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The leather jacket is twenty-five Punds. One day, jacket. One day."
+              "say": "The leather jacket is fifty Punds. One day, jacket. One day."
             }
           ]
         }
@@ -1841,6 +1874,343 @@
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "street-buzz",
+          "atLeast": 12
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 4
+        },
+        {
+          "not": {
+            "flag": "street-fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "gesture": "clap",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Oi! The busking cat! Half the High Street's been whistling your riff since Tuesday!",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "My kids won't stop singing the chorus you played by the shop! Here, for the guitar case!",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 4
+        },
+        {
+          "changeStat": "followers",
+          "by": 3
+        },
+        {
+          "say": "Paid just for walking down the cobbles. Busking's paying off."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "street-fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "stat": "street-buzz",
+          "atLeast": 5
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 6
+        },
+        {
+          "not": {
+            "flag": "street-fan-alt"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "gesture": "wave",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Wait a minute\u2014I know you! Heard you busking outside the music shop. Proper street sound, that.",
+          "by": "pub-regular-fox"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 2
+        },
+        {
+          "changeStat": "followers",
+          "by": 2
+        },
+        {
+          "say": "They know me from the pavement now."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "street-fan-alt",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "stat": "online-presence",
+              "atLeast": 180
+            },
+            {
+              "highest": "online-presence",
+              "among": [
+                "music-quality",
+                "looks",
+                "online-presence",
+                "lyrics"
+              ]
+            }
+          ]
+        },
+        {
+          "stat": "online-presence",
+          "atLeast": 80
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 5
+        },
+        {
+          "flag": "street-fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "gesture": "point",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Don't move\u2014SELFIE! You've been all over my feed all week! Hold up a paw!",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "fade": "out",
+          "ms": 60,
+          "colour": "white"
+        },
+        {
+          "fade": "in",
+          "ms": 220
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "say": "Blinded by a phone flash on the High Street. Must be trending."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "street-fan-alt",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "highest": "looks",
+          "among": [
+            "music-quality",
+            "looks",
+            "online-presence",
+            "lyrics"
+          ]
+        },
+        {
+          "stat": "looks",
+          "atLeast": 70
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 6
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "gesture": "clap",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "Look at the state of that jacket and shades! Everybody on the High Street's copying your look now.",
+          "by": "pub-regular-fox"
+        },
+        {
+          "changeStat": "followers",
+          "by": 4
+        },
+        {
+          "say": "Turns out dressing like a star gets people looking before I even play a note."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
     {
       "when": [
         {

@@ -17,7 +17,7 @@
       "effects": [
         {
           "changeStat": "money",
-          "by": 5
+          "by": 10
         },
         {
           "changeStat": "followers",
@@ -36,23 +36,8 @@
       "effects": [
         {
           "changeStat": "music-quality",
-          "by": 10
+          "by": 8
         },
-        {
-          "changeStat": "money",
-          "by": 5
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "bandSize": {
-            "atLeast": 2
-          }
-        }
-      ],
-      "effects": [
         {
           "changeStat": "money",
           "by": 5
@@ -70,30 +55,15 @@
       "effects": [
         {
           "changeStat": "music-quality",
-          "by": 10
+          "by": 8
         },
         {
           "changeStat": "looks",
-          "by": 10
+          "by": 6
         },
         {
           "changeStat": "money",
-          "by": 5
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "bandSize": {
-            "atLeast": 4
-          }
-        }
-      ],
-      "effects": [
-        {
-          "changeStat": "money",
-          "by": 5
+          "by": 10
         }
       ]
     },
@@ -108,7 +78,7 @@
       "effects": [
         {
           "changeStat": "online-presence",
-          "by": 15
+          "by": 8
         },
         {
           "changeStat": "followers",
@@ -116,7 +86,96 @@
         },
         {
           "changeStat": "money",
-          "by": 5
+          "by": 10
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "flag": "new-song-fresh"
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "lyrics",
+          "by": 12
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 8
+        },
+        {
+          "changeStat": "followers",
+          "by": 25
+        },
+        {
+          "set": "new-song-fresh",
+          "to": false
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "stat": "street-buzz",
+          "atLeast": 9
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 8
+        },
+        {
+          "changeStat": "followers",
+          "by": 20
+        },
+        {
+          "changeStat": "money",
+          "by": 10
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "stat": "music-quality",
+          "atLeast": 180
+        },
+        {
+          "stat": "looks",
+          "atLeast": 70
+        },
+        {
+          "stat": "online-presence",
+          "atLeast": 80
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 95
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 10
+        },
+        {
+          "changeStat": "looks",
+          "by": 10
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 10
+        },
+        {
+          "changeStat": "lyrics",
+          "by": 10
+        },
+        {
+          "changeStat": "followers",
+          "by": 40
         }
       ]
     }
@@ -138,7 +197,7 @@
           },
           {
             "changeStat": "money",
-            "by": 5
+            "by": 8
           }
         ]
       }
@@ -149,6 +208,76 @@
           {
             "set": "pub-closed",
             "to": false
+          },
+          {
+            "set": "rehearsal-song-check",
+            "to": false
+          },
+          {
+            "set": "rehearsal-gear-check",
+            "to": false
+          },
+          {
+            "set": "shoot-band-check",
+            "to": false
+          },
+          {
+            "set": "shoot-looks-check",
+            "to": false
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "stat": "busks-today",
+            "atLeast": 3
+          }
+        ],
+        "effects": [
+          {
+            "changeStat": "busks-today",
+            "by": -3
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "stat": "busks-today",
+            "atLeast": 2
+          },
+          {
+            "not": {
+              "stat": "busks-today",
+              "atLeast": 3
+            }
+          }
+        ],
+        "effects": [
+          {
+            "changeStat": "busks-today",
+            "by": -2
+          }
+        ]
+      },
+      {
+        "when": [
+          {
+            "stat": "busks-today",
+            "atLeast": 1
+          },
+          {
+            "not": {
+              "stat": "busks-today",
+              "atLeast": 2
+            }
+          }
+        ],
+        "effects": [
+          {
+            "changeStat": "busks-today",
+            "by": -1
           }
         ]
       },

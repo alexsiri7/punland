@@ -794,11 +794,45 @@
           "by": "starchy"
         },
         {
-          "say": "Starchy and Husk. In the fur, at last."
+          "say": "Starchy and Husk. In the fur, at last. That night coach... I haven't slept since I saw the news. The room's going round..."
+        },
+        {
+          "fade": "out",
+          "ms": 1200
+        },
+        {
+          "set": "met-detectives",
+          "to": true
+        },
+        {
+          "set": "act3-passed-out",
+          "to": true
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "fade": "in",
+          "ms": 1200
+        },
+        {
+          "say": "...Light. A blanket. A sofa. I passed out on their rug."
+        },
+        {
+          "say": "Morning, kid. Husk threw a blanket over you and took your glasses off so you wouldn't bend the tape.",
+          "by": "starchy"
+        },
+        {
+          "say": "I've been humming your song all morning! Starchy doesn't believe anything till there's evidence, so let's go get some!",
+          "by": "husk",
+          "gesture": "wave"
         },
         {
           "set": "back-in-punland",
           "to": true
+        },
+        {
+          "learn": "mem-detectives"
         },
         {
           "reachGoal": "meet-at-station"
@@ -1047,102 +1081,6 @@
         },
         {
           "addGoal": "go-to-show"
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "3"
-        },
-        {
-          "not": {
-            "goal": "meet-detectives"
-          }
-        },
-        {
-          "not": {
-            "flag": "met-detectives"
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "A client! Husk, a client! Sit down, sit down. Mind the takeaway.",
-          "by": "husk",
-          "gesture": "wave"
-        },
-        {
-          "say": "Starchy and Husk, investigations. I'm Starchy. I deduce. He sniffs. And he hums. Same song, all week.",
-          "by": "starchy"
-        },
-        {
-          "say": "Husk's humming... my song. The one from the Holding Pen."
-        },
-        {
-          "say": "I haven't slept. Or eaten. Not since the Song Master's flat. The room's going round."
-        },
-        {
-          "say": "I think I need to sit d..."
-        },
-        {
-          "fade": "out",
-          "ms": 1200
-        },
-        {
-          "set": "met-detectives",
-          "to": true
-        },
-        {
-          "set": "act3-passed-out",
-          "to": true
-        },
-        {
-          "wait": 1200
-        },
-        {
-          "fade": "in",
-          "ms": 1200
-        },
-        {
-          "say": "...Light. A blanket. A sofa. It's morning. I slept the whole night here."
-        },
-        {
-          "say": "Morning, kid. You passed out on our rug. Husk took your glasses off to check you were breathing.",
-          "by": "starchy"
-        },
-        {
-          "say": "And it's HIM! It's really you! I've been to every show! I know all the words!",
-          "by": "husk",
-          "gesture": "wave"
-        },
-        {
-          "say": "So much for the disguise."
-        },
-        {
-          "say": "The most wanted cat in Punland, snoring on my rug. Normally I'd show you the door. But my partner's your biggest fan, and he'd never let me hear the end of it.",
-          "by": "starchy"
-        },
-        {
-          "say": "While you slept we caught up on the news. The Song Master's gone, his floor's red, and the beet cop has your description pinned to every lamp post.",
-          "by": "starchy"
-        },
-        {
-          "say": "We don't think you did it. Well, I don't. Starchy doesn't think anything till there's evidence.",
-          "by": "husk"
-        },
-        {
-          "say": "Then we get evidence. We'll take the case.",
-          "by": "starchy"
-        },
-        {
-          "reachGoal": "meet-detectives"
-        },
-        {
-          "learn": "mem-detectives"
         }
       ]
     }

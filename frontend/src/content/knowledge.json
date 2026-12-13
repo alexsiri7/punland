@@ -1021,6 +1021,10 @@
         },
         {
           "reachGoal": "interview-bob-marrow"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1047,6 +1051,10 @@
         },
         {
           "reachGoal": "interview-mariah-carrot"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1073,6 +1081,10 @@
         },
         {
           "reachGoal": "interview-elvis-parsley"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1099,6 +1111,10 @@
         },
         {
           "reachGoal": "interview-frank-sinatrout"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1125,6 +1141,10 @@
         },
         {
           "reachGoal": "interview-ozzy-owlsbourne"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1151,6 +1171,10 @@
         },
         {
           "reachGoal": "interview-hare-styles"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1177,6 +1201,10 @@
         },
         {
           "reachGoal": "interview-jimi-hendricks"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {
@@ -1203,6 +1231,10 @@
         },
         {
           "reachGoal": "interview-kurt-cobbain"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
         }
       ],
       "spread": {

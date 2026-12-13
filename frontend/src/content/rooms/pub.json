@@ -2,7 +2,7 @@
   "music": "music/pub-jukebox",
   "world": "street",
   "model": "scene/pub",
-  "label": "PUNLAND · THE THREE CROWS",
+  "label": "PUNLAND \u00b7 THE THREE CROWS",
   "place": {
     "verb": "Inside",
     "name": "The Three Crows"
@@ -3692,6 +3692,166 @@
         {
           "set": "bartender-advice",
           "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pub-closed"
+          }
+        },
+        {
+          "highest": "lyrics",
+          "among": [
+            "music-quality",
+            "looks",
+            "online-presence",
+            "lyrics"
+          ]
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 100
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 6
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "gesture": "wave",
+          "by": "pub-regular-leek"
+        },
+        {
+          "say": "Been singing your chorus all afternoon, kid. Proper words\u2014feels like you wrote it about half this bar.",
+          "by": "pub-regular-leek"
+        },
+        {
+          "say": "Don't look at me. I wasn't humming it.",
+          "by": "bartender"
+        },
+        {
+          "changeStat": "followers",
+          "by": 4
+        },
+        {
+          "say": "They're listening to the actual words."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pub-closed"
+          }
+        },
+        {
+          "stat": "online-presence",
+          "atLeast": 120
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 6
+        },
+        {
+          "flag": "fan-alt"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "gesture": "point",
+          "by": "pub-regular-goat"
+        },
+        {
+          "say": "Hold up! One quick selfie for my feed, star. Everyone online keeps asking if I really drink in your local.",
+          "by": "pub-regular-goat"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "fade": "out",
+          "ms": 60,
+          "colour": "white"
+        },
+        {
+          "fade": "in",
+          "ms": 220
+        },
+        {
+          "changeStat": "followers",
+          "by": 4
+        },
+        {
+          "say": "Even the pub regulars are chasing clout now."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        },
+        {
+          "set": "fan-alt",
+          "to": false
         }
       ]
     },

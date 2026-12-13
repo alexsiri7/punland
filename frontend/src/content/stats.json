@@ -95,6 +95,18 @@
       "name": "Posts",
       "start": 0,
       "hidden": true
+    },
+    {
+      "id": "band-interviews",
+      "name": "Band interviews",
+      "start": 0,
+      "hidden": true
+    },
+    {
+      "id": "busks-today",
+      "name": "Busks today",
+      "start": 0,
+      "hidden": true
     }
   ]
 }

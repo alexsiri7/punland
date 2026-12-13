@@ -2766,7 +2766,7 @@
               }
             }
           ],
-          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse — more than a few nights' tips — and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less."
+          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse \u2014 more than a few nights' tips \u2014 and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less."
         },
         {
           "when": [
@@ -3697,11 +3697,11 @@
           "raises": [
             {
               "stat": "looks",
-              "by": 50
+              "by": 12
             },
             {
               "stat": "music-quality",
-              "by": 30
+              "by": 10
             }
           ]
         },
@@ -3711,7 +3711,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 80
+              "by": 22
             }
           ]
         },
@@ -3721,7 +3721,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 80
+              "by": 22
             }
           ]
         }
@@ -3981,11 +3981,11 @@
           "raises": [
             {
               "stat": "lyrics",
-              "by": 40
+              "by": 12
             },
             {
               "stat": "music-quality",
-              "by": 40
+              "by": 12
             }
           ]
         },
@@ -3995,7 +3995,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 80
+              "by": 24
             }
           ]
         },
@@ -4005,7 +4005,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 80
+              "by": 24
             }
           ]
         }
@@ -4435,11 +4435,11 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 40
+              "by": 12
             },
             {
               "stat": "lyrics",
-              "by": 30
+              "by": 8
             }
           ]
         },
@@ -4449,7 +4449,7 @@
           "raises": [
             {
               "stat": "lyrics",
-              "by": 70
+              "by": 20
             }
           ]
         },
@@ -4459,7 +4459,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 70
+              "by": 20
             }
           ]
         }
@@ -5142,11 +5142,11 @@
           "raises": [
             {
               "stat": "looks",
-              "by": 40
+              "by": 13
             },
             {
               "stat": "online-presence",
-              "by": 40
+              "by": 13
             }
           ]
         },
@@ -5156,11 +5156,11 @@
           "raises": [
             {
               "stat": "looks",
-              "by": 40
+              "by": 13
             },
             {
               "stat": "online-presence",
-              "by": 40
+              "by": 13
             }
           ]
         },
@@ -5170,7 +5170,7 @@
           "raises": [
             {
               "stat": "looks",
-              "by": 80
+              "by": 26
             }
           ]
         }
@@ -5430,11 +5430,11 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 60
+              "by": 16
             },
             {
               "stat": "online-presence",
-              "by": 40
+              "by": 10
             }
           ]
         },
@@ -5444,7 +5444,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 100
+              "by": 26
             }
           ]
         }
@@ -5753,11 +5753,11 @@
           "raises": [
             {
               "stat": "lyrics",
-              "by": 40
+              "by": 14
             },
             {
               "stat": "looks",
-              "by": 20
+              "by": 8
             }
           ]
         },
@@ -5767,7 +5767,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 60
+              "by": 22
             }
           ]
         },
@@ -5777,7 +5777,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 60
+              "by": 22
             }
           ]
         }
@@ -6298,11 +6298,11 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 80
+              "by": 53
             },
             {
               "stat": "looks",
-              "by": 20
+              "by": 10
             }
           ]
         },
@@ -6312,7 +6312,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 50
+              "by": 18
             }
           ]
         },
@@ -6322,7 +6322,7 @@
           "raises": [
             {
               "stat": "lyrics",
-              "by": 50
+              "by": 18
             }
           ]
         }
@@ -6574,11 +6574,11 @@
           "raises": [
             {
               "stat": "looks",
-              "by": 30
+              "by": 10
             },
             {
               "stat": "online-presence",
-              "by": 30
+              "by": 10
             }
           ]
         },
@@ -6588,7 +6588,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 60
+              "by": 20
             }
           ]
         },
@@ -6598,7 +6598,7 @@
           "raises": [
             {
               "stat": "music-quality",
-              "by": 60
+              "by": 20
             }
           ]
         }
@@ -7099,7 +7099,7 @@
             "effects": [
               {
                 "changeStat": "followers",
-                "by": 100
+                "by": 130
               },
               {
                 "changeStat": "online-presence",
@@ -7193,7 +7193,7 @@
               },
               {
                 "changeStat": "online-presence",
-                "by": 10
+                "by": 8
               }
             ],
             "line": "Ohhh, shiny. Yeah, that's going in the nest. Shared, bro."
@@ -7279,11 +7279,11 @@
             "effects": [
               {
                 "changeStat": "followers",
-                "by": 100
+                "by": 110
               },
               {
                 "changeStat": "online-presence",
-                "by": 10
+                "by": 8
               }
             ],
             "line": "Fine. You look almost as good as me. Shared. Brace yourselves."
@@ -7369,11 +7369,11 @@
             "effects": [
               {
                 "changeStat": "followers",
-                "by": 100
+                "by": 90
               },
               {
                 "changeStat": "online-presence",
-                "by": 10
+                "by": 8
               }
             ],
             "line": "Ooh, these have moves. Shared! My followers are already dancing."
@@ -7533,11 +7533,11 @@
             "effects": [
               {
                 "changeStat": "followers",
-                "by": 100
+                "by": 80
               },
               {
                 "changeStat": "online-presence",
-                "by": 10
+                "by": 8
               }
             ],
             "line": "Shared. Didn't even have to sit up. You're welcome, sweetie."

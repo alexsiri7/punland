@@ -1298,7 +1298,7 @@
             },
             {
               "id": "question-band",
-              "name": "Interview the band members",
+              "name": "Interview a couple of the band",
               "hidden": true,
               "goals": [
                 {

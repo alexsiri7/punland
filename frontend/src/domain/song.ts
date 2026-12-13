@@ -41,7 +41,7 @@ export const DEFAULT_NEED_MORE = 'I need three memories to write a song.';
 export const SONG_SCORE_MIN = 1;
 export const SONG_SCORE_MAX = 5;
 /** Tunable multiplier turning a song's 1–5 coherence score into points added to `compose.quality` (#544). */
-export const SONG_QUALITY_FACTOR = 20;
+export const SONG_QUALITY_FACTOR = 7;
 /** Longest memory fact or reminisce text sent to POST /song/compose. */
 export const MEMORY_TEXT_MAX_CHARS = 240;
 

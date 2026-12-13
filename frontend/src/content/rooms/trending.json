@@ -2,7 +2,7 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/trending",
-  "label": "THE BIRD PLACE · TRENDING",
+  "label": "THE BIRD PLACE \u00b7 TRENDING",
   "place": {
     "verb": "On",
     "name": "The bird place"
@@ -408,6 +408,94 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "flag": "bought-online-promo"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Our promoted banner's pinned right past the velvet rope. Half of Punland's scrolling straight past our name."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "stat": "money",
+              "atLeast": 95
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Pay 95 Punds to pin a promoted campaign past the velvet rope?",
+              "options": [
+                {
+                  "text": "Run promoted campaign (95 Punds)",
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -95
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 40
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 200
+                    },
+                    {
+                      "set": "bought-online-promo",
+                      "to": true
+                    },
+                    {
+                      "say": "Ninety-five Punds and the rope lifts. Pinned at the top of everyone's feed. Feels a bit cheeky, works like magic."
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            }
+          ],
+          "effects": [
+            {
+              "say": "'For verified and promoted acts only.' Ninety-five Punds buys a promoted slot past the velvet rope. If I ever have ninety-five Punds to spare."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "'For verified only.' Real velvet. And I'm on the wrong side of it."
@@ -464,7 +552,7 @@
             },
             {
               "changeStat": "online-presence",
-              "by": 2
+              "by": 1
             },
             {
               "changeStat": "followers",
