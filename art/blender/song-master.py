@@ -20,7 +20,8 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
 from lib.clips import Style, clips, sit_clip
@@ -44,6 +45,7 @@ COLOURS = {
     "pupils": "#16161A",          # face.ts: deep ink pupils ONLY
     "ink": "#16161A",             # deep ink nostrils & sheet-music notes (unaffected by blink)
     "mouth": "#16161A",           # face.ts: quiet elder smile
+    "mouth-inside": "#141218",    # STYLE.md Cast shadow ink: dark open-mouth interior
     "brows": "#E8E4DC",           # face.ts: bushy white elder brows
     "eye-shine": "#FFE3A0",       # STYLE.md String-light bulb: warm upper-left catchlight
     "whiskers": "#E8E4DC",        # STYLE.md UI text: silky white whiskers
@@ -1664,6 +1666,131 @@ def baton(body: Body) -> None:
     )
 
 
+def open_mouth(rig, mat: bpy.types.Material) -> bpy.types.Object:
+    """Sculpted dark open-mouth mesh (`face_mouth_open`) riding the `head` bone.
+
+    Modelled at normal "ah" size around its own origin (the mouth centre), contoured to wrap
+    cleanly beneath the Song Master's whisker pads and pointed rat snout without poking through
+    the nose or floating at the corners. The engine hides it while shut and scales it up to 1.6x.
+    """
+    center = (0.0, 0.887, 0.278)
+    rx = 0.0185
+    ry_top = 0.0065
+    ry_bot = 0.0122
+    rz_front = 0.0145
+    rz_back = 0.024
+    curve_z = 0.015
+    pitch = math.radians(22.0)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    u_segs = 14
+
+    def mouth_pt(scale_xy: float, local_z: float, ang: float) -> Point:
+        ux, uy_raw = math.cos(ang), math.sin(ang)
+        if uy_raw >= 0.0:
+            y0 = ry_top * (uy_raw ** 0.78) * scale_xy
+            x0 = rx * ux * scale_xy
+        else:
+            down = -uy_raw
+            y0 = -ry_bot * (down ** 0.88) * scale_xy
+            x0 = rx * ux * (1.0 - 0.14 * down) * scale_xy
+        z0 = local_z - curve_z * (ux * ux) * scale_xy
+        # Pitch slightly around local X so the lower opening follows the chin slope cleanly.
+        yr = y0 * cp - z0 * sp
+        zr = y0 * sp + z0 * cp
+        return (x0, yr, zr)
+
+    bm = bmesh.new()
+    slices = [
+        (0.55, -rz_back * 0.75),
+        (0.92, -rz_back * 0.15),
+        (1.00, rz_front * 0.45),
+        (0.70, rz_front * 0.88),
+    ]
+    v_rings = [
+        [bm.verts.new(blender(mouth_pt(s_xy, lz, 2.0 * math.pi * i / u_segs))) for i in range(u_segs)]
+        for s_xy, lz in slices
+    ]
+    for r0, r1 in zip(v_rings, v_rings[1:], strict=False):
+        for i in range(u_segs):
+            j = (i + 1) % u_segs
+            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+
+    def pole(local_z: float) -> Point:
+        y0 = -0.18 * (ry_bot - ry_top)
+        return (0.0, y0 * cp - local_z * sp, y0 * sp + local_z * cp)
+
+    p_back = bm.verts.new(blender(pole(-rz_back)))
+    p_front = bm.verts.new(blender(pole(rz_front)))
+    for i in range(u_segs):
+        j = (i + 1) % u_segs
+        bm.faces.new((p_back, v_rings[0][j], v_rings[0][i]))
+        bm.faces.new((v_rings[-1][i], v_rings[-1][j], p_front))
+
+    for f in bm.faces:
+        f.smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(center))
+    return obj
+
+
+def talk_preview(rig, mouth_obj: bpy.types.Object, folder: str) -> None:
+    """Renders `talk.png`: face close-up side by side, mouth shut (hidden) vs open (1.6x scale),
+    from `cam_main`'s slightly-above front angle."""
+    import numpy as np
+
+    from lib.preview import camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    rig.object.rotation_euler = (0, 0, math.radians(-16))
+    face = Vector(blender((0.0, 0.945, 0.220)))
+    cam = camera("talk", face + Vector(blender((0.0, 0.38, 3.0))), face, ortho=0.42)
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+    base_scale = mouth_obj.scale.copy()
+
+    mouth_obj.hide_render = True
+    render(shut_path, cam, 512, 512)
+
+    mouth_obj.hide_render = False
+    mouth_obj.scale = base_scale * 1.6
+    bpy.context.view_layer.update()
+    render(open_path, cam, 512, 512)
+
+    mouth_obj.scale = base_scale
+    mouth_obj.hide_render = True
+    rig.object.rotation_euler = (0, 0, 0)
+
+    left_img = bpy.data.images.load(shut_path)
+    right_img = bpy.data.images.load(open_path)
+    w, h = left_img.size[0], left_img.size[1]
+    l_px = np.array(left_img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    r_px = np.array(right_img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    combo = np.concatenate((l_px, r_px), axis=1)
+    out_img = bpy.data.images.new("talk_preview", width=w * 2, height=h, alpha=True)
+    out_img.pixels.foreach_set(combo.ravel())
+    out_img.filepath_raw = os.path.join(folder, "talk.png")
+    out_img.file_format = "PNG"
+    out_img.save()
+    for img in (left_img, right_img, out_img):
+        bpy.data.images.remove(img)
+    for tmp in (shut_path, open_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1673,6 +1800,7 @@ def main() -> None:
     build_body(body)
     body.finish("song-master-body", rig.object)
     anchors(rig, BIPED)
+    mouth_obj = open_mouth(rig, materials["mouth-inside"])
     # The baton fills his right paw, so what he's given to hold (his glass) goes in the left
     # (glTF extras `busy`, frontend holdingHand).
     next(c for c in rig.object.children if c.name == "anchor_hand_r")["busy"] = True
@@ -1683,14 +1811,17 @@ def main() -> None:
     if args.previews:
         from lib.preview import previews
 
+        folder = os.path.abspath(args.previews)
+        mouth_obj.hide_render = True
         previews(
             rig,
-            os.path.abspath(args.previews),
+            folder,
             HEIGHT,
             room="flat",
             clips=("idle", "talk", "walk"),
             entity="song-master",
         )
+        talk_preview(rig, mouth_obj, folder)
 
 
 main()

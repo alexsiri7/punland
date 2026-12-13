@@ -70,6 +70,7 @@ COLOURS = {
     "eyelids": "#8E8B98",
     "brows": "#E8E4DC",
     "mouth": "#2A1C1A",
+    "mouth-inside": "#141218",
 }
 
 #: The top of his quiff (the horns' arc stays just under it): shorter than Billy Gruff.
@@ -440,6 +441,90 @@ def _jacket_details(body: Body, profile, skin) -> None:
         )
 
 
+def _open_mouth(rig, mat):
+    """Sculpted dark open-mouth mesh (`face_mouth_open`) riding the `head` bone.
+
+    Placed on the lower front of Lionel's goat muzzle, cleanly below the black nose and above
+    the silver goatee so the beard never hides it. Modelled at normal "ah" size around its own
+    origin; the engine hides it while shut and scales it up to 1.6x while talking.
+    """
+    import bmesh
+    import bpy
+    from mathutils import Matrix
+
+    from lib.build import blender
+
+    center = h(0.0, 1.213, 0.234)
+    rx = 0.0205
+    ry_top = 0.0062
+    ry_bot = 0.0135
+    rz_front = 0.0085
+    rz_back = 0.020
+    curve_z = 0.014
+    pitch = math.radians(18.0)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    u_segs = 14
+
+    def mouth_pt(scale_xy: float, local_z: float, ang: float) -> Point:
+        ux, uy_raw = math.cos(ang), math.sin(ang)
+        if uy_raw >= 0.0:
+            y0 = ry_top * (uy_raw ** 0.78) * scale_xy
+            x0 = rx * ux * scale_xy
+        else:
+            down = -uy_raw
+            y0 = -ry_bot * (down ** 0.88) * scale_xy
+            x0 = rx * ux * (1.0 - 0.14 * down) * scale_xy
+        z0 = local_z - curve_z * (ux * ux) * scale_xy
+        yr = y0 * cp - z0 * sp
+        zr = y0 * sp + z0 * cp
+        return (x0, yr, zr)
+
+    bm = bmesh.new()
+    slices = [
+        (0.55, -rz_back * 0.75),
+        (0.92, -rz_back * 0.15),
+        (1.00, rz_front * 0.45),
+        (0.70, rz_front * 0.88),
+    ]
+    v_rings = [
+        [bm.verts.new(blender(mouth_pt(s_xy, lz, 2.0 * math.pi * i / u_segs))) for i in range(u_segs)]
+        for s_xy, lz in slices
+    ]
+    for r0, r1 in zip(v_rings, v_rings[1:], strict=False):
+        for i in range(u_segs):
+            j = (i + 1) % u_segs
+            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+
+    def pole(local_z: float) -> Point:
+        y0 = -0.18 * (ry_bot - ry_top)
+        return (0.0, y0 * cp - local_z * sp, y0 * sp + local_z * cp)
+
+    p_back = bm.verts.new(blender(pole(-rz_back)))
+    p_front = bm.verts.new(blender(pole(rz_front)))
+    for i in range(u_segs):
+        j = (i + 1) % u_segs
+        bm.faces.new((p_back, v_rings[0][j], v_rings[0][i]))
+        bm.faces.new((v_rings[-1][i], v_rings[-1][j], p_front))
+
+    for f in bm.faces:
+        f.smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(center))
+    return obj
+
+
 def build(mats):
     rig = armature("landlord", BIPED)
     body = Body(mats)
@@ -485,9 +570,10 @@ def build(mats):
 
     body.finish("landlord-body", rig.object)
     anchors(rig, BIPED)
+    mouth_obj = _open_mouth(rig, mats["mouth-inside"])
     clips(rig, BIPED, STYLE)
     sit_clip(rig, BIPED, STYLE)
-    return rig
+    return rig, mouth_obj
 
 
 def lineup(rig, folder: str) -> None:
@@ -536,18 +622,69 @@ def lineup(rig, folder: str) -> None:
     floor.hide_render = True
 
 
+def talk_preview(rig, mouth_obj, folder: str) -> None:
+    """Renders `talk.png`: face close-up side by side, mouth shut (hidden) vs open (1.6x scale),
+    from `cam_main`'s slightly-above front angle."""
+    import bpy
+    import numpy as np
+    from mathutils import Vector
+
+    from lib.build import blender
+    from lib.preview import camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    rig.object.rotation_euler = (0, 0, math.radians(-16))
+    face = Vector(blender(h(0.0, 1.275, 0.145)))
+    cam = camera("talk", face + Vector(blender((0.0, 0.38, 3.0))), face, ortho=0.46)
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+    base_scale = mouth_obj.scale.copy()
+
+    mouth_obj.hide_render = True
+    render(shut_path, cam, 512, 512)
+
+    mouth_obj.hide_render = False
+    mouth_obj.scale = base_scale * 1.6
+    bpy.context.view_layer.update()
+    render(open_path, cam, 512, 512)
+
+    mouth_obj.scale = base_scale
+    mouth_obj.hide_render = True
+    rig.object.rotation_euler = (0, 0, 0)
+
+    left_img = bpy.data.images.load(shut_path)
+    right_img = bpy.data.images.load(open_path)
+    w, h_px = left_img.size[0], left_img.size[1]
+    l_px = np.array(left_img.pixels[:], dtype=np.float32).reshape(h_px, w, 4)
+    r_px = np.array(right_img.pixels[:], dtype=np.float32).reshape(h_px, w, 4)
+    combo = np.concatenate((l_px, r_px), axis=1)
+    out_img = bpy.data.images.new("talk_preview", width=w * 2, height=h_px, alpha=True)
+    out_img.pixels.foreach_set(combo.ravel())
+    out_img.filepath_raw = os.path.join(folder, "talk.png")
+    out_img.file_format = "PNG"
+    out_img.save()
+    for img in (left_img, right_img, out_img):
+        bpy.data.images.remove(img)
+    for tmp in (shut_path, open_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def main() -> None:
     args = arguments("Build Lionel Rent-chie, the landlord (character/landlord).")
     empty_scene()
     mats = {k: material(k, v) for k, v in COLOURS.items()}
-    rig = build(mats)
+    rig, mouth_obj = build(mats)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
 
         folder = os.path.abspath(args.previews)
+        mouth_obj.hide_render = True
         previews(rig, folder, HEIGHT, room="co-op", clips=("idle", "walk", "talk", "sit", "give", "wave"), entity="landlord")
         lineup(rig, folder)
+        talk_preview(rig, mouth_obj, folder)
 
 
 if __name__ == "__main__":
