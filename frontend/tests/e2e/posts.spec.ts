@@ -67,3 +67,27 @@ test('A post about two characters shows both', async ({ page }) => {
   await expect(photo).toHaveAttribute('src', /^data:image\/png/);
   await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
 });
+
+test('A message shows who it is from', async ({ page }) => {
+  // Requirement: A post's photo.
+  test.slow();
+  await seedSave(page, {
+    room: 'inbox',
+    act: '3',
+    goals: [],
+    flags: { 'page-made': true, 'online-open': true },
+    stats: { followers: 12, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
+  await skipLines(page);
+
+  await clickHotspot(page, 'Pigeonholes');
+  await expect(post(page)).toBeVisible({ timeout: 15_000 });
+  await expect(post(page).locator('figcaption')).toHaveText(/bartender/i);
+  // The bartender's portrait, not the renderer's photo of the pigeonholes.
+  const photo = post(page).locator('img');
+  await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
+  await page.screenshot({ path: test.info().outputPath('post-bartender.png') });
+});
