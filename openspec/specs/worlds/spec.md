@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The three worlds the player moves between: the street (the real city), online (the band's social media, shown visually) and the dream (songwriting, where things done in the street turn up as parts of songs).
+The three worlds the player moves between: reality (the real city, the world `street`, its button named Reality), online (the band's social media, shown visually) and the dream (songwriting, where things done in the street turn up as parts of songs).
 
 ## Requirements
 
@@ -36,6 +36,16 @@ An `enterWorld` effect SHALL take the player into that world as its button in th
 #### Scenario: A cutscene takes the player into another world
 - WHEN a cutscene in the village ends with the player going online
 - THEN they are in the online world's room, and the effects after it run there
+
+### Requirement: The map from any world
+Using the map from the bag in any world but reality SHALL take the player back into reality, as its button would, and open the map there, once the map can be opened at all. Closing the map SHALL leave them where they were in reality; the world they left SHALL keep where they stood in it.
+
+#### Scenario: The map opens in reality
+- GIVEN the player carries the marked map and is online or in the dream
+- WHEN the player uses the map from the bag
+- THEN they are in reality, looking at the map
+- AND WHEN they close it
+- THEN they stand where they were in reality
 
 ### Requirement: Things cross worlds
 Items and facts from one world SHALL be usable in the others where the story allows.

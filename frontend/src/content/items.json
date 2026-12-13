@@ -32,6 +32,26 @@
         {
           "when": [
             {
+              "not": {
+                "world": "street"
+              }
+            },
+            {
+              "flag": "crows-marked"
+            }
+          ],
+          "effects": [
+            {
+              "enterWorld": "street"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        },
+        {
+          "when": [
+            {
               "world": "street"
             },
             {
