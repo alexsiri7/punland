@@ -809,22 +809,39 @@ Each card's `links` SHALL name the photos that prove it. The content check SHALL
 - THEN the content check refuses it
 
 ### Requirement: A patch bay
-A `connect` effect with `look: "cables"` SHALL be drawn as a patch bay, not photos: the pins with a `socket` shape (triangle, square, circle, star, diamond or hexagon) SHALL be sockets in the front of amps along the bottom, each marked only with its shape, and the others SHALL be leads hanging from a rail, each a cable ending in a plug with its name on tape. Picking a lead and then a socket SHALL plug it in, its cable running from its hook down into the socket; a right one SHALL stay in, a wrong one SHALL spark and drop back to hanging. A second lead (or socket) picked SHALL be picked up in place of the first, so a lead never goes into a lead. Once every lead the links name is in, the amps' lights SHALL come on. No pin on a patch bay needs a picture; the content check SHALL refuse a `socket` on any other board, an unknown shape, and a patch bay without both leads and sockets.
+A `connect` effect with `look: "cables"` SHALL be drawn as a patch bay, not photos: pins with a `socket` shape SHALL be sockets on amps along the bottom, marked only with that shape, and the others SHALL be leads hanging from a rail, each a cable ending in a plug with its name on tape. Picking a lead and then a socket SHALL plug it in, its cable running down into the socket. No pin on a patch bay needs a picture.
 
 #### Scenario: A lead goes into a socket
 - WHEN a patch bay is open and the player picks a lead and then the socket a link names for it
 - THEN the lead's cable runs down into that socket and stays there
 
+### Requirement: A wrong plug on a patch bay
+A lead plugged into a socket no link names for it SHALL spark and drop back to hanging. A second lead (or socket) picked SHALL be picked up in place of the first, so a lead never goes into a lead. Once every link is plugged in, the amps' lights SHALL come on.
+
 #### Scenario: A wrong socket sparks
 - WHEN the player plugs a lead into a socket no link names for it
 - THEN the plug sparks and drops back to hanging from its hook
 
+### Requirement: A patch bay's content is checked
+A socket's shape SHALL be one of triangle, square, circle, star, diamond or hexagon. The content check SHALL refuse a `socket` on a board without `look: "cables"`, an unknown shape or look, and a patch bay without both leads and sockets.
+
+#### Scenario: A socket on a board of photos is refused
+- WHEN a board without `look: "cables"` gives a pin a `socket`
+- THEN the content check refuses it
+
 ### Requirement: A shuffled patch bay
-A patch bay with `shuffle` SHALL show its sockets' shapes shuffled for each game, from the game's seed, and SHALL lay its sockets out on the amps in an order shuffled the same way; the links SHALL stay as written. Every board with the same sockets SHALL shuffle them the same way, and `{socket:<pin id>}` in any line SHALL read as the shape that socket shows this game, so a manual's hook-up chart matches the amps. The content check SHALL refuse `shuffle` on any other board, and a `{socket:}` naming no socket of a patch bay.
+A patch bay with `shuffle` SHALL show its sockets' shapes shuffled for each game, from the game's seed, and SHALL lay its sockets out on the amps in a shuffled order; the links SHALL stay as written. Every board with the same sockets SHALL shuffle them the same way.
 
 #### Scenario: Another game, other shapes
 - WHEN two games with different seeds open the same shuffled patch bay
-- THEN the sockets show their shapes in a different order, and the manual's chart names, in each game, the shapes its own amps show
+- THEN the sockets show their shapes in a different order
+
+### Requirement: A socket named in a line
+`{socket:<pin id>}` in any line SHALL read as the shape that socket shows this game, so a manual's hook-up chart matches the amps. The content check SHALL refuse `shuffle` on a board without `look: "cables"`, and a `{socket:}` naming no socket of a patch bay.
+
+#### Scenario: The manual matches the amps
+- WHEN a line names `{socket:<pin id>}` in a game whose patch bay is shuffled
+- THEN it reads as the shape that socket shows in that game
 
 ### Requirement: The player's lines on a board
 A `connect` effect MAY give `onRight`, the player's line as a right pair is tied ("That's it!"), and `onWrong`, the line as strings snap ("Ouch! That wasn't it. I'll try again."); each SHALL be said over the board for a moment, once however many strings snap together. On a board judged at the end `onRight` SHALL be said once, as it is solved. The content check SHALL refuse either on a board with cards.
