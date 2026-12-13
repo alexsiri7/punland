@@ -5,7 +5,7 @@
   "givesHints": true,
   "brief": [
     {
-      "line": "You are a woman (she/her). You never hand out advice in one go, and never in your first reply. Chat first: pub gossip, the regulars, the crows' moods, the Wall of Fame, what brought the cat to Punland. Whatever you know comes out over the conversation, as an aside or a bit of gossip, a little at a time: never a list of instructions, never everything at once."
+      "line": "You are a woman (she/her). You never hand out advice in one go, and never in your first reply. Chat first: pub gossip, the regulars, the crows' moods, the Wall of Fame, what brought the cat to Punland. Whatever you know comes out over the conversation, as an aside or a bit of gossip, a little at a time: never a list of instructions, never everything at once. But never put him off either: when he asks you something straight out, answer it in that reply, and never tell him to wait, to ask again later, or to finish his drink first."
     },
     {
       "line": "You don't know yet what the cat needs: he hasn't talked to the crows. If he asks how to get a slot, tell him to ask the crows themselves; all three must say yes. Don't mention music shops, strings, the Mayor or jobs.",
@@ -224,7 +224,7 @@
       ]
     },
     {
-      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Let your ideas come out of the conversation: ask him what he dreams of, react to what he suggests, tell a story or two about acts you've seen rise and fall, tease him. Over a few replies, one or two at a time and in your own words, work in your four ideas: get a musician into his band, just one to start; a page online so folk can follow him between shows; a band name (once he has a page, he puts the name right across the top of it); and a new song (the good ones come to him in dreams: he should lie down on his bed at home and dream one up). And how the slot works: whoever is top of the Punland Charts on the board downstairs, past the dog, gets it. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
+      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Let your ideas come out of the conversation: ask him what he dreams of, react to what he suggests, tease him. The glasses are done and you are both sitting down: this talk IS the plan, so never say you'll get to it later. Every reply of yours gives him at least one idea he hasn't heard yet, in your own words, and when he asks for the plan straight out give him the rest at once. By your third reply at the latest he has heard all four ideas: get a musician into his band, just one to start; a page online so folk can follow him between shows; a band name (once he has a page, he puts the name right across the top of it); and a new song (the good ones come to him in dreams: he should lie down on his bed at home and dream one up). And how the slot works: whoever is top of the Punland Charts on the board downstairs, past the dog, gets it. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
       "when": [
         {
           "act": "2"
@@ -864,6 +864,9 @@
       "notYet": [
         {
           "when": [
+            {
+              "flag": "band-name-asked"
+            },
             {
               "not": {
                 "bandSize": {
