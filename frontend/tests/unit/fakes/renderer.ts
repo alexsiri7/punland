@@ -27,6 +27,7 @@ export type RendererCall =
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setPullBack'; shot: string; ms: number }
   | { method: 'setExpression'; who: string; expression: string }
+  | { method: 'setTalking'; who: string; talking: boolean }
   | { method: 'hold'; who: string; model: string | null; state?: string }
   | { method: 'placeProp'; at: string; model: string | null; state?: string }
   | { method: 'setPropState'; at: string; state: string }
@@ -129,6 +130,10 @@ export class FakeRenderer implements Renderer {
 
   setExpression(who: string, expression: string): void {
     this.calls.push({ method: 'setExpression', who, expression });
+  }
+
+  setTalking(who: string, talking: boolean): void {
+    this.calls.push({ method: 'setTalking', who, talking });
   }
 
   hold(who: string, model: string | null, state?: string): void {

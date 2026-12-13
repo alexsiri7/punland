@@ -570,6 +570,13 @@ A character SHALL play a talk loop only while a line of its own is up: in a conv
 - WHEN one character says three different lines
 - THEN more than one talk loop can be played for them
 
+### Requirement: Talking mouths
+A character's mouth, and the player's, SHALL open and shut a few times a second while a line of theirs is up, in the room or in a chat, and SHALL be shut otherwise. A model's mouth is the open mouth its face makes, its own `face_mouth_open`, or a `jaw` node (asset contract); a model with none of them keeps its face.
+
+#### Scenario: The mouth moves while the line is up
+- WHEN the player says a line
+- THEN their mouth moves while the line is up, and is shut once it is gone
+
 ### Requirement: Deals
 A character MAY offer deals: what it asks, what it gives and what it needs first. A deal's state (unrevealed, stated, ready, done) SHALL follow the game and the goal it reaches, so nothing about it needs a flag. What it asks and why not yet describe what is needed, never the item or a number.
 

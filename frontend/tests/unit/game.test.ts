@@ -110,6 +110,15 @@ describe('the game, drawn by a renderer', () => {
     expect(speech.style.top).toBe(`${(100 * (game.state.at.y - 200)) / 800}%`);
   });
 
+  it("moves the speaker's mouth while their line is up, and shuts it after", async () => {
+    const talking = () => renderer.calls.filter((c) => c.method === 'setTalking');
+    button('Sign').click();
+    await walk();
+    expect(talking().at(-1)).toEqual({ method: 'setTalking', who: 'player', talking: true });
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(talking().at(-1)).toEqual({ method: 'setTalking', who: 'player', talking: false });
+  });
+
   it('takes no click in the UI bar, and hides a hotspot once it is gone', async () => {
     click(900, 700);
     expect(game.state.walk).toBeNull();

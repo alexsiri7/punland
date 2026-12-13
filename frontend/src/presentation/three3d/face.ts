@@ -19,6 +19,9 @@ import { toonMaterial } from './look';
  * no expressions and keeps its face. `surprised` opens the eyes wide (whites larger, pupils
  * smaller), lifts the lids and the brows, shrinks the smile and opens the mouth: a small dark
  * oval, `face_mouth_open`, on the head bone where the smile is, drawn only while surprised.
+ * While a character says a line its mouth flaps (`setTalk`): that oval opens and shuts a few times
+ * a second, and a `jaw` node (a beak's lower half, a hinged chin) swings open about its x. A model
+ * may model its own `face_mouth_open` (a dark mesh in its mouth), which is used instead of the oval.
  */
 
 /** The morph target each expression other than neutral is drawn with, by its name. */
@@ -47,6 +50,9 @@ const squashY = (p: Vector3, centre: Vector3, by: number) =>
  */
 export function addFace(model: Object3D): boolean {
   model.updateMatrixWorld(true);
+  // A model may model its own open mouth (a `face_mouth_open` node, shut until it talks or is surprised).
+  const own = model.getObjectByName(OPEN_MOUTH);
+  if (own) own.visible = false;
   const parts = new Map<string, Mesh>();
   model.traverse((object) => {
     if (!(object instanceof Mesh) || Array.isArray(object.material)) return;
@@ -113,7 +119,7 @@ export function addFace(model: Object3D): boolean {
     mesh.updateMorphTargets();
     mesh.morphTargetDictionary = { surprised: 0, [BLINK_MORPH]: 1 };
   }
-  if (smile) openMouth(model, parts.get('mouth')!, smile, size);
+  if (smile && !own) openMouth(model, parts.get('mouth')!, smile, size);
   return true;
 }
 
@@ -188,13 +194,54 @@ export function showFace(model: Object3D, expression: Expression, weight: number
       }
     }
     if (object.name === OPEN_MOUTH) {
-      const w = expression === 'surprised' ? weight : 0;
-      object.visible = w > 0.01;
-      object.userData.weight = w;
-      const base = (object.userData.base ??= object.scale.clone()) as Vector3;
-      object.scale.copy(base).multiplyScalar(Math.max(w, 1e-3));
+      object.userData.expression = expression === 'surprised' ? weight : 0;
+      drawMouth(object);
     }
   });
+}
+
+/** How far a talking jaw (a `jaw` node: a beak's lower half, a hinged chin) swings open, in radians. */
+export const JAW_OPEN = 0.35;
+/** The node a model may hinge its mouth on, opened about its own x axis while it talks. */
+export const JAW = 'jaw';
+
+/**
+ * Opens a talking character's mouth `open` of the way (0 = shut, 1 = wide): the open mouth oval
+ * the face made, at the larger of this and its expression, and a `jaw` node swung open about its x.
+ */
+export function setTalk(model: Object3D, open: number): void {
+  model.traverse((object) => {
+    if (object.name === OPEN_MOUTH) {
+      object.userData.talk = open;
+      drawMouth(object);
+    } else if (object.name === JAW) {
+      const base = (object.userData.baseX ??= object.rotation.x) as number;
+      object.rotation.x = base + JAW_OPEN * open;
+    }
+  });
+}
+
+/**
+ * How open a talking mouth is `ms` into a line: a flap a few times a second, as syllables go,
+ * louder and softer over a word or two, never quite shut. `seed` (0..1) staggers speakers.
+ */
+export function talkOpen(ms: number, seed = 0): number {
+  const t = ms / 1000;
+  const syllable = Math.abs(Math.sin(Math.PI * 4.6 * t + 6.28 * seed));
+  const phrase = 0.65 + 0.35 * Math.sin(2 * Math.PI * 1.1 * t + 3.1 * seed);
+  return Math.min(1, 0.12 + 0.88 * syllable * phrase);
+}
+
+/** How much bigger than the surprised "o" a mouth talking at full open is: big enough to read at the room's distance. */
+export const TALK_SIZE = 1.6;
+
+/** The open mouth at the larger of its expression's weight and its talking. */
+function drawMouth(oval: Object3D): void {
+  const w = Math.max((oval.userData.expression as number) ?? 0, TALK_SIZE * ((oval.userData.talk as number) ?? 0));
+  oval.userData.weight = w;
+  oval.visible = w > 0.01;
+  const base = (oval.userData.base ??= oval.scale.clone()) as Vector3;
+  oval.scale.copy(base).multiplyScalar(Math.max(w, 1e-3));
 }
 
 /** Drives a character's blink morph (0 = open, 1 = closed) without disturbing expressions. */
