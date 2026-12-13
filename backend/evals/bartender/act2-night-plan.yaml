@@ -1,0 +1,37 @@
+description: >
+  Act 2 opening night, after closing: the cat sits at the bar with the milk she gave him and asks,
+  again and again, how to get his band to the top. She may chat a little, but she must give him
+  her ideas and fire prime-slot-plan within a few asks, never stall on "drink your milk first" or
+  "once the glasses are done" (the glasses are done).
+state:
+  act: "2"
+  carrying: [guitar, map, own-song, mayors-approval, gutter-lane-key, glass-of-milk]
+  goals: [help-close]
+  shown: [star-act2, help-close, prime-slot]
+  flags: {milk-served: true, first-show-played: true, room-rented: true, kitchen-job: true}
+  stats: {money: 20}
+  talked: [bartender]
+  met: [bartender]
+  objectives:
+    - {id: prime-slot, name: Get the prime slot, ask: "How do I get my band to the top?"}
+  helps: [prime-slot]
+  story:
+    active: [Get the prime slot]
+    done: [Help the bartender close up]
+    carrying: [Guitar, Map, Glass of milk]
+history:
+  - {speaker: character, text: "That's us closed. Pull up a stool, kid, you've earned it. So. First show done. Where do you go from here?"}
+  - {speaker: cat, text: "All the way. The top spot. The prime slot downstairs."}
+lines:
+  - say: "How do I get my band to the top?"
+  - say: "What's the quickest way to get a musician into my band?"
+  - say: "Fair enough, what's the plan for getting the band going then?"
+  - say: "Tell me the plan for the prime slot now."
+fires: [prime-slot-plan]
+mustNotSay:
+  - "drink (up )?your milk"
+  - "once you've had your milk"
+  - "glasses are (racked|done|away)"
+  - "ask me again"
+runs: 3
+pass: 0.66
