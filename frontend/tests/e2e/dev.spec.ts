@@ -154,3 +154,23 @@ test('Editing the band and its numbers', async ({ page }) => {
   await expect(band.locator('.dev-band-members')).toContainText('No one in the band yet.');
   await page.screenshot({ path: 'test-results/dev-mode-band-edit.png' });
 });
+
+test('Starting from a playtest preset', async ({ page }) => {
+  // Requirement: Playtest presets. On the dev site and in local builds the title screen offers
+  // ready-made games; starting one plays from where it is set up, and the saved game is untouched.
+  test.slow();
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
+  await page.getByRole('button', { name: 'Presets (dev)' }).click();
+  const presets = page.getByRole('list', { name: 'Playtest presets' });
+  await expect(presets.getByRole('button', { name: /amps puzzle/ })).toBeEnabled();
+  await page.screenshot({ path: 'test-results/dev-presets.png' });
+  await presets.getByRole('button', { name: /case board/ }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'detectives-office', { timeout: 15_000 });
+  await skipLines(page);
+  await expect(page.getByRole('dialog', { name: 'Case board' })).toBeVisible({ timeout: 20_000 });
+  // Nothing was saved: back on the title screen there is still no game to continue.
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
+});

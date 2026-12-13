@@ -9,6 +9,19 @@ export interface TitleScreenDeps {
   start: (save?: SaveGame) => void;
   /** Called the instant the player leaves the title screen (New game or Continue), before the game mounts. */
   onLeave?: () => void;
+  /**
+   * Dev mode's playtest presets (scenes spec, "Playtest presets"), offered under a Presets button
+   * on the dev site and in local builds only: each starts its game, or says why this game can't.
+   */
+  presets?: readonly TitlePreset[];
+}
+
+export interface TitlePreset {
+  name: string;
+  about: string;
+  /** Why this game can't start it; it is offered greyed out with the reason. */
+  problem?: string;
+  start: () => void;
 }
 
 /**
@@ -50,6 +63,57 @@ export async function initTitleScreen(root: ParentNode, deps: TitleScreenDeps): 
     deps.onLeave?.();
     hideTitle();
     deps.start(save ?? undefined);
+  });
+
+  if (deps.presets && deps.presets.length > 0) {
+    showPresets(root, newGame, deps.presets, () => {
+      deps.onLeave?.();
+      hideTitle();
+    });
+  }
+}
+
+/**
+ * A Presets button after New game, and the list it opens: each preset a button that starts it,
+ * with a line on what it sets up; one this game can't start is disabled, saying why.
+ */
+function showPresets(root: ParentNode, after: HTMLElement, presets: readonly TitlePreset[], leave: () => void): void {
+  const doc = after.ownerDocument;
+  root.querySelector('#presets')?.remove();
+  root.querySelector('#preset-list')?.remove();
+  const toggle = doc.createElement('button');
+  toggle.type = 'button';
+  toggle.id = 'presets';
+  toggle.textContent = 'Presets (dev)';
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', 'preset-list');
+  after.after(toggle);
+  const list = doc.createElement('ul');
+  list.id = 'preset-list';
+  list.className = 'title-presets';
+  list.setAttribute('aria-label', 'Playtest presets');
+  list.hidden = true;
+  for (const preset of presets) {
+    const entry = doc.createElement('li');
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.textContent = preset.name;
+    const about = doc.createElement('p');
+    about.textContent = preset.problem ? `Can't start: ${preset.problem}` : preset.about;
+    button.disabled = preset.problem !== undefined;
+    button.addEventListener('click', () => {
+      leave();
+      preset.start();
+    });
+    entry.append(button, about);
+    list.append(entry);
+  }
+  toggle.closest('nav')?.after(list);
+  toggle.addEventListener('click', () => {
+    list.hidden = !list.hidden;
+    toggle.setAttribute('aria-expanded', String(!list.hidden));
+    // Room for the list: the tagline steps aside while it is open.
+    toggle.closest('.title-screen')?.classList.toggle('presets-open', !list.hidden);
   });
 }
 

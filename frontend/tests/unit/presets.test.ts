@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { PRESETS, presetState } from '../../src/app/presets';
+import { loadContent } from '../../src/content';
+import { type Condition, type GameState, statValue } from '../../src/domain';
+import { allHold, apply } from '../../src/rules';
+
+// Scenes spec, "Playtest presets": dev mode offers ready-made games that start where a playtest wants to be.
+const content = loadContent();
+
+function started(id: string): GameState {
+  const preset = PRESETS.find((p) => p.id === id)!;
+  const result = presetState(content, preset);
+  if ('problem' in result) throw new Error(`${id}: ${result.problem}`);
+  let state = apply(content, result.state, { type: 'begin', ...result.begin }).state;
+  // Play the cutscene out: each line and wait in turn.
+  for (let i = 0; i < 200 && state.cue; i++) state = apply(content, state, { type: 'tick', dtMs: 10_000 }).state;
+  return state;
+}
+
+describe('playtest presets', () => {
+  it.each(PRESETS.map((p) => [p.id, p] as const))('%s starts on the built-in game', (_, preset) => {
+    const result = presetState(content, preset);
+    expect(result).not.toHaveProperty('problem');
+    if ('problem' in result) return;
+    expect(result.state.act).toBe(preset.act);
+    if (preset.room) expect(result.state.room).toBe(preset.room);
+    expect(allHold(content, result.state, preset.when)).toBe(true);
+  });
+
+  it('the amps preset is ready: looking at the amps with the manual opens the patch bay', () => {
+    const state = started('amps');
+    const amps = content.rooms['holding-pen']!.hotspots.find((h) => h.id === 'amps')!;
+    const look = amps.interactions.find((i) => i.verb === 'look' && allHold(content, state, i.when ?? []));
+    expect(look?.when).toContainEqual({ has: 'amp-manual' });
+    expect(look?.effects.some((e) => 'connect' in e)).toBe(true);
+  });
+
+  it('the case-board preset opens the board on arrival', () => {
+    expect(started('case-board').connecting).toBeDefined();
+  });
+
+  it("the Act 4 presets set the bartender's bond full or empty", () => {
+    expect(statValue(content, started('act4-bond'), 'bond')).toBe(5);
+    expect(statValue(content, started('act4-friends'), 'bond')).toBe(0);
+    expect(started('act4-bond').room).toBe('pub-closed');
+  });
+
+  // Requirement: Presets the game can't start.
+  it('A preset the story has moved past', () => {
+    const preset = { ...PRESETS[0]!, when: [{ has: 'no-such-item' } as unknown as Condition] };
+    expect(presetState(content, preset)).toEqual({ problem: 'not in this game: item "no-such-item"' });
+    expect(presetState(content, { ...PRESETS[0]!, act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
+  });
+});
