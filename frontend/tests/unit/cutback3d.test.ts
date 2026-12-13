@@ -56,42 +56,35 @@ function room(): Promise<Room> {
 }
 
 describe('the 3D renderer, the cut back from a close-up', () => {
-  it('picks a hotspot where the room will stand still, when what is drawn there now is none', async () => {
+  // A close-up is cut to and from, not moved into (owner 2026-12-13).
+  it('cuts straight back: the room is where it stands still on the first frame after the close-up', async () => {
     const r = await room();
     const settled = r.hotspotBounds('door')!;
     const door = { x: settled.x + settled.width / 2, y: settled.y + settled.height / 2 };
     expect(r.hotspotNear(door, 0)).toBe('door');
     r.setCloseUp('cop');
-    r.animate(CUT_MS);
+    r.animate(16);
+    expect(r.hotspotNear(door, 0)).not.toBe('door');
     r.setCloseUp(null);
-    r.animate(CUT_MS / 4);
-    // Still cutting back: the door isn't drawn where it will be yet.
-    const now = r.hotspotBounds('door');
-    expect(now === null || Math.abs(now.x - settled.x) > settled.width).toBe(true);
-    expect(r.hotspotNear(door, 0)).toBe(null);
-    expect(r.settledHotspotNear(door, 0)).toBe('door');
-    // Once the view is back, there is nothing to settle.
-    r.animate(CUT_MS);
+    r.animate(16);
+    expect(r.hotspotNear(door, 0)).toBe('door');
     expect(r.settledHotspotNear(door, 0)).toBe(null);
   });
 
-  it('reports panned while cutting into and back from a close-up, then false once settled', async () => {
+  it('reports panned on the frame of each cut, then false', async () => {
     const r = await room();
     r.animate(16);
     expect(r.panned).toBe(false);
-    // Cutting into the close-up moves the view, so DOM hotspot buttons must be re-laid out.
+    // The cut into the close-up moves the view, so DOM hotspot buttons must be re-laid out.
     r.setCloseUp('cop');
-    r.animate(CUT_MS / 4);
+    r.animate(16);
     expect(r.panned).toBe(true);
     r.animate(CUT_MS);
-    // Cutting back to the room's view moves it again until the cut completes.
+    r.animate(16);
+    expect(r.panned).toBe(false);
     r.setCloseUp(null);
-    r.animate(CUT_MS / 4);
+    r.animate(16);
     expect(r.panned).toBe(true);
-    // On the frame the cut settles, panned is still true so buttons snap to their final spots.
-    r.animate(CUT_MS);
-    expect(r.panned).toBe(true);
-    // On the next frame at rest, panned is false again.
     r.animate(16);
     expect(r.panned).toBe(false);
   });

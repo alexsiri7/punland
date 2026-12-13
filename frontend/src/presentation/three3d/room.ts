@@ -2297,7 +2297,7 @@ export class Room {
   /**
    * Frames the player and a placed character from behind the player's head, the two turned to
    * face each other (dialogue spec, "Close-up"), or with null the room's own view again. The view
-   * moves there over CUT_MS. Without the player or the character drawn, it stays on the room.
+   * cuts there. Without the player or the character drawn, it stays on the room.
    */
   setCloseUp(hotspot: string | null): void {
     const on =
@@ -2316,9 +2316,14 @@ export class Room {
     // Turns the two to each other first, so the close-up is held as they will stand; under a
     // zoom, which outranks it, no one turns (a performer on a stage keeps facing the crowd).
     if (on !== null && this.zoomOn === null) this.twoShot(on);
-    this.shot = { from: pose(this.view), elapsed: 0 };
+    // A cut, in and out, not a move (owner 2026-12-13): the view is at once where the shot is,
+    // the lens shift for the drawer with it.
+    this.shot = null;
     this.drift = null;
+    this.cutAside = true;
     this.aimView(0);
+    // The next frame reports the cut as a pan, so the hotspots' buttons are laid out again.
+    this.cut = true;
   }
 
   /**
@@ -2725,7 +2730,8 @@ export class Room {
     const target =
       this.closeUpOn !== null && this.zoomOn === null ? this.aside : 0;
     const was = this.asideNow;
-    const k = dtMs >= CUT_MS ? 1 : 1 - Math.exp((-4 * dtMs) / CUT_MS);
+    const k = this.cutAside || dtMs >= CUT_MS ? 1 : 1 - Math.exp((-4 * dtMs) / CUT_MS);
+    this.cutAside = false;
     this.asideNow += (target - this.asideNow) * k;
     if (Math.abs(target - this.asideNow) < 1e-4) this.asideNow = target;
     if (this.asideNow === 0) this.view.clearViewOffset();
@@ -2754,6 +2760,10 @@ export class Room {
     const prevFov = this.view.fov;
     const cutting = this.shot !== null || this.dolly !== null;
     if (this.shiftView(dtMs)) this.moved = true;
+    if (this.cut && dtMs > 0) {
+      this.moved = true;
+      this.cut = false;
+    }
     if (this.zoomOn !== null) this.zoomAge += dtMs;
     if (this.dolly) {
       // Its own path: the lens comes from the distance every frame, never eased on its own.
@@ -3019,6 +3029,11 @@ export class Room {
   }
 
   /** Over the player's shoulder at the character, both turned to face each other. */
+  /** The next lens shift for the drawer is a cut, with a close-up's cut in or out (setCloseUp). */
+  private cutAside = false;
+  /** A close-up was cut to or from since the last frame (setCloseUp): the next frame is `panned`. */
+  private cut = false;
+
   /** Which shoulder a close-up looks over, by the hotspot it is on: flipped from the room camera's side (twoShot). */
   private shotSide: { hotspot: string; flip: boolean } | null = null;
 

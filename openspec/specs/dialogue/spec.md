@@ -294,7 +294,11 @@ While the player is in a conversation, and while lines go between the player and
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
 
 ### Requirement: Close-up movement
-The view SHALL move into and out of a close-up over about a second, and while held SHALL sway only a little with the characters' idle movement.
+The view SHALL cut into and out of a close-up, with no camera move between the room's view and the shot, and while held SHALL sway only a little with the characters' idle movement.
+
+#### Scenario: Cutting to a close-up
+- WHEN a conversation starts
+- THEN the next frame is already the close-up over the player's shoulder, and the frame after it ends is the room's own view
 
 #### Scenario: Holding a close-up
 - WHEN the characters move about while the close-up is held

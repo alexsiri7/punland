@@ -652,7 +652,9 @@ function coachStop(edit?: (json: Json) => void): Bundle {
     'content/items.json': { start: [], items: {} },
     'content/characters.json': {
       protagonist: { model: 'character/protagonist' },
-      characters: [{ id: 'cop', name: 'Cop', model: 'character/cop' }],
+      // The room's own view while the cop speaks (no close-up, schema 1.75): the tests here watch
+      // where the coach is drawn, and a close-up cuts the camera away at the cop's line.
+      characters: [{ id: 'cop', name: 'Cop', model: 'character/cop', closeUp: false }],
     },
     'content/objects.json': { objects: [{ id: 'coach', name: 'Coach', model: 'object/coach' }] },
     'content/stats.json': { stats: [] },
