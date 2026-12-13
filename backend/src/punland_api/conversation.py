@@ -172,8 +172,8 @@ MET_BEFORE = (
 # look until he hears it, so the character says it once, and his options never use it before then.
 NAME_UNKNOWN = (
     "The cat doesn't know your name yet. Tell it to him once, early and naturally, in your own "
-    "words, the way you'd introduce yourself; until you have, his options never use your name, "
-    "not even in a greeting."
+    "words, the way you'd introduce yourself, unless your notes say you keep it to yourself; "
+    "until you have, his options never use your name, not even in a greeting."
 )
 
 # The first conversation with someone (play-test 2026-12-12: "Hello, Edgar. Nice to see you again."

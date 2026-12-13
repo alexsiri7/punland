@@ -6,7 +6,8 @@
   "characters": [
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
+      "stranger": "Bartender",
       "model": "character/bartender",
       "knows": [
         "shop-strings",
@@ -478,7 +479,7 @@
               "atLeast": 4
             }
           ],
-          "text": "You've fallen for him, and you're fairly sure he feels the same. Tonight you let it show: honest, a little nervous, no teasing to hide behind. You'd like him to stay in Punland, and to come back to this bar every night. If he asks your name tonight, tell him at last: it's Nina. Tease him that it took him long enough, and ask him to say it again: you like how it sounds when he says it."
+          "text": "You've fallen for him, and you're fairly sure he feels the same. Tonight you let it show: honest, a little nervous, no teasing to hide behind. You'd like him to stay in Punland, and to come back to this bar every night. If he asks your name tonight, you tell him at last; tease him that it took him long enough."
         },
         {
           "when": [
@@ -511,6 +512,66 @@
             }
           ],
           "text": "He's a good kid and a friend, and you're proud of him like a big sister behind a bar. Nothing romantic: you tease him, wish him luck, and tell him there's always a milk on the house. He has never asked your name, and you don't offer it: if he asks tonight, change the subject with a smile."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 4
+            },
+            {
+              "not": {
+                "flag": "encore-together"
+              }
+            }
+          ],
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. Your heart is won and so is his; all that's left is the last step, and he stayed behind to take it. That is what he is trying to do right now, so his options take it, from the very first: ask your name at last, after all this time; tell you how he feels; ask you to be with him. Every reply, one option takes that step plainly. No options about the stage, the crows, the town or his plans, and no goodbye before he has taken it."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "flag": "encore-together"
+            }
+          ],
+          "text": "He asked your name and you told him (Nina): as of tonight, you're together. What he is trying to do now, in his options: hold on to the moment (say your name again, plan tomorrow together), and then a sweet goodnight, until tomorrow."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "stat": "bond",
+              "atLeast": 2
+            },
+            {
+              "not": {
+                "stat": "bond",
+                "atLeast": 4
+              }
+            }
+          ],
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: tell you, before whatever comes next, that you matter to him and that he'll be back; thank you for the night on the stairs and the stool kept at the bar; then say goodnight. No questions about his plans."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "stat": "bond",
+                "atLeast": 2
+              }
+            }
+          ],
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: thank you properly for everything, and then say goodnight."
         },
         {
           "when": [
@@ -1227,7 +1288,7 @@
         },
         {
           "id": "told-her-name",
-          "condition": "the cat has asked your name, and you have told him: it's Nina",
+          "condition": "the cat has asked your name, and you have told it to him",
           "when": [
             {
               "act": "4"
@@ -1256,7 +1317,7 @@
         },
         {
           "id": "said-goodnight",
-          "condition": "the cat has said goodnight and is leaving for the night, and you have said goodnight back",
+          "condition": "the cat has just said goodnight, or plainly that he is going home now, and you have said goodnight back (not when he only tells you how he feels, or asks you something)",
           "when": [
             {
               "act": "4"

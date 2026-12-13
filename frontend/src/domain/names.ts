@@ -61,14 +61,18 @@ export function namesIn(content: Content, state: GameState, line: string): Chara
 /**
  * A hotspot's name as the player knows it now: the first of its `names` whose conditions hold
  * (schema 1.67), else its name; and in that, a character still a stranger is its `stranger`
- * description, wherever its name stands.
+ * description, wherever its name stands; and one named by that description is the character's
+ * name once the player has heard it.
  */
 export function hotspotName(content: Content, state: GameState, hotspot: Hotspot): string {
   const name = hotspot.names?.find((n) => allHold(content, state, n.when))?.name ?? hotspot.name;
   const target = hotspot.target;
   const entity = 'entity' in target ? target.entity : undefined;
-  if (entity === undefined || isNamed(content, state, entity)) return name;
-  const c = content.characters[entity as CharacterId]!;
+  if (entity === undefined) return name;
+  const c = Object.hasOwn(content.characters, entity) ? content.characters[entity as CharacterId] : undefined;
+  if (!c?.stranger) return name;
+  // Once heard, a hotspot called by the stranger description ("Bartender") goes by the name.
+  if (isNamed(content, state, entity)) return name === c.stranger ? c.name : name;
   if (name === c.name) return c.stranger!;
   return name.includes(c.name) ? name.split(c.name).join(c.stranger!) : name;
 }
