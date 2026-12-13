@@ -319,6 +319,11 @@
               "not": {
                 "known": "crows-named"
               }
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
             }
           ],
           "effects": [
