@@ -344,4 +344,37 @@ describe('the 3D look, the key light', () => {
     expect(isGlowMaterial('brick')).toBe(false);
     expect(glowMaterial('#FFE3A0')).toBeInstanceOf(MeshBasicMaterial);
   });
+
+  it('maps rooms to distinct lighting moods and classifies shadow/gloss materials', async () => {
+    const { isGlossMaterial, isNonShadowCaster, moodForRoom } = await import('../../src/presentation/three3d/look');
+    expect(moodForRoom('opening', 'dusk')).toBe('street');
+    expect(moodForRoom('pub', 'dusk')).toBe('pub');
+    expect(moodForRoom('co-op', 'dusk')).toBe('bright-interior');
+    expect(moodForRoom('holding-pen', 'dusk')).toBe('noir');
+    expect(moodForRoom('dream', 'dusk')).toBe('dream');
+    expect(moodForRoom('feed', 'screen')).toBe('screen');
+
+    expect(isNonShadowCaster('ceiling')).toBe(true);
+    expect(isNonShadowCaster('joists.001')).toBe(true);
+    expect(isNonShadowCaster('depth-2')).toBe(true);
+    expect(isNonShadowCaster('bulbs')).toBe(true);
+    expect(isNonShadowCaster('brick')).toBe(false);
+
+    expect(isGlossMaterial('brass')).toBe(true);
+    expect(isGlossMaterial('bottle-green.001')).toBe(true);
+    expect(isGlossMaterial('chrome')).toBe(true);
+    expect(isGlossMaterial('brick')).toBe(false);
+  });
+
+  it('supports compact shadow map sizes and exterior dusk fog per room mood', () => {
+    const street = room();
+    light(street.scene, street.view, 'dusk', { roomId: 'opening', shadowMapSize: 1024 });
+    const streetKey = keyLight(street.scene);
+    expect(streetKey.shadow.mapSize.x).toBe(1024);
+    expect(street.scene.fog).not.toBeNull();
+
+    const pub = room();
+    light(pub.scene, pub.view, 'dusk', { roomId: 'pub', shadowMapSize: 1024 });
+    expect(pub.scene.fog).toBeNull();
+  });
 });

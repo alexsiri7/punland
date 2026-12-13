@@ -25,7 +25,7 @@ export interface Mirror {
  * each frame, tinted a little by the glass's colour. The glass's own mesh is hidden. A mesh that
  * isn't flat is left as it is. Returns the mirrors, to dispose of with the room.
  */
-export function makeMirrors(model: Object3D, into: Object3D): Mirror[] {
+export function makeMirrors(model: Object3D, into: Object3D, compact = false): Mirror[] {
   model.updateMatrixWorld(true);
   const glasses: Mesh[] = [];
   model.traverse((node) => {
@@ -40,10 +40,11 @@ export function makeMirrors(model: Object3D, into: Object3D): Mirror[] {
     if (!plane) continue;
     const own = (glass.material as { color?: Color }).color;
     const color = new Color(0.5, 0.5, 0.5).lerp(own ?? new Color(0.5, 0.5, 0.5), TINT);
+    const scale = compact ? 0.5 : 1;
     const mirror = new Reflector(new PlaneGeometry(plane.width, plane.height), {
       color,
-      textureWidth: TEXTURE.width,
-      textureHeight: TEXTURE.height,
+      textureWidth: Math.round(TEXTURE.width * scale),
+      textureHeight: Math.round(TEXTURE.height * scale),
       clipBias: 0.003,
       multisample: 0,
     });
