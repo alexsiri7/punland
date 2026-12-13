@@ -716,8 +716,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown world to use an item in',
       file: ITEMS,
-      edit: (file) => (file.items.map.onUse[0].when[0].world = 'moon'),
-      field: 'items.map.onUse[0].when[0].world',
+      edit: (file) => (file.items.map.onUse[1].when[0].world = 'moon'),
+      field: 'items.map.onUse[1].when[0].world',
       message: /"moon" is not a known world/,
     },
     {
@@ -1059,8 +1059,8 @@ describe('content validation', () => {
     {
       problem: 'a duplicate stat id',
       file: STATS,
-      edit: (file) => file.stats.unshift({ ...file.stats[0] }),
-      field: 'stats[1].id',
+      edit: (file) => file.stats.unshift({ ...file.stats[1] }),
+      field: 'stats[2].id',
       message: /another stat/,
     },
     {
@@ -1082,13 +1082,14 @@ describe('content validation', () => {
     expect(problems).toEqual([{ file, field, message: expect.stringMatching(message) }]);
   });
 
-  // A changed world id also leaves the rooms that were in that world in an unknown one.
+  // A changed world id also leaves the rooms that were in that world in an unknown one. The dream is
+  // changed, as the online world's own press goes into it by its id.
   it.each<{ problem: string; edit: (file: Json) => void; message: RegExp }>([
-    { problem: 'a duplicate world id', edit: (file) => (file.worlds[1].id = file.worlds[0].id), message: /another world/ },
-    { problem: 'a world id that is not a string', edit: (file) => (file.worlds[1].id = 7), message: /must be a string/ },
+    { problem: 'a duplicate world id', edit: (file) => (file.worlds[2].id = file.worlds[0].id), message: /another world/ },
+    { problem: 'a world id that is not a string', edit: (file) => (file.worlds[2].id = 7), message: /must be a string/ },
   ])('reports $problem once, in worlds.json', ({ edit, message }) => {
     const issues = validateContent(broken(WORLDS, edit)).filter((issue) => issue.file === WORLDS);
-    expect(issues).toEqual([{ file: WORLDS, field: 'worlds[1].id', message: expect.stringMatching(message) }]);
+    expect(issues).toEqual([{ file: WORLDS, field: 'worlds[2].id', message: expect.stringMatching(message) }]);
   });
 
   it('reports a missing file', () => {

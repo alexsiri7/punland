@@ -719,6 +719,36 @@ def test_a_question_marked_leave_does_not_end_the_chat() -> None:
     ]
 
 
+class GoodbyeModel:
+    def __init__(self) -> None:
+        self.calls: list[list[dict[str, str]]] = []
+
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        self.calls.append(messages)
+        return json.dumps(
+            {"line": "Coo!", "options": ["Where it began?", "Hard work.", "Bye for now. (leave)"]}
+        )
+
+
+def test_a_conversation_the_character_ends() -> None:
+    # Requirement: A conversation the character ends (a `converse` with `stay`, e.g. an
+    # interview): the character is told it decides when it is over, and no option leaves.
+    model = GoodbyeModel()
+    client = dialogue_client(model)
+    res = client.post(
+        "/dialogue/turn",
+        headers=PLAYER,
+        json={"character": "cop", "reply": "Hello", "stay": True},
+    )
+    assert res.status_code == 200
+    assert not any(o["leave"] for o in res.json()["options"])
+    assert "You decide when this conversation is over" in model.calls[0][0]["content"]
+    model.calls.clear()
+    res = client.post("/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": "Hi"})
+    assert any(o["leave"] for o in res.json()["options"])
+    assert "You decide when this conversation is over" not in model.calls[0][0]["content"]
+
+
 def test_a_character_who_opens_the_talk_with_a_line() -> None:
     # Requirement: The player speaks first, unless the character has just said a line leading in
     # (a cutscene's line before a conversation, an interviewer's first question): the opening

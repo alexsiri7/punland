@@ -437,6 +437,20 @@ interface StatBase {
   name: string;
   /** Works as any other stat, but the player never sees it (schema 1.19). */
   hidden?: boolean;
+  /** Townsfolk start to notice the player as this stat climbs (schema 1.85). */
+  notice?: StatNotice;
+}
+
+/**
+ * How the townsfolk notice the player by a stat, his fame (schema 1.85): below `from` no one turns
+ * to look at him as he walks by; at `full` and above everyone does; in between, a share that grows
+ * with the stat. Only while every condition in `when` holds (a disguise, an act where nobody knows
+ * him); otherwise no one does. A game with no stat that has `notice` has everyone look.
+ */
+export interface StatNotice {
+  from: number;
+  full: number;
+  when?: readonly Condition[];
 }
 
 export interface StoredStat extends StatBase {
@@ -1091,9 +1105,11 @@ export type Effect =
   /**
    * The conversation plays, from its entry or the node `at`, as `play` says (else as it says
    * itself: in the conversation panel with its character by default); the effects after this one
-   * wait until it ends. A node's own `play` changes the mode from that node on.
+   * wait until it ends. A node's own `play` changes the mode from that node on. With `stay`
+   * (schema 1.84) the character ends an improvised conversation, not the player: no Leave and no
+   * option that leaves, until the character sets off one of its triggers or the talk is over.
    */
-  | { converse: ConversationId; at?: string; play?: PlayMode }
+  | { converse: ConversationId; at?: string; play?: PlayMode; stay?: true }
   /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */
@@ -1128,7 +1144,7 @@ export type Effect =
    * to `to`, put at `from` first when given. The effects after it run once it gets there.
    * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
    * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player,
-   * schema 1.63; a character too, schema 1.83): they run there, as a double click runs, in half the time.
+   * schema 1.63; a character too, schema 1.86): they run there, as a double click runs, in half the time.
    */
   | { move: string; to: FloorPoint; from?: FloorPoint; run?: true }
   /**
@@ -1424,6 +1440,13 @@ export interface StringPin {
 }
 
 /** The colours a patch bay's lead may be (schema 1.79), each a palette colour (theme.ts). */
+/**
+ * A room's `lighting` (schema 1.83): the mood its scene is lit in. Left out, the renderer picks one
+ * for the room (the street's indie dusk for a room it doesn't know); the online world is always `screen`.
+ */
+export const LIGHTINGS = ["street", "pub", "bright-interior", "noir", "dream", "screen"] as const;
+export type Lighting = (typeof LIGHTINGS)[number];
+
 export const CABLE_COLOURS = ["red", "yellow", "green", "violet", "amber", "grey"] as const;
 export type CableColour = (typeof CABLE_COLOURS)[number];
 
@@ -2092,6 +2115,8 @@ export interface Room {
   music?: SoundId;
   /** The room's background sound (an `ambience/…` sound), looped under its music. */
   ambience?: SoundId;
+  /** The mood its scene is lit in (schema 1.83); left out, the renderer's own pick for the room. */
+  lighting?: Lighting;
   /** Where the player stands on arriving, unless the exit says otherwise. */
   start: FloorPoint;
   /** The floor, a polygon whose edges don't cross: the player walks in straight lines inside it, round its dents. */

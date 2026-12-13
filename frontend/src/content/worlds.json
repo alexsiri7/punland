@@ -2,7 +2,7 @@
   "worlds": [
     {
       "id": "street",
-      "name": "Street",
+      "name": "Reality",
       "start": "coach-station"
     },
     {
@@ -34,6 +34,33 @@
             {
               "set": "phone-warned",
               "to": true
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "phone-warned"
+            },
+            {
+              "not": {
+                "flag": "phone-resigned"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Fine. I'll check what's happening in the world. But I'm not going to like it."
+            },
+            {
+              "set": "phone-resigned",
+              "to": true
+            },
+            {
+              "enterWorld": "online"
             }
           ]
         }

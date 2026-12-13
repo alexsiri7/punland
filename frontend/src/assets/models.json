@@ -383,6 +383,15 @@
       }
     },
     {
+      "id": "character/atturnip",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/atturnip.glb",
+        "placeholder": false,
+        "height": 1.38
+      }
+    },
+    {
       "id": "character/bruce-sproutsteen",
       "kind": "character",
       "model3d": {

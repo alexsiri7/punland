@@ -1,5 +1,9 @@
+import { allHold } from './conditions';
+import type { Content } from './content';
 import { errandSeed } from './errand';
 import type { FloorPoint } from './geometry';
+import type { GameState } from './state';
+import { statValue } from './stats';
 import { mulberry32 } from './weeks';
 
 /**
@@ -73,6 +77,33 @@ export function noticeSeed(weekSeed: number, day: number, character: string, sal
   return errandSeed(((weekSeed >>> 0) ^ Math.imul(day >>> 0, 0x9e3779b1)) >>> 0, character, salt, 0);
 }
 
+/**
+ * The share of the townsfolk who turn to look at the player as he walks by (schema 1.85), 0 to 1:
+ * by the stat with `notice`, his fame, none below its `from`, all at its `full`, growing in
+ * between; none at all while its `when` fails (a disguise, an act where nobody knows him). With no
+ * stat that has `notice`, everyone looks, as before.
+ */
+export function noticeShare(content: Content, state: GameState): number {
+  const stat = content.stats.find((s) => s.notice !== undefined);
+  if (!stat?.notice) return 1;
+  const { from, full, when } = stat.notice;
+  if (!allHold(content, state, when)) return 0;
+  const value = statValue(content, state, stat.id);
+  if (value < from) return 0;
+  return Math.min(1, (value - from) / (full - from));
+}
+
+/**
+ * Whether the character seeded `seed` is one of the `share` of townsfolk who notice the player:
+ * each character has its own seeded place in the line, so as the share grows more of them turn to
+ * look, and those who did keep doing so. A share of 0 is no one, 1 everyone.
+ */
+export function noticesPlayer(seed: number, share: number): boolean {
+  if (share <= 0) return false;
+  if (share >= 1) return true;
+  return mulberry32(seed >>> 0)() < share;
+}
+
 /** Metres between two floor points in metres. */
 export function apart(a: FloorPoint, b: FloorPoint): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
@@ -90,6 +121,11 @@ export interface Onlooker {
   free: boolean;
   /** Whom it glances at when nobody else draws its eye: the one talking at its table, if any. */
   companion?: string | null;
+  /**
+   * Whether the player is someone it turns to look at as he walks by (`noticesPlayer`, his fame);
+   * true when left out. It still looks at him while he points at it or speaks.
+   */
+  noticesPlayer?: boolean;
 }
 
 /** What draws the characters' eyes this frame. */
@@ -104,8 +140,9 @@ export interface Noticed {
 
 /**
  * Whom the character glances at (#731): the speaker of the line up, within HEAR_M of it; else the
- * player, while he points at it or stands within GLANCE_M; else its companion at the table; else
- * no one (null). A character that is not free glances at no one.
+ * player, while he points at it, or stands within GLANCE_M and it notices him (his fame, schema
+ * 1.85); else its companion at the table; else no one (null). A character that is not free glances
+ * at no one.
  */
 export function glanceOf(onlooker: Onlooker, noticed: Noticed): 'player' | string | null {
   if (!onlooker.free) return null;
@@ -113,7 +150,10 @@ export function glanceOf(onlooker: Onlooker, noticed: Noticed): 'player' | strin
   if (speaker && speaker.who !== onlooker.hotspot && apart(onlooker.at, speaker.at) <= HEAR_M) {
     if (speaker.who !== 'player' || player !== null) return speaker.who;
   }
-  if (player !== null && (noticed.hovered === onlooker.hotspot || apart(onlooker.at, player) <= GLANCE_M)) return 'player';
+  if (player !== null) {
+    if (noticed.hovered === onlooker.hotspot) return 'player';
+    if (onlooker.noticesPlayer !== false && apart(onlooker.at, player) <= GLANCE_M) return 'player';
+  }
   return onlooker.companion ?? null;
 }
 

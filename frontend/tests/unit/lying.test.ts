@@ -112,7 +112,7 @@ describe('running in a cutscene (rules)', () => {
     expect(ran.cue!.ms).toBeLessThan(walked.cue!.ms);
   });
 
-  it('refuses a run that is not true, and takes one on a character (schema 1.83)', () => {
+  it('refuses a run that is not true, and takes one on a character (schema 1.86)', () => {
     const broken = (effect: Json) => {
       const copy = structuredClone(files);
       hotspot(copy['content/rooms/pub.json'] as Json, 'bar').interactions.unshift({ verb: 'look', effects: [effect] });
@@ -146,6 +146,29 @@ describe("a world's press (rules)", () => {
     expect(first.state.room).toBe('pub');
     const second = run(pressing, first.state, { type: 'enterWorld', world: 'dream' });
     expect(second.state.room).toBe('dream');
+  });
+
+  it('runs a press that says a line and then goes in with enterWorld, once', () => {
+    const grudging = edited({
+      'worlds': (file) => {
+        file.worlds.find((w: Json) => w.id === 'dream').press = [
+          { when: [{ not: { flag: 'warned' } }], effects: [{ say: 'Not sure about this.' }, { set: 'warned', to: true }] },
+          {
+            when: [{ flag: 'warned' }, { not: { flag: 'resigned' } }],
+            effects: [{ say: 'Fine. But I will not like it.' }, { set: 'resigned', to: true }, { enterWorld: 'dream' }],
+          },
+        ];
+      },
+    });
+    const first = run(grudging, inPub(grudging), { type: 'enterWorld', world: 'dream' });
+    const second = run(grudging, first.state, { type: 'enterWorld', world: 'dream' });
+    expect(lines(second.events)).toEqual(['Fine. But I will not like it.']);
+    expect(second.state.room).toBe('dream');
+    const back = run(grudging, second.state, { type: 'enterWorld', world: 'street' });
+    expect(back.state.room).toBe('pub');
+    const third = run(grudging, back.state, { type: 'enterWorld', world: 'dream' });
+    expect(lines(third.events)).toEqual([]);
+    expect(third.state.room).toBe('dream');
   });
 
   it('reads a press like a reaction, refusing an effect only hotspots may run', () => {

@@ -4788,6 +4788,12 @@
       "stranger": "Turnip with big hair"
     },
     {
+      "id": "atturnip",
+      "name": "Atturnip at Law",
+      "model": "character/atturnip",
+      "stranger": "Turnip in a suit"
+    },
+    {
       "id": "bruce-sproutsteen",
       "name": "Bruce Sproutsteen",
       "model": "character/bruce-sproutsteen",

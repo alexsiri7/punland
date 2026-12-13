@@ -159,7 +159,7 @@ export function mountUi(
     reveal.button,
     createFade(doc, session),
     // Over the fade, under the lines said.
-    createCaption(doc, session),
+    createCaption(doc, session, () => post.labels()),
     post.element,
     speech.element,
     conversation.element,

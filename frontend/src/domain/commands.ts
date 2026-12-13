@@ -204,7 +204,7 @@ export type GameEvent =
       ms: number;
       /** A character's way between the two (#494): the corners and bends it walks through, in order, in room units. */
       via?: FloorPoint[];
-      /** It runs there (a `move`'s `run`, schema 1.83), in the time it takes running. */
+      /** It runs there (a `move`'s `run`, schema 1.86), in the time it takes running. */
       run?: true;
     }
   | { type: 'arrived' }

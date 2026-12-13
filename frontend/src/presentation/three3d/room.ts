@@ -30,6 +30,7 @@ import {
   type FloorPoint,
   type FloorUnits,
   formatBandSub,
+  type Lighting,
   formatLikes,
   pageLikes,
   type Rect,
@@ -669,6 +670,7 @@ export class Room {
     roomId = "",
     lit: RoomLight = "dusk",
     compact = false,
+    lighting?: Lighting,
   ) {
     const camera = model?.getObjectByName("cam_main");
     this.camera =
@@ -700,6 +702,7 @@ export class Room {
     this.scene.updateMatrixWorld(true);
     this.key = light(this.scene, this.camera, lit, {
       roomId,
+      ...(lighting !== undefined && { lighting }),
       model,
       shadowMapSize: compact ? 1024 : 2048,
     });
@@ -725,6 +728,7 @@ export class Room {
       view.room,
       view.light,
       compact,
+      view.lighting,
     );
     if (player) {
       room.player = player;

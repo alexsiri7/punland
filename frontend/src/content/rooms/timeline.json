@@ -1446,17 +1446,11 @@
           ],
           "effects": [
             {
-              "say": "'Suggested for you.' For once, it's right."
+              "caption": "STARCHY & HUSK, PRIVATE DETECTIVES. Lost something? Lost someone? Framed for something you didn't do? Talk to us in the pigeonholes. We read everything.",
+              "ms": 5000
             },
             {
-              "say": "An ad."
-            },
-            {
-              "caption": "STARCHY & HUSK, PRIVATE DETECTIVES. Lost something? Lost someone? Framed for something you didn't do?",
-              "ms": 4000
-            },
-            {
-              "say": "'Talk to us in the pigeonholes. The inbox. We read everything.'"
+              "say": "They might as well have put my face on it."
             },
             {
               "set": "detectives-ad",
@@ -1489,7 +1483,11 @@
           ],
           "effects": [
             {
-              "say": "'Suggested for you: a good lawyer.' Very funny."
+              "caption": "Suggested for you: ATTURNIP AT LAW. Wanted? Framed? We'll get you off.",
+              "ms": 3500
+            },
+            {
+              "say": "Very funny."
             }
           ]
         },

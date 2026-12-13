@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The three worlds the player moves between: the street (the real city), online (the band's social media, shown visually) and the dream (songwriting, where things done in the street turn up as parts of songs).
+The three worlds the player moves between: reality (the real city, the world `street`, its button named Reality), online (the band's social media, shown visually) and the dream (songwriting, where things done in the street turn up as parts of songs).
 
 ## Requirements
 
@@ -36,6 +36,16 @@ An `enterWorld` effect SHALL take the player into that world as its button in th
 #### Scenario: A cutscene takes the player into another world
 - WHEN a cutscene in the village ends with the player going online
 - THEN they are in the online world's room, and the effects after it run there
+
+### Requirement: The map from any world
+Using the map from the bag in any world but reality SHALL take the player back into reality, as its button would, and open the map there, once the map can be opened at all. Closing the map SHALL leave them where they were in reality; the world they left SHALL keep where they stood in it.
+
+#### Scenario: The map opens in reality
+- GIVEN the player carries the marked map and is online or in the dream
+- WHEN the player uses the map from the bag
+- THEN they are in reality, looking at the map
+- AND WHEN they close it
+- THEN they stand where they were in reality
 
 ### Requirement: Things cross worlds
 Items and facts from one world SHALL be usable in the others where the story allows.
@@ -89,6 +99,14 @@ A character SHALL be named by name, by what the player calls it before its name 
 - GIVEN the game's content, in every act
 - WHEN each look in the online world is checked
 - THEN each has a subject, and one whose lines name a character never shows just the scene
+
+### Requirement: An ad's text is its post's label
+In the online world, a title card (a `caption` effect) in a look SHALL be the post's caption, its label, for the caption's time, and not a card over the view. The player's lines after it SHALL be said over his head, as his reaction.
+
+#### Scenario: An ad's text is the label on its photo
+- GIVEN the detectives' ad is suggested to the player online
+- WHEN the player looks at it
+- THEN the ad's text is the caption under Starchy and Husk's photo, and no title card shows
 
 ### Requirement: A song from the dream
 A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.

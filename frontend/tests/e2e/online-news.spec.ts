@@ -44,7 +44,7 @@ test("Only what comes after the first visit flashes, until it is looked at, and 
   await expect(page.locator('[data-hotspot="superfan"]')).not.toHaveAttribute("data-new", "");
 
   // From the street, the Online world flashes while that is unseen.
-  await worlds(page).getByRole("button", { name: "Street" }).click();
+  await worlds(page).getByRole("button", { name: "Reality" }).click();
   await expect(game(page)).not.toHaveAttribute("data-scene", "feed");
   await skipLines(page);
   const leave = page.getByRole("button", { name: "Leave" });
