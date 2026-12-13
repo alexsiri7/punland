@@ -119,6 +119,8 @@ export interface GameState {
     look?: 'cables';
     onWrong?: string;
     onRight?: string;
+    /** A patch bay's hook-up chart pinned beside the sockets (schema 1.79). */
+    chart?: true;
     telling?: { right: boolean; by: string; lines?: string[] };
     solved?: true;
     onSolved: Effect[];

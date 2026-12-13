@@ -809,7 +809,7 @@ A deduction board's photos SHALL be shuffled and scattered over the board afresh
 - THEN its photos hang in a different order on different spots, none over the middle photo
 
 ### Requirement: A photo's line as it is picked up
-A pin MAY give `says` (schema 1.79), a plain description of its photo of at most 140 characters. Each time the player picks that photo up, the board's story teller (else the player) SHALL say it over the board for a moment, with the teller's name.
+A pin MAY give `says` (schema 1.80), a plain description of its photo of at most 140 characters. Each time the player picks that photo up, the board's story teller (else the player) SHALL say it over the board for a moment, with the teller's name.
 
 #### Scenario: Starchy says what a photo shows
 - WHEN the player clicks a photo whose pin says "A broken glass on the floor." on a board told by Starchy
@@ -835,6 +835,20 @@ A lead plugged into a socket no link names for it SHALL spark and drop back to h
 #### Scenario: A wrong socket sparks
 - WHEN the player plugs a lead into a socket no link names for it
 - THEN the plug sparks and drops back to hanging from its hook
+
+### Requirement: A patch bay judged at the end
+On a patch bay with `check: "end"`, a plug SHALL say nothing and stay in until every lead is in. Then, if any plug is wrong, every plug SHALL pop out with a spark and the board's `onWrong` line, so the player never learns which plug was wrong; if all are right, the board is solved and says its `onRight` line.
+
+#### Scenario: Four plugs, one wrong
+- WHEN the player puts the last of four leads in and one of them is wrong
+- THEN every plug pops out and the wrong line is said
+
+### Requirement: Coloured leads and a hook-up chart
+A lead MAY name a `cable` colour (red, yellow, green, violet, amber or grey), else the leads take colours in turn. A patch bay with `chart: true` SHALL pin a paper chart beside the amps that shows each link as its lead's colour drawn in its socket's shape, with no words.
+
+#### Scenario: The manual used on the amps
+- WHEN the board opens with `chart: true`
+- THEN a paper beside the amps shows a coloured shape for each link
 
 ### Requirement: A patch bay's content is checked
 A socket's shape SHALL be one of triangle, square, circle, star, diamond or hexagon. The content check SHALL refuse a `socket` on a board without `look: "cables"`, an unknown shape or look, and a patch bay without both leads and sockets.

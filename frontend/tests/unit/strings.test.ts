@@ -340,7 +340,7 @@ describe('a deduction board in content (cards and story, schema 1.74)', () => {
     expect(validateContent(deductionContent())).toEqual([]);
   });
 
-  it("takes a photo's says line (schema 1.79), up to a length", () => {
+  it("takes a photo's says line (schema 1.80), up to a length", () => {
     const withSays = (says: string) => validateContent(deductionContent({ connect: PHOTOS.map((pin, i) => (i === 0 ? { ...pin, says } : pin)) }));
     expect(withSays('A carton of Beet It!')).toEqual([]);
     expect(withSays('x'.repeat(141)).map((p) => p.message).join()).toMatch(/at most 140 characters/);
@@ -506,7 +506,7 @@ describe('a deduction board on screen', () => {
     expect(cheer.hidden).toBe(false);
   });
 
-  it("has the teller say each photo's line as it is picked up (schema 1.79)", () => {
+  it("has the teller say each photo's line as it is picked up (schema 1.80)", () => {
     const content = loadContent(
       deductionContent({ connect: PHOTOS.map((pin) => (pin.id === 'carton' ? { ...pin, says: 'A carton of Beet It!, half drunk.' } : pin)) }),
     );

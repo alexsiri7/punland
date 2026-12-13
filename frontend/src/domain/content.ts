@@ -1363,6 +1363,11 @@ export type Effect =
    * `{socket:<pin id>}` in a line (the manual's chart) reads as the shape it shows this game.
    *
    * `onWrong` (schema 1.78) is the player's line each time strings snap, said on the board:
+   * With `check: "end"` a patch bay is judged once every lead is in (schema 1.79), however many
+   * links it has, so one that can't be solved (no manual) still waits for all of them. A lead's
+   * `cable` is its colour, and `chart` (schema 1.79) pins the hook-up chart beside the sockets: a
+   * sheet of paper with, for each link, its lead's colour in its socket's shape as shown this game.
+   *
    * "Ouch! That wasn't it. I'll try again." `onRight`, the line as a right pair is tied ("That's
    * it!"). Neither on a deduction board, where nothing is judged as it is tied.
    */
@@ -1378,6 +1383,7 @@ export type Effect =
       shuffle?: true;
       onWrong?: string;
       onRight?: string;
+      chart?: true;
     }
   /**
    * A question put to the player (schema 1.73), such as "Should we do a photo shoot?": `prompt`
@@ -1406,12 +1412,18 @@ export interface StringPin {
   picture?: string;
   /** On a `look: "cables"` board (schema 1.78): this pin is a socket, marked with this shape. */
   socket?: SocketShape;
+  /** On a `look: "cables"` board (schema 1.79): this lead's cable colour. */
+  cable?: CableColour;
   /**
-   * What is said about the photo each time the player picks it up (schema 1.79): by the board's
+   * What is said about the photo each time the player picks it up (schema 1.80): by the board's
    * story teller, else the player. A plain description, "A broken glass on the floor."
    */
   says?: string;
 }
+
+/** The colours a patch bay's lead may be (schema 1.79), each a palette colour (theme.ts). */
+export const CABLE_COLOURS = ["red", "yellow", "green", "violet", "amber", "grey"] as const;
+export type CableColour = (typeof CABLE_COLOURS)[number];
 
 /** The shapes a socket on a `look: "cables"` board may be marked with (schema 1.78). */
 export const SOCKET_SHAPES = ["triangle", "square", "circle", "star", "diamond", "hexagon"] as const;

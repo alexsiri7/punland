@@ -148,6 +148,8 @@ import {
   whereaboutsNamed,
   lineupsNamed,
   SOCKET_SHAPES,
+  CABLE_COLOURS,
+  type CableColour,
   socketsNamed,
   type SocketShape,
   type StringPin,
@@ -4304,7 +4306,7 @@ function readPrompt(effect: Field, known: Known): Effect {
 
 /** The longest a deduction board's card may be, in characters (schema 1.74). */
 const CARD_TEXT_MAX = 120;
-/** The longest a pin's `says` line may be (schema 1.79). */
+/** The longest a pin's `says` line may be (schema 1.80). */
 const PIN_SAYS_MAX = 140;
 
 function readConnect(effect: Field, known: Known): Effect {
@@ -4322,6 +4324,7 @@ function readConnect(effect: Field, known: Known): Effect {
         "shuffle",
         "onWrong",
         "onRight",
+        "chart",
       ].includes(key)
     )
       effect.get(key).problem("is not part of a connect");
@@ -4335,7 +4338,7 @@ function readConnect(effect: Field, known: Known): Effect {
   const pins = pinsField.list((pin): StringPin => {
     pin.object();
     for (const key of Object.keys(isObject(pin.value) ? pin.value : {})) {
-      if (!["id", "name", "picture", "socket", "says"].includes(key))
+      if (!["id", "name", "picture", "socket", "cable", "says"].includes(key))
         pin.get(key).problem("is not part of a pin");
     }
     const id = pin.get("id").text();
@@ -4365,7 +4368,16 @@ function readConnect(effect: Field, known: Known): Effect {
         socketField.problem(`must be one of ${SOCKET_SHAPES.join(", ")}`);
       else socket = socketField.value as SocketShape;
     }
-    // What is said about it as it is picked up (schema 1.79).
+    const cableField = pin.get("cable");
+    let cable: CableColour | undefined;
+    if (cableField.value !== undefined) {
+      if (!cables || socket !== undefined)
+        cableField.problem('is for a lead on a look "cables" board');
+      else if (!(CABLE_COLOURS as readonly unknown[]).includes(cableField.value))
+        cableField.problem(`must be one of ${CABLE_COLOURS.join(", ")}`);
+      else cable = cableField.value as CableColour;
+    }
+    // What is said about it as it is picked up (schema 1.80).
     const says = pin.get("says").optional((field) => field.text());
     if (says !== undefined && says.length > PIN_SAYS_MAX)
       pin.get("says").problem(`must be at most ${PIN_SAYS_MAX} characters`);
@@ -4374,6 +4386,7 @@ function readConnect(effect: Field, known: Known): Effect {
       name,
       ...(picture !== undefined && { picture }),
       ...(socket !== undefined && { socket }),
+      ...(cable !== undefined && { cable }),
       ...(says !== undefined && { says }),
     };
   });
@@ -4394,6 +4407,11 @@ function readConnect(effect: Field, known: Known): Effect {
     shuffleField.problem("must be true, or left out");
   else if (shuffleField.value === true && !cables)
     shuffleField.problem('needs look "cables": only a patch bay\'s sockets shuffle');
+  const chartField = effect.get("chart");
+  if (chartField.value !== undefined && chartField.value !== true)
+    chartField.problem("must be true, or left out");
+  else if (chartField.value === true && !cables)
+    chartField.problem('needs look "cables": only a patch bay has a hook-up chart');
   const line = (name: "onWrong" | "onRight") => {
     const field = effect.get(name);
     const text = field.optional((f) => named(f.text(), known));
@@ -4583,6 +4601,7 @@ function readConnect(effect: Field, known: Known): Effect {
     ...(cables && shuffleField.value === true && { shuffle: true as const }),
     ...(onWrong !== undefined && { onWrong }),
     ...(onRight !== undefined && { onRight }),
+    ...(cables && chartField.value === true && { chart: true as const }),
   };
 }
 

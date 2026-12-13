@@ -157,7 +157,7 @@ export function createStringsView(
   const pinClicked = (id: string) => {
     const connecting = session.state.connecting;
     if (!connecting || connecting.solved || (connecting.telling && !connecting.telling.lines)) return;
-    // What the board's teller says about a photo, each time it is picked up (schema 1.79).
+    // What the board's teller says about a photo, each time it is picked up (schema 1.80).
     const says = connecting.pins.find((pin) => pin.id === id)?.says;
     if (says !== undefined && picked !== id) say(says, connecting.story?.by);
     if (picked === null) pick(id);
@@ -244,7 +244,7 @@ export function createStringsView(
     said.hidden = true;
     board.classList.toggle('cables', connecting.look === 'cables');
     if (connecting.look === 'cables') {
-      cables = createCables(doc, connecting.pins, pinClicked, schedule);
+      cables = createCables(doc, connecting.pins, pinClicked, schedule, connecting.chart ? connecting.links : undefined);
       buttons = cables.targets;
       heads = new Map();
       pins.replaceChildren();

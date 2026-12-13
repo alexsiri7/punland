@@ -3655,24 +3655,55 @@ body {
   transform-box: view-box;
 }
 
-.cables-lead.cable-teal {
+.cables-lead.cable-yellow,
+.chart-yellow {
+  --cable: var(--window-glow);
+}
+
+.cables-lead.cable-green,
+.chart-green {
   --cable: var(--spray-teal);
 }
 
-.cables-lead.cable-violet {
+.cables-lead.cable-violet,
+.chart-violet {
   --cable: var(--poster-violet);
 }
 
-.cables-lead.cable-amber {
+.cables-lead.cable-amber,
+.chart-amber {
   --cable: var(--lamp-amber);
 }
 
-.cables-lead.cable-paper {
+.cables-lead.cable-grey,
+.chart-grey {
   --cable: var(--label-text);
 }
 
-.cables-lead.cable-clay {
-  --cable: var(--window-glow);
+.chart-red {
+  --cable: var(--poster-red);
+}
+
+/* The hook-up chart (schema 1.79): a sheet taped up beside the amps, coloured shapes, no words. */
+.cables-chart-paper {
+  fill: var(--ui-text);
+}
+
+.cables-chart-tape {
+  fill: var(--sign-gold-hover);
+  opacity: 0.85;
+}
+
+.cables-chart-title {
+  font: 400 3.4px / 1 var(--font-sign);
+  letter-spacing: 0.08em;
+  fill: var(--ui-ground);
+}
+
+.cables-chart-shape {
+  fill: var(--cable);
+  stroke: var(--ui-ground);
+  stroke-width: 0.25;
 }
 
 .cables-lead.hanging {
@@ -5181,7 +5212,7 @@ body {
   }
 }
 
-/* Who says a line over the board (a photo's `says`, schema 1.79): the teller's name above it. */
+/* Who says a line over the board (a photo's `says`, schema 1.80): the teller's name above it. */
 .strings-said-by {
   display: block;
   font: 400 calc(18px * var(--s)) / 1.1 var(--font-sign);

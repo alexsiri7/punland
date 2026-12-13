@@ -953,10 +953,12 @@ function tieUnchecked(
   }
   strung.push([a, b]);
   events.push({ type: 'stringTied', a, b });
-  if (strung.length < board.links.length) return { ...state, connecting: { ...board, strung } };
+  // A patch bay (schema 1.79) is judged once every lead is in, however many links it has.
+  const due = board.look === 'cables' ? board.pins.filter((pin) => !pin.socket).length : board.links.length;
+  if (strung.length < due) return { ...state, connecting: { ...board, strung } };
   const linkOf = ([x, y]: [string, string]) => board.links.findIndex(([p, q]) => (p === x && q === y) || (p === y && q === x));
   const tied = strung.map(linkOf);
-  if (tied.every((link) => link !== -1)) {
+  if (tied.every((link) => link !== -1) && new Set(tied).size === board.links.length) {
     events.push({ type: 'stringsSolved' });
     return { ...state, connecting: { ...board, strung, tied, solved: true } };
   }
@@ -2506,6 +2508,7 @@ function runEffects(
         ...(effect.look && { look: effect.look }),
         ...(effect.onWrong && { onWrong: effect.onWrong }),
         ...(effect.onRight && { onRight: effect.onRight }),
+        ...(effect.chart && { chart: true as const }),
         onSolved: effect.onSolved ?? [],
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,
