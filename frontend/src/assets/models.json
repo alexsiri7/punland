@@ -209,6 +209,14 @@
       }
     },
     {
+      "id": "object/guitar-fallen",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/guitar-fallen.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/electric-guitar",
       "kind": "object",
       "model3d": {
