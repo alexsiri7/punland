@@ -125,7 +125,11 @@
               "say": "Four thousand messages. One from Mum: 'Saw you on the big screen at the Co-op! Eat something!'"
             },
             {
-              "say": "And one from The Three Crows: a photo of a glass of milk, and a kiss."
+              "say": "And one from The Three Crows."
+            },
+            {
+              "say": "Your glass is poured, star. Come home soon. x",
+              "by": "bartender"
             }
           ]
         },
@@ -142,7 +146,11 @@
               "say": "Four thousand messages. One from Mum: 'Saw you on the big screen at the Co-op! Eat something!'"
             },
             {
-              "say": "And one from The Three Crows: 'Milk's on the house whenever you're back, kid.'"
+              "say": "And one from The Three Crows."
+            },
+            {
+              "say": "Milk's on the house whenever you're back, kid.",
+              "by": "bartender"
             }
           ]
         },
@@ -153,7 +161,11 @@
               "say": "Four thousand messages. One from Mum: 'Saw you on the big screen at the Co-op! Eat something!'"
             },
             {
-              "say": "And one from the bartender at The Three Crows: 'Proud of you, kid.'"
+              "say": "And one from The Three Crows."
+            },
+            {
+              "say": "Proud of you, kid.",
+              "by": "bartender"
             }
           ]
         }

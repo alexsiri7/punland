@@ -133,7 +133,11 @@
           "say": "Nobody looks up. Why would they? It's only the jingle."
         },
         {
-          "say": "Nina still keeps a stool for me at The Three Crows. I haven't sat on it in a year."
+          "say": "Your stool's still warm, kid. Whenever you want it.",
+          "by": "bartender"
+        },
+        {
+          "say": "I haven't sat on it in a year."
         },
         {
           "say": "Between the tins. That's where I ended up."
@@ -168,7 +172,11 @@
           "say": "Nobody looks up. Why would they? It's only the jingle."
         },
         {
-          "say": "The bartender sent a postcard once: 'Your stool misses you.' I never wrote back."
+          "say": "Your stool misses you, kid.",
+          "by": "bartender"
+        },
+        {
+          "say": "Her postcard. I never wrote back."
         },
         {
           "say": "Between the tins. That's where I ended up."
@@ -199,7 +207,11 @@
           "say": "Nobody looks up. Why would they? It's only the jingle."
         },
         {
-          "say": "Somebody from The Three Crows waved at me by the dairy fridges once. I pretended not to see."
+          "say": "Kid? Kid! ...Suit yourself.",
+          "by": "bartender"
+        },
+        {
+          "say": "I pretended not to hear."
         },
         {
           "say": "Between the tins. That's where I ended up."

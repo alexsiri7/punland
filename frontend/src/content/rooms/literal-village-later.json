@@ -206,7 +206,11 @@
           ],
           "effects": [
             {
-              "say": "A new postcard on the old one, in the bartender's writing: 'Stool's still yours. Come back when you've written something. Nina x'"
+              "say": "A new postcard, on top of the old one."
+            },
+            {
+              "say": "Stool's still yours. Come back when you've written something. Nina x",
+              "by": "bartender"
             }
           ]
         },
@@ -220,7 +224,11 @@
           ],
           "effects": [
             {
-              "say": "A postcard from The Three Crows: 'Milk's on the house whenever you're back, kid.'"
+              "say": "A postcard from The Three Crows."
+            },
+            {
+              "say": "Milk's on the house whenever you're back, kid.",
+              "by": "bartender"
             }
           ]
         },
