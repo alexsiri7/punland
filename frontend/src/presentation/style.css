@@ -3506,8 +3506,323 @@ body {
   align-self: flex-end;
 }
 
+
+/* The player's onWrong line (schema 1.78), said over the bottom of the board as strings snap. */
+.strings-said {
+  position: absolute;
+  bottom: calc(28px * var(--s));
+  max-width: min(70%, calc(640px * var(--s)));
+  margin: 0;
+  padding: calc(10px * var(--s)) calc(16px * var(--s));
+  border-radius: calc(10px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(6px * var(--s)) calc(6px * var(--s)) 0 var(--cast-shadow);
+  font: 500 calc(18px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--ui-text);
+  text-align: center;
+  pointer-events: none;
+}
+
+.strings-said[hidden] {
+  display: none;
+}
+
+/*
+ * A patch bay (look "cables", schema 1.78): the backstage wall, leads hanging from a rail, amps
+ * along the bottom. Two tones per material, lit from the upper left, hard flat shadows.
+ */
+.strings-board.cables {
+  border-color: var(--cast-shadow);
+  background: var(--slot);
+}
+
+.cables {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.cables-wall {
+  fill: var(--slot);
+}
+
+.cables-floor {
+  fill: var(--cast-shadow);
+}
+
+.cables-rail {
+  fill: var(--slot-edge);
+}
+
+.cables-rail-lit,
+.cables-hook {
+  fill: var(--muted-text);
+}
+
+.cables-cast {
+  fill: var(--cast-shadow);
+}
+
+.cables-amp-body {
+  fill: var(--ui-ground);
+}
+
+.cables-amp-top {
+  fill: var(--divider);
+}
+
+.cables-panel {
+  fill: var(--slot-edge);
+}
+
+.cables-grille {
+  fill: var(--cast-shadow);
+}
+
+.cables-grille-line {
+  stroke: var(--divider);
+  stroke-width: 0.5;
+}
+
+.cables-badge-plate {
+  fill: var(--sign-gold);
+}
+
+.cables-badge {
+  font: 400 3.6px / 1 var(--font-sign);
+  letter-spacing: 0.08em;
+  fill: var(--ui-ground);
+}
+
+.cables-light {
+  stroke: var(--cast-shadow);
+  stroke-width: 0.3;
+}
+
+.cables-light.red {
+  fill: color-mix(in srgb, var(--poster-red) 35%, var(--cast-shadow));
+}
+
+.cables-light.green {
+  fill: color-mix(in srgb, var(--spray-teal) 30%, var(--cast-shadow));
+}
+
+.cables-light.red.on {
+  fill: var(--poster-red);
+}
+
+.cables-light.green.on {
+  fill: var(--spray-teal);
+}
+
+.cables .cables-light.on {
+  filter: drop-shadow(0 0 1.2px var(--sign-gold-hover));
+  transition: fill 300ms ease-out;
+}
+
+.cables-hit {
+  fill: transparent;
+}
+
+.cables-socket,
+.cables-lead {
+  cursor: pointer;
+  outline: none;
+}
+
+.cables-shape {
+  fill: var(--ui-text);
+}
+
+.cables-jack {
+  fill: var(--label-text);
+}
+
+.cables-jack-lit {
+  fill: var(--muted-text);
+}
+
+.cables-hole {
+  fill: var(--cast-shadow);
+}
+
+.cables-socket:hover .cables-shape,
+.cables-socket:focus-visible .cables-shape {
+  fill: var(--sign-gold);
+}
+
+.cables-socket[aria-pressed='true'] .cables-jack {
+  fill: var(--sign-gold);
+}
+
+.cables-socket[aria-pressed='true'] .cables-shape {
+  fill: var(--sign-gold-hover);
+}
+
+.cables-cable {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke: var(--cable);
+}
+
+.cables-lead {
+  --cable: var(--poster-red);
+  transform-box: view-box;
+}
+
+.cables-lead.cable-teal {
+  --cable: var(--spray-teal);
+}
+
+.cables-lead.cable-violet {
+  --cable: var(--poster-violet);
+}
+
+.cables-lead.cable-amber {
+  --cable: var(--lamp-amber);
+}
+
+.cables-lead.cable-paper {
+  --cable: var(--label-text);
+}
+
+.cables-lead.cable-clay {
+  --cable: var(--window-glow);
+}
+
+.cables-lead.hanging {
+  animation: cables-sway 3.2s ease-in-out infinite alternate;
+}
+
+.cables-lead[aria-pressed='true'] {
+  animation: none;
+}
+
+@keyframes cables-sway {
+  from {
+    transform: rotate(-1.4deg);
+  }
+  to {
+    transform: rotate(1.4deg);
+  }
+}
+
+.cables-plug-body {
+  fill: var(--ui-ground);
+}
+
+.cables-plug-lit {
+  fill: var(--slot-edge);
+}
+
+.cables-grip {
+  stroke: var(--slot-edge);
+  stroke-width: 0.35;
+}
+
+.cables-sleeve,
+.cables-tip {
+  fill: var(--muted-text);
+}
+
+.cables-cap,
+.cables-cap-shadow,
+.cables-cap-lit,
+.cables-cap-boot {
+  display: none;
+}
+
+.cables-lead.plugged .cables-cap,
+.cables-lead.plugged .cables-cap-shadow,
+.cables-lead.plugged .cables-cap-lit,
+.cables-lead.plugged .cables-cap-boot {
+  display: inline;
+}
+
+.cables-lead.plugged .cables-plug-body,
+.cables-lead.plugged .cables-plug-lit,
+.cables-lead.plugged .cables-grip,
+.cables-lead.plugged .cables-sleeve,
+.cables-lead.plugged .cables-tip {
+  display: none;
+}
+
+.cables-cap {
+  fill: var(--ui-ground);
+}
+
+.cables-cap-shadow {
+  fill: var(--cast-shadow);
+}
+
+.cables-cap-lit {
+  fill: var(--slot-edge);
+}
+
+.cables-cap-boot {
+  fill: var(--cable);
+}
+
+.cables-tape-strip {
+  fill: var(--ui-text);
+}
+
+.cables-tape-text {
+  font: 400 3.2px / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  fill: var(--ui-ground);
+}
+
+.cables-lead:hover .cables-plug,
+.cables-lead:focus-visible .cables-plug,
+.cables-lead[aria-pressed='true'] .cables-plug {
+  filter: drop-shadow(0 0 0.8px var(--sign-gold));
+}
+
+.cables-lead[aria-pressed='true'] .cables-cable {
+  stroke-width: 1.9;
+}
+
+.cables-lead[aria-pressed='true'] .cables-tape-strip {
+  fill: var(--sign-gold-hover);
+}
+
+.cables-spark {
+  fill: var(--sign-gold-hover);
+  stroke: var(--window-glow);
+  stroke-width: 0.5;
+  stroke-linejoin: miter;
+  pointer-events: none;
+  transform-box: fill-box;
+  animation: cables-spark 700ms ease-out forwards;
+}
+
+@keyframes cables-spark {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.cables.solved .cables-cable {
+  filter: drop-shadow(0 0 0.6px var(--sign-gold));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .strings-line.snapped {
+    animation-duration: 1ms;
+  }
+
+  .cables-lead.hanging {
+    animation: none;
+  }
+
+  .cables-spark {
     animation-duration: 1ms;
   }
 }

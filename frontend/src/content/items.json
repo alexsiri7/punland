@@ -400,7 +400,7 @@
         {
           "effects": [
             {
-              "say": "\"HOOK-UP. Bass: triangle. Treble: star. Microphone: circle. Mains: square. NEVER mains into the star.\""
+              "say": "\"HOOK-UP. Bass: {socket:socket-1}. Treble: {socket:socket-4}. Microphone: {socket:socket-3}. Mains: {socket:socket-2}. NEVER mains into anything else.\""
             }
           ]
         }

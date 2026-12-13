@@ -808,6 +808,31 @@ Each card's `links` SHALL name the photos that prove it. The content check SHALL
 - WHEN a deduction board links one photo to two cards
 - THEN the content check refuses it
 
+### Requirement: A patch bay
+A `connect` effect with `look: "cables"` SHALL be drawn as a patch bay, not photos: the pins with a `socket` shape (triangle, square, circle, star, diamond or hexagon) SHALL be sockets in the front of amps along the bottom, each marked only with its shape, and the others SHALL be leads hanging from a rail, each a cable ending in a plug with its name on tape. Picking a lead and then a socket SHALL plug it in, its cable running from its hook down into the socket; a right one SHALL stay in, a wrong one SHALL spark and drop back to hanging. A second lead (or socket) picked SHALL be picked up in place of the first, so a lead never goes into a lead. Once every lead the links name is in, the amps' lights SHALL come on. No pin on a patch bay needs a picture; the content check SHALL refuse a `socket` on any other board, an unknown shape, and a patch bay without both leads and sockets.
+
+#### Scenario: A lead goes into a socket
+- WHEN a patch bay is open and the player picks a lead and then the socket a link names for it
+- THEN the lead's cable runs down into that socket and stays there
+
+#### Scenario: A wrong socket sparks
+- WHEN the player plugs a lead into a socket no link names for it
+- THEN the plug sparks and drops back to hanging from its hook
+
+### Requirement: A shuffled patch bay
+A patch bay with `shuffle` SHALL show its sockets' shapes shuffled for each game, from the game's seed, and SHALL lay its sockets out on the amps in an order shuffled the same way; the links SHALL stay as written. Every board with the same sockets SHALL shuffle them the same way, and `{socket:<pin id>}` in any line SHALL read as the shape that socket shows this game, so a manual's hook-up chart matches the amps. The content check SHALL refuse `shuffle` on any other board, and a `{socket:}` naming no socket of a patch bay.
+
+#### Scenario: Another game, other shapes
+- WHEN two games with different seeds open the same shuffled patch bay
+- THEN the sockets show their shapes in a different order, and the manual's chart names, in each game, the shapes its own amps show
+
+### Requirement: The player's lines on a board
+A `connect` effect MAY give `onRight`, the player's line as a right pair is tied ("That's it!"), and `onWrong`, the line as strings snap ("Ouch! That wasn't it. I'll try again."); each SHALL be said over the board for a moment, once however many strings snap together. On a board judged at the end `onRight` SHALL be said once, as it is solved. The content check SHALL refuse either on a board with cards.
+
+#### Scenario: Wrong, then right
+- WHEN a board with both lines is open and the player ties a wrong pair, then a right one
+- THEN the wrong line shows over the board as the string snaps, and then the right line as the right one is tied
+
 ### Requirement: A deduction board tells its story
 Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell from the strings: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and its cards SHALL show; told wrong, every string SHALL come off as the player tries again.
 

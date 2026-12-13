@@ -94,6 +94,8 @@ import {
   withBandName,
   whereIs,
   withLineup,
+  withSocketShapes,
+  withSockets,
   withWhereabouts,
   isNamed,
   namesIn,
@@ -2494,13 +2496,16 @@ function runEffects(
     if ('connect' in effect) {
       // The string board opens, nothing tied, and the rest waits until it closes.
       const connecting = {
-        pins: effect.connect,
+        pins: withSocketShapes(effect.connect, effect.shuffle === true, next.weekSeed),
         links: effect.links,
         tied: [],
         ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),
         ...(effect.cards && { cards: effect.cards, strung: [] }),
         ...(effect.story && { story: effect.story }),
         ...(effect.middle && { middle: effect.middle }),
+        ...(effect.look && { look: effect.look }),
+        ...(effect.onWrong && { onWrong: effect.onWrong }),
+        ...(effect.onRight && { onRight: effect.onRight }),
         onSolved: effect.onSolved ?? [],
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,
@@ -4115,7 +4120,7 @@ function say(
   events: GameEvent[],
   body: { gesture?: Gesture; mood?: Mood } = {},
 ): GameState {
-  const text = withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName)));
+  const text = withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName))));
   events.push({
     type: 'said',
     line: text,

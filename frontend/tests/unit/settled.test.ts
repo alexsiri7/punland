@@ -15,10 +15,10 @@ const use = (item: string, hotspot: string): Command[] => [{ type: 'select', ite
 const leave: Command = { type: 'leave' };
 /** The Holding Pen's amps wired as the shop's manual says. */
 const AMP_LEADS: Command[] = [
-  ['lead-bass', 'socket-triangle'],
-  ['lead-treble', 'socket-star'],
-  ['lead-mic', 'socket-circle'],
-  ['lead-mains', 'socket-square'],
+  ['lead-bass', 'socket-1'],
+  ['lead-treble', 'socket-4'],
+  ['lead-mic', 'socket-3'],
+  ['lead-mains', 'socket-2'],
 ].map(([a, b]) => ({ type: 'tieString', a: a!, b: b! }));
 /** The bathroom chore: the mess flushed down the last stall (which breaks it), the floor mopped, the stall shut. */
 const CLEAN_BATHROOM: Command[] = [
