@@ -131,6 +131,8 @@ def test_character_content_loads() -> None:
         "told-her-home",
         "asked-about-her",
         "thanked-bartender",
+        "told-her-name",
+        "said-goodnight",
     ]
     # The Mayor gives a hair of her mane, and the music shop's owner strings the guitar with it
     # and mends it once paid, by their triggers as the cat chats.

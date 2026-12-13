@@ -447,7 +447,7 @@
       ]
     },
     {
-      "line": "It's closing time after the cat's prime slot downstairs, the night his name was cleared for good. The pub is shut, the chairs are up and the lights are low, and the two of you are at the bar with a milk for him, just like the night after his first show. This is a quiet, real talk: about tonight, the song he sang (it had a panther and a glass of milk in it, and you noticed), what comes next for him, and the town. Never say your name: if he asks, the scene will handle it.",
+      "line": "It's closing time after the cat's prime slot downstairs, the night his name was cleared for good. The pub is shut, the chairs are up and the lights are low, and the two of you are at the bar with a milk for him, just like the night after his first show. This is a quiet, real talk: about tonight, the song he sang (it had a panther and a glass of milk in it, and you noticed), what comes next for him, and the town. When he says goodnight and gets up to go, say goodnight back in your own words and let him go: that's the end of the night.",
       "when": [
         {
           "act": "4"
@@ -455,7 +455,7 @@
       ]
     },
     {
-      "line": "You've fallen for him, and you're fairly sure he feels the same. Tonight you let it show: honest, a little nervous, no teasing to hide behind. You'd like him to stay in Punland, and to come back to this bar every night.",
+      "line": "You've fallen for him, and you're fairly sure he feels the same. Tonight you let it show: honest, a little nervous, no teasing to hide behind. You'd like him to stay in Punland, and to come back to this bar every night. If he asks your name tonight, tell him at last: it's Nina. Tease him that it took him long enough, and ask him to say it again: you like how it sounds when he says it.",
       "when": [
         {
           "act": "4"
@@ -467,7 +467,7 @@
       ]
     },
     {
-      "line": "You like him more than you've let on, and you're not sure he ever noticed. Warm and a little wistful: you're proud of him, and you leave the door open. Whatever he does next, he should come back and see you.",
+      "line": "You like him more than you've let on, and you're not sure he ever noticed. Warm and a little wistful: you're proud of him, and you leave the door open. Whatever he does next, he should come back and see you. He has never asked your name, and you don't offer it: if he asks tonight, change the subject with a smile.",
       "when": [
         {
           "act": "4"
@@ -485,7 +485,7 @@
       ]
     },
     {
-      "line": "He's a good kid and a friend, and you're proud of him like a big sister behind a bar. Nothing romantic: you tease him, wish him luck, and tell him there's always a milk on the house.",
+      "line": "He's a good kid and a friend, and you're proud of him like a big sister behind a bar. Nothing romantic: you tease him, wish him luck, and tell him there's always a milk on the house. He has never asked your name, and you don't offer it: if he asks tonight, change the subject with a smile.",
       "when": [
         {
           "act": "4"
@@ -1023,6 +1023,40 @@
         }
       ],
       "line": "You'd have done the same for me, kid. Now drink your milk before I go soppy."
+    },
+    {
+      "id": "told-her-name",
+      "condition": "the cat has asked your name, and you have told him: it's Nina",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 4
+        },
+        {
+          "not": {
+            "flag": "encore-together"
+          }
+        }
+      ],
+      "line": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it."
+    },
+    {
+      "id": "said-goodnight",
+      "condition": "the cat has said goodnight and is leaving for the night, and you have said goodnight back",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "goal": "last-orders"
+          }
+        }
+      ],
+      "line": "Goodnight, kid. Come back tomorrow. Milk's on the house."
     }
   ],
   "goals": [
