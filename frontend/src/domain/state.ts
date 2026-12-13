@@ -5,6 +5,7 @@ import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
 import { MUSICIANS_STAT } from './stats';
+import { hasShuffledSockets } from './sockets';
 import { hasSpread } from './spread';
 import { type DayPending, randomWeekSeed, type WeekClosing, type WeekResult, weeksActive } from './weeks';
 
@@ -114,6 +115,10 @@ export interface GameState {
     cards?: StringCard[];
     story?: BoardStory;
     middle?: BoardMiddle;
+    /** A patch bay of leads and sockets, not photos (schema 1.78), and the line said as strings snap. */
+    look?: 'cables';
+    onWrong?: string;
+    onRight?: string;
     telling?: { right: boolean; by: string; lines?: string[] };
     solved?: true;
     onSolved: Effect[];
@@ -274,7 +279,7 @@ export function newGame(content: Content, weekSeed?: number): GameState {
   const flags: Record<string, FlagValue> = {};
   const active = weeksActive(content, { act: act.id, flags });
   const hasRoutine = content.routines !== undefined && Object.keys(content.routines).length > 0;
-  const seed = content.weeks || hasSpread(content) || hasRoutine ? (weekSeed ?? randomWeekSeed()) : undefined;
+  const seed = content.weeks || hasSpread(content) || hasRoutine || hasShuffledSockets(content) ? (weekSeed ?? randomWeekSeed()) : undefined;
   return {
     room: content.start.room,
     at: { ...room.start },

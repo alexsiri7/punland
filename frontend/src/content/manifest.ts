@@ -113,8 +113,10 @@ export interface Manifest {
  * (a guest who walks in and takes the sofa) and stands up from it.
  * And 77 the `pullBack` effect: the camera pulls back to one of the scene's own cameras,
  * `cam_<name>`, for a reveal (the band's stage at the end of a whole stadium).
+ * And 78 a `connect` board's `look: "cables"`: leads hanging from a rail and sockets on the amps,
+ * marked with shapes, instead of photos; and `onWrong`, the line said as strings snap.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 77 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 78 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

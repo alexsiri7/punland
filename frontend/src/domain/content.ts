@@ -1351,6 +1351,20 @@ export type Effect =
    * exactly one card's photos: then it is solved and the cards show; told wrong, every string comes
    * off and the player starts again. A `middle` photo
    * hangs in the middle of the board with no string.
+   *
+   * With `look: "cables"` (schema 1.78) the board is a patch bay, not photos: the pins with a
+   * `socket` shape are sockets on the amps along the bottom, marked only with that shape, and the
+   * rest are leads hanging from a rail, each a cable ending in a plug with its name on tape. The
+   * player plugs a lead into a socket; the rules are the same (a lead to a lead never ties).
+   * No pin needs a picture there, and none on any other board may have a `socket`.
+   *
+   * With `shuffle` the sockets' shapes are shuffled for each game (domain/sockets.ts): the links
+   * stay pin to pin, so a lead's socket shows a different shape every playthrough, and
+   * `{socket:<pin id>}` in a line (the manual's chart) reads as the shape it shows this game.
+   *
+   * `onWrong` (schema 1.78) is the player's line each time strings snap, said on the board:
+   * "Ouch! That wasn't it. I'll try again." `onRight`, the line as a right pair is tied ("That's
+   * it!"). Neither on a deduction board, where nothing is judged as it is tied.
    */
   | {
       connect: StringPin[];
@@ -1360,6 +1374,10 @@ export type Effect =
       cards?: StringCard[];
       story?: BoardStory;
       middle?: BoardMiddle;
+      look?: "cables";
+      shuffle?: true;
+      onWrong?: string;
+      onRight?: string;
     }
   /**
    * A question put to the player (schema 1.73), such as "Should we do a photo shoot?": `prompt`
@@ -1381,9 +1399,18 @@ export interface StringPin {
   id: string;
   /** What the photo shows, under it and for a screen reader: "A carton of Beet It!". */
   name: string;
-  /** The photo's path under public/, a `.webp` under pictures/ (assets/pictures.ts). */
-  picture: string;
+  /**
+   * The photo's path under public/, a `.webp` under pictures/ (assets/pictures.ts). Every pin on a
+   * board of photos has one; on a `look: "cables"` board (schema 1.78) none needs one.
+   */
+  picture?: string;
+  /** On a `look: "cables"` board (schema 1.78): this pin is a socket, marked with this shape. */
+  socket?: SocketShape;
 }
+
+/** The shapes a socket on a `look: "cables"` board may be marked with (schema 1.78). */
+export const SOCKET_SHAPES = ["triangle", "square", "circle", "star", "diamond", "hexagon"] as const;
+export type SocketShape = (typeof SOCKET_SHAPES)[number];
 
 /** A conclusion card on a `connect` board with `cards` (schema 1.74): its id and its words. */
 export interface StringCard {

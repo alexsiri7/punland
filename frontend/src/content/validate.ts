@@ -147,6 +147,10 @@ import {
   type WorldId,
   whereaboutsNamed,
   lineupsNamed,
+  SOCKET_SHAPES,
+  socketsNamed,
+  type SocketShape,
+  type StringPin,
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
@@ -197,6 +201,46 @@ function checkWhereabouts(
         v,
         characters,
       );
+  }
+}
+
+/** The ids of every socket on a patch bay (`look: "cables"`, schema 1.78) in `value`. */
+function collectSockets(value: unknown, into: Set<string>): void {
+  if (Array.isArray(value)) value.forEach((v) => collectSockets(v, into));
+  else if (isObject(value)) {
+    if (value.look === "cables" && Array.isArray(value.connect)) {
+      for (const pin of value.connect)
+        if (isObject(pin) && typeof pin.id === "string" && pin.socket !== undefined)
+          into.add(pin.id);
+    }
+    for (const v of Object.values(value)) collectSockets(v, into);
+  }
+}
+
+/** Each `{socket:<id>}` in the strings of `value` must name a patch bay's socket (schema 1.78). */
+function checkSockets(
+  issues: ContentIssue[],
+  file: string,
+  field: string,
+  value: unknown,
+  sockets: ReadonlySet<string>,
+): void {
+  if (typeof value === "string") {
+    for (const id of socketsNamed(value)) {
+      if (!sockets.has(id))
+        issues.push({
+          file,
+          field,
+          message: `{socket:${id}} names no socket of a cables board`,
+        });
+    }
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) =>
+      checkSockets(issues, file, `${field}[${i}]`, v, sockets),
+    );
+  } else if (isObject(value)) {
+    for (const [k, v] of Object.entries(value))
+      checkSockets(issues, file, field ? `${field}.${k}` : k, v, sockets);
   }
 }
 
@@ -571,6 +615,11 @@ export function readContent(files: ContentFiles): ContentResult {
   // `{lineup:<ranking>}` in any text names a ranking of the game.
   for (const [path, value] of Object.entries(files))
     checkLineups(issues, path, "", value, known.ranking);
+  // `{socket:<pin>}` in any text names a socket of a patch bay (schema 1.78).
+  const sockets = new Set<string>();
+  for (const value of Object.values(files)) collectSockets(value, sockets);
+  for (const [path, value] of Object.entries(files))
+    checkSockets(issues, path, "", value, sockets);
 
   if (issues.length > 0 || startRoom === undefined || acts.length === 0)
     return { content: null, issues, warnings };
@@ -4267,32 +4316,88 @@ function readConnect(effect: Field, known: Known): Effect {
         "cards",
         "story",
         "middle",
+        "look",
+        "shuffle",
+        "onWrong",
+        "onRight",
       ].includes(key)
     )
       effect.get(key).problem("is not part of a connect");
   }
+  // A patch bay of leads and sockets (schema 1.78) instead of photos.
+  const lookField = effect.get("look");
+  if (lookField.value !== undefined && lookField.value !== "cables")
+    lookField.problem('must be "cables" (leads and sockets), or left out');
+  const cables = lookField.value === "cables";
   const pinsField = effect.get("connect");
-  const pins = pinsField.list((pin) => {
+  const pins = pinsField.list((pin): StringPin => {
     pin.object();
+    for (const key of Object.keys(isObject(pin.value) ? pin.value : {})) {
+      if (!["id", "name", "picture", "socket"].includes(key))
+        pin.get(key).problem("is not part of a pin");
+    }
     const id = pin.get("id").text();
     if (typeof pin.get("id").value === "string" && !PIN_ID.test(id))
       pin.get("id").problem("must be lowercase-kebab-case");
     const name = pin.get("name").text();
-    const picture = pin.get("picture").text();
-    if (
-      typeof pin.get("picture").value === "string" &&
-      !PIN_PICTURE.test(picture)
-    ) {
-      pin
-        .get("picture")
-        .problem(
-          "must be the path of a .webp under pictures/, e.g. pictures/detectives-office/fridge.webp",
-        );
+    const pictureField = pin.get("picture");
+    const picture =
+      cables && pictureField.value === undefined
+        ? undefined
+        : pictureField.text();
+    if (picture !== undefined && !PIN_PICTURE.test(picture)) {
+      pictureField.problem(
+        "must be the path of a .webp under pictures/, e.g. pictures/detectives-office/fridge.webp",
+      );
     }
-    return { id, name, picture };
+    const socketField = pin.get("socket");
+    let socket: SocketShape | undefined;
+    if (socketField.value !== undefined) {
+      if (!cables)
+        socketField.problem(
+          'needs look "cables": only a patch bay has sockets',
+        );
+      else if (
+        !(SOCKET_SHAPES as readonly unknown[]).includes(socketField.value)
+      )
+        socketField.problem(`must be one of ${SOCKET_SHAPES.join(", ")}`);
+      else socket = socketField.value as SocketShape;
+    }
+    return {
+      id,
+      name,
+      ...(picture !== undefined && { picture }),
+      ...(socket !== undefined && { socket }),
+    };
   });
   if (Array.isArray(pinsField.value) && pins.length < 2)
     pinsField.problem("must list at least two pins");
+  if (
+    cables &&
+    Array.isArray(pinsField.value) &&
+    (pins.every((p) => p.socket) || pins.every((p) => !p.socket))
+  )
+    pinsField.problem(
+      "must have both leads and sockets (a pin with a socket shape) on a cables board",
+    );
+  if (cables && effect.get("cards").value !== undefined)
+    lookField.problem("is not for a board with cards");
+  const shuffleField = effect.get("shuffle");
+  if (shuffleField.value !== undefined && shuffleField.value !== true)
+    shuffleField.problem("must be true, or left out");
+  else if (shuffleField.value === true && !cables)
+    shuffleField.problem('needs look "cables": only a patch bay\'s sockets shuffle');
+  const line = (name: "onWrong" | "onRight") => {
+    const field = effect.get(name);
+    const text = field.optional((f) => named(f.text(), known));
+    if (text !== undefined && effect.get("cards").value !== undefined)
+      field.problem(
+        "needs a board judged as strings are tied, not one with cards",
+      );
+    return text;
+  };
+  const onWrong = line("onWrong");
+  const onRight = line("onRight");
   pins.forEach((pin, i) => {
     if (pins.findIndex((p) => p.id === pin.id) !== i)
       pinsField.get(i).get("id").problem(`"${pin.id}" is another pin's id too`);
@@ -4467,6 +4572,10 @@ function readConnect(effect: Field, known: Known): Effect {
     ...(cards !== undefined && { cards }),
     ...(story !== undefined && { story }),
     ...(cards !== undefined && middle !== undefined && { middle }),
+    ...(cables && { look: "cables" as const }),
+    ...(cables && shuffleField.value === true && { shuffle: true as const }),
+    ...(onWrong !== undefined && { onWrong }),
+    ...(onRight !== undefined && { onRight }),
   };
 }
 
