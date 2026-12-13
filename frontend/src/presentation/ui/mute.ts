@@ -1,5 +1,6 @@
 import type { AudioChannel, SoundPlayer } from '../audio';
 import { type CharacterAiStore, createCharacterAiSection } from './characterAi';
+import type { FeedbackView } from './feedback';
 import { remember, remembered } from './remember';
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -56,7 +57,13 @@ function readStoredVolume(doc: Document, channel: AudioChannel): number | null {
  * Settings button that opens a compact menu: Music, Ambience, SFX volume and character voice blips,
  * and, given a store, which AI answers the characters. All choices are kept for the next visit.
  */
-export function createMuteToggle(doc: Document, player: AudioControlPlayer, ai?: CharacterAiStore): MuteToggle {
+export function createMuteToggle(
+  doc: Document,
+  player: AudioControlPlayer,
+  ai?: CharacterAiStore,
+  /** The feedback report, whose section (Send feedback, Share play data) closes the menu. */
+  feedback?: FeedbackView,
+): MuteToggle {
   const element = doc.createElement('button');
   element.type = 'button';
   element.className = 'mute-toggle';
@@ -200,6 +207,11 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer, ai?:
     aiDivider.className = 'audio-settings-divider';
     popover.append(aiDivider, characterAi.element);
   }
+  if (feedback) {
+    const feedbackDivider = doc.createElement('hr');
+    feedbackDivider.className = 'audio-settings-divider';
+    popover.append(feedbackDivider, feedback.section);
+  }
   settings.append(toggle, popover);
 
   let open = false;
@@ -216,6 +228,7 @@ export function createMuteToggle(doc: Document, player: AudioControlPlayer, ai?:
   };
 
   toggle.addEventListener('click', () => setOpen(!open));
+  feedback?.section.querySelector('.feedback-open')?.addEventListener('click', () => setOpen(false));
 
   doc.addEventListener('keydown', (event) => {
     if (!open || event.key !== 'Escape') return;

@@ -65,6 +65,37 @@ model_calls = sa.Table(
     sa.Column("calls", sa.Integer(), nullable=False),
 )
 
+# What players do and where they get stuck (telemetry.py): one row per event the game sends,
+# under the account's id (a UUID from its Google `sub`, never its email). Pruned after
+# telemetry.RETAIN_DAYS.
+_ID = sa.BigInteger().with_variant(sa.Integer(), "sqlite")
+_DOC = sa.JSON().with_variant(postgresql.JSONB(), "postgresql")
+play_events = sa.Table(
+    "play_events",
+    metadata,
+    sa.Column("id", _ID, primary_key=True, autoincrement=True),
+    sa.Column("at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("account", sa.Uuid(), nullable=False),
+    sa.Column("site", sa.String(8), nullable=False),
+    sa.Column("session", sa.String(40), nullable=False),
+    sa.Column("game", sa.String(80), nullable=False),
+    sa.Column("kind", sa.String(40), nullable=False),
+    sa.Column("data", _DOC, nullable=False),
+)
+# Feedback players send from the Settings menu, with where they were in the game if they let it.
+feedback = sa.Table(
+    "feedback",
+    metadata,
+    sa.Column("id", _ID, primary_key=True, autoincrement=True),
+    sa.Column("at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("account", sa.Uuid(), nullable=False),
+    sa.Column("site", sa.String(8), nullable=False),
+    sa.Column("session", sa.String(40), nullable=False),
+    sa.Column("game", sa.String(80), nullable=False),
+    sa.Column("message", sa.Text(), nullable=False),
+    sa.Column("context", _DOC, nullable=False),
+)
+
 
 # Postgres connections the API holds at most: POOL_SIZE kept, POOL_OVERFLOW more under load.
 # The punland role may open 5 on the shared Supabase project (rolconnlimit), and while Railway

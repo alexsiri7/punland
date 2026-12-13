@@ -1,0 +1,47 @@
+# telemetry
+
+## Purpose
+
+What players do, so the team can see where they get stuck, and a way for players to tell the team what they think. Both go to the game's own backend under the signed-in account's id, never its email, and neither ever gets in the way of playing.
+
+## Requirements
+
+### Requirement: Play events
+While a game is played, the game SHALL send the backend play events in small batches: what happens in the game (rooms, acts, goals, items, conversations, the band) and each hotspot the player clicks or item they try, with what came of it. The backend SHALL keep each event under the signed-in account's id and SHALL prune events older than 180 days. A failed send SHALL never be shown to the player; the events wait and go later.
+
+#### Scenario: Playing sends play events
+- WHEN a signed-in player starts a new game, picks up an item and walks into another room
+- THEN the backend keeps a start event, a pick-up event, the click on the item with what came of it, and the room entered, under the player's account
+
+#### Scenario: Trying an item that does nothing
+- WHEN the player uses an item on something that does not take it
+- THEN the play event for the click names the hotspot and the item, and what came of it holds no progress
+
+#### Scenario: Not signed in
+- WHEN play events are sent without a signed-in session
+- THEN the backend refuses them with 401 and keeps nothing
+
+### Requirement: Active play and errors
+Every minute of active play (the page shown and the player doing something), the game SHALL send a heartbeat naming the act, the room and the goals still open, so time spent stuck on a goal can be counted. Page errors SHALL be sent as play events too.
+
+#### Scenario: A minute of play
+- WHEN the player plays for a minute with the page shown
+- THEN a heartbeat names the act, the room and the open goals
+
+### Requirement: Sharing play data is the player's choice
+The Settings menu SHALL offer "Share play data", on unless the player turns it off. While it is off, the game SHALL send no play events. The choice SHALL be kept for the next visit.
+
+#### Scenario: Turning sharing off
+- WHEN the player unticks "Share play data" in Settings
+- THEN no play events are sent from then on, also after a reload
+
+### Requirement: Feedback
+The Settings menu SHALL offer "Send feedback", which opens a report where the player writes a message. Unless the player unticks "Include where I am in the game", the report SHALL carry the act, the room, the open goals, the items carried, the player's recent actions and the save. The backend SHALL keep each report under the signed-in account's id, refuse an empty one, and accept at most 30 a day from one account. The report SHALL say when it was sent, and when it could not be.
+
+#### Scenario: Sending feedback
+- WHEN the player opens Send feedback in Settings, writes "I can't find the map" and sends it
+- THEN the backend keeps the message with where the player is in the game, and the report thanks the player
+
+#### Scenario: An empty report
+- WHEN the player sends the report with nothing written
+- THEN nothing is sent, and the report asks them to write something first

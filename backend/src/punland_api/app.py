@@ -20,6 +20,7 @@ from . import (
     limits,
     saves,
     song,
+    telemetry,
     usage,
 )
 from .annie import AnnieSheets
@@ -52,6 +53,8 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/auth/google", limits.RateLimiter(10, 10)),
         limits.Rule(frozenset({"POST"}), "/auth/google/idtoken", limits.RateLimiter(10, 10)),
+        limits.Rule(frozenset({"POST"}), "/telemetry", limits.RateLimiter(20, 20)),
+        limits.Rule(frozenset({"POST"}), "/feedback", limits.RateLimiter(5, 5)),
     ]
 
 
@@ -198,6 +201,7 @@ def create_app(
 
     app.include_router(auth.router)
     app.include_router(saves.router)
+    app.include_router(telemetry.router())
     # The dialogue and the dream's songs share the model's budgets, the account's turns for the
     # day, the conversations (a song hears what a character said) and the games' sheets.
     budgeted = limits.BudgetedModel(
