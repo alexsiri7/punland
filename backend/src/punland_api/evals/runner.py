@@ -19,6 +19,7 @@ from .. import config
 from ..characters import Character, HintLadder, Says
 from ..conversation import (
     FAREWELL,
+    LINE_MAX,
     SOFT_MAX,
     Conversation,
     Option,
@@ -80,6 +81,7 @@ class CappedModel:
         self.max_calls = max_calls
         self.calls = 0
         self.hit_cap = False
+        self.checks_trigger_fidelity = bool(getattr(model, "checks_trigger_fidelity", False))
 
     @property
     def remaining(self) -> int:
@@ -483,6 +485,7 @@ async def _run_dialogue_once(
 ) -> DialogueRunResult | None:
     """Run one trial of a dialogue case. Returns None if aborted by the call cap."""
     conv = Conversation(history=case.history, settled=case.settled)
+    state = case.state.model_copy(deep=True)
     all_fired: list[str] = []
     turn_results: list[TurnResult] = []
     failures: list[str] = []
@@ -521,8 +524,8 @@ async def _run_dialogue_once(
             character,
             conv,
             turn_say,
-            frozenset(case.state.carrying),
-            case.state,
+            frozenset(state.carrying),
+            state,
             showing=turn_showing,
             says=says,
             hints=hints,
@@ -553,6 +556,27 @@ async def _run_dialogue_once(
             continue
 
         conv, outcome = conclude(conv, prompt, answer, turn_fired, choices)
+        # Mirror frontend apply.ts between turns: fired triggers/answers/deals stay settled so
+        # subsequent turns don't re-offer or re-fire the same beat.
+        if turn_fired:
+            fired_set = set(state.fired)
+            known_set = set(state.known)
+            for fid in turn_fired:
+                key = f"{character.id}/{fid}"
+                if key not in fired_set:
+                    state.fired.append(key)
+                    fired_set.add(key)
+                if fid.startswith("answer-"):
+                    kid = fid[len("answer-") :]
+                    if kid not in known_set:
+                        state.known.append(kid)
+                        known_set.add(kid)
+                elif fid.startswith("give:"):
+                    did = fid[len("give:") :]
+                    for df in state.deals.get(character.id, ()):
+                        if df.id == did:
+                            df.state = "done"
+                            df.can_give = False
         prev_options = () if outcome.ended else outcome.options
         line = outcome.line
         options = tuple(o.text for o in outcome.options)
@@ -568,8 +592,19 @@ async def _run_dialogue_once(
             for o in outcome.options
             if o.leave and o.text.strip().endswith("?") and not FAREWELL.search(o.text)
         )
-        if len(line) > MAX_LINE_CHARS:
-            failures.append(f"{scope}: line is {len(line)} chars (limit {MAX_LINE_CHARS})")
+        authored_max = max(
+            (len(t.line) for t in prompt.offered if t.id in turn_fired and t.line),
+            default=0,
+        )
+        if prompt.just_fired is not None and prompt.just_fired.line:
+            authored_max = max(authored_max, len(prompt.just_fired.line))
+        line_limit = (
+            min(LINE_MAX, max(MAX_LINE_CHARS, authored_max + 30))
+            if authored_max > 0
+            else MAX_LINE_CHARS
+        )
+        if len(line) > line_limit:
+            failures.append(f"{scope}: line is {len(line)} chars (limit {line_limit})")
         joined = "\n".join(options)
         failures.extend(_check_must_not_say(turn.options_must_not_say, joined, f"{scope} options"))
         failures.extend(_check_must_not_say(case.options_must_not_say, joined, f"{scope} options"))

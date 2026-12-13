@@ -215,6 +215,7 @@ class BudgetedModel:
         self._total = total
         self._per_client = per_client
         self._per_account = per_account
+        self.checks_trigger_fidelity = bool(getattr(model, "checks_trigger_fidelity", False))
 
     async def __call__(self, *args: Any, **kwargs: Any) -> Any:
         account = current_account.get()

@@ -52,7 +52,7 @@ OPTION_ITEM_SCHEMA: dict[str, Any] = {
     "properties": {
         "text": {
             "type": "string",
-            "description": "What the cat says out loud, plain spoken words only.",
+            "description": "Short spoken reply the cat says (under 75 chars, plain words).",
         },
         "kind": {
             "type": "string",
@@ -102,19 +102,21 @@ TRIGGER_FIRE_SCHEMA: dict[str, Any] = {
 ANSWER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
+        "triggers": {
+            "type": "array",
+            "items": TRIGGER_FIRE_SCHEMA,
+            "description": (
+                "Decide FIRST: list (up to 3) of offered triggers whose exact condition ALREADY "
+                "clearly happened in the cat's message right now (empty [] if none). Putting this "
+                "first ensures your 'line' includes every required name/fact of any fired trigger "
+                "and your 'options' reflect that it happened."
+            ),
+        },
         "line": {
             "type": "string",
-            "description": "What you say: ONE short sentence, under 120 characters.",
-        },
-        "options": {
-            "type": "array",
-            "minItems": 3,
-            "maxItems": 3,
-            "items": OPTION_ITEM_SCHEMA,
             "description": (
-                "Exactly 3 short replies the cat could say next, in his plain words, using only "
-                "names and facts he knows; three distinct moves (one on his goal, one curious, "
-                "one in another tone or a goodbye with kind 'leave')."
+                "What you say out loud: ONE crisp in-character sentence, 50-115 chars "
+                "(under 140 unless quoting a required trigger message). Empty '' on opening turns."
             ),
         },
         "mood": {
@@ -123,12 +125,27 @@ ANSWER_SCHEMA: dict[str, Any] = {
         "gesture": {
             "anyOf": [{"type": "string", "enum": list(GESTURES)}, {"type": "null"}],
         },
-        "triggers": {
-            "type": "array",
-            "items": TRIGGER_FIRE_SCHEMA,
+        "option_check": {
+            "type": "string",
             "description": (
-                "Optional list (up to 3) of offered triggers whose conditions just happened this "
-                "turn, fired inline with your voiced line and options in one call."
+                "Brief check (max 20 words): (A) ONLY names/facts spoken aloud in 'line'/chat "
+                "(ZERO sheet/brief words not spoken aloud); (B) what 'line' JUST answered, "
+                "refused, or settled (DO NOT ask again!). Write 'opening' on opening turns."
+            ),
+        },
+        "options": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": OPTION_ITEM_SCHEMA,
+            "description": (
+                "Exactly 3 short (<75 chars), distinct literal replies THE CAT could say next "
+                "('I'=the cat, 'you'=this character), grounded STRICTLY in 'option_check' and "
+                "'WHAT THE CAT KNOWS & WANTS' (ZERO unmentioned sheet words, ZERO invented "
+                "jobs/rooms/memories, ZERO re-asking what 'line' just answered, ZERO puns, "
+                "AT MOST ONE goodbye with kind 'leave'): (1) advance the cat's own goal, "
+                "(2) react to a concrete detail just spoken in 'line' (or curiosity on opening), "
+                "(3) another tone or a single goodbye (include goodbye when settled/done)."
             ),
         },
         "trigger": {"type": "string"},
@@ -138,45 +155,40 @@ ANSWER_SCHEMA: dict[str, Any] = {
 }
 
 
-def anthropic_answer_schema(
-    tools: list[dict[str, Any]] | None = None, tool_choice: str = "auto"
-) -> dict[str, Any]:
-    """Return an Anthropic `output_config.format.json_schema`-compatible view of ANSWER_SCHEMA.
-
-    Anthropic's constrained decoder rejects `maxItems` and `minItems > 1` with HTTP 400 and
-    requires `additionalProperties: false` on every object. When triggers are offered via `tools`,
-    the inline `triggers[].id` (and `instrument` if present) are narrowed to the offered enums.
-    """
+def _static_anthropic_schema(*, include_triggers: bool) -> dict[str, Any]:
     schema = copy.deepcopy(ANSWER_SCHEMA)
     opts = schema["properties"]["options"]
     opts.pop("maxItems", None)
     if opts.get("minItems", 0) > 1:
         opts["minItems"] = 1
-    if not tools or tool_choice == "none":
+    schema["properties"].pop("trigger", None)
+    if include_triggers:
+        schema["required"] = ["triggers", "line", "mood", "option_check", "options"]
+    else:
         schema["properties"].pop("triggers", None)
-        schema["properties"].pop("trigger", None)
-        return schema
-    for tool in tools:
-        fn = tool.get("function") if isinstance(tool, dict) else None
-        if not isinstance(fn, dict) or fn.get("name") != "fire_trigger":
-            continue
-        params = fn.get("parameters")
-        props = params.get("properties") if isinstance(params, dict) else None
-        if not isinstance(props, dict):
-            break
-        trig_prop = props.get("trigger")
-        trig_enum = trig_prop.get("enum") if isinstance(trig_prop, dict) else None
-        if isinstance(trig_enum, list) and trig_enum:
-            schema["properties"]["triggers"]["items"]["properties"]["id"]["enum"] = list(trig_enum)
-            schema["properties"]["trigger"]["enum"] = list(trig_enum)
-        inst_prop = props.get("instrument")
-        inst_enum = inst_prop.get("enum") if isinstance(inst_prop, dict) else None
-        if isinstance(inst_enum, list) and inst_enum:
-            schema["properties"]["triggers"]["items"]["properties"]["instrument"]["enum"] = list(
-                inst_enum
-            )
-        break
+        schema["required"] = ["line", "mood", "option_check", "options"]
     return schema
+
+
+# Two globally static schemas (without vs with triggers) so Anthropic caches compiled CFG grammars
+# across all characters and turns instead of paying ~2s cold compilation per character's enum set.
+_ANTHROPIC_SCHEMA_PLAIN = _static_anthropic_schema(include_triggers=False)
+_ANTHROPIC_SCHEMA_TRIGGERS = _static_anthropic_schema(include_triggers=True)
+
+
+def anthropic_answer_schema(
+    tools: list[dict[str, Any]] | None = None, tool_choice: str = "auto"
+) -> dict[str, Any]:
+    """Return a static Anthropic `output_config.format.json_schema` view of ANSWER_SCHEMA.
+
+    Anthropic's constrained decoder rejects `maxItems` and `minItems > 1` with HTTP 400 and
+    requires `additionalProperties: false` on every object. Trigger ids and instrument choices are
+    validated server-side against `prompt.offered`, keeping the schema static across characters so
+    Anthropic's grammar cache hits on turn 1.
+    """
+    if not tools or tool_choice == "none":
+        return copy.deepcopy(_ANTHROPIC_SCHEMA_PLAIN)
+    return copy.deepcopy(_ANTHROPIC_SCHEMA_TRIGGERS)
 
 
 def to_messages_api(
@@ -266,6 +278,8 @@ class RequestyModel:
     ~110 tokens with thinking off). Should that endpoint refuse a call (4xx), chat completions at
     low effort takes over for good.
     """
+
+    checks_trigger_fidelity: bool = True
 
     def __init__(
         self,
