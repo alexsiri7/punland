@@ -6,8 +6,9 @@ Layout (in metres, roughly the size of the Mayor's office, one view, no follow c
 - Left back wall: entrance door (`hit_door`, `leaf_door`, `spawn_door`) with frosted corridor glass
   lettered in Bebas Neue: "STARCHY & HUSK · INVESTIGATIONS", beside a vintage wooden hat stand with
   a spare fedora, draped coat and umbrella.
-- Center-left back wall: cork case board (`hit_case-board`) packed with pinned photos, notes,
-  newspaper clippings and crisscrossing red string, mounted above a battered leather sofa
+- Center-left back wall: cork case board (`hit_case-board`), empty until the clues go up: each
+  clue's photo is its own part (`hit_board-<clue>`), and the red string (`hit_board-string`),
+  which the content shows as Paws finds them, mounted above a battered leather sofa
   (`hit_sofa`, `seat_sofa` with `kind: "bench"`) patched with gaffer tape and a rumpled blanket.
 - Center-right back wall: tall office window (`hit_window`) with crooked venetian blinds, warm
   amber streetlight shining through the slats, and a dusk tenement skyline beyond, over an old
@@ -950,61 +951,114 @@ class DetectivesOffice:
             for cy in (y0 - 0.05, y1 + 0.01):
                 add_box(cb, (cx, cy, z + 0.058), (cx + 0.04, cy + 0.04, z + 0.072), "brass")
 
-        # Pinned suspect photos, polaroids, newspaper clippings & clue cards
-        # Each tuple: (cx, cy, w, h, tilt_deg, kind, pin_tone)
+        self.room.hotspot("case-board", cb.finish("case-board"), strict=False)
+
+        # The clues, one scene part each (`hit_board-<clue>`), pinned up as Paws finds them: the
+        # content shows each part while its hotspot is present (Alex 2026-12-13: the board starts
+        # empty). Each tuple: (clue, cx, cy, w, h, tilt_deg, paper, pin_tone)
         clues = [
-            (-2.12, 2.38, 0.28, 0.30, 5.0, "photo", "poster-red"),
-            (-1.58, 2.42, 0.34, 0.24, -3.5, "clipping", "pin-gold"),
-            (-0.95, 2.36, 0.28, 0.30, -6.0, "photo", "poster-red"),
-            (-2.05, 1.84, 0.30, 0.24, -4.5, "note", "pin-teal"),
-            (-1.46, 1.98, 0.34, 0.34, 2.5, "hero-photo", "poster-red"),
-            (-0.88, 1.86, 0.26, 0.28, 6.5, "note", "pin-gold"),
-            (-1.74, 1.62, 0.28, 0.20, 4.0, "clipping", "poster-red"),
-            (-1.12, 1.60, 0.24, 0.22, -5.0, "photo", "pin-teal"),
+            ("print", -2.17, 2.44, 0.28, 0.30, 5.0, "paper-cream", "poster-red"),
+            ("page", -1.76, 2.47, 0.26, 0.32, -3.5, "paper-manila", "pin-gold"),
+            ("song", -1.22, 2.45, 0.32, 0.24, 3.0, "paper", "pin-teal"),
+            ("pass", -0.83, 2.40, 0.22, 0.30, -6.0, "pin-teal", "pin-gold"),
+            ("glass", -2.14, 2.00, 0.28, 0.30, -4.5, "paper-cream", "pin-teal"),
+            ("bark", -1.50, 2.03, 0.34, 0.36, 2.5, "paper-cream", "poster-red"),
+            ("notepad", -0.86, 1.98, 0.26, 0.30, 6.5, "paper-manila", "pin-gold"),
+            ("carton", -2.10, 1.62, 0.26, 0.28, 4.0, "paper-cream", "poster-red"),
+            ("fridge", -1.56, 1.62, 0.26, 0.28, -5.0, "paper-cream", "pin-teal"),
+            ("cuffs", -1.00, 1.62, 0.28, 0.26, 3.5, "paper-cream", "poster-red"),
         ]
-        pin_pts: list[Point] = []
+        pins: dict[str, Point] = {}
         zp = z + 0.064
-        for cx, cy, w, h, tilt, kind, pin_col in clues:
+        for clue, cx, cy, w, h, tilt, paper, pin_col in clues:
+            body = self.room.body()
             hw, hh = w * 0.5, h * 0.5
             piv = (cx, cy, zp)
-            paper_col = "paper-cream" if kind in ("photo", "hero-photo") else ("paper-manila" if kind == "note" else "paper")
-            add_box(cb, (cx - hw, cy - hh, zp), (cx + hw, cy + hh, zp + 0.012), paper_col, rot_z_deg=tilt, pivot=piv)
-            if kind in ("photo", "hero-photo"):
-                # Polaroid dark image box + stylized suspect silhouette inside
-                add_box(cb, (cx - hw + 0.025, cy - hh + 0.065, zp + 0.011), (cx + hw - 0.025, cy + hh - 0.025, zp + 0.017), "photo-sky" if kind == "hero-photo" else "photo-mid", rot_z_deg=tilt, pivot=piv)
-                add_box(cb, (cx - hw * 0.38, cy - hh + 0.065, zp + 0.016), (cx + hw * 0.38, cy + hh * 0.38, zp + 0.022), "photo-dark", rot_z_deg=tilt, pivot=piv)
-                if kind == "hero-photo":
-                    # Little red question-mark accent / suspect circle
-                    add_box(cb, (cx - 0.04, cy - 0.02, zp + 0.021), (cx + 0.04, cy + 0.08, zp + 0.026), "poster-red", rot_z_deg=tilt, pivot=piv)
-            elif kind == "clipping":
-                # Headline bar + text lines
-                add_box(cb, (cx - hw + 0.025, cy + hh - 0.065, zp + 0.011), (cx + hw - 0.025, cy + hh - 0.028, zp + 0.017), "ink", rot_z_deg=tilt, pivot=piv)
-                for row_i in range(3):
-                    ry = cy + hh - 0.105 - row_i * 0.036
-                    add_box(cb, (cx - hw + 0.025, ry, zp + 0.011), (cx + hw - 0.045, ry + 0.014, zp + 0.016), "photo-mid", rot_z_deg=tilt, pivot=piv)
-            else:
-                # Handwritten note lines
-                for row_i in range(3):
-                    ry = cy + hh - 0.075 - row_i * 0.048
-                    add_box(cb, (cx - hw + 0.03, ry, zp + 0.011), (cx + hw - 0.04, ry + 0.014, zp + 0.016), "ink", rot_z_deg=tilt, pivot=piv)
 
-            # Pushpin near top center of each pinned item
+            def box(x0: float, y0: float, x1: float, y1: float, part: str, lift: float) -> None:
+                add_box(body, (cx + x0, cy + y0, zp + lift), (cx + x1, cy + y1, zp + lift + 0.005), part, rot_z_deg=tilt, pivot=piv)
+
+            add_box(body, (cx - hw, cy - hh, zp), (cx + hw, cy + hh, zp + 0.012), paper, rot_z_deg=tilt, pivot=piv)
+            # The picture inside a polaroid: from just under the top to the broad white strip.
+            ix0, ix1, iy0, iy1 = -hw + 0.025, hw - 0.025, -hh + 0.065, hh - 0.025
+            if clue in ("print", "glass", "bark", "carton", "fridge", "cuffs"):
+                box(ix0, iy0, ix1, iy1, "photo-sky" if clue == "bark" else "photo-dark", 0.011)
+            if clue == "print":
+                # A paw print in red: a pad and four toes.
+                box(-0.05, -0.04, 0.05, 0.04, "poster-red", 0.016)
+                for tx in (-0.06, -0.02, 0.02, 0.06):
+                    box(tx - 0.014, 0.055, tx + 0.014, 0.085, "poster-red", 0.016)
+            elif clue == "glass":
+                # A red puddle and pale shards of glass.
+                box(-0.09, -0.04, 0.08, 0.01, "poster-red", 0.016)
+                for gx, gy in ((-0.05, 0.05), (0.02, 0.07), (0.06, 0.03)):
+                    box(gx - 0.012, gy - 0.02, gx + 0.012, gy + 0.02, "chrome", 0.021)
+            elif clue == "bark":
+                # The dog: head and ears, ringed in red.
+                box(-0.07, -0.05, 0.07, 0.07, "coat-tan", 0.016)
+                box(-0.09, 0.03, -0.06, 0.10, "coat-shade", 0.016)
+                box(0.06, 0.03, 0.09, 0.10, "coat-shade", 0.016)
+                box(-0.11, -0.08, 0.11, -0.065, "poster-red", 0.021)
+                box(-0.11, 0.105, 0.11, 0.12, "poster-red", 0.021)
+            elif clue == "carton":
+                # A carton of Beet It!: a violet box with a pale label.
+                box(-0.05, -0.06, 0.05, 0.08, "book-violet", 0.016)
+                box(-0.04, -0.01, 0.04, 0.03, "paper", 0.021)
+            elif clue == "fridge":
+                # An open fridge, full of cheese.
+                box(-0.07, -0.07, 0.07, 0.09, "takeaway-box", 0.016)
+                for sy in (-0.04, 0.01, 0.06):
+                    box(-0.05, sy, 0.05, sy + 0.025, "bulb", 0.021)
+            elif clue == "cuffs":
+                # Two cuffs on a chain.
+                for rx in (-0.05, 0.05):
+                    box(rx - 0.03, -0.03, rx + 0.03, 0.03, "chrome", 0.016)
+                    box(rx - 0.015, -0.015, rx + 0.015, 0.015, "photo-dark", 0.021)
+                box(-0.02, -0.005, 0.02, 0.005, "chrome", 0.016)
+            elif clue == "page":
+                # Old sheet music, and the number one ringed in red.
+                for row_i in range(5):
+                    ry = hh - 0.06 - row_i * 0.045
+                    box(-hw + 0.03, ry, hw - 0.03, ry + 0.008, "ink", 0.011)
+                box(0.03, -hh + 0.03, 0.09, -hh + 0.08, "poster-red", 0.011)
+            elif clue == "song":
+                # A clipping: headline, lines, and a wedge of cheese.
+                box(-hw + 0.025, hh - 0.065, hw - 0.025, hh - 0.028, "ink", 0.011)
+                for row_i in range(3):
+                    ry = hh - 0.105 - row_i * 0.036
+                    box(-hw + 0.025, ry, 0.0, ry + 0.014, "photo-mid", 0.011)
+                box(0.03, -hh + 0.03, 0.12, -hh + 0.10, "bulb", 0.011)
+            elif clue == "notepad":
+                # Handwritten lines and greasy yellow stains.
+                for row_i in range(4):
+                    ry = hh - 0.07 - row_i * 0.05
+                    box(-hw + 0.03, ry, hw - 0.04, ry + 0.012, "ink", 0.011)
+                box(-0.06, -0.08, 0.0, -0.03, "pin-gold", 0.016)
+                box(0.03, 0.02, 0.08, 0.06, "pin-gold", 0.016)
+            elif clue == "pass":
+                # A crew pass: a dark band, a pale panel and its lanyard.
+                box(-hw + 0.02, hh - 0.08, hw - 0.02, hh - 0.03, "photo-dark", 0.011)
+                box(-hw + 0.03, -hh + 0.04, hw - 0.03, 0.0, "paper", 0.011)
+                box(-0.012, hh, 0.012, hh + 0.08, "photo-dark", 0.0)
+
+            # A pushpin near the top centre.
             px, py, pz = cx, cy + hh - 0.032, zp + 0.024
-            add_lathe(cb, px, pz, [(py - 0.016, 0.018), (py + 0.016, 0.018)], pin_col, sides=8)
-            pin_pts.append((px, py, pz + 0.008))
+            add_lathe(body, px, pz, [(py - 0.016, 0.018), (py + 0.016, 0.018)], pin_col, sides=8)
+            pins[clue] = (px, py, pz + 0.008)
+            self.room.hotspot(f"board-{clue}", body.finish(f"board-{clue}"), strict=False)
 
-        # Crisscrossing red investigation string connecting the clues in a web!
-        links = [
-            (0, 4), (1, 4), (2, 4), (3, 4), (5, 4), (6, 4), (7, 4),
-            (0, 1), (1, 2), (0, 3), (2, 5), (3, 6), (6, 7), (7, 5),
+        # Red string from Bark to every clue, and between the pairs: up once the case is put
+        # together (`hit_board-string`).
+        strings = self.room.body()
+        links = [(c, "bark") for c in pins if c != "bark"] + [
+            ("glass", "carton"), ("cuffs", "fridge"), ("pass", "notepad"), ("song", "page"), ("print", "glass"),
         ]
         for a, b in links:
-            p0, p1 = pin_pts[a], pin_pts[b]
+            p0, p1 = pins[a], pins[b]
             # Slight downward sag at midpoint for authentic string tension
             mid = (0.5 * (p0[0] + p1[0]), 0.5 * (p0[1] + p1[1]) - 0.018, 0.5 * (p0[2] + p1[2]) + 0.004)
-            add_tube(cb, [p0, mid, p1], 0.0065, "poster-red", sides=5, smooth=False)
-
-        self.room.hotspot("case-board", cb.finish("case-board"), strict=False)
+            add_tube(strings, [p0, mid, p1], 0.0065, "poster-red", sides=5, smooth=False)
+        self.room.hotspot("board-string", strings.finish("board-string"), strict=False)
 
     # --- 8. Battered sofa (`hit_sofa`) with `seat_sofa` (kind: "bench") ---
 

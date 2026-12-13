@@ -98,6 +98,12 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 - THEN the character's improvised conversation opens, with its brief and triggers
 - AND what comes after the conversation waits until the player leaves it
 
+#### Scenario: A conversation the character ends
+- GIVEN a `converse` with `stay`
+- WHEN its improvised conversation is open
+- THEN the panel offers no Leave, no option leaves and Escape does nothing, and the character is told it decides when the talk is over
+- AND once the character sets off a trigger, the AI is not answering or the turns run out, the player may leave as usual
+
 #### Scenario: An improv node's offline fallback
 - GIVEN an improv node with a fallback
 - WHEN the AI does not answer one of its turns
@@ -652,7 +658,7 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 
 ### Requirement: Everyone's pronouns
-A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.84). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
+A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.85). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
 
 #### Scenario: Talking about the bartender
 - GIVEN the bartender Nina has `pronouns: "she"` and another character's prompt mentions the bartender

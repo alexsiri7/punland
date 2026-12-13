@@ -147,7 +147,7 @@ class Knowledge:
     spread: bool = False
 
 
-# A character's pronouns in content/characters.json (schema 1.84), as the model is told them.
+# A character's pronouns in content/characters.json (schema 1.85), as the model is told them.
 PRONOUNS = {"he": "he/him", "she": "she/her", "they": "they/them"}
 
 
@@ -185,10 +185,10 @@ class Character:
     must_not_reveal: tuple[SheetPart, ...] = ()
     # Whether this character gives hints from open goals'/deals' hint ladders (schema 1.55, #553).
     gives_hints: bool = False
-    # The cast's pronouns (schema 1.84), every character of the game, read from
+    # The cast's pronouns (schema 1.85), every character of the game, read from
     # content/characters.json: told for whoever the prompt mentions, so nobody is misgendered.
     people: tuple[Person, ...] = ()
-    # Its own pronouns, from its sheet (schema 1.84), for when content/characters.json isn't there.
+    # Its own pronouns, from its sheet (schema 1.85), for when content/characters.json isn't there.
     pronouns: str | None = None
 
 
@@ -527,7 +527,7 @@ def _pronouns(data: dict, source: str) -> str | None:
 
 
 def people_from_content(data: object, source: str) -> tuple[Person, ...]:
-    """Every character's pronouns from `content/characters.json` (schema 1.84); those without
+    """Every character's pronouns from `content/characters.json` (schema 1.85); those without
     any are left out."""
     if not isinstance(data, dict):
         raise ValueError(f"{source}: must be a JSON object")

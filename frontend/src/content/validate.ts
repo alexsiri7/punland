@@ -527,7 +527,7 @@ export function readContent(files: ContentFiles): ContentResult {
       const closeUp = entry.get("closeUp").optional((field) => field.boolean());
       // What the player calls them until they hear the name (schema 1.65, domain/names.ts).
       const stranger = entry.get("stranger").optional((field) => field.text());
-      // How every other character's chat refers to them (schema 1.84).
+      // How every other character's chat refers to them (schema 1.85).
       const pronouns = entry
         .get("pronouns")
         .optional((field) => {
@@ -5091,10 +5091,15 @@ function readEffect(effect: Field, known: Known): Effect {
         return node;
       });
       const play = readPlay(effect);
+      const stay = effect.get("stay").optional((f) => {
+        if (f.value !== true) f.problem("must be true");
+        return true as const;
+      });
       return {
         converse: id as ConversationId,
         ...(at !== undefined && { at }),
         ...(play !== undefined && { play }),
+        ...(stay !== undefined && { stay }),
       };
     }
     case "gesture": {

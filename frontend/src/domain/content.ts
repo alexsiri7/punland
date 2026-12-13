@@ -748,14 +748,14 @@ export interface Character extends Entity {
    */
   closeUp?: false;
   /**
-   * How the character is referred to (schema 1.84): `he`, `she` or `they`. Every other
+   * How the character is referred to (schema 1.85): `he`, `she` or `they`. Every other
    * character's chat is told it whenever it mentions them, so nobody guesses their gender
    * (owner 2026-12-13: a chat called Nina the bartender "he"). For the backend.
    */
   pronouns?: Pronouns;
 }
 
-/** A character's pronouns (schema 1.84): he/him, she/her or they/them. */
+/** A character's pronouns (schema 1.85): he/him, she/her or they/them. */
 export const PRONOUNS = ["he", "she", "they"] as const;
 export type Pronouns = (typeof PRONOUNS)[number];
 
@@ -1101,9 +1101,11 @@ export type Effect =
   /**
    * The conversation plays, from its entry or the node `at`, as `play` says (else as it says
    * itself: in the conversation panel with its character by default); the effects after this one
-   * wait until it ends. A node's own `play` changes the mode from that node on.
+   * wait until it ends. A node's own `play` changes the mode from that node on. With `stay`
+   * (schema 1.84) the character ends an improvised conversation, not the player: no Leave and no
+   * option that leaves, until the character sets off one of its triggers or the talk is over.
    */
-  | { converse: ConversationId; at?: string; play?: PlayMode }
+  | { converse: ConversationId; at?: string; play?: PlayMode; stay?: true }
   /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */

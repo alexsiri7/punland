@@ -4809,6 +4809,13 @@
       "pronouns": "she"
     },
     {
+      "id": "atturnip",
+      "name": "Atturnip at Law",
+      "model": "character/atturnip",
+      "stranger": "Turnip in a suit",
+      "pronouns": "he"
+    },
+    {
       "id": "bruce-sproutsteen",
       "name": "Bruce Sproutsteen",
       "model": "character/bruce-sproutsteen",
