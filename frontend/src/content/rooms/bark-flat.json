@@ -122,6 +122,9 @@
               "wait": 1200
             },
             {
+              "zoom": "fridge"
+            },
+            {
               "say": "No food in it. Just cheese. Brie, cheddar, something blue that's looking back at me."
             },
             {
@@ -136,6 +139,9 @@
             {
               "say": "Don't shut it. Click. A dog with a fridge full of cheese, for the board.",
               "by": "starchy"
+            },
+            {
+              "zoomOut": true
             },
             {
               "learn": "mem-cheese-fridge"

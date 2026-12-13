@@ -319,6 +319,12 @@
                                           "by": "gordon-ram-sey"
                                         },
                                         {
+                                          "zoom": "cheese-bell"
+                                        },
+                                        {
+                                          "sound": "sfx/door-release"
+                                        },
+                                        {
                                           "set": "cheese-unchained",
                                           "to": true
                                         },
@@ -326,6 +332,9 @@
                                           "say": "Mmmph. Mmmmmph.",
                                           "by": "gordon-ram-sey",
                                           "gesture": "nod"
+                                        },
+                                        {
+                                          "zoomOut": true
                                         },
                                         {
                                           "move": "gordon-ram-sey",

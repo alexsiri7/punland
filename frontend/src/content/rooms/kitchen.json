@@ -580,10 +580,16 @@
           ],
           "effects": [
             {
+              "zoom": "cheese-bell"
+            },
+            {
               "say": "A whole wheel of cheese under a glass bell, gleaming like a trophy. Chained to the shelf, with a padlock the size of my head."
             },
             {
               "say": "A little tag: RESERVED."
+            },
+            {
+              "zoomOut": true
             }
           ]
         },
