@@ -208,7 +208,7 @@
     },
     "character/rival": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/rival"
     },
     "character/russell-caw": {
@@ -223,7 +223,7 @@
     },
     "character/shop-owner": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/shop-owner"
     },
     "character/snoop-hog": {
