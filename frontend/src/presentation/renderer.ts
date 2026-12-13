@@ -1,4 +1,4 @@
-import type { Expression, FloorPoint, FloorUnits, ModelId, PlaceId, PropState, Rect, RoomCamera, SeatId } from '../domain';
+import type { Expression, FloorPoint, FloorUnits, Lighting, ModelId, PlaceId, PropState, Rect, RoomCamera, SeatId } from '../domain';
 
 /** A point in scene pixels (1280 x 640 for the room, with the UI bar under it). */
 export interface ScenePoint {
@@ -38,6 +38,11 @@ export interface SceneView {
    * world"); left out, the street's indie dusk.
    */
   light?: RoomLight;
+  /**
+   * The mood the room is lit in, from its content (schema 1.83); left out, the renderer picks one
+   * for the room. `light: 'screen'` wins over it.
+   */
+  lighting?: Lighting;
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   bandName?: string;
   /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */

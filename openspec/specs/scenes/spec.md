@@ -1155,3 +1155,10 @@ With dev mode on, each stat that is not a sum of others or the band's size SHALL
 #### Scenario: Editing the band and its numbers
 - WHEN dev mode is on and the player sets the followers to a number and ticks a musician on an instrument
 - THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out
+
+### Requirement: A room sets its own lighting
+A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream or screen), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
+
+#### Scenario: A room lit as noir
+- WHEN a room's content names the `noir` lighting and the player enters it
+- THEN the room is lit in the noir mood, whatever the game would have picked for it
