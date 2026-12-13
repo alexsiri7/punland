@@ -124,6 +124,16 @@
               "say": "Ninety thousand voices sing the next line before I get to it."
             },
             {
+              "pullBack": "wide",
+              "ms": 8000
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 9000
+            },
+            {
               "zoomOut": true
             },
             {
@@ -185,6 +195,16 @@
               "say": "Ninety thousand voices sing the next line before I get to it."
             },
             {
+              "pullBack": "wide",
+              "ms": 8000
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 9000
+            },
+            {
               "zoomOut": true
             },
             {
@@ -240,6 +260,16 @@
             },
             {
               "say": "Ninety thousand voices sing the next line before I get to it."
+            },
+            {
+              "pullBack": "wide",
+              "ms": 8000
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "wait": 9000
             },
             {
               "zoomOut": true

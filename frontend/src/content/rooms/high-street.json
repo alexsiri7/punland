@@ -79,7 +79,7 @@
           "item": "lesson-flyer",
           "effects": [
             {
-              "say": "I hold the flyer up to the buzzer. It doesn't read. I should just press it."
+              "say": "It's a buzzer, not a ticket barrier."
             }
           ]
         },
@@ -341,7 +341,7 @@
           ],
           "effects": [
             {
-              "say": "Police tape across the street door: POLICE LINE - DO NOT CROSS. I duck under it. The beet cop's big brass key fits."
+              "say": "POLICE LINE - DO NOT CROSS. Fine. I'll go under."
             },
             {
               "sound": "sfx/door"
@@ -558,7 +558,7 @@
           ],
           "effects": [
             {
-              "say": "Police tape across the street door: POLICE LINE - DO NOT CROSS. I duck under it. The beet cop's big brass key fits."
+              "say": "POLICE LINE - DO NOT CROSS. Fine. I'll go under."
             },
             {
               "sound": "sfx/door"
@@ -1748,7 +1748,7 @@
               "wear": "star-shades"
             },
             {
-              "say": "Eight Punds in the honesty box. Star shades on. The street got darker and I got cooler."
+              "say": "The street got darker and I got cooler."
             },
             {
               "changeStat": "looks",
