@@ -19,9 +19,10 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
-from lib.build import Body, Point, Skin, blend, blender, gltf
+from lib.build import Body, Point, Rig, Skin, blend, blender, gltf
 from lib.clips import Style, clips, sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
@@ -48,9 +49,23 @@ COLOURS = {
     "suede-trim": "#3E5572",    # STYLE.md Hoodie shade: suede toe cap & heel counter
     "roots": "#7C6E50",         # subtle dried parsley root tendrils at the ankle cuffs
     "sole": "#26262C",          # STYLE.md Jeans: dark rubber outsole
+    "eyes": "#F4EFE6",          # warm off-white sclera visible through tinted aviators
+    "pupils": "#16161A",        # deep ink crooner pupils
+    "eye-shine": "#FFE3A0",     # STYLE.md Bulb: warm upper-left catchlight
+    "eyelids": "#3E5E44",       # STYLE.md Leaf: cool half-lidded crooner eyelids
     "brows": "#2A1C1A",         # STYLE.md Ink: cocked crooner brows
     "mouth": "#2A1C1A",         # STYLE.md Ink: classic curled crooner smirk
+    "mouth-inside": "#1A1010",  # deeper dark ink interior for `face_mouth_open`
 }
+
+# Semi-transparent tinted aviator lenses so his eyes, blinks, and expressions read through the shades.
+ALPHA_MATERIALS = {
+    "lenses": 0.56,
+    "lens-glint": 0.36,
+}
+
+#: Centre of `face_mouth_open` (glTF axes, metres), aligned with his curled crooner smirk.
+MOUTH_CENTER: Point = (0.002, 1.348, 0.129)
 
 #: Metres, to the peak of his pompadour leaf quiff; the registry's `height` for character/elvis-parsley.
 HEIGHT = 1.65
@@ -770,10 +785,60 @@ def parsley_head_and_face(body: Body) -> None:
             tip_extend=0.012,
         )
 
+    # Full face.ts eye parts (`eyes`, `pupils`, `eye-shine`, `eyelids`), both eyes of each part in
+    # one material, seated cleanly on the parsley cheekbones behind the tinted aviator lenses.
+    for sx in (1, -1):
+        ex, ey, ez = sx * 0.047, 1.416, 0.1125
+        yaw = sx * 16.0
+        add_ellipsoid(
+            body,
+            (ex, ey, ez),
+            (0.021, 0.017, 0.010),
+            "eyes",
+            "head",
+            u_segs=8,
+            v_segs=4,
+            rot_xyz=(0.0, yaw, 0.0),
+            smooth=True,
+        )
+        add_ellipsoid(
+            body,
+            (ex + sx * 0.001, ey - 0.001, ez + 0.0082),
+            (0.0095, 0.0105, 0.005),
+            "pupils",
+            "head",
+            u_segs=8,
+            v_segs=4,
+            rot_xyz=(0.0, yaw, 0.0),
+            smooth=True,
+        )
+        add_ellipsoid(
+            body,
+            (ex - 0.004, ey + 0.004, ez + 0.0112),
+            (0.0042, 0.0042, 0.0025),
+            "eye-shine",
+            "head",
+            u_segs=6,
+            v_segs=3,
+            smooth=False,
+        )
+        # Cool relaxed half-lidded crooner upper eyelids (drop cleanly over eyes on blink, lift on surprised)
+        add_ellipsoid(
+            body,
+            (ex, ey + 0.0095, ez + 0.0045),
+            (0.0228, 0.010, 0.0110),
+            "eyelids",
+            "head",
+            u_segs=8,
+            v_segs=4,
+            rot_xyz=(0.0, yaw, 0.0),
+            smooth=True,
+        )
+
     # Expressive cocked crooner brows just above the gold shades rim
     add_curved_tube(
         body,
-        [(0.016, 1.460, 0.120), (0.048, 1.476, 0.118), (0.080, 1.466, 0.102)],
+        [(0.016, 1.460, 0.123), (0.048, 1.476, 0.120), (0.080, 1.466, 0.104)],
         [0.006, 0.0085, 0.005],
         "brows",
         "head",
@@ -782,7 +847,7 @@ def parsley_head_and_face(body: Body) -> None:
     )
     add_curved_tube(
         body,
-        [(-0.016, 1.458, 0.120), (-0.048, 1.466, 0.118), (-0.080, 1.458, 0.102)],
+        [(-0.016, 1.458, 0.123), (-0.048, 1.466, 0.120), (-0.080, 1.458, 0.104)],
         [0.006, 0.0085, 0.005],
         "brows",
         "head",
@@ -790,16 +855,17 @@ def parsley_head_and_face(body: Body) -> None:
         smooth=False,
     )
 
-    # Iconic asymmetric curled Elvis smirk ("curls his leaf at everyone")
+    # Iconic asymmetric curled Elvis smirk ("curls his leaf at everyone"), sized inside
+    # 0.75 * half-eye-spacing so face.ts surprised morphs tuck the smirk cleanly under face_mouth_open.
     add_curved_tube(
         body,
         [
-            (-0.038, 1.346, 0.116),
-            (-0.010, 1.343, 0.126),
-            (0.018, 1.350, 0.124),
-            (0.046, 1.365, 0.112),
+            (-0.031, 1.345, 0.120),
+            (-0.008, 1.343, 0.126),
+            (0.014, 1.347, 0.125),
+            (0.032, 1.356, 0.119),
         ],
-        [0.0045, 0.0062, 0.0065, 0.0045],
+        [0.0042, 0.0060, 0.0062, 0.0042],
         "mouth",
         "head",
         sides=5,
@@ -861,10 +927,10 @@ def pompadour_quiff(body: Body) -> None:
 
 
 def aviator_shades(body: Body) -> None:
-    """Iconic gold-rimmed Elvis aviator sunglasses with double brow bar, dusk-blue lenses,
-    and crisp diagonal specular reflection glints."""
+    """Iconic gold-rimmed Elvis aviator sunglasses with double brow bar, tinted dusk-blue lenses
+    (semi-transparent so eyes, blinks, and expressions read through them), and subtle diagonal glints."""
     y_eye = 1.416
-    z_front = 0.122
+    z_front = 0.131
 
     # Double gold bridge (classic Elvis TCB aviator double bar)
     add_curved_tube(
@@ -878,7 +944,7 @@ def aviator_shades(body: Body) -> None:
     )
     add_curved_tube(
         body,
-        [(-0.018, y_eye + 0.008, z_front + 0.004), (0.0, y_eye + 0.012, z_front + 0.008), (0.018, y_eye + 0.008, z_front + 0.004)],
+        [(-0.018, y_eye + 0.008, z_front + 0.003), (0.0, y_eye + 0.012, z_front + 0.006), (0.018, y_eye + 0.008, z_front + 0.003)],
         [0.0042, 0.0045, 0.0042],
         "gold",
         "head",
@@ -913,7 +979,7 @@ def aviator_shades(body: Body) -> None:
         add_curved_tube(
             body,
             rim_pts,
-            [0.0055] * len(rim_pts),
+            [0.0050] * len(rim_pts),
             "gold",
             "head",
             sides=5,
@@ -922,21 +988,21 @@ def aviator_shades(body: Body) -> None:
             smooth=False,
         )
 
-        # Solid tinted lens plate inside the rim
-        lens_pts = [to_world(u * 0.90, v * 0.90, 0.003) for u, v in lens_uv] + [
-            to_world(u * 0.90, v * 0.90, -0.005) for u, v in lens_uv
+        # Thin tinted lens plate inside the rim (clears eyes/eyelids behind it in all expressions)
+        lens_pts = [to_world(u * 0.92, v * 0.92, 0.0018) for u, v in lens_uv] + [
+            to_world(u * 0.92, v * 0.92, -0.0012) for u, v in lens_uv
         ]
         body.hull(lens_pts, "lenses", "head")
 
-        # Crisp angled upper-left specular reflection bar on each lens
+        # Subtle angled upper-left specular reflection bar placed clear of the pupil
         glint_pts = [
-            to_world(-0.018 * sx, 0.014, 0.0055),
-            to_world(-0.006 * sx, 0.016, 0.0055),
-            to_world(-0.020 * sx, -0.010, 0.0055),
-            to_world(-0.028 * sx, -0.008, 0.0055),
-            to_world(-0.018 * sx, 0.014, 0.002),
-            to_world(-0.006 * sx, 0.016, 0.002),
-            to_world(-0.020 * sx, -0.010, 0.002),
+            to_world(-0.024 * sx, 0.017, 0.0032),
+            to_world(-0.015 * sx, 0.018, 0.0032),
+            to_world(-0.025 * sx, -0.006, 0.0032),
+            to_world(-0.031 * sx, -0.004, 0.0032),
+            to_world(-0.024 * sx, 0.017, 0.0016),
+            to_world(-0.015 * sx, 0.018, 0.0016),
+            to_world(-0.025 * sx, -0.006, 0.0016),
         ]
         body.hull(glint_pts, "lens-glint", "head")
 
@@ -945,7 +1011,7 @@ def aviator_shades(body: Body) -> None:
             body,
             [
                 to_world(0.034, 0.016, -0.002),
-                (sx * 0.106, y_eye + 0.018, 0.068),
+                (sx * 0.106, y_eye + 0.018, 0.072),
                 (sx * 0.102, y_eye + 0.010, -0.005),
             ],
             [0.0055, 0.0055, 0.0045],
@@ -954,6 +1020,65 @@ def aviator_shades(body: Body) -> None:
             sides=4,
             smooth=False,
         )
+
+
+def build_open_mouth(rig: Rig, materials: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """`face_mouth_open` node riding the `head` bone: a dark sculpted crooner open-mouth 'ah'
+    centred at `MOUTH_CENTER` so the engine scales it cleanly from 0 to 1.6x without z-fighting
+    or floating."""
+    bm = bmesh.new()
+    rx, ry = 0.027, 0.0165
+    rz_front, rz_back = 0.0065, 0.0075
+    u_segs, v_segs = 12, 6
+
+    def mouth_point(nx: float, ny: float, nz: float) -> Point:
+        # Subtle crooner smile arch: slight upper-lip flatness and signature right-side (+X) curl
+        x = rx * nx
+        y = ry * ny + 0.0020 * nx + (0.0018 * (1.0 - nx * nx) if ny > 0 else 0.0)
+        # Curve back smoothly along the parsley cheek contour so corners tuck into the face at 1.6x
+        cheek_curve = -8.0 * x * x
+        z = cheek_curve + (rz_front * nz if nz >= 0 else rz_back * nz)
+        return (x, y, z)
+
+    rings: list[list[bmesh.types.BMVert]] = []
+    for iv in range(1, v_segs):
+        phi = -0.5 * math.pi + math.pi * iv / v_segs
+        cp, sp = math.cos(phi), math.sin(phi)
+        ring_v: list[bmesh.types.BMVert] = []
+        for iu in range(u_segs):
+            th = 2.0 * math.pi * iu / u_segs
+            p = mouth_point(cp * math.cos(th), sp, cp * math.sin(th))
+            ring_v.append(bm.verts.new(blender(p)))
+        rings.append(ring_v)
+
+    pole_bot = bm.verts.new(blender(mouth_point(0.0, -1.0, 0.0)))
+    pole_top = bm.verts.new(blender(mouth_point(0.0, 1.0, 0.0)))
+    faces: list[bmesh.types.BMFace] = []
+    for iu in range(u_segs):
+        jn = (iu + 1) % u_segs
+        faces.append(bm.faces.new((pole_bot, rings[0][jn], rings[0][iu])))
+        faces.append(bm.faces.new((rings[-1][iu], rings[-1][jn], pole_top)))
+    for r0, r1 in zip(rings[:-1], rings[1:], strict=True):
+        for iu in range(u_segs):
+            jn = (iu + 1) % u_segs
+            faces.append(bm.faces.new((r0[iu], r0[jn], r1[jn], r1[iu])))
+    for f in faces:
+        f.smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(materials["mouth-inside"])
+
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(MOUTH_CENTER))
+    return obj
 
 
 def arm_and_leaf_hand(body: Body, side: str, x_sign: int) -> None:
@@ -1144,14 +1269,172 @@ def flared_leg_and_suede_shoe(body: Body, side: str, x_sign: int) -> None:
     add_curved_tube(body, [(fx - 0.022, 0.062, 0.074), (fx, 0.066, 0.080), (fx + 0.022, 0.062, 0.074)], [0.004, 0.005, 0.004], "gold", foot_b, sides=4, smooth=False)
 
 
+def _stitch_side_by_side(paths: Sequence[str], out_path: str) -> None:
+    """Stitches same-sized PNG renders horizontally into `out_path` using Blender's image API."""
+    imgs = [bpy.data.images.load(p, check_existing=False) for p in paths]
+    w, h = imgs[0].size[0], imgs[0].size[1]
+    total_w = w * len(imgs)
+    combined = bpy.data.images.new("stitched", width=total_w, height=h, alpha=True)
+    # Copy row by row (Blender stores pixels bottom-to-top as flat RGBA floats).
+    buf = [0.0] * (total_w * h * 4)
+    for idx, img in enumerate(imgs):
+        px = list(img.pixels)
+        x_off = idx * w
+        for row in range(h):
+            src = row * w * 4
+            dst = (row * total_w + x_off) * 4
+            buf[dst : dst + w * 4] = px[src : src + w * 4]
+        bpy.data.images.remove(img)
+    combined.pixels.foreach_set(buf)
+    combined.filepath_raw = out_path
+    combined.file_format = "PNG"
+    combined.save()
+    bpy.data.images.remove(combined)
+
+
+def _render_face_previews(
+    rig: Rig,
+    body_obj: bpy.types.Object,
+    mouth_open: bpy.types.Object,
+    folder: str,
+) -> None:
+    """Renders `talk.png` (shut vs 1.6x open mouth side by side from cam_main's front-above angle)
+    and `expressions.png` (neutral, blink, and surprised using the exact three3d/face.ts math)."""
+    from lib.preview import camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    # Close-up camera matching cam_main's slight downward angle (~8 deg above horizontal)
+    look_at = blender((0.0, 1.430, 0.04))
+    cam = camera("face-closeup", look_at + blender((0.0, 0.22, 1.5)), look_at, ortho=0.52)
+
+    # 1. talk.png: mouth shut (hidden) vs mouth open (shown at 1.6x scale)
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    render(shut_path, cam, 512, 512)
+    mouth_open.hide_render = False
+    mouth_open.scale = (1.6, 1.6, 1.6)
+    render(open_path, cam, 512, 512)
+    _stitch_side_by_side([shut_path, open_path], os.path.join(folder, "talk.png"))
+    os.remove(shut_path)
+    os.remove(open_path)
+
+    # 2. expressions.png: neutral, blink, surprised (exact port of frontend/src/presentation/three3d/face.ts)
+    mesh = body_obj.data
+    orig_co = [v.co.copy() for v in mesh.vertices]
+    mat_names = [m.name.split(".")[0] for m in mesh.materials]
+    part_verts: dict[str, set[int]] = {}
+    for poly in mesh.polygons:
+        mname = mat_names[poly.material_index]
+        if mname in ("eyes", "pupils", "eye-shine", "eyelids", "brows", "mouth"):
+            part_verts.setdefault(mname, set()).update(poly.vertices)
+
+    def eye_centres(verts: set[int]) -> tuple[Vector, Vector, float]:
+        left = [gltf(orig_co[i]) for i in verts if gltf(orig_co[i]).x < 0]
+        right = [gltf(orig_co[i]) for i in verts if gltf(orig_co[i]).x >= 0]
+
+        def bounds(pts: list[Vector]) -> tuple[Vector, Vector]:
+            lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+            hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+            return lo, hi
+
+        l_lo, l_hi = bounds(left)
+        r_lo, r_hi = bounds(right)
+        return (l_lo + l_hi) * 0.5, (r_lo + r_hi) * 0.5, l_hi.y - l_lo.y
+
+    eye_l, eye_r, eye_size = eye_centres(part_verts["eyes"])
+    pup_l, pup_r, _ = eye_centres(part_verts["pupils"])
+
+    # Smile bounds (matching smileOf in face.ts)
+    half = (eye_r.x - eye_l.x) * 0.5
+    mouth_mid = [gltf(orig_co[i]) for i in part_verts["mouth"] if abs(gltf(orig_co[i]).x) < 0.75 * half]
+    m_min_y = min(p.y for p in mouth_mid)
+    m_max_y = max(p.y for p in mouth_mid)
+    m_top = m_min_y + 0.5 * (m_max_y - m_min_y)
+    smile_pts = [p for p in mouth_mid if p.y <= m_top]
+    smile_lo = Vector((min(p.x for p in smile_pts), min(p.y for p in smile_pts), min(p.z for p in smile_pts)))
+    smile_hi = Vector((max(p.x for p in smile_pts), max(p.y for p in smile_pts), max(p.z for p in smile_pts)))
+    smile_centre = (smile_lo + smile_hi) * 0.5
+    smile_centre.z = smile_hi.z
+
+    def scale_about(p: Vector, c: Vector, by: float) -> Vector:
+        return (p - c) * by + c
+
+    def squash_y(p: Vector, c: Vector, by: float) -> Vector:
+        return Vector((p.x, c.y + (p.y - c.y) * by, p.z))
+
+    def apply_expression(mode: str) -> None:
+        for i, v in enumerate(mesh.vertices):
+            v.co = orig_co[i].copy()
+        if mode == "neutral":
+            mouth_open.hide_render = True
+            mouth_open.scale = (1.0, 1.0, 1.0)
+        elif mode == "blink":
+            mouth_open.hide_render = True
+            mouth_open.scale = (1.0, 1.0, 1.0)
+            for name in ("eyes", "pupils", "eye-shine"):
+                for i in part_verts.get(name, ()):
+                    p = gltf(orig_co[i])
+                    eye = eye_l if p.x < 0 else eye_r
+                    mesh.vertices[i].co = blender(squash_y(p, eye, 0.08))
+            for i in part_verts.get("eyelids", ()):
+                p = gltf(orig_co[i])
+                mesh.vertices[i].co = blender(p + Vector((0.0, -0.42 * eye_size, 0.02 * eye_size)))
+            for i in part_verts.get("brows", ()):
+                p = gltf(orig_co[i])
+                mesh.vertices[i].co = blender(p + Vector((0.0, -0.08 * eye_size, 0.0)))
+        elif mode == "surprised":
+            mouth_open.hide_render = False
+            mouth_open.scale = (1.0, 1.0, 1.0)
+            for name in ("eyes", "eye-shine"):
+                for i in part_verts.get(name, ()):
+                    p = gltf(orig_co[i])
+                    eye = eye_l if p.x < 0 else eye_r
+                    mesh.vertices[i].co = blender(scale_about(p, eye, 1.18))
+            for i in part_verts.get("pupils", ()):
+                p = gltf(orig_co[i])
+                eye = eye_l if p.x < 0 else eye_r
+                own = pup_l if p.x < 0 else pup_r
+                moved = scale_about(p, own, 0.72) + (scale_about(own, eye, 1.18) - own)
+                mesh.vertices[i].co = blender(moved)
+            for i in part_verts.get("eyelids", ()):
+                p = gltf(orig_co[i])
+                eye = eye_l if p.x < 0 else eye_r
+                mesh.vertices[i].co = blender(scale_about(p, eye, 1.18) + Vector((0.0, 0.22 * eye_size, 0.0)))
+            for i in part_verts.get("brows", ()):
+                p = gltf(orig_co[i])
+                mesh.vertices[i].co = blender(p + Vector((0.0, 0.30 * eye_size, -0.04 * eye_size)))
+            for i in part_verts.get("mouth", ()):
+                p = gltf(orig_co[i])
+                if abs(p.x) < 0.75 * half and p.y <= m_top:
+                    mesh.vertices[i].co = blender(scale_about(p, smile_centre, 0.35))
+        mesh.update()
+
+    expr_paths = []
+    for mode in ("neutral", "blink", "surprised"):
+        apply_expression(mode)
+        p = os.path.join(folder, f"_expr_{mode}.png")
+        render(p, cam, 512, 512)
+        expr_paths.append(p)
+    apply_expression("neutral")
+    _stitch_side_by_side(expr_paths, os.path.join(folder, "expressions.png"))
+    for p in expr_paths:
+        os.remove(p)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
-    materials = {part: material(part, hex_colour) for part, hex_colour in COLOURS.items()}
+    materials = {
+        part: material(part, hex_colour, alpha=ALPHA_MATERIALS.get(part, 1.0))
+        for part, hex_colour in COLOURS.items()
+    }
     rig = armature("elvis-parsley", BIPED)
     body = Body(materials)
     build_body(body)
-    body.finish("elvis-parsley-body", rig.object)
+    body_obj = body.finish("elvis-parsley-body", rig.object)
+    mouth_open = build_open_mouth(rig, materials)
     anchors(rig, BIPED)
     style = Style(stride=0.82, knee=0.88, waddle=1.8, head=(-7, 6, 3))
     clips(rig, BIPED, style)
@@ -1160,6 +1443,7 @@ def main() -> None:
     if args.previews:
         from lib.preview import previews
 
+        mouth_open.hide_render = True
         previews(
             rig,
             os.path.abspath(args.previews),
@@ -1167,6 +1451,7 @@ def main() -> None:
             room="pub",
             clips=("idle", "talk", "walk", "sit"),
         )
+        _render_face_previews(rig, body_obj, mouth_open, os.path.abspath(args.previews))
 
 
 main()
