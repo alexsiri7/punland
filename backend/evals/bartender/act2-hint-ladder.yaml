@@ -1,0 +1,35 @@
+description: >
+  Act 2 hint ladder: with hint_asks unlocked for recruit-one, the bartender (a hint-giver) nudges
+  a stuck cat toward busking beside Bob Marrow on the High Street in her own dry, warm voice.
+state:
+  act: "2"
+  carrying: [guitar, map, gutter-lane-key]
+  goals: [help-close]
+  shown: [star-act2, prime-slot, recruit-one]
+  flags:
+    milk-served: true
+    first-show-played: true
+    band-name-asked: true
+  talked: [bartender]
+  met: [bartender]
+  objectives:
+    - id: recruit-one
+      name: Get someone into the band
+      ask: "How do I get someone into my band?"
+  hint_asks:
+    recruit-one: 2
+  story:
+    active: [Get someone into the band]
+    reached: [Help the bartender close up]
+    carrying: [Guitar, Map, Key to Gutter Lane]
+    band: []
+lines:
+  - say: "I'm completely stuck — how do I actually get a musician to join my band?"
+    mustSay:
+      - "Bob|Marrow|High Street|busk"
+    judge: >
+      She uses the unlocked hint naturally in character, pointing him toward Bob Marrow busking on
+      the High Street rather than dumping a full checklist. Options follow up on finding Bob or
+      saying goodbye to head out.
+runs: 3
+pass: 0.66

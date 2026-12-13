@@ -268,20 +268,6 @@
           "verb": "talk",
           "when": [
             {
-              "flag": "ano-on-ladder"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Sub-contra, sub-contra... Nearly there, young sir! Don't touch anything.",
-              "by": "shop-owner"
-            }
-          ]
-        },
-        {
-          "verb": "talk",
-          "when": [
-            {
               "act": "3"
             },
             {
@@ -307,7 +293,7 @@
               "by": "shop-owner"
             },
             {
-              "say": "Crew pass and all. SOUND CREW, ACCESS ALL AREAS. Never takes it off, me. Not even in the bath.",
+              "say": "Crew pass and all. SOUND CREW, ACCESS ALL AREAS. Lives in my back pocket, this. Even in the bath.",
               "by": "shop-owner",
               "gesture": "point"
             },
@@ -324,6 +310,13 @@
               "talk": "shop-owner"
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "ano-on-ladder"
+          }
         }
       ]
     },
@@ -583,31 +576,6 @@
               "act": "4-star"
             }
           ]
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "act": "3"
-              }
-            },
-            {
-              "not": {
-                "shown": "get-pass"
-              }
-            },
-            {
-              "not": {
-                "flag": "ano-pass-seen"
-              }
-            },
-            {
-              "has": "backstage-pass"
-            },
-            {
-              "goal": "get-pass"
-            }
-          ]
         }
       ]
     },
@@ -616,7 +584,7 @@
       "name": "Top shelf",
       "verb": "Ask about",
       "target": {
-        "entity": "strings-rack-full",
+        "entity": "rare-strings-shelf",
         "at": {
           "x": 1.58,
           "z": -3.48
@@ -643,108 +611,77 @@
         },
         {
           "verb": "look",
-          "when": [
-            {
-              "flag": "ano-ladder-seen"
-            }
-          ],
           "effects": [
             {
-              "say": "That sub-contra string. Could you dig it out? The Echo's doing a piece on the lowest note in Punland."
+              "say": "What do you keep up on that top shelf?"
             },
             {
-              "say": "A sub-contra! For the Echo, young sir, I'll turn that shelf inside out.",
+              "say": "The rare ones, young sir! Harp. Lute. Banjolele. And somewhere up there, a sub-contra for a double bass. Not seen it in forty years.",
+              "by": "shop-owner"
+            },
+            {
+              "say": "The lowest note in Punland? The Echo would want a picture of that."
+            },
+            {
+              "say": "For the Echo, young sir, I'll find it!",
               "by": "shop-owner",
               "gesture": "clap"
             },
             {
               "move": "shop-owner",
               "to": {
-                "x": 1,
-                "z": -3.25
+                "x": 2.2,
+                "z": -2.86
               }
-            },
-            {
-              "say": "Pass on the till, where I can see it.",
-              "by": "shop-owner",
-              "gesture": "give"
-            },
-            {
-              "sound": "sfx/footstep"
-            },
-            {
-              "wait": 300
-            },
-            {
-              "sound": "sfx/footstep"
-            },
-            {
-              "say": "Sub-contra... sub-contra... This could take a while.",
-              "by": "shop-owner"
             },
             {
               "set": "ano-on-ladder",
               "to": true
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "What do you keep up on that top shelf?"
             },
             {
-              "say": "The rare ones, young sir! Nobody ever asks. I'll show you.",
+              "face": {
+                "x": 2.2,
+                "z": -3.5
+              },
               "by": "shop-owner"
             },
             {
-              "move": "shop-owner",
+              "sound": "sfx/footstep"
+            },
+            {
+              "move": "ano-on-ladder",
+              "from": {
+                "x": 2.2,
+                "z": -2.86
+              },
               "to": {
-                "x": 1,
-                "z": -3.25
+                "x": 2.2,
+                "z": -3.04
               }
             },
             {
-              "say": "Pass off first. Caught it on a rung once and hung there like a church bell.",
-              "by": "shop-owner",
-              "gesture": "give"
-            },
-            {
-              "say": "On the till, where I can see it.",
-              "by": "shop-owner"
-            },
-            {
               "sound": "sfx/footstep"
             },
             {
-              "wait": 300
-            },
-            {
-              "sound": "sfx/footstep"
-            },
-            {
-              "say": "Harp. Lute. Banjolele. And somewhere up here, a sub-contra for a double bass. Not seen it in forty years.",
-              "by": "shop-owner"
-            },
-            {
-              "sound": "sfx/footstep"
-            },
-            {
-              "move": "shop-owner",
+              "move": "ano-on-ladder",
               "to": {
-                "x": 1.73,
-                "z": -3.24
+                "x": 2.2,
+                "z": -3.14
               }
             },
             {
-              "say": "And back on it goes. Never without it, me.",
-              "by": "shop-owner",
-              "gesture": "nod"
+              "face": {
+                "x": 2.2,
+                "z": -3.5
+              },
+              "by": "shop-owner"
             },
             {
-              "set": "ano-ladder-seen",
-              "to": true
+              "wait": 800
+            },
+            {
+              "say": "No... not here... not this one...",
+              "by": "shop-owner"
             }
           ]
         }
@@ -772,6 +709,88 @@
       ]
     },
     {
+      "id": "rare-shelf",
+      "name": "Top shelf",
+      "verb": "Look at",
+      "target": {
+        "entity": "rare-strings-shelf",
+        "at": {
+          "x": 1.58,
+          "z": -3.48
+        }
+      },
+      "walkTo": {
+        "x": 1.35,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A top shelf of dusty little packets. The labels are in pencil, and faded."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "shown": "get-pass"
+              }
+            },
+            {
+              "not": {
+                "flag": "ano-pass-seen"
+              }
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "goal": "get-pass"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stepladder",
+      "name": "Stepladder",
+      "verb": "Look at",
+      "target": {
+        "entity": "stepladder",
+        "at": {
+          "x": 2.2,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 2.2,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A stepladder behind the counter. Paint on every tread."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
       "id": "counter",
       "name": "Counter",
       "verb": "Look at",
@@ -791,28 +810,22 @@
             }
           ]
         }
-      ],
-      "presentWhen": [
-        {
-          "any": [
-            {
-              "not": {
-                "flag": "ano-on-ladder"
-              }
-            },
-            {
-              "has": "backstage-pass"
-            }
-          ]
-        }
       ]
     },
     {
-      "id": "crew-pass",
-      "name": "Crew pass",
-      "verb": "Take",
+      "id": "ano-on-ladder",
+      "name": "Mr P. Ano",
+      "verb": "Take pass from",
       "target": {
-        "node": "counter"
+        "entity": "shop-owner",
+        "at": {
+          "x": 2.2,
+          "z": -2.86
+        },
+        "faces": {
+          "x": 2.2,
+          "z": -3.5
+        }
       },
       "walkTo": {
         "x": 2.2,
@@ -823,21 +836,51 @@
           "verb": "pickup",
           "effects": [
             {
+              "face": {
+                "x": 2.2,
+                "z": -3.5
+              },
+              "by": "shop-owner"
+            },
+            {
+              "gesture": "take"
+            },
+            {
               "sound": "sfx/pickup"
             },
             {
               "give": "backstage-pass"
             },
             {
+              "say": "No... not here... not this one...",
+              "by": "shop-owner"
+            },
+            {
               "wait": 600
             },
             {
-              "say": "No... no... Sorry, young sir! Nobody's asked for a sub-contra in forty years.",
-              "by": "shop-owner",
-              "gesture": "shrug"
+              "sound": "sfx/footstep"
+            },
+            {
+              "move": "ano-on-ladder",
+              "to": {
+                "x": 2.2,
+                "z": -3.04
+              }
             },
             {
               "sound": "sfx/footstep"
+            },
+            {
+              "move": "ano-on-ladder",
+              "to": {
+                "x": 2.2,
+                "z": -2.86
+              }
+            },
+            {
+              "set": "ano-on-ladder",
+              "to": false
             },
             {
               "move": "shop-owner",
@@ -847,8 +890,9 @@
               }
             },
             {
-              "set": "ano-on-ladder",
-              "to": false
+              "say": "Sorry, young sir! Nobody's asked for a sub-contra in forty years.",
+              "by": "shop-owner",
+              "gesture": "shrug"
             },
             {
               "say": "Now where's my pass? ...Oh, I'll have left it in the bath.",
@@ -858,18 +902,12 @@
             {
               "reachGoal": "get-pass"
             }
-          ],
-          "clip": "take"
+          ]
         }
       ],
       "presentWhen": [
         {
           "flag": "ano-on-ladder"
-        },
-        {
-          "not": {
-            "has": "backstage-pass"
-          }
         }
       ]
     },

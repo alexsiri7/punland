@@ -1,13 +1,28 @@
 {
   "ambience": "ambience/kitchen",
   "world": "street",
-  "model": "scene/bark-flat",
+  "model": "scene/star-flat",
   "label": "PUNLAND · MY FLAT",
   "place": {
     "verb": "In",
     "name": "My flat"
   },
-  "hint": "Bark's old flat, mine now. The interviewer's due any minute.",
+  "hint": "Pidge Hilton's due any minute.",
+  "hints": [
+    {
+      "when": [
+        {
+          "flag": "interview-started"
+        },
+        {
+          "not": {
+            "goal": "star-headline"
+          }
+        }
+      ],
+      "text": "Pidge hasn't finished her questions."
+    }
+  ],
   "start": {
     "x": -1.2,
     "z": -1
@@ -110,16 +125,6 @@
             },
             {
               "converse": "pidge-hilton-talk"
-            },
-            {
-              "say": "Gorgeous, darling. That's a wrap!",
-              "by": "pidge-hilton"
-            },
-            {
-              "sound": "sfx/camera-shutter"
-            },
-            {
-              "reachGoal": "star-headline"
             }
           ]
         }
@@ -142,14 +147,20 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Seven gold discs, all mine. Bark's went in a box under the stairs, with a note that just says 'sorry'."
+              "zoom": "posters"
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "zoomOut": true
             }
           ]
         }
       ]
     },
     {
-      "id": "fridge",
+      "id": "fridge-closed",
       "name": "Fridge",
       "verb": "Open",
       "target": {
@@ -164,18 +175,56 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Milk. Only milk. No cheese has crossed this doorstep since the day I moved in."
+              "set": "star-fridge-open",
+              "to": true
             }
-          ]
+          ],
+          "clip": "reach_mid"
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "star-fridge-open"
+          }
         }
       ]
     },
     {
-      "id": "dog-bed",
-      "name": "Velvet dog bed",
+      "id": "fridge",
+      "name": "Fridge",
+      "verb": "Close",
+      "target": {
+        "node": "fridge"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "set": "star-fridge-open",
+              "to": false
+            }
+          ],
+          "clip": "reach_mid"
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "star-fridge-open"
+        }
+      ]
+    },
+    {
+      "id": "cat-bed",
+      "name": "Cat bed",
       "verb": "Look at",
       "target": {
-        "node": "dog-bed"
+        "node": "cat-bed"
       },
       "walkTo": {
         "x": 0.98,
@@ -186,29 +235,41 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Bark's old velvet bed. The Song Master naps in it when he visits. He says it smells of success."
+              "zoom": "cat-bed"
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "zoomOut": true
             }
           ]
         }
       ]
     },
     {
-      "id": "handcuffs",
-      "name": "Framed handcuffs",
+      "id": "guitar-case",
+      "name": "Guitar",
       "verb": "Look at",
       "target": {
-        "node": "handcuffs"
+        "node": "guitar-case"
       },
       "walkTo": {
-        "x": 2.25,
-        "z": -2.05
+        "x": 2.1,
+        "z": -1.95
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "The chewed handcuffs, framed. The detectives' idea of a house-warming present."
+              "zoom": "guitar-case"
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "zoomOut": true
             }
           ]
         }
@@ -254,6 +315,13 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            }
+          ],
           "effects": [
             {
               "sit": "sofa-1"
@@ -267,16 +335,6 @@
             },
             {
               "converse": "pidge-hilton-talk"
-            },
-            {
-              "say": "Gorgeous, darling. That's a wrap!",
-              "by": "pidge-hilton"
-            },
-            {
-              "sound": "sfx/camera-shutter"
-            },
-            {
-              "reachGoal": "star-headline"
             }
           ]
         }
@@ -289,33 +347,6 @@
     }
   ],
   "onStart": [
-    {
-      "when": [
-        {
-          "act": "4-star"
-        },
-        {
-          "not": {
-            "flag": "ending-intro"
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "Bark's old flat. Mine now. His gold discs went in a box; mine went up."
-        },
-        {
-          "say": "The interviewer's due any minute. Pidge Hilton, from Punland Tonight. Better look like a star who lives here."
-        },
-        {
-          "set": "ending-intro",
-          "to": true
-        }
-      ]
-    },
     {
       "when": [
         {

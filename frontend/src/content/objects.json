@@ -291,6 +291,16 @@
       "model": "object/strings-rack-full"
     },
     {
+      "id": "rare-strings-shelf",
+      "name": "Top shelf",
+      "model": "object/rare-strings-shelf"
+    },
+    {
+      "id": "stepladder",
+      "name": "Stepladder",
+      "model": "object/stepladder"
+    },
+    {
       "id": "pantry-closed",
       "name": "Pantry",
       "model": "object/pantry-closed"

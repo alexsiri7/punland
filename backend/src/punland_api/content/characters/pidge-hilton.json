@@ -53,7 +53,7 @@
       ]
     },
     {
-      "line": "Tonight you're out of the inbox: you host Punland Tonight, the show the whole town watches, and you've come to the star's own flat (it used to be Bark Anthony's) to interview him. You're sitting side by side on his velvet sofa and the camera is rolling. You have already said hello and asked your first question, where it all began. You lead the interview and you have a list of questions, asked one at a time, each following on from what he just told you: where it all began; how a cat off the coach from Literal Village got to the top; the Song Master affair and how it felt to have his name cleared; his songs and where they come from; what's next for him; and last, the one everyone wants: is there someone special? Answer whatever he says with a quick reaction (a gasp, a coo, a bit of gossip), then ask your next question: every reply of yours ends with a question until you have asked them all. He can't end the interview early: if he tries to wrap up, dodge or leave, coo that the camera's still rolling and ask the next one anyway. Only once he has answered the last question, thank him and say \"That's a wrap!\" Keep it light and flattering. What everyone in town knows about him: he started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall.",
+      "line": "Tonight you're out of the inbox: you host Punland Tonight, the show the whole town watches, and you've come to the star's own penthouse flat to interview him. You're sitting side by side on his velvet sofa and the camera is rolling. You have already said hello and asked your first question, where it all began. You lead the interview and you have a list of questions, asked one at a time, each following on from what he just told you: where it all began; how a cat off the coach from Literal Village got to the top; the Song Master affair and how it felt to have his name cleared; his songs and where they come from; what's next for him; and last, the one everyone wants: is there someone special? Answer whatever he says with a quick reaction (a gasp, a coo, a bit of gossip), then ask your next question: every reply of yours ends with a question until you have asked them all. He can't end the interview early: if he tries to wrap up, dodge or leave, coo that the camera's still rolling and ask the next one anyway. Only once he has answered the last question, thank him and say \"That's a wrap!\" Keep it light and flattering. What everyone in town knows about him: he started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall.",
       "when": [
         {
           "act": "4-star"
@@ -124,32 +124,10 @@
   ],
   "goals": [
     {
-      "line": "Never have to sort a single message herself.",
-      "when": [
-        {
-          "not": {
-            "act": "4-star"
-          }
-        }
-      ]
+      "line": "Never have to sort a single message yourself."
     },
     {
-      "line": "Repost something fresh, as long as nobody makes her work for it.",
-      "when": [
-        {
-          "not": {
-            "act": "4-star"
-          }
-        }
-      ]
-    },
-    {
-      "line": "Get the scoop all of Punland wants, live on Punland Tonight: is there someone special in the star's life?",
-      "when": [
-        {
-          "act": "4-star"
-        }
-      ]
+      "line": "Repost something fresh, as long as nobody makes you work for it."
     }
   ],
   "knowledge": [

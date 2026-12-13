@@ -1252,6 +1252,22 @@
       }
     },
     {
+      "id": "object/rare-strings-shelf",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/rare-strings-shelf.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/stepladder",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/stepladder.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/pantry-closed",
       "kind": "object",
       "model3d": {

@@ -1,8 +1,8 @@
 name: Model evals
 
 # Runs the real-model dialogue and song eval harness (`punland-evals`) against the
-# configured Requesty model, capped at <= 500 calls per run (default 200), and uploads
-# the JSON and Markdown reports as workflow artifacts (and to the job summary).
+# configured Requesty model, capped at <= 800 calls per run (default 500), and uploads
+# the JSON, Markdown and transcript reports as workflow artifacts (and to the job summary).
 #
 # Runs nightly on main and on demand (`workflow_dispatch`, restricted to main).
 # It is not a gate: it never runs on pull requests and no branch protection requires it.
@@ -21,10 +21,24 @@ on:
         default: ""
         type: string
       max_calls:
-        description: Hard cap on total model calls (integer, 0-500)
+        description: Hard cap on total model calls (integer, 0-800)
         required: false
-        default: "200"
+        default: "500"
         type: string
+      judge:
+        description: Run the AI turn judge (--judge) using the default frontier Sonnet judge model
+        required: false
+        default: true
+        type: boolean
+      judge_model:
+        description: Optional judge model override (allow-listed; default uses anthropic/claude-sonnet-5-5)
+        required: false
+        default: default
+        type: choice
+        options:
+          - default
+          - anthropic/claude-sonnet-5-5
+          - anthropic/claude-haiku-5-5
       model:
         description: Optional model override (allow-listed; default uses PUNLAND_DIALOGUE_MODEL)
         required: false
@@ -55,11 +69,12 @@ jobs:
       - name: Validate dispatch inputs
         working-directory: .
         env:
-          EVAL_MAX_CALLS: ${{ inputs.max_calls || '200' }}
+          EVAL_MAX_CALLS: ${{ inputs.max_calls || '500' }}
           EVAL_MODEL: ${{ inputs.model || 'default' }}
+          EVAL_JUDGE_MODEL: ${{ inputs.judge_model || 'default' }}
         run: |
-          if ! [[ "$EVAL_MAX_CALLS" =~ ^(0|[1-9][0-9]{0,2})$ ]] || [ "$EVAL_MAX_CALLS" -gt 500 ]; then
-            echo "::error::Invalid max_calls '$EVAL_MAX_CALLS': must be an integer between 0 and 500"
+          if ! [[ "$EVAL_MAX_CALLS" =~ ^(0|[1-9][0-9]{0,2})$ ]] || [ "$EVAL_MAX_CALLS" -gt 800 ]; then
+            echo "::error::Invalid max_calls '$EVAL_MAX_CALLS': must be an integer between 0 and 800"
             exit 1
           fi
           case "$EVAL_MODEL" in
@@ -67,6 +82,14 @@ jobs:
               ;;
             *)
               echo "::error::Model '$EVAL_MODEL' is not in the allow-list (default, anthropic/claude-haiku-5-5, anthropic/claude-haiku-4-5)"
+              exit 1
+              ;;
+          esac
+          case "$EVAL_JUDGE_MODEL" in
+            ""|default|anthropic/claude-sonnet-5-5|anthropic/claude-haiku-5-5)
+              ;;
+            *)
+              echo "::error::Judge model '$EVAL_JUDGE_MODEL' is not in the allow-list (default, anthropic/claude-sonnet-5-5, anthropic/claude-haiku-5-5)"
               exit 1
               ;;
           esac
@@ -90,8 +113,10 @@ jobs:
           REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
           PUNLAND_DIALOGUE_MODEL: ${{ vars.PUNLAND_DIALOGUE_MODEL }}
           EVAL_FILTER: ${{ inputs.filter }}
-          EVAL_MAX_CALLS: ${{ inputs.max_calls || '200' }}
+          EVAL_MAX_CALLS: ${{ inputs.max_calls || '500' }}
           EVAL_MODEL: ${{ inputs.model || 'default' }}
+          EVAL_JUDGE: ${{ github.event_name == 'schedule' && 'true' || inputs.judge }}
+          EVAL_JUDGE_MODEL: ${{ inputs.judge_model || 'default' }}
         run: |
           if [ -z "$REQUESTY_API_KEY" ]; then
             echo "::notice::REQUESTY_API_KEY is not set: skipping real-model evals"
@@ -103,7 +128,14 @@ jobs:
             --report-only
             --json-out eval-report.json
             --md-out eval-report.md
+            --transcripts-out eval-transcripts.md
           )
+          if [ "$EVAL_JUDGE" = "true" ]; then
+            args+=(--judge)
+            if [ -n "$EVAL_JUDGE_MODEL" ] && [ "$EVAL_JUDGE_MODEL" != "default" ]; then
+              args+=(--judge-model "$EVAL_JUDGE_MODEL")
+            fi
+          fi
           if [ -n "$EVAL_FILTER" ]; then
             args+=(--filter "$EVAL_FILTER")
           fi
@@ -127,5 +159,6 @@ jobs:
           path: |
             backend/eval-report.json
             backend/eval-report.md
+            backend/eval-transcripts.md
           retention-days: 30
           if-no-files-found: warn

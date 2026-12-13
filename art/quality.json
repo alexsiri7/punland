@@ -819,6 +819,16 @@
       "status": "passed",
       "date": "2026-12-13",
       "previews": "docs/screenshots/blender/guitar-fallen"
+    },
+    "object/rare-strings-shelf": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/rare-strings-shelf"
+    },
+    "object/stepladder": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/stepladder"
     }
   }
 }

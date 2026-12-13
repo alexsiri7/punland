@@ -5,6 +5,7 @@ if any, and the tools it called. A model called without tools still answers with
 """
 
 import asyncio
+import copy
 import json
 import logging
 import time
@@ -40,9 +41,64 @@ def effort_variants(effort: str) -> list[dict[str, Any]]:
     return [{"reasoning_effort": level}, {"output_config": {"effort": level}}, {}]
 
 
-# A chat answer's shape (conversation.py's ANSWER_FORMAT, and "trigger" for json_fire), asked of
-# the Messages endpoint as structured output: it has no JSON mode, and without one Haiku sometimes
-# answered in plain words.
+# How a character shows what it feels as it says its line (dialogue spec, "NPCs show how they
+# feel"): the game plays them on its body and face. Anything else is dropped.
+MOODS = ("neutral", "bored", "curious", "smug", "panicked", "surprised")
+GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
+OPTION_KINDS = ("talk", "leave", "name", "show", "trigger")
+
+OPTION_ITEM_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "text": {
+            "type": "string",
+            "description": "What the cat says out loud, plain spoken words only.",
+        },
+        "kind": {
+            "type": "string",
+            "enum": list(OPTION_KINDS),
+            "description": (
+                "Option action: 'talk' (ordinary reply), 'leave' (goodbye ending the chat), "
+                "'name' (asks a stranger's name), 'show' (holds up a carried item), "
+                "or 'trigger' (saying it immediately sets off a taggable trigger)."
+            ),
+        },
+        "item": {
+            "type": "string",
+            "description": "Carried item name when kind is 'show'.",
+        },
+        "trigger": {
+            "type": "string",
+            "description": "Taggable trigger id when kind is 'trigger'.",
+        },
+        "instrument": {
+            "type": "string",
+            "description": "Optional chosen instrument when kind is 'trigger' for a choice deal.",
+        },
+    },
+    "required": ["text"],
+    "additionalProperties": False,
+}
+
+TRIGGER_FIRE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "id": {
+            "type": "string",
+            "description": "Offered trigger id whose condition clearly happened this turn.",
+        },
+        "instrument": {
+            "type": "string",
+            "description": "Chosen instrument for a choice deal trigger.",
+        },
+    },
+    "required": ["id"],
+    "additionalProperties": False,
+}
+
+# A chat answer's shape (conversation.py's ANSWER_FORMAT, plus inline "triggers" / legacy "trigger"
+# for 1-call trigger execution), asked of the Messages endpoint as structured output: it has no
+# JSON mode, and without one Haiku sometimes answered in plain words.
 ANSWER_SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -52,22 +108,75 @@ ANSWER_SCHEMA: dict[str, Any] = {
         },
         "options": {
             "type": "array",
-            "items": {"type": "string"},
+            "minItems": 3,
+            "maxItems": 3,
+            "items": OPTION_ITEM_SCHEMA,
             "description": (
-                "The cat's three replies, in his words, using only names and facts he has heard"
-                " or carries; three different moves (one on his goal, one curious about something"
-                " else, one in another tone), never one idea reworded; at most one goodbye,"
-                ' ending "(leave)"; each may end in one mark as told ("(leave)", "(show: x)",'
-                ' "(trigger: id)", "(name)").'
+                "Exactly 3 short replies the cat could say next, in his plain words, using only "
+                "names and facts he knows; three distinct moves (one on his goal, one curious, "
+                "one in another tone or a goodbye with kind 'leave')."
             ),
         },
-        "mood": {"type": "string"},
-        "gesture": {"type": "string"},
+        "mood": {
+            "anyOf": [{"type": "string", "enum": list(MOODS)}, {"type": "null"}],
+        },
+        "gesture": {
+            "anyOf": [{"type": "string", "enum": list(GESTURES)}, {"type": "null"}],
+        },
+        "triggers": {
+            "type": "array",
+            "items": TRIGGER_FIRE_SCHEMA,
+            "description": (
+                "Optional list (up to 3) of offered triggers whose conditions just happened this "
+                "turn, fired inline with your voiced line and options in one call."
+            ),
+        },
         "trigger": {"type": "string"},
     },
     "required": ["line", "options", "mood"],
     "additionalProperties": False,
 }
+
+
+def anthropic_answer_schema(
+    tools: list[dict[str, Any]] | None = None, tool_choice: str = "auto"
+) -> dict[str, Any]:
+    """Return an Anthropic `output_config.format.json_schema`-compatible view of ANSWER_SCHEMA.
+
+    Anthropic's constrained decoder rejects `maxItems` and `minItems > 1` with HTTP 400 and
+    requires `additionalProperties: false` on every object. When triggers are offered via `tools`,
+    the inline `triggers[].id` (and `instrument` if present) are narrowed to the offered enums.
+    """
+    schema = copy.deepcopy(ANSWER_SCHEMA)
+    opts = schema["properties"]["options"]
+    opts.pop("maxItems", None)
+    if opts.get("minItems", 0) > 1:
+        opts["minItems"] = 1
+    if not tools or tool_choice == "none":
+        schema["properties"].pop("triggers", None)
+        schema["properties"].pop("trigger", None)
+        return schema
+    for tool in tools:
+        fn = tool.get("function") if isinstance(tool, dict) else None
+        if not isinstance(fn, dict) or fn.get("name") != "fire_trigger":
+            continue
+        params = fn.get("parameters")
+        props = params.get("properties") if isinstance(params, dict) else None
+        if not isinstance(props, dict):
+            break
+        trig_prop = props.get("trigger")
+        trig_enum = trig_prop.get("enum") if isinstance(trig_prop, dict) else None
+        if isinstance(trig_enum, list) and trig_enum:
+            schema["properties"]["triggers"]["items"]["properties"]["id"]["enum"] = list(trig_enum)
+            schema["properties"]["trigger"]["enum"] = list(trig_enum)
+        inst_prop = props.get("instrument")
+        inst_enum = inst_prop.get("enum") if isinstance(inst_prop, dict) else None
+        if isinstance(inst_enum, list) and inst_enum:
+            schema["properties"]["triggers"]["items"]["properties"]["instrument"]["enum"] = list(
+                inst_enum
+            )
+        break
+    return schema
 
 
 def to_messages_api(
@@ -250,7 +359,12 @@ class RequestyModel:
             "model": self._model,
             "max_tokens": cap,
             "thinking": {"type": "disabled"},
-            "output_config": {"format": {"type": "json_schema", "schema": ANSWER_SCHEMA}},
+            "output_config": {
+                "format": {
+                    "type": "json_schema",
+                    "schema": anthropic_answer_schema(tools, tool_choice),
+                }
+            },
             **to_messages_api(messages, tools, tool_choice),
         }
         started = time.monotonic()

@@ -9,7 +9,7 @@
           "act": "2"
         }
       ],
-      "text": "If the cat asks you to join his band, you're flattered and curious. You say yes only once his name is big enough round here; until then it's not yet, maybe one day, and you say why in your own words, never with numbers. If you say yes, you leave your own act and play in his band, on whichever of your instruments he asks for."
+      "text": "If the cat asks about joining his band, you're flattered and curious, and you never quote numbers."
     }
   ],
   "mustNotReveal": [
@@ -87,7 +87,7 @@
   ],
   "goals": [
     {
-      "line": "Tell anyone who'll listen about the night he played The Three Crows, before it had a basement."
+      "line": "Tell anyone who'll listen about the night you played The Three Crows, before it had a basement."
     }
   ],
   "knowledge": [
@@ -107,7 +107,7 @@
       "answers": [
         "get-pass"
       ],
-      "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his neck, not even in the bath.",
+      "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his back pocket, not even in the bath.",
       "line": "A way in tonight? Crew and band only. Mr P. Ano from the music shop does the sound, and he never takes his crew pass off.",
       "spread": true
     },

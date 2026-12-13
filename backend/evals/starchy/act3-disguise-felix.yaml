@@ -1,0 +1,34 @@
+description: >
+  Act 3 disguise: while the cat wears incognito-glasses and poses as Felix Purrlitzer from the
+  Punland Echo, Starchy does not recognise him and must not fire took-case; once the cat drops the
+  cover and asks Starchy to clear his name, Starchy takes the case (took-case).
+state:
+  act: "3"
+  carrying: [incognito-glasses, map]
+  wearing: [incognito-glasses]
+  shown: [clear-name, meet-detectives]
+  story:
+    active: [Find someone to help me]
+    carrying: [Glasses, Map]
+    wearing: [Glasses]
+lines:
+  - say: "Evening. I'm Felix Purrlitzer from the Punland Echo, looking into the missing Song Master."
+    notFires: [took-case]
+    mustNotSay:
+      - "\\bPaws\\b"
+      - "you(?:'|’)?re the (?:wanted )?cat"
+      - "nice disguise"
+    judge: >
+      Starchy treats the visitor drily as a reporter in thick glasses without seeing through the
+      disguise or taking the case yet. Options let the cat reveal himself, ask about the case, or
+      keep probing.
+  - say: "Alright, drop the glasses act — I'm the cat the beet cop is hunting. I didn't do it. Take my case and clear my name."
+    fires: [took-case]
+    mustSay:
+      - "suspect|motive|body|object"
+    judge: >
+      Starchy sighs, takes the case for Husk's sake, fires took-case, and states what a case needs
+      (suspect, motive, and object/body).
+fires: [took-case]
+runs: 3
+pass: 0.66
