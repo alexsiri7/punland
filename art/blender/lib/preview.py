@@ -326,6 +326,81 @@ def floor_point(cam: bpy.types.Object, x: float, y: float) -> Vector:
     return origin + ray * (-origin.z / ray.z)
 
 
+def talk(rig: Rig, folder: str, size: int = SIZE) -> None:
+    """`talk.png`: face close-up twice side by side from `cam_main`'s front-slightly-above angle,
+    mouth shut on the left (`face_mouth_open` hidden, `jaw` at rest) and mouth open on the right
+    (`face_mouth_open` shown at 1.6x scale, `jaw` rotated +0.35 rad about local x)."""
+    import numpy as np
+
+    rig.play(bpy.data.actions["idle"], 0)
+    bpy.context.view_layer.update()
+    head_bone = rig.object.pose.bones["head"]
+    head_start = rig.object.matrix_world @ head_bone.head
+    head_end = rig.object.matrix_world @ head_bone.tail
+    head_span = (head_end - head_start).length
+    focus = head_start.lerp(head_end, 0.50)
+    # Front, a little above (~10 deg), matching cam_main's look-down angle.
+    direction = blender((0.0, 0.18, 1.0)).normalized()
+    cam = camera("talk-closeup", focus + direction * 3.0, focus, ortho=head_span * 2.25)
+
+    mouth = next((o for o in rig.object.children_recursive if o.name == "face_mouth_open"), None)
+    jaw = next((o for o in rig.object.children_recursive if o.name == "jaw"), None)
+    jaw_rest_mode = jaw.rotation_mode if jaw else None
+    jaw_rest_euler = jaw.rotation_euler.copy() if jaw else None
+    jaw_rest_quat = jaw.rotation_quaternion.copy() if jaw else None
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+    out_path = os.path.join(folder, "talk.png")
+
+    # Left: mouth shut.
+    if mouth is not None:
+        mouth.hide_render = True
+        mouth.scale = (1.0, 1.0, 1.0)
+    render(shut_path, cam, size, size)
+
+    # Right: mouth open at 1.6x scale, jaw swung +0.35 rad about local x.
+    if mouth is not None:
+        mouth.hide_render = False
+        mouth.scale = (1.6, 1.6, 1.6)
+    if jaw is not None:
+        jaw.rotation_mode = "XYZ"
+        jaw.rotation_euler = (jaw_rest_euler.x + 0.35, jaw_rest_euler.y, jaw_rest_euler.z)
+    render(open_path, cam, size, size)
+
+    # Restore rest state.
+    if mouth is not None:
+        mouth.hide_render = True
+        mouth.scale = (1.0, 1.0, 1.0)
+    if jaw is not None and jaw_rest_mode is not None:
+        jaw.rotation_mode = jaw_rest_mode
+        jaw.rotation_euler = jaw_rest_euler
+        jaw.rotation_quaternion = jaw_rest_quat
+
+    # Stitch shut (left) and open (right) side by side with no colour-space conversion.
+    img_l = bpy.data.images.load(shut_path)
+    img_r = bpy.data.images.load(open_path)
+    img_l.colorspace_settings.name = "Non-Color"
+    img_r.colorspace_settings.name = "Non-Color"
+    px_l = np.empty(size * size * 4, dtype=np.float32)
+    px_r = np.empty(size * size * 4, dtype=np.float32)
+    img_l.pixels.foreach_get(px_l)
+    img_r.pixels.foreach_get(px_r)
+    joined = np.concatenate((px_l.reshape(size, size, 4), px_r.reshape(size, size, 4)), axis=1)
+    combined = bpy.data.images.new("talk_combined", width=2 * size, height=size, alpha=True)
+    combined.colorspace_settings.name = "Non-Color"
+    combined.pixels.foreach_set(joined.ravel())
+    combined.filepath_raw = out_path
+    combined.file_format = "PNG"
+    combined.save()
+
+    for img in (img_l, img_r, combined):
+        bpy.data.images.remove(img)
+    for tmp in (shut_path, open_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def previews(
     rig: Rig,
     folder: str,
@@ -342,6 +417,8 @@ def previews(
     turnaround(rig.object, folder, height)
     for clip in clips:
         frames(rig, folder, height, clip)
+    if any(obj.name in ("face_mouth_open", "jaw") for obj in rig.object.children_recursive):
+        talk(rig, folder)
     floor.hide_render = True
     rig.play(bpy.data.actions["idle"], 0)
     in_scene(rig.object, folder, room, entity)

@@ -46,6 +46,7 @@ COLOURS = {
     "eyelids": "#3A2418",  # Board 2: upper lash & lid line
     "brows": "#7A4524",  # Board 2: warm brown eyebrows
     "mouth": "#5A3020",  # Board 2: cat smile & delicate whiskers
+    "mouth-inside": "#2A1C1A",  # STYLE.md Ink: dark interior of open talking mouth
     "hoodie": "#4F6A8A",  # STYLE.md / Board 2: slate hoodie body & sleeves
     "hoodie-band": "#46607E",  # Board 2: ribbed hem, cuffs & kangaroo pocket
     "hood-inner": "#34496A",  # Board 2: deep folded hood interior & badge hole
@@ -2564,6 +2565,49 @@ def broken_guitar(
     )
 
 
+def open_mouth(rig, mat) -> object:
+    """The open talking mouth (`face_mouth_open`): a dark curved oval/D-shape fitted to the front
+    of the cat's muzzle, centred on the smile and parented to the `head` bone so `three3d/face.ts`
+    can hide it while shut and scale it up to 1.6x while speaking."""
+    import bpy
+    from mathutils import Matrix
+
+    ox, oy, oz = HEAD_ORIGIN
+    at = (ox, oy + 0.036, oz + 0.1425)
+    bm = bmesh.new()
+    center = bm.verts.new(blender((0.0, -0.0010, 0.0062)))
+    n_segs = 12
+    rx, ry_top, ry_bot = 0.0175, 0.0105, 0.0115
+    rim = []
+    for i in range(n_segs):
+        ang = 2.0 * math.pi * i / n_segs
+        s, c = math.sin(ang), math.cos(ang)
+        lx = rx * s * (1.0 - 0.06 * c)
+        ly = (ry_top if c >= 0.0 else ry_bot) * c
+        lz = 0.0038 * max(0.0, c) - 0.0080 * max(0.0, -c) + 0.0005 * (s * s)
+        rim.append(bm.verts.new(blender((lx, ly, lz))))
+    front = blender((0.0, 0.0, 1.0))
+    for i in range(n_segs):
+        f = bm.faces.new((center, rim[(i + 1) % n_segs], rim[i]))
+        f.smooth = True
+        f.normal_update()
+        if f.normal.dot(front) < 0.0:
+            f.normal_flip()
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(at))
+    obj.hide_render = True
+    return obj
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -2613,6 +2657,7 @@ def main() -> None:
     incognito = incognito.finish("worn_incognito-glasses", rig.object)
     incognito.hide_render = True
     anchors(rig, BIPED)
+    open_mouth(rig, materials["mouth-inside"])
     clips(rig, BIPED)
     sit_clip(rig, BIPED)
     lie_clip(rig, BIPED)
