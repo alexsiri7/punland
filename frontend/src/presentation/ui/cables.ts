@@ -1,4 +1,4 @@
-import type { SocketShape, StringPin } from '../../domain';
+import { CABLE_COLOURS, type CableColour, type SocketShape, type StringPin } from '../../domain';
 
 /**
  * A `connect` board with `look: "cables"` (schema 1.78): a patch bay drawn in SVG instead of photos
@@ -45,18 +45,29 @@ export function hookPoints(count: number): Point[] {
   return Array.from({ length: count }, (_, i) => ({ x: 16 + ((i + 0.5) * 128) / Math.max(count, 1), y: RAIL_Y }));
 }
 
+/** Where the hook-up chart is pinned, beside the amps, when there is one (schema 1.79). */
+export const CHART = { x: 127, y: 47, width: 27, height: 39 } as const;
+
 /**
  * The amps along the bottom, and where each socket sits in them: up to three sockets in one amp,
- * more split between two, the sockets spread across each amp's panel in the order given.
+ * more split between two, the sockets spread across each amp's panel in the order given. With a
+ * chart the amps move left and narrow, leaving its place on the right.
  */
-export function ampLayout(count: number): { amps: { x: number; width: number }[]; sockets: Point[] } {
+export function ampLayout(count: number, chart = false): { amps: { x: number; width: number }[]; sockets: Point[] } {
   const two = count > 3;
-  const amps = two
-    ? [
-        { x: 10, width: 68 },
-        { x: 82, width: 68 },
-      ]
-    : [{ x: 36, width: 88 }];
+  const amps = chart
+    ? two
+      ? [
+          { x: 6, width: 56 },
+          { x: 65, width: 56 },
+        ]
+      : [{ x: 20, width: 88 }]
+    : two
+      ? [
+          { x: 10, width: 68 },
+          { x: 82, width: 68 },
+        ]
+      : [{ x: 36, width: 88 }];
   const sockets: Point[] = [];
   const first = two ? Math.ceil(count / 2) : count;
   amps.forEach((amp, a) => {
@@ -131,12 +142,22 @@ export interface Cables {
   solved(): void;
 }
 
-/** The patch bay for a board's pins, each pin's target calling `onPin` when clicked or pressed. */
+/** A lead's colour: its own `cable`, else the next in the palette by its place among the leads. */
+export function cableOf(lead: StringPin, i: number): CableColour {
+  return lead.cable ?? CABLE_COLOURS[i % CABLE_COLOURS.length]!;
+}
+
+/**
+ * The patch bay for a board's pins, each pin's target calling `onPin` when clicked or pressed.
+ * With `chart`, the board's links, the hook-up chart is pinned beside the amps: for each link, its
+ * lead's colour in its socket's shape, and no words (schema 1.79).
+ */
 export function createCables(
   doc: Document,
   pins: readonly StringPin[],
   onPin: (id: string) => void,
   schedule: (f: () => void, ms: number) => unknown = (f, ms) => setTimeout(f, ms),
+  chart?: readonly (readonly [string, string])[],
 ): Cables {
   const el = <K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, string | number> = {}, ...classes: string[]) => {
     const node = doc.createElementNS(SVG, tag);
@@ -148,7 +169,7 @@ export function createCables(
   const leads = pins.filter((p) => !p.socket);
   const sockets = pins.filter((p) => p.socket);
   const hooks = new Map(leads.map((lead, i) => [lead.id, hookPoints(leads.length)[i]!] as const));
-  const layout = ampLayout(sockets.length);
+  const layout = ampLayout(sockets.length, chart !== undefined);
   const holes = new Map(sockets.map((socket, i) => [socket.id, layout.sockets[i]!] as const));
   const targets = new Map<string, SVGGElement>();
   const socketOf = new Map<string, string>();
@@ -217,12 +238,13 @@ export function createCables(
   }
 
   // The leads, in front of everything: a cable from the hook, the plug, the name on tape.
-  const colours = ['red', 'teal', 'violet', 'amber', 'paper', 'clay'];
+  const colourOf = new Map(leads.map((lead, i) => [lead.id, cableOf(lead, i)] as const));
+  if (chart) svg.append(hookUp(chart));
   const parts = new Map<string, { g: SVGGElement; cable: SVGPathElement; plug: SVGGElement; tape: SVGGElement }>();
   leads.forEach((pin, i) => {
     let part: { g: SVGGElement; cable: SVGPathElement; plug: SVGGElement; tape: SVGGElement };
     const hook = hooks.get(pin.id)!;
-    const g = el('g', {}, 'cables-lead', `cable-${colours[i % colours.length]}`);
+    const g = el('g', {}, 'cables-lead', `cable-${colourOf.get(pin.id)!}`);
     // Each sways on its hook a little out of step with the others.
     g.style.transformOrigin = `${hook.x}px ${hook.y}px`;
     g.style.animationDelay = `${-i * 0.7}s`;
@@ -258,6 +280,33 @@ export function createCables(
     place(pin.id);
     svg.append(g);
   });
+
+  /** The hook-up chart: a sheet taped up beside the amps, a coloured shape for each link. */
+  function hookUp(links: readonly (readonly [string, string])[]): SVGGElement {
+    const rows = links.flatMap(([a, b]) => {
+      const lead = colourOf.has(a) ? a : colourOf.has(b) ? b : null;
+      const socket = sockets.find((s) => s.id === (lead === a ? b : a));
+      return lead && socket ? [{ colour: colourOf.get(lead)!, shape: socket.socket! }] : [];
+    });
+    const { x, y, width, height } = CHART;
+    const sheet = el('g', { transform: `rotate(-3 ${x + width / 2} ${y + height / 2})` }, 'cables-chart');
+    sheet.setAttribute('role', 'img');
+    sheet.setAttribute('aria-label', `Hook-up chart: ${rows.map((r) => `${r.colour} ${r.shape}`).join(', ')}`);
+    sheet.append(
+      el('rect', { x: x + 1.2, y: y + 1.2, width, height }, 'cables-cast'),
+      el('rect', { x, y, width, height }, 'cables-chart-paper'),
+      el('rect', { x: x + width / 2 - 5, y: y - 1.6, width: 10, height: 3.2 }, 'cables-chart-tape'),
+    );
+    const title = el('text', { x: x + width / 2, y: y + 6.2, 'text-anchor': 'middle' }, 'cables-chart-title');
+    title.textContent = 'HOOK-UP';
+    sheet.append(title);
+    const step = (height - 9) / Math.max(rows.length, 1);
+    rows.forEach((row, i) => {
+      const cy = y + 9 + step * (i + 0.5);
+      sheet.append(el('path', { d: shapePath(row.shape), transform: `translate(${x + width / 2} ${cy}) scale(1.35)` }, 'cables-chart-shape', `chart-${row.colour}`));
+    });
+    return sheet;
+  }
 
   /** Draws a lead where it is: hanging from its hook, or into its socket. */
   function place(lead: string): void {

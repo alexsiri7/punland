@@ -3,7 +3,7 @@ import { validatePinPictures } from '../../src/assets/pictures';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type GameState, newGame, shuffledShapes, withSocketShapes } from '../../src/domain';
-import { ampLayout, hookPoints, pinLabel } from '../../src/presentation/ui/cables';
+import { ampLayout, CHART, hookPoints, pinLabel } from '../../src/presentation/ui/cables';
 import { createStringsView, SAID_MS, SOLVED_MS } from '../../src/presentation/ui/strings';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
@@ -197,6 +197,85 @@ describe('the patch bay on screen', () => {
   });
 });
 
+describe('a patch bay judged at the end, with coloured leads and its chart (schema 1.79)', () => {
+  afterEach(() => document.body.replaceChildren());
+  const COLOURED = [
+    { id: 'lead-bass', name: 'BASS lead', cable: 'red' },
+    { id: 'lead-mains', name: 'MAINS lead', cable: 'yellow' },
+    PINS[2],
+    PINS[3],
+  ];
+
+  function open(extra: Record<string, unknown>) {
+    const content = loadContent(bayContent({ check: 'end', ...extra }, COLOURED));
+    const start: GameState = { ...newGame(content), room: 'pub' };
+    const { state } = run(start, content, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 });
+    const session = new GameSession(content, state, { save: async () => {} });
+    const timers: { f: () => void; ms: number }[] = [];
+    const strings = createStringsView(document, session, (f, ms) => timers.push({ f, ms }));
+    document.body.append(strings.element);
+    const click = (id: string) => strings.element.querySelector(`[data-pin="${id}"]`)!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const said = () => strings.element.querySelector<HTMLElement>('.strings-said')!;
+    return { session, strings, click, said, timers };
+  }
+
+  it('says nothing for a wrong plug until every lead is in, then every plug pops out with the wrong line', () => {
+    const { session, click, said, strings } = open({});
+    click('lead-bass');
+    click('socket-2');
+    expect(said().hidden).toBe(true);
+    expect(strings.element.querySelector('.cables-spark')).toBeNull();
+    click('lead-mains');
+    click('socket-1');
+    expect(said().textContent).toBe("Ouch! That wasn't it. I'll try again.");
+    expect(session.state.connecting!.strung).toEqual([]);
+  });
+
+  it('all in right, says the right line once and is solved', () => {
+    const { session, click, said } = open({});
+    click('lead-bass');
+    click('socket-1');
+    expect(said().hidden).toBe(true);
+    click('lead-mains');
+    click('socket-2');
+    expect(said().textContent).toBe("That's it!");
+    expect(session.state.connecting!.solved).toBe(true);
+  });
+
+  it('waits for every lead even when it has fewer links, as a board without the manual does', () => {
+    const { session, click } = open({ links: [['lead-bass', 'socket-1']] });
+    click('lead-bass');
+    click('socket-1');
+    expect(session.state.connecting!.strung).toHaveLength(1);
+    click('lead-mains');
+    click('socket-2');
+    // A plug in a socket no link names: wrong, so every plug pops out.
+    expect(session.state.connecting!.solved).toBeUndefined();
+    expect(session.state.connecting!.strung).toEqual([]);
+  });
+
+  it('colours each lead, and pins the chart beside the amps: each link a coloured shape, no words', () => {
+    const { strings } = open({ chart: true });
+    expect(strings.element.querySelector('[data-pin="lead-mains"]')!.classList.contains('cable-yellow')).toBe(true);
+    const chart = strings.element.querySelector('.cables-chart')!;
+    expect(chart.getAttribute('aria-label')).toBe('Hook-up chart: red triangle, yellow square');
+    expect([...chart.querySelectorAll('.cables-chart-shape')].map((s) => s.getAttribute('class'))).toEqual([
+      'cables-chart-shape chart-red',
+      'cables-chart-shape chart-yellow',
+    ]);
+    expect(chart.textContent).toBe('HOOK-UP');
+  });
+
+  it('refuses a colour on a socket or an unknown one, and a chart off a patch bay', () => {
+    const socketColour = bayContent({}, [...COLOURED.slice(0, 3), { ...PINS[3], cable: 'red' }]);
+    expect(validateContent(socketColour).some((p) => p.field.endsWith('connect[3].cable'))).toBe(true);
+    const unknown = bayContent({}, [{ ...COLOURED[0], cable: 'pink' }, ...COLOURED.slice(1)]);
+    expect(validateContent(unknown).some((p) => p.field.endsWith('connect[0].cable') && p.message.includes('red'))).toBe(true);
+    const photos = bayContent({ look: undefined, chart: true }, PINS.map((p) => ({ id: p.id, name: p.name, picture: 'pictures/detectives-office/fridge.webp' })));
+    expect(validateContent(photos).some((p) => p.field.endsWith('.chart'))).toBe(true);
+  });
+});
+
 describe('the patch bay laid out', () => {
   it('hangs the leads evenly along the rail, and splits more than three sockets between two amps', () => {
     expect(hookPoints(4).map((p) => p.x)).toEqual([32, 64, 96, 128]);
@@ -206,5 +285,7 @@ describe('the patch bay laid out', () => {
     expect(four.sockets.slice(0, 2).every((s) => s.x < 78)).toBe(true);
     expect(four.sockets.slice(2).every((s) => s.x > 82)).toBe(true);
     expect(pinLabel({ id: 's', name: 'A socket', socket: 'star' })).toBe('Star socket');
+    // With a chart the amps make room for it on the right.
+    expect(ampLayout(4, true).amps.every((a) => a.x + a.width < CHART.x)).toBe(true);
   });
 });

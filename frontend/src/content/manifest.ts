@@ -115,8 +115,10 @@ export interface Manifest {
  * `cam_<name>`, for a reveal (the band's stage at the end of a whole stadium).
  * And 78 a `connect` board's `look: "cables"`: leads hanging from a rail and sockets on the amps,
  * marked with shapes, instead of photos; and `onWrong`, the line said as strings snap.
+ * And 79 a patch bay's lead `cable` colours and `chart` (the hook-up chart beside the sockets),
+ * and a patch bay judged at the end waits for every lead.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 78 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 79 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

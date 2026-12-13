@@ -400,7 +400,7 @@
         {
           "effects": [
             {
-              "say": "\"HOOK-UP. Bass: {socket:socket-1}. Treble: {socket:socket-4}. Microphone: {socket:socket-3}. Mains: {socket:socket-2}. NEVER mains into anything else.\""
+              "say": "\"HOOK-UP.\" No words, just coloured shapes: a red {socket:socket-1}, a yellow {socket:socket-4}, a green {socket:socket-3} and a violet {socket:socket-2}."
             }
           ]
         }

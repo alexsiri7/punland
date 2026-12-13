@@ -235,7 +235,7 @@ export function createStringsView(
     said.hidden = true;
     board.classList.toggle('cables', connecting.look === 'cables');
     if (connecting.look === 'cables') {
-      cables = createCables(doc, connecting.pins, pinClicked, schedule);
+      cables = createCables(doc, connecting.pins, pinClicked, schedule, connecting.chart ? connecting.links : undefined);
       buttons = cables.targets;
       heads = new Map();
       pins.replaceChildren();

@@ -200,6 +200,8 @@ export {
   type StringPin,
   type SocketShape,
   SOCKET_SHAPES,
+  type CableColour,
+  CABLE_COLOURS,
   type StringCard,
   type BoardMiddle,
   type BoardStory,
