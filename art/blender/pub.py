@@ -3347,4 +3347,5 @@ class Pub:
         cam.location.x = orig_x
 
 
-main()
+if __name__ == "__main__":
+    main()
