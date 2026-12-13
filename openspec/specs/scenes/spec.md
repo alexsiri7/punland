@@ -791,7 +791,7 @@ A `connect` effect with `check: "end"` SHALL let every string stay as it is tied
 - THEN the board is solved once the last is tied
 
 ### Requirement: A deduction board
-A `connect` effect with `cards` SHALL be a deduction: its cards are the conclusions the player works out, and they SHALL stay hidden until the story is told right. A string SHALL run only from one photo to another, a photo taking any number, so the strings tie the photos into groups; tying a pair already strung SHALL take its string off, and nothing SHALL snap. A `middle` photo (a name and a picture), allowed only with `cards`, SHALL hang in the middle of the board and take no string.
+A `connect` effect with `cards` SHALL be a deduction: its cards are the conclusions the player works out, and they SHALL never be shown: the story tells them. A string SHALL run only from one photo to another, a photo taking any number, so the strings tie the photos into groups; tying a pair already strung SHALL take its string off, and nothing SHALL snap. A `middle` photo (a name and a picture), allowed only with `cards`, SHALL hang in the middle of the board and take no string.
 
 #### Scenario: Strings run from photo to photo, and the conclusions stay hidden
 - WHEN a deduction board opens, and the player ties two photos, then ties the same two again
@@ -801,6 +801,13 @@ A `connect` effect with `cards` SHALL be a deduction: its cards are the conclusi
 - WHEN a deduction board has a `middle` photo
 - THEN it hangs in the middle of the board with the other photos either side of it, and no string can be tied to it
 
+### Requirement: A deduction board's photos are scattered
+A deduction board's photos SHALL be shuffled and scattered over the board afresh each time it opens, round its `middle` photo, so that the photos that prove one card do not hang side by side.
+
+#### Scenario: Opened twice, the photos move
+- WHEN a deduction board opens, closes and opens again
+- THEN its photos hang in a different order on different spots, none over the middle photo
+
 ### Requirement: A deduction board's content is checked
 Each card's `links` SHALL name the photos that prove it. The content check SHALL refuse a link that is not a photo and a card, a photo in no link or in more than one, a card with fewer than two photos, and `cards` without a `story` or a `story` without `cards`.
 
@@ -809,7 +816,7 @@ Each card's `links` SHALL name the photos that prove it. The content check SHALL
 - THEN the content check refuses it
 
 ### Requirement: A deduction board tells its story
-Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell from the strings: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and its cards SHALL show; told wrong, every string SHALL come off as the player tries again.
+Once every photo is strung the player SHALL be able to ask for the story, which its teller SHALL tell from the strings: the AI is sent only the groups of photos and whether all are right (each group's conclusion only when right), else the board's `right` or `wrong` lines are told. Right is every group being exactly one card's photos. Told right, the board SHALL be solved and say "That's it!"; told wrong, every string SHALL come off as the player tries again.
 
 #### Scenario: A wrong board's story falls apart
 - WHEN every photo is strung, into groups one of which is not exactly the photos of one card, and the player asks for the story
@@ -817,7 +824,7 @@ Once every photo is strung the player SHALL be able to ask for the story, which 
 
 #### Scenario: A right board's story solves it
 - WHEN every photo is strung into groups that are each exactly the photos of one card, and the player asks for the story
-- THEN the teller tells it, the cards show, and once the player goes on the board closes solved
+- THEN the teller tells it, the board says "That's it!", and once the player goes on the board closes solved
 
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.

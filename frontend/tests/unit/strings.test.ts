@@ -3,7 +3,7 @@ import { validatePinPictures } from '../../src/assets/pictures';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame, toSave } from '../../src/domain';
-import { createStringsView, deductionHeads, pinHeads, SOLVED_MS } from '../../src/presentation/ui/strings';
+import { createStringsView, pinHeads, scatterHeads, SOLVED_MS } from '../../src/presentation/ui/strings';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 import { pictureFiles } from './support/files';
@@ -264,6 +264,9 @@ describe('the board on screen', () => {
     pin('song').click();
     pin('cheese').click();
     expect(strings.element.querySelector('.strings-board')?.classList.contains('solved')).toBe(true);
+    const cheer = strings.element.querySelector<HTMLElement>('.strings-cheer')!;
+    expect(cheer.hidden).toBe(false);
+    expect(cheer.textContent).toBe("That's it!");
     expect(timers.at(-1)?.ms).toBe(SOLVED_MS);
     timers.at(-1)!.f();
     expect(strings.open()).toBe(false);
@@ -457,14 +460,49 @@ describe('a deduction board on screen', () => {
     expect(middle.textContent).toBe('Bark Anthony');
     expect(middle.querySelector('img')!.getAttribute('src')).toBe('/pictures/detectives-office/bark.webp');
     expect(strings.element.querySelectorAll('button.strings-pin')).toHaveLength(PHOTOS.length);
-    // The photos stand aside for it.
-    expect(deductionHeads(8, 4, true).photos.every((head) => head.x < 30 || head.x > 70)).toBe(true);
+    // The photos stand aside for it, wherever they are scattered.
+    for (let seed = 1; seed < 40; seed++) {
+      const { at } = scatterHeads(8, true, seeded(seed));
+      expect(at.every((head) => head.x + 7.5 < 38 || head.x - 7.5 > 62 || head.y > 55)).toBe(true);
+    }
   });
 
-  it('hides the cards, and shows Tell the story only once every photo is strung', () => {
+  it('shuffles and scatters the photos afresh each time it opens, never on the same spots in the same order', () => {
+    const a = scatterHeads(8, true, seeded(1));
+    const b = scatterHeads(8, true, seeded(2));
+    expect(a.at).not.toEqual(b.at);
+    // Every photo on its own spot, all on the board.
+    for (const { at } of [a, b]) {
+      expect(new Set(at.map((h) => `${Math.round(h.x / 10)} ${Math.round(h.y / 16)}`)).size).toBe(8);
+      expect(at.every((h) => h.x > 0 && h.x < 100 && h.y >= 1 && h.y < 72)).toBe(true);
+    }
+    // In the page the photos run top to bottom, so the order Tab takes gives nothing away.
+    const { content, state } = deduction();
+    const session = new GameSession(content, state, { save: async () => {} });
+    const strings = createStringsView(document, session, () => {}, undefined, seeded(7));
+    const tops = [...strings.element.querySelectorAll<HTMLElement>('button.strings-pin')].map((b) => parseFloat(b.style.top));
+    expect(tops.map((y) => Math.round(y / 20))).toEqual([...tops.map((y) => Math.round(y / 20))].sort((x, y) => x - y));
+  });
+
+  it('says "That\'s it!" once the story is told right', async () => {
+    const { tie, tell, strings } = view(async () => null);
+    const cheer = strings.element.querySelector<HTMLElement>('.strings-cheer')!;
+    tie('carton', 'song');
+    tie('stain', 'cheese');
+    tell.click();
+    await flush();
+    expect(cheer.hidden).toBe(true);
+    strings.element.querySelector<HTMLButtonElement>('.strings-after')!.click();
+    tie('carton', 'stain');
+    tie('cheese', 'song');
+    tell.click();
+    await flush();
+    expect(cheer.hidden).toBe(false);
+  });
+
+  it('never pins up the cards, and shows Tell the story only once every photo is strung', () => {
     const { pin, tie, tell } = view(async () => null);
-    expect(pin('juice').hidden).toBe(true);
-    expect(pin('juice').tagName).not.toBe('BUTTON');
+    expect(pin('juice')).toBeNull();
     tie('carton', 'stain');
     tie('stain', 'song');
     expect(tell.hidden).toBe(true);
@@ -473,7 +511,7 @@ describe('a deduction board on screen', () => {
   });
 
   it("tells a wrong story from the AI's lines, then Try again takes every string off to start again", async () => {
-    const { pin, tie, tell, story, after, asked, session } = view(async () => ['The fridge proves it.', "No, that doesn't make sense."]);
+    const { tie, tell, story, after, asked, session } = view(async () => ['The fridge proves it.', "No, that doesn't make sense."]);
     tie('carton', 'song');
     tie('stain', 'cheese');
     tell.click();
@@ -486,7 +524,6 @@ describe('a deduction board on screen', () => {
       "No, that doesn't make sense.",
     ]);
     expect(after.textContent).toBe('Try again');
-    expect(pin('juice').hidden).toBe(true);
     after.click();
     expect(story.hidden).toBe(true);
     expect(tell.hidden).toBe(true);
@@ -500,12 +537,22 @@ describe('a deduction board on screen', () => {
     tell.click();
     await flush();
     expect(story.querySelector('.strings-story-lines')?.textContent).toBe('It all fits.');
-    // Told right, the conclusions come up.
-    expect(pin('juice').hidden).toBe(false);
-    expect(pin('juice').textContent).toBe("It isn't blood.");
+    // The conclusions are never pinned up, even told right: the story tells them.
+    expect(pin('juice')).toBeNull();
     expect(after.textContent).toBe('Go on');
     after.click();
     expect(strings.open()).toBe(false);
     expect(session.state.flags.solved).toBe(true);
   });
 });
+
+/** A seeded stand-in for Math.random (mulberry32), so a scatter can be checked. */
+function seeded(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
