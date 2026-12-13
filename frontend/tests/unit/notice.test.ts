@@ -19,6 +19,7 @@ import {
   HEAR_M,
   newGame,
   noticeSeed,
+  noticesPlayer,
   type Onlooker,
   stepFidget,
   stepGreet,
@@ -39,6 +40,22 @@ const at = (x: number, y: number) => ({ x, y });
 const onlooker = (over: Partial<Onlooker> = {}): Onlooker => ({ hotspot: 'goat', at: at(0, 0), free: true, ...over });
 
 describe('who a character glances at (domain)', () => {
+  it('does not turn to the player walking by when he is not famous to it, but does when he points at it', () => {
+    expect(glanceOf(onlooker({ noticesPlayer: false }), { player: at(0.5, 0), hovered: null, speaker: null })).toBeNull();
+    expect(glanceOf(onlooker({ noticesPlayer: false }), { player: at(0.5, 0), hovered: 'goat', speaker: null })).toBe('player');
+  });
+
+  it('a share of the townsfolk notice him: none at 0, all at 1, the same ones and more as it grows', () => {
+    const seeds = Array.from({ length: 200 }, (_, i) => noticeSeed(7, 0, `c${i}`, 4));
+    const at = (share: number) => seeds.filter((seed) => noticesPlayer(seed, share));
+    expect(at(0)).toEqual([]);
+    expect(at(1)).toHaveLength(200);
+    const half = at(0.5);
+    expect(half.length).toBeGreaterThan(70);
+    expect(half.length).toBeLessThan(130);
+    for (const seed of at(0.25)) expect(half).toContain(seed);
+  });
+
   it('glances at the player within GLANCE_M, and at no one beyond it', () => {
     expect(glanceOf(onlooker(), { player: at(GLANCE_M - 0.1, 0), hovered: null, speaker: null })).toBe('player');
     expect(glanceOf(onlooker(), { player: at(GLANCE_M + 0.1, 0), hovered: null, speaker: null })).toBeNull();
@@ -223,9 +240,16 @@ describe('noticing in the pub (app)', () => {
   const goat = content.rooms.pub!.hotspots.find((h) => h.id === 'regular-goat')!;
   const goatAt = (goat.target as { at: { x: number; y: number } }).at;
 
-  function start(over: { at?: { x: number; y: number }; talked?: string[]; still?: boolean } = {}) {
+  function start(
+    over: { at?: { x: number; y: number }; talked?: string[]; still?: boolean; followers?: number; act?: string; worn?: string[] } = {},
+  ) {
+    const game = newGame(content);
     const state = {
-      ...newGame(content),
+      ...game,
+      // Famous by default: everyone turns to look at him (schema 1.85).
+      stats: { ...game.stats, followers: over.followers ?? 1000 },
+      ...(over.act !== undefined && { act: over.act }),
+      ...(over.worn !== undefined && { worn: over.worn }),
       room: 'pub',
       at: over.at ?? at(-5, -0.5),
       cue: null,
@@ -247,7 +271,7 @@ describe('noticing in the pub (app)', () => {
     const moveTo = (to: { x: number; y: number }) => {
       (session as unknown as { current: { at: { x: number; y: number } } }).current = { ...session.state, at: to };
     };
-    return { session, renderer, frames, moveTo };
+    return { session, renderer, frames, moveTo, noticing };
   }
 
   const glances = (r: FakeRenderer, who: string) => r.calls.flatMap((c) => (c.method === 'glance' && c.hotspot === who ? [c.toward] : []));
@@ -263,6 +287,42 @@ describe('noticing in the pub (app)', () => {
     moveTo(at(-5, -0.5));
     frames(200);
     expect(glances(renderer, 'regular-goat').at(-1)).not.toBe('player');
+  });
+
+  // Schema 1.85: the townsfolk turn to look at him as he walks by only as he gets famous.
+  const lookers = (over: Parameters<typeof start>[0]) => {
+    const { renderer, frames, moveTo } = start(over);
+    const regulars = content.rooms.pub!.hotspots.filter((h) => h.id.startsWith('regular-'));
+    let looked = 0;
+    for (const h of regulars) {
+      const { at: spot } = h.target as { at: { x: number; y: number } };
+      moveTo({ x: spot.x, y: spot.y + 1 });
+      frames(200);
+      if (glances(renderer, h.id).at(-1) === 'player') looked++;
+      moveTo(at(-5, -0.5));
+      frames(200);
+    }
+    return looked;
+  };
+
+  it('nobody turns to look at the player walking by before he is known', () => {
+    expect(lookers({ followers: 0 })).toBe(0);
+  });
+
+  it('once he is famous, the townsfolk turn to look at him walking by', () => {
+    expect(lookers({ followers: 1000 })).toBeGreaterThan(0);
+  });
+
+  it('nobody turns to look at him in Act 3, or in his disguise, however famous', () => {
+    expect(lookers({ act: '3' })).toBe(0);
+    expect(lookers({ worn: ['incognito-glasses'] })).toBe(0);
+  });
+
+  it('one he is not famous to still looks at him while he points at it', () => {
+    const { renderer, frames, noticing } = start({ followers: 0 });
+    noticing.hovered('regular-goat');
+    frames(200);
+    expect(glances(renderer, 'regular-goat').at(-1)).toBe('player');
   });
 
   it('a character he has talked to greets him once, with a nod or a wave, as he comes up', () => {

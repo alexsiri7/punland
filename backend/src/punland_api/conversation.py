@@ -1295,7 +1295,7 @@ def mentioned(person: Person, text: str) -> bool:
 
 
 def pronouns_brief(character: Character, text: str) -> str | None:
-    """How to refer to everyone the prompt mentions (schema 1.85), so a character never guesses
+    """How to refer to everyone the prompt mentions (schema 1.86), so a character never guesses
     someone's gender (play-test 2026-12-13: a chat called Nina the bartender "he")."""
     people = [p for p in character.people if p.id != character.id and mentioned(p, text)]
     if not people:

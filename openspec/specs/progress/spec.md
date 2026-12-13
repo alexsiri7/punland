@@ -46,7 +46,21 @@ A stat MAY be the sum of other stats (`sumOf`, schema 1.20) instead of having a 
 - WHEN a stat is part of its own sum, or two sums add each other up
 - THEN the content is refused, naming the file and field
 
-### Requirement: Comparing stats
+### Requirement: Fame that turns heads
+One stat MAY have `notice: { from, full, when? }` (schema 1.85). Below `from` no character SHALL turn to look at the player walking by; at `full` every character SHALL; in between, a share that grows with the stat, each character keeping its seeded place for the game. While `when` does not hold, none SHALL. Without such a stat, every character SHALL look.
+
+#### Scenario: Nobody knows him yet
+- WHEN the player walks past the pub's regulars with no followers
+- THEN none of them turns to look at him
+
+#### Scenario: Famous, then in disguise
+- WHEN the player is famous and walks past the regulars, then again in Act 3 or wearing his disguise
+- THEN they turn to look at him the first time, and none does the second
+
+#### Scenario: Pointing at someone
+- WHEN the player, unknown, points at a character, speaks near it, or comes up to one he has talked to
+- THEN it still looks at him, or greets him
+
 A stat condition SHALL compare a stat with a number, or with another stat plus an offset (`atLeast: { stat, plus? }`, schema 1.21): it holds while the stat is at least the other's value plus the offset.
 
 #### Scenario: Ahead of another

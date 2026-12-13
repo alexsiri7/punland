@@ -124,6 +124,7 @@ import {
   type ScoreRow,
   type Stat,
   type StatId,
+  type StatNotice,
   type StatOffset,
   type Trigger,
   TOWN_MAX_MINUTE,
@@ -527,7 +528,7 @@ export function readContent(files: ContentFiles): ContentResult {
       const closeUp = entry.get("closeUp").optional((field) => field.boolean());
       // What the player calls them until they hear the name (schema 1.65, domain/names.ts).
       const stranger = entry.get("stranger").optional((field) => field.text());
-      // How every other character's chat refers to them (schema 1.85).
+      // How every other character's chat refers to them (schema 1.86).
       const pronouns = entry
         .get("pronouns")
         .optional((field) => {
@@ -569,7 +570,7 @@ export function readContent(files: ContentFiles): ContentResult {
     "object",
     () => ({}),
   );
-  const stats = readStats(statsFile);
+  const stats = readStats(statsFile, known);
   const acts = readActs(actsFile, known);
   const { questions, knowledge } = readKnowledge(knowledgeFile, known);
   const instruments = readInstruments(instrumentsFile);
@@ -2153,8 +2154,9 @@ function members(field: Field): number {
  * The stats: each with a `start` of its own, or the sum of other stats (`sumOf`, schema 1.20) and no
  * start, never part of its own sum however deep; either may be `hidden` (schema 1.19).
  */
-function readStats(file: Field): Stat[] {
+function readStats(file: Field, knownIds: Known): Stat[] {
   const seen = new Set<string>();
+  let noticed: string | undefined;
   const known = new Set(
     file
       .get("stats")
@@ -2167,10 +2169,23 @@ function readStats(file: Field): Stat[] {
     if (seen.has(id)) idField.problem("is used by another stat");
     seen.add(id);
     const hidden = stat.get("hidden").optional((field) => field.boolean());
+    const notice = stat
+      .get("notice")
+      .optional((field) => readNotice(field, knownIds));
+    if (notice !== undefined) {
+      if (noticed !== undefined)
+        stat
+          .get("notice")
+          .problem(
+            `is on "${noticed}" already: only one stat says how the townsfolk notice the player`,
+          );
+      noticed ??= id;
+    }
     const base = {
       id: id as StatId,
       name: stat.get("name").text(),
       ...(hidden !== undefined && { hidden }),
+      ...(notice !== undefined && { notice }),
     };
     const sumOf = stat.get("sumOf");
     if (!sumOf.present) {
@@ -2217,6 +2232,18 @@ function readStats(file: Field): Stat[] {
     }
   });
   return stats;
+}
+
+/**
+ * A stat's `notice` (schema 1.86): numbers `from` and `full`, `full` the greater, and the
+ * conditions it holds while.
+ */
+function readNotice(field: Field, known: Known): StatNotice {
+  const from = field.get("from").number();
+  const full = field.get("full").number();
+  if (!(full > from)) field.get("full").problem(`must be more than from (${from})`);
+  const when = field.get("when").optional((w) => conditions(w, known));
+  return { from, full, ...(when !== undefined && { when }) };
 }
 
 function readRankings(file: Field, known: Known): Record<string, Ranking> {

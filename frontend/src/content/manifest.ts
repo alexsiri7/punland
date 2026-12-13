@@ -123,10 +123,12 @@ export interface Manifest {
  * And 83 a room's `lighting`: the mood its scene is lit in (street, pub, bright-interior, noir,
  * dream, screen), instead of the renderer's own pick for the room.
  * And 84 a `converse` effect's `stay`: the character ends the conversation, not the player.
- * And 85 a character's `pronouns` (he, she or they), told to every other character's chat that
+ * And 85 a stat's `notice`: the townsfolk turn to look at the player as he walks by only as that
+ * stat (his fame) climbs, from none at `from` to all at `full`, and only while its `when` holds.
+ * And 86 a character's `pronouns` (he, she or they), told to every other character's chat that
  * mentions them.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 85 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 86 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

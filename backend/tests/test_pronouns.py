@@ -1,4 +1,4 @@
-"""Characters' pronouns (schema 1.85): a chat is told how to refer to everyone it mentions.
+"""Characters' pronouns (schema 1.86): a chat is told how to refer to everyone it mentions.
 
 Requirement (dialogue spec, "Everyone's pronouns"): every character's chat is told the pronouns of
 each other character its prompt mentions, so it never guesses someone's gender (owner 2026-12-13:

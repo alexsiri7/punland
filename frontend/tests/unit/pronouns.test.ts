@@ -1,11 +1,11 @@
-// Dialogue spec, "Everyone's pronouns" (schema 1.85): a character's `pronouns` is he, she or they.
+// Dialogue spec, "Everyone's pronouns" (schema 1.86): a character's `pronouns` is he, she or they.
 import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import { files } from './fixtures/content';
 
 const cloneFiles = (): Record<string, any> => structuredClone(files) as Record<string, any>;
 
-describe("a character's pronouns (schema 1.85)", () => {
+describe("a character's pronouns (schema 1.86)", () => {
   it('keeps he, she or they on the character', () => {
     const copy = cloneFiles();
     copy['content/characters.json'].characters[0].pronouns = 'she';
