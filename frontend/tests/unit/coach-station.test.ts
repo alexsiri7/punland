@@ -173,7 +173,11 @@ describe('the coach station', () => {
     const outside = play(state, [activate('pub')]).state;
     expect(outside.room).toBe('opening');
     expect(content.rooms.opening!.hotspots.map((h) => h.id)).not.toContain('cop');
-    expect(play(outside, [useMap, activate('coach-station')]).state.room).toBe('coach-station');
+    // Back from town, the cat comes in by the town-side door, the way out; only the coach sets him down at the stop.
+    const back = play(outside, [useMap, activate('coach-station')]).state;
+    expect(back.room).toBe('coach-station');
+    const door = content.rooms['coach-station']!.hotspots.find((h) => h.id === 'road')!.walkTo;
+    expect(back.at).toEqual(door);
   });
 });
 
@@ -234,9 +238,18 @@ describe('the map', () => {
     expect(play(played, [useMap]).state.room).toBe('map');
   });
 
-  it("is only selected outside the street, where it can't take the cat", () => {
-    const dreaming = { ...withMap, room: 'dream', at: content.rooms.dream!.start };
-    expect(apply(content, dreaming, useMap).state).toMatchObject({ room: 'dream', selected: 'map' });
+  it('opens in reality from any other world, and closes back where the cat was in reality', () => {
+    // Requirement (worlds spec): The map from any world. Used in the dream or online, it takes
+    // the cat back to reality, with the map open; the world left keeps where the cat was in it.
+    const reality = withMap.room;
+    for (const room of ['dream', 'feed']) {
+      const away = { ...withMap, room, at: { ...content.rooms[room]!.start }, journey: { ...withMap.journey, left: { street: { room: reality, at: { ...withMap.at } } } } };
+      const { state, events } = play(away, [useMap]);
+      expect(state.room).toBe('map');
+      expect(events).toContainEqual({ type: 'worldChanged', world: 'street' });
+      expect(state.journey.left[content.rooms[room]!.world]?.room).toBe(room);
+      expect(play(state, [activate('close')]).state).toMatchObject({ room: reality, at: withMap.at });
+    }
   });
 });
 

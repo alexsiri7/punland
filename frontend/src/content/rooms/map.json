@@ -51,7 +51,11 @@
           "verb": "go",
           "effects": [
             {
-              "goTo": "coach-station"
+              "goTo": "coach-station",
+              "at": {
+                "x": 3.94,
+                "z": -2.52
+              }
             }
           ]
         }
