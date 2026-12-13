@@ -586,9 +586,13 @@ export class Room {
   private readonly floorMesh: Object3D | null;
   /**
    * The scene's raised floors (`floor_<name>` nodes, such as a stage and the steps up to it): in a
-   * room in metres, whoever stands over one stands on it (docs/ARCHITECTURE.md section 8).
+   * room in metres, whoever stands over one stands on it (docs/ARCHITECTURE.md section 8). A
+   * placed object's own `floor_<name>` nodes join them while it is drawn: the steps of a
+   * stepladder someone climbs.
    */
   private readonly levels: Object3D[] = [];
+  /** The placed object each of its raised floors in `levels` belongs to. */
+  private readonly levelOwners = new Map<Object3D, Object3D>();
   /** What each holder ('player' or hotspot id) holds, and the carried thing hidden meanwhile. */
   private readonly holding = new Map<
     string,
@@ -748,6 +752,21 @@ export class Room {
       room.followPlayer(Infinity);
       room.aimView(0);
     }
+    // Placed objects first, with their raised floors, so a character placed on one stands on it.
+    view.entities.forEach((entity, i) => {
+      const object = entities[i];
+      if (!object || !entity.model?.startsWith("object/")) return;
+      room.stand(object, entity.at);
+      object.visible = entity.visible;
+      object.updateMatrixWorld(true);
+      object.traverse((node) => {
+        if (!node.name.startsWith("floor_")) return;
+        // Stood on, never drawn: the object's own tread shows where it is.
+        node.visible = false;
+        room.levels.push(node);
+        room.levelOwners.set(node, object);
+      });
+    });
     view.entities.forEach((entity, i) => {
       if (!entity.visible) room.hidden.add(entity.hotspot);
       if (entity.model === undefined) {
@@ -3353,7 +3372,7 @@ export class Room {
     // In metres, a raised floor (a stage) is the floor drawn there.
     const floors =
       this.units === "metres"
-        ? [this.floorMesh, ...this.levels]
+        ? [this.floorMesh, ...this.raisedFloors()]
         : [this.floorMesh];
     const hit = this.raycaster.intersectObjects(floors)[0]?.point;
     if (!hit) return null;
@@ -3884,6 +3903,11 @@ export class Room {
     return world !== null;
   }
 
+  /** The raised floors stood on now: the scene's, and those of the placed objects drawn. */
+  private raisedFloors(): Object3D[] {
+    return this.levels.filter((level) => this.levelOwners.get(level)?.visible ?? true);
+  }
+
   /** The ground under a floor point, which may be off-screen or past the floor's edge. */
   private ground(at: FloorPoint): Vector3 | null {
     return this.units === "metres" ? this.groundBelow(at) : this.groundSeen(at);
@@ -3903,7 +3927,7 @@ export class Room {
     // The topmost of the floor and the raised floors over it.
     const floor = this.raycaster.intersectObjects([
       this.floorMesh,
-      ...this.levels,
+      ...this.raisedFloors(),
     ])[0];
     if (floor) return floor.point;
     const grounds = this.model
