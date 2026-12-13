@@ -17,6 +17,7 @@ const content = {
     husk: { name: 'Husk', model: 'character/husk' },
     ruby: { name: 'Ruby Radish', model: 'character/extra-radish' },
     wanted: { name: 'The wanted cat', model: 'character/protagonist' },
+    bartender: { name: 'Nina', stranger: 'Bartender', model: 'character/bartender' },
   },
 } as unknown as Pick<Content, 'characters' | 'objects' | 'protagonist'>;
 
@@ -32,6 +33,9 @@ describe('namedIn', () => {
   });
   it('knows an online handle', () => {
     expect(namedIn(content, 'Fan mail, from @RubyRadish: "u were SO good!!"')).toEqual(['ruby']);
+  });
+  it('knows a character by what the player calls it before its name', () => {
+    expect(namedIn(content, 'A message, from the bartender at The Three Crows.')).toEqual(['bartender']);
   });
   it('knows a name in a hashtag', () => {
     expect(namedIn(content, 'Still #FindTheSongMaster. Still nobody.')).toEqual(['song-master']);
@@ -57,6 +61,15 @@ describe('postSubject', () => {
     expect(postSubject(content, { target: { entity: 'lamp', at: { x: 0, z: 0 } } } as never, lines as never)).toEqual({ object: 'lamp' });
     expect(postSubject(content, { target: { entity: 'wanted', at: { x: 0, z: 0 } } } as never, lines as never)).toEqual({ characters: ['player'] });
     expect(postSubject(content, node, lines as never)).toEqual({ node: 'suggested' });
+  });
+  it('is never just what holds the message: a look naming nobody is about what its spot is about in that act', () => {
+    const story = { verb: 'look', when: [{ act: '3' }], effects: [{ say: "The oldest story: the Song Master's flat, empty." }] };
+    const again = { verb: 'look', when: [{ act: '3' }], effects: [{ say: 'The stories keep spinning round to that red stain.' }] };
+    const idle = { verb: 'look', effects: [{ say: 'A rack of stories, spinning round.' }] };
+    const stories = { target: { node: 'stories' }, interactions: [story, again, idle] } as never;
+    expect(postSubject(content, stories, again as never)).toEqual({ characters: ['song-master'] });
+    // With no act and nothing else to go by, what is there.
+    expect(postSubject(content, stories, idle as never)).toEqual({ node: 'stories' });
   });
   it('is the character looked at, with whoever its line names with it, before anyone else named', () => {
     const husk = { target: { entity: 'husk', at: { x: 0, z: 0 } } } as never;

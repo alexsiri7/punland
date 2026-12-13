@@ -29,10 +29,22 @@ describe('online posts', () => {
     expect(subject).not.toBeNull();
     const lines = look.interaction.effects.flatMap((e) => ('say' in e && e.by === undefined ? [e.say] : []));
     const aboutSomeone = lines.some((line) =>
-      Object.values(content.characters).some((c) => c.name && line.toLowerCase().includes(c.name.toLowerCase())),
+      Object.values(content.characters).some((c) =>
+        [c.name, c.stranger].some((name) => name && line.toLowerCase().includes(name.toLowerCase())),
+      ),
     );
     // A look about someone never shows just the scene.
     if (aboutSomeone) expect(subject).not.toHaveProperty('node');
+  });
+
+  it("the bartender's message in the pigeonhole shows the bartender", () => {
+    const message = looks.find((l) => l.hotspot.id === 'pigeonholes' && l.interaction.effects.some((e) => 'say' in e && /bartender/i.test(e.say)));
+    expect(message && postSubject(content, message.hotspot, message.interaction)).toEqual({ characters: ['bartender'] });
+  });
+
+  it('a look about the red stain shows the Song Master, not the stories rack', () => {
+    const stain = looks.find((l) => l.hotspot.id === 'stories' && l.interaction.effects.some((e) => 'say' in e && /^The stories keep spinning round to that red stain/.test(e.say)));
+    expect(stain && postSubject(content, stain.hotspot, stain.interaction)).toEqual({ characters: ['song-master'] });
   });
 
   it('the detectives ad shows Starchy and Husk', () => {

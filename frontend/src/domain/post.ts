@@ -12,7 +12,7 @@ export type PostSubject =
   | { node: string };
 
 /** Words that make a line about the player's band: its name, or "the band", "our", "us"... */
-const BAND_WORDS = /\{band\}|\bband'?s?\b|\bours?\b|\bus\b|\bwe\b/iu;
+const BAND_WORDS = /\{band\}|\bband'?s?\b|\bours?\b|\bus\b|\bwe\b|\blikes\b/iu;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const notWord = '[^\\p{L}\\p{N}]';
@@ -25,20 +25,25 @@ const notWord = '[^\\p{L}\\p{N}]';
 export function namedIn(content: Pick<Content, 'characters' | 'protagonist'>, line: string): string[] {
   const found: { id: string; at: number; length: number }[] = [];
   for (const [id, character] of Object.entries(content.characters)) {
-    const name = character.name?.trim();
-    if (!name || !character.model || character.model === content.protagonist?.model) continue;
-    const handle = name.replace(/[^\p{L}\p{N}]/gu, '');
-    // By name, by handle (@RubyRadish), or inside a hashtag (#FindTheSongMaster).
-    const pattern = new RegExp(
-      `(^|${notWord})(?:${escape(name)}(?=$|${notWord})|@${escape(handle)}(?=$|${notWord})|#[\\p{L}\\p{N}]*${escape(handle)})`,
-      'iu',
-    );
-    const match = pattern.exec(line);
-    if (match) found.push({ id, at: match.index + match[1]!.length, length: name.length });
+    if (!character.model || character.model === content.protagonist?.model) continue;
+    // By name, or by what the player calls it before then (the bartender, Nina, schema 1.65).
+    for (const called of [character.name, character.stranger]) {
+      const name = called?.trim();
+      if (!name) continue;
+      const handle = name.replace(/[^\p{L}\p{N}]/gu, '');
+      // By name, by handle (@RubyRadish), or inside a hashtag (#FindTheSongMaster).
+      const pattern = new RegExp(
+        `(^|${notWord})(?:${escape(name)}(?=$|${notWord})|@${escape(handle)}(?=$|${notWord})|#[\\p{L}\\p{N}]*${escape(handle)})`,
+        'iu',
+      );
+      const match = pattern.exec(line);
+      if (match) found.push({ id, at: match.index + match[1]!.length, length: name.length });
+    }
   }
   found.sort((a, b) => a.at - b.at || b.length - a.length);
-  // Of two names that start at once (Bob, Bob Marrow), only the longer.
-  return found.filter((f, i) => i === 0 || f.at !== found[i - 1]!.at).map((f) => f.id);
+  // Of two names that start at once (Bob, Bob Marrow), only the longer; each character once.
+  const ids = found.filter((f, i) => i === 0 || f.at !== found[i - 1]!.at).map((f) => f.id);
+  return [...new Set(ids)];
 }
 
 /** The lines the player says in `effects`, as written. */
@@ -50,19 +55,18 @@ function playerLines(effects: readonly Effect[]): string[] {
  * The subject of a post made by looking at `hotspot` with `interaction` (worlds spec, "A post's
  * photo"): a character looked at, with whoever the line that names it names with it; else the
  * characters named in the first of its lines that names any (Starchy & Husk on their ad, the Song
- * Master on a story about him); else the band, when a line is about the band; else what the
- * hotspot is: its object, or the part of the scene it is. Null only for a hotspot that is none of
- * those.
+ * Master on a story about him); else the object looked at; else the band, when a line is about
+ * the band; else, on a part of the scene, whoever its other looks in the same act are about; else
+ * the part of the scene itself. Null only for a hotspot that is none of those.
  */
 export function postSubject(
   content: Pick<Content, 'characters' | 'objects' | 'protagonist'>,
-  hotspot: Pick<Hotspot, 'target'>,
-  interaction: Pick<Interaction, 'effects'>,
+  hotspot: Pick<Hotspot, 'target'> & Partial<Pick<Hotspot, 'interactions'>>,
+  interaction: Pick<Interaction, 'effects'> & Partial<Pick<Interaction, 'when' | 'verb'>>,
+  inherited = false,
 ): PostSubject | null {
   const lines = playerLines(interaction.effects);
-  // A caption on the look (an ad's text) names who the post is about as well as a line does.
-  const captions = interaction.effects.flatMap((effect) => ('caption' in effect ? [effect.caption] : []));
-  const named = [...lines, ...captions].map((line) => namedIn(content, line)).find((ids) => ids.length > 0) ?? [];
+  const named = namedBy(content, interaction);
   const target = hotspot.target;
   // A character looked at is the post's subject, with whoever its lines name with it (Starchy & Husk).
   if ('entity' in target && Object.hasOwn(content.characters, target.entity)) {
@@ -73,8 +77,35 @@ export function postSubject(
     return { characters: named.includes(target.entity) ? named : [target.entity] };
   }
   if (named.length > 0) return { characters: named };
+  if ('entity' in target) {
+    if (Object.hasOwn(content.objects, target.entity)) return { object: target.entity };
+    return lines.some((line) => BAND_WORDS.test(line)) ? { band: true } : null;
+  }
   if (lines.some((line) => BAND_WORDS.test(line))) return { band: true };
-  if ('entity' in target) return Object.hasOwn(content.objects, target.entity) ? { object: target.entity } : null;
+  // What holds the message (the pigeonholes, the stories rack) is never the point: a look that
+  // names nobody is about whoever this spot's other looks in the same act (or, with no act, the
+  // others with none) are about: the red stain is the Song Master's, the answered fan mail Ruby's.
+  if (!inherited) {
+    const act = actOf(interaction);
+    for (const other of hotspot.interactions ?? []) {
+      if (other === interaction || other.verb !== 'look' || other.item !== undefined || actOf(other) !== act) continue;
+      const theirs = postSubject(content, { target }, other, true);
+      if (theirs && ('characters' in theirs || 'band' in theirs)) return theirs;
+    }
+  }
   if ('node' in target) return { node: target.node };
   return null;
+}
+
+/** The characters named in the first of a look's lines or captions (an ad's text) that names any. */
+function namedBy(content: Pick<Content, 'characters' | 'protagonist'>, interaction: Pick<Interaction, 'effects'>): string[] {
+  const lines = playerLines(interaction.effects);
+  const captions = interaction.effects.flatMap((effect) => ('caption' in effect ? [effect.caption] : []));
+  return [...lines, ...captions].map((line) => namedIn(content, line)).find((ids) => ids.length > 0) ?? [];
+}
+
+/** The act a look's conditions hold it to, if they name one at the top. */
+function actOf(interaction: Partial<Pick<Interaction, 'when'>>): string | undefined {
+  for (const condition of interaction.when ?? []) if ('act' in condition) return String(condition.act);
+  return undefined;
 }
