@@ -19,9 +19,10 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
-from lib.build import Body, Point, Skin, blend, blender, gltf
+from lib.build import Body, Point, Rig, Skin, blend, blender, gltf
 from lib.clips import Style, clips, perched_sit_clip
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
@@ -38,6 +39,7 @@ COLOURS = {
     "brows": "#26272E",           # face.ts: sculpted skeptical crow brows
     "beak": "#E3C58A",            # STYLE.md Sign gold: upper mandible (pub.svg)
     "beak-lower": "#C99A54",      # STYLE.md Lamp amber: lower mandible
+    "mouth": "#141218",           # STYLE.md Cast shadow: dark open beak interior (`face.ts`)
     "eyes": "#E3C58A",            # STYLE.md Sign gold: luminous golden judging crow eyes (pub.svg)
     "pupils": "#16161A",          # pub.svg: dark ink pupils & beak line
     "eye-shine": "#FFE3A0",       # STYLE.md Bulb: warm upper-left catchlight
@@ -742,10 +744,16 @@ def neck_hackles(body: Body) -> None:
         )
 
 
+#: Hinge of the lower beak (`jaw` node origin), tucked inside the cheek near the beak base.
+JAW_HINGE: Point = (0.0, 0.942, 0.125)
+#: Origin of `face_mouth_open`, near the beak's throat/roof so uniform scaling tracks the jaw.
+MOUTH_OPEN_CENTER: Point = (0.0, 0.940, 0.155)
+
+
 def beak(body: Body) -> None:
-    """Sleek, sharp, slightly hooked two-part corvid beak proportioned cleanly to the crow's
-    head: arched Sign Gold upper mandible, feathered nasal cere, crisp tucked dark mouth seam,
-    and trim 8-sided Lamp Amber lower mandible."""
+    """Upper half of the corvid beak on the main body: arched Sign Gold upper mandible,
+    feathered nasal cere, and crisp tucked dark mouth seam. The lower mandible is a separate
+    hinged `jaw` node so `three3d/face.ts` can flap the beak open when speaking."""
     upper_stations = [
         (0.114, 0.998, 0.948, 0.038),
         (0.146, 0.996, 0.948, 0.032),
@@ -794,24 +802,45 @@ def beak(body: Body) -> None:
 
     # Crisp dark mouth seam tucked neatly inside the beak corners
     seam_pts = [
-        (-0.028, 0.948, 0.144),
-        (-0.018, 0.949, 0.196),
+        (-0.023, 0.948, 0.144),
+        (-0.017, 0.949, 0.196),
         (0.0, 0.945, 0.264),
-        (0.018, 0.949, 0.196),
-        (0.028, 0.948, 0.144),
+        (0.017, 0.949, 0.196),
+        (0.023, 0.948, 0.144),
     ]
     add_curved_tube(
         body,
         seam_pts,
-        [0.0026, 0.0024, 0.0016, 0.0024, 0.0026],
+        [0.0022, 0.0022, 0.0016, 0.0022, 0.0022],
         "claws",
         "head",
         sides=4,
     )
 
-    # Trim, refined 8-sided lower mandible tucking sleekly beneath the overhanging upper beak
+
+def _finish_head_node(
+    part_body: Body, name: str, rig: Rig, origin: Point
+) -> bpy.types.Object:
+    """Finishes `part_body` as a standalone mesh named `name` parented to the `head` bone
+    (like `anchor_head`), with its local origin at glTF `origin` and world-aligned axes."""
+    shift = blender(origin)
+    for v in part_body.bm.verts:
+        v.co -= shift
+    obj = part_body.finish(name)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(shift)
+    return obj
+
+
+def build_jaw(rig: Rig, materials: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Lower beak (`jaw` node): 8-sided Lamp Amber mandible whose origin is at `JAW_HINGE`
+    so rotating about local +X (+0.35 rad) swings the beak cleanly open."""
+    jaw_body = Body(materials)
     lower_stations = [
-        (0.114, 0.947, 0.930, 0.022),
+        (0.106, 0.947, 0.930, 0.023),
         (0.146, 0.946, 0.932, 0.0185),
         (0.184, 0.947, 0.935, 0.0132),
         (0.220, 0.947, 0.938, 0.0080),
@@ -834,15 +863,67 @@ def beak(body: Body) -> None:
         ])
 
     add_loft(
-        body,
+        jaw_body,
         l_rings,
         "beak-lower",
-        "head",
+        None,
         cap_start=True,
         cap_end=True,
         pole_end=(0.0, 0.941, 0.272),
         smooth=True,
     )
+    return _finish_head_node(jaw_body, "jaw", rig, JAW_HINGE)
+
+
+def build_mouth_open(rig: Rig, materials: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Dark open-mouth cavity (`face_mouth_open` node, material `mouth`) inside the beak.
+    Modelled at normal open-mouth 'ah' (1.0x) so at widest talk (1.6x scale, jaw at +0.35 rad)
+    it fills the dark beak gape without poking out the sides, roof or chin."""
+    mouth_body = Body(materials)
+    cx, cy, cz = MOUTH_OPEN_CENTER
+    inv = 1.0 / 1.6
+
+    def at_rest(p: Point) -> Point:
+        return (cx + (p[0] - cx) * inv, cy + (p[1] - cy) * inv, cz + (p[2] - cz) * inv)
+
+    # Target max-open (1.6x) cavity stations fitted between upper beak and +0.35 rad jaw:
+    # (z, y_top, y_bot, hw_top, hw_bot)
+    max_stations = [
+        (0.126, 0.952, 0.928, 0.023, 0.017),
+        (0.156, 0.951, 0.925, 0.019, 0.014),
+        (0.188, 0.950, 0.919, 0.0135, 0.010),
+        (0.216, 0.948, 0.911, 0.0080, 0.0060),
+        (0.236, 0.944, 0.905, 0.0032, 0.0024),
+    ]
+    m_rings: list[list[Point]] = []
+    for z, yt, yb, hwt, hwb in max_stations:
+        ym = 0.5 * (yt + yb)
+        hwm = 0.5 * (hwt + hwb)
+        ring_max = [
+            (0.0, yt, z),
+            (hwt * 0.72, yt - (yt - ym) * 0.18, z),
+            (hwm, ym, z),
+            (hwb * 0.72, yb + (ym - yb) * 0.18, z),
+            (0.0, yb, z),
+            (-hwb * 0.72, yb + (ym - yb) * 0.18, z),
+            (-hwm, ym, z),
+            (-hwt * 0.72, yt - (yt - ym) * 0.18, z),
+        ]
+        m_rings.append([at_rest(p) for p in ring_max])
+
+    add_loft(
+        mouth_body,
+        m_rings,
+        "mouth",
+        None,
+        cap_start=True,
+        cap_end=True,
+        pole_end=at_rest((0.0, 0.924, 0.244)),
+        smooth=True,
+    )
+    obj = _finish_head_node(mouth_body, "face_mouth_open", rig, MOUTH_OPEN_CENTER)
+    obj.hide_render = True
+    return obj
 
 
 def eyes_and_brows(body: Body) -> None:
@@ -1291,6 +1372,79 @@ def tail(body: Body) -> None:
         )
 
 
+def render_talk_preview(
+    rig: Rig,
+    jaw: bpy.types.Object,
+    mouth_open: bpy.types.Object,
+    folder: str,
+) -> None:
+    """Renders `talk.png`: face close-up side by side — mouth shut (left: `face_mouth_open`
+    hidden, `jaw` at rest) and mouth open (right: `face_mouth_open` at 1.6x scale, `jaw` rotated
+    +0.35 rad about local X), seen from front and slightly above as `cam_main` sees the face."""
+    from lib.preview import SIZE, camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    rig.object.rotation_euler = (0.0, 0.0, math.radians(-22.0))
+    bpy.context.view_layer.update()
+
+    look_at = blender((0.0, 0.985, 0.115))
+    cam = camera(
+        "talk-closeup",
+        look_at + blender((0.0, 0.14, 1.5)),
+        look_at,
+        ortho=0.40,
+    )
+
+    shut_path = os.path.join(folder, ".talk-shut.png")
+    open_path = os.path.join(folder, ".talk-open.png")
+
+    jaw_rest = jaw.matrix_basis.copy()
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    jaw.matrix_basis = jaw_rest
+    bpy.context.view_layer.update()
+    render(shut_path, cam, SIZE, SIZE)
+
+    mouth_open.hide_render = False
+    mouth_open.scale = (1.6, 1.6, 1.6)
+    jaw.matrix_basis = jaw_rest @ Matrix.Rotation(0.35, 4, "X")
+    bpy.context.view_layer.update()
+    render(open_path, cam, SIZE, SIZE)
+
+    # Restore rest state
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    jaw.matrix_basis = jaw_rest
+    rig.object.rotation_euler = (0.0, 0.0, 0.0)
+    bpy.context.view_layer.update()
+
+    # Composite side by side into talk.png (2*SIZE x SIZE)
+    img_shut = bpy.data.images.load(shut_path)
+    img_open = bpy.data.images.load(open_path)
+    w, h = img_shut.size
+    shut_px = list(img_shut.pixels)
+    open_px = list(img_open.pixels)
+    combined = bpy.data.images.new("talk-combined", width=w * 2, height=h, alpha=True)
+    combined.colorspace_settings.name = "sRGB"
+    out_px = [0.0] * (w * 2 * h * 4)
+    row_len = w * 4
+    out_row = w * 2 * 4
+    for y in range(h):
+        src = y * row_len
+        dst = y * out_row
+        out_px[dst : dst + row_len] = shut_px[src : src + row_len]
+        out_px[dst + row_len : dst + out_row] = open_px[src : src + row_len]
+    combined.pixels.foreach_set(out_px)
+    combined.filepath_raw = os.path.join(folder, "talk.png")
+    combined.file_format = "PNG"
+    combined.save()
+    for img in (img_shut, img_open, combined):
+        bpy.data.images.remove(img)
+    for tmp in (shut_path, open_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1299,6 +1453,8 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("crow-body", rig.object)
+    jaw = build_jaw(rig, materials)
+    mouth_open = build_mouth_open(rig, materials)
     anchors(rig, BIPED)
     style = Style(stride=0.18, knee=0.25, head=(-8, 10, 0))
     clips(rig, BIPED, style)
@@ -1315,6 +1471,7 @@ def main() -> None:
             clips=("idle", "talk", "walk"),
             entity="sheryl-caw",
         )
+        render_talk_preview(rig, jaw, mouth_open, os.path.abspath(args.previews))
 
 
 main()
