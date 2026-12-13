@@ -1087,7 +1087,10 @@ describe('content validation', () => {
     { problem: 'a duplicate world id', edit: (file) => (file.worlds[1].id = file.worlds[0].id), message: /another world/ },
     { problem: 'a world id that is not a string', edit: (file) => (file.worlds[1].id = 7), message: /must be a string/ },
   ])('reports $problem once, in worlds.json', ({ edit, message }) => {
-    const issues = validateContent(broken(WORLDS, edit)).filter((issue) => issue.file === WORLDS);
+    // A press that enters that world by id (Act 3's grudging Online) is left pointing at an unknown one too.
+    const issues = validateContent(broken(WORLDS, edit)).filter(
+      (issue) => issue.file === WORLDS && !/is not a known world/.test(issue.message),
+    );
     expect(issues).toEqual([{ file: WORLDS, field: 'worlds[1].id', message: expect.stringMatching(message) }]);
   });
 
