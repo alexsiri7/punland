@@ -105,6 +105,10 @@
               "wait": 900
             },
             {
+              "say": "Pidge Hilton, Punland Tonight! Darling, what a flat. So: a cat off the coach from Literal Village, and now look at you. Where did it all begin?",
+              "by": "pidge-hilton"
+            },
+            {
               "converse": "pidge-hilton-talk"
             },
             {
@@ -256,6 +260,10 @@
             },
             {
               "wait": 600
+            },
+            {
+              "say": "Darling, the camera's still rolling. Where were we?",
+              "by": "pidge-hilton"
             },
             {
               "converse": "pidge-hilton-talk"

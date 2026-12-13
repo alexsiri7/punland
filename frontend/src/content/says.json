@@ -271,6 +271,110 @@
         }
       ],
       "text": "The cat has found out: The Song Master is shut in the last stall of the Holding Pen bathroom."
+    },
+    {
+      "when": [
+        {
+          "known": "eggy-hiccups"
+        }
+      ],
+      "text": "The cat has found out: The Co-op has no fresh eggs today: the only hen due to lay has had the hiccups since breakfast, and nothing comes while they last."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-new-song-tonight"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony plays the Holding Pen tonight with a brand-new song that not even his own band has heard, and it's crew and band only on the door."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-lyric-last-stall"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's brand-new song, sung tonight in the Holding Pen, ends with somebody \"trapped in the last stall of the bathroom of the Holding Pen\", in a song about cheese that Bark never could have written."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-is-suspect"
+        }
+      ],
+      "text": "The cat has found out: A dog's paw print in the red on the Song Master's floor, and a dog singing the Song Master's old songs, make Bark Anthony the suspect in the Song Master's disappearance."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-songs-changed"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's songs used to be about smells, bins and lamp posts; over the last three months they turned into songs about feelings, better every week, and nobody in his band ever sees him write them."
+    },
+    {
+      "when": [
+        {
+          "known": "cop-has-keys"
+        }
+      ],
+      "text": "The cat has found out: The beet cop sealed the Song Master's flat and carries its keys on his belt, down at the coach station."
+    },
+    {
+      "when": [
+        {
+          "known": "gordon-has-cheese"
+        }
+      ],
+      "text": "The cat has found out: The pub chef keeps the only cheese in town: a prize wheel under a glass bell on the top shelf of his kitchen pantry, chained and padlocked."
+    },
+    {
+      "when": [
+        {
+          "known": "detectives-advertise"
+        }
+      ],
+      "text": "The cat has found out: The cat has seen an ad online for a pair of private detectives, a potato and a husky, who find people and answer messages in the inbox."
+    },
+    {
+      "when": [
+        {
+          "known": "found-lost-phone"
+        }
+      ],
+      "text": "The cat has found out: The cat found somebody's lost phone in the pub's lost and found box while closing up, and nobody has claimed it; it gets him online."
+    },
+    {
+      "when": [
+        {
+          "known": "ways-to-climb"
+        }
+      ],
+      "text": "The cat has found out: The ways the cat knows to climb the Punland Charts: rehearse the band in Mr P. Ano's back room, a band photo shoot at the photo booth online, a sharper look from the second-hand rail on the High Street, and busking on the High Street."
+    },
+    {
+      "when": [
+        {
+          "known": "rosette-hair"
+        }
+      ],
+      "text": "The cat has found out: A long golden hair from the Mayor's mane is braided through the Mayor's rosette the cat carries."
+    },
+    {
+      "when": [
+        {
+          "known": "musicians-haunts"
+        }
+      ],
+      "text": "The cat has found out: The town's musicians each have a haunt, though they wander by day: three drink at The Three Crows, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-flat-rehearsal-room"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony's band have heard he has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there."
     }
   ]
 }

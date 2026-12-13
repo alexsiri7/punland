@@ -1171,6 +1171,14 @@
       }
     },
     {
+      "id": "scene/star-flat",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/star-flat.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/alley",
       "kind": "scene",
       "model3d": {

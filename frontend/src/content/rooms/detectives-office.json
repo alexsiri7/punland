@@ -287,42 +287,50 @@
                 {
                   "id": "glass",
                   "name": "Broken glass",
-                  "picture": "pictures/detectives-office/broken-glass.webp"
+                  "picture": "pictures/detectives-office/broken-glass.webp",
+                  "says": "A broken glass on the floor, by the red puddle."
                 },
                 {
                   "id": "carton",
                   "name": "Beet It!",
-                  "picture": "pictures/detectives-office/beet-it.webp"
+                  "picture": "pictures/detectives-office/beet-it.webp",
+                  "says": "A carton of Beet It! from Bark's fridge."
                 },
                 {
                   "id": "cuffs",
                   "name": "Handcuffs",
-                  "picture": "pictures/detectives-office/handcuffs.webp"
+                  "picture": "pictures/detectives-office/handcuffs.webp",
+                  "says": "Handcuffs on Bark's radiator. One cuff's chewed half through."
                 },
                 {
                   "id": "fridge",
                   "name": "Bark's fridge",
-                  "picture": "pictures/detectives-office/fridge.webp"
+                  "picture": "pictures/detectives-office/fridge.webp",
+                  "says": "Bark's fridge. Nothing in it but cheese."
                 },
                 {
                   "id": "pass",
                   "name": "Crew pass",
-                  "picture": "pictures/detectives-office/backstage-pass.webp"
+                  "picture": "pictures/detectives-office/backstage-pass.webp",
+                  "says": "A crew pass for Bark's show tonight."
                 },
                 {
                   "id": "notepad",
                   "name": "Notepad",
-                  "picture": "pictures/detectives-office/notepad.webp"
+                  "picture": "pictures/detectives-office/notepad.webp",
+                  "says": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
                 },
                 {
                   "id": "song",
                   "name": "Bark's new song",
-                  "picture": "pictures/detectives-office/cheese-song.webp"
+                  "picture": "pictures/detectives-office/cheese-song.webp",
+                  "says": "Bark's new song. It's all about cheese."
                 },
                 {
                   "id": "page",
                   "name": "Old page",
-                  "picture": "pictures/detectives-office/old-page.webp"
+                  "picture": "pictures/detectives-office/old-page.webp",
+                  "says": "An old page from the Song Master's flat. Bark's Number One on it."
                 }
               ],
               "links": [
@@ -387,19 +395,23 @@
               "cards": [
                 {
                   "id": "c1",
-                  "text": "It isn't blood. It's beet juice from his glass."
+                  "text": "It isn't blood. It's beet juice from his glass.",
+                  "says": "Broken glass and Beet It! That red puddle's no blood, kid."
                 },
                 {
                   "id": "c2",
-                  "text": "Bark has him locked up somewhere and keeps him fed: cheese."
+                  "text": "Bark has him locked up somewhere and keeps him fed: cheese.",
+                  "says": "Cuffs, and a fridge full of cheese. Somebody's being kept, and fed."
                 },
                 {
                   "id": "c3",
-                  "text": "The Song Master is writing Bark's songs. He's still writing the last one."
+                  "text": "The Song Master is writing Bark's songs. He's still writing the last one.",
+                  "says": "Fresh lines, and a show tonight. Someone's writing to a deadline."
                 },
                 {
                   "id": "c4",
-                  "text": "Bark is using the Song Master's songs as his own."
+                  "text": "Bark is using the Song Master's songs as his own.",
+                  "says": "The new song and the old page. Same hand, if you ask me."
                 }
               ],
               "story": {
@@ -849,42 +861,50 @@
             {
               "id": "glass",
               "name": "Broken glass",
-              "picture": "pictures/detectives-office/broken-glass.webp"
+              "picture": "pictures/detectives-office/broken-glass.webp",
+              "says": "A broken glass on the floor, by the red puddle."
             },
             {
               "id": "carton",
               "name": "Beet It!",
-              "picture": "pictures/detectives-office/beet-it.webp"
+              "picture": "pictures/detectives-office/beet-it.webp",
+              "says": "A carton of Beet It! from Bark's fridge."
             },
             {
               "id": "cuffs",
               "name": "Handcuffs",
-              "picture": "pictures/detectives-office/handcuffs.webp"
+              "picture": "pictures/detectives-office/handcuffs.webp",
+              "says": "Handcuffs on Bark's radiator. One cuff's chewed half through."
             },
             {
               "id": "fridge",
               "name": "Bark's fridge",
-              "picture": "pictures/detectives-office/fridge.webp"
+              "picture": "pictures/detectives-office/fridge.webp",
+              "says": "Bark's fridge. Nothing in it but cheese."
             },
             {
               "id": "pass",
               "name": "Crew pass",
-              "picture": "pictures/detectives-office/backstage-pass.webp"
+              "picture": "pictures/detectives-office/backstage-pass.webp",
+              "says": "A crew pass for Bark's show tonight."
             },
             {
               "id": "notepad",
               "name": "Notepad",
-              "picture": "pictures/detectives-office/notepad.webp"
+              "picture": "pictures/detectives-office/notepad.webp",
+              "says": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
             },
             {
               "id": "song",
               "name": "Bark's new song",
-              "picture": "pictures/detectives-office/cheese-song.webp"
+              "picture": "pictures/detectives-office/cheese-song.webp",
+              "says": "Bark's new song. It's all about cheese."
             },
             {
               "id": "page",
               "name": "Old page",
-              "picture": "pictures/detectives-office/old-page.webp"
+              "picture": "pictures/detectives-office/old-page.webp",
+              "says": "An old page from the Song Master's flat. Bark's Number One on it."
             }
           ],
           "links": [
@@ -949,19 +969,23 @@
           "cards": [
             {
               "id": "c1",
-              "text": "It isn't blood. It's beet juice from his glass."
+              "text": "It isn't blood. It's beet juice from his glass.",
+              "says": "Broken glass and Beet It! That red puddle's no blood, kid."
             },
             {
               "id": "c2",
-              "text": "Bark has him locked up somewhere and keeps him fed: cheese."
+              "text": "Bark has him locked up somewhere and keeps him fed: cheese.",
+              "says": "Cuffs, and a fridge full of cheese. Somebody's being kept, and fed."
             },
             {
               "id": "c3",
-              "text": "The Song Master is writing Bark's songs. He's still writing the last one."
+              "text": "The Song Master is writing Bark's songs. He's still writing the last one.",
+              "says": "Fresh lines, and a show tonight. Someone's writing to a deadline."
             },
             {
               "id": "c4",
-              "text": "Bark is using the Song Master's songs as his own."
+              "text": "Bark is using the Song Master's songs as his own.",
+              "says": "The new song and the old page. Same hand, if you ask me."
             }
           ],
           "story": {

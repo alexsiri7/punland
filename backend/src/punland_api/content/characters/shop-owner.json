@@ -721,6 +721,35 @@
       ],
       "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
       "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son."
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "lessons-lead",
+      "answers": [
+        "own-song"
+      ],
+      "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. Mr P. Ano's music shop has a flyer for them.",
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop.",
+      "spread": true
+    },
+    {
+      "id": "climb-lead",
+      "answers": [
+        "prime-slot"
+      ],
+      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "spread": true
     }
   ],
   "questions": [
@@ -734,7 +763,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

@@ -441,8 +441,7 @@
           "say": "Bark's not home, and the door's on the latch. So this is how a number one lives."
         },
         {
-          "say": "Keep your glasses on, kid. Touch nothing. Sniff everything. Well, Husk sniffs.",
-          "by": "starchy"
+          "say": "Keep your glasses on, kid. Touch nothing. Sniff everything. Well, Husk sniffs."
         },
         {
           "set": "bark-flat-entered",

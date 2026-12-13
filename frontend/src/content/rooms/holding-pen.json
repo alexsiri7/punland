@@ -197,6 +197,7 @@
       "interactions": [
         {
           "verb": "use",
+          "item": "amp-manual",
           "when": [
             {
               "shown": "connect-amps"
@@ -256,6 +257,9 @@
               ],
               "look": "cables",
               "shuffle": true,
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "onRight": "That's it!",
+              "chart": true,
               "links": [
                 [
                   "lead-bass",
@@ -274,8 +278,6 @@
                   "socket-2"
                 ]
               ],
-              "onRight": "That's it!",
-              "onWrong": "Ouch! That wasn't it. I'll try again.",
               "onSolved": [
                 {
                   "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
@@ -284,11 +286,9 @@
                   "reachGoal": "connect-amps"
                 }
               ],
-              "check": "end",
-              "chart": true
+              "check": "end"
             }
-          ],
-          "item": "amp-manual"
+          ]
         },
         {
           "verb": "look",
@@ -354,6 +354,8 @@
               ],
               "look": "cables",
               "shuffle": true,
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "onRight": "That's it!",
               "links": [
                 [
                   "lead-bass",
@@ -372,8 +374,6 @@
                   "socket-2"
                 ]
               ],
-              "onRight": "That's it!",
-              "onWrong": "Ouch! That wasn't it. I'll try again.",
               "onSolved": [
                 {
                   "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
@@ -447,14 +447,14 @@
               ],
               "look": "cables",
               "shuffle": true,
+              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "onRight": "That's it!",
               "links": [
                 [
                   "lead-mains",
                   "lead-mic"
                 ]
               ],
-              "onRight": "That's it!",
-              "onWrong": "Ouch! That wasn't it. I'll try again.",
               "check": "end"
             },
             {
@@ -2746,7 +2746,7 @@
     },
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
       "verb": "Look at",
       "target": {
         "entity": "bartender",

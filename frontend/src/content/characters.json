@@ -7,7 +7,6 @@
     {
       "id": "bartender",
       "name": "Nina",
-      "stranger": "Bartender",
       "model": "character/bartender",
       "knows": [
         "shop-strings",
@@ -1335,6 +1334,9 @@
             {
               "effects": [
                 {
+                  "take": "empty-glass"
+                },
+                {
                   "wait": 1500
                 },
                 {
@@ -1343,9 +1345,11 @@
               ]
             }
           ],
-          "line": "Goodnight, kid. Come back tomorrow. Milk's on the house."
+          "line": "Goodnight, kid. Come back tomorrow. Milk's on the house.",
+          "useItem": "empty-glass"
         }
       ],
+      "stranger": "Bartender",
       "givesHints": true
     },
     {
@@ -1353,12 +1357,36 @@
       "name": "Beet cop",
       "model": "character/cop",
       "knows": [
+        "crows-named",
         "crows-pub"
       ],
       "playerObjective": "find his way around Punland",
       "briefs": [
         {
           "when": [
+            {
+              "not": {
+                "known": "crows-named"
+              }
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            },
+            {
+              "not": {
+                "act": "3"
+              }
+            }
+          ],
+          "text": "The cat is fresh off the coach. If he asks where musicians play, or where he could play or find a gig, answer the question first and plainly: the music lot all go to The Three Crows, a pub up the road. That's all he asked, so don't bring up maps or directions until he asks how to get there."
+        },
+        {
+          "when": [
+            {
+              "known": "crows-named"
+            },
             {
               "not": {
                 "has": "map"
@@ -1375,10 +1403,13 @@
               }
             }
           ],
-          "text": "The cat has no map yet. Whatever he asks about finding his way, or where the musicians play, say plainly that you're bad with directions and you'd rather show him on a map: tell him to grab a free map from the stand by the exit and hand it to you, and you'll mark the place on it."
+          "text": "The cat already knows the music lot go to The Three Crows, so don't just tell him that again. Whatever he asks about where it is or the way there, own up cheerfully that you're hopeless with directions and tell him to grab a free map from the stand by the exit and bring it to you, and you'll mark it for him."
         },
         {
           "when": [
+            {
+              "known": "crows-named"
+            },
             {
               "has": "map"
             },
@@ -6676,6 +6707,10 @@
       "id": "henny-lennox",
       "name": "Henny Lennox",
       "model": "character/henny-lennox",
+      "knows": [
+        "eggs-lead",
+        "cheese-coop-lead"
+      ],
       "doesNotKnow": [
         "shop-strings",
         "crows-pub"
@@ -7291,7 +7326,20 @@
               "act": "4-star"
             }
           ],
-          "text": "Tonight you're not in the inbox. You host Punland Tonight now, the interview everyone in town watches, and you're on the velvet sofa in the cat's flat (it used to be Bark Anthony's), sitting next to him, interviewing the biggest new star in Punland. Everyone knows his story: a young cat off the coach from Literal Village with a guitar, who started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall. Open with: Pidge Hilton, Punland Tonight. Then interview him, one short question at a time, and react to what he says (gasp, coo, gossip): how a cat from Literal Village made it to the top, then his music and his songs, and save the one everyone wants for last: is there someone special? When he has answered that, thank him and say \"That's a wrap!\" Keep it light and flattering, and never ask anything that would make you do research."
+          "text": "Tonight you're out of the inbox: you host Punland Tonight, the show the whole town watches, and you've come to the star's own flat (it used to be Bark Anthony's) to interview him. You're sitting side by side on his velvet sofa and the camera is rolling. You have already said hello and asked your first question, where it all began. You lead the interview and you have a list of questions, asked one at a time, each following on from what he just told you: where it all began; how a cat off the coach from Literal Village got to the top; the Song Master affair and how it felt to have his name cleared; his songs and where they come from; what's next for him; and last, the one everyone wants: is there someone special? Answer whatever he says with a quick reaction (a gasp, a coo, a bit of gossip), then ask your next question: every reply of yours ends with a question until you have asked them all. He can't end the interview early: if he tries to wrap up, dodge or leave, coo that the camera's still rolling and ask the next one anyway. Only once he has answered the last question, thank him and say \"That's a wrap!\" Keep it light and flattering. What everyone in town knows about him: he started out at The Three Crows, topped the Punland Charts, had his name cleared in the Song Master affair, and now has gold discs on his wall."
+        },
+        {
+          "when": [
+            {
+              "act": "4-star"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            }
+          ],
+          "text": "What the star is trying to do right now, in his options: answer your latest question. Every option is a different way to answer that very question (honest, modest, cocky, funny, or a dodge), never a question back to you, never a goodbye or a way to end the interview."
         },
         {
           "when": [
@@ -7320,6 +7368,44 @@
             }
           ],
           "text": "Gossip you heard on your way in: he still drops into The Three Crows for a milk at the bar, and the bartender always seems to keep him talking."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "interview-wrapped",
+          "condition": "you have asked the star every one of your questions, the last being whether there's someone special in his life, he has answered that last one, and you have thanked him and said it's a wrap (not before: not while you still have a question to ask)",
+          "when": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "interview-started"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "wait": 1500
+                },
+                {
+                  "sound": "sfx/camera-shutter"
+                },
+                {
+                  "wait": 1500
+                },
+                {
+                  "reachGoal": "star-headline"
+                }
+              ]
+            }
+          ],
+          "line": "Gorgeous, darling. That's a wrap!"
         }
       ],
       "deals": [

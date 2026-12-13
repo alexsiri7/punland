@@ -26,6 +26,7 @@ Built from scratch every run, in glTF axes, metres, through `cam_main` (lib/scen
 """
 
 import math
+import re
 import os
 import sys
 from collections.abc import Sequence
@@ -140,6 +141,16 @@ COLOURS = {
     "guitar-teal": "#5FA39A",
     "radiator": "#D9D2C4",
     "radiator-shade": "#A89F92",
+    # Star flat (Act 4, Paws's own place): his portrait, milk, the cat bed
+    "paws-fur": "#D88A4A",
+    "paws-stripe": "#B86A34",
+    "paws-muzzle": "#EBC9A4",
+    "paws-nose": "#9E5A5A",
+    "paws-ear": "#B97A6E",
+    "paws-scarf": "#B96F7C",
+    "milk": "#F4EFE6",
+    "milk-cap": "#5FA39A",
+    "yarn": "#B96F7C",
 }
 
 #: Fallback layout metadata used until Annie exports frontend/src/content/rooms/bark-flat.json.
@@ -176,6 +187,36 @@ DEFAULT_CONTENT = {
         },
     ],
 }
+
+#: The star flat (Act 4): the same penthouse once Paws lives in it. Built from this script into
+#: scenes/star-flat.glb (an --out named star-flat*): his portrait and name on the walls, a closed
+#: fridge full of milk, a cat bed, no cheese anywhere, no handcuffs on the radiator.
+STAR = False
+
+#: Fallback layout for the star flat.
+STAR_CONTENT = {
+    **DEFAULT_CONTENT,
+    "model": "scene/star-flat",
+    "label": "PUNLAND · THE STAR FLAT",
+    "place": {"verb": "In", "name": "the Star Flat"},
+    "hotspots": [
+        h
+        if h["id"] != "dog-bed"
+        else {"id": "cat-bed", "target": {"node": "cat-bed"}, "walkTo": {"x": 0.98, "z": -1.95}}
+        for h in DEFAULT_CONTENT["hotspots"]
+        if h["id"] != "handcuffs"
+    ],
+}
+
+
+def protagonist_name() -> str:
+    """The protagonist's name, read from frontend/src/content/protagonist.ts (its one home)."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    path = os.path.join(here, "..", "..", "frontend", "src", "content", "protagonist.ts")
+    with open(path, encoding="utf-8") as fh:
+        found = re.search(r"name:\s*'([^']+)'", fh.read())
+    return found.group(1) if found else "THE STAR"
+
 
 #: Back wall face in glTF metres; visible width at this depth is about +-5.03 m.
 WALL_Z = -3.45
@@ -822,6 +863,8 @@ def add_cheese_wedge(
     rind: str = "cheese-rind",
 ) -> None:
     """Triangular Swiss/cheddar wedge with curved-back wax rind and circular dimple holes."""
+    if STAR:
+        return
     cx, cy, cz = at
     # Slightly curved outer rind arc (5-vertex wedge profile)
     pts = [
@@ -882,6 +925,8 @@ def add_cheese_wheel(
     yaw_deg: float = 0.0,
 ) -> None:
     """Beveled round cheese wheel (whole waxed round or Pac-Man notched with sliced-out wedge)."""
+    if STAR:
+        return
     if not cut:
         add_lathe(
             body,
@@ -938,6 +983,8 @@ def add_cheese_rind(
     wax: str = "cheese-rind",
 ) -> None:
     """Crescent-shaped discarded cheese rind lying on the floor or furniture."""
+    if STAR:
+        return
     a0 = math.radians(yaw_deg - 48.0)
     a1 = math.radians(yaw_deg + 48.0)
     steps = 5
@@ -967,6 +1014,8 @@ def add_wrapper(
     part: str = "paper",
 ) -> None:
     """Angular crumpled wax-paper or silver-foil cheese wrapper."""
+    if STAR:
+        return
     s = size
     pts = [
         (cx - 0.55 * s, cz - 0.35 * s),
@@ -993,6 +1042,13 @@ def add_wrapper(
         rot_xyz=(14.0, yaw_deg + 24.0, -11.0),
         pivot=(cx, cy + 0.02, cz),
     )
+
+
+def milk_bottle(body: Body, x: float, y: float, z: float, scale: float = 1.0) -> None:
+    """A glass milk bottle standing at (x, y, z): white body, narrow neck, teal foil cap."""
+    k = scale
+    add_lathe(body, x, z, [(y, 0.042 * k), (y + 0.15 * k, 0.042 * k), (y + 0.20 * k, 0.022 * k), (y + 0.225 * k, 0.022 * k)], "milk", sides=10)
+    add_lathe(body, x, z, [(y + 0.222 * k, 0.025 * k), (y + 0.248 * k, 0.025 * k)], "milk-cap", sides=10)
 
 
 def add_electric_guitar(
@@ -1407,7 +1463,7 @@ class BarkFlat:
         add_box(body, (-1.02, 2.22, fz - 0.078), (1.02, 2.255, fz - 0.068), "gold")
         for wx in (-0.88, 0.88):
             add_tube(body, [(wx, 2.86, fz - 0.020), (wx, PIC_RAIL_Y, fz - 0.020)], 0.004, "iron", sides=4, smooth=False)
-        self.room.sign("front-bark-1", "BARK ANTHONY", "gold", 0.24, (0.0, 2.50, fz - 0.082), turn=(0.0, 180.0, 0.0))
+        self.room.sign("front-bark-1", protagonist_name().upper() if STAR else "BARK ANTHONY", "gold", 0.24, (0.0, 2.50, fz - 0.082), turn=(0.0, 180.0, 0.0))
         self.room.sign("front-bark-2", "SOLD OUT TOUR", "paper", 0.15, (0.0, 1.98, fz - 0.082), turn=(0.0, 180.0, 0.0))
 
         # Flanking grooved gold disc plaques with brass nameplates + glowing brass sconces
@@ -2192,6 +2248,14 @@ class BarkFlat:
             add_box(f, (x0 + wall_t, sy - 0.022, z0 + wall_t + 0.02), (x1 - wall_t, sy, z1 - 0.045), "steel-light")
             add_box(f, (x0 + wall_t, sy - 0.026, z1 - 0.058), (x1 - wall_t, sy + 0.008, z1 - 0.032), "fridge-teal", bevel=0.004)
 
+        if STAR:
+            # Paws's fridge: milk, only milk, on every shelf
+            for sy, scale in ((1.62, 0.8), (1.28, 1.0), (0.89, 1.0), (0.50, 1.0), (0.22, 1.0)):
+                for k in range(4):
+                    bx_m = x0 + 0.20 + k * (x1 - x0 - 0.40) / 3.0
+                    bz_m = z0 + (0.34 if k % 2 == 0 else 0.44)
+                    milk_bottle(f, bx_m, sy, bz_m, scale)
+
         # Top shelf (1.62): stacked red-wax Edam rounds, pale Brie stack & Swiss wedge
         add_cheese_wheel(f, x0 + 0.25, 1.62, z0 + 0.36, radius=0.11, height=0.115, cut=False, wax="cheese-red-wax")
         add_cheese_wheel(f, x0 + 0.50, 1.62, z0 + 0.34, radius=0.12, height=0.075, cut=False, wax="cheese-pale")
@@ -2264,10 +2328,13 @@ class BarkFlat:
             before_rack = set(f.bm.faces)
             if idx_d == 0:
                 # Bottom door rack: two tall milk/cream bottles + mini Edam
-                for bx_b, b_col, cap_col in ((x0 + 0.24, "paper", "poster-red"), (x0 + 0.44, "cheese-pale", "gold")):
+                for bx_b, b_col, cap_col in ((x0 + 0.24, "paper", "poster-red"), (x0 + 0.44, "milk" if STAR else "cheese-pale", "milk-cap" if STAR else "gold")):
                     add_lathe(f, bx_b, z1 - 0.072, [(dy + 0.02, 0.052), (dy + 0.18, 0.052), (dy + 0.24, 0.024), (dy + 0.28, 0.024)], b_col, sides=10)
                     add_lathe(f, bx_b, z1 - 0.072, [(dy + 0.275, 0.028), (dy + 0.305, 0.028)], cap_col, sides=10)
                 add_cheese_wheel(f, x0 + 0.68, dy + 0.02, z1 - 0.072, radius=0.075, height=0.075, cut=False, wax="cheese-red-wax")
+            elif STAR:
+                for bx_b in (x0 + 0.24, x0 + 0.44, x0 + 0.64):
+                    milk_bottle(f, bx_b, dy + 0.02, z1 - 0.072, 0.9)
             elif idx_d == 1:
                 # Mid door rack: cheese spread jars + wedge
                 for bx_j, j_col in ((x0 + 0.24, "cheese"), (x0 + 0.44, "cheese-rind")):
@@ -2338,7 +2405,7 @@ class BarkFlat:
             sides=8,
         )
         # A cheese-yellow magnet and a curled note: a hint at what's inside
-        add_disc_z(c, x0 + 0.24, 1.32, z1 + 0.095, z1 + 0.115, 0.045, "cheese", sides=10)
+        add_disc_z(c, x0 + 0.24, 1.32, z1 + 0.095, z1 + 0.115, 0.045, "milk-cap" if STAR else "cheese", sides=10)
         add_box(c, (x0 + 0.20, 1.18, z1 + 0.096), (x0 + 0.36, 1.30, z1 + 0.102), "paper", rot_xyz=(0.0, 0.0, 6.0), pivot=(x0 + 0.28, 1.24, z1 + 0.1))
         self.room.hotspot("fridge-closed", c.finish("fridge-closed"), strict=False)
 
@@ -2374,6 +2441,136 @@ class BarkFlat:
         add_disc_z(p, pmx, 2.24, z + 0.077, z + 0.084, 0.33, "gold", sides=16)
         add_disc_z(p, pmx, 2.24, z + 0.080, z + 0.086, 0.30, "poster-red", sides=16)
 
+        if STAR:
+            self._paws_portrait(p, pmx, py0, z)
+        else:
+            self._bark_portrait(p, pmx, py0, z)
+
+        # Poster typography in Bebas Neue
+        star_name = protagonist_name().upper()
+        s_top = self.room.sign("poster-bark-top", star_name if STAR else "BARK ANTHONY", "gold", 0.165, (pmx, py1 - 0.17, z + 0.085), spacing=1.08)
+        s_bot = self.room.sign("poster-bark-bot", "#1 HIT · LIVE", "paper", 0.13, (pmx, py0 + 0.17, z + 0.085), spacing=1.12)
+
+        # B. Flanking Framed Gold Disc Plaques (left & right of the poster) with hanging wires
+        def gold_disc_plaque(cx: float, cy: float, w: float, h: float, label_col: str, tilt: float = 0.0, wire: bool = True) -> None:
+            piv = (cx, cy, z + 0.04)
+            rot = (0.0, 0.0, tilt)
+            add_box(p, (cx - w * 0.5, cy - h * 0.5, z), (cx + w * 0.5, cy + h * 0.5, z + 0.048), "gold", bevel=0.009, rot_xyz=rot, pivot=piv)
+            add_box(p, (cx - w * 0.44, cy - h * 0.44, z + 0.042), (cx + w * 0.44, cy + h * 0.44, z + 0.062), "poster-bg", rot_xyz=rot, pivot=piv)
+            r_disc = min(w, h) * 0.34
+            dy = cy + h * 0.08
+            add_disc_z(p, cx, dy, z + 0.060, z + 0.078, r_disc, "gold", sides=20, rot_xyz=rot, pivot=piv)
+            add_disc_z(p, cx, dy, z + 0.075, z + 0.081, r_disc * 0.78, "brass", sides=18, rot_xyz=rot, pivot=piv)
+            add_disc_z(p, cx, dy, z + 0.079, z + 0.084, r_disc * 0.64, "gold", sides=18, rot_xyz=rot, pivot=piv)
+            add_disc_z(p, cx, dy, z + 0.082, z + 0.090, r_disc * 0.34, label_col, sides=14, rot_xyz=rot, pivot=piv)
+            add_disc_z(p, cx, dy, z + 0.088, z + 0.095, r_disc * 0.08, "iron", sides=8, rot_xyz=rot, pivot=piv)
+            add_box(p, (cx - w * 0.28, cy - h * 0.37, z + 0.060), (cx + w * 0.28, cy - h * 0.25, z + 0.076), "brass", bevel=0.003, rot_xyz=rot, pivot=piv)
+            add_box(p, (cx - w * 0.20, cy - h * 0.32, z + 0.074), (cx + w * 0.20, cy - h * 0.30, z + 0.080), "ink", rot_xyz=rot, pivot=piv)
+            if wire and abs(tilt) < 1.0:
+                add_tube(p, [(cx, cy + h * 0.5, z + 0.020), (cx, PIC_RAIL_Y, z + 0.020)], 0.0035, "iron", sides=4, smooth=False)
+
+        gold_disc_plaque(-1.74, 2.58, 0.72, 0.90, "poster-red", tilt=0.0, wire=True)
+        gold_disc_plaque(0.56, 2.58, 0.72, 0.90, "poster-teal", tilt=0.0, wire=True)
+        gold_disc_plaque(-1.74, 1.66, 0.58, 0.66, "poster-violet", tilt=4.5, wire=False)
+        # Lower-right glossy fan-club / album plaque (tilted -5 deg)
+        rx, ry = 0.60, 1.66
+        add_box(p, (rx - 0.30, ry - 0.34, z), (rx + 0.30, ry + 0.34, z + 0.036), "poster-teal", bevel=0.006, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
+        add_box(p, (rx - 0.24, ry - 0.28, z + 0.032), (rx + 0.24, ry + 0.28, z + 0.044), "poster-bg", rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
+        add_disc_z(p, rx, ry + 0.02, z + 0.042, z + 0.056, 0.16, "gold", sides=14, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
+        add_disc_z(p, rx, ry + 0.02, z + 0.054, z + 0.062, 0.06, "poster-red", sides=10, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
+        gold_disc_plaque(1.24, 2.34, 0.56, 0.74, "poster-red", tilt=-3.5, wire=False)
+
+        self.room.hotspot("posters", p.finish("posters"), s_top, s_bot, strict=False)
+
+    def _paws_portrait(self, p: Body, pmx: float, py0: float, z: float) -> None:
+        """Paws's pop-art relief on the poster: ginger tabby head, pointed ears, star shades,
+        black leather jacket and the sequin scarf (his star look)."""
+        shoulder_poly = [
+            (pmx - 0.36, py0 + 0.39),
+            (pmx + 0.36, py0 + 0.39),
+            (pmx + 0.33, py0 + 0.62),
+            (pmx + 0.16, py0 + 0.72),
+            (pmx - 0.16, py0 + 0.72),
+            (pmx - 0.33, py0 + 0.62),
+        ]
+        add_prism_z(p, shoulder_poly, z + 0.078, z + 0.098, "bark-jacket", bevel=0.008)
+        for sgn in (-1.0, 1.0):
+            lapel_poly = [
+                (pmx + sgn * 0.05, py0 + 0.46),
+                (pmx + sgn * 0.14, py0 + 0.56),
+                (pmx + sgn * 0.24, py0 + 0.66),
+                (pmx + sgn * 0.13, py0 + 0.76),
+                (pmx + sgn * 0.08, py0 + 0.68),
+            ]
+            add_prism_z(p, lapel_poly, z + 0.096, z + 0.108, "iron")
+        # Sequin scarf round the neck, one tail hanging down the chest
+        add_tube(
+            p,
+            [(pmx - 0.13, py0 + 0.71, z + 0.106), (pmx, py0 + 0.67, z + 0.110), (pmx + 0.13, py0 + 0.71, z + 0.106)],
+            0.034,
+            "paws-scarf",
+            sides=8,
+        )
+        add_prism_z(p, [(pmx + 0.03, py0 + 0.68), (pmx + 0.11, py0 + 0.68), (pmx + 0.09, py0 + 0.44), (pmx + 0.02, py0 + 0.46)], z + 0.104, z + 0.114, "paws-scarf")
+        for k in range(4):
+            add_disc_z(p, pmx + 0.055 + (k % 2) * 0.02, py0 + 0.64 - k * 0.055, z + 0.113, z + 0.118, 0.010, "gold", sides=6)
+
+        # Round cat head with full cheeks
+        head_poly = [
+            (pmx - 0.10, py0 + 0.76),
+            (pmx + 0.10, py0 + 0.76),
+            (pmx + 0.175, py0 + 0.84),
+            (pmx + 0.185, py0 + 0.96),
+            (pmx + 0.140, py0 + 1.08),
+            (pmx + 0.060, py0 + 1.13),
+            (pmx - 0.060, py0 + 1.13),
+            (pmx - 0.140, py0 + 1.08),
+            (pmx - 0.185, py0 + 0.96),
+            (pmx - 0.175, py0 + 0.84),
+        ]
+        add_prism_z(p, head_poly, z + 0.086, z + 0.110, "paws-fur", bevel=0.010)
+        # Pointed ears with rose insides
+        for sgn in (-1.0, 1.0):
+            ear = [(pmx + sgn * 0.055, py0 + 1.10), (pmx + sgn * 0.175, py0 + 1.25), (pmx + sgn * 0.165, py0 + 1.03)]
+            add_prism_z(p, ear, z + 0.088, z + 0.108, "paws-fur", bevel=0.006)
+            inner = [(pmx + sgn * 0.085, py0 + 1.09), (pmx + sgn * 0.160, py0 + 1.19), (pmx + sgn * 0.150, py0 + 1.06)]
+            add_prism_z(p, inner, z + 0.106, z + 0.114, "paws-ear")
+        # Tabby stripes on the brow
+        for dx, top in ((-0.045, 1.115), (0.0, 1.125), (0.045, 1.115)):
+            add_prism_z(p, [(pmx + dx - 0.014, py0 + top), (pmx + dx + 0.014, py0 + top), (pmx + dx, py0 + 1.055)], z + 0.108, z + 0.114, "paws-stripe")
+        # Cream muzzle, rose nose, a cat smile and whiskers
+        muzzle_poly = [
+            (pmx - 0.090, py0 + 0.80),
+            (pmx + 0.090, py0 + 0.80),
+            (pmx + 0.115, py0 + 0.86),
+            (pmx + 0.070, py0 + 0.925),
+            (pmx - 0.070, py0 + 0.925),
+            (pmx - 0.115, py0 + 0.86),
+        ]
+        add_prism_z(p, muzzle_poly, z + 0.106, z + 0.122, "paws-muzzle", bevel=0.007)
+        add_prism_z(p, [(pmx - 0.030, py0 + 0.915), (pmx + 0.030, py0 + 0.915), (pmx, py0 + 0.885)], z + 0.120, z + 0.132, "paws-nose", bevel=0.003)
+        for sgn in (-1.0, 1.0):
+            add_tube(p, [(pmx, py0 + 0.885, z + 0.127), (pmx + sgn * 0.025, py0 + 0.855, z + 0.127), (pmx + sgn * 0.055, py0 + 0.865, z + 0.127)], 0.006, "ink", sides=5)
+            for dy, ang in ((0.0, 0.03), (-0.025, -0.02)):
+                add_tube(p, [(pmx + sgn * 0.10, py0 + 0.88 + dy, z + 0.124), (pmx + sgn * 0.24, py0 + 0.88 + dy + ang, z + 0.124)], 0.0035, "paper", sides=4, smooth=False)
+
+        # Star shades: two gold-rimmed five-point stars and a bridge
+        for sgn in (-1.0, 1.0):
+            sx, sy = pmx + sgn * 0.085, py0 + 0.995
+
+            def star(r_out: float) -> list[tuple[float, float]]:
+                pts = []
+                for k in range(10):
+                    a = math.radians(90.0 + k * 36.0)
+                    r = r_out if k % 2 == 0 else r_out * 0.48
+                    pts.append((sx + r * math.cos(a), sy + r * math.sin(a)))
+                return pts
+
+            add_prism_z(p, star(0.085), z + 0.112, z + 0.124, "gold", bevel=0.002)
+            add_prism_z(p, star(0.066), z + 0.123, z + 0.130, "iron")
+        add_box(p, (pmx - 0.025, py0 + 0.995, z + 0.116), (pmx + 0.025, py0 + 1.010, z + 0.128), "gold")
+
+    def _bark_portrait(self, p: Body, pmx: float, py0: float, z: float) -> None:
         # SCULPTED ANGULAR POP-ART RELIEF PORTRAIT OF BARK ANTHONY (matching rival.py — ZERO box heads!)
         # 1. Broad sloped leather-jacket shoulders & popped collar
         shoulder_poly = [
@@ -2517,40 +2714,6 @@ class BarkFlat:
         add_box(p, (pmx - 0.152, py0 + 1.046, z + 0.116), (pmx + 0.152, py0 + 1.060, z + 0.130), "gold")
         add_box(p, (pmx - 0.022, py0 + 1.010, z + 0.116), (pmx + 0.022, py0 + 1.026, z + 0.130), "gold")
 
-        # Poster typography in Bebas Neue
-        s_top = self.room.sign("poster-bark-top", "BARK ANTHONY", "gold", 0.165, (pmx, py1 - 0.17, z + 0.085), spacing=1.08)
-        s_bot = self.room.sign("poster-bark-bot", "#1 HIT · LIVE", "paper", 0.13, (pmx, py0 + 0.17, z + 0.085), spacing=1.12)
-
-        # B. Flanking Framed Gold Disc Plaques (left & right of the poster) with hanging wires
-        def gold_disc_plaque(cx: float, cy: float, w: float, h: float, label_col: str, tilt: float = 0.0, wire: bool = True) -> None:
-            piv = (cx, cy, z + 0.04)
-            rot = (0.0, 0.0, tilt)
-            add_box(p, (cx - w * 0.5, cy - h * 0.5, z), (cx + w * 0.5, cy + h * 0.5, z + 0.048), "gold", bevel=0.009, rot_xyz=rot, pivot=piv)
-            add_box(p, (cx - w * 0.44, cy - h * 0.44, z + 0.042), (cx + w * 0.44, cy + h * 0.44, z + 0.062), "poster-bg", rot_xyz=rot, pivot=piv)
-            r_disc = min(w, h) * 0.34
-            dy = cy + h * 0.08
-            add_disc_z(p, cx, dy, z + 0.060, z + 0.078, r_disc, "gold", sides=20, rot_xyz=rot, pivot=piv)
-            add_disc_z(p, cx, dy, z + 0.075, z + 0.081, r_disc * 0.78, "brass", sides=18, rot_xyz=rot, pivot=piv)
-            add_disc_z(p, cx, dy, z + 0.079, z + 0.084, r_disc * 0.64, "gold", sides=18, rot_xyz=rot, pivot=piv)
-            add_disc_z(p, cx, dy, z + 0.082, z + 0.090, r_disc * 0.34, label_col, sides=14, rot_xyz=rot, pivot=piv)
-            add_disc_z(p, cx, dy, z + 0.088, z + 0.095, r_disc * 0.08, "iron", sides=8, rot_xyz=rot, pivot=piv)
-            add_box(p, (cx - w * 0.28, cy - h * 0.37, z + 0.060), (cx + w * 0.28, cy - h * 0.25, z + 0.076), "brass", bevel=0.003, rot_xyz=rot, pivot=piv)
-            add_box(p, (cx - w * 0.20, cy - h * 0.32, z + 0.074), (cx + w * 0.20, cy - h * 0.30, z + 0.080), "ink", rot_xyz=rot, pivot=piv)
-            if wire and abs(tilt) < 1.0:
-                add_tube(p, [(cx, cy + h * 0.5, z + 0.020), (cx, PIC_RAIL_Y, z + 0.020)], 0.0035, "iron", sides=4, smooth=False)
-
-        gold_disc_plaque(-1.74, 2.58, 0.72, 0.90, "poster-red", tilt=0.0, wire=True)
-        gold_disc_plaque(0.56, 2.58, 0.72, 0.90, "poster-teal", tilt=0.0, wire=True)
-        gold_disc_plaque(-1.74, 1.66, 0.58, 0.66, "poster-violet", tilt=4.5, wire=False)
-        # Lower-right glossy fan-club / album plaque (tilted -5 deg)
-        rx, ry = 0.60, 1.66
-        add_box(p, (rx - 0.30, ry - 0.34, z), (rx + 0.30, ry + 0.34, z + 0.036), "poster-teal", bevel=0.006, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
-        add_box(p, (rx - 0.24, ry - 0.28, z + 0.032), (rx + 0.24, ry + 0.28, z + 0.044), "poster-bg", rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
-        add_disc_z(p, rx, ry + 0.02, z + 0.042, z + 0.056, 0.16, "gold", sides=14, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
-        add_disc_z(p, rx, ry + 0.02, z + 0.054, z + 0.062, 0.06, "poster-red", sides=10, rot_xyz=(0.0, 0.0, -5.0), pivot=(rx, ry, z + 0.02))
-        gold_disc_plaque(1.24, 2.34, 0.56, 0.74, "poster-red", tilt=-3.5, wire=False)
-
-        self.room.hotspot("posters", p.finish("posters"), s_top, s_bot, strict=False)
 
     # --- 13. Hotspot: Small yellow-stained notepad on the coffee table (`hit_notepad`) ---
 
@@ -2656,7 +2819,7 @@ class BarkFlat:
             add_prism_y(n, pts, y, y + 0.0035, part, rot_xyz=(0.0, yaw, 0.0), pivot=piv)
 
         top = cy + 0.043
-        for ox, oz, r, part, spin in (
+        for ox, oz, r, part, spin in () if STAR else (
             (0.06, -0.03, 0.075, "cheese-pale", 10.0),
             (0.05, -0.02, 0.040, "cheese", 30.0),
             (-0.11, 0.07, 0.045, "cheese-pale", 70.0),
@@ -2667,7 +2830,7 @@ class BarkFlat:
         ):
             stain(ox, oz, r, top + (0.0012 if part == "cheese" else 0.0), part, spin)
         # Stains showing on the lower pages' edge too
-        for ox, r in ((-0.16, 0.018), (0.10, 0.022)):
+        for ox, r in () if STAR else ((-0.16, 0.018), (0.10, 0.022)):
             add_box(n, (cx + ox - r, cy + 0.012, cz + 0.150), (cx + ox + r, cy + 0.034, cz + 0.153), "cheese-pale", rot_xyz=(0.0, yaw, 0.0), pivot=piv)
 
         self.room.hotspot("notepad", n.finish("notepad"), strict=False)
@@ -2675,6 +2838,9 @@ class BarkFlat:
     # --- 14. Hotspot: Luxury VIP pop-star dog bed (`hit_dog-bed`) ---
 
     def dog_bed(self) -> None:
+        if STAR:
+            self.cat_bed()
+            return
         db = self.room.body()
         # Tucked neatly beside the right end of the sofa (x = 0.56..1.44, z = -3.22..-2.44)
         cx, cz = 1.00, -2.84
@@ -2775,6 +2941,40 @@ class BarkFlat:
 
         self.room.hotspot("dog-bed", db.finish("dog-bed"), strict=False)
 
+    def cat_bed(self) -> None:
+        """Paws's round cat bed where Bark's dog bed stood: a plump teal ring, a cream cushion with a
+        cat-shaped dent, two felt ears on the rim and a ball of pink yarn (`hit_cat-bed`)."""
+        cb = self.room.body()
+        cx, cz = 1.00, -2.84
+        r = 0.34
+        add_lathe(cb, cx, cz, [(0.0, r * 0.92), (0.02, r), (0.05, r * 0.98)], "brass", sides=20, smooth=True)
+        # Plump round rim
+        ring = []
+        n = 24
+        for i in range(n):
+            a = 2.0 * math.pi * i / n
+            ca, sa = math.cos(a), math.sin(a)
+            sec = []
+            for k in range(8):
+                phi = 2.0 * math.pi * k / 8.0
+                rr = r * 0.84 + 0.075 * math.cos(phi)
+                sec.append((cx + rr * ca, 0.13 + 0.075 * math.sin(phi), cz + rr * sa))
+            ring.append(sec)
+        ring.append(ring[0])
+        add_loft(cb, ring, "throw-teal", closed_u=True, cap_start=False, cap_end=False, smooth=True)
+        # Cream cushion with a dip in the middle
+        add_lathe(cb, cx, cz, [(0.05, r * 0.80), (0.10, r * 0.78), (0.12, r * 0.55), (0.10, r * 0.15)], "dog-cushion", sides=20, smooth=True)
+        # Two felt cat ears on the back of the rim
+        for sgn in (-1.0, 1.0):
+            ex = cx + sgn * 0.13
+            ez = cz - r * 0.80
+            add_prism_z(cb, [(ex - 0.07, 0.17), (ex + 0.07, 0.17), (ex + sgn * 0.02, 0.33)], ez - 0.02, ez + 0.02, "throw-teal-dark", bevel=0.006)
+            add_prism_z(cb, [(ex - 0.04, 0.19), (ex + 0.04, 0.19), (ex + sgn * 0.015, 0.29)], ez + 0.02, ez + 0.03, "paws-ear")
+        # A ball of yarn with a loose strand
+        add_ellipsoid(cb, (cx + 0.12, 0.17, cz + 0.06), (0.06, 0.06, 0.06), "yarn", segs=10, rings=6)
+        add_tube(cb, [(cx + 0.12, 0.13, cz + 0.12), (cx + 0.20, 0.14, cz + 0.22), (cx + 0.32, 0.005, cz + 0.36), (cx + 0.46, 0.005, cz + 0.30)], 0.006, "yarn", sides=5)
+        self.room.hotspot("cat-bed", cb.finish("cat-bed"), strict=False)
+
     # --- 15. Hotspot: handcuffs on the radiator under the window (`hit_handcuffs`, Act 3) ---
 
     def handcuffs(self) -> None:
@@ -2798,6 +2998,9 @@ class BarkFlat:
         px = x1 + 0.09
         add_tube(rad, [(px, 0.0, zc), (px, 0.66, zc), (x1 - 0.02, 0.66, zc)], 0.022, "steel", sides=8)
         add_lathe(rad, px, zc, [(0.50, 0.034), (0.56, 0.034)], "brass", sides=10)
+        if STAR:
+            rad.finish("radiator")
+            return
 
         cuffs = self.room.body()
         # Locked cuff: a ring round the pipe, under the valve.
@@ -2838,8 +3041,10 @@ class BarkFlat:
 
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
+    global STAR
+    STAR = os.path.basename(args.out).startswith("star-flat")
     empty_scene()
-    room = Room("bark-flat", COLOURS, content=DEFAULT_CONTENT)
+    room = Room("star-flat" if STAR else "bark-flat", COLOURS, content=STAR_CONTENT if STAR else DEFAULT_CONTENT)
     BarkFlat(room).build_all()
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)

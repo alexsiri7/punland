@@ -154,7 +154,7 @@
     },
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
       "verb": "Talk to",
       "target": {
         "entity": "bartender",
@@ -209,6 +209,12 @@
         {
           "say": "Always.",
           "by": "bartender"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "give": "empty-glass"
         },
         {
           "set": "encore-sat",

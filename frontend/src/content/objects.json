@@ -281,11 +281,6 @@
       "model": "object/cheese-bell"
     },
     {
-      "id": "cheese-chain",
-      "name": "Padlock",
-      "model": "object/cheese-chain"
-    },
-    {
       "id": "strings-rack-full",
       "name": "String rack",
       "model": "object/strings-rack-full"
@@ -364,6 +359,11 @@
       "id": "lost-and-found",
       "name": "Lost and found",
       "model": "object/lost-and-found"
+    },
+    {
+      "id": "cheese-chain",
+      "name": "Padlock",
+      "model": "object/cheese-chain"
     }
   ]
 }

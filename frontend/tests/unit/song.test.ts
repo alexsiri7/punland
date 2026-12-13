@@ -267,6 +267,26 @@ describe('sing', () => {
     expect(events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual(['My song.', 'An old one.', 'Thanks!']);
   });
 
+  // Requirement: a duet (schema 1.82): the player and a character take a line each, the player first.
+  it('sings a duet a line each in turn, the player first', () => {
+    const content = edited({
+      'rooms/pub': (room) => {
+        room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions.unshift({
+          verb: 'look',
+          effects: [{ sing: 'An old one.', with: 'bartender' }],
+        });
+      },
+    });
+    const song = { picks: ['busker'], lines: ['a', 'b', 'c', 'd'] };
+    const events = play(content, { ...newGame(content), room: 'pub', song }, [activate('bar')]).events;
+    expect(events.flatMap((e) => (e.type === 'said' ? [[e.line, e.by]] : []))).toEqual([
+      ['"a"', 'player'],
+      ['"b"', 'bartender'],
+      ['"c"', 'player'],
+      ['"d"', 'bartender'],
+    ]);
+  });
+
   it('pairs lines into verses', () => {
     expect(verses(['a', 'b', 'c'])).toEqual(['"a / b"', '"c"']);
     expect(speechMs(verses(['a', 'b'])[0]!)).toBeGreaterThan(0);

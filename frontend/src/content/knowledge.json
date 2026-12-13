@@ -44,7 +44,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?",
+      "text": "Can you show me on my map where the musicians play?",
       "opensWhen": [
         {
           "has": "map"
@@ -111,6 +111,11 @@
       "opensWhen": [
         {
           "shown": "get-address"
+        },
+        {
+          "not": {
+            "goal": "get-address"
+          }
         }
       ],
       "closesWhen": [
@@ -188,6 +193,9 @@
       "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
       "common": true,
       "effects": [
+        {
+          "learn": "crows-named"
+        },
         {
           "set": "crows-marked",
           "to": true
@@ -767,6 +775,552 @@
       ]
     },
     {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "common": true,
+      "acts": [
+        "star"
+      ],
+      "effects": [
+        {
+          "reachGoal": "ask-around"
+        },
+        {
+          "addGoal": "go-crows"
+        }
+      ]
+    },
+    {
+      "id": "herbs-lead",
+      "answers": [
+        "get-herbs"
+      ],
+      "fact": "Fresh herbs grow all over Bob Marrow's rind (basil, thyme, a bit of mint), and he gives a bag of them to anyone who jams a song with him at the busking pitch on the High Street, on a guitar that plays.",
+      "line": "Herbs? They grow right on me, brother. Bring a guitar that plays, jam a song with me at the pitch, and a bag's yours.",
+      "effects": [
+        {
+          "learn": "bob-grows-herbs"
+        }
+      ],
+      "spread": {
+        "among": [
+          "bob-marrow"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "lessons-lead",
+      "answers": [
+        "own-song"
+      ],
+      "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. Mr P. Ano's music shop has a flyer for them.",
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop.",
+      "effects": [
+        {
+          "learn": "sm-gives-lessons"
+        }
+      ],
+      "spread": {
+        "among": [
+          "shop-owner",
+          "bartender"
+        ],
+        "holders": 2,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "eggy-hiccups",
+      "fact": "The Co-op has no fresh eggs today: the only hen due to lay has had the hiccups since breakfast, and nothing comes while they last."
+    },
+    {
+      "id": "eggs-lead",
+      "answers": [
+        "get-egg"
+      ],
+      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. Nobody knows what would stop the hiccups.",
+      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "effects": [
+        {
+          "learn": "eggy-hiccups"
+        }
+      ],
+      "spread": {
+        "among": [
+          "cluck-berry",
+          "egg-sheeran",
+          "broody-mars",
+          "coop-shopper-radish",
+          "coop-shopper-onion"
+        ],
+        "holders": 2,
+        "pointers": 2,
+        "refer": "Eggs? Don't ask me. {name} keeps an eye on the hens. Try {where}."
+      }
+    },
+    {
+      "id": "cheese-coop-lead",
+      "answers": [
+        "bring-cheese"
+      ],
+      "fact": "The Co-op has sold clean out of cheese, every last crumb, and nobody behind the counter knows when more is coming.",
+      "line": "Cheese? Sold clean out, love. Every last crumb.",
+      "effects": [
+        {
+          "learn": "coop-out-of-cheese"
+        }
+      ],
+      "spread": {
+        "among": [
+          "cluck-berry",
+          "egg-sheeran",
+          "eggy-pop",
+          "broody-mars",
+          "coop-shopper-radish",
+          "coop-shopper-onion"
+        ],
+        "holders": 3,
+        "pointers": 2,
+        "refer": "Cheese? Not my aisle. {name} would know. Try {where}."
+      }
+    },
+    {
+      "id": "gordon-cheese",
+      "answers": [
+        "bring-cheese"
+      ],
+      "fact": "The only cheese left in town is Gordon Ram-sey's: the pub chef keeps a prize wheel of it under a glass bell on the top shelf of his pantry, chained and padlocked, with the key on his apron. Nobody touches it, though folk say he goes at it himself when the munchies get him.",
+      "line": "Cheese? Only wheel in town is the chef's, in the pub pantry. Chained up like the crown jewels, and the key's on his apron.",
+      "effects": [
+        {
+          "learn": "gordon-has-cheese"
+        }
+      ],
+      "spread": {
+        "among": [
+          "pub-regular-badger",
+          "pub-regular-fox",
+          "pub-regular-leek",
+          "dolly-partridge",
+          "melonia"
+        ],
+        "holders": 2,
+        "pointers": 2,
+        "refer": "Cheese? Ask {name}, they know every crumb in this pub. Try {where}."
+      }
+    },
+    {
+      "id": "goat-licks-plates",
+      "answers": [
+        "wash-plates"
+      ],
+      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
+      "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
+      "spread": {
+        "among": [
+          "pub-regular-badger",
+          "pub-regular-fox",
+          "pub-regular-leek",
+          "dolly-partridge",
+          "melonia"
+        ],
+        "holders": 2,
+        "pointers": 2,
+        "refer": "Plates? {name} sees everything that goes on at that bar. Try {where}."
+      }
+    },
+    {
+      "id": "ano-does-sound",
+      "answers": [
+        "get-pass"
+      ],
+      "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his neck, not even in the bath.",
+      "line": "A way in tonight? Crew and band only. Mr P. Ano from the music shop does the sound, and he never takes his crew pass off.",
+      "spread": {
+        "among": [
+          "elvis-parsley",
+          "frank-sinatrout",
+          "bob-marrow",
+          "hare-styles",
+          "mariah-carrot",
+          "kurt-cobbain",
+          "jimi-hendricks",
+          "ozzy-owlsbourne"
+        ],
+        "holders": 4,
+        "pointers": 4,
+        "refer": "Getting in tonight? Ask {name}, they know the crew. Try {where}."
+      }
+    },
+    {
+      "id": "bark-new-song-tonight",
+      "fact": "Bark Anthony plays the Holding Pen tonight with a brand-new song that not even his own band has heard, and it's crew and band only on the door."
+    },
+    {
+      "id": "bark-lyric-last-stall",
+      "fact": "Bark Anthony's brand-new song, sung tonight in the Holding Pen, ends with somebody \"trapped in the last stall of the bathroom of the Holding Pen\", in a song about cheese that Bark never could have written."
+    },
+    {
+      "id": "bark-is-suspect",
+      "fact": "A dog's paw print in the red on the Song Master's floor, and a dog singing the Song Master's old songs, make Bark Anthony the suspect in the Song Master's disappearance."
+    },
+    {
+      "id": "bark-songs-changed",
+      "fact": "Bark Anthony's songs used to be about smells, bins and lamp posts; over the last three months they turned into songs about feelings, better every week, and nobody in his band ever sees him write them."
+    },
+    {
+      "id": "cop-has-keys",
+      "fact": "The beet cop sealed the Song Master's flat and carries its keys on his belt, down at the coach station."
+    },
+    {
+      "id": "keys-lead",
+      "answers": [
+        "find-suspect"
+      ],
+      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
+      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking.",
+      "effects": [
+        {
+          "learn": "cop-has-keys"
+        },
+        {
+          "set": "tried-sm-door",
+          "to": true
+        },
+        {
+          "addGoal": "get-keys"
+        }
+      ],
+      "spread": {
+        "among": [
+          "starchy",
+          "husk"
+        ],
+        "holders": 2,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-bob-marrow",
+      "answers": [
+        "interview-bob-marrow"
+      ],
+      "fact": "Bob Marrow plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark? Changed dog, man. Used to sing about bins and lamp posts. Now it's all heart, and better every week. Tonight we play the Holding Pen, a brand-new song, and none of us have heard a note. And he's got a sweet rehearsal room in his flat, they say. Never once let us near it.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-bob-marrow"
+        }
+      ],
+      "spread": {
+        "among": [
+          "bob-marrow"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-mariah-carrot",
+      "answers": [
+        "interview-mariah-carrot"
+      ],
+      "fact": "Mariah Carrot plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Darling, Bark used to sing about smells. Now it's feelings, and the lyrics come back better every week. There's a new one for tonight at the Holding Pen, and not even I've heard it. And that rehearsal room in his flat? Heard it's divine. He's never once let us in.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-mariah-carrot"
+        }
+      ],
+      "spread": {
+        "among": [
+          "mariah-carrot"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-elvis-parsley",
+      "answers": [
+        "interview-elvis-parsley"
+      ],
+      "fact": "Elvis Parsley plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "That hound dog's a different dog, man. Used to be lamp posts and bins, now it's heartbreak, better every song. New one tonight at the Holding Pen, and he ain't let us hear it. Word is he's got a fine rehearsal room at his place, too. Never let us through the door.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-elvis-parsley"
+        }
+      ],
+      "spread": {
+        "among": [
+          "elvis-parsley"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-frank-sinatrout",
+      "answers": [
+        "interview-frank-sinatrout"
+      ],
+      "fact": "Frank Sinatrout plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "His songs were about smells when I joined, kid. Now they're about feelings, and too good, if you ask me. A new one tonight at the Holding Pen, and nobody's heard it. Heard he's got a swell rehearsal space in his flat. Never once let us use it.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-frank-sinatrout"
+        }
+      ],
+      "spread": {
+        "among": [
+          "frank-sinatrout"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-ozzy-owlsbourne",
+      "answers": [
+        "interview-ozzy-owlsbourne"
+      ],
+      "fact": "Ozzy Owlsbourne plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark used to howl about bins. Now it's feelings, better every night, like somebody's whispering them to him. New song tonight at the Holding Pen. Nobody's heard it. And he's got a rehearsal space in his flat, apparently. We're not allowed in.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-ozzy-owlsbourne"
+        }
+      ],
+      "spread": {
+        "among": [
+          "ozzy-owlsbourne"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-hare-styles",
+      "answers": [
+        "interview-hare-styles"
+      ],
+      "fact": "Hare Styles plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark's songs were all, like, sniff sniff, lamp post. Then suddenly: feelings, and every one better. There's a new one tonight at the Holding Pen, babe, and nobody's heard it. Apparently his flat has this amazing rehearsal space? He won't let us anywhere near it.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-hare-styles"
+        }
+      ],
+      "spread": {
+        "among": [
+          "hare-styles"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-jimi-hendricks",
+      "answers": [
+        "interview-jimi-hendricks"
+      ],
+      "fact": "Jimi Hen-dricks plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "His songs went from three chords to poetry, man, over three months: smells to love and longing. The big new one's tonight at the Holding Pen, and I haven't heard a note. Heard he's got a killer rehearsal room at his flat, man. Never let us play there.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-jimi-hendricks"
+        }
+      ],
+      "spread": {
+        "among": [
+          "jimi-hendricks"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-kurt-cobbain",
+      "answers": [
+        "interview-kurt-cobbain"
+      ],
+      "fact": "Kurt Cobb-ain plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark used to write about bins. Now it's feelings, and annoyingly good, better every week. Nobody gets better that fast without help. New song tonight at the Holding Pen. He won't play it for us. Supposedly there's a great rehearsal room in his flat. We've never been allowed in.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-kurt-cobbain"
+        }
+      ],
+      "spread": {
+        "among": [
+          "kurt-cobbain"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "gordon-has-cheese",
+      "fact": "The pub chef keeps the only cheese in town: a prize wheel under a glass bell on the top shelf of his kitchen pantry, chained and padlocked."
+    },
+    {
+      "id": "detectives-advertise",
+      "fact": "The cat has seen an ad online for a pair of private detectives, a potato and a husky, who find people and answer messages in the inbox."
+    },
+    {
+      "id": "found-lost-phone",
+      "fact": "The cat found somebody's lost phone in the pub's lost and found box while closing up, and nobody has claimed it; it gets him online."
+    },
+    {
+      "id": "ways-to-climb",
+      "fact": "The ways the cat knows to climb the Punland Charts: rehearse the band in Mr P. Ano's back room, a band photo shoot at the photo booth online, a sharper look from the second-hand rail on the High Street, and busking on the High Street."
+    },
+    {
+      "id": "detectives-lead",
+      "answers": [
+        "meet-detectives"
+      ],
+      "fact": "There is an ad in the feed online, under Suggested for you, for Starchy & Husk, a pair of private detectives, a potato and a husky, who find people for a living and answer messages in the inbox.",
+      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox.",
+      "effects": [
+        {
+          "learn": "detectives-advertise"
+        },
+        {
+          "set": "detectives-ad",
+          "to": true
+        }
+      ],
+      "spread": {
+        "among": [
+          "charli-d-emu-lio",
+          "pidge-hilton"
+        ],
+        "holders": 2
+      }
+    },
+    {
+      "id": "climb-lead",
+      "answers": [
+        "prime-slot"
+      ],
+      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "effects": [
+        {
+          "learn": "ways-to-climb"
+        }
+      ],
+      "spread": {
+        "among": [
+          "bartender",
+          "shop-owner"
+        ],
+        "holders": 2
+      }
+    },
+    {
+      "id": "page-lead",
+      "answers": [
+        "make-page"
+      ],
+      "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
+      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there.",
+      "effects": [
+        {
+          "learn": "found-lost-phone"
+        }
+      ],
+      "spread": {
+        "among": [
+          "bartender"
+        ],
+        "holders": 1
+      }
+    },
+    {
+      "id": "rosette-hair",
+      "fact": "A long golden hair from the Mayor's mane is braided through the Mayor's rosette the cat carries."
+    },
+    {
+      "id": "musicians-haunts",
+      "fact": "The town's musicians each have a haunt, though they wander by day: three drink at The Three Crows, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station."
+    },
+    {
+      "id": "haunts-lead",
+      "answers": [
+        "recruit-one"
+      ],
+      "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
+      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow.",
+      "effects": [
+        {
+          "learn": "musicians-haunts"
+        }
+      ],
+      "spread": {
+        "among": [
+          "bartender"
+        ],
+        "holders": 1
+      }
+    },
+    {
       "id": "mem-time-out",
       "fact": "After running from Punland, Paws spent three months in his old room in Literal Village, hiding under the covers, not playing a note.",
       "memory": {
@@ -808,6 +1362,10 @@
           "case"
         ]
       }
+    },
+    {
+      "id": "bark-flat-rehearsal-room",
+      "fact": "Bark Anthony's band have heard he has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there."
     }
   ]
 }

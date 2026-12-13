@@ -1029,56 +1029,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-hare-styles"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Holding Pen, tonight, babe. I'll follow you if you post about it.",
-              "by": "hare-styles"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Hi. Felix Purrlitzer, Punland Echo. You're in Bark Anthony's band now, right? What's he like?"
-            },
-            {
-              "say": "Oh, hi... do I know you? Love the glasses, babe.",
-              "by": "hare-styles"
-            },
-            {
-              "say": "Bark? He's amazing now. His first songs were all, like, 'sniff sniff, lamp post'. Then suddenly: feelings. Deep stuff.",
-              "by": "hare-styles"
-            },
-            {
-              "say": "Every single song's better than the one before. It's like he's a totally different writer.",
-              "by": "hare-styles"
-            },
-            {
-              "say": "We're on at the Holding Pen tonight. He keeps saying there's a new song, but nobody's heard it. Not even in rehearsal.",
-              "by": "hare-styles"
-            },
-            {
-              "reachGoal": "interview-hare-styles"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Hare Styles. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "hare-styles"
             }
           ]
         }

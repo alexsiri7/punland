@@ -5034,8 +5034,15 @@ function readEffect(effect: Field, known: Known): Effect {
         ...(onWritten !== undefined && { onWritten }),
       };
     }
-    case "sing":
-      return { sing: named(effect.get("sing").text(), known) };
+    case "sing": {
+      const duet = effect
+        .get("with")
+        .optional((field) => field.id("character", known.character));
+      return {
+        sing: named(effect.get("sing").text(), known),
+        ...(duet !== undefined && { with: duet }),
+      };
+    }
     case "showRanking": {
       for (const key of Object.keys(effect.value as object)) {
         if (key !== "showRanking" && key !== "size")

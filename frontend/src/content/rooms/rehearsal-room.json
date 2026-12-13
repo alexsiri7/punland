@@ -444,7 +444,7 @@
     },
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
       "verb": "Look at",
       "target": {
         "entity": "bartender",

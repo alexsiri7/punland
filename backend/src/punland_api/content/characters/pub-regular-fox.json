@@ -77,6 +77,35 @@
       "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
       "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
       "spread": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "gordon-cheese",
+      "answers": [
+        "bring-cheese"
+      ],
+      "fact": "The only cheese left in town is Gordon Ram-sey's: the pub chef keeps a prize wheel of it under a glass bell on the top shelf of his pantry, chained and padlocked, with the key on his apron. Nobody touches it, though folk say he goes at it himself when the munchies get him.",
+      "line": "Cheese? Only wheel in town is the chef's, in the pub pantry. Chained up like the crown jewels, and the key's on his apron.",
+      "spread": true
+    },
+    {
+      "id": "goat-licks-plates",
+      "answers": [
+        "wash-plates"
+      ],
+      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
+      "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
+      "spread": true
     }
   ],
   "questions": [
@@ -90,7 +119,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",
