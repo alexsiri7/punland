@@ -1666,14 +1666,13 @@ pass: 1.0
     )
     characters = load_characters()
     cases = load_cases(tmp_path, characters)
-    # Double mark leaves (trigger: serve-milk) unstripped after (leave) is stripped;
-    # mid-sentence (name) is also left unstripped by OPTION_MARK.
+    # Mid-sentence marks stay unstripped by trailing OPTION_MARK and must be caught by no_raw_marks.
     model = ScriptedModel(
         [
             _answer(
                 "Evening, kid.",
                 [
-                    "Pour me milk (trigger: serve-milk) (leave)",
+                    "Pour me (trigger: serve-milk) milk please.",
                     "Who are you (name) really?",
                     "Nice pub.",
                 ],
