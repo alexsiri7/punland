@@ -211,7 +211,12 @@ export class Actor {
     const hips = this.object.getObjectByName('hips');
     if (!sit || !hips || this.hips <= 0) return (this.seatAt = null);
     const kept: [Object3D, Vector3, Quaternion, Vector3][] = [];
-    this.object.traverse((node) => kept.push([node, node.position.clone(), node.quaternion.clone(), node.scale.clone()]));
+    // Its bones only: copying the model's own quaternion back would turn its rotation into an
+    // equal one with x and z of a half turn, and the next turn (rotation.y alone) would face it
+    // the other way round (it sat with its back to the room).
+    this.object.traverse((node) => {
+      if (node !== this.object) kept.push([node, node.position.clone(), node.quaternion.clone(), node.scale.clone()]);
+    });
     const mixer = new AnimationMixer(this.object);
     mixer.clipAction(sit).play();
     mixer.update(0);

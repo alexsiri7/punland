@@ -39,8 +39,9 @@
         "entity": "pidge-hilton",
         "at": {
           "x": 0.6,
-          "z": -0.7
-        }
+          "z": -0.66
+        },
+        "seat": "stool"
       },
       "walkTo": {
         "x": 0.2,

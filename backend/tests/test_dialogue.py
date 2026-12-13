@@ -708,3 +708,24 @@ def test_a_question_marked_leave_does_not_end_the_chat() -> None:
         ("Are you the one who decides who plays?", False),
         ("See you later?", True),
     ]
+
+
+def test_a_character_who_opens_the_talk_with_a_line() -> None:
+    # Requirement: The player speaks first, unless the character has just said a line leading in
+    # (a cutscene's line before a conversation, an interviewer's first question): the opening
+    # turn's ways to begin answer that line, and the character remembers saying it.
+    model = FakeModel()
+    client = dialogue_client(model)
+    asked = "Pidge Hilton, Punland Tonight! So, darling, where did it all begin?"
+    res = client.post(
+        "/dialogue/turn", headers=PLAYER, json={"character": "cop", "reply": None, "said": asked}
+    )
+    assert res.status_code == 200
+    assert res.json()["line"] == ""
+    opening = model.calls[0]
+    assert asked in opening[0]["content"]
+    assert "answer what you just said" in opening[0]["content"]
+    assert {"role": "assistant", "content": asked} in opening
+    model.calls.clear()
+    turn(client, "cop", "On a coach from Literal Village.")
+    assert {"role": "assistant", "content": asked} in model.calls[0]

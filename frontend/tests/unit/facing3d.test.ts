@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry } from 'three';
+import { BoxGeometry, Group, Mesh, Object3D, PerspectiveCamera, PlaneGeometry, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import type { ModelId } from '../../src/domain';
@@ -300,5 +300,84 @@ describe('the 3D renderer, the seated player turning to whom he talks with', () 
     // The guest is to his right (+x): he twists, and still sits facing out from the seat.
     expect(cat.rotation.y).toBeCloseTo(0, 2);
     expect(chest.quaternion.angleTo(before)).toBeGreaterThan(0.2);
+  });
+});
+
+describe('the 3D renderer, sitting down at the end of a walk (schema 1.76)', () => {
+  const withSeat = () => {
+    const scene = sceneModel();
+    const seat = new Object3D();
+    seat.name = 'seat_sofa';
+    seat.position.set(0, 0.45, 0.3);
+    scene.add(seat);
+    return scene;
+  };
+  async function sofaRoom() {
+    const cat = await new GLTFLoader().parseAsync(modelFiles['models/characters/protagonist.glb']!.slice().buffer, '');
+    cat.scene.animations = cat.animations;
+    const guest = await new GLTFLoader().parseAsync(modelFiles['models/characters/protagonist.glb']!.slice().buffer, '');
+    guest.scene.animations = guest.animations;
+    const r = await Room.build(
+      {
+        room: 'flat',
+        model: 'scene/station',
+        units: 'metres',
+        entities: [{ hotspot: 'guest', model: 'character/guest', at: { x: -2, y: -1 }, visible: true }],
+        player: { model: 'character/protagonist', at: { x: 2, y: 2 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({ 'scene/station': withSeat, 'character/protagonist': () => cat.scene, 'character/guest': () => guest.scene }),
+    );
+    return { r, cat: cat.scene, guest: guest.scene };
+  }
+
+  it('a guest who walks in and is told to sit faces out from the seat, not the way it walked', async () => {
+    const { r, guest } = await sofaRoom();
+    // In from the back of the room, walking away from the camera, sat before it is there.
+    r.through('guest', 'door', 'in', [{ x: -2, y: -1 }, { x: -0.5, y: 0.6 }, { x: 0, y: 0.6 }], 300);
+    r.sit('guest', 'sofa');
+    for (let i = 0; i < 300; i++) r.animate(50);
+    expect(guest.rotation.y).toBeCloseTo(0, 2);
+    expect(guest.position.z).toBeCloseTo(0.3, 1);
+  });
+
+  it('the player who walks to the sofa from behind and sits faces out from it', async () => {
+    const { r, cat } = await sofaRoom();
+    r.placePlayer({ x: 0, y: 0.6 } as never);
+    r.sit('player', 'sofa');
+    for (let i = 0; i < 300; i++) r.animate(50);
+    expect(cat.rotation.y).toBeCloseTo(0, 2);
+  });
+});
+
+describe('the 3D renderer, sitting down turned far from the seat', () => {
+  it('faces out from the seat, not back to front, when it sits down turned away from it', async () => {
+    const cat = await new GLTFLoader().parseAsync(modelFiles['models/characters/protagonist.glb']!.slice().buffer, '');
+    cat.scene.animations = cat.animations;
+    const withSeat = () => {
+      const scene = sceneModel();
+      const seat = new Object3D();
+      seat.name = 'seat_sofa';
+      seat.position.set(0, 0.45, 0.3);
+      scene.add(seat);
+      return scene;
+    };
+    const r = await Room.build(
+      {
+        room: 'flat',
+        model: 'scene/station',
+        units: 'metres',
+        entities: [],
+        player: { model: 'character/protagonist', at: { x: 0, y: 0.6 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({ 'scene/station': withSeat, 'character/protagonist': () => cat.scene }),
+    );
+    // Walked up from the front, it faces the wall when it is told to sit (more than a quarter turn).
+    cat.scene.rotation.y = 2.2;
+    r.sit('player', 'sofa');
+    for (let i = 0; i < 100; i++) r.animate(50);
+    const at = (name: string) => cat.scene.getObjectByName(name)!.getWorldPosition(new Vector3());
+    // Its left (+x seen from the camera) is on its left, and its knees come out towards the room.
+    expect(at('thigh_l').x).toBeGreaterThan(at('hips').x);
+    expect(at('shin_l').z).toBeGreaterThan(at('hips').z);
   });
 });

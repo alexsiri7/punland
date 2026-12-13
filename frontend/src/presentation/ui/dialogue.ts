@@ -28,7 +28,9 @@ export interface DialogueBackend {
   /**
    * The character's answer to `reply`, or its opening line for null; null when there is no answer.
    * `carrying`, the items the cat carries, and `facts`, the rest of the game's state, are what the
-   * character's brief may depend on.
+   * character's brief may depend on. `said`, on an opening, is the line the character has just
+   * said out loud leading into the talk (a cutscene's line before a `converse`): the cat's ways to
+   * begin answer it, and the character remembers saying it.
    */
   turn(
     character: string,
@@ -37,6 +39,7 @@ export interface DialogueBackend {
     facts?: GameFacts,
     showing?: string,
     fired?: string,
+    said?: string,
   ): Promise<DialogueTurn | null>;
   /**
    * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
@@ -596,7 +599,8 @@ export function createDialoguePanel(
       session.rankings?.(),
     );
     const firedId = show ? backendFiredId(show.fired) : undefined;
-    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId);
+    const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;
+    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId, leadIn);
     if (asked !== conversation) return;
     const offline = !turn || turn.reason !== undefined;
     // Offline with a fired reaction: play the reaction's own line in the character's voice.

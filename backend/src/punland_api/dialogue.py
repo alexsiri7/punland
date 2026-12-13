@@ -86,6 +86,10 @@ class TurnRequest(BaseModel):
     fired: str | None = Field(default=None, max_length=80)
     # A game played straight from Annie: its sheets come from that project's export.
     annie: AnnieRef | None = None
+    # On an opening, the line the character has just said out loud leading into the talk (a
+    # cutscene's line before a `converse`): the cat's ways to begin answer it, and it is the
+    # character's first line in the conversation's history.
+    said: str | None = Field(default=None, max_length=REPLY_MAX)
 
 
 # Why a turn was answered without the model (dialogue spec, "Never silent while a character holds
@@ -380,6 +384,7 @@ def _evaluate_reply(
         world_says,
         fired=body.fired,
         hints=game_hints,
+        said=body.said,
     )
     tool_calls = tuple(
         ToolCall(
@@ -483,6 +488,7 @@ def router(
                 world_says,
                 fired=body.fired,
                 hints=game_hints,
+                said=body.said,
             )
             answer: Answer | None = None
             fired: tuple[str, ...] = ()
@@ -535,6 +541,7 @@ def router(
             world_says,
             fired=body.fired,
             hints=game_hints,
+            said=body.said,
         )
         return PromptResponse(
             messages=prompt.messages,

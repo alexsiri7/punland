@@ -870,6 +870,9 @@ export class Room {
     if (goal && !this.sitting.has("player")) this.walkTo(this.player, goal);
   }
 
+  /** Seats taken by those still on their way to them (onSeat), by 'player' or hotspot. */
+  private readonly pendingSeats = new Map<string, { seat: string; lying: boolean }>();
+
   /** Who sits on which seat of the scene now (`sit`, a placement's `seat`), by 'player' or hotspot. */
   private readonly sitting = new Map<string, string>();
 
@@ -906,6 +909,7 @@ export class Room {
       this.onSeat(who, object, seat, lying, lying);
       return;
     }
+    this.pendingSeats.delete(who);
     if (!this.sitting.has(who)) return;
     this.sitting.delete(who);
     this.seated.delete(who);
@@ -941,6 +945,19 @@ export class Room {
     const place = this.seatOf(seat);
     const actor = this.actors.get(who);
     if (!place || !actor) return;
+    // On its way in (an `enter`, a `move`), it sits once it is there: the trip would turn it the
+    // way it walks, so it would sit with its back to the room.
+    if (!now && this.trips.has(who)) {
+      const before = this.afterTrip.get(who);
+      this.pendingSeats.set(who, { seat, lying });
+      this.afterTrip.set(who, () => {
+        const pending = this.pendingSeats.get(who);
+        this.pendingSeats.delete(who);
+        before?.();
+        if (pending) this.onSeat(who, object, pending.seat, false, pending.lying);
+      });
+      return;
+    }
     // Its hips at the seat's height: lifted for a high stool, lowered a little for a low bench.
     const height = lying ? 0 : actor.seatHeight();
     const floor = this.groundBelow({ x: place.at.x, y: place.at.z })?.y ?? 0;

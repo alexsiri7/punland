@@ -1,9 +1,10 @@
 """Pidge Hilton (#363), Online Inbox heiress pigeon: a plump dove-grey pigeon with classic
 charcoal wing bars and shimmering iridescent emerald-teal & orchid-violet neck plumage, a
-dainty Sign-gold heiress tiara and pearl necklace, HUGE oversized glamorous sunglasses, perched
-daintily on a plush burgundy-velvet & Sign-gold hotel stool (`skin='root'`, y=0..0.380), and
+dainty Sign-gold heiress tiara and pearl necklace, HUGE oversized glamorous sunglasses, and
 carrying a tiny quilted dusty-rose designer handbag on her left wing with an EVEN TINIER pigeon
-peeking right out of it! About 1.48 m tall (including velvet stool).
+peeking right out of it! About 1.10 m tall, standing on her own pink feet: her velvet hotel stool
+is the inbox's (art/blender/inbox.py, `seat_stool`), so she walks on the floor anywhere else and
+sits down on a seat like anyone.
 
     blender -b --factory-startup --python art/blender/pidge-hilton.py -- \\
         --out frontend/public/models/characters/pidge-hilton.glb \\
@@ -55,8 +56,9 @@ COLOURS = {
     "mini-pupil": "#15141C",   # distinct material name for the tiny handbag pigeon (NOT "pupils"!)
 }
 
-STOOL_TOP = 0.380
-HEIGHT = 1.48
+# Where her feet stand: the floor (her stool went into the inbox's scene, so she could walk).
+STOOL_TOP = 0.0
+HEIGHT = 1.10
 
 BIPED = Biped(
     spine=(
@@ -342,29 +344,6 @@ def _oval_ring(
     ]
 
 
-def add_velvet_stool(body: Body) -> None:
-    """Plush burgundy-velvet & Sign-gold boutique hotel stool (`skin='root'`, y=0..STOOL_TOP)
-    with crisply faceted velvet cushion, braided gold trim, tapered brass legs & stretcher ring."""
-    for i in range(4):
-        ang = math.radians(45 + 90 * i)
-        ca, sa = math.cos(ang), math.sin(ang)
-        _add_tube(body, [(0.235 * ca, 0.008, 0.235 * sa), (0.175 * ca, 0.265, 0.175 * sa)], [0.013, 0.017], "gold", "root", sides=6, smooth=False)
-        _add_ellipsoid(body, (0.235 * ca, 0.010, 0.235 * sa), 0.017, 0.010, 0.017, "velvet-dark", "root", segs=6, rings=3, smooth=False)
-
-    ring_pts = [(0.208 * math.cos(2.0 * math.pi * i / 12), 0.125, 0.208 * math.sin(2.0 * math.pi * i / 12)) for i in range(13)]
-    _add_tube(body, ring_pts, [0.011] * len(ring_pts), "gold", "root", sides=5, smooth=False)
-
-    cushion_levels = [
-        (0.250, 0.228, 0.228, 0.0),
-        (0.285, 0.256, 0.256, 0.0),
-        (0.348, 0.260, 0.260, 0.0),
-        (STOOL_TOP, 0.230, 0.230, 0.0),
-    ]
-    _add_loft(body, [_oval_ring(y, rx, rz, zo, n=12) for y, rx, rz, zo in cushion_levels], "velvet", "root", smooth=False)
-    _add_loft(body, [_oval_ring(0.256, 0.248, 0.248, 0.0, n=12), _oval_ring(0.280, 0.258, 0.258, 0.0, n=12)], "gold", "root", smooth=False)
-    _add_loft(body, [_oval_ring(0.352, 0.262, 0.262, 0.0, n=12), _oval_ring(0.368, 0.254, 0.254, 0.0, n=12)], "velvet-dark", "root", smooth=False)
-
-
 def add_pigeon_head_shades_and_tiara(body: Body) -> None:
     """Graceful S-curved iridescent rock-dove neck, pearl necklace, sculpted dove-grey pigeon head,
     dainty beak & pale cere with `mouth` line, full `face.ts` eye & arched brow materials,
@@ -601,43 +580,6 @@ def add_wings_handbag_with_mini_pigeon_and_feet(body: Body) -> None:
         _add_tube(body, [(ank.x, STOOL_TOP + 0.014, ank.z), (ank.x, STOOL_TOP + 0.008, ank.z - 0.050)], [0.010, 0.005], "feet", foot_b, sides=5, smooth=False)
 
 
-def _stool_perched_sit_clips(rig, style: Style) -> None:
-    """Keep all 47 clip names (`sit`, `sit_down`, `stand_up`) with Pidge settled regally on her
-    velvet hotel stool (pink feet staying cleanly planted on STOOL_TOP)."""
-    k = BIPED.leg_length / PILOT_LEG
-    hx, hy, hz = style.head
-    rest = idle_pose(k, style)
-    regal = {
-        **REST_ARMS,
-        "hips": {"move": (0.0, -0.020, -0.006), "turn": (-2, 4, 0)},
-        "thigh_l": {"turn": (-12, 0, 0)},
-        "shin_l": {"turn": (20, 0, 0)},
-        "foot_l": {"turn": (-8, 0, 0)},
-        "thigh_r": {"turn": (-12, 0, 0)},
-        "shin_r": {"turn": (20, 0, 0)},
-        "foot_r": {"turn": (-8, 0, 0)},
-        "spine": {"turn": (-4, -2, 0)},
-        "chest": {"turn": (-3, -2, 0)},
-        "upper_arm_l": {"turn": (4, 0, 8)},
-        "forearm_l": {"turn": (-12, 0, 0)},
-        "upper_arm_r": {"turn": (6, 0, -10)},
-        "forearm_r": {"turn": (-16, 0, 0)},
-    }
-    first = {**regal, "head": {"turn": (hx - 3, hy + 4, hz + 3)}, "tail_1": {"turn": (4, 0, 4)}}
-    mid = {**regal, "hips": {"move": (0.0, -0.010, -0.003), "turn": (-1, 2, 0)}, "head": {"turn": (hx, hy, hz)}}
-    rig.clip("sit_down", {0: rest, 10: mid, 20: first})
-    rig.clip("stand_up", {0: first, 8: mid, 18: rest})
-    rig.clip(
-        "sit",
-        {
-            0: first,
-            30: {**regal, "chest": {"turn": (-1, 3, 0)}, "head": {"turn": (hx + 1, hy + 11, hz + 4)}, "tail_1": {"turn": (6, 0, -4)}},
-            60: {**regal, "chest": {"turn": (-4, -4, 0)}, "head": {"turn": (hx - 3, hy - 8, hz - 3)}, "tail_1": {"turn": (2, 0, 5)}},
-            96: first,
-        },
-    )
-
-
 def build(out_path: str, preview_dir: str | None) -> None:
     empty_scene()
     materials = {name: material(name, hex_col) for name, hex_col in COLOURS.items()}
@@ -645,7 +587,6 @@ def build(out_path: str, preview_dir: str | None) -> None:
     anchors(rig, BIPED)
 
     body = Body(materials)
-    add_velvet_stool(body)
     add_pigeon_head_shades_and_tiara(body)
     add_plump_pigeon_torso(body)
     add_wings_handbag_with_mini_pigeon_and_feet(body)
@@ -655,7 +596,6 @@ def build(out_path: str, preview_dir: str | None) -> None:
     style = Style(stride=0.45, knee=0.55, waddle=3.5, head=(3.5, -5.0, 4.0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
-    _stool_perched_sit_clips(rig, style)
 
     export_glb(out_path)
     if preview_dir:

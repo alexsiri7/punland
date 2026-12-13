@@ -247,14 +247,37 @@ def build_props(room: Room, wall: float) -> None:
     room.hotspot("seen", sn.finish("seen"), seen_txt, strict=False)
 
 
+#: Pidge Hilton's velvet hotel stool, where she sits in the inbox: its middle on the floor, and its
+#: cushion's top. Her model has no stool of its own, so she walks on the floor everywhere else.
+STOOL = (0.6, -0.86)
+STOOL_TOP = 0.38
+
+
+def build_stool(room: Room, body) -> None:
+    """Plush burgundy-velvet and Sign-gold hotel stool, with `seat_stool` on its front edge."""
+    sx, sz = STOOL
+    for i in range(4):
+        ang = math.radians(45 + 90 * i)
+        ca, sa = math.cos(ang), math.sin(ang)
+        strut(body, (sx + 0.235 * ca, 0.008, sz + 0.235 * sa), (sx + 0.175 * ca, 0.265, sz + 0.175 * sa), 0.013, 0.017, "gold", sides=6)
+        ellipsoid(body, (sx + 0.235 * ca, 0.010, sz + 0.235 * sa), (0.017, 0.010, 0.017), "velvet", segs=6, rings=3, smooth=False)
+    for i in range(12):
+        a0, a1 = 2.0 * math.pi * i / 12, 2.0 * math.pi * (i + 1) / 12
+        strut(body, (sx + 0.208 * math.cos(a0), 0.125, sz + 0.208 * math.sin(a0)), (sx + 0.208 * math.cos(a1), 0.125, sz + 0.208 * math.sin(a1)), 0.011, 0.011, "brass", sides=5)
+    lathe(body, sx, sz, [(0.250, 0.228), (0.285, 0.256), (0.348, 0.260), (STOOL_TOP, 0.230)], "velvet", sides=12, smooth=False)
+    lathe(body, sx, sz, [(0.256, 0.250), (0.280, 0.260)], "gold", sides=12, smooth=False)
+    room.seat("stool", (sx, STOOL_TOP, sz + 0.20), facing=0.0, kind="stool")
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
-    fallback = online_content(entities=[("pidge-hilton", 0.85, -1.05)])
+    fallback = online_content(entities=[("pidge-hilton", STOOL[0], STOOL[1] + 0.20)])
     room = Room("inbox", ONLINE_COLOURS, content=fallback)
     body = room.body()
     wall, _ = build_online_base(room, body, wall_row=485)
     build_pigeonholes(room, body, wall)
+    build_stool(room, body)
     body.finish("inbox")
 
     build_props(room, wall)

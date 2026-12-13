@@ -89,7 +89,8 @@ export class BackendDialogue {
   /**
    * The character's answer to `reply`, or its opening line when `reply` is null, to a cat carrying
    * `carrying`; `showing`, the name of the item the cat shows it on this turn; `fired`, the id of
-   * the trigger the engine already fired deterministically for the shown item. When the backend
+   * the trigger the engine already fired deterministically for the shown item; `said`, on an
+   * opening, the line the character has just said leading into the talk. When the backend
    * can't be reached, refuses, or answers with something else, an ended turn with no line and the
    * reason: `busy` (429), `signedOut` (401) or `offline`.
    */
@@ -100,6 +101,7 @@ export class BackendDialogue {
     facts?: GameFacts,
     showing?: string,
     fired?: string,
+    said?: string,
   ): Promise<DialogueTurn> {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
@@ -113,6 +115,7 @@ export class BackendDialogue {
           ...(facts ? { state: facts } : {}),
           ...(showing ? { showing } : {}),
           ...(fired ? { fired } : {}),
+          ...(said ? { said } : {}),
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
       });

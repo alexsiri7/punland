@@ -213,6 +213,12 @@ A conversation SHALL open with no line from the character: the view moves in and
 - WHEN the player talks to a character
 - THEN the character says nothing yet, and the player picks or types the first line
 
+#### Scenario: A character who has just said a line opens the talk
+- GIVEN a cutscene where the character says a line just before the conversation starts (an interviewer's first question)
+- WHEN the conversation opens
+- THEN that line opens it, and the three ways to begin answer it
+- AND the character remembers having said it
+
 ### Requirement: Three options or your own
 Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
 

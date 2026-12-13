@@ -23,6 +23,8 @@ export interface LabPromptRequest {
   state?: GameFacts;
   showing?: string;
   fired?: string;
+  /** On an opening, the line the character has just said leading into the talk. */
+  said?: string;
   annie?: { project: string; token: string };
   history: readonly HistoryEntry[];
   settled?: readonly string[] | null;
