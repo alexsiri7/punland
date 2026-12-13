@@ -783,8 +783,9 @@
       "issue": 767
     },
     "scene/studio": {
-      "status": "pending",
-      "issue": 767
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/studio"
     },
     "scene/timeline": {
       "status": "passed",
