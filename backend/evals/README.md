@@ -14,14 +14,16 @@ pip install -e ".[evals]"
 # Validate all cases (dialogue + song) without calling any model (runs in CI pytest):
 punland-evals --dry-run
 
-# Run against the configured Requesty model (capped at 200 calls by default, max 500):
+# Run against the configured Requesty model (capped at 500 calls by default, max 800):
 REQUESTY_API_KEY=... punland-evals --json-out eval-report.json --md-out eval-report.md
 
 # Filter to a subset or smoke-test with 1 run per case:
 REQUESTY_API_KEY=... punland-evals --filter sheryl-caw --runs 1
 
-# Chat quality pass: an AI judge reads every turn, and the transcripts are written out to read:
+# Chat quality pass: Sonnet 5.5 judges every turn by default (--judge-model to override),
+# and the transcripts are written out to read:
 REQUESTY_API_KEY=... punland-evals --judge --runs 1 --transcripts-out chats.md
+REQUESTY_API_KEY=... punland-evals --judge --judge-model anthropic/claude-sonnet-5-5 --runs 1
 
 # Report-only mode (used by nightly CI: exit 0 on case failures, non-zero only on harness errors):
 REQUESTY_API_KEY=... punland-evals --report-only --json-out eval-report.json --md-out eval-report.md
@@ -42,7 +44,7 @@ settled: [saw-broken-guitar]    # optional prior Conversation.settled
 state:                          # validated as GameFacts
   act: "1"
   carrying: [broken-guitar]
-lines:                          # plain strings or {say, fires?, notFires?, mustNotSay?, mustSay?}
+lines:                          # plain strings or {say | pick_option, fires?, notFires?, ...}
   - say: "Can I play your stage?"
     notFires: [saw-broken-guitar]
   - say: "Here, look at my guitar."
@@ -62,20 +64,39 @@ Every dialogue turn is also checked for what the player sees:
 - **Speed.** Each turn must answer within `maxSeconds` (on the turn, else the case, else
   `--max-seconds`, 4 s by default). The report gives the turns' p50, p90 and slowest time.
 - **Options.** Exactly three, all different, at most 90 characters, no stage directions or
-  brackets left in them (the game reads the `(leave)` and `(show: item)` marks off first), and none
-  repeats the character's line, and none that ends the chat is a question that
-  isn't a goodbye. `optionsMustSay` / `optionsMustNotSay` (regexes, on a turn or the
+  brackets left in them (the game reads the `(leave)`, `(show: item)`, `(trigger: id)`, and
+  `(name)` marks off first), none repeats the character's line, and none that ends the chat is a
+  question that isn't a goodbye. `optionsMustSay` / `optionsMustNotSay` (regexes, on a turn or the
   whole case) check their words, e.g. that the cat never names a stranger he hasn't heard of.
+- **Deterministic turn assertions.**
+  - `no_raw_marks` (boolean, **enabled by default** on every dialogue turn): fails if any
+    generated option text still contains an unstripped `(leave)`, `(name)`, `(show: ...)`, or
+    `(trigger: ...)` mark.
+  - `option_fires` (list of trigger/deal ids): asserts that at least one generated option on the
+    turn carries each listed id in `.fires`.
+  - `option_names` (boolean): asserts whether at least one generated option has `.names == True`.
+  - `mood_in` (list of allowed moods from `conversation.MOODS`) and `gesture_in` (list of allowed
+    gestures from `conversation.GESTURES`): assert the character's parsed mood/gesture.
+- **Closed-loop option picking (`pick_option`).** Instead of a hardcoded `say`, a follow-up turn
+  (after turn 1 or after `opening: true`) may set `pick_option` to pick one of the previous turn's
+  generated `Option`s and play its `.text` (plus `showing=opt.show` when it is a show option).
+  Supported selectors: `"first"`, `"leave"`, `"trigger"` (or `"trigger:<id>"`), `"show"` (or
+  `"show:<item>"`), `"name"`, and `"regex:<pattern>"`. If no generated option matches, the run
+  fails cleanly.
 - **Opening.** `opening: true` starts the case with the opening turn: the cat walks up, the
   character says nothing yet, and the options are the player's ways to start.
   `openingOptionsMustSay` (regexes) checks the opening options' words, e.g. that one asks to play.
-- **Judge** (`--judge`). An AI judge (the same model, with thinking) reads the brief, the chat so
-  far, the line and the options, each marked with what it does (`[ends the chat]`,
-  `[holds up: item]`), and says whether the line fits and the options make sense: things the cat
-  could say next, in different directions (never one idea reworded three ways), using nothing he
-  doesn't know. It also rules `options_useful`: at least one option plainly moves the cat toward
-  his current goal ("I want to play here, how do I do that?"), unless the goal is done or the
-  character has nothing to do with it. `judge:` on a case or a
+- **World parity (`says` and `hints`).** `punland-evals` loads game-wide `says` and goal/deal
+  `hints` via `load_says()` and `load_hints(characters)` (falling back to `frontend/src/content/`
+  when not packaged) and forwards both to `conversation.prepare(...)`, matching live `/dialogue/turn`.
+- **Judge** (`--judge`). An AI judge (default `anthropic/claude-sonnet-5-5`, matching
+  `punland-lines`; override with `--judge-model`) reads the brief, the chat so far, the line and
+  the options, each marked with what it does (`[ends the chat]`, `[holds up: item]`,
+  `[fires: <trigger>]`, `[asks name]`), and says whether the line fits and the options make sense:
+  things the cat could say next, in different directions (never one idea reworded three ways),
+  using nothing he doesn't know. It also rules `options_useful`: at least one option plainly moves
+  the cat toward his current goal ("I want to play here, how do I do that?"), unless the goal is
+  done or the character has nothing to do with it. `judge:` on a case or a
   turn tells it what a good turn looks like there. Judge verdicts are a run's failures like any
   other, so keep `pass` below 1.0 on judged cases.
 

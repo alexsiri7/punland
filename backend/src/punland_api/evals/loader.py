@@ -17,8 +17,24 @@ from typing import Any
 import yaml
 from pydantic import ValidationError
 
-from ..characters import Character
-from ..conversation import ANSWER_PREFIX, Conversation, prepare
+from ..characters import (
+    Character,
+    Deal,
+    attach_deals,
+    attach_gives_hints,
+    deals_from_content,
+    gives_hints_from_content,
+)
+from ..conversation import (
+    ANSWER_PREFIX,
+    DEAL_GIVE_PREFIX,
+    DEAL_REVEAL_PREFIX,
+    GESTURES,
+    MOODS,
+    REFER_PREFIX,
+    Conversation,
+    prepare,
+)
 from ..facts import GameFacts
 from ..song import HEARD_LINES, Pick
 from ..song import build_messages as build_song_messages
@@ -56,6 +72,7 @@ _DIALOGUE_KEYS = frozenset(
 _TURN_KEYS = frozenset(
     {
         "say",
+        "pick_option",
         "fires",
         "notFires",
         "mustNotSay",
@@ -63,6 +80,11 @@ _TURN_KEYS = frozenset(
         "maxSeconds",
         "optionsMustSay",
         "optionsMustNotSay",
+        "no_raw_marks",
+        "option_fires",
+        "option_names",
+        "mood_in",
+        "gesture_in",
         "judge",
     }
 )
@@ -115,8 +137,9 @@ class EvalLoadError(ValueError):
 
 @dataclass(frozen=True)
 class DialogueTurnSpec:
-    # None: the opening turn, the cat walking up before he says anything (`opening: true`).
+    # None: the opening turn (`opening: true`), or a closed-loop `pick_option` turn.
     say: str | None
+    pick_option: str | None = None
     fires: tuple[str, ...] = ()
     not_fires: tuple[str, ...] = ()
     must_not_say: tuple[re.Pattern[str], ...] = ()
@@ -126,6 +149,12 @@ class DialogueTurnSpec:
     # Regexes the cat's three options, joined, must / must not match.
     options_must_say: tuple[re.Pattern[str], ...] = ()
     options_must_not_say: tuple[re.Pattern[str], ...] = ()
+    # Deterministic per-turn option & expression assertions.
+    no_raw_marks: bool = True
+    option_fires: tuple[str, ...] = ()
+    option_names: bool | None = None
+    mood_in: tuple[str, ...] = ()
+    gesture_in: tuple[str, ...] = ()
     # What a sensible answer and options look like here, for the judge (--judge).
     judge: str | None = None
 
@@ -166,11 +195,13 @@ class ScoreBand:
 
 @dataclass(frozen=True)
 class EvalContent:
-    """Tune Story item, goal and act catalogs from `frontend/src/content/`."""
+    """Tune Story item, goal, act and deal catalogs from `frontend/src/content/`."""
 
     items_by_id: dict[str, str]
     goal_ids: frozenset[str]
     act_ids: frozenset[str]
+    deals_by_char: dict[str, tuple[Deal, ...]] = field(default_factory=dict)
+    hint_givers: frozenset[str] = frozenset()
 
     @property
     def item_ids(self) -> frozenset[str]:
@@ -268,10 +299,25 @@ def load_content(content_dir: Path | None = None) -> EvalContent:
         if isinstance(goals, list):
             goal_ids.update(_collect_goal_ids(goals))
 
+    deals_by_char: dict[str, tuple[Deal, ...]] = {}
+    hint_givers: frozenset[str] = frozenset()
+    chars_path = base / "characters.json"
+    if chars_path.is_file():
+        try:
+            chars_data = json.loads(chars_path.read_text(encoding="utf-8"))
+            deals_by_char = deals_from_content(chars_data, str(chars_path))
+            hint_givers = gives_hints_from_content(chars_data, str(chars_path))
+        except (OSError, ValueError) as exc:
+            raise EvalLoadError(
+                [f"{chars_path}: failed to load characters catalog: {exc}"]
+            ) from exc
+
     return EvalContent(
         items_by_id=items_by_id,
         goal_ids=frozenset(goal_ids),
         act_ids=frozenset(act_ids),
+        deals_by_char=deals_by_char,
+        hint_givers=hint_givers,
     )
 
 
@@ -446,7 +492,7 @@ def _validate_game_facts_content(
 
     valid_trigger_keys = {
         f"{cid}/{t.id}" for cid, char in characters.items() for t in char.triggers
-    }
+    } | {f"{cid}/{d.id}" for cid, char in characters.items() for d in char.deals}
     for field_name, trigger_keys in (
         ("fired", facts.fired),
         ("spent", facts.spent or ()),
@@ -455,6 +501,22 @@ def _validate_game_facts_content(
         for key in trigger_keys:
             if key not in valid_trigger_keys:
                 raise ValueError(f"{ctx}: unknown trigger key {key!r} in 'state.{field_name}'")
+
+    for cid, deal_facts in facts.deals.items():
+        char = characters.get(cid)
+        if char is None:
+            known_chars = ", ".join(sorted(characters)) or "(none)"
+            raise ValueError(
+                f"{ctx}: unknown character {cid!r} in 'state.deals'; known: {known_chars}"
+            )
+        valid_deals = {d.id for d in char.deals}
+        for df in deal_facts:
+            if df.id not in valid_deals:
+                known_deals = ", ".join(sorted(valid_deals)) or "(none)"
+                raise ValueError(
+                    f"{ctx}: unknown deal id {df.id!r} for {cid!r} in 'state.deals'; "
+                    f"valid deals: {known_deals}"
+                )
 
 
 def _parse_history(value: Any, ctx: str) -> tuple[dict[str, str], ...]:
@@ -507,7 +569,78 @@ def _validate_showing(showing: str | None, content: EvalContent, ctx: str) -> st
 def _valid_triggers_for(character: Character) -> frozenset[str]:
     own = {t.id for t in character.triggers}
     answers = {f"{ANSWER_PREFIX}{k.id}" for k in character.knowledge}
-    return frozenset(own | answers)
+    refers = {f"{REFER_PREFIX}{k.id}" for k in character.knowledge if k.spread}
+    deals = {
+        prefix + d.id for d in character.deals for prefix in (DEAL_REVEAL_PREFIX, DEAL_GIVE_PREFIX)
+    }
+    return frozenset(own | answers | refers | deals)
+
+
+_SIMPLE_PICK_SELECTORS = frozenset({"first", "leave", "trigger", "show", "name"})
+
+
+def _parse_pick_option(value: Any, valid_triggers: frozenset[str], ctx: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"{ctx}: 'pick_option' must be a non-empty selector string")
+    sel = value.strip()
+    if sel in _SIMPLE_PICK_SELECTORS:
+        return sel
+    if sel.startswith("regex:"):
+        pattern = sel[len("regex:") :]
+        if not pattern:
+            raise ValueError(f"{ctx}: 'pick_option' regex pattern must be non-empty")
+        try:
+            re.compile(pattern, re.IGNORECASE)
+        except re.error as exc:
+            raise ValueError(f"{ctx}: invalid regex in 'pick_option' ({pattern!r}): {exc}") from exc
+        return sel
+    if sel.startswith("trigger:"):
+        trigger_id = sel[len("trigger:") :].strip()
+        if not trigger_id:
+            raise ValueError(f"{ctx}: 'pick_option' trigger selector must name a trigger id")
+        if trigger_id not in valid_triggers:
+            known = ", ".join(sorted(valid_triggers)) or "(none)"
+            raise ValueError(
+                f"{ctx}: unknown trigger {trigger_id!r} in 'pick_option'; valid triggers: {known}"
+            )
+        return f"trigger:{trigger_id}"
+    if sel.startswith("show:"):
+        item = sel[len("show:") :].strip()
+        if not item:
+            raise ValueError(f"{ctx}: 'pick_option' show selector must name an item")
+        return f"show:{item}"
+    raise ValueError(
+        f"{ctx}: invalid 'pick_option' selector {value!r}; expected first, leave, trigger, "
+        "show, name, or regex:<pattern>"
+    )
+
+
+def _parse_enum_list(value: Any, field: str, allowed: Sequence[str], ctx: str) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if (
+        not isinstance(value, list)
+        or not value
+        or not all(isinstance(v, str) and v.strip() for v in value)
+    ):
+        raise ValueError(f"{ctx}: {field!r} must be a non-empty list of strings")
+    allowed_set = frozenset(allowed)
+    for item in value:
+        if item not in allowed_set:
+            raise ValueError(
+                f"{ctx}: unknown value {item!r} in {field!r}; valid values: {', '.join(allowed)}"
+            )
+    return tuple(value)
+
+
+def _parse_optional_bool(value: Any, field: str, ctx: str) -> bool | None:
+    if value is None:
+        return None
+    if not isinstance(value, bool):
+        raise ValueError(f"{ctx}: {field!r} must be true or false")
+    return value
 
 
 def _parse_turn(
@@ -522,11 +655,19 @@ def _parse_turn(
             raise ValueError(f"{tctx}: player line must be a non-empty string")
         return DialogueTurnSpec(say=raw)
     if not isinstance(raw, dict):
-        raise ValueError(f"{tctx}: must be a string or a mapping with 'say'")
+        raise ValueError(f"{tctx}: must be a string or a mapping with 'say' or 'pick_option'")
     _check_unknown_keys(raw, _TURN_KEYS, tctx)
-    say = raw.get("say")
-    if not isinstance(say, str) or not say.strip():
-        raise ValueError(f"{tctx}: 'say' must be a non-empty string")
+    has_say = "say" in raw and raw["say"] is not None
+    has_pick = "pick_option" in raw and raw["pick_option"] is not None
+    if has_say and has_pick:
+        raise ValueError(f"{tctx}: 'say' and 'pick_option' are mutually exclusive")
+    pick_option = _parse_pick_option(raw.get("pick_option"), valid_triggers, tctx)
+    say: str | None = None
+    if pick_option is None:
+        raw_say = raw.get("say")
+        if not isinstance(raw_say, str) or not raw_say.strip():
+            raise ValueError(f"{tctx}: 'say' must be a non-empty string")
+        say = raw_say
     fires = _parse_trigger_list(
         raw.get("fires"), "fires", valid_triggers, tctx, allow_wildcard=False
     )
@@ -536,8 +677,10 @@ def _parse_turn(
     _check_trigger_conflict(fires, not_fires, tctx)
     must_not_say = _parse_regex_list(raw.get("mustNotSay"), "mustNotSay", tctx)
     must_say = _parse_regex_list(raw.get("mustSay"), "mustSay", tctx)
+    raw_no_marks = _parse_optional_bool(raw.get("no_raw_marks"), "no_raw_marks", tctx)
     return DialogueTurnSpec(
         say=say,
+        pick_option=pick_option,
         fires=fires,
         not_fires=not_fires,
         must_not_say=must_not_say,
@@ -547,6 +690,13 @@ def _parse_turn(
         options_must_not_say=_parse_regex_list(
             raw.get("optionsMustNotSay"), "optionsMustNotSay", tctx
         ),
+        no_raw_marks=True if raw_no_marks is None else raw_no_marks,
+        option_fires=_parse_trigger_list(
+            raw.get("option_fires"), "option_fires", valid_triggers, tctx, allow_wildcard=False
+        ),
+        option_names=_parse_optional_bool(raw.get("option_names"), "option_names", tctx),
+        mood_in=_parse_enum_list(raw.get("mood_in"), "mood_in", MOODS, tctx),
+        gesture_in=_parse_enum_list(raw.get("gesture_in"), "gesture_in", GESTURES, tctx),
         judge=_optional_str(raw, "judge", tctx),
     )
 
@@ -609,6 +759,10 @@ def _load_dialogue_case(
         )
     elif "openingOptionsMustSay" in data:
         raise ValueError(f"{ctx}: 'openingOptionsMustSay' needs 'opening: true'")
+    if lines[0].pick_option is not None:
+        raise ValueError(
+            f"{ctx}: lines[1]: 'pick_option' requires a prior turn (or 'opening: true')"
+        )
 
     fires = _parse_trigger_list(
         data.get("fires"), "fires", valid_triggers, ctx, allow_wildcard=False
@@ -641,10 +795,11 @@ def _load_dialogue_case(
     )
     first_offered = frozenset(t.id for t in first_prompt.offered)
     if (showing is not None or lines[0].say is None) and len(lines) > 1:
+        followup_reply = lines[1].say if lines[1].say is not None else "(picked option)"
         followup_prompt = prepare(
             character,
             conv,
-            lines[1].say,
+            followup_reply,
             frozenset(state.carrying),
             state,
             showing=None,
@@ -655,7 +810,7 @@ def _load_dialogue_case(
 
     for idx, turn in enumerate(lines, start=1):
         turn_offered = first_offered if idx == 1 else followup_offered
-        if turn.say is None:
+        if turn.say is None and turn.pick_option is None:
             continue
         _check_offered_triggers(turn.fires, turn.not_fires, turn_offered, f"{ctx}: lines[{idx}]")
     _check_offered_triggers(fires, not_fires, first_offered | followup_offered, ctx)
@@ -868,6 +1023,11 @@ def load_cases(
         raise EvalLoadError([f"{evals_dir}: evals directory does not exist"])
 
     catalog = content if content is not None else load_content()
+    effective_characters = characters
+    if catalog.deals_by_char:
+        effective_characters = attach_deals(effective_characters, catalog.deals_by_char)
+    if catalog.hint_givers:
+        effective_characters = attach_gives_hints(effective_characters, catalog.hint_givers)
 
     cases: list[EvalCase] = []
     errors: list[str] = []
@@ -888,9 +1048,11 @@ def load_cases(
             try:
                 data = _read_yaml(path)
                 if entry.name == SONG_DIR:
-                    case: EvalCase = _load_song_case(path, data, characters, catalog)
+                    case: EvalCase = _load_song_case(path, data, effective_characters, catalog)
                 else:
-                    case = _load_dialogue_case(path, data, entry.name, characters, catalog)
+                    case = _load_dialogue_case(
+                        path, data, entry.name, effective_characters, catalog
+                    )
             except ValueError as exc:
                 errors.append(str(exc))
                 continue

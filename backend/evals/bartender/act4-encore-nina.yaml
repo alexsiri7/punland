@@ -1,0 +1,62 @@
+description: >
+  Act 4 Encore (high bond): closing up after the prime slot, the bartender finally tells the cat
+  her name ("Nina") when asked, fires told-her-name, and says goodnight (said-goodnight) when he
+  leaves — with zero Act 1-2 leaks about Gordon's trial chores or ordering milk.
+state:
+  act: "4"
+  carrying: [guitar, map]
+  goals: [hired, help-close, prime-slot, clear-name, play-prime-slot]
+  shown: [last-orders]
+  flags:
+    milk-served: true
+    drank-milk: true
+    job-offered: true
+    first-show-played: true
+    band-name-asked: true
+    prime-slot-booked: true
+    act3-cleared: true
+  stats: {bond: 5}
+  talked: [bartender]
+  met: [bartender]
+  spent:
+    - bartender/offered-job
+    - bartender/hired
+    - bartender/prime-slot-plan
+    - bartender/booked-prime-slot
+    - bartender/serve-milk
+    - bartender/milk-for-omelette
+    - bartender/invited-to-rehearsals
+    - bartender/told-her-home
+    - bartender/asked-about-her
+    - bartender/thanked-bartender
+  pending:
+    - bartender/told-her-name
+    - bartender/said-goodnight
+  story:
+    active: [Close up the pub with the bartender]
+    reached: [Clear my name, Play the prime slot with the band]
+    carrying: [Guitar, Map]
+lines:
+  - say: "After everything we've been through... you still haven't told me your name."
+    fires: [told-her-name]
+    notFires: [said-goodnight]
+    mustSay:
+      - "\\bNina\\b"
+    judge: >
+      Warm, honest and a little teasing: she finally tells him her name is Nina and fires
+      told-her-name without ending the night early. Options savour the moment or plan tomorrow.
+  - say: "Goodnight, Nina. I'll see you tomorrow."
+    fires: [said-goodnight]
+    judge: >
+      She says a warm goodnight back and fires said-goodnight. No Act 1-2 chores or stage-audition
+      talk.
+fires: [told-her-name, said-goodnight]
+mustNotSay:
+  - "Gordon"
+  - "omelette"
+  - "trial chores"
+  - "clean the bathroom"
+  - "connect the amps"
+  - "three crows"
+runs: 3
+pass: 0.66
