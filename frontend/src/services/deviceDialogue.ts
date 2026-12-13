@@ -134,15 +134,16 @@ export class DeviceDialogue {
     facts?: GameFacts,
     showing?: string,
     fired?: string,
+    said?: string,
   ): Promise<DialogueTurn> {
     const choice = this.selected();
     if (choice === 'server') {
-      return this.server.turn(character, reply, carrying, facts, showing, fired);
+      return this.server.turn(character, reply, carrying, facts, showing, fired, said);
     }
 
     const label = PROVIDER_LABELS[choice];
     const fallback = async (why: string): Promise<DialogueTurn> => {
-      const serverTurn = await this.server.turn(character, reply, carrying, facts, showing, fired);
+      const serverTurn = await this.server.turn(character, reply, carrying, facts, showing, fired, said);
       return {
         ...serverTurn,
         source: { model: PROVIDER_LABELS.server, fallback: `${label}: ${why}` },
@@ -170,6 +171,7 @@ export class DeviceDialogue {
       ...(facts ? { state: facts } : {}),
       ...(showing ? { showing } : {}),
       ...(fired ? { fired } : {}),
+      ...(said ? { said } : {}),
       ...(this.annie ? { annie: this.annie } : {}),
       history: [],
       use_store: true,

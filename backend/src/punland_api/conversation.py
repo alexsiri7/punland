@@ -152,6 +152,14 @@ OPENING_FORMAT = (
     "remark that asks for nothing."
 )
 
+# A conversation the character opens itself (a cutscene's line just before a `converse`, e.g. an
+# interviewer's first question): the cat's ways to begin answer what it said.
+OPENING_AFTER_LINE = (
+    'You have just said this to the cat, out loud: "{said}". He has not answered yet: make '
+    '"line" empty ("") and make the options three short, different ways the cat could answer '
+    "what you just said, in his own plain words."
+)
+
 # On an opening with someone the cat has talked to before (play-test 2026-12-10: "Hi, I'm the cat
 # from Literal Village" to his own employer).
 MET_BEFORE = (
@@ -298,6 +306,8 @@ class Prompt:
     not_yet_line: str | None = None
     # What the model was told the cat carries, by name, for options that show an item.
     carried: tuple[str, ...] = ()
+    # On an opening, the line the character has just said leading into the talk, if any.
+    said: str | None = None
     # The player's chosen band name when set (schema 1.50, #602), for `{band}` substitution.
     band_name: str | None = None
     # The "Ask about: ..." replies the cat really has (his open objectives): any other the model
@@ -532,8 +542,11 @@ def prepare(
     says: tuple[Says, ...] = (),
     fired: str | None = None,
     hints: tuple[HintLadder, ...] = (),
+    said: str | None = None,
 ) -> Prompt:
     reply = reply.strip() if reply is not None else None
+    # A line said leading in counts only on a plain opening, as the conversation's first line.
+    said = said.strip() if said and reply is None and not showing else None
     showing = showing.strip() if showing else None
     just_fired = trigger_by_id(character, fired, facts=facts, showing=showing)
     # The opening turn has no line of the character's, and a Show turn is resolved deterministically
@@ -564,7 +577,9 @@ def prepare(
             says,
             just_fired=just_fired,
             hints=hints,
+            said=said,
         ),
+        said=said,
         offered=offered,
         settled=settled,
         done=done,
@@ -944,8 +959,11 @@ def conclude(
     conv = with_past(conv, prompt.settled)
     cat_entry = _cat_history_entry(prompt)
     history = list(conv.history)
-    # Opening: the character says nothing until the cat has spoken or shown an item.
+    # Opening: the character says nothing until the cat has spoken or shown an item, unless it
+    # has just said a line leading in, which opens the history.
     line = answer.line if cat_entry is not None else ""
+    if cat_entry is None and prompt.said:
+        history.append({"speaker": "character", "text": prompt.said})
     if cat_entry is not None:
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
@@ -1003,6 +1021,7 @@ def build_messages(
     says: tuple[Says, ...] = (),
     just_fired: Trigger | None = None,
     hints: tuple[HintLadder, ...] = (),
+    said: str | None = None,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -1050,7 +1069,7 @@ def build_messages(
         system.append(not_yet)
     system.append(ANSWER_FORMAT)
     if reply is None and not showing:
-        system.append(OPENING_FORMAT)
+        system.append(OPENING_AFTER_LINE.format(said=sub(said)) if said else OPENING_FORMAT)
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
         if not met_before(facts, character.id):
             system.append(FIRST_MEETING)
@@ -1077,6 +1096,10 @@ def build_messages(
         messages.append({"role": "user", "content": content})
     elif reply is not None:
         messages.append({"role": "user", "content": reply})
+    elif said:
+        messages.append({"role": "user", "content": "(The cat is with you.)"})
+        messages.append({"role": "assistant", "content": sub(said)})
+        messages.append({"role": "user", "content": "(The cat is about to answer you.)"})
     elif conv.history:
         messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
     else:
