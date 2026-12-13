@@ -21,7 +21,8 @@
       "goals": [
         {
           "id": "ask-around",
-          "name": "Find out where musicians play"
+          "name": "Find out where musicians play",
+          "ask": "Where do the musicians play around here?"
         }
       ],
       "next": [
@@ -36,7 +37,7 @@
       "goals": [
         {
           "id": "reach-crows",
-          "name": "Find where the musicians play"
+          "name": "Find the way to The Three Crows"
         }
       ],
       "next": [

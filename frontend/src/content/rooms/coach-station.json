@@ -317,6 +317,21 @@
           "when": [
             {
               "not": {
+                "known": "crows-named"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map's no use if I don't know where I'm going."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
                 "flag": "crows-marked"
               }
             }
@@ -1187,12 +1202,6 @@
             "x": 3.55,
             "z": -1.1
           }
-        },
-        {
-          "reachGoal": "ask-around"
-        },
-        {
-          "addGoal": "go-crows"
         },
         {
           "learn": "mem-coach"

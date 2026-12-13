@@ -396,23 +396,32 @@ def system_prompt(model: FakeModel) -> str:
     return model.calls[-1][0]["content"]
 
 
+def cop_turn(client: TestClient, reply: str | None, carrying: list[str], known: list[str]) -> None:
+    state = {"act": "star", "carrying": carrying, "known": known}
+    body = {"character": "cop", "reply": reply, "carrying": carrying, "state": state}
+    assert client.post("/dialogue/turn", headers=PLAYER, json=body).status_code == 200
+
+
 def test_talking_to_the_beetroot_cop() -> None:
-    # Requirement: Act 1 conversations. The beetroot cop says the music lot go to The Three
-    # Crows, and only while the cat has no map, to grab one. The lines are the story's
-    # (authored in Annie), read from his sheet.
+    # Requirement: Act 1 conversations. Fresh off the coach, asked where musicians play, the
+    # beetroot cop names The Three Crows (the fact the cat obtains, "crows-named") and leaves
+    # maps out of it; once the cat knows the name and has no map, he tells him to grab one so
+    # he can mark it. The lines are the story's (authored in Annie), read from his sheet.
     cop = load_characters()["cop"]
-    always = [m.line for m in cop.must_say if m.unless_carrying is None]
     without_map = [m.line for m in cop.must_say if m.unless_carrying == "map"]
-    assert any("Three Crows" in line for line in always) and without_map
+    assert without_map
     model = FakeModel()
     client = dialogue_client(model)
-    turn(client, "cop", carrying=["broken-guitar"], act="1")
-    assert "beetroot" in system_prompt(model)
-    for line in always + without_map:
+    cop_turn(client, None, ["broken-guitar"], [])
+    prompt = system_prompt(model)
+    assert "beetroot" in prompt
+    assert "answer the question first and plainly" in prompt and "Three Crows" in prompt
+    for line in without_map:
+        assert line not in prompt
+    cop_turn(client, "And how do I get there?", ["broken-guitar"], ["crows-named"])
+    for line in without_map:
         assert line in system_prompt(model)
-    turn(client, "cop", "Thanks.", carrying=["broken-guitar", "map"], act="1")
-    for line in always:
-        assert line in system_prompt(model)
+    cop_turn(client, "Got one.", ["broken-guitar", "map"], ["crows-named"])
     for line in without_map:
         assert line not in system_prompt(model)
 

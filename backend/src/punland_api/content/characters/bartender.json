@@ -1093,6 +1093,17 @@
       "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, past the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song, which comes in dreams: he lies down on his bed on Gutter Lane and dreams one up.",
       "line": "Top of the charts gets the prime slot, kid: a musician, a page online, a name on it, and a song you dream up in bed.",
       "own": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
     }
   ],
   "questions": [
@@ -1106,7 +1117,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

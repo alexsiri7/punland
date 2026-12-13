@@ -99,6 +99,19 @@
       "line": "Meet the young cat whose songs you play on repeat. You're his biggest fan."
     }
   ],
+  "knowledge": [
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    }
+  ],
   "questions": [
     {
       "id": "where-string",
@@ -110,7 +123,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

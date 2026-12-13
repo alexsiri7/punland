@@ -56,6 +56,23 @@
             },
             {
               "not": {
+                "known": "crows-named"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map's no use if I don't know where I'm going."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "world": "street"
+            },
+            {
+              "not": {
                 "flag": "crows-marked"
               }
             }
