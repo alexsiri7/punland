@@ -1,4 +1,4 @@
-import { type BoardMiddle, gameFacts, type StringCard, type StringPin } from '../../domain';
+import { type BoardMiddle, gameFacts, type StringPin } from '../../domain';
 import type { Session } from '../session';
 import { type Cables, createCables, pinLabel } from './cables';
 import type { DialogueBackend } from './dialogue';
@@ -39,16 +39,27 @@ export function pinHeads(count: number): Head[] {
 }
 
 /**
- * Where a deduction board's (schema 1.74) photos' and cards' heads go, in percent: the photos in
- * rows over the top of the board, the cards in one row along the bottom. With a `middle` photo the
- * photos move out to either side of it, leaving the middle of the top free.
+ * Where a deduction board's photos go when it opens (Alex 2026-12-13): shuffled, and scattered
+ * over the whole board, so the pairs the content lists next to each other aren't sitting side by
+ * side. Each photo takes one of the free spots (round the `middle` photo when there is one), in a
+ * random order, nudged off it a little and pinned at its own tilt. `random` gives numbers in [0, 1).
  */
-export function deductionHeads(photos: number, cards: number, middle = false): { photos: Head[]; cards: Head[] } {
-  const side = (x: number) => (!middle ? x : x < 50 ? x * 0.72 : 100 - (100 - x) * 0.72);
-  return {
-    photos: pinHeads(photos).map((head) => ({ x: side(head.x), y: head.y * 0.62 })),
-    cards: Array.from({ length: cards }, (_, i) => ({ x: ((i + 0.5) / cards) * 100, y: 74 })),
-  };
+export function scatterHeads(count: number, middle: boolean, random: () => number): { at: Head[]; tilts: number[] } {
+  const spots: Head[] = [];
+  for (const y of [4, 36]) for (const x of middle ? [9, 27, 73, 91] : [10, 30, 50, 70, 90]) spots.push({ x, y });
+  for (const x of [12, 31, 50, 69, 88]) spots.push({ x, y: 66 });
+  // More photos than spots: the rest go in rows, as on any board.
+  const rest = pinHeads(Math.max(count - spots.length, 0));
+  for (let i = spots.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [spots[i], spots[j]] = [spots[j]!, spots[i]!];
+  }
+  const jitter = (spread: number) => (random() * 2 - 1) * spread;
+  const at = Array.from({ length: count }, (_, i) => {
+    const spot = spots[i] ?? rest[i - spots.length]!;
+    return { x: spot.x + jitter(3), y: Math.max(1, spot.y + jitter(4)) };
+  });
+  return { at, tilts: at.map(() => Math.round(jitter(7) * 10) / 10) };
 }
 
 /**
@@ -58,10 +69,10 @@ export function deductionHeads(photos: number, cards: number, middle = false): {
  * `stringSnapped`, whose sounds app/sound.ts plays). Nothing says which go together. Once every
  * link is tied the board holds a moment and closes; Leave or Escape closes it before.
  *
- * With cards (schema 1.74) strings run photo to photo, nothing snaps, and the cards (the
- * conclusions) stay hidden; once every photo is strung "Tell the story" asks the board's teller
+ * With cards (schema 1.74) the photos are shuffled and scattered, strings run photo to photo,
+ * nothing snaps, and the cards (the conclusions) are never shown: the story tells them; once every photo is strung "Tell the story" asks the board's teller
  * (`backend.tellStory`, else the board's own lines), whose story shows on the board: told right,
- * the cards come up and Go on closes it; told wrong, Try again snaps every
+ * "That's it!" and Go on closes it; told wrong, Try again snaps every
  * string off to start again.
  */
 export function createStringsView(
@@ -69,6 +80,7 @@ export function createStringsView(
   session: Session,
   schedule: (f: () => void, ms: number) => unknown = (f, ms) => setTimeout(f, ms),
   backend?: Pick<DialogueBackend, 'tellStory'>,
+  random: () => number = Math.random,
 ): StringsView {
   const element = doc.createElement('div');
   element.className = 'strings-view';
@@ -85,7 +97,12 @@ export function createStringsView(
   svg.setAttribute('aria-hidden', 'true');
   const pins = doc.createElement('div');
   pins.className = 'strings-pins';
-  board.append(pins, svg);
+  // Got it right: "That's it!" stamped over the board (Alex 2026-12-13).
+  const cheer = doc.createElement('p');
+  cheer.className = 'strings-cheer';
+  cheer.textContent = "That's it!";
+  cheer.hidden = true;
+  board.append(pins, svg, cheer);
   const status = doc.createElement('p');
   status.className = 'strings-status';
   status.setAttribute('role', 'status');
@@ -238,16 +255,18 @@ export function createStringsView(
       return;
     }
     element.setAttribute('aria-label', 'Case board');
-    const at =
-      cards.length > 0
-        ? deductionHeads(connecting.pins.length, cards.length, connecting.middle !== undefined)
-        : { photos: pinHeads(connecting.pins.length), cards: [] };
-    heads = new Map([...connecting.pins.map((pin, i) => [pin.id, at.photos[i]!] as const), ...cards.map((c, i) => [c.id, at.cards[i]!] as const)]);
-    buttons = new Map(connecting.pins.map((pin, i) => [pin.id, card(pin, at.photos[i]!, i)] as const));
-    const solved = connecting.solved === true;
+    // A deduction board's photos are shuffled and scattered afresh each time it opens.
+    const scattered = cards.length > 0 ? scatterHeads(connecting.pins.length, connecting.middle !== undefined, random) : undefined;
+    const at = scattered?.at ?? pinHeads(connecting.pins.length);
+    heads = new Map(connecting.pins.map((pin, i) => [pin.id, at[i]!] as const));
+    buttons = new Map(connecting.pins.map((pin, i) => [pin.id, card(pin, at[i]!, i, scattered?.tilts[i])] as const));
+    // In the page (and so the order Tab takes them in), the photos run top to bottom, left to right.
+    const order = [...buttons.entries()].sort(([a], [b]) => {
+      const [ha, hb] = [heads.get(a)!, heads.get(b)!];
+      return scattered ? Math.round(ha.y / 20) - Math.round(hb.y / 20) || ha.x - hb.x : 0;
+    });
     pins.replaceChildren(
-      ...buttons.values(),
-      ...cards.map((c, i) => conclusion(c, at.cards[i]!, i, solved)),
+      ...order.map(([, button]) => button),
       ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []),
     );
     svg.replaceChildren();
@@ -257,6 +276,7 @@ export function createStringsView(
     status.textContent = '';
     board.classList.toggle('deduction', cards.length > 0);
     board.classList.remove('solved');
+    cheer.hidden = true;
     story.hidden = true;
     showTell();
     element.hidden = false;
@@ -279,26 +299,6 @@ export function createStringsView(
     button.addEventListener('click', () => pinClicked(id));
     return button;
   };
-  /**
-   * A deduction board's card (schema 1.74): a conclusion, written on a card, which no string is tied
-   * to. It stays hidden until the story is told right: the player works the conclusions out.
-   */
-  const conclusion = (c: StringCard, head: Head, i: number, shown: boolean): HTMLElement => {
-    const button = doc.createElement('div');
-    button.className = 'strings-pin strings-card';
-    button.dataset.pin = c.id;
-    button.hidden = !shown;
-    button.style.left = `${head.x}%`;
-    button.style.top = `${head.y}%`;
-    button.style.setProperty('--tilt', `${[-3, 2, -1.5, 3][(i + 3) % 4]}deg`);
-    const tack = doc.createElement('span');
-    tack.className = 'strings-tack';
-    const text = doc.createElement('span');
-    text.className = 'strings-card-text';
-    text.textContent = c.text;
-    button.append(tack, text);
-    return button;
-  };
   /** A deduction board's photo in the middle: pinned up, but no string runs to it. */
   const centre = (middle: BoardMiddle): HTMLElement => {
     const figure = doc.createElement('figure');
@@ -318,8 +318,9 @@ export function createStringsView(
     figure.append(tack, photo, label);
     return figure;
   };
-  const card = (pin: StringPin, head: Head, i: number): HTMLButtonElement => {
+  const card = (pin: StringPin, head: Head, i: number, tilt?: number): HTMLButtonElement => {
     const button = pinButton(pin.id, pin.name, head, i, 'strings-pin');
+    if (tilt !== undefined) button.style.setProperty('--tilt', `${tilt}deg`);
     const photo = doc.createElement('img');
     photo.className = 'strings-photo';
     photo.src = `/${pin.picture ?? ''}`;
@@ -383,12 +384,17 @@ export function createStringsView(
     } else if (event.type === 'stringsSolved') {
       board.classList.add('solved');
       cables?.solved();
-      // A board judged at the end says its right line once, as it is solved.
       const connecting = session.state.connecting;
+      // "That's it!" stamped over the board (Alex 2026-12-13); amp leads say their own right line.
+      if (!cables) {
+        cheer.hidden = false;
+        status.textContent = "That's it!";
+      }
+      // A board judged at the end says its right line once, as it is solved.
       if (connecting?.onRight && connecting.check) say(connecting.onRight);
-      // A deduction board closes from its story's Go on. Told right, its conclusions come up.
+      // A deduction board closes from its story's Go on. Its cards (the conclusions) are never
+      // pinned up: the story tells them (Alex 2026-12-13).
       if (!connecting?.cards) schedule(shut, SOLVED_MS);
-      else for (const card of pins.querySelectorAll<HTMLElement>('.strings-card')) card.hidden = false;
     } else if (event.type === 'stringsClosed') {
       element.hidden = true;
       pins.replaceChildren();

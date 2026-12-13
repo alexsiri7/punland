@@ -3406,7 +3406,7 @@ body {
   outline: none;
 }
 
-/* A deduction board (schema 1.74): smaller photos over the top, conclusion cards along the bottom. */
+/* A deduction board (schema 1.74): smaller photos, scattered over the board round the middle one. */
 .strings-board.deduction .strings-pin {
   width: 15%;
   padding: calc(5px * var(--s)) calc(5px * var(--s)) calc(7px * var(--s));
@@ -3425,24 +3425,6 @@ body {
 
 .strings-board.deduction .strings-middle .strings-label {
   font-size: calc(20px * var(--s));
-}
-
-.strings-board.deduction .strings-card {
-  width: 14.5%;
-  min-height: 16%;
-  justify-content: center;
-  padding: calc(10px * var(--s)) calc(8px * var(--s));
-  background: var(--sign-gold-hover);
-}
-
-.strings-board .strings-card[hidden] {
-  display: none;
-}
-
-.strings-card-text {
-  font: 600 calc(13px * var(--s)) / 1.25 var(--font-ui);
-  color: var(--ui-ground);
-  text-align: center;
 }
 
 .strings-tell,
@@ -5159,4 +5141,42 @@ body {
   min-height: 44px;
   padding: 0 16px;
   font-size: 15px;
+}
+
+/* "That's it!" when a string board is solved: stamped over the board in sign gold. */
+.strings-cheer {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  margin: 0;
+  padding: calc(6px * var(--s)) calc(22px * var(--s));
+  font-family: var(--font-sign);
+  font-size: calc(64px * var(--s));
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+  background: rgb(20 18 24 / 0.82);
+  border: calc(4px * var(--s)) solid var(--sign-gold);
+  border-radius: calc(6px * var(--s));
+  box-shadow: calc(8px * var(--s)) calc(8px * var(--s)) 0 rgb(20 18 24 / 0.45);
+  transform: translate(-50%, -50%) rotate(-6deg);
+  pointer-events: none;
+  z-index: 3;
+  animation: strings-cheer 320ms cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+.strings-cheer[hidden] {
+  display: none;
+}
+
+@keyframes strings-cheer {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-6deg) scale(1.8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .strings-cheer {
+    animation: none;
+  }
 }

@@ -1343,12 +1343,12 @@ export type Effect =
    * they judged, all at once: every one a link, solved; otherwise every string snaps.
    *
    * With `cards` (schema 1.74) the board is a deduction: the cards are conclusions in words, which
-   * the player works out, so they stay hidden until the story is told right. Strings run from photo
+   * the player works out, so they are never shown: the story tells them. Strings run from photo
    * to photo (tying a strung pair again unties it), tying the photos into groups, and every `links`
    * pair is a photo and the one card it proves; a card has two photos or more. Nothing snaps: once
    * every photo is strung the player asks for the `story`, which its teller tells from the groups,
    * by the AI or, without it, from its `right` or `wrong` lines. It is right when each group is
-   * exactly one card's photos: then it is solved and the cards show; told wrong, every string comes
+   * exactly one card's photos: then it is solved; told wrong, every string comes
    * off and the player starts again. A `middle` photo
    * hangs in the middle of the board with no string.
    *
