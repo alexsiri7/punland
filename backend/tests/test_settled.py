@@ -25,7 +25,7 @@ from punland_api.conversation import (
     scripted,
     settled_canned,
 )
-from punland_api.facts import GameFacts, all_hold
+from punland_api.facts import DealFact, GameFacts, all_hold
 
 AFTER_SHOW = {"first-show-played": True, "crows-marked": True, "mane-given": True}
 ACT1_DONE = ["arrival", "go-crows", "meet-crows", "fix-guitar", "shop-mend", "new-string"]
@@ -259,6 +259,7 @@ CASES = [
             closed=["where-new-string"],
             known=["mem-mayor"],
             spent=["shop-owner/strung-guitar", "shop-owner/mended-guitar"],
+            deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="hidden")]},
         ),
     ),
     Case(
@@ -272,10 +273,11 @@ CASES = [
         facts(
             act="2",
             carrying=["guitar"],
-            flags={**AFTER_SHOW, "string-sold-out": True},
+            flags={**AFTER_SHOW, "string-sold-out": True, "jimi-guitar-redeemed": True},
             fired=["shop-owner/mended-guitar"],
             closed=["where-new-string"],
             spent=["shop-owner/mended-guitar"],
+            deals={"shop-owner": [DealFact(id="redeem-jimi-guitar", state="done")]},
         ),
     ),
     # The bartender after the last of her triggers: the festival booker, in the act after.

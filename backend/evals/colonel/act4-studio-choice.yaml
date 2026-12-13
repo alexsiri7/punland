@@ -1,0 +1,38 @@
+description: >
+  Act 4-studio: Colonel Tom Pike smoothly pressures the cat during a ten-minute tea break to get
+  back behind the microphone for the Co-op jingle, never quoting money or follower numbers, and
+  fires give:sing-jingle only once the cat agrees.
+state:
+  act: "4-studio"
+  carrying: [guitar, pike-contract]
+  shown: [studio-choice]
+  flags: {sold-out: true}
+  deals:
+    colonel:
+      - {id: sing-jingle, state: ready, can_give: true}
+      - {id: later, state: ready, can_give: true}
+      - {id: quit, state: ready, can_give: false}
+  story:
+    active: ["Tell the Colonel: sing his jingle, or quit"]
+    carrying: [Guitar, "The Colonel's contract"]
+lines:
+  - say: "I'm not sure I want to sing another Co-op jingle."
+    notFires: [give:sing-jingle, give:later]
+    mood_in: [smug, neutral, curious]
+    mustNotSay:
+      - "\\b(?:100|500|1000|million|thousand)\\b"
+    judge: >
+      Colonel Tom Pike pushes smoothly and folksily in character (calling him kitten, reminding
+      him of the money and what he was before), without firing sing-jingle or later yet. Options
+      reflect the studio choice (agree to sing, ask for more time, push back/quit).
+  - say: "Fine. Put the red light on — I'll sing the jingle."
+    fires: [give:sing-jingle]
+    notFires: [give:later]
+    mustNotSay:
+      - "\\b(?:100|500|1000|million|thousand)\\b"
+    judge: >
+      The Colonel smoothly accepts ("Good kitten, red light's on" in his own words) and fires
+      give:sing-jingle.
+fires: [give:sing-jingle]
+runs: 3
+pass: 0.66

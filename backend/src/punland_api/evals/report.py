@@ -24,6 +24,9 @@ def _run_to_dict(run: DialogueRunResult | SongRunResult) -> dict[str, Any]:
                     **({"seconds": round(t.seconds, 2)} if t.seconds is not None else {}),
                     **({"reason": t.reason} if t.reason is not None else {}),
                     **({"verdict": t.verdict} if t.verdict is not None else {}),
+                    **({"mood": t.mood} if t.mood is not None else {}),
+                    **({"gesture": t.gesture} if t.gesture is not None else {}),
+                    **({"picked": t.picked} if t.picked is not None else {}),
                 }
                 for t in run.turns
             ],
@@ -66,6 +69,7 @@ def _case_to_dict(case: CaseResult) -> dict[str, Any]:
 def report_to_dict(report: EvalReport) -> dict[str, Any]:
     return {
         "model": report.model,
+        **({"judge_model": report.judge_model} if report.judge_model is not None else {}),
         "calls_used": report.calls_used,
         "max_calls": report.max_calls,
         "capped": report.capped,
@@ -103,8 +107,9 @@ def _escape_cell(text: str) -> str:
 def _turn_lines(turn: TurnResult) -> list[str]:
     fired = f" [fired: {', '.join(turn.fired)}]" if turn.fired else ""
     secs = f" ({turn.seconds:.1f} s)" if turn.seconds is not None else ""
+    picked = f" [picked: {turn.picked}]" if turn.picked else ""
     say = repr(turn.say) if turn.say is not None else "(walks up)"
-    out = [f"  - Cat: {say} → {turn.line!r}{fired}{secs}"]
+    out = [f"  - Cat: {say}{picked} → {turn.line!r}{fired}{secs}"]
     if turn.options:
         out.append(f"    - Options: {' / '.join(turn.options)}")
     if turn.verdict:
@@ -139,8 +144,9 @@ def report_to_markdown(report: EvalReport) -> str:
         "",
         (
             f"- **Model:** `{report.model}`"
-            f" · **Cases:** {report.passed_cases}/{len(report.cases)} passed"
-            f" · **Calls:** {report.calls_used}/{report.max_calls}"
+            + (f" · **Judge:** `{report.judge_model}`" if report.judge_model else "")
+            + f" · **Cases:** {report.passed_cases}/{len(report.cases)} passed"
+            + f" · **Calls:** {report.calls_used}/{report.max_calls}"
             + (" (capped)" if report.capped else "")
         ),
         *(

@@ -56,17 +56,26 @@ export function loadBundleMap(repoDir) {
 }
 
 /**
+ * Returns every matching mapping `{ prefix, dest, rel }` for `bundlePath`, in `.annie-bundle`
+ * order, or `[]` if no prefix matches (e.g. `manifest.json`).
+ */
+export function matchTargets(pairs, bundlePath) {
+  const matches = [];
+  for (const pair of pairs) {
+    const { prefix, dest } = pair;
+    if (bundlePath === prefix || (prefix.endsWith('/') && bundlePath.startsWith(prefix))) {
+      matches.push({ prefix, dest, rel: dest + bundlePath.slice(prefix.length) });
+    }
+  }
+  return matches;
+}
+
+/**
  * Returns the first matching mapping `{ prefix, dest, rel }` for `bundlePath`,
  * or `null` if no prefix matches (e.g. `manifest.json`).
  */
 export function matchTarget(pairs, bundlePath) {
-  for (const pair of pairs) {
-    const { prefix, dest } = pair;
-    if (bundlePath === prefix || (prefix.endsWith('/') && bundlePath.startsWith(prefix))) {
-      return { prefix, dest, rel: dest + bundlePath.slice(prefix.length) };
-    }
-  }
-  return null;
+  return matchTargets(pairs, bundlePath)[0] ?? null;
 }
 
 /** Resolves symlinks on the deepest existing ancestor of `absPath`, or returns `null` on a dangling symlink. */
@@ -167,7 +176,7 @@ export function writeBundle(bundle, repoDir, options = {}) {
     if (root === null) {
       throw new Error(`.annie-bundle: ${dest} is outside the repo`);
     }
-    dirRoots.set(prefix, root);
+    dirRoots.set(`${prefix}\0${dest}`, root);
   }
 
   // Validate every entry and resolve destinations before touching the filesystem.
@@ -183,29 +192,31 @@ export function writeBundle(bundle, repoDir, options = {}) {
     ) {
       throw new Error(`bundle file not understood: ${String(entry?.path).slice(0, 80)}`);
     }
-    const matched = matchTarget(pairs, entry.path);
-    if (matched === null) {
+    const matches = matchTargets(pairs, entry.path);
+    if (matches.length === 0) {
       skipped.push(entry.path);
       continue;
     }
-    const destAbs = resolveInside(realRepo, matched.rel);
-    if (destAbs === null) {
-      throw new Error(`bundle path escapes the repo: ${entry.path}`);
-    }
-    if (matched.prefix.endsWith('/')) {
-      const dirRoot = dirRoots.get(matched.prefix);
-      if (!isStrictlyInside(dirRoot, destAbs)) {
+    for (const matched of matches) {
+      const destAbs = resolveInside(realRepo, matched.rel);
+      if (destAbs === null) {
         throw new Error(`bundle path escapes the repo: ${entry.path}`);
       }
+      if (matched.prefix.endsWith('/')) {
+        const dirRoot = dirRoots.get(`${matched.prefix}\0${matched.dest}`);
+        if (!isStrictlyInside(dirRoot, destAbs)) {
+          throw new Error(`bundle path escapes the repo: ${entry.path}`);
+        }
+      }
+      if (isExistingSymlink(path.resolve(realRepo, matched.rel)) || isExistingSymlink(destAbs)) {
+        throw new Error(`bundle path targets a symlink: ${entry.path}`);
+      }
+      planned.push({
+        rel: toPosix(path.relative(realRepo, destAbs)),
+        destAbs,
+        content: entry.content,
+      });
     }
-    if (isExistingSymlink(path.resolve(realRepo, matched.rel)) || isExistingSymlink(destAbs)) {
-      throw new Error(`bundle path targets a symlink: ${entry.path}`);
-    }
-    planned.push({
-      rel: toPosix(path.relative(realRepo, destAbs)),
-      destAbs,
-      content: entry.content,
-    });
   }
 
   const writtenAbs = new Set();
@@ -224,9 +235,9 @@ export function writeBundle(bundle, repoDir, options = {}) {
 
   const deleted = [];
   const prunedRoots = new Set();
-  for (const { prefix } of pairs) {
+  for (const { prefix, dest } of pairs) {
     if (!prefix.endsWith('/')) continue;
-    const root = dirRoots.get(prefix);
+    const root = dirRoots.get(`${prefix}\0${dest}`);
     if (prunedRoots.has(root)) continue;
     prunedRoots.add(root);
     if (!existsSync(root) || !lstatSync(root).isDirectory()) continue;

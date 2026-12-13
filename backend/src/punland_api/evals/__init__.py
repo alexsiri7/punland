@@ -18,6 +18,7 @@ from .loader import (
 )
 from .report import report_to_dict, report_to_json, report_to_markdown, transcript_markdown
 from .runner import (
+    DEFAULT_JUDGE_MODEL,
     DEFAULT_MAX_CALLS,
     MAX_ALLOWED_CALLS,
     CallCapReached,
@@ -30,6 +31,7 @@ from .runner import (
     TurnResult,
     parse_song_eval_output,
     run_case,
+    run_dialogue_case,
     run_suite,
 )
 
@@ -37,6 +39,7 @@ __all__ = [
     "CallCapReached",
     "CappedModel",
     "CaseResult",
+    "DEFAULT_JUDGE_MODEL",
     "DEFAULT_MAX_CALLS",
     "DialogueCase",
     "DialogueRunResult",
@@ -62,6 +65,7 @@ __all__ = [
     "report_to_json",
     "report_to_markdown",
     "run_case",
+    "run_dialogue_case",
     "run_suite",
     "transcript_markdown",
     "song_heard_for_picks",

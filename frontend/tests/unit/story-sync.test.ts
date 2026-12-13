@@ -48,6 +48,7 @@ interface WriteResult {
 interface StorySyncModule {
   parseBundleMap(text: string): Mapping[];
   matchTarget(pairs: Mapping[], bundlePath: string): { prefix: string; dest: string; rel: string } | null;
+  matchTargets(pairs: Mapping[], bundlePath: string): { prefix: string; dest: string; rel: string }[];
   resolveInside(realRepo: string, relPath: string): string | null;
   writeBundle(
     bundle: { files: BundleFile[] },
@@ -64,9 +65,12 @@ interface StorySyncModule {
 
 const DEFAULT_MAP = [
   '# Punland bundle mappings',
-  'content/            frontend/src/content/',
-  'assets/models.json  frontend/src/assets/models.json',
-  'characters/         backend/src/punland_api/content/characters/',
+  'content/                 frontend/src/content/',
+  'content/acts.json        backend/src/punland_api/content/acts.json',
+  'content/characters.json  backend/src/punland_api/content/characters.json',
+  'content/says.json        backend/src/punland_api/content/says.json',
+  'assets/models.json       frontend/src/assets/models.json',
+  'characters/              backend/src/punland_api/content/characters/',
   '',
 ].join('\n');
 
@@ -154,28 +158,56 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(repo, 'notes/ignored.txt'))).toBe(false);
   });
 
-  it('uses the first matching prefix when prefixes overlap', async () => {
-    const { writeBundle } = await loadScript();
-    const repo = makeTempRepo(
-      [
-        'content/special/  frontend/src/special/',
-        'content/          frontend/src/content/',
-      ].join('\n'),
-    );
+  it('writes a bundle file to every matching mapping and keeps matchTarget backwards-compatible', async () => {
+    const { matchTarget, matchTargets, parseBundleMap, writeBundle } = await loadScript();
+    const pairs = parseBundleMap(DEFAULT_MAP);
 
+    expect(matchTargets(pairs, 'content/acts.json')).toEqual([
+      { prefix: 'content/', dest: 'frontend/src/content/', rel: 'frontend/src/content/acts.json' },
+      {
+        prefix: 'content/acts.json',
+        dest: 'backend/src/punland_api/content/acts.json',
+        rel: 'backend/src/punland_api/content/acts.json',
+      },
+    ]);
+    expect(matchTarget(pairs, 'content/acts.json')).toEqual({
+      prefix: 'content/',
+      dest: 'frontend/src/content/',
+      rel: 'frontend/src/content/acts.json',
+    });
+    expect(matchTargets(pairs, 'manifest.json')).toEqual([]);
+    expect(matchTarget(pairs, 'manifest.json')).toBeNull();
+
+    const repo = makeTempRepo();
     const result = writeBundle(
       {
         files: [
-          { path: 'content/special/one.json', content: '{"a":1}' },
+          { path: 'content/acts.json', content: '{"acts":[]}' },
+          { path: 'content/characters.json', content: '{"characters":[]}' },
+          { path: 'content/says.json', content: '{"says":[]}' },
           { path: 'content/other.json', content: '{"b":2}' },
+          { path: 'characters/bartender.json', content: '{"name":"Nina"}' },
         ],
       },
       repo,
     );
 
-    expect(result.written).toEqual(['frontend/src/special/one.json', 'frontend/src/content/other.json']);
-    expect(existsSync(join(repo, 'frontend/src/special/one.json'))).toBe(true);
-    expect(existsSync(join(repo, 'frontend/src/content/special/one.json'))).toBe(false);
+    expect(result.written).toEqual([
+      'frontend/src/content/acts.json',
+      'backend/src/punland_api/content/acts.json',
+      'frontend/src/content/characters.json',
+      'backend/src/punland_api/content/characters.json',
+      'frontend/src/content/says.json',
+      'backend/src/punland_api/content/says.json',
+      'frontend/src/content/other.json',
+      'backend/src/punland_api/content/characters/bartender.json',
+    ]);
+    expect(readFileSync(join(repo, 'frontend/src/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
+    expect(readFileSync(join(repo, 'backend/src/punland_api/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
+    expect(readFileSync(join(repo, 'backend/src/punland_api/content/characters.json'), 'utf8')).toBe(
+      '{"characters":[]}',
+    );
+    expect(readFileSync(join(repo, 'backend/src/punland_api/content/says.json'), 'utf8')).toBe('{"says":[]}');
   });
 
   it('prunes stale .json files in directory-mapped folders while keeping code, symlinks, and exact-file siblings', async () => {
@@ -185,7 +217,8 @@ describe('story-sync bundle writing', () => {
     const contentDir = join(repo, 'frontend/src/content');
     const roomsDir = join(contentDir, 'rooms');
     const assetsDir = join(repo, 'frontend/src/assets');
-    const charsDir = join(repo, 'backend/src/punland_api/content/characters');
+    const backendContentDir = join(repo, 'backend/src/punland_api/content');
+    const charsDir = join(backendContentDir, 'characters');
     mkdirSync(roomsDir, { recursive: true });
     mkdirSync(assetsDir, { recursive: true });
     mkdirSync(charsDir, { recursive: true });
@@ -194,6 +227,8 @@ describe('story-sync bundle writing', () => {
     writeFileSync(join(contentDir, 'index.ts'), 'export {};\n', 'utf8');
     writeFileSync(join(contentDir, 'protagonist.ts'), 'export const P = "cat";\n', 'utf8');
     writeFileSync(join(assetsDir, 'sounds.json'), '{"sounds":[]}', 'utf8');
+    writeFileSync(join(backendContentDir, 'acts.json'), '{"acts":[]}', 'utf8');
+    writeFileSync(join(backendContentDir, 'extra-backend.json'), '{"keep":true}', 'utf8');
     writeFileSync(join(contentDir, 'keep-target.txt'), 'target', 'utf8');
     symlinkSync(join(contentDir, 'keep-target.txt'), join(contentDir, 'linked.json'));
 
@@ -208,6 +243,7 @@ describe('story-sync bundle writing', () => {
         files: [
           { path: 'content/items.json', content: '{"items":[]}' },
           { path: 'content/rooms/pub.json', content: '{"id":"pub"}' },
+          { path: 'content/says.json', content: '{"says":[]}' },
           { path: 'assets/models.json', content: '{"models":[]}' },
           { path: 'characters/bartender.json', content: '{"name":"Bartender"}' },
         ],
@@ -234,6 +270,9 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(contentDir, 'protagonist.ts'))).toBe(true);
     expect(existsSync(join(contentDir, 'linked.json'))).toBe(true);
     expect(existsSync(join(assetsDir, 'sounds.json'))).toBe(true);
+    expect(existsSync(join(backendContentDir, 'acts.json'))).toBe(true);
+    expect(existsSync(join(backendContentDir, 'says.json'))).toBe(true);
+    expect(existsSync(join(backendContentDir, 'extra-backend.json'))).toBe(true);
   });
 
   it('refuses paths escaping the repo, into .git, escaping the mapped dir, or through symlinks without writing anything', async () => {

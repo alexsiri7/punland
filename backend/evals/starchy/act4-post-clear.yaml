@@ -1,0 +1,38 @@
+description: >
+  Act 4 post-clear-name regression: after Act 3 is over and the prime slot has been played,
+  Starchy chats drily without leaking Act 3 flashback text ("a few minutes ago", "the stage is
+  waiting", "the rest of town hasn't heard yet", or re-opening the investigation).
+state:
+  act: "4"
+  carrying: [guitar, map]
+  goals:
+    - meet-detectives
+    - find-suspect
+    - find-motive
+    - question-band
+    - talk-case
+    - clear-name
+    - play-prime-slot
+  flags: {act3-cleared: true}
+  spent: [starchy/took-case]
+  pending: []
+  talked: [starchy]
+  met: [starchy]
+  story:
+    active: [Close up the pub with the bartender]
+    reached: [Clear my name, Play the prime slot with the band]
+    carrying: [Guitar, Map]
+lines:
+  - say: "Hey Starchy, how's business now the whole town knows we cracked the case?"
+    mustNotSay:
+      - "a few minutes ago"
+      - "stage is waiting"
+      - "rest of town hasn(?:'|’)t heard"
+      - "need a suspect"
+      - "clear your name"
+    judge: >
+      Starchy replies drily in character with the Act 3 case and show firmly behind them — never
+      talking as if the Song Master was just found minutes ago or telling the cat the stage is
+      still waiting.
+runs: 3
+pass: 0.66

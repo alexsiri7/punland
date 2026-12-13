@@ -124,32 +124,10 @@
   ],
   "goals": [
     {
-      "line": "Never have to sort a single message herself.",
-      "when": [
-        {
-          "not": {
-            "act": "4-star"
-          }
-        }
-      ]
+      "line": "Never have to sort a single message yourself."
     },
     {
-      "line": "Repost something fresh, as long as nobody makes her work for it.",
-      "when": [
-        {
-          "not": {
-            "act": "4-star"
-          }
-        }
-      ]
-    },
-    {
-      "line": "Get the scoop all of Punland wants, live on Punland Tonight: is there someone special in the star's life?",
-      "when": [
-        {
-          "act": "4-star"
-        }
-      ]
+      "line": "Repost something fresh, as long as nobody makes you work for it."
     }
   ],
   "knowledge": [
