@@ -75,9 +75,19 @@ def test_anthropic_answer_schema_strips_unsupported_array_bounds_and_narrows_enu
     tool = fire_tool(offered)
     with_tools = anthropic_answer_schema([tool], tool_choice="auto")
     trig_props = with_tools["properties"]["triggers"]["items"]["properties"]
-    assert trig_props["id"]["enum"] == ["give:join", "serve-milk"]
-    assert trig_props["instrument"]["enum"] == ["guitar", "bass"]
-    assert with_tools["properties"]["trigger"]["enum"] == ["give:join", "serve-milk"]
+    assert trig_props["id"]["type"] == "string"
+    assert "enum" not in trig_props["id"]
+    assert trig_props["instrument"]["type"] == "string"
+    assert "enum" not in trig_props["instrument"]
+    # Static across different offered tool sets so Anthropic caches the compiled grammar.
+    other_tool = fire_tool((Trigger(id="other-trigger", condition="other"),))
+    assert anthropic_answer_schema([other_tool], tool_choice="auto") == with_tools
+    # Key order puts triggers before line and option_check before options for 1-call grounding.
+    keys = list(with_tools["properties"].keys())
+    assert keys.index("triggers") < keys.index("line")
+    assert keys.index("line") < keys.index("option_check") < keys.index("options")
+    assert with_tools["required"] == ["triggers", "line", "mood", "option_check", "options"]
+    assert plain["required"] == ["line", "mood", "option_check", "options"]
 
     # Second call with tool_choice="none" omits triggers again.
     after = anthropic_answer_schema([tool], tool_choice="none")
@@ -118,4 +128,74 @@ def test_messages_endpoint_receives_anthropic_safe_schema_with_inline_triggers()
 
     schema = seen[0]["output_config"]["format"]["schema"]
     assert "maxItems" not in schema["properties"]["options"]
-    assert schema["properties"]["triggers"]["items"]["properties"]["id"]["enum"] == ["serve-milk"]
+    assert schema["properties"]["triggers"]["items"]["properties"]["id"]["type"] == "string"
+    assert "enum" not in schema["properties"]["triggers"]["items"]["properties"]["id"]
+
+
+def test_conclude_does_not_auto_promote_talk_option_when_explicit_leave_exists() -> None:
+    from punland_api.characters import Character
+    from punland_api.conversation import (
+        Answer,
+        Conversation,
+        OptionSpec,
+        conclude,
+        prepare,
+    )
+
+    bartender = Character(id="bartender", name="Nina", sheet="Bartender.", canned="Busy.")
+    prompt = prepare(bartender, Conversation(), "Where do I find a musician?")
+    answer = Answer(
+        line="Bob Marrow busks on the High Street.",
+        options=(
+            "How do I get the High Street humming?",
+            "Bob Marrow busks there, right? I'll go find him.",
+            "Cheers for the tip. See you tonight.",
+        ),
+        option_specs=(
+            OptionSpec(kind="talk"),
+            OptionSpec(kind="talk"),
+            OptionSpec(kind="leave"),
+        ),
+    )
+    _, outcome = conclude(Conversation(), prompt, answer)
+    assert [o.leave for o in outcome.options] == [False, False, True]
+
+
+def test_trigger_line_faithful_catches_dropped_proper_names() -> None:
+    from punland_api.conversation import FiredAction, trigger_line_faithful
+    from punland_api.model import ToolCall
+
+    trigger = Trigger(
+        id="explained-rules",
+        condition="explained crow rules",
+        line=(
+            "Want our stage, honey? I'm Sheryl Caw, and all three of us say yes or nobody plays: "
+            "me, Edgar Allan Caw and Russell Caw."
+        ),
+    )
+    action = FiredAction(trigger=trigger, call=ToolCall("c1", "fire_trigger", "{}"))
+    assert not trigger_line_faithful(
+        "Nobody plays The Three Crows unless all three of us say yes, honey.",
+        [action],
+    )
+    assert trigger_line_faithful(
+        "I'm Sheryl Caw — nobody plays unless me, Edgar Allan Caw and Russell Caw all agree.",
+        [action],
+    )
+
+
+def test_secret_name_strips_unspoken_vocative_even_when_not_in_strangers() -> None:
+    from punland_api.characters import load_characters
+    from punland_api.conversation import Answer, Conversation, conclude, prepare
+    from punland_api.facts import GameFacts
+
+    bartender = load_characters()["bartender"]
+    facts = GameFacts(act="2", talked=["bartender"], strangers=[])
+    prompt = prepare(bartender, Conversation(), "Hey there!", facts=facts)
+    assert prompt.hide_name is True
+    answer = Answer(
+        line="Evening, kid.",
+        options=("Thanks, Nina. What's new?", "Nice pub.", "See you, Nina."),
+    )
+    _, outcome = conclude(Conversation(), prompt, answer)
+    assert all("Nina" not in o.text for o in outcome.options)

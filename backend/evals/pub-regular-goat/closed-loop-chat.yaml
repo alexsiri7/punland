@@ -6,6 +6,9 @@ opening: true
 state:
   act: "1"
   carrying: [broken-guitar, map]
+  strangers: [pub-regular-goat]
+  objectives:
+    - {id: meet-crows, name: Talk to the Three Crows, ask: "How do I get to talk to the Three Crows?"}
   story:
     active: [Talk to the Three Crows]
     carrying: [Broken guitar, Map]

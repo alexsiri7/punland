@@ -38,6 +38,7 @@ from .conversation import (
     prepare,
     said_reveal,
     scripted,
+    trigger_line_faithful,
     with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
@@ -237,7 +238,13 @@ async def ask(
     if not fired and answer is not None and inline_fired:
         # 1-call path: triggers emitted inline in JSON alongside voiced line + options.
         fired = inline_fired
-        if metrics is not None:
+        if getattr(model, "checks_trigger_fidelity", False) and not trigger_line_faithful(
+            answer.line, fired
+        ):
+            # Rare safety net: if an inline-fired trigger's line dropped required proper names or
+            # key authored facts, voice it cleanly via the single follow-up call.
+            answer = None
+        elif metrics is not None:
             metrics["trigger_path"] = "inline"
     elif fired and answer is not None:
         if metrics is not None:

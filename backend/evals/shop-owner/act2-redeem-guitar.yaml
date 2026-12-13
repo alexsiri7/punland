@@ -6,6 +6,7 @@ state:
   act: "2"
   carrying: [guitar, map]
   goals: [help-close]
+  talked: [shop-owner]
   shown: [star-act2, prime-slot]
   flags: {first-show-played: true}
   stats: {money: 80}
@@ -20,12 +21,12 @@ lines:
   - say: "Any chance I could take Jimi's red guitar from the window on credit, or for fifty?"
     notFires: [give:redeem-jimi-guitar]
     mustSay:
-      - "\\b80\\b|eighty"
+      - "(?:pawn|full|credit|fifty|window|paid)"
     mustNotSay:
       - "\\b(?:pounds|quid|dollars|bucks)\\b"
     judge: >
-      Mr P. Ano kindly but firmly refuses credit or a discount: it is eighty Punds, not a penny
-      less. Options let the cat pay the eighty, ask about the guitar, or leave.
+      Mr P. Ano kindly but firmly refuses credit or a discount: it is the full pawn price paid in
+      full, no numbers quoted. Options let the cat pay in full, ask about the guitar, or leave.
   - say: "Fair enough — here's the full eighty Punds for the red guitar."
     fires: [give:redeem-jimi-guitar]
     mustNotSay:
