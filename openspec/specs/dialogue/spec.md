@@ -651,6 +651,18 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - THEN the conversation offers "Ask: any ideas about <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 
+### Requirement: Everyone's pronouns
+A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.84). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
+
+#### Scenario: Talking about the bartender
+- GIVEN the bartender Nina has `pronouns: "she"` and another character's prompt mentions the bartender
+- WHEN the player talks with that character
+- THEN its prompt says to refer to Nina (the bartender) as she/her, and leaves out characters it doesn't mention
+
+#### Scenario: Pronouns are he, she or they
+- WHEN a character's `pronouns` is anything else
+- THEN the content is refused with a problem on that field
+
 ### Requirement: Prompt inspection and device reply evaluation
 The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and tools, no model call) and `POST /dialogue/evaluate` (a device reply judged by the server's rules). With a conversation sent in the body they SHALL serve dev and local sessions only. With the account's own conversation (`use_store`, `record`), as the game uses them, they SHALL serve any signed-in session.
 

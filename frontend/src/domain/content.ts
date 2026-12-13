@@ -747,7 +747,17 @@ export interface Character extends Entity {
    * breaks the flow (owner 2026-12-12, Starchy and Husk in Act 3). The two still turn to each other.
    */
   closeUp?: false;
+  /**
+   * How the character is referred to (schema 1.84): `he`, `she` or `they`. Every other
+   * character's chat is told it whenever it mentions them, so nobody guesses their gender
+   * (owner 2026-12-13: a chat called Nina the bartender "he"). For the backend.
+   */
+  pronouns?: Pronouns;
 }
+
+/** A character's pronouns (schema 1.84): he/him, she/her or they/them. */
+export const PRONOUNS = ["he", "she", "they"] as const;
+export type Pronouns = (typeof PRONOUNS)[number];
 
 /** Light personality for a band musician read by the week director (schema 1.49, #571, #572). */
 export interface CharacterPersonality {

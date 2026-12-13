@@ -23,14 +23,17 @@ from .characters import (
     Character,
     Deal,
     HintLadder,
+    Person,
     Says,
     acts_hints_from_content,
     attach_deals,
     attach_gives_hints,
+    attach_people,
     character_from,
     collect_hints,
     deals_from_content,
     gives_hints_from_content,
+    people_from_content,
     says_from,
 )
 
@@ -134,6 +137,7 @@ class AnnieSheets:
         sheets: dict[str, Character] = {}
         deals_by_char: dict[str, tuple[Deal, ...]] = {}
         hint_givers: frozenset[str] = frozenset()
+        people: tuple[Person, ...] = ()
         goal_hints: tuple[HintLadder, ...] = ()
         goal_names: dict[str, str] = {}
         says: tuple[Says, ...] = ()
@@ -152,6 +156,7 @@ class AnnieSheets:
                     char_data = json.loads(file["content"])
                     deals_by_char = deals_from_content(char_data, path)
                     hint_givers = gives_hints_from_content(char_data, path)
+                    people = people_from_content(char_data, path)
                 except ValueError as exc:
                     log.warning("annie %s: %s skipped: %s", project, path, exc)
                 continue
@@ -179,5 +184,6 @@ class AnnieSheets:
             except ValueError as exc:
                 log.warning("annie %s: %s skipped: %s", project, path, exc)
         sheets = attach_gives_hints(attach_deals(sheets, deals_by_char), hint_givers)
+        sheets = attach_people(sheets, people)
         hints = collect_hints(goal_hints, sheets, goal_names)
         return sheets, says, hints

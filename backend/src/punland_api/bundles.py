@@ -22,14 +22,17 @@ from .characters import (
     TUNE_STORY,
     Character,
     HintLadder,
+    Person,
     Says,
     acts_hints_from_content,
     attach_deals,
     attach_gives_hints,
+    attach_people,
     character_from,
     collect_hints,
     deals_from_content,
     gives_hints_from_content,
+    people_from_content,
     says_from,
 )
 from .saves import conversations
@@ -136,6 +139,7 @@ class BundleSheets:
                         sheets[character_id] = character_from(data, character_id, match[0])
                     except (Unavailable, ValueError, httpx.HTTPError) as exc:
                         log.warning("bundle %s: %s skipped: %s", game, match[0], exc)
+                people: tuple[Person, ...] = ()
                 if CHARACTERS_FILE in files:
                     try:
                         data = await _json(client, base + CHARACTERS_FILE)
@@ -143,8 +147,10 @@ class BundleSheets:
                         sheets = attach_gives_hints(
                             sheets, gives_hints_from_content(data, CHARACTERS_FILE)
                         )
+                        people = people_from_content(data, CHARACTERS_FILE)
                     except (Unavailable, ValueError, httpx.HTTPError) as exc:
                         log.warning("bundle %s: %s skipped: %s", game, CHARACTERS_FILE, exc)
+                sheets = attach_people(sheets, people)
                 goal_hints: tuple[HintLadder, ...] = ()
                 goal_names: dict[str, str] = {}
                 if ACTS_FILE in files:
