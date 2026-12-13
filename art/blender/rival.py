@@ -20,7 +20,9 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
 from lib.clips import REST_ARMS, Style, clips, sit_clip
@@ -35,6 +37,7 @@ COLOURS = {
     "muzzle": "#A86E54",        # music-shop.svg: deeper warm tan snout & hooded upper eyelids
     "nose": "#26272E",          # STYLE.md Slot: sleek dark hound nose
     "mouth": "#2A1C1A",         # STYLE.md Ink: crisp smirk line
+    "mouth-inside": "#1C1416",  # deep dark cavity for open talking mouth (`face_mouth_open`)
     "eyelids": "#2A1C1A",       # face.ts: crisp dark upper lash & lid line
     "brows": "#5A332D",         # face.ts: expressive mahogany eyebrows
     "ears": "#6E4038",          # STYLE.md Brick: rich mahogany drop ears & tail tip
@@ -1595,6 +1598,121 @@ def smug(rig) -> None:
     rig.clip("smug", {0: REST_ARMS, 8: pose, 20: pose, 28: REST_ARMS})
 
 
+def build_mouth_open(rig, materials: dict[str, bpy.types.Material]) -> bpy.types.Object:
+    """Builds the rival's `face_mouth_open` node, parented to the `head` bone and centred on the
+    front of his hound muzzle. Modelled at normal open-mouth 'ah' size; the engine hides it while
+    shut and scales it up to 1.6x while talking (docs/ARCHITECTURE.md §8)."""
+    center = (0.0, 1.326, 0.2206)
+    rx = 0.0235
+    ry_top = 0.0100
+    ry_bot = 0.0155
+    segs = 14
+
+    def outline(scale: float) -> list[tuple[float, float]]:
+        pts: list[tuple[float, float]] = []
+        for i in range(segs):
+            a = 2.0 * math.pi * i / segs
+            ca, sa = math.cos(a), math.sin(a)
+            lx = scale * rx * ca
+            if sa >= 0.0:
+                # Crisp slightly flat upper lip matching the beveled hound muzzle
+                ly = scale * ry_top * (sa ** 0.72)
+            else:
+                ly = -scale * ry_bot * ((-sa) ** 0.90)
+            pts.append((lx, ly))
+        return pts
+
+    def front_z(lx: float, ly: float) -> float:
+        # Matches the muzzle's front vertical slope, lower chin tuck, and horizontal curve,
+        # clearing the smirk tube cleanly at the center without protruding in side profile.
+        if ly < 0.0:
+            y_curve = -0.0064 * ((ly / ry_bot) ** 2)
+        else:
+            y_curve = -0.0024 * ((ly / ry_top) ** 2)
+        return 0.0024 + 0.42 * ly + y_curve - 0.0074 * ((lx / rx) ** 2)
+
+    bm = bmesh.new()
+    inner_ring = [bm.verts.new(blender((lx, ly, front_z(lx, ly)))) for lx, ly in outline(0.78)]
+    rim_ring = [bm.verts.new(blender((lx, ly, front_z(lx, ly) - 0.0014))) for lx, ly in outline(1.0)]
+    back_ring = [bm.verts.new(blender((lx, ly, front_z(lx, ly) - 0.018))) for lx, ly in outline(0.85)]
+    front_pole = bm.verts.new(blender((0.0, 0.0, 0.0024)))
+    back_pole = bm.verts.new(blender((0.0, 0.0, -0.020)))
+
+    front_faces = []
+    rim_faces = []
+    for i in range(segs):
+        j = (i + 1) % segs
+        front_faces.append(bm.faces.new((front_pole, inner_ring[i], inner_ring[j])))
+        rim_faces.append(bm.faces.new((inner_ring[i], rim_ring[i], rim_ring[j], inner_ring[j])))
+        rim_faces.append(bm.faces.new((rim_ring[i], back_ring[i], back_ring[j], rim_ring[j])))
+        rim_faces.append(bm.faces.new((back_pole, back_ring[j], back_ring[i])))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    for f in front_faces:
+        f.smooth = False
+    for f in rim_faces:
+        f.smooth = True
+
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(materials["mouth-inside"])
+
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(center))
+    return obj
+
+
+def talk_preview(rig, mouth_open: bpy.types.Object, folder: str) -> None:
+    """Renders `talk.png`: face close-up side by side, mouth shut (hidden) and open (1.6x scale)
+    from `cam_main`'s front-slightly-above angle."""
+    from lib.preview import camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    bpy.context.view_layer.update()
+    look = blender((0.0, 1.39, 0.08))
+    cam = camera("talk_face", look + blender((0.0, 0.28, 2.8)), look, ortho=0.46)
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+    try:
+        mouth_open.hide_render = True
+        mouth_open.scale = (1.0, 1.0, 1.0)
+        bpy.context.view_layer.update()
+        render(shut_path, cam, 512, 512)
+
+        mouth_open.hide_render = False
+        mouth_open.scale = (1.6, 1.6, 1.6)
+        bpy.context.view_layer.update()
+        render(open_path, cam, 512, 512)
+
+        img_l = bpy.data.images.load(shut_path)
+        img_r = bpy.data.images.load(open_path)
+        w, h = img_l.size[0], img_l.size[1]
+        arr_l = np.array(img_l.pixels[:], dtype=np.float32).reshape((h, w, 4))
+        arr_r = np.array(img_r.pixels[:], dtype=np.float32).reshape((h, w, 4))
+        combined = np.concatenate((arr_l, arr_r), axis=1)
+        out_img = bpy.data.images.new("talk_combined", width=w * 2, height=h, alpha=True)
+        out_img.pixels[:] = combined.ravel()
+        out_img.filepath_raw = os.path.join(folder, "talk.png")
+        out_img.file_format = "PNG"
+        out_img.save()
+        bpy.data.images.remove(out_img)
+        bpy.data.images.remove(img_l)
+        bpy.data.images.remove(img_r)
+    finally:
+        mouth_open.hide_render = True
+        mouth_open.scale = (1.0, 1.0, 1.0)
+        for p in (shut_path, open_path):
+            if os.path.exists(p):
+                os.remove(p)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1603,6 +1721,7 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("rival-body", rig.object)
+    mouth_open = build_mouth_open(rig, materials)
     anchors(rig, BIPED)
     style = Style(stride=1.1, knee=0.9, head=(-6, 12, 0))
     clips(rig, BIPED, style)
@@ -1612,6 +1731,7 @@ def main() -> None:
     if args.previews:
         from lib.preview import previews
 
+        mouth_open.hide_render = True
         previews(
             rig,
             os.path.abspath(args.previews),
@@ -1620,6 +1740,7 @@ def main() -> None:
             clips=("idle", "talk", "walk", "smug"),
             entity="rival",
         )
+        talk_preview(rig, mouth_open, os.path.abspath(args.previews))
 
 
 main()
