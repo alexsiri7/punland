@@ -2723,8 +2723,24 @@
               "say": "That's not a glass."
             },
             {
-              "say": "Somebody's scarf? Lost and found, kid. The box by the door.",
+              "say": "Somebody's scarf? Hang on, kid. I keep a box for that.",
               "by": "bartender"
+            },
+            {
+              "gesture": "take",
+              "by": "bartender"
+            },
+            {
+              "set": "lost-box-out",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Lost and found. Pop it in there.",
+              "by": "bartender",
+              "gesture": "point"
             }
           ]
         }
@@ -2755,13 +2771,14 @@
       "target": {
         "entity": "lost-and-found",
         "at": {
-          "x": -5.5,
-          "z": -2.5
-        }
+          "x": 3.3,
+          "z": -2.55
+        },
+        "place": "bar-stool-4"
       },
       "walkTo": {
-        "x": -5.4,
-        "z": -1.75
+        "x": 3.3,
+        "z": -1.85
       },
       "interactions": [
         {
@@ -2921,6 +2938,16 @@
       "presentWhen": [
         {
           "act": "2"
+        },
+        {
+          "any": [
+            {
+              "flag": "lost-box-out"
+            },
+            {
+              "goal": "help-close"
+            }
+          ]
         }
       ]
     },
