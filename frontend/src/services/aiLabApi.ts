@@ -25,6 +25,8 @@ export interface LabPromptRequest {
   fired?: string;
   /** On an opening, the line the character has just said leading into the talk. */
   said?: string;
+  /** The character ends the conversation, not the cat: no option leaves. */
+  stay?: boolean;
   annie?: { project: string; token: string };
   history: readonly HistoryEntry[];
   settled?: readonly string[] | null;

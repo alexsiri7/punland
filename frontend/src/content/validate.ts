@@ -5080,10 +5080,15 @@ function readEffect(effect: Field, known: Known): Effect {
         return node;
       });
       const play = readPlay(effect);
+      const stay = effect.get("stay").optional((f) => {
+        if (f.value !== true) f.problem("must be true");
+        return true as const;
+      });
       return {
         converse: id as ConversationId,
         ...(at !== undefined && { at }),
         ...(play !== undefined && { play }),
+        ...(stay !== undefined && { stay }),
       };
     }
     case "gesture": {

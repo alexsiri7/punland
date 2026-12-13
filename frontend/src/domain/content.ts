@@ -1091,9 +1091,11 @@ export type Effect =
   /**
    * The conversation plays, from its entry or the node `at`, as `play` says (else as it says
    * itself: in the conversation panel with its character by default); the effects after this one
-   * wait until it ends. A node's own `play` changes the mode from that node on.
+   * wait until it ends. A node's own `play` changes the mode from that node on. With `stay`
+   * (schema 1.84) the character ends an improvised conversation, not the player: no Leave and no
+   * option that leaves, until the character sets off one of its triggers or the talk is over.
    */
-  | { converse: ConversationId; at?: string; play?: PlayMode }
+  | { converse: ConversationId; at?: string; play?: PlayMode; stay?: true }
   /** The question is open from now on, until it is answered or closed (docs/CONVERSATIONS.md). */
   | { ask: QuestionId }
   /** The knowledge item is known: the questions it answers close, and its effects run now. */

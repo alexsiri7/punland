@@ -17,16 +17,17 @@ import { readBytes } from './support/files';
 describe('the DOM UI', () => {
   let container: HTMLElement;
   let hovered: string[];
-  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string; fired?: string }[];
+  let asked: { character: string; reply: string | null; carrying: readonly string[]; showing?: string; fired?: string; stay?: true }[];
   let answers: ((turn: DialogueTurn | null) => void)[];
   const dialogue: DialogueBackend = {
-    turn: (character, reply, carrying, _facts, showing, fired) => {
+    turn: (character, reply, carrying, _facts, showing, fired, _said, stay) => {
       asked.push({
         character,
         reply,
         carrying,
         ...(showing !== undefined && { showing }),
         ...(fired !== undefined && { fired }),
+        ...(stay === true && { stay: true as const }),
       });
       return new Promise((resolve) => answers.push(resolve));
     },
@@ -864,6 +865,44 @@ describe('the DOM UI', () => {
       while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
       await Promise.resolve();
       expect(panel.hidden).toBe(true);
+    });
+  });
+
+  describe('a conversation the character ends (schema 1.84 `stay`)', () => {
+    it('offers no Leave, no option that leaves and no Escape until the character sets off a trigger', async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'chat',
+        nodes: [{ id: 'chat', type: 'improv' }],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello', stay: true }] }];
+      copy['content/characters.json'].characters[0].triggers = [
+        { id: 'wrapped', condition: 'the interview is over', onFire: [{ effects: [{ set: 'wrapped', to: true }] }] },
+      ];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      game.dispatch({ type: 'begin' });
+      expect(game.state.talking).toBe('bartender');
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      const leave = panel.querySelector<HTMLButtonElement>('.dialogue-leave')!;
+      expect(leave.hidden).toBe(true);
+      expect(asked.at(-1)?.stay).toBe(true);
+      answers.shift()!({ line: 'Where did it begin?', options: [{ text: 'Bye for now.', leave: true }], ended: false });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(leave.hidden).toBe(true);
+      const option = panel.querySelector<HTMLButtonElement>('.dialogue-options button')!;
+      expect(option.textContent).not.toContain('Leave');
+      panel.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(game.state.talking).toBe('bartender');
+      option.click();
+      expect(game.state.talking).toBe('bartender');
+      answers.shift()!({ line: "That's a wrap!", options: [], ended: false, fired: ['wrapped'] });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.flags['wrapped']).toBe(true);
+      expect(leave.hidden).toBe(false);
     });
   });
 

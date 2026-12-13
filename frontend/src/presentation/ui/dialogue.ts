@@ -30,7 +30,8 @@ export interface DialogueBackend {
    * `carrying`, the items the cat carries, and `facts`, the rest of the game's state, are what the
    * character's brief may depend on. `said`, on an opening, is the line the character has just
    * said out loud leading into the talk (a cutscene's line before a `converse`): the cat's ways to
-   * begin answer it, and the character remembers saying it.
+   * begin answer it, and the character remembers saying it. `stay`: the character ends this
+   * conversation, not the cat (a `converse` with `stay`), so no option leaves.
    */
   turn(
     character: string,
@@ -40,6 +41,7 @@ export interface DialogueBackend {
     showing?: string,
     fired?: string,
     said?: string,
+    stay?: boolean,
   ): Promise<DialogueTurn | null>;
   /**
    * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
@@ -285,6 +287,11 @@ export function createDialoguePanel(
   let conversation = 0;
 
   let fellBackLine = false;
+  // A conversation the character ends (a `converse` with `stay`) lets the player go once the
+  // character has set off a trigger, the AI didn't answer, or the talk is over.
+  let released = false;
+  /** Whether the player may not leave now: no Leave, no Escape, no option that leaves. */
+  const staying = () => !released && session.state.improv?.stay === true && session.state.talking === character;
   // The drawer opened for an interaction that goes on to talk or chat with `character` (its
   // `interacted` names it): the lines leading in show here, and carry into that chat.
   let leading = false;
@@ -492,6 +499,8 @@ export function createDialoguePanel(
     release();
     // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
     const fires = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
+    if (fires.length > 0 || reason !== undefined || turn.ended) released = true;
+    leave.hidden = staying();
     for (const trigger of fires) {
       const choice = turn.choices?.[trigger];
       fromPanel(() => session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) }));
@@ -542,7 +551,7 @@ export function createDialoguePanel(
       : turn.options.map((option): readonly [string, () => void, string?] => {
           const shown = option.show === undefined ? undefined : carriedItem(option.show);
           if (shown !== undefined) return [sub(option.text), () => void showItem(shown, option.text), `Show: ${itemName(shown)}`];
-          if (option.leave === true) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
+          if (option.leave === true && !staying()) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
           return [sub(option.text), () => void reply(option.text)];
         });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
@@ -553,6 +562,7 @@ export function createDialoguePanel(
     field.disabled = false;
     send.disabled = false;
     showButton.disabled = false;
+    leave.hidden = staying();
     toFoot();
     if (!session.state.namingBand) (options.querySelector('button') ?? (ownReply.hidden ? leave : field)).focus();
   };
@@ -600,7 +610,7 @@ export function createDialoguePanel(
     );
     const firedId = show ? backendFiredId(show.fired) : undefined;
     const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;
-    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId, leadIn);
+    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId, leadIn, staying());
     if (asked !== conversation) return;
     const offline = !turn || turn.reason !== undefined;
     // Offline with a fired reaction: play the reaction's own line in the character's voice.
@@ -717,7 +727,7 @@ export function createDialoguePanel(
         event.preventDefault();
         closeTray();
         showButton.focus();
-      } else {
+      } else if (!staying()) {
         leaveConversation();
       }
     } else if (event.target !== field && showTray.hidden && /^[1-9]$/.test(event.key)) {
@@ -762,7 +772,8 @@ export function createDialoguePanel(
     said.style.color = PLAYER_COLOUR;
     panel.hidden = false;
     ownReply.hidden = false;
-    leave.hidden = false;
+    released = false;
+    leave.hidden = staying();
     updateShowButton();
     void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
