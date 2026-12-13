@@ -8,7 +8,7 @@
     },
     "character/bartender": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/bartender"
     },
     "character/bob-marrow": {
@@ -198,7 +198,7 @@
     },
     "character/protagonist": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/protagonist"
     },
     "character/rabbit-librarian": {

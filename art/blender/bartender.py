@@ -43,6 +43,7 @@ COLOURS = {
     "eyelids": "#141218",  # lid line
     "brows": "#3A3C46",  # brows, a tone up from the fur
     "mouth": "#141218",  # her small knowing smile and whiskers
+    "mouth-inside": "#141218",  # STYLE.md Cast shadow: dark interior of open talking mouth
     "hoodie": "#5FA39A",  # STYLE.md Spray teal: her shirt
     "hoodie-band": "#4E8A82",  # the rolled sleeves and the shirt's hem, a tone down
     "hood-inner": "#3E6E68",  # inside the shirt's collar
@@ -1476,6 +1477,49 @@ def towel(body: Body) -> None:
     )
 
 
+def open_mouth(rig, mat, scale: float = 1.0) -> object:
+    """The open talking mouth (`face_mouth_open`): a dark curved oval/D-shape fitted to the front
+    of her muzzle, centred on her smile and parented to the `head` bone so `three3d/face.ts` can
+    hide it while shut and scale it up to 1.6x while speaking."""
+    import bpy
+    from mathutils import Matrix
+
+    ox, oy, oz = HEAD_ORIGIN
+    at = (ox * scale, (oy + 0.036) * scale, (oz + 0.1425) * scale)
+    bm = bmesh.new()
+    center = bm.verts.new(blender((0.0, -0.0010 * scale, 0.0062 * scale)))
+    n_segs = 12
+    rx, ry_top, ry_bot = 0.0175 * scale, 0.0105 * scale, 0.0115 * scale
+    rim = []
+    for i in range(n_segs):
+        ang = 2.0 * math.pi * i / n_segs
+        s, c = math.sin(ang), math.cos(ang)
+        lx = rx * s * (1.0 - 0.06 * c)
+        ly = (ry_top if c >= 0.0 else ry_bot) * c
+        lz = (0.0038 * max(0.0, c) - 0.0080 * max(0.0, -c) + 0.0005 * (s * s)) * scale
+        rim.append(bm.verts.new(blender((lx, ly, lz))))
+    front = blender((0.0, 0.0, 1.0))
+    for i in range(n_segs):
+        f = bm.faces.new((center, rim[(i + 1) % n_segs], rim[i]))
+        f.smooth = True
+        f.normal_update()
+        if f.normal.dot(front) < 0.0:
+            f.normal_flip()
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(at))
+    obj.hide_render = True
+    return obj
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1500,6 +1544,7 @@ def main() -> None:
         obj.select_set(True)
     bpy.context.view_layer.objects.active = rig.object
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    open_mouth(rig, materials["mouth-inside"], scale=SCALE)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import previews
