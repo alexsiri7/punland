@@ -52,6 +52,7 @@ import {
   type Pose,
   type PropState,
   type PropStateChange,
+  type Condition,
   type PropTable,
   putProp,
   type QueueConfig,
@@ -263,6 +264,10 @@ interface Round {
   holding: { object: ObjectId; model: ModelId; state?: PropState } | null;
   /** Whether it holds something a cutscene gave it, which its rounds leave in its hands. */
   story: boolean;
+  /** Its hotspot's `presentWhen`: while the story keeps it out of the room, it neither orders nor serves. */
+  presentWhen?: readonly Condition[] | undefined;
+  /** Kept out of the room by its `presentWhen` (e.g. the pub shut for the close-up): nothing it does shows. */
+  offstage?: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
   nextBusy: number;
   /** When its clip is over and it stands idle again; 0 while it is not at it. */
@@ -493,6 +498,10 @@ export function patrols(
     round.consuming = null;
     service = openCustomerOrder(service, round.hotspot, place, orders, consumeMs ?? DEFAULT_CONSUME_MS, clock);
   };
+
+  /** Whether its hotspot's `presentWhen` keeps it out of the room just now (a visit's comings and goings aside). */
+  const offstage = (round: Round): boolean =>
+    round.presentWhen !== undefined && !allHold(session.content, session.state, round.presentWhen);
 
   /** Cancels any unserved orders for a customer who stands up or leaves (#582). */
   const stopDining = (round: Round) => {
@@ -1430,11 +1439,17 @@ export function patrols(
           points: built?.points ?? [{ clip: patrol?.clip, hold: undefined }],
           holding: null,
           story: false,
+          ...(h.presentWhen !== undefined && { presentWhen: h.presentWhen }),
           nextBusy: 0,
           idleAt: 0,
           turned: false,
         };
         rounds.set(h.id, round);
+        // Kept out by the story: no orders and no serving until it is there.
+        if (offstage(round)) {
+          round.offstage = true;
+          continue;
+        }
         if (setsOff && !h.target.seat && !h.target.pose && (setsOff.x !== spot.x || setsOff.y !== spot.y)) {
           round.nextBusy = Infinity;
           renderer.turnToward?.(h.id, walk.from(setsOff));
@@ -1508,6 +1523,21 @@ export function patrols(
 
       for (const round of [...rounds.values()]) {
         if (round.groupLeader !== undefined) continue;
+        if (offstage(round)) {
+          // The story took it out of the room: it stops ordering, and a server stops serving.
+          if (!round.offstage) {
+            round.offstage = true;
+            stopDining(round);
+          }
+          continue;
+        }
+        if (round.offstage) {
+          // Back in the room: a customer who stays put sits down and orders again.
+          round.offstage = false;
+          if (!round.server && !round.patroller && (!round.visitor || round.visitor.phase === 'here')) {
+            settleHome(round, !round.visitor && round.homeSeat !== undefined);
+          }
+        }
         if (round.visitor?.phase === 'away') {
           round.visitor = visitStep(round.visitor, dtMs);
           if (round.visitor.phase !== 'coming') continue;
