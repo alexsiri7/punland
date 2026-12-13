@@ -37,6 +37,7 @@ from .conversation import (
     prepare,
     said_reveal,
     scripted,
+    with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts, with_names
@@ -118,6 +119,11 @@ class TurnOption(BaseModel):
     leave: bool = False
     # An item the cat carries, by the name the model was told, which picking it holds up.
     show: str | None = None
+    # What picking it sets off, worked out as it was made: the trigger the character sets off on
+    # hearing it (fired with the answer, in `fired`), and whether the answer says the
+    # character's name. Left out when it sets off neither.
+    fires: str | None = None
+    names: bool | None = None
     # Compatibility shim for clients loaded before #533 (old `isOption` requires boolean
     # `reaches_goal`); remove one release after #533 ships.
     reaches_goal: bool = False
@@ -148,7 +154,12 @@ class TurnAnswer(BaseModel):
     def of(cls, outcome: Outcome, reason: Fallback | None = None) -> "TurnAnswer":
         return cls(
             line=outcome.line,
-            options=[TurnOption(text=o.text, leave=o.leave, show=o.show) for o in outcome.options],
+            options=[
+                TurnOption(
+                    text=o.text, leave=o.leave, show=o.show, fires=o.fires, names=o.names or None
+                )
+                for o in outcome.options
+            ],
             ended=outcome.ended,
             fired=list(outcome.fired) if outcome.fired else None,
             choices=dict(outcome.choices) if outcome.choices else None,
@@ -407,11 +418,12 @@ def _evaluate_reply(
     choices = {
         action.trigger.id: action.choice for action in fired_actions if action.choice is not None
     } or None
+    fired_ids, choices = with_picked(prompt, fired_ids, choices)
 
     if answer is not None:
         after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices)
         reason: Fallback | None = None
-    elif fired_actions:
+    elif fired_actions or prompt.picked is not None:
         fallback_line = " ".join(a.trigger.line for a in fired_actions if a.trigger.line)
         if fallback_line:
             after_conv, outcome = conclude(
@@ -499,6 +511,8 @@ def router(
                     answer, fired, choices, reason = await answer_turn(
                         model, prompt, opening=prompt.opening, character=character.id
                     )
+            # The picked option's trigger fires, answered by the model or not.
+            fired, choices = with_picked(prompt, fired, choices)
             if answer is None:
                 conv, outcome = scripted(character, conv, prompt)
                 # Triggers set off still count: the game checks and runs them.

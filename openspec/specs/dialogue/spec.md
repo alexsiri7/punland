@@ -255,6 +255,17 @@ The game SHALL play a suggested reply marked to leave by having the cat say it a
 - WHEN the player picks "OK, I'm going to go write my own song (Leave)"
 - THEN the cat says it, the conversation ends, and the character gives no further turn
 
+### Requirement: Options know what they set off
+What picking a suggested reply sets off SHALL be worked out when the reply is made: the model SHALL mark a reply with the trigger or deal the character sets off on hearing it, and a reply asking a stranger's name SHALL be known to bring the name back. A marked reply picked word for word SHALL fire its trigger on that turn, if it may still fire, voiced by the character with or without the AI; a typed reply SHALL set nothing off by a mark.
+
+#### Scenario: Asking for the rules
+- WHEN the model offers "What are the rules?" marked as setting off the crow's explained-rules trigger, and the player picks it
+- THEN the trigger fires on that turn, and the crow says the rules
+
+#### Scenario: Asking a stranger's name
+- WHEN the player picks "What's your name?" from a character he hasn't heard named
+- THEN the character's answer says its name, and the game calls it by that name from then on
+
 ### Requirement: Speaker colours
 Each character's lines SHALL show in a colour of its own, the same in every room, over the speaker and in the conversation panel with its name; the player's lines SHALL keep the UI's own white, so it is clear who is speaking.
 

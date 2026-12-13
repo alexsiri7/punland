@@ -176,6 +176,14 @@ NAME_UNKNOWN = (
     "until you have, his options never use your name, not even in a greeting."
 )
 
+# An option asking a stranger's name is marked as it is made, so picking it is known to bring the
+# name back (Alex 2026-12-13): the answer says it, and the cat knows it from then on.
+NAME_OPTION = 'An option of his that asks your name ends in "(name)".'
+NAME_ASKED = (
+    'The cat has just asked your name: your line tells him, saying "{name}" out loud. '
+    "From now on he knows it."
+)
+
 # The first conversation with someone (play-test 2026-12-12: "Hello, Edgar. Nice to see you again."
 # before the cat had ever talked to him): meeting is something the cat obtains when a talk is over.
 FIRST_MEETING = (
@@ -191,10 +199,27 @@ class Option:
     leave: bool = False
     # The name of an item the cat carries, which picking it holds up as it is said ("(show: x)").
     show: str | None = None
+    # What saying it sets off, worked out as the option is made (Alex 2026-12-13: "we're
+    # calculating the options twice"): the trigger or deal the character sets off on hearing it
+    # ("(trigger: <id>)"), which then fires as it is picked, the model only voicing it.
+    fires: str | None = None
+    # It asks a character the cat doesn't know the name of for it: the answer says the name.
+    names: bool = False
 
 
-# An option's mark at its end: "(leave)" or "(show: <item>)", any case, with or without spaces.
-OPTION_MARK = re.compile(r"\s*[(\[]\s*(leave|show\s*:\s*([^()\[\]]+?))\s*[)\]]\s*[.!?]*\s*$", re.I)
+# An option's mark at its end: "(leave)", "(show: <item>)", "(trigger: <id>)" or "(name)", any
+# case, with or without spaces.
+OPTION_MARK = re.compile(
+    r"\s*[(\[]\s*(leave|name|show\s*:\s*([^()\[\]]+?)|trigger\s*:\s*([^()\[\]\s]+?))\s*[)\]]"
+    r"\s*[.!?]*\s*$",
+    re.I,
+)
+# A reply asking who someone is, which a stranger answers with its name.
+ASKS_NAME = re.compile(
+    r"\b(?:your\s+name|who\s+(?:are|r)\s+(?:you|ya)|what\s+(?:do|should)\s+(?:i|people|they)\s+call"
+    r"\s+you|(?:what(?:'|’)?s|what\s+is)\s+your\s+name)\b",
+    re.I,
+)
 
 
 # A goodbye the model left unmarked (play-test 2026-12-10: "I'll be back" that didn't leave): the
@@ -211,23 +236,65 @@ FAREWELL = re.compile(
 )
 
 
+def asks_name(text: str) -> bool:
+    """Whether a reply asks who the character is."""
+    return ASKS_NAME.search(text) is not None
+
+
+def says_name(name: str, line: str) -> bool:
+    """Whether a line says a name: the whole name, its hyphens as spaces or dropped, or its first
+    word capitalised as in the name, as the game hears it (frontend domain/names.ts saysName)."""
+    full = name.strip()
+    if not full:
+        return False
+
+    def whole(words: str, case: bool) -> bool:
+        pattern = rf"(?<![\w'’-]){re.escape(words)}(?![\w-])"
+        return re.search(pattern, line, 0 if case else re.I) is not None
+
+    if any(whole(f, False) for f in {full, full.replace("-", " "), full.replace("-", "")}):
+        return True
+    first = full.split()[0]
+    titles = {"the", "mr", "mrs", "ms", "miss", "dr", "sir", "lady", "lord", "colonel", "captain"}
+    if first == full or len(first) < 3 or first.lower().rstrip(".") in titles:
+        return False
+    return whole(first, True)
+
+
 def is_farewell(text: str) -> bool:
     """Whether an option takes the cat's leave, though it wasn't marked "(leave)"."""
     said = text.strip()
     return not said.endswith("?") and FAREWELL.search(said) is not None
 
 
-def option_of(text: str, carried: Iterable[str] = ()) -> Option:
+def option_of(
+    text: str,
+    carried: Iterable[str] = (),
+    triggers: Iterable[str] = (),
+    stranger: bool = False,
+) -> Option:
     """An option from the model's text, its end mark taken off and played (OPTION_MARKS).
 
     A "(show: <item>)" mark counts only for an item the cat carries, by its name as the model was
     told it; another item's mark is dropped and the option is a plain reply. An unmarked goodbye
-    ("I'll be back", "See you") leaves all the same.
+    ("I'll be back", "See you") leaves all the same. A "(trigger: <id>)" mark counts only for one
+    of `triggers`, those the model was told it may mark. With the cat a `stranger` to the
+    character, an option asking its name, marked "(name)" or not, `names` it.
     """
     mark = OPTION_MARK.search(text)
     if mark is None:
-        return Option(text=text, leave=is_farewell(text))
+        return Option(text=text, leave=is_farewell(text), names=stranger and asks_name(text))
     said = text[: mark.start()].strip() or text.strip()
+    kind = mark.group(1).lower()
+    if kind == "name" or kind.startswith("trigger"):
+        wanted_id = mark.group(3)
+        fires = next((t for t in triggers if wanted_id and t.lower() == wanted_id.lower()), None)
+        return Option(
+            text=said,
+            leave=is_farewell(said),
+            fires=fires,
+            names=stranger and (kind == "name" or asks_name(said)),
+        )
     if mark.group(2) is None:
         # A question waits for an answer, so a "(leave)" on one is the model's slip (play-test
         # 2026-12-12: "Are you the one who decides who plays? (leave)"), unless it says goodbye.
@@ -243,6 +310,9 @@ class Conversation:
     history: tuple[dict[str, Any], ...] = ()
     # The character's spent triggers as of the last turn; None in conversations from before.
     settled: tuple[str, ...] | None = None
+    # The options offered last turn that set something off when picked, as worked out when they
+    # were made: each its text, and "fires" (a trigger id) and/or "names".
+    options: tuple[dict[str, Any], ...] = ()
 
     def to_state(self) -> dict[str, Any]:
         state: dict[str, Any] = {
@@ -250,6 +320,8 @@ class Conversation:
         }
         if self.settled is not None:
             state["settled"] = list(self.settled)
+        if self.options:
+            state["options"] = [dict(o) for o in self.options]
         return state
 
     @classmethod
@@ -265,7 +337,23 @@ class Conversation:
                 for e in state.get("history", ())
             ),
             settled=tuple(str(t) for t in settled) if isinstance(settled, list) else None,
+            options=tuple(
+                {
+                    "text": str(o["text"]),
+                    **({"fires": str(o["fires"])} if o.get("fires") else {}),
+                    **({"names": True} if o.get("names") else {}),
+                }
+                for o in state.get("options", ())
+                if isinstance(o, dict) and isinstance(o.get("text"), str)
+            ),
         )
+
+    def picked(self, reply: str | None) -> dict[str, Any] | None:
+        """The option offered last turn that `reply` is, word for word, if it set something off."""
+        if reply is None:
+            return None
+        said = reply.strip().lower()
+        return next((o for o in self.options if o["text"].strip().lower() == said), None)
 
 
 # Fallback for `{band}` text substitution when the player hasn't named the band yet (#602).
@@ -319,6 +407,14 @@ class Prompt:
     shows: tuple[str, ...] = ()
     # What the cat most needs to ask this character now (suggested_ask): one reply always asks it.
     suggest: str | None = None
+    # The trigger the option the cat picked sets off, worked out when the option was made: it
+    # fires now (also `just_fired`), and the game runs it with what the model set off.
+    picked: Trigger | None = None
+    # The triggers the model may mark an option with, by id, for what saying it sets off.
+    taggable: tuple[str, ...] = ()
+    # The cat doesn't know the character's name; and the option he picked asked it.
+    stranger: bool = False
+    asked_name: str | None = None
 
     @property
     def opening(self) -> bool:
@@ -411,13 +507,15 @@ def scripted(
         if cat_entry is not None:
             history.append(cat_entry)
         history.append({"speaker": "character", "text": fired_line})
-        after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
+        after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]), options=())
         return after, Outcome(
             line=fired_line,
             options=(),
             ended=not prompt.triggers_left,
         )
-    return conv, canned(character, prompt.done, prompt.not_yet_line, prompt.band_name)
+    return replace(conv, options=()), canned(
+        character, prompt.done, prompt.not_yet_line, prompt.band_name
+    )
 
 
 def told_carrying(carrying: Iterable[str], facts: GameFacts | None) -> list[str]:
@@ -549,12 +647,31 @@ def prepare(
     said = said.strip() if said and reply is None and not showing else None
     showing = showing.strip() if showing else None
     just_fired = trigger_by_id(character, fired, facts=facts, showing=showing)
+    may_fire = offered_triggers(character, facts)
+    # An option picked word for word whose trigger was worked out as it was made: it fires now,
+    # if it still may, and the model only voices it (Alex 2026-12-13).
+    tags = conv.picked(reply) if showing is None and just_fired is None else None
+    picked = next((t for t in may_fire if tags and t.id == tags.get("fires")), None)
+    if picked is not None:
+        just_fired = picked
+    stranger = facts is not None and character.id in facts.strangers
+    asked_name = (
+        character.name
+        if stranger and tags is not None and tags.get("names") and character.name
+        else None
+    )
     # The opening turn has no line of the character's, and a Show turn is resolved deterministically
-    # by the engine, so the model is only offered triggers on ordinary reply turns.
+    # by the engine, so the model is only offered triggers on ordinary reply turns; on a picked
+    # option's turn, the others.
     offered = (
-        offered_triggers(character, facts)
-        if reply is not None and showing is None and just_fired is None
+        tuple(t for t in may_fire if picked is None or t.id != picked.id)
+        if reply is not None and showing is None and (just_fired is None or picked is not None)
         else ()
+    )
+    # What an option may be marked to set off: the triggers that may fire after this turn, but
+    # never one that takes an item (showing it is the game's) or that fires now.
+    taggable = tuple(
+        t for t in may_fire if t.use_item is None and (just_fired is None or t.id != just_fired.id)
     )
     settled = settled_now(character, facts)
     done = False if just_fired is not None else objective_done(character, facts)
@@ -578,6 +695,8 @@ def prepare(
             just_fired=just_fired,
             hints=hints,
             said=said,
+            taggable=taggable,
+            asked_name=asked_name,
         ),
         said=said,
         offered=offered,
@@ -600,6 +719,10 @@ def prepare(
             hinted=frozenset(ladder.id for ladder, _, _ in unlocked_hints(character, facts, hints)),
             reply=reply,
         ),
+        picked=picked,
+        taggable=tuple(t.id for t in taggable),
+        stranger=stranger,
+        asked_name=asked_name,
     )
 
 
@@ -968,9 +1091,15 @@ def conclude(
         history.append(cat_entry)
         history.append({"speaker": "character", "text": line})
 
+    if prompt.asked_name and line and not says_name(prompt.asked_name, line):
+        # Asked his name, the character says it: the cat knows it from this answer.
+        line = f"I'm {prompt.asked_name}. {line}"
+        history[-1] = {"speaker": "character", "text": line}
     offered = with_shows(
         tuple(
-            option_of(text, prompt.carried)
+            option_of(
+                text, prompt.carried, prompt.taggable, prompt.stranger and not prompt.asked_name
+            )
             for text in with_suggested(
                 real_asks(answer.options, prompt.asks),
                 # Not on a turn that answered something: what he asked may be closed by it.
@@ -981,7 +1110,7 @@ def conclude(
         ),
         prompt.shows,
     )
-    after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]))
+    after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]), options=option_tags(offered))
     return after, Outcome(
         line=line,
         options=offered,
@@ -991,6 +1120,31 @@ def conclude(
         mood=answer.mood if line else None,
         gesture=answer.gesture if line else None,
     )
+
+
+def option_tags(options: Iterable[Option]) -> tuple[dict[str, Any], ...]:
+    """What the options set off when picked, kept with the conversation for the next turn."""
+    return tuple(
+        {
+            "text": o.text,
+            **({"fires": o.fires} if o.fires else {}),
+            **({"names": True} if o.names else {}),
+        }
+        for o in options
+        if o.fires or o.names
+    )
+
+
+def with_picked(
+    prompt: Prompt, fired: tuple[str, ...], choices: dict[str, str] | None
+) -> tuple[tuple[str, ...], dict[str, str] | None]:
+    """The triggers set off this turn: the picked option's first, then the model's."""
+    if prompt.picked is None:
+        return fired, choices
+    t = prompt.picked
+    if t.choices and t.id not in (choices or {}):
+        choices = {**(choices or {}), t.id: t.choices[0]}
+    return (t.id, *(f for f in fired if f != t.id)), choices
 
 
 def sheet_text(character: Character, facts: GameFacts) -> str:
@@ -1022,6 +1176,8 @@ def build_messages(
     just_fired: Trigger | None = None,
     hints: tuple[HintLadder, ...] = (),
     said: str | None = None,
+    taggable: tuple[Trigger, ...] = (),
+    asked_name: str | None = None,
 ) -> list[dict[str, Any]]:
     # The game's facts, or, from a game that sends only what the cat carries, just that.
     facts = facts or GameFacts(carrying=sorted(carrying))
@@ -1068,6 +1224,8 @@ def build_messages(
     if not_yet:
         system.append(not_yet)
     system.append(ANSWER_FORMAT)
+    if taggable:
+        system.append(option_triggers_brief(taggable, listed=bool(offered), band_name=band))
     if reply is None and not showing:
         system.append(OPENING_AFTER_LINE.format(said=sub(said)) if said else OPENING_FORMAT)
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
@@ -1075,8 +1233,10 @@ def build_messages(
             system.append(FIRST_MEETING)
         elif not facts.wearing:
             system.append(MET_BEFORE)
-    if character.id in facts.strangers:
-        system.append(NAME_UNKNOWN)
+    if asked_name:
+        system.append(NAME_ASKED.format(name=asked_name))
+    elif character.id in facts.strangers:
+        system.append(NAME_UNKNOWN + " " + NAME_OPTION)
 
     current = [entry for entry in conv.history if not entry.get("past")]
     if len(current) < len(conv.history):
@@ -1253,7 +1413,7 @@ def with_suggested(options: tuple[str, ...], suggest: str | None) -> tuple[str, 
     out = list(options)
     for i, o in enumerate(out):
         mark = o.rstrip().lower()
-        if not mark.endswith("(leave)") and "(show:" not in mark:
+        if not mark.endswith("(leave)") and "(show:" not in mark and "(trigger:" not in mark:
             out[i] = suggest
             return tuple(out)
     return options
@@ -1700,6 +1860,26 @@ def triggers_brief(offered: tuple[Trigger, ...], band_name: str | None = None) -
         line = with_band_name(t.line, band_name, quoted=True) if t.line else ""
         said = f' When you set it off, say: "{line}"' if line else ""
         lines.append(f"- {t.id}: {with_band_name(t.condition, band_name, quoted=True)}.{said}")
+    return "\n".join(lines)
+
+
+def option_triggers_brief(
+    taggable: tuple[Trigger, ...], listed: bool, band_name: str | None = None
+) -> str:
+    """How the model marks an option with what saying it sets off, worked out as it is made, so
+    picking it fires that without judging the reply again (Alex 2026-12-13)."""
+    head = (
+        "When the cat saying one of his options would, by itself, make you set off one of the "
+        'triggers, end that option with "(trigger: <id>)": the game sets it off as he says it, '
+        "and you then only voice it. Mark only what hearing exactly those words would make you "
+        "do at once (he asks for what a trigger gives, or says what its condition needs); never "
+        "a hope, a hint or a maybe, and at most one trigger an option."
+    )
+    if listed:
+        return f"{head} The triggers are those above."
+    lines = [f"{head} The triggers:"]
+    for t in taggable:
+        lines.append(f"- {t.id}: {with_band_name(t.condition, band_name, quoted=True)}.")
     return "\n".join(lines)
 
 

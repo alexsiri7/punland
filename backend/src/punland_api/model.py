@@ -57,7 +57,8 @@ ANSWER_SCHEMA: dict[str, Any] = {
                 "The cat's three replies, in his words, using only names and facts he has heard"
                 " or carries; three different moves (one on his goal, one curious about something"
                 " else, one in another tone), never one idea reworded; at most one goodbye,"
-                ' ending "(leave)".'
+                ' ending "(leave)"; each may end in one mark as told ("(leave)", "(show: x)",'
+                ' "(trigger: id)", "(name)").'
             ),
         },
         "mood": {"type": "string"},
