@@ -155,6 +155,17 @@
       "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
       "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
       "own": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
     }
   ],
   "questions": [
@@ -168,7 +179,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

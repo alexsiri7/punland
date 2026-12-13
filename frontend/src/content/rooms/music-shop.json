@@ -942,56 +942,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-jimi-hendricks"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "The Holding Pen, tonight, man. Bring your ears.",
-              "by": "jimi-hendricks"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. You play lead for Bark Anthony these days. What's he like?"
-            },
-            {
-              "say": "Bark? Man, his songs went from three chords to poetry. Not overnight. Over three months.",
-              "by": "jimi-hendricks"
-            },
-            {
-              "say": "He used to sing about smells. Now it's love, loss, longing. I solo over feelings now, man.",
-              "by": "jimi-hendricks"
-            },
-            {
-              "say": "And every new one's better than the last. Like the songs are growing up.",
-              "by": "jimi-hendricks"
-            },
-            {
-              "say": "Tonight we play the Holding Pen. There's a new song, the big one. I haven't heard a note. Nobody has.",
-              "by": "jimi-hendricks"
-            },
-            {
-              "reachGoal": "interview-jimi-hendricks"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Jimi Hen-dricks. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "jimi-hendricks"
             }
           ]
         }

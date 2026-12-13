@@ -240,12 +240,12 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     ]);
 
     const badItem = withEdit('characters/cop.json', (sheet) => {
-      sheet.must_say[1].unless_carrying = 'compass';
+      sheet.must_say[0].unless_carrying = 'compass';
     });
     expect(validateContent(badItem)).toEqual([
       {
         file: 'characters/cop.json',
-        field: 'must_say[1].unless_carrying',
+        field: 'must_say[0].unless_carrying',
         message: '"compass" is not a known item',
       },
     ]);

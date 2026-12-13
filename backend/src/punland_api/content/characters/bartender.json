@@ -1190,6 +1190,53 @@
       "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, past the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song, which comes in dreams: he lies down on his bed on Gutter Lane and dreams one up.",
       "line": "Top of the charts gets the prime slot, kid: a musician, a page online, a name on it, and a song you dream up in bed.",
       "own": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "lessons-lead",
+      "answers": [
+        "own-song"
+      ],
+      "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. Mr P. Ano's music shop has a flyer for them.",
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop.",
+      "spread": true
+    },
+    {
+      "id": "climb-lead",
+      "answers": [
+        "prime-slot"
+      ],
+      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "spread": true
+    },
+    {
+      "id": "page-lead",
+      "answers": [
+        "make-page"
+      ],
+      "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
+      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there.",
+      "spread": true
+    },
+    {
+      "id": "haunts-lead",
+      "answers": [
+        "recruit-one"
+      ],
+      "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
+      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow.",
+      "spread": true
     }
   ],
   "questions": [
@@ -1203,7 +1250,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",
