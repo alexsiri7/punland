@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import {
   bundleUrl,
   clickHotspot,
+  content,
   conversation,
   game,
   seedSave,
@@ -91,8 +92,8 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
 
   // Before 5 story steps: no hint is unlocked yet, so bartender does not offer a hint.
   await openPubHints(page, 2);
-  await clickHotspot(page, /bartender/i);
-  await expect(conversation(page)).toHaveAccessibleName(/bartender/i);
+  await clickHotspot(page, content.bartender);
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender);
   await expect(
     conversation(page).getByRole('button', { name: /Ask: any ideas about Fix the guitar\?/i }),
   ).toHaveCount(0);
@@ -100,8 +101,8 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
 
   // After 5 story steps: step 1 is unlocked -> bartender offers "Ask: any ideas about Fix the guitar?".
   await openPubHints(page, 5);
-  await clickHotspot(page, /bartender/i);
-  await expect(conversation(page)).toHaveAccessibleName(/bartender/i);
+  await clickHotspot(page, content.bartender);
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender);
   const hintButton = conversation(page).getByRole('button', {
     name: /Ask: any ideas about Fix the guitar\?/i,
   });
@@ -115,8 +116,8 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await skipLines(page);
 
   // 2nd ask: asks reaches 2 -> bartender gives step 2 as a canned line.
-  await clickHotspot(page, /bartender/i);
-  await expect(conversation(page)).toHaveAccessibleName(/bartender/i);
+  await clickHotspot(page, content.bartender);
+  await expect(conversation(page)).toHaveAccessibleName(content.bartender);
   await conversation(page)
     .getByRole('button', { name: /Ask: any ideas about Fix the guitar\?/i })
     .click();

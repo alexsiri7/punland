@@ -262,7 +262,7 @@ test('The crowd watches the stage', async ({ page }) => {
   });
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'holding-pen', { timeout: 15_000 });
-  for (const name of [/^sheryl caw$/i, /^bartender$/i]) await expect(hotspot(page, name)).toBeAttached();
+  for (const name of [/^sheryl caw$/i, content.bartender]) await expect(hotspot(page, name)).toBeAttached();
 });
 
 test('The rival plays his song on stage', async ({ page }) => {
