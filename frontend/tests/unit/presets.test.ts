@@ -45,7 +45,8 @@ describe('playtest presets', () => {
     expect(started('act4-bond').room).toBe('pub-closed');
   });
 
-  it('says why a game can start a preset no longer', () => {
+  // Requirement: Presets the game can't start.
+  it('A preset the story has moved past', () => {
     const preset = { ...PRESETS[0]!, when: [{ has: 'no-such-item' } as unknown as Condition] };
     expect(presetState(content, preset)).toEqual({ problem: 'not in this game: item "no-such-item"' });
     expect(presetState(content, { ...PRESETS[0]!, act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
