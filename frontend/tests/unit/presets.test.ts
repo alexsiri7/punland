@@ -49,6 +49,15 @@ describe('playtest presets', () => {
     for (const memory of ['mem-time-out', 'mem-glasses', 'mem-stormed-out', 'mem-lost-him']) expect(candidates).toContain(memory);
   });
 
+  it('the top-spot preset plays the moment the band hits Number One', () => {
+    const result = presetState(content, PRESETS.find((p) => p.id === 'top-spot')!);
+    if ('problem' in result) throw new Error(result.problem);
+    // The feed's first cutscene that holds on arrival is the one that shows the chart with the band on top.
+    const cutscene = content.rooms['feed']!.onStart!.find(({ when }) => allHold(content, result.state, when ?? []));
+    expect(cutscene?.effects).toContainEqual({ showRanking: 'charts' });
+    expect(cutscene?.effects).toContainEqual({ reachGoal: 'top-charts' });
+  });
+
   it("the Act 4 presets set the bartender's bond full or empty", () => {
     expect(statValue(content, started('act4-bond'), 'bond')).toBe(5);
     expect(statValue(content, started('act4-friends'), 'bond')).toBe(0);
