@@ -1211,6 +1211,14 @@
       }
     },
     {
+      "id": "object/cheese-chain",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-chain.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/strings-rack-full",
       "kind": "object",
       "model3d": {

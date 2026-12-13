@@ -321,6 +321,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/cheese-bell"
     },
+    "object/cheese-chain": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/cheese-chain"
+    },
     "object/cheese-notepad": {
       "status": "passed",
       "date": "2026-12-08",
