@@ -204,7 +204,8 @@ export class Three3dRenderer implements Renderer {
     this.room = null;
     this.placeAsked.clear();
     this.changed();
-    const room = await Room.build(view, this.models);
+    const compact = holds(this.container?.ownerDocument.defaultView ?? null, PHONE_LANDSCAPE);
+    const room = await Room.build(view, this.models, compact);
     // Another view was asked for while this one loaded: it is never drawn.
     if (view !== this.view) return room.dispose();
     room.placePlayer(this.at);

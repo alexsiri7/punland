@@ -668,6 +668,7 @@ export class Room {
     private readonly walkable: readonly FloorPoint[] = [],
     roomId = "",
     lit: RoomLight = "dusk",
+    compact = false,
   ) {
     const camera = model?.getObjectByName("cam_main");
     this.camera =
@@ -690,21 +691,25 @@ export class Room {
         if (object.name.startsWith(PROXY)) object.visible = false;
       });
       this.scene.add(model);
-      this.mirrors = makeMirrors(model, this.scene);
+      this.mirrors = makeMirrors(model, this.scene, compact);
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initBandSign(model);
       this.initPage(model);
     }
     this.scene.updateMatrixWorld(true);
-    this.key = light(this.scene, this.camera, lit);
+    this.key = light(this.scene, this.camera, lit, {
+      roomId,
+      model,
+      shadowMapSize: compact ? 1024 : 2048,
+    });
     this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
   }
 
   /** Loads the view's models and stands them on the floor, the player facing the camera. */
-  static async build(view: SceneView, models: Models): Promise<Room> {
+  static async build(view: SceneView, models: Models, compact = false): Promise<Room> {
     const [scene, player, ...entities] = await Promise.all([
       models.instance(view.model),
       models.instance(view.player.model),
@@ -719,6 +724,7 @@ export class Room {
       view.walkable ?? [],
       view.room,
       view.light,
+      compact,
     );
     if (player) {
       room.player = player;

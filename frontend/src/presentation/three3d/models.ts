@@ -19,7 +19,7 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { model3dFile, type Registry } from '../../assets/registry';
 import type { ModelId } from '../../domain';
 import { addFace } from './face';
-import { glowMaterial, isGlowMaterial, toonMaterial } from './look';
+import { glowMaterial, isGlossMaterial, isGlowMaterial, isNonShadowCaster, toonMaterial } from './look';
 
 /**
  * A registry's glb files (model3d.file), each loaded once and drawn with the toon look: every
@@ -41,7 +41,8 @@ export class Models {
     if (file === null) return null;
     let template = this.loaded.get(model);
     if (!template) {
-      template = this.loader.loadAsync(file).then(toonScene);
+      const isActor = model.startsWith('character/') || model.startsWith('object/');
+      template = this.loader.loadAsync(file).then((gltf) => toonScene(gltf, isActor));
       this.loaded.set(model, template);
     }
     try {
@@ -87,14 +88,17 @@ async function gunzip(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
 }
 
 /** The scene, toon-shaded, carrying the file's clips, which its copies share. */
-function toonScene(gltf: GLTF): Object3D {
+function toonScene(gltf: GLTF, isActor = false): Object3D {
   gltf.scene.animations = gltf.animations;
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
     const materials: Material | Material[] = object.material;
-    object.material = Array.isArray(materials) ? materials.map(toon) : toon(materials);
+    object.material = Array.isArray(materials)
+      ? materials.map((m) => toon(m, isActor))
+      : toon(materials, isActor);
     const list = Array.isArray(object.material) ? object.material : [object.material];
-    object.castShadow = !list.every((m) => m.transparent);
+    object.castShadow =
+      object.name !== 'floor' && !list.every((m) => m.transparent || isNonShadowCaster(m.name));
   });
   // A character's face gets its expressions (face.ts); anything else has no eyes and is left as it is.
   addFace(gltf.scene);
@@ -141,7 +145,7 @@ export function instanced(model: Object3D): void {
     const first = meshes[0]!;
     const many = new InstancedMesh(first.geometry, first.material, meshes.length);
     many.name = first.name;
-    many.castShadow = true;
+    many.castShadow = first.castShadow;
     many.receiveShadow = first.receiveShadow;
     const into = new Matrix4().copy(holder.matrixWorld).invert();
     meshes.forEach((mesh, i) => {
@@ -205,7 +209,7 @@ export function merged(model: Object3D): void {
     // A skinned body's parts merge only where they share a node, a skeleton and a bind.
     const key = skinned
       ? `skin|${object.parent!.uuid}|${object.skeleton.uuid}|${object.bindMatrix.elements.join(',')}|${object.bindMode}`
-      : `${holder.uuid}|${object.receiveShadow}|${cell(object)}`;
+      : `${holder.uuid}|${object.castShadow}|${object.receiveShadow}|${cell(object)}`;
     const group = groups.get(key) ?? { holder: skinned ? object.parent! : holder, meshes: [] };
     group.meshes.push(object);
     groups.set(key, group);
@@ -219,7 +223,8 @@ export function merged(model: Object3D): void {
     const geometry = mergeGeometries(parts);
     for (const p of parts) p.dispose();
     if (!geometry) continue;
-    const material = toonMaterial(undefined);
+    const rimScale = ((first.material as MeshToonMaterial).userData?.punToon?.rimScale as number | undefined) ?? 0.35;
+    const material = toonMaterial(undefined, { vertexSpec: true, rimScale });
     material.vertexColors = true;
     material.name = 'merged';
     let mesh: Mesh;
@@ -235,7 +240,7 @@ export function merged(model: Object3D): void {
       mesh = new MergedMesh(geometry, material);
     }
     mesh.name = `${holder === model ? 'model' : holder.name}-merged`;
-    mesh.castShadow = true;
+    mesh.castShadow = first.castShadow;
     mesh.receiveShadow = first.receiveShadow;
     mesh.frustumCulled = first.frustumCulled;
     // Rays still meet the parts themselves, as before (picking, the ground under a foot): they stay,
@@ -273,7 +278,7 @@ export function coloured(model: Object3D): void {
     for (let o: Object3D | null = object; o && o !== model; o = o.parent) {
       if (APART.some((p) => o!.name.startsWith(p))) return;
     }
-    const colour = material.color.getHexString();
+    const colour = `${material.color.getHexString()}|${isGlossMaterial(material.name) ? 1 : 0}`;
     let geometry: BufferGeometry = object.geometry;
     const was = done.get(geometry);
     if (was !== colour) {
@@ -288,6 +293,10 @@ export function coloured(model: Object3D): void {
         colors[i + 2] = b;
       }
       geometry.setAttribute('color', new BufferAttribute(colors, 3));
+      const specVal = isGlossMaterial(material.name) ? 1.0 : 0.0;
+      const specs = new Float32Array(count);
+      if (specVal > 0) specs.fill(specVal);
+      geometry.setAttribute('aSpec', new BufferAttribute(specs, 1));
       done.set(geometry, colour);
       object.geometry = geometry;
     }
@@ -359,15 +368,24 @@ function part(mesh: Mesh, place: Matrix4 | null): BufferGeometry {
     colors[i + 2] = b;
   }
   geometry.setAttribute('color', new BufferAttribute(colors, 3));
+  const specs = new Float32Array(count);
+  if (isGlossMaterial((mesh.material as Material).name)) specs.fill(1.0);
+  geometry.setAttribute('aSpec', new BufferAttribute(specs, 1));
   return geometry;
 }
 
 /** The asset contract gives each part its base colour only; the toon ramp makes the shade,
  * while self-lit light-source materials (bulbs, glowing windows, screens) stay unlit. Alpha-blended
  * glTF materials (e.g. glass domes) keep their transparency in the toon look. */
-function toon(material: Material): MeshToonMaterial | MeshBasicMaterial {
+function toon(material: Material, isActor = false): MeshToonMaterial | MeshBasicMaterial {
   const base = material instanceof MeshStandardMaterial ? material.color : undefined;
-  const toonish = isGlowMaterial(material.name) ? glowMaterial(base) : toonMaterial(base);
+  const toonish = isGlowMaterial(material.name)
+    ? glowMaterial(base)
+    : toonMaterial(base, {
+        vertexSpec: true,
+        spec: isGlossMaterial(material.name) ? 0.34 : 0,
+        rimScale: isActor ? 1.0 : 0.25,
+      });
   toonish.name = material.name;
   if (material.transparent || material.opacity < 1) {
     toonish.transparent = true;
