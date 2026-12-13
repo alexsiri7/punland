@@ -71,6 +71,7 @@
                 {
                   "id": "meet-crows",
                   "name": "Talk to the Three Crows",
+                  "ask": "How do I get a slot from the Three Crows?",
                   "opens": [
                     "convince-sheryl",
                     "convince-edgar",
@@ -80,6 +81,7 @@
                 {
                   "id": "convince-sheryl",
                   "name": "Convince the glamorous crow",
+                  "ask": "How do I convince Sheryl Caw?",
                   "hidden": true,
                   "goals": [
                     {
@@ -104,6 +106,7 @@
                     {
                       "id": "working-guitar",
                       "name": "Bring the working guitar to the glamorous crow",
+                      "ask": "Can I show Sheryl Caw my working guitar?",
                       "hidden": true
                     }
                   ]
@@ -111,6 +114,7 @@
                 {
                   "id": "convince-edgar",
                   "name": "Convince the gloomy crow",
+                  "ask": "How do I convince Edgar Allan Caw?",
                   "hidden": true,
                   "goals": [
                     {
@@ -121,6 +125,7 @@
                     {
                       "id": "own-song",
                       "name": "Bring the gloomy crow a song of my own",
+                      "ask": "Can I bring Edgar Allan Caw a song of my own?",
                       "hidden": true
                     }
                   ]
@@ -128,11 +133,13 @@
                 {
                   "id": "convince-russell",
                   "name": "Convince the gruff crow",
+                  "ask": "How do I convince Russell Caw?",
                   "hidden": true,
                   "goals": [
                     {
                       "id": "get-approval",
                       "name": "Get the Mayor's approval",
+                      "ask": "How do I get The Mayor's approval?",
                       "hidden": true
                     },
                     {
@@ -143,6 +150,7 @@
                         {
                           "id": "do-chores",
                           "name": "Do the bartender's trial chores",
+                          "ask": "What do I still need to do for the trial chores?",
                           "hidden": true,
                           "goals": [
                             {
@@ -370,6 +378,7 @@
                         {
                           "id": "hired",
                           "name": "Get the bartender to hire me",
+                          "ask": "What do I need to get hired behind the bar?",
                           "hidden": true
                         }
                       ]
@@ -449,6 +458,7 @@
             {
               "id": "help-close",
               "name": "Help the bartender close up",
+              "ask": "What do I need to do to help close up?",
               "opens": [
                 "prime-slot"
               ],
@@ -1164,6 +1174,7 @@
             {
               "id": "leave-home",
               "name": "Dare to leave home",
+              "ask": "How can I go back to Punland without being recognised?",
               "hidden": true,
               "opens": [
                 "meet-at-station"
@@ -1225,6 +1236,7 @@
             {
               "id": "get-keys",
               "name": "Get the cop's keys",
+              "ask": "How do I get the keys to the crime scene?",
               "hidden": true,
               "hints": [
                 {
@@ -1291,41 +1303,49 @@
                 {
                   "id": "interview-bob-marrow",
                   "name": "Talk to Bob Marrow",
+                  "ask": "What can Bob Marrow tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-mariah-carrot",
                   "name": "Talk to Mariah Carrot",
+                  "ask": "What can Mariah Carrot tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-hare-styles",
                   "name": "Talk to Hare Styles",
+                  "ask": "What can Hare Styles tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-kurt-cobbain",
                   "name": "Talk to Kurt Cobb-ain",
+                  "ask": "What can Kurt Cobb-ain tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-jimi-hendricks",
                   "name": "Talk to Jimi Hen-dricks",
+                  "ask": "What can Jimi Hen-dricks tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-elvis-parsley",
                   "name": "Talk to Elvis Parsley",
+                  "ask": "What can Elvis Parsley tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-frank-sinatrout",
                   "name": "Talk to Frank Sinatrout",
+                  "ask": "What can Frank Sinatrout tell me about Bark Anthony?",
                   "hidden": true
                 },
                 {
                   "id": "interview-ozzy-owlsbourne",
                   "name": "Talk to Ozzy Owlsbourne",
+                  "ask": "What can Ozzy Owlsbourne tell me about Bark Anthony?",
                   "hidden": true
                 }
               ],

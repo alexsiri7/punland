@@ -25,6 +25,21 @@
         {
           "when": [
             {
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "3"
+                }
+              ]
+            }
+          ],
+          "text": "You keep your name to yourself. Never tell the cat your name: when it comes up, change the subject with a smile."
+        },
+        {
+          "when": [
+            {
               "act": "1"
             },
             {
@@ -38,7 +53,7 @@
               }
             }
           ],
-          "text": "You don't know yet what the cat needs: he hasn't talked to the crows. If he asks how to get a slot, tell him to ask the crows themselves; all three must say yes. Don't mention music shops, strings, the Mayor or jobs."
+          "text": "You don't know yet what the cat needs: he hasn't talked to the crows. If he asks how to get a slot, tell him to ask the crows themselves; all three must say yes. Don't mention music shops, strings or the Mayor, and don't bring up jobs unless he asks you for work."
         },
         {
           "when": [
@@ -605,9 +620,14 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
             }
           ],
           "text": "You pour milk as gladly as anything else. If the cat asks for milk (a glass, a saucer, anything milky), pour him a glass, on the house: a young cat in a pub should have something to lap."
@@ -621,9 +641,14 @@
               "has": "glass-of-milk"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
             }
           ],
           "text": "You have poured the cat a glass of milk and he hasn't drunk it yet. If he asks for another, nod at the one in his paw."
@@ -639,9 +664,14 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
             }
           ],
           "text": "The cat has drunk the glass of milk you poured him, and has a milk moustache to show for it. If he asks for another, tease him kindly: one on the house a night, and the cow's on her break. Pour nothing more."
@@ -2337,9 +2367,7 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "You like the young cat at once, but your rosette of approval, the gold seal with a hair from your own mane braided through it, goes only to Punlanders who stay. When he asks for your approval, a hair or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him your approval. Once he has convinced you, pin your rosette of approval on him. Never suggest yourself what he could do with it, or with the hair in it."
@@ -2355,9 +2383,7 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "You have already given the cat your rosette of approval, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another rosette or hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
@@ -2368,9 +2394,14 @@
               "flag": "first-show-played"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
             }
           ],
           "text": "You gave the cat your rosette of approval long ago, and a hair from your mane strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another rosette or hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
@@ -2547,9 +2578,7 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, but without a string it won't play, and you have none. Maybe he can find one somewhere else."
@@ -2569,9 +2598,7 @@
               "is": "back"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "You took in the cat's broken guitar once and mended the neck and the pegs, then handed it back when he asked, still without a string. Don't take it in again: tell him to come back with a string, and to bring the guitar with it."
@@ -2592,9 +2619,7 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. It won't play without one: maybe he can find one somewhere. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
@@ -2608,9 +2633,7 @@
               "has": "mane-string"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "The cat's guitar is on your bench, waiting for a string. If he offers you something to string it with, ask to see it. If he actually hands you a hair from the Mayor's own mane (not just mentions it), you're delighted: long and strong, a perfect string. String the guitar with it and tune it, then tell him it's ready: twenty, and she's his."
@@ -2624,9 +2647,7 @@
               "has": "mane-string"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             }
           ],
           "text": "The cat's guitar is broken. If he offers you something to string it with, ask to see it. Only once he has actually handed you both the guitar and a hair from the Mayor's own mane (not just mentioned them) are you delighted: long and strong, a perfect string. Mend the guitar, string it with the hair and tune it, then tell him it's ready: twenty, and she's his."
@@ -2658,9 +2679,7 @@
               }
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "act": "1"
             },
             {
               "known": "mem-mayor"
@@ -2674,9 +2693,14 @@
               "flag": "first-show-played"
             },
             {
-              "not": {
-                "act": "3"
-              }
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
             },
             {
               "known": "mem-mayor"
@@ -2703,7 +2727,7 @@
               }
             }
           ],
-          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays the eighty she was lent for it, but you never knock the price down and never hand it over on credit. If the cat asks what it costs, tell him plainly: eighty, not a penny less."
+          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse — more than a few nights' tips — and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less."
         },
         {
           "when": [
@@ -3351,10 +3375,10 @@
       "deals": [
         {
           "id": "redeem-jimi-guitar",
-          "asks": "the eighty the hen was lent for the red guitar in the window, paid in full",
+          "asks": "the full pawn price the hen was lent for the red guitar in the window, paid in full",
           "reveal": {
             "effects": [],
-            "line": "That red beauty in the window? A hen pawned her when times were hard. Pay the eighty she was lent and she's yours to take home, love."
+            "line": "That red beauty in the window? A hen pawned her when times were hard. Pay what she was lent in full and she's yours to take home, love."
           },
           "requires": [
             {
@@ -3364,7 +3388,7 @@
           ],
           "notYet": [
             {
-              "text": "Not on credit, love. It's eighty, the lot, more than a few nights' tips. Come back when your pockets jingle."
+              "text": "Not on credit, love. It takes a proper purse, far more than a few nights' tips. Come back when your pockets are heavy."
             }
           ],
           "judge": "engine",
@@ -4476,6 +4500,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "meet-detectives"
             },
             {
@@ -4488,6 +4515,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "find-suspect"
             },
@@ -4502,6 +4532,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "find-motive"
             },
             {
@@ -4514,6 +4547,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "question-band"
             },
@@ -4528,6 +4564,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "talk-case"
             },
             {
@@ -4540,6 +4579,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "clear-name"
             }
@@ -4603,6 +4645,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "meet-detectives"
             },
             {
@@ -4615,6 +4660,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "find-suspect"
             },
@@ -4629,6 +4677,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "find-motive"
             },
             {
@@ -4641,6 +4692,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "talk-case"
             },
@@ -4655,6 +4709,9 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
               "goal": "clear-name"
             },
             {
@@ -4667,6 +4724,9 @@
         },
         {
           "when": [
+            {
+              "act": "3"
+            },
             {
               "goal": "play-prime-slot"
             }
@@ -7514,7 +7574,7 @@
               ]
             }
           ],
-          "line": "Gravy? For me? *slurp, slurp, sluuurp* ...There. Cleaner than the day it was made. Got any more?",
+          "line": "Gravy? For me? Slurp, slurp, sluuurp... There. Cleaner than the day it was made. Got any more?",
           "useItem": "dirty-plate"
         }
       ],
@@ -7793,7 +7853,7 @@
         },
         {
           "id": "later",
-          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "asks": "the cat asking for a few minutes before stepping behind the microphone",
           "requires": [
             {
               "act": "4-studio"
@@ -7815,7 +7875,7 @@
         },
         {
           "id": "quit",
-          "asks": "the cat back behind the microphone, singing the Co-op's jingle",
+          "asks": "the cat handing over his torn-up contract and quitting the label",
           "requires": [
             {
               "has": "torn-contract"

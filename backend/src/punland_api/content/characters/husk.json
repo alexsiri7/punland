@@ -21,6 +21,9 @@
       "line": "The young cat in glasses is your client now, and he's your favourite musician: you and Starchy are clearing his name of the Song Master's disappearance. You're star-struck and trying to stay professional, and failing: you quote his lyrics, you ask what the next song's about, you want a signed photo when this is over. You sniff and you hear things; you never solve anything for him, but you're always keen on the case and never brush off a clue: go by what you've found together, listed here.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "meet-detectives"
         },
         {
@@ -33,6 +36,9 @@
     {
       "line": "At the crime scene you sniffed out a dog's paw print in the Song Master's flat, and there was an old chart page with Bark Anthony at number one. Bark Anthony is the suspect.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "find-suspect"
         },
@@ -47,6 +53,9 @@
       "line": "Bark Anthony's flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "find-motive"
         },
         {
@@ -59,6 +68,9 @@
     {
       "line": "The case is on the board, and you're all going to Bark Anthony's show tonight. You still haven't sniffed out the Song Master himself.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "talk-case"
         },
@@ -73,6 +85,9 @@
       "line": "A few minutes ago you were in the Holding Pen bathroom with the cat and Starchy when the cat opened the last stall and found the Song Master alive. You smelt the dog, Bark Anthony, making a run for it and chased him out the back, but he went over the yard wall and rolled right through the bins, and you lost his scent under the rotten onions. You're still out of breath and cross about it. The blood in the Song Master's flat was only beetroot juice: case closed, and you're very proud of it. Your favourite musician is a free cat again and he's about to play the prime slot: you've bagged a front-row spot.",
       "when": [
         {
+          "act": "3"
+        },
+        {
           "goal": "clear-name"
         },
         {
@@ -85,6 +100,9 @@
     {
       "line": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen, but he went over the yard wall and rolled through the bins, and you lost his scent under the rotten onions. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show.",
       "when": [
+        {
+          "act": "3"
+        },
         {
           "goal": "play-prime-slot"
         }
