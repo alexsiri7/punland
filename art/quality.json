@@ -779,8 +779,9 @@
       "previews": "docs/screenshots/blender/rehearsal-room"
     },
     "scene/stadium": {
-      "status": "pending",
-      "issue": 767
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/stadium"
     },
     "scene/studio": {
       "status": "pending",
