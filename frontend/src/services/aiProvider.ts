@@ -253,8 +253,19 @@ function normalizeAnswer(parsed: Record<string, unknown>): Record<string, unknow
   if (typeof options === 'string') options = options.split(/\n+/).map((o) => o.replace(/^\s*(?:\d+[.)]|[-*•])\s*/, '').trim()).filter(Boolean);
   if (Array.isArray(options)) {
     options = options
-      .map((o) => (typeof o === 'string' ? o : isRecord(o) ? (o.text ?? o.reply ?? o.option) : undefined))
-      .filter((o): o is string => typeof o === 'string');
+      .map((o) => {
+        if (typeof o === 'string') return o;
+        if (isRecord(o)) {
+          const text = o.text ?? o.reply ?? o.option;
+          if (typeof text !== 'string') return undefined;
+          if (o.kind !== undefined || o.item !== undefined || o.trigger !== undefined) {
+            return { ...o, text };
+          }
+          return text;
+        }
+        return undefined;
+      })
+      .filter((o) => o !== undefined);
   }
   return {
     ...lower,
@@ -332,6 +343,27 @@ export function parseDeviceOutput(rawText: string, tools: readonly ToolDefinitio
       toolCalls.push({ name, arguments: direct });
     } else if (typeof direct === 'string' && direct.trim()) {
       toolCalls.push({ name, arguments: { trigger: direct.trim() } });
+    }
+  }
+  // Inline structured triggers array: e.g. { "triggers": [{ "id": "serve-milk", "instrument": "bass" }] }
+  if (
+    toolCalls.length === 0 &&
+    Array.isArray(parsed.triggers) &&
+    tools.some((t) => t.function.name === 'fire_trigger')
+  ) {
+    for (const entry of parsed.triggers) {
+      if (typeof entry === 'string' && entry.trim()) {
+        toolCalls.push({ name: 'fire_trigger', arguments: { trigger: entry.trim() } });
+      } else if (isRecord(entry)) {
+        const id = entry.id ?? entry.trigger;
+        if (typeof id === 'string' && id.trim()) {
+          const args: Record<string, unknown> = { trigger: id.trim() };
+          if (typeof entry.instrument === 'string' && entry.instrument.trim()) {
+            args.instrument = entry.instrument.trim();
+          }
+          toolCalls.push({ name: 'fire_trigger', arguments: args });
+        }
+      }
     }
   }
   return {

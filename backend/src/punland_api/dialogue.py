@@ -9,6 +9,7 @@ Annie project and token, whose export holds its sheets (annie.py). The browser n
 
 import json
 import logging
+import time
 from dataclasses import replace
 from typing import Annotated, Any, Literal
 
@@ -182,43 +183,82 @@ def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
 
 
 async def ask(
-    model: Model, prompt: Prompt, opening: bool
+    model: Model,
+    prompt: Prompt,
+    opening: bool,
+    *,
+    metrics: dict[str, Any] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
     """The model's answer to the prompt, and up to 3 triggers/deals it set off in order (#536).
 
-    With triggers offered, the model gets the fire_trigger tool. A model that calls it often
-    answers with the call(s) alone, so one second call, with the tool results and no tools to call,
-    gets one line covering all of them. Should that fail, the triggers still fired: their lines are
-    said as written.
+    With triggers offered, the model gets both the fire_trigger tool and inline `triggers` in
+    ANSWER_SCHEMA. When it emits inline `triggers` (or legacy `trigger`) alongside valid `line` +
+    `options` JSON in call 1, triggers validate and fire in 1 single model call. A model that
+    calls the tool alone still gets one second call (`after_firing`, tool_choice='none') to voice
+    all of them; should that fail, the triggers still fired and their lines are said as written.
     """
+
+    def bump_calls() -> None:
+        if metrics is not None:
+            metrics["calls"] = int(metrics.get("calls", 0)) + 1
+
     if not prompt.offered:
-        return parse_answer(await model(prompt.messages), opening=opening), (), None
+        bump_calls()
+        raw = await model(prompt.messages)
+        return (
+            parse_answer(raw, opening=opening, allow_long=prompt.just_fired is not None),
+            (),
+            None,
+        )
     tools = [fire_tool(prompt.offered)]
+    bump_calls()
     reply = await model(prompt.messages, tools=tools)
     if not isinstance(reply, Reply):
         reply = Reply(text=str(reply))
-    fired = fired_triggers(reply, prompt.offered)
-    answer = parse_answer(reply.text, opening=opening) if reply.text else None
-    if not fired and answer is not None and (in_json := json_fire(reply.text)) is not None:
-        # Set off in the JSON answer, not with the tool: the line is already said.
-        fired = fired_triggers(in_json, prompt.offered)
+    fired = fired_triggers(reply, prompt.offered, context_text=prompt.reply)
+    inline_fired = (
+        fired_triggers(in_json, prompt.offered, context_text=prompt.reply)
+        if not fired and reply.text and (in_json := json_fire(reply.text)) is not None
+        else []
+    )
+    allow_long = prompt.just_fired is not None or bool(fired) or bool(inline_fired)
+    answer = (
+        parse_answer(reply.text, opening=opening, allow_long=allow_long) if reply.text else None
+    )
+    if not fired and answer is not None and inline_fired:
+        # 1-call path: triggers emitted inline in JSON alongside voiced line + options.
+        fired = inline_fired
+        if metrics is not None:
+            metrics["trigger_path"] = "inline"
+    elif fired and answer is not None:
+        if metrics is not None:
+            metrics["trigger_path"] = "tool_1call"
     if not fired and answer is not None and (terms := said_reveal(answer.line, prompt.offered)):
-        fired = fired_triggers(terms, prompt.offered)
+        fired = fired_triggers(terms, prompt.offered, context_text=prompt.reply)
+        if fired and not allow_long and reply.text:
+            answer = parse_answer(reply.text, opening=opening, allow_long=True) or answer
+        if fired and metrics is not None:
+            metrics["trigger_path"] = "said_reveal"
     if not fired:
         return answer, (), None
     if answer is None:
+        if metrics is not None:
+            metrics["trigger_path"] = "tool_2call"
         try:
+            bump_calls()
             follow = await model(
                 after_firing(prompt.messages, reply, fired), tools=tools, tool_choice="none"
             )
             text = follow.text if isinstance(follow, Reply) else str(follow)
-            answer = parse_answer(text, opening=opening) if text else None
+            answer = parse_answer(text, opening=opening, allow_long=True) if text else None
         except Exception as exc:
             log.warning("dialogue model failed after a trigger: %s", type(exc).__name__)
         if answer is None:
             fallback_line = " ".join(a.trigger.line for a in fired if a.trigger.line)
             if fallback_line:
                 answer = Answer(line=fallback_line, options=AFTER_FIRING)
+                if metrics is not None:
+                    metrics["fallback_line"] = True
     fired_ids = tuple(a.trigger.id for a in fired)
     choices = {a.trigger.id: a.choice for a in fired if a.choice is not None} or None
     return answer, fired_ids, choices
@@ -232,8 +272,44 @@ AFTER_FIRING = ("Okay.", "Wait, hear me out.", "I'll be back.")
 ATTEMPTS = 2
 
 
+def _log_turn_telemetry(
+    character_id: str,
+    started: float,
+    prompt: Prompt,
+    metrics: dict[str, Any],
+    fired: tuple[str, ...],
+    reason: Fallback | None,
+    *,
+    source: str = "server",
+) -> None:
+    """Log a compact, strictly non-PII quality telemetry summary for one dialogue turn."""
+    summary = {
+        "source": source,
+        "character": character_id,
+        "latency_ms": round((time.monotonic() - started) * 1000),
+        "calls": int(metrics.get("calls", 0)),
+        "compact": prompt.compact,
+        "fired": len(fired),
+        "suggested_modified": bool(metrics.get("suggested_modified", False)),
+        "shows_modified": bool(metrics.get("shows_modified", False)),
+        "repaired": bool(
+            metrics.get("asks_repaired")
+            or metrics.get("name_prepended")
+            or metrics.get("fallback_line")
+            or reason is not None
+        ),
+        "fallback": reason,
+    }
+    log.info("dialogue_turn %s", json.dumps(summary, separators=(",", ":")))
+
+
 async def answer_turn(
-    model: Model, prompt: Prompt, opening: bool, character: str
+    model: Model,
+    prompt: Prompt,
+    opening: bool,
+    character: str,
+    *,
+    metrics: dict[str, Any] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None, Fallback | None]:
     """The model's answer and triggers, or why there is none, logged so the silences show."""
     reason: Fallback = "unavailable"
@@ -241,7 +317,7 @@ async def answer_turn(
     choices: dict[str, str] | None = None
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            answer, fired, choices = await ask(model, prompt, opening=opening)
+            answer, fired, choices = await ask(model, prompt, opening=opening, metrics=metrics)
         except BudgetSpent as exc:
             log.warning("dialogue answered without the model: budget (%s) for %s", exc, character)
             return None, (), None, "budget"
@@ -278,6 +354,8 @@ class PromptRequest(TurnRequest):
     settled: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=100)
     # When True, read the stored conversation from DialogueStore instead of `history`/`settled`.
     use_store: bool = False
+    # Slim on-device prompt mode for 4,096-token models (Gemini Nano, WebGPU Gemma).
+    compact: bool = False
 
 
 class PromptResponse(BaseModel):
@@ -385,6 +463,8 @@ def _evaluate_reply(
     world_says: tuple[Says, ...],
     game_hints: tuple[HintLadder, ...],
 ) -> tuple[EvaluateResponse, Conversation, bool]:
+    started = time.monotonic()
+    metrics: dict[str, Any] = {"calls": 1}
     prompt = prepare(
         character,
         conv,
@@ -396,6 +476,7 @@ def _evaluate_reply(
         fired=body.fired,
         hints=game_hints,
         said=body.said,
+        compact=body.compact,
     )
     tool_calls = tuple(
         ToolCall(
@@ -408,12 +489,26 @@ def _evaluate_reply(
         for i, call in enumerate(body.tool_calls)
     )
     reply = Reply(text=body.raw_text, tool_calls=tool_calls)
-    fired_actions = fired_triggers(reply, prompt.offered) if prompt.offered else []
+    fired_actions = (
+        fired_triggers(reply, prompt.offered, context_text=prompt.reply) if prompt.offered else []
+    )
     accepted_ids = {action.call.id for action in fired_actions}
     rejected = [
         f"{call.name}({call.arguments})" for call in tool_calls if call.id not in accepted_ids
     ]
-    answer = parse_answer(body.raw_text, opening=prompt.opening) if body.raw_text else None
+    if (
+        prompt.offered
+        and not fired_actions
+        and body.raw_text
+        and (in_json := json_fire(body.raw_text)) is not None
+    ):
+        fired_actions = fired_triggers(in_json, prompt.offered, context_text=prompt.reply)
+    allow_long = prompt.just_fired is not None or bool(fired_actions)
+    answer = (
+        parse_answer(body.raw_text, opening=prompt.opening, allow_long=allow_long)
+        if body.raw_text
+        else None
+    )
     fired_ids = tuple(action.trigger.id for action in fired_actions)
     choices = {
         action.trigger.id: action.choice for action in fired_actions if action.choice is not None
@@ -421,17 +516,19 @@ def _evaluate_reply(
     fired_ids, choices = with_picked(prompt, fired_ids, choices)
 
     if answer is not None:
-        after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices)
+        after_conv, outcome = conclude(conv, prompt, answer, fired_ids, choices, metrics=metrics)
         reason: Fallback | None = None
     elif fired_actions or prompt.picked is not None:
         fallback_line = " ".join(a.trigger.line for a in fired_actions if a.trigger.line)
         if fallback_line:
+            metrics["fallback_line"] = True
             after_conv, outcome = conclude(
                 conv,
                 prompt,
                 Answer(line=fallback_line, options=AFTER_FIRING),
                 fired_ids,
                 choices,
+                metrics=metrics,
             )
         else:
             after_conv, outcome = scripted(character, conv, prompt)
@@ -441,6 +538,7 @@ def _evaluate_reply(
         after_conv, outcome = scripted(character, conv, prompt)
         reason = "unavailable"
 
+    _log_turn_telemetry(character.id, started, prompt, metrics, fired_ids, reason, source="device")
     turn_answer = TurnAnswer.of(outcome, reason)
     if body.record:
         turn_answer.debug = debug_of(prompt, by_model=answer is not None)
@@ -488,6 +586,8 @@ def router(
         if not allowed:
             log.warning("dialogue answered without the model: turns for the day are used up")
         key = _conversation_key(body, game, character)
+        started = time.monotonic()
+        metrics: dict[str, Any] = {}
         async with store.lock(player, key):
             conv = await store.get(player, key)
             prompt = prepare(
@@ -509,7 +609,11 @@ def router(
             if allowed:
                 with limits.charging(account.id):
                     answer, fired, choices, reason = await answer_turn(
-                        model, prompt, opening=prompt.opening, character=character.id
+                        model,
+                        prompt,
+                        opening=prompt.opening,
+                        character=character.id,
+                        metrics=metrics,
                     )
             # The picked option's trigger fires, answered by the model or not.
             fired, choices = with_picked(prompt, fired, choices)
@@ -518,9 +622,10 @@ def router(
                 # Triggers set off still count: the game checks and runs them.
                 outcome = replace(outcome, fired=fired, choices=choices)
             else:
-                conv, outcome = conclude(conv, prompt, answer, fired, choices)
+                conv, outcome = conclude(conv, prompt, answer, fired, choices, metrics=metrics)
                 reason = None
             await store.put(player, key, conv)
+            _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
             result = TurnAnswer.of(outcome, reason)
             if account.site == DEV:
                 result.debug = debug_of(prompt, by_model=answer is not None)
@@ -556,6 +661,7 @@ def router(
             fired=body.fired,
             hints=game_hints,
             said=body.said,
+            compact=body.compact,
         )
         return PromptResponse(
             messages=prompt.messages,

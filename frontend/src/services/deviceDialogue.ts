@@ -22,7 +22,7 @@ import {
   type WeekDirectorInput,
   type WeekDirectorProposal,
 } from '../domain';
-import type { AiLabApi, LabPromptRequest } from './aiLabApi';
+import type { AiLabApi, LabEvaluateRequest, LabPromptRequest } from './aiLabApi';
 import {
   ContextWindowExceededError,
   type DialogueModelProvider,
@@ -163,7 +163,7 @@ export class DeviceDialogue {
       return fallback(availabilityReason(availability) ?? 'unavailable');
     }
 
-    const promptReq: LabPromptRequest = {
+    const promptReq: LabPromptRequest & { compact?: boolean } = {
       game: this.game,
       character,
       reply,
@@ -175,6 +175,7 @@ export class DeviceDialogue {
       ...(this.annie ? { annie: this.annie } : {}),
       history: [],
       use_store: true,
+      compact: true,
     };
 
     let promptRes;
@@ -221,14 +222,15 @@ export class DeviceDialogue {
     }
 
     const parsed = parseDeviceOutput(rawText, promptRes.tools);
+    const evalReq: LabEvaluateRequest & { compact?: boolean } = {
+      ...promptReq,
+      raw_text: parsed.textForEvaluate.slice(0, 16_000),
+      tool_calls: parsed.toolCalls,
+      record: true,
+    };
     let evaluated;
     try {
-      evaluated = await this.api.evaluate({
-        ...promptReq,
-        raw_text: parsed.textForEvaluate.slice(0, 16_000),
-        tool_calls: parsed.toolCalls,
-        record: true,
-      });
+      evaluated = await this.api.evaluate(evalReq);
     } catch (err) {
       return fallback(shortError(err));
     }
