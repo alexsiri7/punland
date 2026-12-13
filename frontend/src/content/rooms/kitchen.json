@@ -638,6 +638,51 @@
       ]
     },
     {
+      "id": "cheese-chain",
+      "name": "Padlock",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-chain",
+        "at": {
+          "x": 4.35,
+          "z": -2.54
+        }
+      },
+      "walkTo": {
+        "x": 4,
+        "z": -2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "zoom": "cheese-bell"
+            },
+            {
+              "say": "A padlock the size of my head, on a chain wrapped twice round the cheese. Somebody really doesn't want to share."
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "zoomOut": true
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "pantry-open"
+        },
+        {
+          "not": {
+            "flag": "cheese-unchained"
+          }
+        }
+      ]
+    },
+    {
       "id": "gordon-ram-sey",
       "name": "Gordon Ram-sey",
       "verb": "Talk to",
