@@ -1561,7 +1561,9 @@
           "has": "map"
         },
         {
-          "has": "guitar"
+          "not": {
+            "has": "guitar"
+          }
         },
         {
           "has": "gutter-lane-key"
@@ -1811,6 +1813,36 @@
           "caption": "Some time later."
         },
         {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "take": "guitar"
+        },
+        {
+          "take": "broken-guitar"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "give": "interview-notes"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "wear": "leather-jacket"
+        },
+        {
           "goTo": "star-flat",
           "at": {
             "x": -1.2,
@@ -1889,6 +1921,27 @@
       "onStart": [
         {
           "caption": "Some time later."
+        },
+        {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "give": "star-shades"
+        },
+        {
+          "give": "sequin-scarf"
+        },
+        {
+          "give": "leather-jacket"
+        },
+        {
+          "wear": "star-shades"
+        },
+        {
+          "wear": "sequin-scarf"
+        },
+        {
+          "wear": "leather-jacket"
         },
         {
           "goTo": "backstage",

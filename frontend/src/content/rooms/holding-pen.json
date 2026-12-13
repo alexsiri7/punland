@@ -652,6 +652,16 @@
               "by": "baa-no"
             },
             {
+              "say": "Kid. You'll be wanting this. You left it behind when you ran. I kept it safe, and tuned it, too.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "take"
+            },
+            {
+              "give": "guitar"
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -957,6 +967,12 @@
             },
             {
               "putAway": true
+            },
+            {
+              "take": "guitar"
+            },
+            {
+              "sound": "sfx/string-snap"
             },
             {
               "reachGoal": "go-on"

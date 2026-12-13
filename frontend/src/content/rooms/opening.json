@@ -208,9 +208,31 @@
             {
               "move": "player",
               "to": {
-                "x": 3,
-                "z": -1.45
-              }
+                "x": 0.6,
+                "z": -0.8
+              },
+              "run": true
+            },
+            {
+              "take": "guitar"
+            },
+            {
+              "set": "guitar-dropped",
+              "to": true
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "wait": 50
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -2.5,
+                "z": -1.2
+              },
+              "run": true
             },
             {
               "fade": "out",
@@ -409,6 +431,40 @@
           "not": {
             "flag": "bark-show-seen"
           }
+        }
+      ]
+    },
+    {
+      "id": "dropped-guitar",
+      "name": "Guitar",
+      "verb": "Look at",
+      "target": {
+        "entity": "guitar",
+        "at": {
+          "x": 0.75,
+          "z": -0.8
+        }
+      },
+      "walkTo": {
+        "x": 0.75,
+        "z": -0.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My guitar!"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "guitar-dropped"
         }
       ]
     }
