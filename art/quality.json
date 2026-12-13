@@ -48,7 +48,7 @@
     },
     "character/cop": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/cop"
     },
     "character/crow": {
@@ -168,7 +168,7 @@
     },
     "character/mayor": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/mayor"
     },
     "character/melonia": {

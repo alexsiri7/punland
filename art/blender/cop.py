@@ -20,7 +20,8 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
 from lib.clips import Style, clips, sit_clip
@@ -51,6 +52,7 @@ COLOURS = {
     "eyelids": "#A23A30",        # face.ts: upper lids matching beetroot-deep
     "brows": "#2A1C1A",          # face.ts: earnest bobby brows
     "mouth": "#2A1C1A",          # face.ts: tucked smile beneath the walrus moustache
+    "mouth-inside": "#16161A",   # face.ts: dark open-mouth cavity under the moustache
     "moustache": "#2A1C1A",      # STYLE.md Ink: lush walrus moustache
 }
 
@@ -1605,6 +1607,139 @@ def leg(body: Body, side: str, x: int) -> None:
     add_loft(body, s_rings, "belt-dark", foot_b, cap_start=True, cap_end=True, smooth=False)
 
 
+def build_mouth_open(rig, mat: bpy.types.Material) -> bpy.types.Object:
+    """Sculpts the cop's `face_mouth_open` node: a rounded-D dark open-mouth cavity nested right
+    beneath the walrus moustache, curved to hug the beetroot bulb surface with zero z-fighting.
+    Modelled at 1.0x ("ah") so the engine's 0..1.6x scale opens cleanly under the moustache's lower
+    edge without overlapping the moustache or badge. Parented to `chest` because the beetroot bulb
+    is body+head and the face at y = 0.65 rides `chest` (within ~2.5 mm across talk/nod/headshake,
+    whereas `head` sits up at y = 0.83 under the helmet)."""
+    origin_y = 0.648
+    origin = bulb_surface(origin_y, 0.0, offset=0.0)
+    ox, oy, oz = origin
+
+    # Rounded-D contour in local (x, y) around origin: slightly flatter upper arch tucking right
+    # beneath the moustache bridge, fuller rounded lower curve so it reads clearly at 256 px.
+    rx = 0.031
+    ry_top = 0.015
+    ry_bot = 0.020
+    segs = 12
+
+    def contour_xy(i: int, scale: float = 1.0) -> tuple[float, float]:
+        ang = 2.0 * math.pi * i / segs
+        s = math.sin(ang)
+        c = math.cos(ang)
+        ry = ry_top if s >= 0.0 else ry_bot
+        # Gentle flattening along the top lip edge under the moustache
+        y_flat = (1.0 - 0.14 * (c * c)) if s > 0.0 else 1.0
+        return (rx * c * scale, ry * s * y_flat * scale)
+
+    def bulb_dz(lx: float, ly: float) -> float:
+        # Local Z curvature matching the beetroot bulb surface around (0, origin_y, oz)
+        ang = math.asin(max(-0.9, min(0.9, lx / 0.235)))
+        _, _, sz = bulb_surface(origin_y + ly, ang, offset=0.0)
+        return sz - oz
+
+    bm = bmesh.new()
+    # Back embedded ring -> thin flush rim -> gentle flat front (avoids convex highlight on top edge)
+    ring_back = [
+        bm.verts.new(blender((lx, ly, bulb_dz(lx, ly) - 0.011)))
+        for lx, ly in (contour_xy(i, 0.92) for i in range(segs))
+    ]
+    ring_rim = [
+        bm.verts.new(blender((lx, ly, bulb_dz(lx, ly) + 0.0032)))
+        for lx, ly in (contour_xy(i, 1.0) for i in range(segs))
+    ]
+    ring_mid = [
+        bm.verts.new(blender((lx, ly, bulb_dz(lx, ly) + 0.0046)))
+        for lx, ly in (contour_xy(i, 0.60) for i in range(segs))
+    ]
+    front_pole = bm.verts.new(blender((0.0, -0.002, 0.0052)))
+    back_pole = bm.verts.new(blender((0.0, -0.002, -0.012)))
+
+    faces: list[bmesh.types.BMFace] = []
+    for i in range(segs):
+        j = (i + 1) % segs
+        faces.append(bm.faces.new((ring_back[i], ring_back[j], ring_rim[j], ring_rim[i])))
+        faces.append(bm.faces.new((ring_rim[i], ring_rim[j], ring_mid[j], ring_mid[i])))
+        faces.append(bm.faces.new((ring_mid[i], ring_mid[j], front_pole)))
+        faces.append(bm.faces.new((back_pole, ring_back[j], ring_back[i])))
+
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    for f in faces:
+        f.smooth = True
+
+    mesh = bpy.data.meshes.new("face_mouth_open")
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new("face_mouth_open", mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "chest"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(origin))
+    return obj
+
+
+def _combine_side_by_side(left_path: str, right_path: str, out_path: str) -> None:
+    """Stitches two equal-sized PNGs side by side into `out_path` using Blender + numpy."""
+    import numpy as np
+
+    img_l = bpy.data.images.load(left_path)
+    img_r = bpy.data.images.load(right_path)
+    w, h = img_l.size[0], img_l.size[1]
+    arr_l = np.empty(w * h * 4, dtype=np.float32)
+    arr_r = np.empty(w * h * 4, dtype=np.float32)
+    img_l.pixels.foreach_get(arr_l)
+    img_r.pixels.foreach_get(arr_r)
+    arr_l = arr_l.reshape((h, w, 4))
+    arr_r = arr_r.reshape((h, w, 4))
+    combined = np.concatenate((arr_l, arr_r), axis=1).ravel()
+
+    out_img = bpy.data.images.new("talk_combined", width=w * 2, height=h, alpha=True)
+    out_img.pixels.foreach_set(combined)
+    out_img.filepath_raw = out_path
+    out_img.file_format = "PNG"
+    out_img.save()
+
+    for im in (img_l, img_r, out_img):
+        bpy.data.images.remove(im)
+    for tmp in (left_path, right_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def talk_preview(rig, mouth_open: bpy.types.Object, folder: str) -> None:
+    """Renders `talk.png`: face close-up twice side by side, mouth shut (hidden) vs open (1.6x)."""
+    from lib.preview import SIZE, camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    rig.object.rotation_euler = (0.0, 0.0, 0.0)
+    bpy.context.view_layer.update()
+
+    # Face close-up from front, slightly above (matching cam_main's angle)
+    look_at = blender((0.0, 0.70, 0.18))
+    look_from = look_at + blender((0.0, 0.36, 2.2))
+    cam = camera("talk_face", look_from, look_at, ortho=0.46)
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    render(shut_path, cam, SIZE, SIZE)
+
+    mouth_open.hide_render = False
+    mouth_open.scale = (1.6, 1.6, 1.6)
+    render(open_path, cam, SIZE, SIZE)
+
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    _combine_side_by_side(shut_path, open_path, os.path.join(folder, "talk.png"))
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1613,6 +1748,7 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("cop-body", rig.object)
+    mouth_open = build_mouth_open(rig, materials["mouth-inside"])
     anchors(rig, BIPED)
     style = Style(stride=0.7, knee=0.8, waddle=5.5, head=(-1.5, 0.0, 0.0))
     clips(rig, BIPED, style)
@@ -1621,6 +1757,7 @@ def main() -> None:
     if args.previews:
         from lib.preview import previews
 
+        mouth_open.hide_render = True
         previews(
             rig,
             os.path.abspath(args.previews),
@@ -1628,6 +1765,7 @@ def main() -> None:
             clips=("idle", "talk", "walk"),
             entity="cop",
         )
+        talk_preview(rig, mouth_open, os.path.abspath(args.previews))
 
 
 main()

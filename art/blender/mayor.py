@@ -20,7 +20,8 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+import bpy
+from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
 from lib.clips import Style, clips, sit_clip
@@ -44,6 +45,7 @@ COLOURS = {
     "eyelids": "#2A1C1A",       # face.ts: dignified winged lashes
     "brows": "#2A1C1A",         # face.ts: softly arched benevolent brows
     "mouth": "#2A1C1A",         # face.ts: gentle closed-mouth smile
+    "mouth-inside": "#16161A",  # face.ts: dark open-mouth cavity inside the horse muzzle
     "mane": "#E3C58A",          # STYLE.md Sign gold: primary luminous golden mane & tail
     "mane-mid": "#E8B566",      # STYLE.md Window glow: warm sunlit gold hair wave mid-tone
     "mane-lock": "#C99A54",     # STYLE.md Lamp amber: deep amber-gold under-locks
@@ -590,9 +592,9 @@ def head(body: Body) -> None:
         (0.080, 1.596, 0.086, 0.084, 0.086, 0.06),    # 3: broad brow & smooth orbital arch
         (0.128, 1.570, 0.059, 0.059, 0.062, 0.02),    # 4: upper nasal bridge framing front of eyes
         (0.184, 1.542, 0.045, 0.044, 0.050, 0.00),    # 5: sleek gently-dished aristocratic bridge
-        (0.232, 1.518, 0.049, 0.046, 0.050, 0.02),    # 6: coat -> velvety muzzle transition
-        (0.270, 1.504, 0.057, 0.049, 0.054, 0.04),    # 7: full velvety muzzle with soft chin
-        (0.300, 1.498, 0.041, 0.034, 0.038, 0.02),    # 8: refined upper lip & soft nose front
+        (0.232, 1.518, 0.049, 0.046, 0.038, 0.02),    # 6: coat -> velvety upper muzzle transition
+        (0.270, 1.504, 0.057, 0.049, 0.031, 0.04),    # 7: full velvety upper muzzle above jaw line
+        (0.300, 1.498, 0.041, 0.034, 0.025, 0.02),    # 8: refined upper lip & soft nose front
     ]
 
     segs = 14
@@ -621,22 +623,10 @@ def head(body: Body) -> None:
         cap_start=True,
         cap_end=True,
         pole_start=(0.0, 1.608, -0.062),
-        pole_end=(0.0, 1.496, 0.316),
+        pole_end=(0.0, 1.498, 0.316),
         smooth=True,
         ring_parts={6: "muzzle", 7: "muzzle"},
         cap_end_part="muzzle",
-    )
-
-    # Subtle integrated lower-lip / chin contour tucked cleanly into the lower muzzle
-    add_ellipsoid(
-        body,
-        (0.0, 1.468, 0.266),
-        (0.034, 0.017, 0.032),
-        "muzzle",
-        "head",
-        u_segs=8,
-        v_segs=4,
-        rot_xyz=(-10.0, 0.0, 0.0),
     )
 
     # Warm, confident, dignified closed-mouth smile riding cleanly ON the velvety muzzle surface
@@ -1634,6 +1624,213 @@ def tail(body: Body) -> None:
         )
 
 
+def _attach_head_mesh(
+    rig,
+    name: str,
+    origin: Point,
+    bm: bmesh.types.BMesh,
+    mat: bpy.types.Material,
+) -> bpy.types.Object:
+    """Turns `bm` (built in glTF coords relative to `origin`) into a mesh object parented to the
+    `head` bone with its local origin at `origin` and identity world axes (so local +X = glTF +X,
+    unit scale, positive determinant)."""
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    bm.free()
+    mesh.materials.append(mat)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    obj.parent = rig.object
+    obj.parent_type = "BONE"
+    obj.parent_bone = "head"
+    bpy.context.view_layer.update()
+    obj.matrix_world = Matrix.Translation(blender(origin))
+    return obj
+
+
+def _loft_bmesh(
+    bm: bmesh.types.BMesh,
+    rings: Sequence[Sequence[Point]],
+    origin: Point,
+    *,
+    pole_start: Point | None = None,
+    pole_end: Point | None = None,
+    smooth: bool = True,
+) -> None:
+    """Lofts a closed smooth tube in `bm`, converting world glTF points to local coords at `origin`."""
+    ox, oy, oz = origin
+
+    def loc(p: Point) -> Vector:
+        return blender((p[0] - ox, p[1] - oy, p[2] - oz))
+
+    n = len(rings[0])
+    v_rings = [[bm.verts.new(loc(p)) for p in r] for r in rings]
+    faces: list[bmesh.types.BMFace] = []
+
+    for r0, r1 in zip(v_rings, v_rings[1:], strict=False):
+        for i in range(n):
+            j = (i + 1) % n
+            faces.append(bm.faces.new((r0[i], r0[j], r1[j], r1[i])))
+
+    c0 = pole_start or tuple(sum(p[k] for p in rings[0]) / n for k in range(3))
+    p0 = bm.verts.new(loc(c0))
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append(bm.faces.new((p0, v_rings[0][j], v_rings[0][i])))
+
+    cn = pole_end or tuple(sum(p[k] for p in rings[-1]) / n for k in range(3))
+    pn = bm.verts.new(loc(cn))
+    for i in range(n):
+        j = (i + 1) % n
+        faces.append(bm.faces.new((v_rings[-1][i], v_rings[-1][j], pn)))
+
+    bmesh.ops.recalc_face_normals(bm, faces=faces)
+    for f in faces:
+        f.smooth = smooth
+
+
+#: Hinge origin for the mare's lower-lip `jaw` (swings open by +0.35 rad about local +X).
+JAW_HINGE: Point = (0.0, 1.494, 0.206)
+
+
+def build_jaw(rig, mat: bpy.types.Material) -> bpy.types.Object:
+    """Sculpts the mare's lower-lip & chin `jaw` node in `muzzle` material. At rest (0 rad) it
+    completes the exact velvety lower-muzzle silhouette seamlessly beneath the closed smile;
+    rotated +0.35 rad about its local +X hinge it swings cleanly downward by ~3.6 cm at the lip."""
+    # (z, y_center, half_width, y_top_off, y_bot_off)
+    jaw_stations = [
+        (0.198, 1.486, 0.038, 0.019, 0.016),  # rear root tucked inside bridge/throat
+        (0.232, 1.482, 0.048, 0.021, 0.016),  # mid jaw matching station 6 lower muzzle
+        (0.270, 1.471, 0.055, 0.019, 0.021),  # full rounded chin matching station 7 lower muzzle
+        (0.295, 1.472, 0.041, 0.016, 0.014),  # sculpted soft lower lip front (seals cleanly when shut)
+    ]
+    segs = 12
+    rings: list[list[Point]] = []
+    for z, yc, rx, yt, yb in jaw_stations:
+        pts: list[Point] = []
+        for i in range(segs):
+            ang = 2.0 * math.pi * i / segs
+            s, c = math.sin(ang), math.cos(ang)
+            ry = yt if c >= 0.0 else yb
+            pts.append((rx * s, yc + ry * c, z))
+        rings.append(pts)
+
+    bm = bmesh.new()
+    _loft_bmesh(
+        bm,
+        rings,
+        JAW_HINGE,
+        pole_start=(0.0, 1.486, 0.190),
+        pole_end=(0.0, 1.474, 0.308),
+        smooth=True,
+    )
+    return _attach_head_mesh(rig, "jaw", JAW_HINGE, bm, mat)
+
+
+def build_mouth_open(rig, mat: bpy.types.Material) -> bpy.types.Object:
+    """Sculpts the mare's `face_mouth_open` dark oral cavity (`mouth-inside`), centred between the
+    upper muzzle and dropped lower-lip `jaw`. Modelled at 1.0x ("ah") so at 1.6x (simultaneous
+    with the jaw's +0.35 rad swing) it fills the front and side opening cleanly without poking
+    past the cheeks or nose tip."""
+    origin: Point = (0.0, 1.466, 0.272)
+    # (z, y_center, half_width, y_top_off, y_bot_off) in world glTF coords at 1.0x
+    cavity_stations = [
+        (0.246, 1.474, 0.029, 0.013, 0.011),  # deep back corner inside muzzle
+        (0.268, 1.468, 0.033, 0.015, 0.015),  # wide mid oral cavity (seals cleanly to upper muzzle)
+        (0.286, 1.466, 0.029, 0.014, 0.015),  # forward opening behind front lips
+        (0.295, 1.466, 0.021, 0.011, 0.011),  # rounded front face (reaches z~0.309 at 1.6x)
+    ]
+    segs = 10
+    rings: list[list[Point]] = []
+    for z, yc, rx, yt, yb in cavity_stations:
+        pts: list[Point] = []
+        for i in range(segs):
+            ang = 2.0 * math.pi * i / segs
+            s, c = math.sin(ang), math.cos(ang)
+            ry = yt if c >= 0.0 else yb
+            pts.append((rx * s, yc + ry * c, z))
+        rings.append(pts)
+
+    bm = bmesh.new()
+    _loft_bmesh(
+        bm,
+        rings,
+        origin,
+        pole_start=(0.0, 1.473, 0.242),
+        pole_end=(0.0, 1.465, 0.296),
+        smooth=True,
+    )
+    return _attach_head_mesh(rig, "face_mouth_open", origin, bm, mat)
+
+
+def _combine_side_by_side(left_path: str, right_path: str, out_path: str) -> None:
+    """Stitches two equal-sized PNGs side by side into `out_path` using Blender + numpy."""
+    import numpy as np
+
+    img_l = bpy.data.images.load(left_path)
+    img_r = bpy.data.images.load(right_path)
+    w, h = img_l.size[0], img_l.size[1]
+    arr_l = np.empty(w * h * 4, dtype=np.float32)
+    arr_r = np.empty(w * h * 4, dtype=np.float32)
+    img_l.pixels.foreach_get(arr_l)
+    img_r.pixels.foreach_get(arr_r)
+    arr_l = arr_l.reshape((h, w, 4))
+    arr_r = arr_r.reshape((h, w, 4))
+    combined = np.concatenate((arr_l, arr_r), axis=1).ravel()
+
+    out_img = bpy.data.images.new("talk_combined", width=w * 2, height=h, alpha=True)
+    out_img.pixels.foreach_set(combined)
+    out_img.filepath_raw = out_path
+    out_img.file_format = "PNG"
+    out_img.save()
+
+    for im in (img_l, img_r, out_img):
+        bpy.data.images.remove(im)
+    for tmp in (left_path, right_path):
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def talk_preview(
+    rig,
+    mouth_open: bpy.types.Object,
+    jaw: bpy.types.Object,
+    folder: str,
+) -> None:
+    """Renders `talk.png`: face close-up twice side by side, mouth shut (hidden, jaw at rest)
+    vs mouth open (shown at 1.6x, jaw rotated +0.35 rad about local +X)."""
+    from lib.preview import SIZE, camera, render
+
+    rig.play(bpy.data.actions["idle"], 0)
+    rig.object.rotation_euler = (0.0, 0.0, 0.0)
+    bpy.context.view_layer.update()
+
+    # Slight 3/4-front and slightly above (matching cam_main & conversation close-ups on her long muzzle)
+    look_at = blender((0.0, 1.54, 0.16))
+    look_from = look_at + blender((0.85, 0.34, 2.2))
+    cam = camera("talk_face", look_from, look_at, ortho=0.46)
+
+    shut_path = os.path.join(folder, "_talk_shut.png")
+    open_path = os.path.join(folder, "_talk_open.png")
+
+    jaw_rest = jaw.matrix_world.copy()
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    render(shut_path, cam, SIZE, SIZE)
+
+    mouth_open.hide_render = False
+    mouth_open.scale = (1.6, 1.6, 1.6)
+    jaw.matrix_world = jaw_rest @ Matrix.Rotation(0.35, 4, "X")
+    bpy.context.view_layer.update()
+    render(open_path, cam, SIZE, SIZE)
+
+    jaw.matrix_world = jaw_rest
+    mouth_open.hide_render = True
+    mouth_open.scale = (1.0, 1.0, 1.0)
+    bpy.context.view_layer.update()
+    _combine_side_by_side(shut_path, open_path, os.path.join(folder, "talk.png"))
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -1642,6 +1839,8 @@ def main() -> None:
     body = Body(materials)
     build_body(body)
     body.finish("mayor-body", rig.object)
+    jaw = build_jaw(rig, materials["muzzle"])
+    mouth_open = build_mouth_open(rig, materials["mouth-inside"])
     anchors(rig, BIPED)
     style = Style(stride=0.85, knee=0.8, head=(-5, 0, 0))
     clips(rig, BIPED, style)
@@ -1650,6 +1849,7 @@ def main() -> None:
     if args.previews:
         from lib.preview import previews
 
+        mouth_open.hide_render = True
         previews(
             rig,
             os.path.abspath(args.previews),
@@ -1658,6 +1858,7 @@ def main() -> None:
             clips=("idle", "talk", "walk"),
             entity="mayor",
         )
+        talk_preview(rig, mouth_open, jaw, os.path.abspath(args.previews))
 
 
 main()
