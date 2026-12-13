@@ -102,6 +102,7 @@ export class BackendDialogue {
     showing?: string,
     fired?: string,
     said?: string,
+    stay?: boolean,
   ): Promise<DialogueTurn> {
     try {
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
@@ -116,6 +117,7 @@ export class BackendDialogue {
           ...(showing ? { showing } : {}),
           ...(fired ? { fired } : {}),
           ...(said ? { said } : {}),
+          ...(stay ? { stay } : {}),
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
       });
