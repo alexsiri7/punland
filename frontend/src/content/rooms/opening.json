@@ -207,6 +207,14 @@
               "say": "They're still cheering down there. For a show I'm not going to play."
             },
             {
+              "move": "player",
+              "to": {
+                "x": 0.6,
+                "z": -0.8
+              },
+              "run": true
+            },
+            {
               "take": "guitar"
             },
             {
@@ -217,10 +225,13 @@
               "sound": "sfx/string-snap"
             },
             {
+              "wait": 50
+            },
+            {
               "move": "player",
               "to": {
-                "x": 3,
-                "z": -1.45
+                "x": -2.5,
+                "z": -1.2
               },
               "run": true
             },
@@ -431,13 +442,13 @@
       "target": {
         "entity": "guitar-fallen",
         "at": {
-          "x": 1.65,
-          "z": -1.45
+          "x": 0.75,
+          "z": -0.8
         }
       },
       "walkTo": {
-        "x": 1.6,
-        "z": -1.0
+        "x": 0.75,
+        "z": -0.4
       },
       "interactions": [
         {
