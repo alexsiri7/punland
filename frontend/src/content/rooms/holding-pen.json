@@ -945,8 +945,7 @@
               "to": {
                 "x": 0.8,
                 "z": -2.3
-              },
-              "run": true
+              }
             },
             {
               "say": "Kid. Off the stage, now. The beet cop's coming down those stairs, and he's asking for you.",
