@@ -16,6 +16,7 @@ import { createHotspotLayer } from './hotspots';
 import { createItemInspector } from './inspector';
 import { createInventoryBar, type InventoryBar } from './inventory';
 import { createMuteToggle } from './mute';
+import { createFeedbackView, type FeedbackSender } from './feedback';
 import { createOverlay } from './overlay';
 import { createBoardView } from './board';
 import { createPromptView } from './prompt';
@@ -34,6 +35,7 @@ import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 export type { DialogueBackend } from './dialogue';
 export type { DevStore } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
+export type { FeedbackOutcome, FeedbackSender } from './feedback';
 
 export interface Ui {
   /** The renderer has drawn the session's room and takes input there: lay the room's controls over it. */
@@ -79,6 +81,8 @@ export function mountUi(
     Partial<Pick<SoundPlayer, 'play'>>,
   /** Which model answers the characters, chosen in the Settings menu; none, no Character AI choice there. */
   characterAi?: CharacterAiStore,
+  /** Sends the player's feedback (Settings, Send feedback); none, no Feedback section. */
+  feedback?: FeedbackSender,
 ): Ui {
   const doc = container.ownerDocument;
   const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
@@ -129,7 +133,8 @@ export function mountUi(
   );
   drawer = conversation.element;
   const fullscreen = createFullscreenToggle(doc);
-  const mute = sound ? createMuteToggle(doc, sound, characterAi) : null;
+  const report = feedback && sound ? createFeedbackView(doc, feedback) : null;
+  const mute = sound ? createMuteToggle(doc, sound, characterAi, report ?? undefined) : null;
   const reveal = createHotspotReveal(doc, session, renderer);
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
@@ -166,6 +171,7 @@ export function mountUi(
     strings.element,
     weekResults.element,
     bandName.element,
+    ...(report ? [report.element] : []),
     inspector.element,
     credits.element,
     ...(dev ? [dev.element] : []),
@@ -196,6 +202,7 @@ export function mountUi(
     strings.open() ||
     weekResults.open() ||
     bandName.open() ||
+    (report?.isOpen() ?? false) ||
     inspector.open() ||
     credits.open();
   renderer.frame(() => {

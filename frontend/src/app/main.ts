@@ -19,6 +19,8 @@ import { offerUpdate } from './update';
 import { createCharacterAi } from './characterAi';
 import { devStore } from './dev';
 import { PRESETS, presetState } from './presets';
+import { trackPlay } from './telemetry';
+import { Telemetry } from '../services/telemetry';
 import type { DialogueBackend } from '../presentation/ui';
 
 /** Which model answers the characters: the Settings menu's Character AI choice. */
@@ -128,8 +130,10 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
+      // What the player does, for finding where players get stuck, and Settings' Send feedback.
+      const feedback = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi);
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, feedback);
     },
     ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue) }),
   });
@@ -152,7 +156,8 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         container.hidden = false;
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
-        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi);
+        const feedback = trackPlay(session, new Telemetry(game.id), 'preset');
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, feedback);
       },
     };
   });

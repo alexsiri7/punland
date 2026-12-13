@@ -34,6 +34,8 @@ import type { News } from '../presentation/session';
 import type { SaveStore } from '../services/save';
 
 export type Listener = (event: GameEvent) => void;
+/** Told of each command once applied, with all the events it made and the state before it (app/telemetry.ts). */
+export type CommandListener = (command: Command, events: readonly GameEvent[], before: GameState) => void;
 
 /**
  * The one stateful object (docs/ARCHITECTURE.md, section 4): it holds the game state, which
@@ -42,6 +44,7 @@ export type Listener = (event: GameEvent) => void;
  */
 export class GameSession {
   private readonly listeners = new Set<Listener>();
+  private readonly commandListeners = new Set<CommandListener>();
 
   constructor(
     readonly content: Content,
@@ -65,13 +68,23 @@ export class GameSession {
       const near = this.locate(command.hotspot);
       if (near) command = { ...command, near };
     }
+    const before = this.current;
     const { state, events } = apply(this.content, this.current, command);
     this.current = state;
     for (const event of events) {
       if (event.type === 'saved') this.save();
       for (const listener of this.listeners) listener(event);
     }
+    for (const listener of this.commandListeners) listener(command, events, before);
     return events;
+  }
+
+  /** Each command once applied, with its events; returns the unsubscribe. */
+  watchCommands(listener: CommandListener): () => void {
+    this.commandListeners.add(listener);
+    return () => {
+      this.commandListeners.delete(listener);
+    };
   }
 
   /** Returns the unsubscribe. */

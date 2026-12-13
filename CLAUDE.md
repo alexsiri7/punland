@@ -99,7 +99,8 @@ frontend/
   src/services/         api.ts (backend base URL + fetch helpers), auth.ts (sign-in with Google: the redirect, the API's
                         session, Authorization headers), save.ts (SaveStore: local per account + backend), dialogue.ts
                         (BackendDialogue: POST /dialogue/turn), player.ts (the game from before sign-in, and importing it),
-                        storage.ts, bundle.ts (fetches a bundle's files)
+                        storage.ts, bundle.ts (fetches a bundle's files), telemetry.ts (play events in batches to POST /telemetry,
+                        feedback to POST /feedback; off when Settings' "Share play data" is)
   src/presentation/     renderer.ts (the Renderer interface: SceneView, Pick, AnimationName; no engine imports),
                         audio.ts (the SoundPlayer: Web Audio, silent until the first click or key, cross-fades),
                         theme.ts (design tokens from docs/design/STYLE.md), fonts.ts (self-hosted fonts), style.css,
@@ -112,7 +113,8 @@ frontend/
                         the AI asked for the song), progress.ts (career stats, the act's goals),
                         dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),
-                        mute.ts (the mute button, and the Settings menu: audio, and characterAi.ts's Character AI choice),
+                        mute.ts (the mute button, and the Settings menu: audio, characterAi.ts's Character AI choice, and
+                        feedback.ts's Send feedback report and Share play data),
                         turn.ts (the turn-your-phone-sideways prompt over the game on a phone held upright), picture.ts
                         (the picture view: a zoom on a node with pictures opens them full screen, one per line, panning
                         slowly; a click, Escape or Leave closes it, and nothing behind it takes input meanwhile), post.ts (in the online world, a look comes up as a post: a photo of
@@ -145,6 +147,8 @@ frontend/
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),
                         patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
                         each one the player points at, goes to or talks with, turned to the player),
+                        telemetry.ts (trackPlay: the session's events and the player's actions, with what came of
+                        them, as play events, a heartbeat of active play with the open goals, and the feedback sender),
                         mirror.ts (data-scene/-world/-player/-hover/-say/-act/-player-animation/-cue on #game)
   scripts/make-placeholders.mjs  writes the placeholder models in public/models/, the room shells laid out in the
                         scene pixels of their reference art, docs/design/rooms/<room>.svg (tests/unit/placeholders.test.ts
@@ -177,6 +181,8 @@ backend/
                              the signed-in account a request is from; collaborators.py asks Annie who may use the dev site
   src/punland_api/board.py   POST /board/story: a deduction board's story told from the player's strings (only the pairs and
                              whether all are right are sent); {"lines": null} when the model can't, and the board's own lines play
+  src/punland_api/telemetry.py  POST /telemetry (play events, kept 180 days in play_events) and POST /feedback
+                             (feedback table); scripts/play_report.sql reads where players get stuck
   src/punland_api/song.py    POST /song/compose: the dream's song from the player's picks, by the dialogue's model and
                              budgets (PUNLAND_SONG_MAX_TOKENS); {"lines": null} when the model can't, and the game composes it
   tests/                     pytest

@@ -111,7 +111,9 @@ def test_malformed_database_url_degrades() -> None:
 
 
 @pytest.mark.parametrize(
-    "table", [saves.saves, saves.conversations, saves.model_calls], ids=lambda t: t.name
+    "table",
+    [saves.saves, saves.conversations, saves.model_calls, saves.play_events, saves.feedback],
+    ids=lambda t: t.name,
 )
 def test_migrations_build_the_table_the_app_queries(database: Settings, table: sa.Table) -> None:
     # The migrations and saves.py declare the tables separately; a column changed in only
