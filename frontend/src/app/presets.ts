@@ -63,6 +63,18 @@ const ACT3_INTERVIEWS = [
   'ozzy-owlsbourne',
 ];
 
+/**
+ * Act 4's endings (acts.json, act 4's next): which flag sends the Encore on to each one. Act 3's
+ * prime slot sets the flag from the highest stat; the studio's comes from selling out to the Colonel.
+ */
+const ENDINGS: readonly (readonly [string, string | undefined, string])[] = [
+  ['studio', 'sold-out', "the Colonel's studio: say yes for the jingle ending, break the contract to go home"],
+  ['star', 'ending-looks', "the star's flat and Pidge Hilton's interview"],
+  ['online', 'ending-online', 'the feed and the photo booth'],
+  ['songwriter', 'ending-lyrics', 'the High Street and the dream with the Song Master'],
+  ['band', undefined, 'backstage and the stadium'],
+];
+
 export const PRESETS: readonly Preset[] = [
   {
     id: 'amps',
@@ -137,6 +149,23 @@ export const PRESETS: readonly Preset[] = [
     when: when({ not: { stat: 'bond', atLeast: 1 } }, { inBand: 'jimi-hendricks' }, { inBand: 'bob-marrow' }, met('bartender')),
     opening: true,
   },
+  ...ENDINGS.map(
+    ([ending, flag, about]): Preset => ({
+      id: `act4-${ending}`,
+      name: `Act 4: the ${ending} ending`,
+      about: `The Encore with the bartender's heart won (bond 5 of 5), then ${about}. Lower Bond in dev mode before saying goodnight for the other tiers.`,
+      act: '4',
+      after: ['3'],
+      when: when(
+        flag ? { flag } : [],
+        { stat: 'bond', atLeast: 5 },
+        { inBand: 'jimi-hendricks' },
+        { inBand: 'bob-marrow' },
+        met('bartender'),
+      ),
+      opening: true,
+    }),
+  ),
   {
     id: 'act2',
     name: 'Act 2: opening night',

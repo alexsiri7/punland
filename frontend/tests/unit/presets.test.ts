@@ -55,6 +55,19 @@ describe('playtest presets', () => {
     expect(started('act4-bond').room).toBe('pub-closed');
   });
 
+  it.each([
+    ['act4-studio', '4-studio'],
+    ['act4-star', '4-star'],
+    ['act4-online', '4-online'],
+    ['act4-songwriter', '4-songwriter'],
+    ['act4-band', '4-band'],
+  ])('the %s preset goes on from the Encore to %s', (id, ending) => {
+    const state = started(id);
+    const next = content.acts.find((a) => a.id === '4')!.next!;
+    expect(next.find((n) => allHold(content, state, n.when ?? []))?.act).toBe(ending);
+    expect(statValue(content, state, 'bond')).toBe(5);
+  });
+
   // Requirement: Presets the game can't start.
   it('A preset the story has moved past', () => {
     const preset = { ...PRESETS[0]!, when: [{ has: 'no-such-item' } as unknown as Condition] };
