@@ -5,6 +5,7 @@ state:
   act: "1"
   carrying: [broken-guitar]
   strangers: [cop]
+  known: [crows-named]
   story:
     active: [Find The Three Crows]
     carrying: [Broken guitar]

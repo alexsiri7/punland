@@ -21,7 +21,8 @@
       "goals": [
         {
           "id": "ask-around",
-          "name": "Find out where musicians play"
+          "name": "Find out where musicians play",
+          "ask": "Where do the musicians play around here?"
         }
       ],
       "next": [
@@ -36,7 +37,7 @@
       "goals": [
         {
           "id": "reach-crows",
-          "name": "Find where the musicians play"
+          "name": "Find the way to The Three Crows"
         }
       ],
       "next": [
@@ -1290,43 +1291,51 @@
               "goals": [
                 {
                   "id": "interview-bob-marrow",
-                  "name": "Talk to Bob Marrow",
-                  "hidden": true
+                  "name": "Ask the marrow about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-mariah-carrot",
-                  "name": "Talk to Mariah Carrot",
-                  "hidden": true
+                  "name": "Ask the carrot about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-hare-styles",
-                  "name": "Talk to Hare Styles",
-                  "hidden": true
+                  "name": "Ask Hare Styles about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-kurt-cobbain",
-                  "name": "Talk to Kurt Cobb-ain",
-                  "hidden": true
+                  "name": "Ask the corn cob about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-jimi-hendricks",
-                  "name": "Talk to Jimi Hen-dricks",
-                  "hidden": true
+                  "name": "Ask the hen about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-elvis-parsley",
-                  "name": "Talk to Elvis Parsley",
-                  "hidden": true
+                  "name": "Ask the parsley about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-frank-sinatrout",
-                  "name": "Talk to Frank Sinatrout",
-                  "hidden": true
+                  "name": "Ask the trout about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-ozzy-owlsbourne",
-                  "name": "Talk to Ozzy Owlsbourne",
-                  "hidden": true
+                  "name": "Ask the owl about Bark",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 }
               ],
               "opens": [

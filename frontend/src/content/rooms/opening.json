@@ -293,7 +293,7 @@
     },
     {
       "id": "bartender",
-      "name": "Bartender",
+      "name": "Nina",
       "verb": "Talk to",
       "target": {
         "entity": "bartender",

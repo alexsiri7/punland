@@ -44,7 +44,7 @@ describe('the Annie snapshots', () => {
 
     expect(snapshotThings(content, allHold, inRoom('pub'), boxes, 'Paws Anka')).toEqual([
       { key: 'door', name: 'Street door', description: '', kind: 'scene', box: box(100) },
-      { key: 'bartender', name: 'Bartender', description: '', kind: 'character', box: box(1000) },
+      { key: 'bartender', name: 'Nina', description: '', kind: 'character', box: box(1000) },
       { key: 'fame', name: fame.name, description: look, kind: 'scene', box: box(500) },
     ]);
   });

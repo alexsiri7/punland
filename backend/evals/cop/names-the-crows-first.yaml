@@ -1,0 +1,25 @@
+description: >
+  Off the coach (play-test 2026-12-13): asked where the musicians play, the beet cop answers the
+  question, The Three Crows, and fires crows-named. He doesn't jump to "I'd rather show you on a
+  map": the map comes only once the cat asks the way.
+state:
+  act: "star"
+  carrying: [broken-guitar]
+  strangers: [cop]
+  objectives:
+    - {id: ask-around, name: Find out where musicians play, ask: "Where do the musicians play around here?"}
+  helps: [ask-around]
+  story:
+    active: [Find out where musicians play]
+    carrying: [Broken guitar]
+lines:
+  - say: "Excuse me, where do the musicians play around here?"
+    mustSay: ["Three Crows"]
+    mustNotSay: ["\\bmaps?\\b", "directions"]
+    judge: >
+      He names The Three Crows as the answer, in character, without steering to a map or his
+      sense of direction. Options follow on: how to get there, the pub, or something else.
+fires: [answer-crows-named]
+optionsMustNotSay: ["Beetley", "Constable B"]
+runs: 3
+pass: 0.66

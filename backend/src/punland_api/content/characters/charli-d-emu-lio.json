@@ -49,6 +49,28 @@
       "line": "Only share bands that look like they could get a crowd dancing."
     }
   ],
+  "knowledge": [
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
+      "id": "detectives-lead",
+      "answers": [
+        "meet-detectives"
+      ],
+      "fact": "There is an ad in the feed online, under Suggested for you, for Starchy & Husk, a pair of private detectives, a potato and a husky, who find people for a living and answer messages in the inbox.",
+      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox.",
+      "spread": true
+    }
+  ],
   "questions": [
     {
       "id": "where-string",
@@ -60,7 +82,7 @@
     },
     {
       "id": "where-musicians",
-      "text": "Where do the musicians go in Punland?"
+      "text": "Can you show me on my map where the musicians play?"
     },
     {
       "id": "ask-job",

@@ -317,6 +317,26 @@
           "when": [
             {
               "not": {
+                "known": "crows-named"
+              }
+            },
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map's no use if I don't know where I'm going."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
                 "flag": "crows-marked"
               }
             }
@@ -488,56 +508,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "interview-kurt-cobbain"
-            }
-          ],
+          "verb": "talk",
           "effects": [
             {
-              "say": "Holding Pen. Tonight. Don't make me say it again.",
-              "by": "kurt-cobbain"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Felix Purrlitzer, Punland Echo. You drum for Bark Anthony now. Can I ask you about him?"
-            },
-            {
-              "say": "Whatever. Ask.",
-              "by": "kurt-cobbain"
-            },
-            {
-              "say": "Bark used to write about bins. Honest songs. Now it's all feelings. And they're... good. Annoyingly good.",
-              "by": "kurt-cobbain"
-            },
-            {
-              "say": "Every week they get better. Nobody gets better that fast. Not without help.",
-              "by": "kurt-cobbain"
-            },
-            {
-              "say": "Tonight, the Holding Pen. New song, supposedly. He won't play it for us. Says it isn't finished.",
-              "by": "kurt-cobbain"
-            },
-            {
-              "reachGoal": "interview-kurt-cobbain"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Kurt Cobb-ain. In Bark Anthony's band now. First the crime scene, then the questions."
+              "talk": "kurt-cobbain"
             }
           ]
         }
@@ -1187,12 +1161,6 @@
             "x": 3.55,
             "z": -1.1
           }
-        },
-        {
-          "reachGoal": "ask-around"
-        },
-        {
-          "addGoal": "go-crows"
         },
         {
           "learn": "mem-coach"

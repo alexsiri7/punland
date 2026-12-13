@@ -327,12 +327,29 @@ export const ARRIVAL_END: { x: number; y: number } = scenePoint(
   ([...arrival.effects].reverse().find((effect) => effect.move === 'player') as { to: { x: number; z: number } }).to,
 );
 
-/** What the Arrival leaves behind, read from its effects: the goals it reaches and adds, and the flags it sets. */
-const arrivalEffects = arrival.effects as { reachGoal?: string; addGoal?: string; set?: string; to?: boolean }[];
-const ARRIVED: Pick<Save, 'goals' | 'addedGoals' | 'flags'> = {
+/**
+ * The beet cop's first answer, off the coach: he names The Three Crows (the knowledge item
+ * `crows-named`), which reaches finding out where musicians play and adds going there.
+ */
+const crowsNamed = (contentFile('knowledge.json') as { knowledge: { id: string; effects?: unknown[] }[] }).knowledge.find(
+  (k) => k.id === 'crows-named',
+)!;
+
+/**
+ * What the Arrival leaves behind, once the cop has named The Three Crows, read from their effects:
+ * the goals they reach and add, the flags they set, and the name known.
+ */
+const arrivalEffects = [...arrival.effects, ...(crowsNamed.effects ?? [])] as {
+  reachGoal?: string;
+  addGoal?: string;
+  set?: string;
+  to?: boolean;
+}[];
+const ARRIVED: Pick<Save, 'goals' | 'addedGoals' | 'flags' | 'known'> = {
   goals: arrivalEffects.flatMap((effect) => (effect.reachGoal ? [effect.reachGoal] : [])),
   addedGoals: arrivalEffects.flatMap((effect) => (effect.addGoal ? [effect.addGoal] : [])),
   flags: Object.fromEntries(arrivalEffects.flatMap((effect) => (effect.set ? [[effect.set, effect.to ?? true]] : []))),
+  known: [crowsNamed.id],
 };
 
 /**
@@ -352,7 +369,7 @@ export async function newGame(page: Page, url = '/'): Promise<void> {
   await expect(game(page)).toHaveAttribute('data-say', '', { timeout: 10_000 });
 }
 
-/** Continues a game saved in the coach station just after the Arrival: a new game, less the wait. */
+/** Continues a game saved in the coach station just after the Arrival and the cop naming The Three Crows: a new game, less the wait. */
 export async function arrive(page: Page): Promise<void> {
   await seedSave(page, { room: content.coachStation, act: '1', stats: content.newStats, ...ARRIVED });
   await continueGame(page);
@@ -366,6 +383,17 @@ export async function arrive(page: Page): Promise<void> {
  * sets off the cop's trigger without the AI (dialogue spec, "Triggers without the AI"): he marks it.
  */
 export async function toOutsidePub(page: Page): Promise<void> {
+  // Fresh off the coach the cop's chat is open, and without the AI it offers the cat's goal:
+  // asked where the musicians play, he names The Three Crows (`crows-named`). Then he's left.
+  // Only while finding out where musicians play is open: the chat's first turn comes a moment after it opens.
+  const ask = conversation(page).getByRole('button', { name: /where do the musicians play/i });
+  if (await goal(page, /^find out where musicians play$/i).count()) {
+    await ask.click({ timeout: 30_000 });
+    await expect(goal(page, /^find the way to the three crows$/i)).toBeAttached({ timeout: 20_000 });
+    const leave = conversation(page).getByRole('button', { name: 'Leave' });
+    if (await leave.isVisible()) await leave.click();
+    await skipLines(page);
+  }
   if ((await hotspot(page, content.mapStand).count()) > 0) {
     await clickHotspot(page, content.mapStand);
     await expect(inventoryItem(page, content.mapItem)).toBeAttached();
@@ -711,7 +739,7 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at' | 'named'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at' | 'named' | 'known'>;
 
 let seeds = 0;
 

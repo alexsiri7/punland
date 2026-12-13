@@ -106,6 +106,510 @@
           ]
         }
       ]
+    },
+    {
+      "id": "henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Talk to",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 1.2,
+          "z": -1.75
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 2.4,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": 6.5,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 11,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": -0.2,
+                "z": -1.95
+              },
+              "clip": "point"
+            },
+            {
+              "at": {
+                "x": -5,
+                "z": -1.6
+              },
+              "clip": "nod",
+              "faces": {
+                "x": -3.55,
+                "z": -2.4
+              }
+            }
+          ],
+          "pauseMs": 4000
+        }
+      },
+      "walkTo": {
+        "x": 1.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "henny-lennox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Talk to",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.3,
+          "z": -2.5
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "take"
+            },
+            {
+              "at": {
+                "x": -0.3,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 8,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 12,
+                "z": -1.95
+              },
+              "clip": "use"
+            }
+          ],
+          "pauseMs": 3500
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "egg-sheeran"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Talk to",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -3.55,
+          "z": -2.4
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -6,
+                "z": -1.2
+              },
+              "clip": "look",
+              "faces": "camera"
+            },
+            {
+              "at": {
+                "x": -8.4,
+                "z": -1.5
+              },
+              "clip": "bored"
+            },
+            {
+              "at": {
+                "x": -4.3,
+                "z": -0.9
+              },
+              "clip": "look",
+              "faces": {
+                "x": -3.27,
+                "z": -1.52
+              }
+            }
+          ],
+          "pauseMs": 5000
+        }
+      },
+      "walkTo": {
+        "x": -3.3,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "eggy-pop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": -1.9,
+          "z": -2.4
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -1.9,
+                "z": -2.4
+              },
+              "clip": "use",
+              "faces": {
+                "x": -1.9,
+                "z": -1.7
+              }
+            },
+            {
+              "at": {
+                "x": -1.3,
+                "z": -2.4
+              },
+              "clip": "bored",
+              "faces": "camera"
+            }
+          ],
+          "pauseMs": 6000
+        }
+      },
+      "walkTo": {
+        "x": -1.9,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "cluck-berry"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "broody-mars",
+      "name": "Broody Mars",
+      "verb": "Talk to",
+      "target": {
+        "entity": "broody-mars",
+        "at": {
+          "x": 10.2,
+          "z": -1.95
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 12,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 8.2,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 5.8,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 9,
+                "z": -1.2
+              },
+              "clip": "shrug",
+              "faces": "camera"
+            }
+          ],
+          "pauseMs": 4000
+        }
+      },
+      "walkTo": {
+        "x": 10.2,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "broody-mars"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "shopper-radish",
+      "name": "Ruby Radish",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-radish",
+        "at": {
+          "x": -3,
+          "z": -0.8
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": -3.9,
+                "z": -1.95
+              },
+              "clip": "take",
+              "faces": {
+                "x": -4.58,
+                "z": -3.65
+              }
+            },
+            {
+              "at": {
+                "x": -0.3,
+                "z": -1.95
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": 2.3,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "use"
+            },
+            {
+              "at": {
+                "x": -2.2,
+                "z": -1.3
+              },
+              "clip": "give",
+              "faces": {
+                "x": -2.22,
+                "z": -1.79
+              }
+            },
+            {
+              "at": {
+                "x": -1.8,
+                "z": -1.25
+              },
+              "clip": "nod",
+              "faces": {
+                "x": -1.9,
+                "z": -2.4
+              }
+            },
+            {
+              "at": {
+                "x": -2.2,
+                "z": -1.3
+              },
+              "clip": "take",
+              "faces": {
+                "x": -2.22,
+                "z": -1.79
+              }
+            },
+            {
+              "at": {
+                "x": -3.9,
+                "z": -1.95
+              },
+              "clip": "give",
+              "faces": {
+                "x": -4.58,
+                "z": -3.65
+              }
+            }
+          ],
+          "pauseMs": 3000
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-radish"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
+    },
+    {
+      "id": "shopper-onion",
+      "name": "Shallot Holmes",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-onion",
+        "at": {
+          "x": 1.8,
+          "z": -0.6
+        },
+        "patrol": {
+          "path": [
+            {
+              "at": {
+                "x": 2.3,
+                "z": -1.95
+              },
+              "clip": "look"
+            },
+            {
+              "at": {
+                "x": 7,
+                "z": -1.95
+              },
+              "clip": "curious"
+            },
+            {
+              "at": {
+                "x": 10.8,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": -0.1,
+                "z": -1.95
+              },
+              "clip": "pickup"
+            },
+            {
+              "at": {
+                "x": 3.6,
+                "z": -1.4
+              },
+              "clip": "curious"
+            }
+          ],
+          "pauseMs": 4000
+        }
+      },
+      "walkTo": {
+        "x": 1.6,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-onion"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-jingle"
+        }
+      ]
     }
   ],
   "onStart": [
@@ -120,17 +624,61 @@
       ],
       "effects": [
         {
-          "wait": 600
+          "wait": 1000
         },
         {
-          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "say": "Co-op, Co-op, it's all in stock! Open all hours, round the clock!",
+          "by": "tannoy"
+        },
+        {
+          "perform": "sing",
+          "by": "henny-lennox"
+        },
+        {
+          "perform": "sing",
+          "by": "eggy-pop"
+        },
+        {
+          "perform": "sing",
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": "sing",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Co-op, Co-op, it's all in stock!",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Open all hours, round the clock!",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "CO-OP, CO-OP, IT'S ALL IN STOCK! OPEN ALL HOURS, ROUND THE CLOCK!",
           "by": "crowd"
         },
         {
-          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+          "say": "My voice, every hour, between the beans and the bargains."
         },
         {
-          "say": "Nobody looks up. Why would they? It's only the jingle."
+          "say": "Everyone knows the words. Nobody knows it's me."
+        },
+        {
+          "perform": null,
+          "by": "henny-lennox"
+        },
+        {
+          "perform": null,
+          "by": "eggy-pop"
+        },
+        {
+          "perform": null,
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": null,
+          "by": "cluck-berry"
         },
         {
           "say": "Your stool's still warm, kid. Whenever you want it.",
@@ -159,17 +707,61 @@
       ],
       "effects": [
         {
-          "wait": 600
+          "wait": 1000
         },
         {
-          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "say": "Co-op, Co-op, it's all in stock! Open all hours, round the clock!",
+          "by": "tannoy"
+        },
+        {
+          "perform": "sing",
+          "by": "henny-lennox"
+        },
+        {
+          "perform": "sing",
+          "by": "eggy-pop"
+        },
+        {
+          "perform": "sing",
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": "sing",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Co-op, Co-op, it's all in stock!",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Open all hours, round the clock!",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "CO-OP, CO-OP, IT'S ALL IN STOCK! OPEN ALL HOURS, ROUND THE CLOCK!",
           "by": "crowd"
         },
         {
-          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+          "say": "My voice, every hour, between the beans and the bargains."
         },
         {
-          "say": "Nobody looks up. Why would they? It's only the jingle."
+          "say": "Everyone knows the words. Nobody knows it's me."
+        },
+        {
+          "perform": null,
+          "by": "henny-lennox"
+        },
+        {
+          "perform": null,
+          "by": "eggy-pop"
+        },
+        {
+          "perform": null,
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": null,
+          "by": "cluck-berry"
         },
         {
           "say": "Your stool misses you, kid.",
@@ -194,17 +786,61 @@
       ],
       "effects": [
         {
-          "wait": 600
+          "wait": 1000
         },
         {
-          "say": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\"",
+          "say": "Co-op, Co-op, it's all in stock! Open all hours, round the clock!",
+          "by": "tannoy"
+        },
+        {
+          "perform": "sing",
+          "by": "henny-lennox"
+        },
+        {
+          "perform": "sing",
+          "by": "eggy-pop"
+        },
+        {
+          "perform": "sing",
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": "sing",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Co-op, Co-op, it's all in stock!",
+          "by": "henny-lennox"
+        },
+        {
+          "say": "Open all hours, round the clock!",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "CO-OP, CO-OP, IT'S ALL IN STOCK! OPEN ALL HOURS, ROUND THE CLOCK!",
           "by": "crowd"
         },
         {
-          "say": "My voice, on the tannoy, every hour, between the beans and the bargains."
+          "say": "My voice, every hour, between the beans and the bargains."
         },
         {
-          "say": "Nobody looks up. Why would they? It's only the jingle."
+          "say": "Everyone knows the words. Nobody knows it's me."
+        },
+        {
+          "perform": null,
+          "by": "henny-lennox"
+        },
+        {
+          "perform": null,
+          "by": "eggy-pop"
+        },
+        {
+          "perform": null,
+          "by": "egg-sheeran"
+        },
+        {
+          "perform": null,
+          "by": "cluck-berry"
         },
         {
           "say": "Kid? Kid! ...Suit yourself.",
