@@ -286,7 +286,8 @@
               "wait": 1500
             },
             {
-              "say": "Up on the big screen they show the crowd, and there's the bartender from The Three Crows, cheering like a big sister."
+              "say": "Go on, kid! Milk's on the house!",
+              "by": "bartender"
             },
             {
               "putAway": true
