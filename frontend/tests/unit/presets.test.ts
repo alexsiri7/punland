@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PRESETS, presetState } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
 import { type Condition, type GameState, memoryCandidates, statValue } from '../../src/domain';
-import { allHold, apply } from '../../src/rules';
+import { allHold, apply, offers } from '../../src/rules';
 
 // Scenes spec, "Playtest presets": dev mode offers ready-made games that start where a playtest wants to be.
 const content = loadContent();
@@ -66,6 +66,14 @@ describe('playtest presets', () => {
     const next = content.acts.find((a) => a.id === '4')!.next!;
     expect(next.find((n) => allHold(content, state, n.when ?? []))?.act).toBe(ending);
     expect(statValue(content, state, 'bond')).toBe(5);
+  });
+
+  // Invariant: every progress trigger has a way without the AI. The Encore ends on goodnight:
+  // without the AI, the panel offers to hand back the empty glass the bartender gave him.
+  it('the Encore can end without the AI: the bartender is offered the empty glass', () => {
+    const state = started('act4-friends');
+    expect(state.inventory.carried).toContain('empty-glass');
+    expect(offers(content, state, 'bartender')).toContainEqual({ kind: 'show', item: 'empty-glass', name: 'Empty glass' });
   });
 
   // Requirement: Presets the game can't start.

@@ -2747,6 +2747,18 @@ function singing(effects: readonly Effect[], state: GameState): readonly Effect[
     composing ||= 'compose' in effect;
     if (!('sing' in effect) || composing) return [effect];
     const latest = state.songs?.at(-1) ?? state.song;
+    const duet = effect.with;
+    if (duet !== undefined) {
+      // A duet (schema 1.82): a line each in turn, the player first, both singing throughout.
+      const lines = latest ? latest.lines.map((line) => `"${line}"`) : [effect.sing];
+      return [
+        { perform: 'sing' },
+        { perform: 'sing', by: duet },
+        ...lines.flatMap((line, i): Effect[] => [i % 2 === 1 ? { say: line, by: duet } : { say: line }, { wait: speechMs(line) }]),
+        { perform: null },
+        { perform: null, by: duet },
+      ];
+    }
     const lines = latest ? verses(latest.lines) : [effect.sing];
     // Sung, not said: the player performs `sing` through the lines (schema 1.38).
     return [{ perform: 'sing' }, ...lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]), { perform: null }];
