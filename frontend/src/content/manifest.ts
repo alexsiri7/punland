@@ -117,8 +117,9 @@ export interface Manifest {
  * marked with shapes, instead of photos; and `onWrong`, the line said as strings snap.
  * And 79 a patch bay's lead `cable` colours and `chart` (the hook-up chart beside the sockets),
  * and a patch bay judged at the end waits for every lead.
+ * And 80 a `connect` pin's `says`: what the board's teller says about a photo as it is picked up.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 79 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 80 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

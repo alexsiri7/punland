@@ -5211,3 +5211,11 @@ body {
     animation: none;
   }
 }
+
+/* Who says a line over the board (a photo's `says`, schema 1.80): the teller's name above it. */
+.strings-said-by {
+  display: block;
+  font: 400 calc(18px * var(--s)) / 1.1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}

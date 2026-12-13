@@ -808,6 +808,13 @@ A deduction board's photos SHALL be shuffled and scattered over the board afresh
 - WHEN a deduction board opens, closes and opens again
 - THEN its photos hang in a different order on different spots, none over the middle photo
 
+### Requirement: A photo's line as it is picked up
+A pin MAY give `says` (schema 1.80), a plain description of its photo of at most 140 characters. Each time the player picks that photo up, the board's story teller (else the player) SHALL say it over the board for a moment, with the teller's name.
+
+#### Scenario: Starchy says what a photo shows
+- WHEN the player clicks a photo whose pin says "A broken glass on the floor." on a board told by Starchy
+- THEN "Starchy" and "A broken glass on the floor." show over the board for a moment
+
 ### Requirement: A deduction board's content is checked
 Each card's `links` SHALL name the photos that prove it. The content check SHALL refuse a link that is not a photo and a card, a photo in no link or in more than one, a card with fewer than two photos, and `cards` without a `story` or a `story` without `cards`.
 

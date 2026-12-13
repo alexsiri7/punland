@@ -157,6 +157,9 @@ export function createStringsView(
   const pinClicked = (id: string) => {
     const connecting = session.state.connecting;
     if (!connecting || connecting.solved || (connecting.telling && !connecting.telling.lines)) return;
+    // What the board's teller says about a photo, each time it is picked up (schema 1.80).
+    const says = connecting.pins.find((pin) => pin.id === id)?.says;
+    if (says !== undefined && picked !== id) say(says, connecting.story?.by);
     if (picked === null) pick(id);
     else if (picked === id) pick(null);
     else if (cables && cables.isSocket(picked) === cables.isSocket(id)) pick(id);
@@ -166,9 +169,15 @@ export function createStringsView(
       session.dispatch({ type: 'tieString', a: from, b: id });
     }
   };
-  /** The board's `onWrong` line, up for a moment. */
-  const say = (line: string) => {
-    said.textContent = line;
+  /** A line said over the board, up for a moment: `onWrong`, or a photo's `says` by its teller. */
+  const say = (line: string, by?: string) => {
+    const who = by && Object.hasOwn(session.content.characters, by) ? session.content.characters[by]!.name : by;
+    if (who) {
+      const name = doc.createElement('span');
+      name.className = 'strings-said-by';
+      name.textContent = who;
+      said.replaceChildren(name, doc.createTextNode(line));
+    } else said.textContent = line;
     said.hidden = false;
     const mine = ++saying;
     schedule(() => {

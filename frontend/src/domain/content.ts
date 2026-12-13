@@ -1414,6 +1414,11 @@ export interface StringPin {
   socket?: SocketShape;
   /** On a `look: "cables"` board (schema 1.79): this lead's cable colour. */
   cable?: CableColour;
+  /**
+   * What is said about the photo each time the player picks it up (schema 1.80): by the board's
+   * story teller, else the player. A plain description, "A broken glass on the floor."
+   */
+  says?: string;
 }
 
 /** The colours a patch bay's lead may be (schema 1.79), each a palette colour (theme.ts). */
