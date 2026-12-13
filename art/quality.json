@@ -53,7 +53,7 @@
     },
     "character/crow": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/crow"
     },
     "character/dolly-partridge": {
@@ -63,7 +63,7 @@
     },
     "character/edgar-caw": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/edgar-caw"
     },
     "character/egg-sheeran": {
@@ -213,12 +213,12 @@
     },
     "character/russell-caw": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/russell-caw"
     },
     "character/sheryl-caw": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-13",
       "previews": "docs/screenshots/blender/sheryl-caw"
     },
     "character/shop-owner": {
