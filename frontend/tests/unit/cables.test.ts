@@ -231,6 +231,19 @@ describe('a patch bay judged at the end, with coloured leads and its chart (sche
     expect(session.state.connecting!.strung).toEqual([]);
   });
 
+  it('plugs a lead dragged onto a socket', () => {
+    const { session, strings } = open({});
+    const lead = strings.element.querySelector('[data-pin="lead-bass"]')!;
+    const socket = strings.element.querySelector('[data-pin="socket-1"]')!;
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => socket;
+    lead.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, button: 0 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 60, clientY: 80 }));
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 60, clientY: 80 }));
+    document.elementFromPoint = original;
+    expect(session.state.connecting!.strung).toEqual([['lead-bass', 'socket-1']]);
+  });
+
   it('all in right, says the right line once and is solved', () => {
     const { session, click, said } = open({});
     click('lead-bass');

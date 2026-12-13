@@ -239,6 +239,55 @@ describe('the board on screen', () => {
     expect(document.activeElement).toBe(pin('carton'));
   });
 
+  /** A drag from one pin to a point over another (or over nothing), by pointer events. */
+  function dragPin(from: HTMLElement, over: Element | null, path: [number, number][] = [[40, 30]]) {
+    const original = document.elementFromPoint;
+    document.elementFromPoint = () => over;
+    try {
+      from.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, button: 0 }));
+      for (const [x, y] of path) document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: y }));
+      const [x, y] = path.at(-1)!;
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: x, clientY: y }));
+    } finally {
+      document.elementFromPoint = original;
+    }
+  }
+
+  it('ties a string dragged from one pin to another, drawing it under the pointer as it goes', () => {
+    const { strings, pin, lines } = view();
+    const original = document.elementFromPoint;
+    pin('carton').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: 10, clientY: 10, button: 0 }));
+    document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: 40, clientY: 30 }));
+    expect(strings.element.querySelector('.strings-drag')!.classList.contains('dragging')).toBe(true);
+    expect(pin('carton').getAttribute('aria-pressed')).toBe('true');
+    document.elementFromPoint = () => pin('stain').querySelector('img');
+    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: 40, clientY: 30 }));
+    document.elementFromPoint = original;
+    expect(strings.element.querySelector('.strings-drag')!.classList.contains('dragging')).toBe(false);
+    expect(lines('tied')).toEqual(['carton stain']);
+  });
+
+  it('puts the pin down when a drag ends off any pin, and a short press is still a click', () => {
+    const { pin, lines } = view();
+    dragPin(pin('carton'), null);
+    expect(pin('carton').getAttribute('aria-pressed')).toBe('false');
+    expect(lines('tied')).toEqual([]);
+    // Moved less than a few pixels: no drag, so the click that follows picks it.
+    dragPin(pin('carton'), pin('carton'), [[12, 11]]);
+    pin('carton').click();
+    expect(pin('carton').getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('puts the pin down when dragged out and back onto it, the click that follows doing nothing', () => {
+    const { pin } = view();
+    dragPin(pin('carton'), pin('carton'));
+    pin('carton').click();
+    expect(pin('carton').getAttribute('aria-pressed')).toBe('false');
+    // The next click is a click again.
+    pin('carton').click();
+    expect(pin('carton').getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('picks a pin, then ties string to the next: a wrong pair snaps and falls, a right one stays', () => {
     const { pin, lines, timers } = view();
     pin('carton').click();
