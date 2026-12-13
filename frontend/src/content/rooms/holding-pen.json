@@ -652,7 +652,7 @@
               "by": "baa-no"
             },
             {
-              "say": "Kid. You'll be wanting this. Kept it safe, like I said. Tuned it, too.",
+              "say": "Kid. You'll be wanting this. You left it behind when you ran. I kept it safe, and tuned it, too.",
               "by": "bartender"
             },
             {
@@ -966,17 +966,13 @@
               "expression": "neutral"
             },
             {
-              "say": "Leave the guitar, kid. It'll only slow you down. I'll keep it safe till you're back.",
-              "by": "bartender"
-            },
-            {
               "putAway": true
             },
             {
-              "gesture": "give"
+              "take": "guitar"
             },
             {
-              "take": "guitar"
+              "sound": "sfx/string-snap"
             },
             {
               "reachGoal": "go-on"

@@ -201,27 +201,28 @@
               "gesture": "point"
             },
             {
-              "say": "Leave the guitar, kid. It'll only slow you down. I'll keep it safe till you're back.",
-              "by": "bartender"
-            },
-            {
-              "gesture": "give"
-            },
-            {
-              "take": "guitar"
-            },
-            {
               "sound": "sfx/crowd-cheer"
             },
             {
               "say": "They're still cheering down there. For a show I'm not going to play."
             },
             {
+              "take": "guitar"
+            },
+            {
+              "set": "guitar-dropped",
+              "to": true
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
               "move": "player",
               "to": {
                 "x": 3,
                 "z": -1.45
-              }
+              },
+              "run": true
             },
             {
               "fade": "out",
@@ -420,6 +421,40 @@
           "not": {
             "flag": "bark-show-seen"
           }
+        }
+      ]
+    },
+    {
+      "id": "dropped-guitar",
+      "name": "Guitar",
+      "verb": "Look at",
+      "target": {
+        "entity": "guitar",
+        "at": {
+          "x": 2.1,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": 1.9,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My guitar!"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "guitar-dropped"
         }
       ]
     }
