@@ -112,14 +112,14 @@ describe('running in a cutscene (rules)', () => {
     expect(ran.cue!.ms).toBeLessThan(walked.cue!.ms);
   });
 
-  it('refuses run on anything but the player, or not true', () => {
+  it('refuses a run that is not true, and takes one on a character (schema 1.86)', () => {
     const broken = (effect: Json) => {
       const copy = structuredClone(files);
       hotspot(copy['content/rooms/pub.json'] as Json, 'bar').interactions.unshift({ verb: 'look', effects: [effect] });
       return validateContent(copy);
     };
-    expect(broken({ move: 'busker', to: { x: 300, y: 560 }, run: true })).toContainEqual(
-      expect.objectContaining({ field: expect.stringMatching(/\.run$/), message: expect.stringMatching(/only with the player/) }),
+    expect(broken({ move: 'busker', to: { x: 300, y: 560 }, run: true })).not.toContainEqual(
+      expect.objectContaining({ field: expect.stringMatching(/\.run$/) }),
     );
     expect(broken({ move: 'player', to: { x: 300, y: 560 }, run: 'fast' })).toContainEqual(
       expect.objectContaining({ field: expect.stringMatching(/\.run$/), message: 'must be true' }),

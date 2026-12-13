@@ -3081,7 +3081,8 @@ function move(
   const metres = room.units === 'metres';
   const way = characterWay(content, state, hotspot.id, a, b);
   const length = groundLength(a, way, space);
-  const pace = metres ? NPC_PACE : WALK_SPEED;
+  // Running (schema 1.86) as the player runs: RUN_SCALE times the pace.
+  const pace = (metres ? NPC_PACE : WALK_SPEED) * (effect.run ? RUN_SCALE : 1);
   const ms = metres ? easedMs(length, pace) : (length / pace) * 1000;
   const via = way.slice(0, -1).map((p) => space.from(p));
   events.push({
@@ -3091,6 +3092,7 @@ function move(
     to: { ...effect.to },
     ms,
     ...(via.length > 0 ? { via } : {}),
+    ...(effect.run ? { run: true as const } : {}),
   });
   return { state: { ...state, placed: { ...state.placed, [key]: { ...effect.to } } }, ms };
 }

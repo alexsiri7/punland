@@ -528,7 +528,7 @@ export function readContent(files: ContentFiles): ContentResult {
       const closeUp = entry.get("closeUp").optional((field) => field.boolean());
       // What the player calls them until they hear the name (schema 1.65, domain/names.ts).
       const stranger = entry.get("stranger").optional((field) => field.text());
-      // How every other character's chat refers to them (schema 1.86).
+      // How every other character's chat refers to them (schema 1.87).
       const pronouns = entry
         .get("pronouns")
         .optional((field) => {
@@ -2235,7 +2235,7 @@ function readStats(file: Field, knownIds: Known): Stat[] {
 }
 
 /**
- * A stat's `notice` (schema 1.86): numbers `from` and `full`, `full` the greater, and the
+ * A stat's `notice` (schema 1.87): numbers `from` and `full`, `full` the greater, and the
  * conditions it holds while.
  */
 function readNotice(field: Field, known: Known): StatNotice {
@@ -4800,8 +4800,6 @@ function readEffect(effect: Field, known: Known): Effect {
       const from = effect.get("from").optional(point);
       const run = effect.get("run").optional((field) => {
         if (field.value !== true) field.problem("must be true");
-        else if (move !== "player")
-          field.problem("goes only with the player: only the player runs");
         return true as const;
       });
       return {

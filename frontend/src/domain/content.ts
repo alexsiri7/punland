@@ -762,14 +762,14 @@ export interface Character extends Entity {
    */
   closeUp?: false;
   /**
-   * How the character is referred to (schema 1.86): `he`, `she` or `they`. Every other
+   * How the character is referred to (schema 1.87): `he`, `she` or `they`. Every other
    * character's chat is told it whenever it mentions them, so nobody guesses their gender
    * (owner 2026-12-13: a chat called Nina the bartender "he"). For the backend.
    */
   pronouns?: Pronouns;
 }
 
-/** A character's pronouns (schema 1.86): he/him, she/her or they/them. */
+/** A character's pronouns (schema 1.87): he/him, she/her or they/them. */
 export const PRONOUNS = ["he", "she", "they"] as const;
 export type Pronouns = (typeof PRONOUNS)[number];
 
@@ -1153,8 +1153,8 @@ export type Effect =
    * A character or object a hotspot of the current room places, or the player ("player"), moves
    * to `to`, put at `from` first when given. The effects after it run once it gets there.
    * Points are scene points: a placed entity's may be off-screen, to come into or leave the frame;
-   * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player
-   * only, schema 1.63): they run there, as a double click runs, in half the time.
+   * the player's are on the floor. Where an entity ends up is kept, and saved. `run` (the player,
+   * schema 1.63; a character too, schema 1.86): they run there, as a double click runs, in half the time.
    */
   | { move: string; to: FloorPoint; from?: FloorPoint; run?: true }
   /**

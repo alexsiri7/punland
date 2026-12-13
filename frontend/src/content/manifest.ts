@@ -125,10 +125,11 @@ export interface Manifest {
  * And 84 a `converse` effect's `stay`: the character ends the conversation, not the player.
  * And 85 a stat's `notice`: the townsfolk turn to look at the player as he walks by only as that
  * stat (his fame) climbs, from none at `from` to all at `full`, and only while its `when` holds.
- * And 86 a character's `pronouns` (he, she or they), told to every other character's chat that
+ * And 86 a `move`'s `run` for a character too: it runs there (the bartender running out to stop him).
+ * And 87 a character's `pronouns` (he, she or they), told to every other character's chat that
  * mentions them.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 86 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 87 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

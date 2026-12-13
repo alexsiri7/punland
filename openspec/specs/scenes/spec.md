@@ -592,11 +592,15 @@ While the player lies, a click on the floor, an arrow key or a click on a hotspo
 - THEN its interaction runs where they lie, and they stay lying
 
 ### Requirement: Running in a cutscene
-A `move` of the player MAY say `run: true` (schema 1.63): the player SHALL run there, as a double click runs, and the effects after it wait as long as the run takes. `run` on anything but the player is refused by the content check.
+A `move` of the player MAY say `run: true` (schema 1.63): the player SHALL run there, as a double click runs, and the effects after it wait as long as the run takes. A `move` of a character placed in the room MAY say `run: true` too (schema 1.86): it SHALL run there, playing `run` (its `walk`, quicker, without one), in half the time its walk takes. `run` on an object is ignored.
 
 #### Scenario: Running for the coach
 - WHEN a cutscene moves the player to the coach with `run: true`
 - THEN the player runs there, `data-player-animation` reading `run`, quicker than a walk
+
+#### Scenario: The bartender runs out to stop him
+- WHEN a cutscene moves the bartender to the player with `run: true`
+- THEN she runs there, in half the time her walk would take, and the line after it waits till she arrives
 
 ### Requirement: Sitting on the rounds
 A patrol stop MAY name a `seat` (with no `clip`, or with a seated clip `eat`, `drink`, `chat` or `laugh`, schema 1.56): a character on its rounds SHALL sit down there for the stop, playing any seated clip over `sit` while keeping the seat's facing, and stand up (`STAND_MS`) before it walks on.

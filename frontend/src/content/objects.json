@@ -21,6 +21,11 @@
       "model": "object/guitar"
     },
     {
+      "id": "guitar-fallen",
+      "name": "Guitar",
+      "model": "object/guitar-fallen"
+    },
+    {
       "id": "electric-guitar",
       "name": "Electric guitar",
       "model": "object/electric-guitar"

@@ -1346,6 +1346,15 @@ describe('moves', () => {
     expect(events[0]).toMatchObject({ type: 'entityMoved', hotspot: 'bartender', ms: (320 / WALK_SPEED) * 1000 });
   });
 
+  // Scenes spec, "Running in a cutscene": a character's move with run runs there in half the time.
+  it('The bartender runs out to stop him', () => {
+    const given = editedRoom('pub', (room) => {
+      room.onStart = [{ effects: [{ move: 'bartender', to: { x: 1020, y: 520 }, run: true }] }];
+    });
+    const { events } = apply(given, { ...newGame(given), room: 'pub' }, begin);
+    expect(events[0]).toMatchObject({ type: 'entityMoved', hotspot: 'bartender', run: true, ms: (320 / WALK_SPEED / 2) * 1000 });
+  });
+
   it('walks the player there, the next effect waiting as long', () => {
     const given = drive([{ move: 'player', to: { x: 420, y: 550 } }, { say: 'Here.' }]);
     const at = newGame(given).at;
