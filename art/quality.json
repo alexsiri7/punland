@@ -776,8 +776,9 @@
       "previews": "docs/screenshots/blender/pub"
     },
     "scene/pub-closed": {
-      "status": "pending",
-      "issue": 767
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/pub-closed"
     },
     "scene/rehearsal-room": {
       "status": "passed",
