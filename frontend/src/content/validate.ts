@@ -4433,7 +4433,7 @@ function readConnect(effect: Field, known: Known): Effect {
     field.list((card) => {
       card.object();
       for (const key of Object.keys(isObject(card.value) ? card.value : {})) {
-        if (key !== "id" && key !== "text")
+        if (key !== "id" && key !== "text" && key !== "says")
           card.get(key).problem("is not part of a card");
       }
       const id = card.get("id").text();
@@ -4445,7 +4445,11 @@ function readConnect(effect: Field, known: Known): Effect {
         text.length > CARD_TEXT_MAX
       )
         card.get("text").problem(`must be at most ${CARD_TEXT_MAX} characters`);
-      return { id, text };
+      // What the teller says as a right pair is tied (schema 1.81).
+      const says = card.get("says").optional((field) => field.text());
+      if (says !== undefined && says.length > PIN_SAYS_MAX)
+        card.get("says").problem(`must be at most ${PIN_SAYS_MAX} characters`);
+      return { id, text, ...(says !== undefined && { says }) };
     }),
   );
   if (

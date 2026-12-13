@@ -876,7 +876,10 @@ function tieToCard(
     events.push({ type: 'stringUntied', a, b });
     return { ...state, connecting: { ...rest, strung: strung.filter((pair) => !same(pair)) } };
   }
-  events.push({ type: 'stringTied', a, b });
+  // Two photos that prove the same card: a right pair, which the teller answers (schema 1.81).
+  const cardOf = (pin: string) => board.links.find(([photo]) => photo === pin)?.[1];
+  const proves = cardOf(a);
+  events.push({ type: 'stringTied', a, b, ...(proves !== undefined && proves === cardOf(b) && { proves }) });
   return { ...state, connecting: { ...rest, strung: [...strung, [a, b]] } };
 }
 

@@ -395,6 +395,12 @@ describe('a deduction board in content (cards and story, schema 1.74)', () => {
     expect(withSays('x'.repeat(141)).map((p) => p.message).join()).toMatch(/at most 140 characters/);
   });
 
+  it("takes a card's says line (schema 1.81), up to a length", () => {
+    const withSays = (says: string) => validateContent(deductionContent({ cards: CARDS.map((card, i) => (i === 0 ? { ...card, says } : card)) }));
+    expect(withSays('Juice, not blood.')).toEqual([]);
+    expect(withSays('x'.repeat(141)).map((p) => p.message).join()).toMatch(/at most 140 characters/);
+  });
+
   it('refuses a photo-to-photo link, a photo in no link or two, a card with fewer than two photos, a card id a pin has, no story, and a story without cards', () => {
     const messages = (extra: Record<string, unknown>) => validateContent(deductionContent(extra)).map((p) => p.message).join(' | ');
     expect(messages({ links: [['carton', 'stain'], ['song', 'fed'], ['cheese', 'fed']] })).toMatch(/must be a photo and a card/);
@@ -430,6 +436,14 @@ describe('a deduction board in play', () => {
     expect(untied.state.connecting?.strung).toEqual([['carton', 'stain']]);
     // Not every photo is strung: no story yet.
     expect(run(content, untied.state, { type: 'tellStory' }).events).toEqual([]);
+  });
+
+  it('marks a tie of two photos that prove one card with that card, and no other tie (schema 1.81)', () => {
+    const { content, state } = deduction();
+    expect(run(content, state, { type: 'tieString', a: 'stain', b: 'carton' }).events).toEqual([
+      { type: 'stringTied', a: 'stain', b: 'carton', proves: 'juice' },
+    ]);
+    expect(run(content, state, { type: 'tieString', a: 'stain', b: 'song' }).events).toEqual([{ type: 'stringTied', a: 'stain', b: 'song' }]);
   });
 
   it("asks for the story with the teller's name and the groups of photos, never the answer", () => {
@@ -572,6 +586,28 @@ describe('a deduction board on screen', () => {
     expect(said.hidden).toBe(false);
     expect(said.querySelector('.strings-said-by')?.textContent).toBe('Bartender');
     expect(said.textContent).toBe('BartenderA carton of Beet It!, half drunk.');
+  });
+
+  it('has the teller answer a right pair as it is tied, and say nothing to a wrong one (schema 1.81)', () => {
+    const content = loadContent(
+      deductionContent({ cards: CARDS.map((card) => (card.id === 'juice' ? { ...card, says: 'Juice and a carton. No blood, then.' } : card)) }),
+    );
+    const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const strings = createStringsView(document, session, () => {});
+    document.body.append(strings.element);
+    session.dispatch({ type: 'activate', hotspot: 'bar' });
+    session.dispatch({ type: 'tick', dtMs: 10000 });
+    session.dispatch({ type: 'skip' });
+    const said = strings.element.querySelector<HTMLElement>('.strings-said')!;
+    const tie = (a: string, b: string) => {
+      strings.element.querySelector<HTMLButtonElement>(`[data-pin="${a}"]`)!.click();
+      strings.element.querySelector<HTMLButtonElement>(`[data-pin="${b}"]`)!.click();
+    };
+    tie('carton', 'song');
+    expect(said.hidden).toBe(true);
+    tie('stain', 'carton');
+    expect(said.hidden).toBe(false);
+    expect(said.textContent).toBe('BartenderJuice and a carton. No blood, then.');
   });
 
   it('never pins up the cards, and shows Tell the story only once every photo is strung', () => {

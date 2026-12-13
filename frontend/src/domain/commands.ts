@@ -377,7 +377,7 @@ export type GameEvent =
   /** A `connect` string board opened (schema 1.66). */
   | { type: 'stringsShown' }
   /** String tied between two pins a link names: it stays. */
-  | { type: 'stringTied'; a: string; b: string }
+  | { type: 'stringTied'; a: string; b: string; /** On a deduction board, the card both photos prove (schema 1.81). */ proves?: string }
   /** String tied between two pins no link names: it snaps and falls. On a `check: "end"` board, every string snaps when the last one is tied and they are not all right. */
   | { type: 'stringSnapped'; a: string; b: string }
   /** On a `check: "end"` board (schema 1.69), a string taken off a pin to tie that pin elsewhere. */

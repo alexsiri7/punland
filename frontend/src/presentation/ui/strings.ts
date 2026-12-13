@@ -421,6 +421,9 @@ export function createStringsView(
       // On a board judged as each is tied, the player's line for a right one.
       const onRight = session.state.connecting?.onRight;
       if (onRight && !session.state.connecting?.check) say(onRight);
+      // On a deduction board, the teller's answer to a right pair (schema 1.81).
+      const right = event.proves && session.state.connecting?.cards?.find((card) => card.id === event.proves)?.says;
+      if (right) say(right, session.state.connecting?.story?.by);
       status.textContent = `${nameOf(event.a)} and ${nameOf(event.b)}: ${cables ? 'plugged in' : 'tied'}.`;
       showTell();
     } else if (event.type === 'stringUntied') {
