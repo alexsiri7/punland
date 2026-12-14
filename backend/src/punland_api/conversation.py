@@ -2946,6 +2946,15 @@ def deals_brief(
             "that deal is SETTLED: never repeat accepting or offer deal negotiation, and make "
             'Option 3 a natural goodbye with kind:"leave".'
         )
+    if include_options and any(
+        fact.state == "unrevealed" and (deal.choices or deal.id.startswith("join"))
+        for deal, fact in deal_states(character, facts)
+    ):
+        lines.append(
+            "A band-joining deal above is not stated yet: do not volunteer your terms in your "
+            "own speech, but you may include an option letting the cat ask whether you'll "
+            "join his band."
+        )
     return lines
 
 

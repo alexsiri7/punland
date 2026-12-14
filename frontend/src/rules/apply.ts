@@ -36,6 +36,7 @@ import {
   dealCanGive,
   dealNotYet,
   dealState,
+  isJoinDeal,
   DOLLY_MS,
   PULL_BACK_MS,
   DOOR_MS,
@@ -1659,15 +1660,26 @@ export function offers(content: Content, state: GameState, character: string): O
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
   // Deal offline faces (#546, #552): Ask while unrevealed, Say when model-judged ready,
-  // "Ask to join: on <instrument>" when choose:plays, and Ask/Say for requires-only engine deals.
+  // "Ask to join: on <instrument>" for band-joining deals (both choose:plays and fixed-instrument
+  // join deals like Jimi Hen-dricks), and Ask/Say for requires-only engine deals.
+  let joinAskAdded = false;
   const dealOffers: Offer[] = deals.flatMap((deal): Offer[] => {
     const ds = dealState(content, state, character, deal);
-    const joins = deal.choose?.from === 'plays';
+    const joins = isJoinDeal(deal) && !deal.show?.length;
     if (ds === 'unrevealed') {
-      return [{ kind: 'deal', deal: deal.id, action: 'reveal', ...(joins ? { text: JOIN_QUESTION, joins: true as const } : { text: 'Ask: what would it take?' }) }];
+      if (joins) {
+        if (joinAskAdded) return [];
+        joinAskAdded = true;
+        return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: JOIN_QUESTION, joins: true as const }];
+      }
+      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: 'Ask: what would it take?' }];
     }
     // A band deal not ready yet is still asked (#608): the character says what it still wants.
-    if (ds === 'stated' && joins) return [{ kind: 'deal', deal: deal.id, action: 'ask', text: JOIN_QUESTION, joins: true }];
+    if (ds === 'stated' && joins) {
+      if (joinAskAdded) return [];
+      joinAskAdded = true;
+      return [{ kind: 'deal', deal: deal.id, action: 'ask', text: JOIN_QUESTION, joins: true }];
+    }
     if (ds !== 'ready') return [];
     if (deal.choose?.from === 'plays') {
       const plays = Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [];
@@ -1675,6 +1687,21 @@ export function offers(content: Content, state: GameState, character: string): O
         const label = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
         return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}`, joins: true };
       });
+    }
+    if (joins) {
+      const joined = deal.gives.effects.find((e): e is Extract<Effect, { join: string }> => 'join' in e);
+      const instrument = joined?.as;
+      const label =
+        instrument && Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
+      return [
+        {
+          kind: 'deal',
+          deal: deal.id,
+          action: 'give',
+          text: label ? `Ask to join: on ${label.toLowerCase()}` : deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}`,
+          joins: true,
+        },
+      ];
     }
     if (deal.judge === 'model' && deal.say !== undefined) {
       return [{ kind: 'deal', deal: deal.id, action: 'give', text: `Say: ${deal.say}` }];

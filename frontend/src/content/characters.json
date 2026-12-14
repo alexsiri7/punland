@@ -122,6 +122,11 @@
               "not": {
                 "flag": "room-rented"
               }
+            },
+            {
+              "not": {
+                "flag": "job-offered"
+              }
             }
           ],
           "text": "Rooms aren't your line: if the cat asks who lets rooms, shrug that folk about town would know, and that landlords in Punland only let to someone with a job."
@@ -687,9 +692,14 @@
               "not": {
                 "goal": "get-milk"
               }
+            },
+            {
+              "not": {
+                "has": "glass-of-milk"
+              }
             }
           ],
-          "text": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test."
+          "text": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test. Include an option letting the cat ask you for a glass of milk."
         },
         {
           "when": [
@@ -6032,7 +6042,15 @@
               "act": "2"
             },
             {
-              "flag": "jimi-terms-heard"
+              "any": [
+                {
+                  "flag": "jimi-terms-heard"
+                },
+                {
+                  "stat": "score",
+                  "atLeast": 150
+                }
+              ]
             }
           ],
           "repeat": true

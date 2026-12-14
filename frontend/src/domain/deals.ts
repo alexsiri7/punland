@@ -23,6 +23,11 @@ export interface DealFact {
   lapsed?: boolean;
 }
 
+/** Whether `deal` recruits a character into the band (via `choose: plays` or a fixed `join` effect). */
+export function isJoinDeal(deal: Deal): boolean {
+  return deal.choose?.from === 'plays' || deal.gives.effects.some((e) => 'join' in e);
+}
+
 /**
  * Pure state machine for a character's deal (dialogue spec, "Deals"):
  * - `done`: its `when` act is over, or its `reaches` goal is reached, or it already gave (unless
@@ -56,12 +61,19 @@ export function dealState(content: Content, state: GameState, character: string,
   // 5. `requires` with `{ not: { inBand: character } }` also treats already-in-band as done until they leave (#552).
   if ((deal.requires ?? []).some(isNotSelfInBand) && state.band.some((m) => m.character === character)) return 'done';
 
+  const hasShow = !deal.show?.length || deal.show.some((item) => state.inventory.carried.includes(item));
+  const blocked = dayActionBlocked(content, state) && hasEndDay(content, deal.gives.effects);
+  const readyNow = !blocked && allHold(content, state, deal.requires) && hasShow;
+
   // 6. Unrevealed when `reveal` is present and neither stated nor its hidden `reaches` goal shown.
+  // A non-show band-joining deal whose requirements ALREADY hold skips the outdated refusal/reveal
+  // step and goes straight to `ready` so the player isn't forced to ask twice.
   if (deal.reveal !== undefined) {
     const revealed =
       (state.stated ?? []).includes(key) ||
       (deal.reaches !== undefined && isHiddenGoalShown(content, state, deal.reaches));
     if (!revealed) {
+      if (isJoinDeal(deal) && !deal.show?.length && readyNow) return 'ready';
       if (!allHold(content, state, deal.reveal.when)) return 'hidden';
       if (dayActionBlocked(content, state) && hasEndDay(content, deal.reveal.effects)) return 'hidden';
       return 'unrevealed';
@@ -70,9 +82,7 @@ export function dealState(content: Content, state: GameState, character: string,
 
   // 7. Ready when `requires` hold, (if `show` is listed) at least one `show` item is carried,
   // and `gives` is not blocked as a day action while a day end is pending or on show night.
-  const hasShow = !deal.show?.length || deal.show.some((item) => state.inventory.carried.includes(item));
-  const blocked = dayActionBlocked(content, state) && hasEndDay(content, deal.gives.effects);
-  return !blocked && allHold(content, state, deal.requires) && hasShow ? 'ready' : 'stated';
+  return readyNow ? 'ready' : 'stated';
 }
 
 /** Whether the model may call `give:<deal>` once the deal is `ready`. Engine `show` deals are given only by showing. */

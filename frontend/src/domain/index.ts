@@ -47,6 +47,7 @@ export {
   dealNotYet,
   type DealState,
   dealState,
+  isJoinDeal,
 } from './deals';
 export {
   dealHintLabel,

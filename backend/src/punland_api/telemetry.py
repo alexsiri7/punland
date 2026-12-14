@@ -150,10 +150,20 @@ PROGRESSED = frozenset(
         "used",
         "goalReached",
         "itemAdded",
+        "itemRemoved",
         "pickedUp",
         "triggerFired",
         "conversationStarted",
         "roomChanged",
+        "hotspotHidden",
+        "hotspotShown",
+        "prompted",
+        "statChanged",
+        "rankChanged",
+        "learned",
+        "dealGiven",
+        "dealRevealed",
+        "joinedBand",
     }
 )
 
@@ -327,6 +337,8 @@ def format_session_markdown(session_id: str, rows: list[dict[str, Any]]) -> str:
             lines.append(f"- **{t}** ⚡ Trigger fired: `{d.get('character')}/{d.get('trigger')}`")
         elif kind == "interact":
             came = d.get("came") if isinstance(d.get("came"), list) else []
+            if not came:
+                continue
             progressed = any(c in PROGRESSED for c in came)
             badge = "✓" if progressed else "❌ dead-end"
             via = f" with `{d['item']}`" if d.get("item") else ""
@@ -444,7 +456,8 @@ def build_quality_report(engine: sa.Engine, *, site: str = PROD, days: int = 30)
                     goal_durations[g].append(max(0.0, (at - started).total_seconds() / 60.0))
             elif kind == "interact":
                 came = d.get("came") if isinstance(d.get("came"), list) else []
-                if not any(c in PROGRESSED for c in came):
+                # Ignore empty `came` (walk-start clicks before arriving at a hotspot/exit).
+                if came and not any(c in PROGRESSED for c in came):
                     key = f"{d.get('item') or '(click)'} -> {d.get('hotspot')}"
                     dead_end_pairs[key] += 1
                     for g in open_since:
