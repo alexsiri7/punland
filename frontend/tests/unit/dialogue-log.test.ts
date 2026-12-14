@@ -116,3 +116,45 @@ describe('the conversation log', () => {
     expect(turnEvents.at(-1)).toEqual({ line: 'Streamed line.', alreadySpoke: true });
   });
 });
+
+// Alex's playtest 2026-12-14: after a streamed AI line, every line of a scripted talk in the drawer
+// turned into that first line as it went into the log.
+describe('lines said in the drawer after a streamed line', () => {
+  it('log as themselves, not as the streamed line', async () => {
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    let calls = 0;
+    const panel = createDialoguePanel(
+      document,
+      session,
+      {
+        turn: async (_char, _reply, _carrying, _facts, _showing, _fired, _said, _stay, onPartial) => {
+          calls += 1;
+          if (calls === 1) return { line: '', options: [{ text: 'Hello.' }, { text: 'Bye.', leave: true }], ended: false };
+          onPartial?.({ line: 'First line.' });
+          return { line: 'First line.', options: [{ text: 'Go on.' }, { text: 'Bye.', leave: true }], ended: false };
+        },
+      },
+      { left: () => {} },
+    );
+    const el = panel.element;
+    const logged = () => [...el.querySelectorAll('.dialogue-log li')].map((li) => li.textContent);
+    session.dispatch({ type: 'begin', talk: 'busker' as CharacterId });
+    await vi.waitFor(() => expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(2));
+    el.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+    await vi.waitFor(() => expect(el.querySelector('.dialogue-options button')?.textContent).toContain('Go on.'));
+    el.querySelector<HTMLElement>('.dialogue-line')!.click();
+    expect(el.querySelector('.dialogue-line')?.textContent).toBe('First line.');
+
+    // A scripted talk's lines, as the session says them while the drawer is up.
+    const listeners = (session as unknown as { listeners: Set<(event: unknown) => void> }).listeners;
+    const say = (line: string, by: string) => {
+      for (const listener of listeners) listener({ type: 'said', line, by });
+    };
+    say('Second line.', 'busker');
+    say('Mine.', 'player');
+    say('Third line.', 'busker');
+    say('Fourth line.', 'busker');
+    expect(logged()).toEqual(['Hello.', 'First line.', 'Second line.', 'Mine.', 'Third line.']);
+    expect(el.querySelector('.dialogue-line')?.textContent).toBe('Fourth line.');
+  });
+});
