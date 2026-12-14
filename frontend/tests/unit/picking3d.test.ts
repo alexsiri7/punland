@@ -272,6 +272,108 @@ describe('the 3D renderer, picking', () => {
       expect(r.hotspotAt(doorOnly, undefined, { prefer: 'flyer' })).toBe('door');
     });
   });
+
+  // Scenes spec, "Clicking off the path": clicking a wall, furniture, kerb, or sky brings Paws close to it.
+  describe('clicking off the walkable path (floorNear)', () => {
+    function streetScene(): Group {
+      const scene = new Group();
+      const camera = new PerspectiveCamera(30);
+      camera.name = 'cam_main';
+      camera.position.set(0, 2.5, 8);
+      camera.lookAt(0, 1.0, -2);
+      // Narrow pavement strip: z in [-2, 0], x in [-15, 15].
+      const floor = new Mesh(new PlaneGeometry(30, 2));
+      floor.name = 'floor';
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, -1);
+      // Shopfront wall behind the pavement at z = -2.2 (left half only, x in [-8, 0]).
+      const wall = new Mesh(new BoxGeometry(8, 3, 0.2));
+      wall.name = 'shopfront';
+      wall.position.set(-4, 1.5, -2.2);
+      // Foreground table sitting near the front edge of the pavement at (-0.5, 0.4, -0.3).
+      const table = new Mesh(new BoxGeometry(0.8, 0.8, 0.6));
+      table.name = 'table';
+      table.position.set(-0.5, 0.4, -0.3);
+      // Kerb/road strip just in front of the pavement (z in [0, 1.5]).
+      const road = new Mesh(new PlaneGeometry(30, 1.5));
+      road.name = 'road';
+      road.rotation.x = -Math.PI / 2;
+      road.position.set(0, -0.1, 0.75);
+      // Distant city backdrop 45m behind the street (right side).
+      const city = new Mesh(new BoxGeometry(80, 20, 1));
+      city.name = 'city_backdrop';
+      city.position.set(20, 8, -45);
+      scene.add(camera, floor, wall, table, road, city);
+      return scene;
+    }
+
+    function streetRoom(): Promise<Room> {
+      return Room.build(
+        {
+          room: 'high-street',
+          model: 'scene/high-street',
+          units: 'metres',
+          walkable: [
+            { x: -14, y: -1.8 },
+            { x: 14, y: -1.8 },
+            { x: 14, y: 0 },
+            { x: -14, y: 0 },
+          ],
+          entities: [],
+          player: { model: 'character/protagonist', at: { x: 0, y: -1 }, visible: true },
+        } as SceneView,
+        fakeModels({ 'scene/high-street': streetScene }),
+      );
+    }
+
+    it('returns the exact point when clicking directly on the floor', async () => {
+      const r = await streetRoom();
+      const click = toScene(r, new Vector3(1.5, 0, -1.0));
+      const picked = r.floorNear(click)!;
+      expect(picked.x).toBeCloseTo(1.5, 1);
+      expect(picked.y).toBeCloseTo(-1.0, 1);
+    });
+
+    it('projects a click on a shopfront wall down to the ground in front of it', async () => {
+      const r = await streetRoom();
+      const click = toScene(r, new Vector3(-2.5, 1.6, -2.1));
+      expect(r.floorAt(click)).toBeNull();
+      const picked = r.floorNear(click)!;
+      expect(picked.x).toBeCloseTo(-2.5, 1);
+      expect(picked.y).toBeCloseTo(-2.1, 1);
+    });
+
+    it('resolves a click on foreground furniture to the furniture instead of the floor behind it', async () => {
+      const r = await streetRoom();
+      const click = toScene(r, new Vector3(-0.5, 0.65, 0.0));
+      const picked = r.floorNear(click)!;
+      expect(picked.x).toBeCloseTo(-0.5, 1);
+      expect(picked.y).toBeGreaterThan(-0.7);
+    });
+
+    it('resolves a click on the road in front of the pavement to the ground right below it', async () => {
+      const r = await streetRoom();
+      const click = toScene(r, new Vector3(1.2, -0.1, 0.5));
+      expect(r.floorAt(click)).toBeNull();
+      const picked = r.floorNear(click)!;
+      expect(picked.x).toBeCloseTo(1.2, 1);
+      expect(picked.y).toBeCloseTo(0.5, 1);
+    });
+
+    it('falls back to the closest visible walkable point when clicking sky or a distant backdrop', async () => {
+      const r = await streetRoom();
+      // Right-hand upper sky / distant city_backdrop at z = -45m.
+      const skyClick = { x: 1000, y: 120 };
+      expect(r.floorAt(skyClick)).toBeNull();
+      const picked = r.floorNear(skyClick)!;
+      // Directly underneath sx = 1000 on the visible back edge of the sidewalk (not x = +14m at the far end!).
+      expect(picked.y).toBeCloseTo(-1.8, 1);
+      expect(picked.x).toBeGreaterThan(1.5);
+      expect(picked.x).toBeLessThan(4.5);
+      const projected = toScene(r, new Vector3(picked.x, 0, picked.y));
+      expect(projected.x).toBeCloseTo(skyClick.x, -1);
+    });
+  });
 });
 
 /** Where a point of the world is drawn in the room's view, in scene pixels. */

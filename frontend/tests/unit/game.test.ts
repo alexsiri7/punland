@@ -285,4 +285,16 @@ describe('the game, drawn by a renderer', () => {
       { moving: ['busker'], prefer: 'sign' },
     ]);
   });
+
+  it('shows the walk-target ring at the clamped walkable destination when clicking off the path', () => {
+    const rings: Array<{ at: { x: number; y: number }; run: boolean }> = [];
+    Object.assign(renderer, {
+      showWalkTarget: (at: { x: number; y: number }, run = false) => rings.push({ at, run }),
+    });
+    // Street walkable y spans 500..640; clicking high up at y = 100 clamps to the back edge (y = 500).
+    renderer.pick = () => ({ kind: 'floor', at: { x: 500, y: 100 } });
+    renderer.canvas().dispatchEvent(new MouseEvent('pointerdown', { clientX: 500, clientY: 100 }));
+    expect(game.state.walk?.target).toEqual({ x: 500, y: 500 });
+    expect(rings).toEqual([{ at: { x: 500, y: 500 }, run: false }]);
+  });
 });
