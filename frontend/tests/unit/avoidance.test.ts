@@ -898,7 +898,8 @@ describe('player avoids patroller (app integration)', () => {
       expect(res.session.state.talking).toBe('bartender');
       expect(res.walkMs).toBeLessThanOrEqual(4500);
     }
-  });
+    // Eighteen simulated walks through the whole pub: about 5 s of CPU on CI, over vitest's default timeout.
+  }, 30_000);
 
   it('a paused patroller waits briefly at its stop when a moving walker is passing by, then sets off once clear', () => {
     const start = patroller(space.to({ x: 1.9, y: -1.8 }), { path: [space.to({ x: 1.2, y: -0.6 })], pauseMs: 100 }, openFloor, [], gait);
