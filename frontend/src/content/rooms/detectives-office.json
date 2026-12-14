@@ -531,9 +531,313 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Photos, notes and red string. Most of the cases are lost cats. Not my sort of lost cat."
+              "say": "A cork board and a tin of pins. Most of their cases are lost cats. Not my sort of lost cat."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "board-print",
+      "name": "Photo of the paw print",
+      "verb": "Look at",
+      "target": {
+        "node": "board-print"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Starchy's photo of the paw print in the red."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-print"
+        }
+      ]
+    },
+    {
+      "id": "board-glass",
+      "name": "Photo of the broken glass",
+      "verb": "Look at",
+      "target": {
+        "node": "board-glass"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A broken glass on the floor, by the red puddle."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-print"
+        }
+      ]
+    },
+    {
+      "id": "board-page",
+      "name": "Photo of the old page",
+      "verb": "Look at",
+      "target": {
+        "node": "board-page"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An old page from the Song Master's flat. Bark's Number One on it."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-old-songs"
+        }
+      ]
+    },
+    {
+      "id": "board-bark",
+      "name": "Photo of Bark Anthony",
+      "verb": "Look at",
+      "target": {
+        "node": "board-bark"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark Anthony, circled in red."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "goal": "find-suspect"
+        }
+      ]
+    },
+    {
+      "id": "board-carton",
+      "name": "Photo of the Beet It! carton",
+      "verb": "Look at",
+      "target": {
+        "node": "board-carton"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A carton of Beet It! from Bark's fridge."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-cheese"
+        }
+      ]
+    },
+    {
+      "id": "board-fridge",
+      "name": "Photo of Bark's fridge",
+      "verb": "Look at",
+      "target": {
+        "node": "board-fridge"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark's fridge. Nothing in it but cheese."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-cheese"
+        }
+      ]
+    },
+    {
+      "id": "board-cuffs",
+      "name": "Photo of the handcuffs",
+      "verb": "Look at",
+      "target": {
+        "node": "board-cuffs"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Handcuffs on Bark's radiator. One cuff's chewed half through."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "clue-cuffs"
+        }
+      ]
+    },
+    {
+      "id": "board-notepad",
+      "name": "Photo of the notepad",
+      "verb": "Look at",
+      "target": {
+        "node": "board-notepad"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "notepad-found"
+        }
+      ]
+    },
+    {
+      "id": "board-song",
+      "name": "Bark's new song",
+      "verb": "Look at",
+      "target": {
+        "node": "board-song"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark's new song. It's all about cheese."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "goal": "question-band"
+        }
+      ]
+    },
+    {
+      "id": "board-pass",
+      "name": "Photo of the crew pass",
+      "verb": "Look at",
+      "target": {
+        "node": "board-pass"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A crew pass for Bark's show tonight."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "goal": "talk-case"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "board-string",
+      "name": "Red string",
+      "verb": "Look at",
+      "target": {
+        "node": "board-string"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -2.15
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Red string from every photo, and every one of them runs back to Bark."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "goal": "talk-case"
         }
       ]
     },
