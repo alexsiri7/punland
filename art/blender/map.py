@@ -1051,12 +1051,6 @@ class MapDiorama:
             add_rot_box(carto, (bx - 0.03, 0.052, bz), (0.11, 0.032, 0.070), (0, yaw, 0), "paper-light")
             add_rot_box(carto, (bx + 0.06, 0.044, bz), (0.04, 0.022, 0.045), (0, yaw, 0), "window-glow")
 
-        for pin_pos in self.pins.values():
-            px, pz = pin_pos.x, pin_pos.z
-            add_flat_disc(carto, px, 0.0070, pz, 0.110, "table-trim", sides=18)
-            add_flat_disc(carto, px, 0.0080, pz, 0.092, "brass", sides=18)
-            add_flat_disc(carto, px, 0.0090, pz, 0.062, "paper-light", sides=16)
-
         cr_x, cr_z, cr_r = -2.90, -0.25, 0.30
         self._compass_rose(carto, cr_x, cr_z, cr_r)
 
