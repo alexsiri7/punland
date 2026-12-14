@@ -130,6 +130,11 @@
           "not": {
             "flag": "room-rented"
           }
+        },
+        {
+          "not": {
+            "flag": "job-offered"
+          }
         }
       ]
     },
@@ -683,7 +688,7 @@
       ]
     },
     {
-      "line": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test.",
+      "line": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test. Include an option letting the cat ask you for a glass of milk.",
       "when": [
         {
           "act": "1"
@@ -694,6 +699,11 @@
         {
           "not": {
             "goal": "get-milk"
+          }
+        },
+        {
+          "not": {
+            "has": "glass-of-milk"
           }
         }
       ]

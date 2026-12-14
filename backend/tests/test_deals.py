@@ -628,3 +628,15 @@ def test_show_deal_just_fired_tells_model_and_reacts_offline(
         "(The cat holds up Mayor's rosette (this really happened).)"
         in (model.calls[-1]["messages"][-1]["content"])
     )
+
+
+def test_unrevealed_join_deal_allows_option_without_volunteering_terms() -> None:
+    facts = GameFacts(
+        act="2",
+        spent=[],
+        deals={ELVIS.id: [DealFact(id="join", state="unrevealed")]},
+    )
+    p = prepare(ELVIS, Conversation(), None, facts=facts)
+    prompt = p.messages[0]["content"]
+    assert "Don't volunteer what you want" in prompt
+    assert "join his band" in prompt

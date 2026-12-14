@@ -171,3 +171,56 @@ def test_quality_report_scores_puzzle_friction(client: TestClient) -> None:
     assert md.status_code == 200
     assert "Puzzles Ranked by Friction" in md.text
     assert "`get-approval`" in md.text
+
+
+def test_walk_start_and_progress_interactions_not_counted_as_dead_ends(client: TestClient) -> None:
+    res = client.post(
+        "/telemetry",
+        headers=DEV_PLAYER,
+        json={
+            "session": "dev-s2",
+            "game": "tune-story",
+            "sent": NOW,
+            "events": [
+                {"kind": "goalAdded", "t": NOW - 30_000, "data": {"goal": "clean-bathroom"}},
+                # Walk-start click (empty came) must not count as dead-end.
+                {"kind": "interact", "t": NOW - 25_000, "data": {"hotspot": "door", "came": []}},
+                # Picking up / hiding a prop must count as progress, not dead-end.
+                {
+                    "kind": "interact",
+                    "t": NOW - 20_000,
+                    "data": {"hotspot": "mess-cloth", "came": ["interacted", "hotspotHidden"]},
+                },
+                # Cooking / removing items must count as progress, not dead-end.
+                {
+                    "kind": "interact",
+                    "t": NOW - 15_000,
+                    "data": {"hotspot": "stove", "came": ["interacted", "itemRemoved", "said"]},
+                },
+                # Actual dead-end (flavor line only).
+                {
+                    "kind": "interact",
+                    "t": NOW - 10_000,
+                    "data": {"hotspot": "bin", "came": ["interacted", "said"]},
+                },
+                {"kind": "goal", "t": NOW - 5_000, "data": {"goal": "clean-bathroom"}},
+            ],
+        },
+    )
+    assert res.status_code == 204
+    report = client.get(
+        "/dev/report?site=dev&days=7",
+        headers={"Authorization": f"Bearer {LOG_TOKEN}"},
+    ).json()
+    goals = {g["goal"]: g for g in report["goals"]}
+    assert goals["clean-bathroom"]["dead_ends"] == 1
+    assert report["top_dead_ends"] == [{"action": "(click) -> bin", "count": 1}]
+
+    md = client.get(
+        "/dev/sessions/dev-s2?format=markdown",
+        headers={"Authorization": f"Bearer {LOG_TOKEN}"},
+    ).text
+    assert "Click `door`" not in md
+    assert "Click `mess-cloth` → ✓" in md
+    assert "Click `stove` → ✓" in md
+    assert "Click `bin` → ❌ dead-end" in md

@@ -2,6 +2,7 @@ import {
   ANSWER_PREFIX,
   characterDealNotYet,
   DEAL_GIVE_PREFIX,
+  DEAL_REVEAL_PREFIX,
   type DialogueLinePreview,
   type DialogueTurn,
   type FallbackReason,
@@ -749,8 +750,25 @@ export function createDialoguePanel(
         });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
     // asked of a musician, and Ask to join once they are ready, not left to free typing.
+    // Asking while not ready yet (`reveal` / `ask`) stays inside the live conversation instead of
+    // ending it; accepting (`give`) runs the deterministic deal face.
     const faces = over || reason ? [] : (session.offers?.(character) ?? []).filter((offer) => offer.kind === 'deal' && offer.joins === true);
-    const shows = [...offered, ...faces].map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pick(offer)]);
+    const pickFace = (offer: Offer) => {
+      if (offer.kind === 'deal' && (offer.action === 'reveal' || offer.action === 'ask')) {
+        if (offer.action === 'reveal') {
+          fromPanel(() =>
+            session.dispatch({ type: 'trigger', character, trigger: `${DEAL_REVEAL_PREFIX}${offer.deal}` }),
+          );
+        }
+        void reply('Will you join my band?');
+        return;
+      }
+      pick(offer);
+    };
+    const shows = [
+      ...offered.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pick(offer)]),
+      ...faces.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pickFace(offer)]),
+    ];
     options.replaceChildren(...[...replies, ...shows].map(([text, onClick, mark], i) => button(text, onClick, i, mark)));
     field.disabled = false;
     send.disabled = false;
