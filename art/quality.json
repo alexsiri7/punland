@@ -406,6 +406,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/flyer"
     },
+    "object/amp-manual": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/amp-manual"
+    },
     "object/followers-10": {
       "status": "passed",
       "date": "2026-12-08",

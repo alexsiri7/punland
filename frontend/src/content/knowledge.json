@@ -837,8 +837,8 @@
       "answers": [
         "own-song"
       ],
-      "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. Mr P. Ano's music shop has a flyer for them.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop.",
+      "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. There's a flyer for them pinned on the Co-op's noticeboard.",
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard.",
       "effects": [
         {
           "learn": "sm-gives-lessons"

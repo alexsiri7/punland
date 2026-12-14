@@ -48,7 +48,7 @@ describe('Rules as commands and events', () => {
       activate('door'),
       useMap,
       activate('high-street'),
-      activate('shop'),
+      activate('co-op-door'),
       activate('lesson-flyer'),
       activate('door'),
       activate('intercom'),
@@ -59,7 +59,7 @@ describe('Rules as commands and events', () => {
     expect(played.events).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ type: 'roomChanged', room: 'map' }),
-        expect.objectContaining({ type: 'roomChanged', room: 'music-shop' }),
+        expect.objectContaining({ type: 'roomChanged', room: 'co-op' }),
         expect.objectContaining({ type: 'pickedUp', item: 'lesson-flyer', hotspot: 'lesson-flyer' }),
         expect.objectContaining({ type: 'said', line: NO_CHEESE }),
       ]),

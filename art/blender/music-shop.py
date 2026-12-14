@@ -2412,6 +2412,9 @@ class MusicShop:
     def _build_amp_combo(self) -> None:
         combo = self.lens.at(400, 480, self.wall).x
         self.amp(combo, 0.58, 0.0, 0.50, 0.32, speakers=1, has_feet=True, top_panel=True)
+        # Prop place on the combo's top, right of its carry handle, where the shop's amp manual
+        # lies (`place_amp`, object/amp-manual).
+        self.room.place_node("amp", (combo + 0.212, 0.50, self.wall + 0.055 + 0.16), facing=-8)
 
     def amp(
         self,

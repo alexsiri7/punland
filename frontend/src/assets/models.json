@@ -88,6 +88,14 @@
       }
     },
     {
+      "id": "object/amp-manual",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/amp-manual.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/map-pin",
       "kind": "object",
       "model3d": {

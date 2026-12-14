@@ -180,7 +180,7 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
     expect(state.room).toBe('opening');
 
     // The High Street by the map: the shop's last string gone, and the Song Master's flyer.
-    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('lesson-flyer'), activate('amp-manual'), activate('door')]).state;
+    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('amp-manual'), activate('door'), activate('co-op-door'), activate('lesson-flyer'), activate('door')]).state;
     expect(state.flags['string-sold-out']).toBe(true);
 
     // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
