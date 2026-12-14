@@ -1337,11 +1337,7 @@ export function patrols(
           for (let i = 0; i < 12; i++) {
             const a = (i / 12) * Math.PI * 2;
             const snappedWalk = nearestFree(walk.to({ x: curRoom.x + Math.cos(a) * r, y: curRoom.y + Math.sin(a) * r }), roomFloor, roomStill);
-            const path = walkPath(curWalk, snappedWalk, roomFloor, roomStill);
-            const end = path[path.length - 1];
-            if (end && Math.hypot(end.x - snappedWalk.x, end.y - snappedWalk.y) <= 1e-1) {
-              targetCandidates.push(walk.from(snappedWalk));
-            }
+            targetCandidates.push(walk.from(snappedWalk));
           }
         }
       }

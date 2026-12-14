@@ -35,10 +35,10 @@ export const TALK_STAY_MIN_RATIO = 0.6;
 const COMFORT_RATIO = 1.6;
 
 /** How many angles around a character to probe when searching for an unobstructed talk spot. */
-const RING_ANGLES = 24;
+const RING_ANGLES = 16;
 
 /** Radii (in `CHAT_DISTANCE` multiples) probed around a character when searching for a clear spot. */
-const RING_RADII = [1.0, 1.35, 1.75, 2.05] as const;
+const RING_RADII = [1.0, 1.4, 1.9] as const;
 
 export interface Sightline {
   /** Number of bystanders intruding into the sightline corridor between `from` and `to`. */
@@ -194,8 +194,13 @@ export function optimizeTalkSpot(input: TalkSpotInput): TalkSpotResult {
   // Otherwise search candidate spots around `targetAt` on the walkable floor.
   const candidates: FloorPoint[] = [];
   const pushUnique = (raw: FloorPoint) => {
+    const rawWalk = space.to(raw);
     const snapped =
-      floor.length >= 3 ? space.from(nearestFree(space.to(raw), floor, around)) : { ...raw };
+      floor.length >= 3
+        ? insidePolygon(rawWalk, floor) && !around.some((o) => insideObstacle(rawWalk, o))
+          ? { ...raw }
+          : space.from(nearestFree(rawWalk, floor, around))
+        : { ...raw };
     for (const existing of candidates) {
       if (dist(existing, snapped) < 0.06 * gap) return;
     }
@@ -219,25 +224,22 @@ export function optimizeTalkSpot(input: TalkSpotInput): TalkSpotResult {
     return excess * 4 + walkCost - clearBonus;
   };
 
-  let best: { result: TalkSpotResult; score: number } | null = null;
+  const scored: { result: TalkSpotResult; score: number }[] = [];
   for (const spot of candidates) {
     const dTarget = dist(spot, targetAt);
     if (dTarget < 0.9 * gap - 1e-6) continue;
-    if (!isReachable(playerWalk, space.to(spot), floor, around)) continue;
     const sight = talkSightline(spot, targetAt, blockers, gap);
     const result: TalkSpotResult = { at: spot, ...sight, distance: dTarget };
-    const score = scoreOf(spot, sight, dTarget);
-    if (
-      !best ||
-      result.blocked < best.result.blocked ||
-      (result.blocked === best.result.blocked && Number(result.crowded) < Number(best.result.crowded)) ||
-      (result.blocked === best.result.blocked && result.crowded === best.result.crowded && score < best.score - 1e-6)
-    ) {
-      best = { result, score };
-    }
+    scored.push({ result, score: scoreOf(spot, sight, dTarget) });
   }
-
-  if (best) return best.result;
+  scored.sort((a, b) => {
+    if (a.result.blocked !== b.result.blocked) return a.result.blocked - b.result.blocked;
+    if (a.result.crowded !== b.result.crowded) return Number(a.result.crowded) - Number(b.result.crowded);
+    return a.score - b.score;
+  });
+  for (const entry of scored) {
+    if (isReachable(playerWalk, space.to(entry.result.at), floor, around)) return entry.result;
+  }
   return { at: { ...preferred }, ...prefSight, distance: prefDist };
 }
 
