@@ -219,6 +219,11 @@
         },
         {
           "not": {
+            "goal": "get-approval"
+          }
+        },
+        {
+          "not": {
             "known": "mayor-is-punlander"
           }
         },
@@ -236,6 +241,9 @@
             },
             {
               "flag": "mayor-lead"
+            },
+            {
+              "goal": "get-approval"
             }
           ]
         }
@@ -253,6 +261,11 @@
         },
         {
           "not": {
+            "goal": "get-job"
+          }
+        },
+        {
+          "not": {
             "flag": "job-offered"
           }
         },
@@ -267,6 +280,9 @@
           "any": [
             {
               "flag": "job-offered"
+            },
+            {
+              "goal": "get-job"
             },
             {
               "known": "pub-hiring"
