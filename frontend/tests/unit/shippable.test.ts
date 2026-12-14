@@ -4,7 +4,7 @@ import registryFile from '../../src/assets/models.json';
 import soundsFile from '../../src/assets/sounds.json';
 import { validateSounds } from '../../src/assets/sounds';
 import { validatePinPictures } from '../../src/assets/pictures';
-import { type ContentFiles, loadContent, validateContent } from '../../src/content';
+import { type ContentFiles, loadContent, validateContent, validateOfflineNavigability } from '../../src/content';
 import { modelFiles, pictureFiles, soundFiles } from './support/files';
 
 // The build's gate (`npm run build` runs this first): the game this commit ships, its content, its
@@ -34,5 +34,9 @@ describe('the game this build ships', () => {
 
   it('has the photos its string boards pin up', () => {
     expect(validatePinPictures(loadContent(), pictureFiles)).toEqual([]);
+  });
+
+  it('can be navigated with offline options (no AI-only progression gates)', () => {
+    expect(validateOfflineNavigability(loadContent())).toEqual([]);
   });
 });
