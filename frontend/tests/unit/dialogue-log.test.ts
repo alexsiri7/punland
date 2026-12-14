@@ -41,9 +41,11 @@ describe('the conversation log', () => {
     expect(el.querySelector<HTMLElement>('.dialogue-said')!.hidden).toBe(true);
   });
 
-  it('renders streamed NPC line immediately while options are still loading, without double-speaking', async () => {
+  it('shows three-dots thinking, streams NPC line char-by-char, and shows answers loading indicator', async () => {
     const session = new GameSession(content, newGame(content), { save: async () => {} });
-    let finishOptions!: (turn: DialogueTurn) => void;
+    let emitPartial!: (preview: { line: string; mood?: 'curious'; gesture?: 'nod'; streaming?: boolean }) => void;
+    let finishTurn!: (turn: DialogueTurn) => void;
+    let calls = 0;
     const spokeEvents: string[] = [];
     const turnEvents: { line: string; alreadySpoke: boolean | undefined }[] = [];
     const panel = createDialoguePanel(
@@ -51,9 +53,17 @@ describe('the conversation log', () => {
       session,
       {
         turn: async (_char, _reply, _carrying, _facts, _showing, _fired, _said, _stay, onPartial) => {
-          onPartial?.({ line: 'Streamed line.', mood: 'curious', gesture: 'nod' });
+          calls += 1;
+          if (calls === 1) {
+            return {
+              line: '',
+              options: [{ text: 'Evening!' }, { text: 'Any news?' }, { text: 'Bye.', leave: true }],
+              ended: false,
+            };
+          }
+          emitPartial = (p) => onPartial?.(p);
           return await new Promise<DialogueTurn>((resolve) => {
-            finishOptions = resolve;
+            finishTurn = resolve;
           });
         },
       },
@@ -65,13 +75,34 @@ describe('the conversation log', () => {
     );
     const el = panel.element;
     session.dispatch({ type: 'begin', talk: 'busker' as CharacterId });
+    await vi.waitFor(() => expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(3));
 
-    await vi.waitFor(() => expect(el.querySelector('.dialogue-line')?.textContent).toBe('Streamed line.'));
-    expect(spokeEvents).toEqual(['Streamed line.']);
-    expect(el.querySelector('.dialogue-options-loading')?.textContent).toBe('…');
+    // Send a reply: NPC bubble shows three bouncing dots and options show loading indicator.
+    el.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+    const lineEl = el.querySelector<HTMLElement>('.dialogue-line')!;
+    expect(lineEl.classList.contains('thinking')).toBe(true);
+    expect(lineEl.querySelectorAll('.dialogue-thinking-dot')).toHaveLength(3);
+    expect(el.querySelector('.dialogue-options-loading')).not.toBeNull();
     expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(0);
 
-    finishOptions({
+    // First streaming delta replaces thinking dots and begins char-by-char reveal.
+    emitPartial({ line: 'Streamed ', streaming: true });
+    expect(lineEl.classList.contains('thinking')).toBe(false);
+    expect(lineEl.classList.contains('streaming')).toBe(true);
+    expect(lineEl.textContent).toBe('S');
+    expect(spokeEvents).toEqual([]);
+
+    // Final event: line arrives with mood & gesture, firing spoke once and finishing reveal.
+    emitPartial({ line: 'Streamed line.', mood: 'curious', gesture: 'nod' });
+    expect(spokeEvents).toEqual(['Streamed line.']);
+    // Clicking the streaming line finishes the char-by-char reveal immediately.
+    lineEl.click();
+    expect(lineEl.textContent).toBe('Streamed line.');
+    expect(lineEl.classList.contains('streaming')).toBe(false);
+    expect(el.querySelector('.dialogue-options-loading')).not.toBeNull();
+
+    // Cat Brain finishes with options; does not double-speak.
+    finishTurn({
       line: 'Streamed line.',
       mood: 'curious',
       gesture: 'nod',
@@ -81,6 +112,7 @@ describe('the conversation log', () => {
 
     await vi.waitFor(() => expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(3));
     expect(el.querySelector('.dialogue-options-loading')).toBeNull();
-    expect(turnEvents).toEqual([{ line: 'Streamed line.', alreadySpoke: true }]);
+    expect(lineEl.textContent).toBe('Streamed line.');
+    expect(turnEvents.at(-1)).toEqual({ line: 'Streamed line.', alreadySpoke: true });
   });
 });

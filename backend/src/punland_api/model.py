@@ -395,6 +395,163 @@ class ModelUnusable(Exception):
     """The model answered, but with no message to use: an error body, or no content at all."""
 
 
+_JSON_ESCAPES = {
+    '"': '"',
+    "\\": "\\",
+    "/": "/",
+    "b": "\b",
+    "f": "\f",
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+}
+
+
+class _LineDeltaExtractor:
+    """Incrementally extracts decoded characters of the top-level JSON `"line"` string field.
+
+    If `"triggers"` is non-empty (or `abort()` is called for a tool_use block), extraction aborts
+    silently so trigger-fidelity validation can finish before any text is streamed to the client.
+    """
+
+    def __init__(self) -> None:
+        self._state = "init"
+        self._depth = 0
+        self._in_str = False
+        self._str_escape = False
+        self._key_buf: list[str] = []
+        self._capturing_key = False
+        self._pending_key: str | None = None
+        self._line_escape = False
+        self._unicode_buf: list[str] | None = None
+        self._high_surrogate: int | None = None
+        self.aborted = False
+
+    def abort(self) -> None:
+        self.aborted = True
+        self._state = "done"
+
+    def feed(self, chunk: str) -> str:
+        if self.aborted or self._state == "done" or not chunk:
+            return ""
+        out: list[str] = []
+        for ch in chunk:
+            if self.aborted or self._state == "done":
+                break
+            if self._state == "in_line":
+                self._feed_line_char(ch, out)
+                continue
+            if self._state == "wait_line_quote":
+                if ch.isspace():
+                    continue
+                if ch == '"':
+                    self._state = "in_line"
+                else:
+                    self._state = "done"
+                continue
+            if self._state == "check_triggers_bracket":
+                if ch.isspace():
+                    continue
+                if ch == "[":
+                    self._depth += 1
+                    self._state = "check_triggers_empty"
+                else:
+                    self.abort()
+                continue
+            if self._state == "check_triggers_empty":
+                if ch.isspace():
+                    continue
+                if ch == "]":
+                    self._depth -= 1
+                    self._state = "scan"
+                else:
+                    self.abort()
+                continue
+            if self._state == "wait_colon":
+                if ch.isspace():
+                    continue
+                if ch == ":":
+                    key = self._pending_key
+                    self._pending_key = None
+                    if key == "line":
+                        self._state = "wait_line_quote"
+                    elif key == "triggers":
+                        self._state = "check_triggers_bracket"
+                    else:
+                        self._state = "scan"
+                    continue
+                self._pending_key = None
+                self._state = "scan"
+
+            # General JSON scanner tracking depth and string literals.
+            if self._in_str:
+                if self._str_escape:
+                    if self._capturing_key:
+                        self._key_buf.append(_JSON_ESCAPES.get(ch, ch))
+                    self._str_escape = False
+                elif ch == "\\":
+                    self._str_escape = True
+                elif ch == '"':
+                    self._in_str = False
+                    if self._capturing_key:
+                        self._pending_key = "".join(self._key_buf)
+                        self._key_buf.clear()
+                        self._capturing_key = False
+                        self._state = "wait_colon"
+                elif self._capturing_key:
+                    self._key_buf.append(ch)
+                continue
+
+            if ch == '"':
+                self._in_str = True
+                if self._depth == 1:
+                    self._capturing_key = True
+                    self._key_buf.clear()
+            elif ch in "{[":
+                self._depth += 1
+                if self._state == "init" and ch == "{":
+                    self._state = "scan"
+            elif ch in "}]":
+                self._depth = max(0, self._depth - 1)
+        return "".join(out)
+
+    def _feed_line_char(self, ch: str, out: list[str]) -> None:
+        if self._unicode_buf is not None:
+            self._unicode_buf.append(ch)
+            if len(self._unicode_buf) == 4:
+                hex_str = "".join(self._unicode_buf)
+                self._unicode_buf = None
+                try:
+                    code = int(hex_str, 16)
+                except ValueError:
+                    return
+                if 0xD800 <= code <= 0xDBFF:
+                    self._high_surrogate = code
+                elif 0xDC00 <= code <= 0xDFFF and self._high_surrogate is not None:
+                    combined = 0x10000 + ((self._high_surrogate - 0xD800) << 10) + (code - 0xDC00)
+                    self._high_surrogate = None
+                    out.append(chr(combined))
+                else:
+                    self._high_surrogate = None
+                    out.append(chr(code))
+            return
+        if self._line_escape:
+            self._line_escape = False
+            if ch == "u":
+                self._unicode_buf = []
+            else:
+                self._high_surrogate = None
+                out.append(_JSON_ESCAPES.get(ch, ch))
+            return
+        if ch == "\\":
+            self._line_escape = True
+        elif ch == '"':
+            self._state = "done"
+        else:
+            self._high_surrogate = None
+            out.append(ch)
+
+
 class RequestyModel:
     """Requesty's OpenAI-compatible chat completions. The key never leaves the backend.
 
@@ -407,6 +564,7 @@ class RequestyModel:
 
     checks_trigger_fidelity: bool = True
     supports_schema_kind: bool = True
+    supports_line_streaming: bool = True
 
     def __init__(
         self,
@@ -467,6 +625,7 @@ class RequestyModel:
         max_tokens: int | None = None,
         *,
         schema_kind: str = "full",
+        on_line_delta: Callable[[str], None] | None = None,
     ) -> str | Reply:
         if schema_kind == "cat_options" and self._cat_model is not None and not tools:
             return await self._cat_model(messages, max_tokens=max_tokens, schema_kind="cat_options")
@@ -474,7 +633,12 @@ class RequestyModel:
         cap = max_tokens or (config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS)
         if self._thinking_off and max_tokens is None:
             reply = await self._without_thinking(
-                messages, tools, tool_choice, cap, schema_kind=schema_kind
+                messages,
+                tools,
+                tool_choice,
+                cap,
+                schema_kind=schema_kind,
+                on_line_delta=on_line_delta,
             )
             if reply is not None:
                 return reply
@@ -524,6 +688,7 @@ class RequestyModel:
         cap: int,
         *,
         schema_kind: str = "full",
+        on_line_delta: Callable[[str], None] | None = None,
     ) -> str | Reply | None:
         """The answer from the Messages endpoint with thinking off, or None to use chat
         completions instead (the endpoint refused the call, and is not asked again)."""
@@ -539,14 +704,19 @@ class RequestyModel:
             },
             **to_messages_api(messages, tools, tool_choice),
         }
+        headers = {
+            "Authorization": f"Bearer {self._api_key}",
+            "x-api-key": self._api_key,
+            "anthropic-version": "2023-06-01",
+        }
+        if on_line_delta is not None and schema_kind == "npc":
+            return await self._without_thinking_stream(
+                body, headers, tools, on_line_delta=on_line_delta
+            )
         started = time.monotonic()
         res = await self._http().post(
             f"{self._base_url}/messages",
-            headers={
-                "Authorization": f"Bearer {self._api_key}",
-                "x-api-key": self._api_key,
-                "anthropic-version": "2023-06-01",
-            },
+            headers=headers,
             json=body,
         )
         if 400 <= res.status_code < 500 and res.status_code != 429:
@@ -579,6 +749,120 @@ class RequestyModel:
                 arguments=json.dumps(b.get("input") or {}),
             )
             for b in blocks
+            if b.get("type") == "tool_use" and isinstance(b.get("name"), str)
+        )
+        return Reply(text=text or None, tool_calls=calls)
+
+    async def _without_thinking_stream(
+        self,
+        body: dict[str, Any],
+        headers: dict[str, str],
+        tools: list[dict[str, Any]] | None,
+        *,
+        on_line_delta: Callable[[str], None],
+    ) -> str | Reply | None:
+        """Stream an Anthropic Messages call, forwarding `"line"` text deltas as they arrive."""
+        started = time.monotonic()
+        stream_body = {**body, "stream": True}
+        extractor = _LineDeltaExtractor()
+        blocks: dict[int, dict[str, Any]] = {}
+        stop_reason: str | None = None
+        usage: Any = None
+        async with self._http().stream(
+            "POST",
+            f"{self._base_url}/messages",
+            headers=headers,
+            json=stream_body,
+        ) as res:
+            if 400 <= res.status_code < 500 and res.status_code != 429:
+                err_text = (await res.aread()).decode("utf-8", errors="replace")
+                log.warning(
+                    "messages endpoint refused a streaming call, now chat completions: %s",
+                    f"{res.status_code} {err_text[:300]}",
+                )
+                self._thinking_off = False
+                return None
+            res.raise_for_status()
+            async for raw in res.aiter_lines():
+                if not raw.startswith("data:"):
+                    continue
+                payload = raw[5:].strip()
+                if not payload or payload == "[DONE]":
+                    continue
+                try:
+                    ev = json.loads(payload)
+                except ValueError:
+                    continue
+                if not isinstance(ev, dict):
+                    continue
+                ev_type = ev.get("type")
+                if ev_type == "error":
+                    raise ModelUnusable(f"stream error: {str(ev.get('error'))[:200]}")
+                if ev_type == "content_block_start":
+                    idx = int(ev.get("index", len(blocks)))
+                    cb = ev.get("content_block")
+                    if not isinstance(cb, dict):
+                        continue
+                    btype = cb.get("type")
+                    if btype == "text":
+                        initial = str(cb.get("text") or "")
+                        blocks[idx] = {"type": "text", "text": initial}
+                        if initial:
+                            delta_line = extractor.feed(initial)
+                            if delta_line:
+                                on_line_delta(delta_line)
+                    elif btype == "tool_use":
+                        extractor.abort()
+                        blocks[idx] = {
+                            "type": "tool_use",
+                            "id": str(cb.get("id", "")),
+                            "name": str(cb.get("name", "")),
+                            "input": cb.get("input"),
+                            "input_json": "",
+                        }
+                elif ev_type == "content_block_delta":
+                    idx = int(ev.get("index", 0))
+                    delta = ev.get("delta")
+                    if not isinstance(delta, dict):
+                        continue
+                    dtype = delta.get("type")
+                    if dtype == "text_delta":
+                        chunk = str(delta.get("text") or "")
+                        block = blocks.setdefault(idx, {"type": "text", "text": ""})
+                        block["text"] = f"{block.get('text', '')}{chunk}"
+                        if chunk:
+                            delta_line = extractor.feed(chunk)
+                            if delta_line:
+                                on_line_delta(delta_line)
+                    elif dtype == "input_json_delta":
+                        chunk = str(delta.get("partial_json") or "")
+                        block = blocks.get(idx)
+                        if block is not None:
+                            block["input_json"] = f"{block.get('input_json', '')}{chunk}"
+                elif ev_type == "message_delta":
+                    delta = ev.get("delta")
+                    if isinstance(delta, dict) and delta.get("stop_reason"):
+                        stop_reason = str(delta["stop_reason"])
+                    if ev.get("usage") is not None:
+                        usage = ev["usage"]
+        seconds = time.monotonic() - started
+        if seconds >= SLOW_CALL_SECONDS:
+            log.warning("slow model call: %.1f s, thinking off (stream), usage %s", seconds, usage)
+        ordered = [blocks[i] for i in sorted(blocks)]
+        text = "".join(str(b.get("text", "")) for b in ordered if b.get("type") == "text")
+        if not tools:
+            if not text:
+                raise ModelUnusable(f"no content (stop_reason: {stop_reason})")
+            return text
+        calls = tuple(
+            ToolCall(
+                id=str(b.get("id", "")),
+                name=str(b["name"]),
+                arguments=b["input_json"]
+                if b.get("input_json")
+                else json.dumps(b.get("input") or {}),
+            )
+            for b in ordered
             if b.get("type") == "tool_use" and isinstance(b.get("name"), str)
         )
         return Reply(text=text or None, tool_calls=calls)

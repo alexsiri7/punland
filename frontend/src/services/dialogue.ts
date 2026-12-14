@@ -107,6 +107,7 @@ async function readSseTurn(
   const reader = body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
+  let streamedText = '';
   let finalTurn: DialogueTurn | null = null;
 
   const handleFrame = (frame: string) => {
@@ -123,9 +124,17 @@ async function readSseTurn(
     } catch {
       return;
     }
-    if (eventName === 'line') {
+    if (eventName === 'delta') {
+      if (isObject(payload) && typeof payload.text === 'string' && payload.text) {
+        streamedText += payload.text;
+        onPartial?.({ line: streamedText, streaming: true });
+      }
+    } else if (eventName === 'line') {
       const preview = parseLinePreview(payload);
-      if (preview) onPartial?.(preview);
+      if (preview) {
+        streamedText = preview.line;
+        onPartial?.(preview);
+      }
     } else if (eventName === 'done' && isDialogueTurn(payload)) {
       finalTurn = normalizeTurn(payload);
     }
