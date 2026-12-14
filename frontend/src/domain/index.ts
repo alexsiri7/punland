@@ -573,3 +573,18 @@ export {
 } from './giveway';
 export { hotspotName, isNamed, nameOf, namesIn, saysName, strangers } from './names';
 export { namedIn, postSubject, type PostSubject } from './post';
+export {
+  type MeetingPairInput,
+  type MeetingPairResult,
+  optimizeMeetingPair,
+  optimizeTalkSpot,
+  sampleRailStops,
+  type Sightline,
+  TALK_CORRIDOR_RATIO,
+  TALK_CROWD_RATIO,
+  TALK_STAY_MAX_RATIO,
+  TALK_STAY_MIN_RATIO,
+  type TalkSpotInput,
+  type TalkSpotResult,
+  talkSightline,
+} from './talkspot';

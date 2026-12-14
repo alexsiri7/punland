@@ -58,15 +58,28 @@ export class GameSession {
   }
 
   /**
-   * Where the character of a hotspot is now on its rounds (app/patrol.ts), or null: an `activate`
-   * of it is sent `near` there, so the player walks up to it where it stopped.
+   * Where the character of a hotspot is now on its rounds (app/patrol.ts), or where it will meet
+   * the player to talk unobstructed, or null: an `activate` of it is sent `near` there.
    */
   locate: (hotspot: string) => FloorPoint | null = () => null;
 
+  /**
+   * Live positions (room units) of other moving characters currently in the room (app/patrol.ts),
+   * omitting `except`, so `activate` picks an unobstructed talking spot clear of passersby.
+   */
+  bystanders: (except: string) => FloorPoint[] = () => [];
+
   dispatch(command: Command): readonly GameEvent[] {
-    if (command.type === 'activate' && command.near === undefined) {
-      const near = this.locate(command.hotspot);
-      if (near) command = { ...command, near };
+    if (command.type === 'activate') {
+      const near = command.near === undefined ? this.locate(command.hotspot) : null;
+      const bystanders = command.bystanders === undefined ? this.bystanders(command.hotspot) : [];
+      if (near || bystanders.length > 0) {
+        command = {
+          ...command,
+          ...(near && { near }),
+          ...(bystanders.length > 0 && { bystanders }),
+        };
+      }
     }
     const before = this.current;
     const { state, events } = apply(this.content, this.current, command);

@@ -43,6 +43,7 @@ import {
   nextPatrolStop,
   type ObjectId,
   openCustomerOrder,
+  optimizeMeetingPair,
   paceIn,
   pathFrom,
   type Patrol,
@@ -50,6 +51,7 @@ import {
   type Patroller,
   patroller,
   patrolStep,
+  placedAt,
   type PlaceId,
   type Pose,
   type PropState,
@@ -68,6 +70,7 @@ import {
   resolvePatrolPath,
   routineAt,
   type RoomProp,
+  sampleRailStops,
   SEATED_CLIPS,
   type SeatedClip,
   SEATED_FOOTPRINT,
@@ -103,8 +106,10 @@ import {
   type Visitor,
   visitor,
   visitStep,
+  walkPath,
   walkSpace,
 } from '../domain';
+import { CHAT_DISTANCE } from '../rules';
 import { ONCE_MS } from './animation';
 import type { Renderer } from '../presentation/renderer';
 import type { GameSession } from './session';
@@ -140,6 +145,14 @@ export const ENTRY_STAGGER_MS = [300, 700, 1100, 1500] as const;
 export interface Patrols {
   /** Where the character of `hotspot` is now on its rounds, in the room's units; null if it is on none. */
   where(hotspot: string): FloorPoint | null;
+  /**
+   * Resolves where the character of `hotspot` will meet the player when activated (room units):
+   * where it stands now when unobstructed, or a nearby clear spot along its bar/floor when
+   * bystanders block every sightline (setting its meeting walk in motion). Null if not movable.
+   */
+  meet(hotspot: string): FloorPoint | null;
+  /** Live positions (room units) of all other present moving characters in the room, omitting `except`. */
+  bystanders(except?: string): FloorPoint[];
   /**
    * Moving characters currently in the room (positions in room units, ground velocities in m/s),
    * for the player's local avoidance (#521); omits `except` (the hotspot the player walks up to).
@@ -235,6 +248,12 @@ interface Round {
   start: Patroller | null;
   /** Whether this character is a table/bar server (`serves`, schema 1.59, #582). */
   server?: boolean;
+  /** Authored/resolved server stops in room units, for sampling clear behind-the-bar meeting spots. */
+  serviceStops?: readonly FloorPoint[];
+  /** Temporary meeting destination (walk space) when stepping out from behind bystanders to talk. */
+  meetingAt?: FloorPoint | undefined;
+  /** Remaining waypoints (walk space) to `meetingAt`. */
+  meetingRoute?: FloorPoint[] | undefined;
   /** Leader hotspot id if this character belongs to a `visit.with` group (#583). */
   groupLeader?: string;
   /** Where it stands while it is in the room, in the walk space. */
@@ -444,6 +463,66 @@ export function patrols(
     round.consuming = null;
     round.handsUntil = 0;
     renderer.play(round.hotspot, 'idle');
+  };
+
+  /**
+   * Walks a character smoothly to its chosen clear meeting spot (`round.meetingAt`) while the
+   * player is walking up or talking to it. Returns true while still in motion.
+   */
+  const stepMeeting = (round: Round, dtMs: number): boolean => {
+    if (!round.meetingAt) return false;
+    const room = session.content.rooms[session.state.room];
+    if (!room) {
+      round.meetingAt = undefined;
+      round.meetingRoute = undefined;
+      return false;
+    }
+    const walk = space();
+    const speed = paceIn(room.units, 'npc');
+    const route = round.meetingRoute && round.meetingRoute.length > 0 ? [...round.meetingRoute] : [round.meetingAt];
+    let curRoom = walk.from(at(round));
+    let budget = speed * (dtMs / 1000);
+    while (budget > 0 && route.length > 0) {
+      const wpRoom = walk.from(route[0]!);
+      const d = Math.hypot(wpRoom.x - curRoom.x, wpRoom.y - curRoom.y);
+      if (d <= budget + 1e-4) {
+        curRoom = wpRoom;
+        budget -= d;
+        route.shift();
+      } else {
+        curRoom = {
+          x: curRoom.x + ((wpRoom.x - curRoom.x) / d) * budget,
+          y: curRoom.y + ((wpRoom.y - curRoom.y) / d) * budget,
+        };
+        budget = 0;
+      }
+    }
+    const nextWalk = walk.to(curRoom);
+    if (round.server) service = syncServerAt(service, round.hotspot, nextWalk);
+    if (round.patroller) {
+      round.patroller = { ...round.patroller, at: nextWalk, speed: 0, velocity: { x: 0, y: 0 } };
+    }
+    if (round.visitor) {
+      round.visitor = { ...round.visitor, at: nextWalk, route: [] };
+    }
+    const nextTarget = walk.from(route[0] ?? round.meetingAt);
+    renderer.moveEntity(round.hotspot, curRoom, nextTarget, speed);
+    if (route.length === 0) {
+      round.meetingAt = undefined;
+      round.meetingRoute = undefined;
+      stop(round);
+      turnToPlayer(round);
+      return false;
+    }
+    round.meetingRoute = route;
+    if (!round.walking) {
+      round.walking = true;
+      round.idleAt = 0;
+      round.consuming = null;
+      round.handsUntil = 0;
+      renderer.play(round.hotspot, 'walk');
+    }
+    return true;
   };
 
   /** Resolves a patrol (including `{ pick, from }` pools) into concrete stops and a `Patroller`. */
@@ -1196,10 +1275,106 @@ export function patrols(
     }
   });
 
+  const bystandersOf = (except?: string): FloorPoint[] => {
+    const walk = space();
+    const out: FloorPoint[] = [];
+    for (const round of rounds.values()) {
+      if (round.hotspot === except || round.offstage || round.visitor?.phase === 'away' || round.throughUntil !== undefined) continue;
+      if (round.patroller || round.visitor || round.server) out.push(walk.from(at(round)));
+    }
+    return out;
+  };
+
   return {
     where(hotspot) {
       const round = rounds.get(hotspot);
       return round && (round.patroller || round.visitor || round.server) ? space().from(at(round)) : null;
+    },
+    bystanders(except) {
+      return bystandersOf(except);
+    },
+    meet(hotspot) {
+      const round = rounds.get(hotspot);
+      if (!round || (!round.patroller && !round.visitor && !round.server)) return null;
+      if (round.offstage || round.visitor?.phase === 'away' || round.throughUntil !== undefined) return null;
+      const walk = space();
+      const curWalk = at(round);
+      const curRoom = walk.from(curWalk);
+      const room = session.content.rooms[session.state.room];
+      if (
+        !room ||
+        !Object.hasOwn(session.content.characters, round.character) ||
+        round.seat !== undefined ||
+        round.lookedAway === true ||
+        session.stealsFrom(round.hotspot)
+      ) {
+        round.meetingAt = undefined;
+        round.meetingRoute = undefined;
+        return curRoom;
+      }
+      const gap = CHAT_DISTANCE[room.units];
+      const blockers: FloorPoint[] = [];
+      for (const h of room.hotspots) {
+        if (h.id === hotspot || !('entity' in h.target) || !Object.hasOwn(session.content.characters, h.target.entity)) continue;
+        if (h.target.patrol || h.target.serves || isVisitingHotspot(room, h) || !session.isPresent(h)) continue;
+        blockers.push(placedAt(session.state, session.state.room, h.id, h.target.at));
+      }
+      blockers.push(...bystandersOf(hotspot));
+
+      const behindBar = Boolean((round.server || round.patroller) && roomFloor.length >= 3 && !insidePolygon(curWalk, roomFloor));
+      const targetCandidates: FloorPoint[] = [];
+      if (behindBar) {
+        const railStops =
+          round.serviceStops && round.serviceStops.length > 0
+            ? round.serviceStops
+            : round.patroller
+              ? round.patroller.route.map((p) => walk.from(p))
+              : [];
+        if (railStops.length > 0) targetCandidates.push(...sampleRailStops(railStops, 0.35 * gap));
+      } else if (roomFloor.length >= 3) {
+        for (const mult of [0.75, 1.35]) {
+          const r = mult * gap;
+          for (let i = 0; i < 12; i++) {
+            const a = (i / 12) * Math.PI * 2;
+            const snappedWalk = nearestFree(walk.to({ x: curRoom.x + Math.cos(a) * r, y: curRoom.y + Math.sin(a) * r }), roomFloor, roomStill);
+            targetCandidates.push(walk.from(snappedWalk));
+          }
+        }
+      }
+
+      const around = roomStill.filter((o) => !insideObstacle(walk.to(session.state.at), o));
+      const preferredFor = (cand: FloorPoint): FloorPoint => {
+        const dx = session.state.at.x - cand.x;
+        const dy = session.state.at.y - cand.y;
+        const apart = Math.hypot(dx, dy);
+        const [ux, uy] = apart > 1e-6 ? [dx / apart, dy / apart] : [0, 1];
+        const raw = { x: cand.x + ux * gap, y: cand.y + uy * gap };
+        return roomFloor.length >= 3 ? walk.from(nearestFree(walk.to(raw), roomFloor, around)) : raw;
+      };
+
+      const pair = optimizeMeetingPair({
+        playerAt: session.state.at,
+        targetAt: curRoom,
+        targetCandidates,
+        preferredFor,
+        gap,
+        floor: roomFloor,
+        around,
+        space: walk,
+        blockers,
+        allowStay: true,
+      });
+
+      if (pair.moved) {
+        const destWalk = walk.to(pair.target);
+        round.meetingAt = destWalk;
+        round.meetingRoute = behindBar ? [destWalk] : walkPath(curWalk, destWalk, roomFloor, roomStill);
+        round.until = Math.max(round.until, clock + LINGER_MS);
+        return pair.target;
+      }
+      round.meetingAt = undefined;
+      round.meetingRoute = undefined;
+      return curRoom;
     },
     walkers(except) {
       const walk = space();
@@ -1469,6 +1644,7 @@ export function patrols(
           comes = from ? visitor(spot, walk.to(from), visit, random(), floor, still, gait) : null;
         }
         if (comes?.phase === 'away') away.push(h.id);
+        let serviceStops: FloorPoint[] | undefined;
         if (serves) {
           const onFloor = floor.length >= 3 && insidePolygon(spot, floor);
           const fromPlace = servicePointPlace(serves.from);
@@ -1488,6 +1664,7 @@ export function patrols(
             const f = serviceTableFaces(entry);
             if (f !== undefined) tableFaces[p] = f;
           }
+          serviceStops = [spot, fromAt, backAt, ...Object.values(tableAt)].map((p) => walk.from(p));
           const capacity = serves.capacity ?? (serves.tray !== undefined ? DEFAULT_TRAY_CAPACITY : 1);
           service = addServer(service, {
             id: h.id,
@@ -1518,6 +1695,7 @@ export function patrols(
           patroller: built?.patroller ?? null,
           start: built?.patroller ?? null,
           ...(serves !== undefined && { server: true }),
+          ...(serviceStops !== undefined && { serviceStops }),
           ...(group !== undefined && { groupLeader: group.leader }),
           spot,
           visitor: comes,
@@ -1682,7 +1860,16 @@ export function patrols(
           if (clock < round.throughUntil) continue;
           round.throughUntil = undefined;
         }
+        const activeTalk =
+          session.state.walk?.then?.hotspot === round.hotspot ||
+          session.state.talking === round.character ||
+          session.state.chat === round.character;
+        if (!activeTalk && round.meetingAt !== undefined) {
+          round.meetingAt = undefined;
+          round.meetingRoute = undefined;
+        }
         if (dealtWith(round)) round.until = Math.max(round.until, clock + LINGER_MS);
+        if (activeTalk && round.meetingAt !== undefined && stepMeeting(round, dtMs)) continue;
         if (clock < round.until) {
           stop(round);
           turnToPlayer(round);

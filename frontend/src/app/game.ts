@@ -170,7 +170,8 @@ export async function playGame(
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
   const rounds = patrols(session, renderer);
-  session.locate = (hotspot) => rounds.where(hotspot);
+  session.locate = (hotspot) => rounds.meet(hotspot);
+  session.bystanders = (except) => rounds.bystanders(except);
   // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
   const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const noticing = notice(session, renderer, rounds, () => reducedMotion?.matches ?? false);
