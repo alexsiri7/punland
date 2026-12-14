@@ -2422,7 +2422,8 @@
               ]
             }
           ],
-          "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!"
+          "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
+          "useItem": "broken-guitar"
         },
         {
           "id": "gave-mane",

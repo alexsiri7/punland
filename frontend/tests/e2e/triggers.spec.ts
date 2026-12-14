@@ -384,7 +384,7 @@ test('Without the AI, the Mayor grants her approval when shown the flat key', as
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
-  await useItemOn(page, /gutter lane key/i, content.mayor);
+  await useItemOn(page, /key to gutter lane/i, content.mayor);
   await expect(game(page)).toHaveAttribute('data-say', /official seal of approval/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
 });

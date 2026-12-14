@@ -301,7 +301,11 @@ def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
     assert [t.id for t in offered_triggers(mayor, no_key)] == ["asked-for-key"]
     with_key = GameFacts(carrying=["map", "gutter-lane-key"], act="1")
     assert [t.id for t in offered_triggers(mayor, with_key)] == ["gave-mane"]
-    given = GameFacts(carrying=["map", "gutter-lane-key", "mayors-approval"], flags={"mane-given": True}, act="1")
+    given = GameFacts(
+        carrying=["map", "gutter-lane-key", "mayors-approval"],
+        flags={"mane-given": True},
+        act="1",
+    )
     assert offered_triggers(mayor, given) == ()
 
 
