@@ -27,16 +27,21 @@ from .conversation import (
     HISTORY_LIMIT,
     Answer,
     Conversation,
+    NpcAnswer,
     Outcome,
     Prompt,
     after_firing,
+    build_cat_options_messages,
     conclude,
     fire_tool,
     fired_triggers,
     json_fire,
     parse_answer,
+    parse_cat_options,
+    parse_npc_answer,
     prepare,
     said_reveal,
+    says_name,
     scripted,
     trigger_line_faithful,
     with_picked,
@@ -192,6 +197,171 @@ def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
     )
 
 
+async def _call_model(
+    model: Model,
+    messages: list[dict[str, Any]],
+    *,
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str = "auto",
+    schema_kind: str = "full",
+) -> Any:
+    kwargs: dict[str, Any] = {}
+    if tools is not None:
+        kwargs["tools"] = tools
+        if tool_choice != "auto":
+            kwargs["tool_choice"] = tool_choice
+    if schema_kind != "full" and getattr(model, "supports_schema_kind", False):
+        kwargs["schema_kind"] = schema_kind
+    return await model(messages, **kwargs)
+
+
+async def _ask_split(
+    model: Model,
+    prompt: Prompt,
+    opening: bool,
+    *,
+    metrics: dict[str, Any] | None = None,
+) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
+    """Two-brain turn execution: Call 1 (NPC Brain) -> Call 2 (Cat Brain).
+
+    Opening turns skip Call 1 completely and run only Cat Brain (0% NPC-sheet leak, 1 call).
+    """
+
+    def bump_calls() -> None:
+        if metrics is not None:
+            metrics["calls"] = int(metrics.get("calls", 0)) + 1
+
+    if opening:
+        bump_calls()
+        cat_msgs = build_cat_options_messages(prompt, npc_line="", fired_ids=())
+        raw_cat = await _call_model(model, cat_msgs, schema_kind="cat_options")
+        cat_text = raw_cat.text if isinstance(raw_cat, Reply) else str(raw_cat or "")
+        cat_ans = parse_cat_options(cat_text) if cat_text else None
+        if metrics is not None:
+            metrics["npc_seconds"] = 0.0
+        if cat_ans is None:
+            return None, (), None
+        return (
+            Answer(line="", options=cat_ans.options, option_specs=cat_ans.option_specs),
+            (),
+            None,
+        )
+
+    if prompt.npc_messages is None:
+        return None, (), None
+    npc_started = time.monotonic()
+    fired = []
+    npc_ans: NpcAnswer | None = None
+    if not prompt.offered:
+        bump_calls()
+        raw = await _call_model(model, prompt.npc_messages, schema_kind="npc")
+        text = raw.text if isinstance(raw, Reply) else str(raw or "")
+        npc_ans = parse_npc_answer(text, allow_long=prompt.just_fired is not None) if text else None
+    else:
+        tools = [fire_tool(prompt.offered)]
+        bump_calls()
+        reply = await _call_model(model, prompt.npc_messages, tools=tools, schema_kind="npc")
+        if not isinstance(reply, Reply):
+            reply = Reply(text=str(reply))
+        fired = fired_triggers(reply, prompt.offered, context_text=prompt.reply)
+        inline_fired = (
+            fired_triggers(in_json, prompt.offered, context_text=prompt.reply)
+            if not fired and reply.text and (in_json := json_fire(reply.text)) is not None
+            else []
+        )
+        allow_long = prompt.just_fired is not None or bool(fired) or bool(inline_fired)
+        npc_ans = parse_npc_answer(reply.text, allow_long=allow_long) if reply.text else None
+        if not fired and npc_ans is not None and inline_fired:
+            fired = inline_fired
+            if getattr(model, "checks_trigger_fidelity", False) and not trigger_line_faithful(
+                npc_ans.line, fired
+            ):
+                npc_ans = None
+            elif metrics is not None:
+                metrics["trigger_path"] = "inline"
+        elif fired and npc_ans is not None:
+            if metrics is not None:
+                metrics["trigger_path"] = "tool_1call"
+        if (
+            not fired
+            and npc_ans is not None
+            and (terms := said_reveal(npc_ans.line, prompt.offered))
+        ):
+            fired = fired_triggers(terms, prompt.offered, context_text=prompt.reply)
+            if fired and not allow_long and reply.text:
+                npc_ans = parse_npc_answer(reply.text, allow_long=True) or npc_ans
+            if fired and metrics is not None:
+                metrics["trigger_path"] = "said_reveal"
+        if fired and npc_ans is None:
+            if metrics is not None:
+                metrics["trigger_path"] = "tool_2call"
+            try:
+                bump_calls()
+                follow = await _call_model(
+                    model,
+                    after_firing(prompt.npc_messages, reply, fired),
+                    tools=tools,
+                    tool_choice="none",
+                    schema_kind="npc",
+                )
+                text = follow.text if isinstance(follow, Reply) else str(follow or "")
+                npc_ans = parse_npc_answer(text, allow_long=True) if text else None
+            except Exception as exc:
+                log.warning("dialogue NPC model failed after a trigger: %s", type(exc).__name__)
+            if npc_ans is None:
+                fallback_line = " ".join(a.trigger.line for a in fired if a.trigger.line)
+                if fallback_line:
+                    npc_ans = NpcAnswer(line=fallback_line)
+                    if metrics is not None:
+                        metrics["fallback_line"] = True
+
+    if metrics is not None:
+        metrics["npc_seconds"] = time.monotonic() - npc_started
+    fired_ids = tuple(a.trigger.id for a in fired)
+    choices = {a.trigger.id: a.choice for a in fired if a.choice is not None} or None
+    if npc_ans is None:
+        return None, fired_ids, choices
+
+    visible_line = npc_ans.line
+    if prompt.asked_name and visible_line and not says_name(prompt.asked_name, visible_line):
+        visible_line = f"I'm {prompt.asked_name}. {visible_line}"
+
+    cat_ans = None
+    try:
+        bump_calls()
+        cat_msgs = build_cat_options_messages(prompt, npc_line=visible_line, fired_ids=fired_ids)
+        raw_cat = await _call_model(model, cat_msgs, schema_kind="cat_options")
+        cat_text = raw_cat.text if isinstance(raw_cat, Reply) else str(raw_cat or "")
+        cat_ans = parse_cat_options(cat_text) if cat_text else None
+    except BudgetSpent:
+        raise
+    except Exception as exc:
+        log.warning("dialogue Cat Brain failed: %s", type(exc).__name__)
+
+    if cat_ans is None:
+        return (
+            Answer(
+                line=npc_ans.line,
+                options=AFTER_FIRING,
+                mood=npc_ans.mood,
+                gesture=npc_ans.gesture,
+            ),
+            fired_ids,
+            choices,
+        )
+    return (
+        Answer(
+            line=npc_ans.line,
+            options=cat_ans.options,
+            mood=npc_ans.mood,
+            gesture=npc_ans.gesture,
+            option_specs=cat_ans.option_specs,
+        ),
+        fired_ids,
+        choices,
+    )
+
+
 async def ask(
     model: Model,
     prompt: Prompt,
@@ -207,6 +377,15 @@ async def ask(
     calls the tool alone still gets one second call (`after_firing`, tool_choice='none') to voice
     all of them; should that fail, the triggers still fired and their lines are said as written.
     """
+    split_forced = config.split_options_explicit()
+    if (
+        config.use_split_options()
+        and (getattr(model, "supports_schema_kind", False) or split_forced is True)
+        and not prompt.compact
+        and prompt.npc_messages is not None
+        and prompt.cat_context is not None
+    ):
+        return await _ask_split(model, prompt, opening, metrics=metrics)
 
     def bump_calls() -> None:
         if metrics is not None:

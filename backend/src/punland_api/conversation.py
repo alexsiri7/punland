@@ -109,15 +109,17 @@ STAY = (
 # musicians play).
 CAT_KNOWS = (
     "STRICT PERSPECTIVE RULE FOR OPTIONS: Each option is spoken BY THE CAT ('I'=the cat, "
-    "'you'=this character), short and punchy (UNDER 75 CHARACTERS each), 100% literal (no puns). "
+    "'you'=this character — NEVER ask the NPC how the cat's own band/guitar/plan is going), "
+    "short and punchy (UNDER 75 CHARACTERS each), 100% literal (no puns). "
     "The cat ONLY knows what appears under 'WHAT THE CAT KNOWS & WANTS' and lines already spoken "
-    "out loud in this chat. He CANNOT read your character sheet, backstory, private feelings, or "
-    "unspoken brief notes. NEVER invent or pull in places, jargon, jobs, rooms, items, or past "
-    "events not spoken aloud (never claim a job, room, repair, or past argument the cat doesn't "
-    "have; never use NPC jargon or names not spoken in this chat). Never use or invent a "
-    "name/nickname for you before you say it out loud, never contradict what the cat just said, "
-    "and NEVER ask a question ('how much?', 'where?', 'what else?', 'do you know?') that your "
-    "'line' just answered, denied, or listed."
+    "out loud in this chat. He CANNOT read your character sheet, backstory, private feelings, "
+    "'What you know', or unspoken brief notes. NEVER invent or pull in places, colours, names, "
+    "jargon, jobs, rooms, items, or past events not spoken aloud (never claim a job, room, repair, "
+    "or past argument the cat doesn't have; never use NPC jargon or names like other crows, "
+    "rivals, or shops not spoken in this chat). Never use or invent a name/nickname for you "
+    "before you say it out loud, never contradict what the cat just said, and NEVER ask a "
+    "question ('how much?', 'where?', 'why?', 'what happens if?', 'can I still?') that your "
+    "'line' just answered, explained, refused, or listed."
 )
 # The three options are three different things to say, not one said three ways (Alex 2026-12-12:
 # the cop's opening offered "Where do the musicians play?" three times over): each takes the chat
@@ -498,6 +500,42 @@ def with_band_name(text: str, band_name: str | None, *, quoted: bool = False) ->
 
 
 @dataclass(frozen=True)
+class CatContext:
+    """Strictly Cat-private context for Call 2 (Cat Brain) in two-brain isolation.
+
+    Contains ZERO NPC sheet text, knowsText, mustNotReveal, brief, or unspoken answer facts.
+    """
+
+    character_id: str
+    character_name: str
+    hide_name: bool
+    met: bool
+    stranger: bool
+    asked_name: str | None
+    stay: bool
+    opening: bool
+    said: str | None
+    reply: str | None
+    showing: str | None
+    at: str | None
+    wearing: tuple[str, ...]
+    disguised_felix: bool
+    carried: tuple[str, ...]
+    shows: tuple[str, ...]
+    band: tuple[str, ...] | None
+    band_name: str | None
+    active_goals: tuple[str, ...]
+    known_people: tuple[str, ...]
+    known_facts: tuple[str, ...]
+    suggest: str | None
+    has_not_yet: bool
+    done: bool
+    remaining_trigger_ids: frozenset[str]
+    safe_taggable: tuple[tuple[str, str], ...]
+    history: tuple[dict[str, Any], ...]
+
+
+@dataclass(frozen=True)
 class Prompt:
     reply: str | None
     messages: list[dict[str, Any]]
@@ -549,11 +587,31 @@ class Prompt:
     met: bool = False
     # True when a gate/notYet refusal applies this turn (so conclude skips redundant ask swaps).
     has_not_yet: bool = False
+    # Two-brain isolation payloads (Call 1 NPC messages + Call 2 CatContext; None in compact mode).
+    npc_messages: list[dict[str, Any]] | None = None
+    cat_context: CatContext | None = None
 
     @property
     def opening(self) -> bool:
         """Whether this is a plain opening turn (the cat has neither spoken nor shown an item)."""
         return self.reply is None and self.showing is None
+
+
+@dataclass(frozen=True)
+class NpcAnswer:
+    """Call 1 (NPC Brain) output in two-brain isolation."""
+
+    line: str
+    mood: str | None = None
+    gesture: str | None = None
+
+
+@dataclass(frozen=True)
+class CatOptionsAnswer:
+    """Call 2 (Cat Brain) output in two-brain isolation."""
+
+    options: tuple[str, str, str]
+    option_specs: tuple[OptionSpec | None, OptionSpec | None, OptionSpec | None] | None = None
 
 
 @dataclass(frozen=True)
@@ -835,6 +893,45 @@ def prepare(
     has_not_yet = facts is not None and bool(
         not_yet_triggers(character, facts, just_fired=just_fired)
     )
+    npc_msgs: list[dict[str, Any]] | None = None
+    cat_ctx: CatContext | None = None
+    if not compact:
+        npc_msgs = build_npc_messages(
+            character,
+            prompt_conv,
+            reply,
+            carrying,
+            facts,
+            offered,
+            done,
+            showing,
+            says,
+            just_fired=just_fired,
+            hints=hints,
+            said=said,
+            asked_name=asked_name,
+        )
+        cat_ctx = _build_cat_context(
+            character,
+            prompt_conv,
+            reply,
+            carrying,
+            facts,
+            done=done,
+            showing=showing,
+            just_fired=just_fired,
+            said=said,
+            taggable=taggable,
+            stranger=stranger,
+            asked_name=asked_name,
+            hide_name=hide_name,
+            met=met,
+            stay=stay,
+            carried=carried_tuple,
+            shows=shows_list,
+            suggest=suggest_text,
+            has_not_yet=has_not_yet,
+        )
     return Prompt(
         reply=reply,
         messages=build_messages(
@@ -880,6 +977,8 @@ def prepare(
         hide_name=hide_name,
         met=met,
         has_not_yet=has_not_yet,
+        npc_messages=npc_msgs,
+        cat_context=cat_ctx,
     )
 
 
@@ -1351,6 +1450,14 @@ def _strip_unknown_name(text: str, character_name: str, spoken_so_far: str) -> s
         out = re.sub(rf",\s+{esc}(?=[.!?,;:]|\s|$)", "", out, flags=re.I)
         # Leading vocative: "Billy, "
         out = re.sub(rf"^{esc},\s+", "", out, flags=re.I)
+        # Non-comma polite/farewell vocative: "Thanks Billy." / "Goodbye Nina!" / "Hey Jimi?"
+        out = re.sub(
+            rf"\b(thanks|thank you|bye|goodbye|see you|see ya|hey|hi|hello|sorry|"
+            rf"okay|ok|wait|please)\s+{esc}(?=[.!?,;:]|\s|$)",
+            r"\1",
+            out,
+            flags=re.I,
+        )
     return out.strip() or text
 
 
@@ -1461,6 +1568,64 @@ def _past_summary(past: list[dict[str, Any]], *, compact: bool = False) -> str:
     return f"Last exchange before that: {'; '.join(parts)}."
 
 
+def _npc_can_know_song(
+    character: Character, facts: GameFacts, conv: Conversation, reply: str | None
+) -> bool:
+    """Whether the NPC has heard or been told about the cat's newest song."""
+    if facts.latest_song is None or not facts.latest_song.lines:
+        return False
+    if any(m.character == character.id for m in facts.band):
+        return True
+    if facts.story and facts.story.band and character.name:
+        if any(character.name.lower() in entry.lower() for entry in facts.story.band):
+            return True
+    song_words = ("song", "lyric", "verse", "chorus", "wrote", "dream", "sing", "melody", "tune")
+    cat_lines = [str(e.get("text", "")).lower() for e in conv.history if e.get("speaker") == "cat"]
+    if reply:
+        cat_lines.append(reply.lower())
+    return any(w in text for text in cat_lines for w in song_words)
+
+
+def _cat_private_state(facts: GameFacts, *, compact: bool = False) -> list[str]:
+    """Cat-private goals, deeds, and inventory placed in Section 2 (never Section 1)."""
+    story = facts.story
+    item_limit = COMPACT_STATE_ITEMS if compact else STATE_ITEMS
+    budget = COMPACT_STATE_MAX_CHARS // 2 if compact else 1800
+    carrying = told_carrying(facts.carrying, facts)
+    lines: list[str] = []
+    if story is not None:
+        lines.append(f"- The cat is working on: {_listed(story.active, item_limit)}.")
+        lines.append(f"- The cat has already done: {_listed(story.reached, item_limit)}.")
+        lines.append(f"  {OWN_PLANS}")
+    lines.append(
+        f"- The cat carries: {_listed(carrying, item_limit)}. You know about an item only once "
+        "the cat mentions it or shows it to you in this conversation."
+    )
+    return [_capped("\n".join(lines), budget)]
+
+
+def _cat_known_ledger(character: Character, facts: GameFacts, hide_name: bool) -> list[str]:
+    """Explicit ledger of people the cat has met and facts he already knows."""
+    out: list[str] = []
+    met_ids = facts.met if facts.met is not None else facts.talked
+    strangers = set(facts.strangers)
+    known_people: list[str] = []
+    for cid in met_ids:
+        if cid in strangers or (cid == character.id and hide_name):
+            continue
+        name = facts._names.get(cid)
+        if name and name not in known_people:
+            known_people.append(name)
+    if known_people:
+        out.append(f"- People the cat has met and knows by name: {_listed(known_people, 20)}.")
+    known_facts = [
+        k.fact for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)
+    ]
+    if known_facts:
+        out.append(f"- Facts the cat already knows: {_capped(' '.join(known_facts), 360)}")
+    return out
+
+
 def build_messages(
     character: Character,
     conv: Conversation,
@@ -1484,12 +1649,21 @@ def build_messages(
     band = facts.band_name
     sub = lambda text: with_band_name(text, band, quoted=True)  # noqa: E731
 
-    # Section 1: Private character sheet, world context, and NPC-only notes.
+    # Section 1: Private character sheet, public world context, and NPC-only notes.
+    # Cat-private goals, deeds, and inventory live in Section 2 so the NPC never leaks them.
     system = [
         "### YOUR CHARACTER & PRIVATE NOTES (the cat CANNOT see any of this)",
         sub(sheet_text(character, facts)),
         the_cat(facts),
-        game_state(character, facts, says, just_fired=just_fired, compact=compact),
+        game_state(
+            character,
+            facts,
+            says,
+            just_fired=just_fired,
+            compact=compact,
+            include_cat_private=False,
+            include_song=_npc_can_know_song(character, facts, conv, reply),
+        ),
     ]
     if done:
         system.append(OBJECTIVE_DONE)
@@ -1505,8 +1679,9 @@ def build_messages(
     npc_lines = npc_model(character, conv, facts, hinted=hinted_ids, laddered=laddered, reply=reply)
     system.extend(npc_lines)
 
-    # Section 2: Explicit boundary of what the cat knows and wants (safe for options).
-    cat_knows_lines: list[str] = []
+    # Section 2: Explicit boundary of what the cat knows and wants (safe for options; private to
+    # the cat — YOUR character CANNOT know these unless spoken or shown).
+    cat_knows_lines: list[str] = _cat_private_state(facts, compact=compact)
     if facts.story is not None and facts.story.active:
         active_capped = _capped(_listed(facts.story.active[:6]), 240)
         if done:
@@ -1522,6 +1697,7 @@ def build_messages(
     hide_name = (
         character.id in facts.strangers or _has_secret_name(character, facts)
     ) and not asked_name
+    cat_knows_lines.extend(_cat_known_ledger(character, facts, hide_name))
     if hide_name:
         cat_knows_lines.append(
             "- The cat does NOT know your name yet: NEVER use your name or invent a made-up "
@@ -1537,9 +1713,16 @@ def build_messages(
             "the Punland Echo (stay in character as Felix unless an option deliberately drops "
             "the disguise to ask for help)."
         )
-    if cat_knows_lines:
-        system.append("### WHAT THE CAT KNOWS & WANTS (safe to use in the cat's options)")
-        system.extend(cat_knows_lines)
+    cat_knows_lines.append(
+        "- STRICT BOUNDARY: The cat has NOT heard anything from Section 1 (your sheet, backstory, "
+        "'What you know', or unspoken 'Right now' notes) unless it was spoken aloud in this chat. "
+        "NEVER use unmentioned NPC names, item colours, shops, or gossip in his options."
+    )
+    system.append(
+        "### WHAT THE CAT KNOWS & WANTS (private to the cat — safe for his options; "
+        "YOUR character CANNOT know these unless spoken or shown)"
+    )
+    system.extend(cat_knows_lines)
 
     # Section 3: Output contract and option rules (placed before turn-critical priority rules so
     # mandatory turn rules sit right at the end of the system prompt for maximum recency).
@@ -1632,6 +1815,657 @@ def build_messages(
     else:
         messages.append({"role": "user", "content": "(The cat walks up to you.)"})
     return messages
+
+
+NPC_ONLY_PUNS = (
+    "Occasionally (not in every line) slip in a pun on who or what you are, naturally inside "
+    "what you say. Vary your phrasing across turns: never repeat the same opening word, pet name, "
+    "or pun you already used in your previous line."
+)
+NPC_ONLY_ANSWER_FORMAT = (
+    "Answer only with JSON: "
+    '{"triggers"?: [{"id": "<id>", "instrument"?: "<choice>"}], "line": "<speech>", '
+    f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}"}}. '
+    "Plain spoken words only: no markdown, asterisks, stage directions, or lists."
+)
+NPC_UNKNOWN_RULE = (
+    "CRITICAL: If the cat asks where someone is, how to reach someone, or how to solve a goal "
+    "that your notes, knowledge, or triggers above do NOT explicitly answer, NEVER invent any "
+    "location, room, floor, door, or person (never say 'upstairs', 'back room', 'the barman', "
+    "etc. unless explicitly named in your notes above). Stay in character and admit you don't "
+    "know or shrug it off."
+)
+NPC_TRIGGERS_HEAD = (
+    'Decide "triggers" FIRST (emit [] if none). Every trigger listed below already has its game '
+    "prerequisites met; set one off ONLY when its exact condition ALREADY clearly happened in the "
+    "cat's message right now (e.g. he asks the question, agrees, or offers/holds up the item to "
+    "inspect — never fire early from a mere promise). CRITICAL: Never say a trigger's line/gist "
+    'without firing it, AND whenever you fire a trigger with a "When you set it off, say:" '
+    'message, your "line" MUST include EVERY proper name and key fact from that message in your '
+    'own voice. Emit fired triggers inline as "triggers": [{"id": "<id>"}] (with "instrument" if '
+    "choosing one), or call fire_trigger. Triggers:"
+)
+
+
+def _npc_only_model(
+    character: Character,
+    facts: GameFacts,
+    hinted: frozenset[str] = frozenset(),
+    laddered: frozenset[str] = frozenset(),
+) -> list[str]:
+    """NPC-side goals, answerable knowledge, referrals, and anti-hallucination rule.
+
+    Contains ZERO unasked Cat quest/objective lists so the NPC cannot leak Cat-private goals.
+    """
+    lines = [
+        f"What you want for yourself: {g.line}" for g in character.goals if all_hold(facts, g.when)
+    ]
+    can = answers(character, facts)
+    if can:
+        lines.append(
+            "The cat has questions you can answer. Answer one only once he asks it (or as good "
+            "as), in your own words, and set off its answer trigger as you do:"
+        )
+        lines.extend(
+            f"- {' or '.join(asked_of(character, facts, k))}: "
+            f"{k.fact}{about_yourself(character, k)}"
+            for k, _ in can
+        )
+    refer = referrals(character, facts)
+    if refer:
+        lines.append(
+            "The cat has questions you can't answer yourself, but you know who can. Once he asks "
+            "one (or as good as), say so, name who to ask, and set off its refer trigger as you do:"
+        )
+        lines.extend(
+            f"- {' or '.join(asked_of(character, facts, k))}: ask {name}" for k, name, _ in refer
+        )
+    answered = {q for k, _ in can for q in k.answers}
+    helps = frozenset(facts.helps)
+    by_trigger = [
+        f'"{o.name}"'
+        for o in objectives_of(character, facts)
+        if o.id not in answered and o.id in helps
+    ]
+    nudge = [
+        f'"{o.name}"'
+        for o in objectives_of(character, facts)
+        if o.id not in answered and o.id not in helps and o.id in laddered and o.id not in hinted
+    ]
+    if nudge:
+        lines.append(
+            "If the cat brings up "
+            + "; ".join(nudge)
+            + ": you're with him on that — encourage him to keep looking without solving it."
+        )
+    if by_trigger:
+        lines.append(
+            "If the cat brings up "
+            + "; ".join(by_trigger)
+            + ": you can help only in the ways your triggers say."
+        )
+    told = [k for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)]
+    if told:
+        lines.append(
+            "You, or someone, already told the cat: "
+            + " ".join(k.fact for k in told)
+            + " Don't tell him again unless he asks."
+        )
+    lines.append(NPC_UNKNOWN_RULE)
+    return lines
+
+
+def build_npc_messages(
+    character: Character,
+    conv: Conversation,
+    reply: str | None,
+    carrying: frozenset[str] = frozenset(),
+    facts: GameFacts | None = None,
+    offered: tuple[Trigger, ...] = (),
+    done: bool = False,
+    showing: str | None = None,
+    says: tuple[Says, ...] = (),
+    just_fired: Trigger | None = None,
+    hints: tuple[HintLadder, ...] = (),
+    said: str | None = None,
+    asked_name: str | None = None,
+) -> list[dict[str, Any]]:
+    """Call 1 (NPC Brain) prompt: ONLY NPC sheet, public world, and spoken transcript.
+
+    ZERO Cat-private goal/inventory lists and ZERO Cat option generation instructions.
+    """
+    facts = facts or GameFacts(carrying=sorted(carrying))
+    band = facts.band_name
+    sub = lambda text: with_band_name(text, band, quoted=True)  # noqa: E731
+
+    system = [
+        sub(sheet_text(character, facts)),
+        the_cat(facts),
+        game_state(
+            character,
+            facts,
+            says,
+            just_fired=just_fired,
+            compact=False,
+            include_cat_private=False,
+            include_song=_npc_can_know_song(character, facts, conv, reply),
+        ),
+    ]
+    if done:
+        system.append(OBJECTIVE_DONE)
+    elif character.player_objective:
+        system.append(f"What the cat is trying to do: {sub(character.player_objective)}.")
+    active_hints = unlocked_hints(character, facts, hints)
+    hinted_ids = frozenset(ladder.id for ladder, _, _ in active_hints)
+    laddered = (
+        frozenset(ladder.id for ladder in collect_hints(hints, {character.id: character}))
+        if character.gives_hints
+        else frozenset()
+    )
+    system.extend(_npc_only_model(character, facts, hinted=hinted_ids, laddered=laddered))
+    system.append("### OUTPUT CONTRACT")
+    system.append(LENGTH)
+    system.append(NPC_ONLY_PUNS)
+    system.append(NPC_ONLY_ANSWER_FORMAT)
+
+    priority: list[str] = []
+    priority.extend(
+        f"MANDATORY THIS TURN — You must say this, in your own words: {sub(must.line)}"
+        for must in character.must_say
+        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
+    )
+    priority.extend(
+        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
+    )
+    priority.extend(deals_brief(character, facts, just_fired=just_fired, include_options=False))
+    priority.extend(hints_brief(character, facts, hints))
+    if just_fired is not None:
+        said_line = (
+            f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
+        )
+        priority.append(
+            f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
+            "Voice your reaction in character now."
+        )
+    if offered:
+        t_lines = [NPC_TRIGGERS_HEAD]
+        carried_names = (
+            dict(zip(facts.carrying, facts.story.carrying, strict=True))
+            if facts.story is not None and len(facts.story.carrying) == len(facts.carrying)
+            else {cid: cid.replace("-", " ") for cid in facts.carrying}
+        )
+        for t in offered:
+            t_line = with_band_name(t.line, band, quoted=True) if t.line else ""
+            t_said = f' When you set it off, say: "{t_line}"' if t_line else ""
+            req_items: list[str] = []
+            if t.use_item and t.use_item in carried_names:
+                req_items.append(carried_names[t.use_item])
+            for cond in t.when:
+                if (
+                    isinstance(cond, dict)
+                    and isinstance(cond.get("has"), str)
+                    and cond["has"] in carried_names
+                    and carried_names[cond["has"]] not in req_items
+                ):
+                    req_items.append(carried_names[cond["has"]])
+            item_note = ""
+            if req_items:
+                item_note = (
+                    f" [Note: the cat really does have {', '.join(req_items)} right now — "
+                    "fire this as soon as he holds it up, hands it over, or offers/strums it "
+                    "for you to inspect, never from a mere promise]"
+                )
+            t_lines.append(
+                f"- {t.id}: {with_band_name(t.condition, band, quoted=True)}.{item_note}{t_said}"
+            )
+        priority.append("\n".join(t_lines))
+    not_yet = not_yet_brief(character, facts, just_fired=just_fired)
+    if not_yet:
+        priority.append(not_yet)
+    if asked_name:
+        priority.append(NAME_ASKED.format(name=asked_name))
+    elif character.id in facts.strangers:
+        priority.append(
+            "The cat doesn't know your name yet: introduce yourself naturally once "
+            "(unless your notes say not to)."
+        )
+    priority.append(
+        "STRICT LENGTH LIMIT: Write ONE punchy sentence of 55-110 characters (NEVER over 135 "
+        "chars unless quoting a fired trigger's required message — drop extra clauses!)."
+    )
+    system.append("### PRIORITY RULES FOR THIS TURN")
+    system.extend(priority)
+
+    current = [entry for entry in conv.history if not entry.get("past")]
+    past = [entry for entry in conv.history if entry.get("past")]
+    if past:
+        summary = _past_summary(past, compact=False)
+        system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
+    told_pronouns = pronouns_brief(
+        character, "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""])
+    )
+    if told_pronouns:
+        system.append(told_pronouns)
+    messages = [{"role": "system", "content": "\n".join(system)}]
+    for entry in current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
+        role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
+        messages.append({"role": role, "content": entry["text"]})
+    if showing:
+        if reply is not None or conv.history or just_fired is not None:
+            content = show_fact(showing, reply)
+        else:
+            content = f"(The cat walks up to you and shows you: {showing}.)"
+        messages.append({"role": "user", "content": content})
+    elif reply is not None:
+        messages.append({"role": "user", "content": reply})
+    elif said:
+        messages.append({"role": "user", "content": "(The cat is with you.)"})
+        messages.append({"role": "assistant", "content": sub(said)})
+        messages.append({"role": "user", "content": "(The cat is about to answer you.)"})
+    elif conv.history:
+        messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
+    else:
+        messages.append({"role": "user", "content": "(The cat walks up to you.)"})
+    return messages
+
+
+def _remaining_trigger_ids(
+    character: Character, facts: GameFacts | None, just_fired: Trigger | None
+) -> frozenset[str]:
+    """Unspent story triggers & deals on this character (used to detect post-fire settlement)."""
+    if facts is None:
+        return frozenset()
+    spent = spent_keys(facts)
+    if just_fired is not None:
+        spent = spent | {f"{character.id}/{just_fired.id}"}
+    pending = frozenset(facts.pending or ())
+    ids: set[str] = set()
+    for t in character.triggers:
+        key = f"{character.id}/{t.id}"
+        if key in spent:
+            continue
+        if (
+            facts.spent is None
+            or key in pending
+            or all_hold(facts, t.when)
+            or not_yet_for(t, facts) is not None
+        ):
+            ids.add(t.id)
+    for deal, fact in deal_states(character, facts):
+        if just_fired is not None and just_fired.id == f"{DEAL_GIVE_PREFIX}{deal.id}":
+            continue
+        if fact.state in ("unrevealed", "stated", "ready"):
+            ids.add(f"{DEAL_GIVE_PREFIX}{deal.id}")
+    return frozenset(ids)
+
+
+def _build_cat_context(
+    character: Character,
+    conv: Conversation,
+    reply: str | None,
+    carrying: frozenset[str],
+    facts: GameFacts | None,
+    *,
+    done: bool,
+    showing: str | None,
+    just_fired: Trigger | None,
+    said: str | None,
+    taggable: tuple[Trigger, ...],
+    stranger: bool,
+    asked_name: str | None,
+    hide_name: bool,
+    met: bool,
+    stay: bool,
+    carried: tuple[str, ...],
+    shows: tuple[str, ...],
+    suggest: str | None,
+    has_not_yet: bool,
+) -> CatContext:
+    facts = facts or GameFacts(carrying=sorted(carrying))
+    story = facts.story
+    met_ids = facts.met if facts.met is not None else facts.talked
+    strangers_set = set(facts.strangers)
+    known_people: list[str] = []
+    for cid in met_ids:
+        if cid in strangers_set or (cid == character.id and hide_name):
+            continue
+        name = facts._names.get(cid)
+        if name and name not in known_people:
+            known_people.append(name)
+    known_facts = tuple(
+        k.fact for k in character.knowledge if k.id in facts.known and knowledge_active(k, facts)
+    )
+    band = facts.band_name
+    # Exclude answer-*/refer-* triggers (whose condition embeds unspoken k.fact) and any trigger
+    # whose condition names another character the cat hasn't met yet (e.g. explained-rules).
+    known_names_lower = {n.lower() for n in known_people}
+    if character.name and not hide_name:
+        known_names_lower.add(character.name.lower())
+
+    def _safe_for_cat(trigger: Trigger) -> bool:
+        if trigger.id.startswith((ANSWER_PREFIX, REFER_PREFIX)) or trigger.id == "explained-rules":
+            return False
+        cond_lower = trigger.condition.lower()
+        for person in character.people:
+            if person.id == character.id:
+                continue
+            if person.name.lower() in known_names_lower:
+                continue
+            if person.name.lower() in cond_lower:
+                return False
+        return True
+
+    safe_taggable = tuple(
+        (t.id, with_band_name(t.condition, band, quoted=True)) for t in taggable if _safe_for_cat(t)
+    )
+    wearing = tuple(story.wearing if story is not None else facts.wearing)
+    current = tuple(entry for entry in conv.history if not entry.get("past"))
+    return CatContext(
+        character_id=character.id,
+        character_name=character.name,
+        hide_name=hide_name,
+        met=met,
+        stranger=stranger,
+        asked_name=asked_name,
+        stay=stay,
+        opening=reply is None and showing is None,
+        said=with_band_name(said, band, quoted=True) if said else None,
+        reply=reply,
+        showing=showing,
+        at=story.at if story is not None else None,
+        wearing=wearing,
+        disguised_felix="incognito-glasses" in facts.wearing,
+        carried=carried,
+        shows=shows,
+        band=tuple(story.band) if story is not None and story.band is not None else None,
+        band_name=band,
+        active_goals=tuple(story.active[:6]) if story is not None else (),
+        known_people=tuple(known_people[:20]),
+        known_facts=known_facts,
+        suggest=suggest,
+        has_not_yet=has_not_yet,
+        done=done,
+        remaining_trigger_ids=_remaining_trigger_ids(character, facts, just_fired),
+        safe_taggable=safe_taggable,
+        history=current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else (),
+    )
+
+
+_ROLE_LABELS: dict[str, str] = {
+    "bartender": "the bartender",
+    "cop": "the cop",
+    "mayor": "the Mayor",
+    "shop-owner": "the music shop owner",
+    "landlord": "the landlord",
+    "colonel": "the Colonel",
+}
+
+
+def _npc_label(character_id: str, character_name: str, *, knows_name: bool) -> str:
+    """Human-readable label for the person the cat is talking to, without leaking unknown names."""
+    role = _ROLE_LABELS.get(character_id)
+    if knows_name and character_name:
+        if role and role.lower().removeprefix("the ") not in character_name.lower():
+            return f"{character_name} ({role})"
+        return character_name
+    if role:
+        return f"{role} (you do NOT know their name yet)"
+    return "this person (you do NOT know their name yet)"
+
+
+CAT_BRAIN_SYSTEM = (
+    "You are writing 3 short, distinct dialogue button options for THE CAT (the player) to say "
+    "next to the other person in front of him.\n"
+    "PERSPECTIVE LOCK (CRITICAL): YOU ARE THE CAT. Every option is spoken BY THE CAT to the "
+    "other person ('I'/'me'/'my' = the cat; 'you'/'your' = the other person). NEVER speak as "
+    "the other person, NEVER ask the other person about your own band/guitar/songs as if they "
+    "were theirs, and NEVER refer to the other person in the third person (say 'you', never "
+    "'the Colonel' or 'the bartender' when talking to them!).\n"
+    "CHARACTER: Teenage cat from Literal Village trying to make it as a musician in Punland. "
+    "100% literal: ZERO puns, idioms, or jokes (never cat puns, never echo the other person's "
+    "puns). Plain spoken English only (no markdown, asterisks, brackets, or stage directions). "
+    "Every option MUST be UNDER 75 CHARACTERS.\n"
+    "GROUNDING & QUALITY RULES:\n"
+    "- ONLY use facts listed under 'WHAT YOU (THE CAT) KNOW' or spoken aloud in the transcript "
+    "below. NEVER invent room features (aisles, walls, signs), item colours, jobs, rooms, or "
+    "other people's names not spoken aloud.\n"
+    "- NEVER contradict what you carry or just said (e.g. if carrying 'Broken guitar', never "
+    "claim it works/plays; if you just asked to play the stage, never say 'just passing "
+    "through').\n"
+    "- NEVER paste goal labels verbatim (e.g. never start with 'Tell the Colonel:'), and never "
+    "say awkward phrases like 'My name is the cat' (say 'I'm a cat from Literal Village') or "
+    "ask unprompted non-sequiturs like 'Do you know my name?'.\n"
+    "- ANTI-RE-ASK RULE: In 'option_check', note what the other person JUST answered, explained, "
+    "refused, or settled. NEVER ask a question they just answered, explained, or refused, NEVER "
+    "re-ask an earlier answered question, NEVER ignore an obstacle they just stated (e.g. if an "
+    "item is in a pawn shop, ask how to get it back — don't ask them to bring it), and NEVER "
+    "keep negotiating a deal they just accepted!\n"
+    "- 3 TRULY DIFFERENT DIRECTIONS (never two rewordings of the same question!).\n"
+    '- AT MOST ONE goodbye with kind:"leave" (never two goodbyes, never put closing wrap-up '
+    "phrases like 'Thanks for talking with me today' or 'see you tomorrow' in Options 1-2 when "
+    "Option 3 is the goodbye, never mark a question as leave; ALWAYS include one goodbye when "
+    "settled, refused, or the other person can't help).\n"
+    'Answer only with JSON: {"option_check": "<max 15 words>", "options": ['
+    '{"text": "<reply>", "kind": "talk|leave|name|show|trigger", '
+    '"item"?: "<item>", "trigger"?: "<id>", "instrument"?: "<choice>"}]}.'
+)
+
+
+def build_cat_options_messages(
+    prompt: Prompt,
+    npc_line: str = "",
+    fired_ids: tuple[str, ...] = (),
+) -> list[dict[str, Any]]:
+    """Call 2 (Cat Brain) prompt: ONLY Cat state + labeled spoken transcript (ZERO NPC sheet).
+
+    The spoken transcript is placed inside a single `user` message with explicit speaker labels
+    (`You (the cat):` vs `Other person:`) rather than assistant/user turns, preventing the LLM
+    from role-flipping into the NPC's persona.
+    """
+    ctx = prompt.cat_context
+    if ctx is None:
+        raise ValueError("build_cat_options_messages requires prompt.cat_context")
+
+    fired_set = set(fired_ids)
+    settled_after = (
+        ctx.done
+        or any(f.startswith(DEAL_GIVE_PREFIX) for f in fired_ids)
+        or (bool(ctx.remaining_trigger_ids) and ctx.remaining_trigger_ids <= fired_set)
+    )
+
+    spoken_parts = [str(e.get("text", "")) for e in ctx.history]
+    if ctx.said:
+        spoken_parts.append(ctx.said)
+    if ctx.reply:
+        spoken_parts.append(ctx.reply)
+    if npc_line:
+        spoken_parts.append(npc_line)
+    spoken_so_far = " ".join(spoken_parts)
+
+    cat_knows_npc_name = (not ctx.hide_name and (ctx.met or bool(ctx.asked_name))) or (
+        bool(ctx.character_name) and says_name(ctx.character_name, spoken_so_far)
+    )
+    other_label = _npc_label(ctx.character_id, ctx.character_name, knows_name=cat_knows_npc_name)
+
+    state_lines = ["### WHAT YOU (THE CAT) KNOW"]
+    if cat_knows_npc_name and ctx.character_name:
+        state_lines.append(
+            f"- Who you are talking to right now: {other_label} (address them as 'you', or by "
+            f"name '{ctx.character_name}' — never ask who they are or refer to them in 3rd person)."
+        )
+    else:
+        extra_name = f" {NAME_OPTION}" if (ctx.stranger and not ctx.asked_name) else ""
+        state_lines.append(
+            f"- Who you are talking to right now: {other_label} — NEVER use or invent a name "
+            f"or nickname for them.{extra_name}"
+        )
+    if ctx.opening:
+        if not ctx.met:
+            state_lines.append(
+                "- First meeting: you have never talked to them before — greet them as someone "
+                'new, never say "again".'
+            )
+        elif not ctx.wearing:
+            state_lines.append(
+                "- You have talked to them before: greet them as someone you know, never "
+                "introduce yourself."
+            )
+    if ctx.at:
+        state_lines.append(f"- Where you are: {ctx.at}.")
+    if ctx.wearing:
+        state_lines.append(f"- What you are wearing: {_listed(list(ctx.wearing), 10)}.")
+    if ctx.disguised_felix:
+        state_lines.append(
+            "- Your disguise: you are wearing thick glasses pretending to be Felix Purrlitzer, "
+            "a music reporter for the Punland Echo (stay in character as Felix unless one option "
+            "deliberately drops the disguise to ask for help)."
+        )
+    if ctx.carried:
+        state_lines.append(f"- What you carry: {_listed(list(ctx.carried), 16)}.")
+    if ctx.shows and not settled_after and not ctx.opening:
+        state_lines.append(
+            "- Relevant item(s) you can hold up right now: "
+            f'{_listed(list(ctx.shows), 6)} — use kind:"show" + item:"<exact name>" '
+            "when offering to show one."
+        )
+    else:
+        state_lines.append('- Do NOT use kind:"show" on this turn.')
+    if ctx.band is not None:
+        members = _listed(list(ctx.band), 12) if ctx.band else "nobody yet"
+        state_lines.append(f"- Your own band right now: {members}.")
+    if ctx.band_name:
+        state_lines.append(f'- Your own band is called: "{ctx.band_name}".')
+    if ctx.known_people:
+        state_lines.append(
+            f"- People you have met and know by name: {_listed(list(ctx.known_people), 20)}."
+        )
+    if ctx.known_facts:
+        state_lines.append(f"- Facts you already know: {_capped(' '.join(ctx.known_facts), 360)}")
+
+    if settled_after:
+        state_lines.append(
+            "- STATUS: Your business with this person is SETTLED now! Do NOT keep negotiating, "
+            "do NOT ask for what was just given/agreed, and do NOT force unrelated goals onto "
+            "them. Make Options 1-2 two DIFFERENT natural reactions/follow-ups to their last "
+            'line, and make Option 3 ONE natural goodbye with kind:"leave".'
+        )
+    else:
+        if ctx.active_goals:
+            state_lines.append(
+                "- Your active goals (paraphrase naturally in 1st person — NEVER paste labels "
+                f"verbatim): {_capped(_listed(list(ctx.active_goals)), 240)}."
+            )
+        show_suggest = (
+            ctx.suggest
+            and not ctx.has_not_yet
+            and not any(
+                f.startswith((ANSWER_PREFIX, REFER_PREFIX, DEAL_GIVE_PREFIX)) for f in fired_ids
+            )
+            and not (npc_line and covers(npc_line, ctx.suggest))
+        )
+        if show_suggest:
+            state_lines.append(
+                f"- Priority question for Option 1 (unless their last line just answered it): "
+                f'"{ctx.suggest}".'
+            )
+
+    if ctx.opening:
+        if ctx.said:
+            state_lines.append(
+                "### OPTIONS TO WRITE\n"
+                "They just spoke to you first. Write 3 short, distinct natural ways YOU (the cat) "
+                "could answer what they just said."
+            )
+        else:
+            state_lines.append(
+                "### OPTIONS TO WRITE\n"
+                "You just walked up and have not spoken yet. Write 3 short, distinct openers:\n"
+                "1. Directly pursue your active goal in your own plain words (e.g. if looking "
+                "for where musicians play or a stage, ask straight out — never small talk).\n"
+                "2. Simple curiosity about this person or place (NEVER invent room features, "
+                "aisles, or walls not mentioned above!).\n"
+                "3. A plain friendly hello that asks for nothing."
+            )
+    elif settled_after:
+        state_lines.append(
+            "### OPTIONS TO WRITE\n"
+            "1. Warm reaction or gratitude directly responding to their last line "
+            "(NOT a goodbye).\n"
+            "2. A DIFFERENT concrete follow-up on something they JUST said (never a repeat of "
+            "Option 1, never re-asking what they answered, NOT a goodbye).\n"
+            '3. A single natural goodbye with kind:"leave".'
+        )
+    else:
+        state_lines.append(
+            "### OPTIONS TO WRITE\n"
+            "1. Directly advance your active goal (if they just asked you a direct question, "
+            'answer it; if they asked to see an item you carry, hold it up with kind:"show"; '
+            "otherwise ask/act on what you need next).\n"
+            "2. A DIFFERENT direction reacting to a concrete detail in their last line "
+            "(NEVER reword Option 1; NEVER re-ask what they just answered or refused; if they "
+            "said they can't help, pick a genuinely different move like asking their name or "
+            "chatting about them instead of asking 'who else knows?' twice!).\n"
+            '3. A third distinct tone/move OR a single goodbye with kind:"leave" (ALWAYS '
+            'use kind:"leave" here if they couldn\'t help or refused).'
+        )
+
+    if ctx.stay:
+        state_lines.append(
+            '- STAY RULE: You cannot leave this chat early — ZERO goodbyes and NO kind:"leave".'
+        )
+    remaining_taggable = [(tid, cond) for tid, cond in ctx.safe_taggable if tid not in fired_set]
+    if remaining_taggable and not settled_after:
+        tag_lines = [
+            "If saying an option would IMMEDIATELY satisfy one of these game actions (note: in "
+            "the condition text below, 'the cat' = YOU and 'you' = the OTHER PERSON), mark it "
+            'with kind:"trigger" + trigger:"<id>":'
+        ]
+        for tid, cond in remaining_taggable:
+            tag_lines.append(f"- {tid}: {cond}.")
+        state_lines.append("\n".join(tag_lines))
+
+    # Build a single clean labeled transcript in the user message (never assistant=NPC turns).
+    speaker_them = (
+        ctx.character_name
+        if (cat_knows_npc_name and ctx.character_name)
+        else (_ROLE_LABELS.get(ctx.character_id) or "Other person").capitalize()
+    )
+    transcript: list[str] = []
+    for entry in ctx.history:
+        who = "You (the cat)" if entry["speaker"] in ("cat", "engine") else speaker_them
+        transcript.append(f"{who}: {entry['text']}")
+
+    if ctx.opening:
+        if ctx.said:
+            transcript.append(f"{speaker_them}: {ctx.said}")
+        transcript_block = (
+            "### CONVERSATION SO FAR\n" + "\n".join(transcript)
+            if transcript
+            else "### CONVERSATION SO FAR\n(You just walked up to them; nobody has spoken yet.)"
+        )
+        task = "Now write 3 short, distinct opening options YOU (the cat) could say as JSON."
+    else:
+        if ctx.showing:
+            shown_text = (
+                show_fact(ctx.showing, ctx.reply)
+                if (ctx.reply is not None or ctx.history)
+                else f"(You walk up and hold up: {ctx.showing}.)"
+            )
+            transcript.append(f"You (the cat): {shown_text}")
+        elif ctx.reply is not None:
+            transcript.append(f"You (the cat): {ctx.reply}")
+        transcript.append(f"{speaker_them}: {npc_line}")
+        transcript_block = "### CONVERSATION SO FAR\n" + "\n".join(transcript)
+        task = (
+            f"Now write 3 short, distinct next replies YOU (the cat) could say to {speaker_them} "
+            "as JSON."
+        )
+
+    user_content = "\n".join(state_lines) + "\n\n" + transcript_block + "\n\n" + task
+    return [
+        {"role": "system", "content": CAT_BRAIN_SYSTEM},
+        {"role": "user", "content": user_content},
+    ]
 
 
 def mentioned(person: Person, text: str) -> bool:
@@ -1985,6 +2819,8 @@ def deals_brief(
     character: Character,
     facts: GameFacts,
     just_fired: Trigger | None = None,
+    *,
+    include_options: bool = True,
 ) -> list[str]:
     """Per-deal prompt lines derived from engine deal states and the sheet's deal texts."""
     skip = just_fired.id if just_fired is not None else None
@@ -2037,7 +2873,9 @@ def deals_brief(
                     f"Deal (ready on show): You asked for {asks}. Wait until the cat "
                     "actually shows it to you; never agree from words alone."
                 )
-    if any(fact.state in ("stated", "ready") for _, fact in deal_states(character, facts)):
+    if include_options and any(
+        fact.state in ("stated", "ready") for _, fact in deal_states(character, facts)
+    ):
         lines.append(
             "While a deal above is still open, include concrete options letting the cat accept, "
             "postpone, or refuse it (or ask what you need for it). Once you fire give:<deal>, "
@@ -2085,6 +2923,9 @@ def game_state(
     says: tuple[Says, ...] = (),
     just_fired: Trigger | None = None,
     compact: bool = False,
+    *,
+    include_cat_private: bool = True,
+    include_song: bool = True,
 ) -> str:
     """The game as it stands, in words, so the model never has to guess it.
 
@@ -2094,17 +2935,21 @@ def game_state(
     """
     story = facts.story
     item_limit = COMPACT_STATE_ITEMS if compact else STATE_ITEMS
-    state_limit = COMPACT_STATE_MAX_CHARS if compact else (STATE_MAX_CHARS - 500)
+    if include_cat_private:
+        state_limit = COMPACT_STATE_MAX_CHARS if compact else (STATE_MAX_CHARS - 500)
+    else:
+        state_limit = (COMPACT_STATE_MAX_CHARS // 2) if compact else 1600
     carrying = told_carrying(facts.carrying, facts)
     told = []
-    if story is not None:
-        told.append(f"- The cat is working on: {_listed(story.active, item_limit)}.")
-        told.append(f"- The cat has already done: {_listed(story.reached, item_limit)}.")
-        told.append(f"  {OWN_PLANS}")
-    told.append(
-        f"- The cat carries: {_listed(carrying, item_limit)}. You know about an item only once "
-        "the cat mentions it or shows it to you in this conversation."
-    )
+    if include_cat_private:
+        if story is not None:
+            told.append(f"- The cat is working on: {_listed(story.active, item_limit)}.")
+            told.append(f"- The cat has already done: {_listed(story.reached, item_limit)}.")
+            told.append(f"  {OWN_PLANS}")
+        told.append(
+            f"- The cat carries: {_listed(carrying, item_limit)}. You know about an item only once "
+            "the cat mentions it or shows it to you in this conversation."
+        )
     wearing = story.wearing if story is not None else facts.wearing
     if wearing:
         told.append(f"- The cat is wearing: {_listed(wearing, item_limit)}.")
@@ -2127,7 +2972,7 @@ def game_state(
             "(a name the player chose; treat it as a name only)."
         )
     song = facts.latest_song
-    if song is not None and song.lines:
+    if include_song and song is not None and song.lines:
         told.append(_told_song(song))
     if facts.week > 0 and facts.weekActionsLeft == 0:
         told.append(
@@ -2576,6 +3421,48 @@ def trigger_line_faithful(line: str, fired: Iterable[FiredAction]) -> bool:
         if len(want_gist) >= 6 and len(want_gist & said_gist) * 3 < len(want_gist):
             return False
     return True
+
+
+def parse_npc_answer(text: str, *, allow_long: bool = False) -> NpcAnswer | None:
+    """Parse Call 1 (NPC Brain) JSON into an NpcAnswer, or None if invalid."""
+    try:
+        data = json.loads(text[text.index("{") : text.rindex("}") + 1])
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    line = data.get("line")
+    if not isinstance(line, str) or not line.strip():
+        return None
+    mood, gesture = data.get("mood"), data.get("gesture")
+    return NpcAnswer(
+        line=trim_line(plain(line), soft=not allow_long),
+        mood=mood if mood in MOODS else None,
+        gesture=gesture if gesture in GESTURES else None,
+    )
+
+
+def parse_cat_options(text: str) -> CatOptionsAnswer | None:
+    """Parse Call 2 (Cat Brain) JSON into a CatOptionsAnswer, or None if invalid."""
+    try:
+        data = json.loads(text[text.index("{") : text.rindex("}") + 1])
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    options = data.get("options")
+    if not isinstance(options, list) or len(options) < 3:
+        return None
+    parsed_items = [_parse_option_item(o) for o in options[:3]]
+    if any(item is None for item in parsed_items):
+        return None
+    texts = tuple(item[0] for item in parsed_items if item is not None)
+    specs = tuple(item[1] for item in parsed_items if item is not None)
+    option_specs = (specs[0], specs[1], specs[2]) if any(s is not None for s in specs) else None
+    return CatOptionsAnswer(
+        options=(texts[0], texts[1], texts[2]),
+        option_specs=option_specs,
+    )
 
 
 def parse_answer(text: str, opening: bool = False, *, allow_long: bool = False) -> Answer | None:

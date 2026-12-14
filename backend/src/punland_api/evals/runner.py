@@ -82,6 +82,7 @@ class CappedModel:
         self.calls = 0
         self.hit_cap = False
         self.checks_trigger_fidelity = bool(getattr(model, "checks_trigger_fidelity", False))
+        self.supports_schema_kind = bool(getattr(model, "supports_schema_kind", False))
 
     @property
     def remaining(self) -> int:
@@ -115,6 +116,8 @@ class TurnResult:
     reason: str | None = None
     options: tuple[str, ...] = ()
     seconds: float | None = None
+    # Call 1 (NPC Brain) latency in two-brain mode (perceived TTFT with SSE streaming).
+    npc_seconds: float | None = None
     # The judge's word on the turn (--judge), when it gave one.
     verdict: str | None = None
     mood: str | None = None
@@ -193,6 +196,27 @@ class EvalReport:
     def latency(self) -> dict[str, float] | None:
         """Chat turns' p50, p90 and slowest, in seconds, across the run."""
         secs = self.turn_seconds
+        if not secs:
+            return None
+        p90 = secs[min(len(secs) - 1, int(round(0.9 * (len(secs) - 1))))]
+        return {
+            "turns": len(secs),
+            "p50": round(statistics.median(secs), 2),
+            "p90": round(p90, 2),
+            "max": round(secs[-1], 2),
+        }
+
+    @property
+    def npc_latency(self) -> dict[str, float] | None:
+        """Call 1 (NPC Brain) latency stats across non-opening turns in two-brain mode."""
+        secs = sorted(
+            t.npc_seconds
+            for c in self.cases
+            for r in c.runs
+            if isinstance(r, DialogueRunResult)
+            for t in r.turns
+            if t.npc_seconds is not None and t.npc_seconds > 0
+        )
         if not secs:
             return None
         p90 = secs[min(len(secs) - 1, int(round(0.9 * (len(secs) - 1))))]
@@ -530,11 +554,13 @@ async def _run_dialogue_once(
             says=says,
             hints=hints,
         )
+        turn_metrics: dict[str, Any] = {}
         started = time.monotonic()
         answer, fired_raw, choices, reason = await answer_turn(
-            capped, prompt, opening=prompt.opening, character=character.id
+            capped, prompt, opening=prompt.opening, character=character.id, metrics=turn_metrics
         )
         seconds = time.monotonic() - started
+        npc_seconds = turn_metrics.get("npc_seconds")
         if capped.hit_cap:
             return None
 
@@ -549,6 +575,7 @@ async def _run_dialogue_once(
                     fired=turn_fired,
                     reason=reason,
                     seconds=seconds,
+                    npc_seconds=npc_seconds,
                     picked=turn.pick_option,
                 )
             )
@@ -658,6 +685,7 @@ async def _run_dialogue_once(
                 reason=reason,
                 options=shown,
                 seconds=seconds,
+                npc_seconds=npc_seconds,
                 verdict=verdict,
                 mood=outcome.mood,
                 gesture=outcome.gesture,
