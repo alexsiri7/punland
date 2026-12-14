@@ -191,6 +191,60 @@ def anthropic_answer_schema(
     return copy.deepcopy(_ANTHROPIC_SCHEMA_TRIGGERS)
 
 
+# Non-Anthropic provider prefixes that use /v1/chat/completions directly (never /v1/messages).
+_CHAT_ONLY_PREFIXES = (
+    "openai/",
+    "google/",
+    "vertex/gemini",
+    "xai/",
+    "alibaba/",
+    "deepseek/",
+    "azure/",
+    "together/",
+    "nebius/",
+    "mistral/",
+)
+
+# Minimum system prompt size (chars) before attaching an Anthropic ephemeral cache breakpoint.
+_ANTHROPIC_CACHE_MIN_CHARS = 1024
+# Split marker between static/slow-changing prompt sections and per-turn priority rules.
+_PRIORITY_MARKER = "\n### PRIORITY RULES FOR THIS TURN"
+
+
+# Non-reasoning chat models where sending `reasoning_effort` either errors or forces thinking ON.
+_NON_REASONING_HINTS = ("non-reasoning", "flash-lite", "gpt-4.1", "deepseek")
+
+
+def _chat_effort_variants(model: str, effort: str) -> list[dict[str, Any]]:
+    """Chat-completions effort variants tailored for non-Anthropic providers when effort=='off'."""
+    lower = model.lower()
+    if effort == "off" and lower.startswith(_CHAT_ONLY_PREFIXES):
+        if any(hint in lower for hint in _NON_REASONING_HINTS):
+            return [{}]
+        return [{"reasoning_effort": "none"}, {}]
+    return effort_variants(effort)
+
+
+def _anthropic_system_field(system: list[str]) -> str | list[dict[str, Any]]:
+    """Format the Anthropic `system` field, adding an ephemeral cache breakpoint for real prompts.
+
+    Short prompts (e.g. tiny test fixtures under `_ANTHROPIC_CACHE_MIN_CHARS`) stay plain strings;
+    real character prompts cache the static prefix before `### PRIORITY RULES FOR THIS TURN` so
+    multi-turn chats hit Anthropic's prompt cache (~90% cheaper, lower TTFT on turns 2+).
+    """
+    joined = "\n\n".join(system)
+    if len(joined) < _ANTHROPIC_CACHE_MIN_CHARS:
+        return joined
+    if _PRIORITY_MARKER in joined:
+        prefix, suffix = joined.split(_PRIORITY_MARKER, 1)
+        if len(prefix) >= _ANTHROPIC_CACHE_MIN_CHARS:
+            return [
+                {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}},
+                {"type": "text", "text": f"### PRIORITY RULES FOR THIS TURN{suffix}"},
+            ]
+    return [{"type": "text", "text": joined, "cache_control": {"type": "ephemeral"}}]
+
+
 def to_messages_api(
     messages: list[dict[str, Any]], tools: list[dict[str, Any]] | None, tool_choice: str
 ) -> dict[str, Any]:
@@ -233,7 +287,7 @@ def to_messages_api(
             out.append({"role": role, "content": str(content)})
     fields: dict[str, Any] = {"messages": out}
     if system:
-        fields["system"] = "\n\n".join(system)
+        fields["system"] = _anthropic_system_field(system)
     if tools:
         fields["tools"] = [
             {
@@ -296,8 +350,8 @@ class RequestyModel:
         self._base_url = base_url.rstrip("/")
         self._transport = transport
         effort = config.DIALOGUE_EFFORT if effort is None else effort
-        self._variants = effort_variants(effort)
-        self._thinking_off = effort == "off"
+        self._variants = _chat_effort_variants(model, effort)
+        self._thinking_off = effort == "off" and not model.lower().startswith(_CHAT_ONLY_PREFIXES)
         # One client, kept open, so each call reuses the router's connection instead of opening
         # a new TLS one (per event loop: a client can't outlive the loop it was made in).
         self._client: httpx.AsyncClient | None = None
@@ -328,6 +382,7 @@ class RequestyModel:
             "messages": messages,
             "response_format": {"type": "json_object"},
             "max_tokens": cap,
+            "requesty": {"auto_cache": True},
         }
         if tools:
             body["tools"] = tools

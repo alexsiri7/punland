@@ -84,8 +84,9 @@ def the_cat(facts: GameFacts) -> str:
 # cost of the conversation, and only in its own line: the cat is from Literal Village.
 PUNS = (
     "Occasionally (not in every line) slip in a pun on who or what you are, naturally inside "
-    "what you say. The cat is from Literal Village: his suggested replies stay plain (ZERO puns, "
-    "never cat or 'nine lives' puns)."
+    "what you say. Vary your phrasing across turns: never repeat the same opening word, pet name, "
+    "or pun you already used in your previous line. The cat is from Literal Village: his "
+    "suggested replies stay plain (ZERO puns, never cat or 'nine lives' puns)."
 )
 # What picking an option also does (dialogue spec, "Options that leave or show"): an option that
 # leaves says goodbye and ends the chat; one that shows holds up an item the cat carries as it is
@@ -1590,7 +1591,7 @@ def build_messages(
     if priority:
         if reply is not None or showing:
             priority.append(
-                "Keep 'line' strictly ONE short sentence under 120 characters (never over 145 "
+                "Keep 'line' strictly ONE punchy sentence of 60-115 characters (HARD MAX 135 "
                 "chars unless quoting a fired trigger's required message)."
             )
         system.append("### PRIORITY RULES FOR THIS TURN")
@@ -2291,8 +2292,10 @@ def triggers_brief(offered: tuple[Trigger, ...], band_name: str | None = None) -
         "holds an item up). CRITICAL: Never say a trigger's line/gist without firing it, AND "
         'whenever you fire a trigger with a "When you set it off, say:" message, your "line" MUST '
         "include EVERY proper name and key fact from that message in your own voice, and your "
-        '"options" MUST reflect that the trigger just happened (if it settles the deal or main '
-        'goal here, make Option 3 a goodbye). Emit fired triggers inline as "triggers": '
+        '"options" MUST reflect that the trigger just happened (whenever a fired trigger settles '
+        "the deal or main request here — e.g. took-case, gave-mane, saw-working-guitar, or "
+        'give:<deal> — make Option 3 a natural goodbye with kind:"leave" so the cat can go act '
+        'on it). Emit fired triggers inline as "triggers": '
         '[{"id": "<id>"}] (or legacy "trigger": "<id>"), with "instrument" if choosing one, '
         f"or call {FIRE_TRIGGER}. Triggers:"
     ]
