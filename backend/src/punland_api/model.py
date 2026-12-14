@@ -617,7 +617,7 @@ class RequestyModel:
 
     def _key(self) -> str:
         """The Requesty key for this call: the dev site's own when it has one, else the main key."""
-        if self._dev_api_key and limits.current_site.get() == "dev":
+        if self._dev_api_key and limits.current_site.get() == limits.DEV_SITE:
             return self._dev_api_key
         return self._api_key
 

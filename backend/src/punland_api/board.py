@@ -123,7 +123,7 @@ def router(model: Model, allowance: TurnAllowance) -> APIRouter:
     async def tell(body: StoryRequest, account: SignedIn) -> StoryAnswer:
         annie_on_dev_only(body.annie, account)
         # One of the account's turns for the day, as a dialogue turn is; none left, no model.
-        if not allowance.take(account.id):
+        if not allowance.take(account.id, account.site):
             return StoryAnswer(lines=None)
         try:
             with limits.charging(account.id, account.site):

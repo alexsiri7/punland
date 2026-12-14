@@ -263,7 +263,7 @@ def router(
     async def compose(body: SongRequest, account: SignedIn) -> SongAnswer:
         annie_on_dev_only(body.annie, account)
         # One of the account's turns for the day, as a dialogue turn is; none left, no model.
-        if not allowance.take(account.id):
+        if not allowance.take(account.id, account.site):
             return SongAnswer(lines=None)
 
         if body.memories is not None:
