@@ -630,3 +630,26 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
         facts,
     )
     assert mid_prompt.suggest != "How do I wash a plate to serve it on?"
+
+
+def test_meeting_someone_new_the_cat_introduces_himself_as_a_would_be_star() -> None:
+    # Requirement: dialogue spec, "The cat introduces himself" (Alex 2026-12-14, a Monkey Island
+    # homage): on a first meeting one opener is a fresh take on "Hi, I'm Paws Anka, and I want to
+    # be a star!"; not with someone he has met, and not in his Felix disguise.
+    elvis = load_characters()["elvis-parsley"]
+    assert elvis.protagonist == "Paws Anka"
+    intro = "Hi, I'm Paws Anka, and I want to be a star!"
+
+    def opening(facts: GameFacts) -> tuple[str, str]:
+        prompt = prepare(elvis, Conversation(), None, facts=facts)
+        cat = build_cat_options_messages(prompt, npc_line="", fired_ids=())
+        return prompt.messages[0]["content"], "\n".join(str(m["content"]) for m in cat)
+
+    for text in opening(GameFacts(act="1")):
+        assert intro in text
+    for facts in (
+        GameFacts(act="1", talked=["elvis-parsley"], met=["elvis-parsley"]),
+        GameFacts(act="3", wearing=["incognito-glasses"]),
+    ):
+        for text in opening(facts):
+            assert intro not in text

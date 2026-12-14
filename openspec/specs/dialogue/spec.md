@@ -225,6 +225,11 @@ A conversation SHALL open with no line from the character: the view moves in and
 - THEN that line opens it, and the three ways to begin answer it
 - AND the character remembers having said it
 
+#### Scenario: The cat introduces himself
+- GIVEN the cat meets a character for the first time, and is not in a disguise
+- WHEN the conversation opens with nothing said yet
+- THEN one of his ways to begin is a fresh take on "Hi, I'm <his name>, and I want to be a star!" (the beet cop's opener): his name and his dream of being a star, in new words each time
+
 #### Scenario: The player has just said a line to the character
 - GIVEN the player says a line to the character (a `say` with `to`, schema 1.89) just before a conversation with them starts (the beet cop's "Hi, I'm Paws Anka, and I want to be a star!")
 - WHEN the conversation opens
