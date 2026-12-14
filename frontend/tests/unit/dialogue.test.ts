@@ -84,4 +84,63 @@ describe('BackendDialogue', () => {
     });
     expect(await dialogue.turn('bartender', null, [])).toEqual(turn);
   });
+
+  it('streams event: line immediately before event: done when onPartial is provided', async () => {
+    const seenHeaders: Record<string, string>[] = [];
+    const encoder = new TextEncoder();
+    const sseChunks = [
+      'event: line\ndata: {"line":"Evening, kid.","mood":"curious","gesture":"nod"}\n\n',
+      'event: done\ndata: {"line":"Evening, kid.","mood":"curious","gesture":"nod","options":[{"text":"Hi."},{"text":"Nice pub."},{"text":"Bye.","leave":true}],"ended":false}\n\n',
+    ];
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: 'https://api.test',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async (_url, init) => {
+        seenHeaders.push(init?.headers as Record<string, string>);
+        const stream = new ReadableStream<Uint8Array>({
+          start(controller) {
+            for (const chunk of sseChunks) controller.enqueue(encoder.encode(chunk));
+            controller.close();
+          },
+        });
+        return new Response(stream, {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream; charset=utf-8' },
+        });
+      },
+    });
+    const previews: unknown[] = [];
+    const result = await dialogue.turn('bartender', 'Hi!', [], undefined, undefined, undefined, undefined, undefined, (preview) => {
+      previews.push(preview);
+    });
+    expect(seenHeaders[0]?.Accept).toBe('text/event-stream, application/json');
+    expect(previews).toEqual([{ line: 'Evening, kid.', mood: 'curious', gesture: 'nod' }]);
+    expect(result).toEqual({
+      line: 'Evening, kid.',
+      mood: 'curious',
+      gesture: 'nod',
+      options: [{ text: 'Hi.' }, { text: 'Nice pub.' }, { text: 'Bye.', leave: true }],
+      ended: false,
+    });
+  });
+
+  it('falls back transparently to plain JSON when the server answers application/json with onPartial', async () => {
+    const previews: unknown[] = [];
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async () =>
+        new Response(JSON.stringify(turn), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    const result = await dialogue.turn('bartender', 'Hi!', [], undefined, undefined, undefined, undefined, undefined, (preview) => {
+      previews.push(preview);
+    });
+    expect(previews).toEqual([]);
+    expect(result).toEqual(turn);
+  });
 });

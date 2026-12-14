@@ -4,6 +4,7 @@
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
 import {
+  type DialogueLinePreview,
   type DialogueTurn,
   FALLBACK_REASONS,
   type FallbackReason,
@@ -68,6 +69,91 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
   );
 }
 
+function normalizeTurn(turn: DialogueTurn): DialogueTurn {
+  // A mood or gesture the game doesn't play is left out (the backend drops them too).
+  // Legacy `goal_reached` / `reaches_goal` compatibility shims are optional on the wire and dropped here.
+  const { mood, gesture, goal_reached: _, options, ...rest } = turn as DialogueTurn & { goal_reached?: boolean };
+  return {
+    ...rest,
+    options: options.map(({ text, leave, show }) => ({
+      text,
+      ...(leave === true && { leave }),
+      ...(typeof show === 'string' && show !== '' && { show }),
+    })),
+    ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
+    ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
+  };
+}
+
+function parseLinePreview(value: unknown): DialogueLinePreview | null {
+  if (!isObject(value) || typeof value.line !== 'string' || !value.line) return null;
+  const mood = typeof value.mood === 'string' && (MOODS as readonly string[]).includes(value.mood)
+    ? (value.mood as DialogueLinePreview['mood'])
+    : undefined;
+  const gesture = typeof value.gesture === 'string' && (GESTURES as readonly string[]).includes(value.gesture)
+    ? (value.gesture as DialogueLinePreview['gesture'])
+    : undefined;
+  return {
+    line: value.line,
+    ...(mood !== undefined && { mood }),
+    ...(gesture !== undefined && { gesture }),
+  };
+}
+
+async function readSseTurn(
+  body: ReadableStream<Uint8Array>,
+  onPartial?: (preview: DialogueLinePreview) => void,
+): Promise<DialogueTurn> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder('utf-8');
+  let buffer = '';
+  let finalTurn: DialogueTurn | null = null;
+
+  const handleFrame = (frame: string) => {
+    let eventName = 'message';
+    const dataLines: string[] = [];
+    for (const rawLine of frame.split(/\r?\n/)) {
+      if (rawLine.startsWith('event:')) eventName = rawLine.slice(6).trim();
+      else if (rawLine.startsWith('data:')) dataLines.push(rawLine.slice(5).trimStart());
+    }
+    if (dataLines.length === 0) return;
+    let payload: unknown;
+    try {
+      payload = JSON.parse(dataLines.join('\n'));
+    } catch {
+      return;
+    }
+    if (eventName === 'line') {
+      const preview = parseLinePreview(payload);
+      if (preview) onPartial?.(preview);
+    } else if (eventName === 'done' && isDialogueTurn(payload)) {
+      finalTurn = normalizeTurn(payload);
+    }
+  };
+
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (value) buffer += decoder.decode(value, { stream: !done });
+      let sep = buffer.search(/\r?\n\r?\n/);
+      while (sep !== -1) {
+        const frame = buffer.slice(0, sep);
+        const matchLen = buffer.slice(sep).startsWith('\r\n\r\n') ? 4 : 2;
+        buffer = buffer.slice(sep + matchLen);
+        if (frame.trim()) handleFrame(frame);
+        sep = buffer.search(/\r?\n\r?\n/);
+      }
+      if (done) {
+        if (buffer.trim()) handleFrame(buffer);
+        break;
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return finalTurn ?? noTurn('offline');
+}
+
 /** A turn for when the backend gave none: no line (the panel says one), ended, and why. */
 function noTurn(reason: FallbackReason): DialogueTurn {
   return { line: '', options: [], ended: true, reason };
@@ -103,11 +189,17 @@ export class BackendDialogue {
     fired?: string,
     said?: string,
     stay?: boolean,
+    onPartial?: (preview: DialogueLinePreview) => void,
   ): Promise<DialogueTurn> {
     try {
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        ...(onPartial ? { Accept: 'text/event-stream, application/json' } : {}),
+        ...this.options.headers(),
+      };
       const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        headers,
         body: JSON.stringify({
           game: this.options.game,
           character,
@@ -124,21 +216,13 @@ export class BackendDialogue {
       if (res.status === 429) return noTurn('busy');
       if (res.status === 401) return noTurn('signedOut');
       if (!res.ok) return noTurn('offline');
+      const contentType = res.headers.get('content-type') ?? '';
+      if (contentType.includes('text/event-stream') && res.body) {
+        return await readSseTurn(res.body, onPartial);
+      }
       const turn: unknown = await res.json();
       if (!isDialogueTurn(turn)) return noTurn('offline');
-      // A mood or gesture the game doesn't play is left out (the backend drops them too).
-      // Legacy `goal_reached` / `reaches_goal` compatibility shims are optional on the wire and dropped here.
-      const { mood, gesture, goal_reached: _, options, ...rest } = turn as DialogueTurn & { goal_reached?: boolean };
-      return {
-        ...rest,
-        options: options.map(({ text, leave, show }) => ({
-          text,
-          ...(leave === true && { leave }),
-          ...(typeof show === 'string' && show !== '' && { show }),
-        })),
-        ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
-        ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
-      };
+      return normalizeTurn(turn);
     } catch {
       return noTurn('offline');
     }

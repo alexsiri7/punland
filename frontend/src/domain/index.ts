@@ -59,7 +59,16 @@ export {
   type UnlockedHint,
   unlockedHints,
 } from './hints';
-export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
+export {
+  type DialogueLinePreview,
+  type DialogueTurn,
+  FALLBACK_REASONS,
+  type FallbackReason,
+  type GameFacts,
+  gameFacts,
+  type Objectives,
+  type Offer,
+} from './dialogue';
 export {
   buildCannedNews,
   dayActionBlocked,

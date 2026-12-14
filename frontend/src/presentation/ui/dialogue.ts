@@ -2,6 +2,7 @@ import {
   ANSWER_PREFIX,
   characterDealNotYet,
   DEAL_GIVE_PREFIX,
+  type DialogueLinePreview,
   type DialogueTurn,
   type FallbackReason,
   type GameEvent,
@@ -42,6 +43,7 @@ export interface DialogueBackend {
     fired?: string,
     said?: string,
     stay?: boolean,
+    onPartial?: (preview: DialogueLinePreview) => void,
   ): Promise<DialogueTurn | null>;
   /**
    * A song composed by the AI from the picks (worlds spec, "A song from the dream"): its lines, or
@@ -135,7 +137,9 @@ export function createDialoguePanel(
   on: {
     left(): void;
     ended?(): void;
-    turn?(character: string, turn: DialogueTurn): void;
+    turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean): void;
+    /** Fires immediately when Call 1 streams the NPC's line (before reply options finish). */
+    spoke?(character: string, preview: DialogueLinePreview): void;
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
     hold?(): () => void;
   },
@@ -459,6 +463,7 @@ export function createDialoguePanel(
     showFiredLine = false,
     openingLine?: string,
     showingItem = false,
+    streamedLine?: string,
   ) => {
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
@@ -473,25 +478,27 @@ export function createDialoguePanel(
     } else {
       clearSource();
     }
-    on.turn?.(character, turn);
     const who = name.textContent ?? '';
     const sub = (text: string) => withBandName(text, session.state.bandName);
     // Keep a scripted line the character just spoke leading into this talk when the AI didn't answer
     // or sent no opening line, rather than replacing it with "lost in thought" (#606).
     const keptScripted = openingLine !== undefined && !showFiredLine && (reason !== undefined || !turn.line);
     // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
-    line.textContent = keptScripted
+    const finalLine = keptScripted
       ? sub(openingLine)
       : turn.line
         ? sub(turn.line)
         : reason
           ? `${who} seems lost in thought for a moment.`
           : '';
+    const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
+    on.turn?.(character, turn, alreadySpoke);
+    line.textContent = finalLine;
     // The player speaks first: the opening turn is only the ways to begin.
     line.hidden = line.textContent === '';
     // What the show set off comes after the character's line for it.
-    let voiced = false;
-    if (held && held.length > 0 && line.textContent) {
+    let voiced = alreadySpoke;
+    if (!voiced && held && held.length > 0 && line.textContent) {
       voice.speak(character, line.textContent);
       if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
       voiced = true;
@@ -610,7 +617,36 @@ export function createDialoguePanel(
     );
     const firedId = show ? backendFiredId(show.fired) : undefined;
     const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;
-    const turn = await backend.turn(character, text, state.inventory.carried, facts, shownName, firedId, leadIn, staying());
+    let streamedLine: string | undefined;
+    const onPartial = (preview: DialogueLinePreview) => {
+      if (asked !== conversation || !preview.line) return;
+      const spoken = withBandName(preview.line, session.state.bandName);
+      streamedLine = spoken;
+      line.textContent = spoken;
+      line.hidden = false;
+      voice.speak(character, spoken);
+      on.spoke?.(character, { ...preview, line: spoken });
+      if (namesIn(session.content, session.state, spoken).length > 0) {
+        session.dispatch({ type: 'heard', line: spoken });
+      }
+      const loading = doc.createElement('li');
+      loading.className = 'dialogue-options-loading';
+      loading.setAttribute('aria-live', 'polite');
+      loading.textContent = '…';
+      options.replaceChildren(loading);
+      toFoot();
+    };
+    const turn = await backend.turn(
+      character,
+      text,
+      state.inventory.carried,
+      facts,
+      shownName,
+      firedId,
+      leadIn,
+      staying(),
+      onPartial,
+    );
     if (asked !== conversation) return;
     const offline = !turn || turn.reason !== undefined;
     // Offline with a fired reaction: play the reaction's own line in the character's voice.
@@ -618,7 +654,7 @@ export function createDialoguePanel(
       offline && show?.line
         ? { ...(turn ?? { line: '', options: [], ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
-    answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined);
+    answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined, streamedLine);
     // Without the AI and with nothing fired, the cat still says why the item does nothing here.
     const noUse = show === undefined || show.fired.length > 0 ? undefined : session.content.items[show.item]?.noUse;
     if (noUse && offline) {

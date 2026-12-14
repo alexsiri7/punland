@@ -8,8 +8,11 @@ from typing import Any
 
 import httpx
 import pytest
+from accounts import settings, signed_in
+from fastapi.testclient import TestClient
 
 from punland_api import config
+from punland_api.app import create_app
 from punland_api.characters import load_characters
 from punland_api.conversation import (
     Conversation,
@@ -330,3 +333,102 @@ def test_cat_options_model_env_override(monkeypatch: pytest.MonkeyPatch) -> None
     assert config.cat_options_model_from_env() is None
     monkeypatch.setenv("PUNLAND_CAT_OPTIONS_MODEL", "google/gemini-3.5-flash-lite")
     assert config.cat_options_model_from_env() == "google/gemini-3.5-flash-lite"
+
+
+def _parse_sse(raw: str) -> list[tuple[str, dict[str, Any]]]:
+    events: list[tuple[str, dict[str, Any]]] = []
+    for frame in raw.strip().split("\n\n"):
+        if not frame.strip():
+            continue
+        event_name = "message"
+        data_lines: list[str] = []
+        for line in frame.splitlines():
+            if line.startswith("event:"):
+                event_name = line[6:].strip()
+            elif line.startswith("data:"):
+                data_lines.append(line[5:].strip())
+        events.append((event_name, json.loads("\n".join(data_lines))))
+    return events
+
+
+def test_dialogue_turn_sse_streams_line_before_options() -> None:
+    model = SplitMockModel(
+        [
+            json.dumps(
+                {
+                    "triggers": [],
+                    "line": "Evening, kid. What brings you in?",
+                    "mood": "curious",
+                    "gesture": "nod",
+                }
+            ),
+            json.dumps(
+                {
+                    "option_check": "greeted",
+                    "options": [
+                        {"text": "Where can I find the Three Crows?", "kind": "talk"},
+                        {"text": "Nice pub.", "kind": "talk"},
+                        {"text": "Bye.", "kind": "leave"},
+                    ],
+                }
+            ),
+        ]
+    )
+    client = TestClient(create_app(settings(), model=model, rules=[]))
+    headers = {**signed_in("11111111-1111-1111-1111-111111111111"), "Accept": "text/event-stream"}
+    res = client.post(
+        "/dialogue/turn",
+        headers=headers,
+        json={"character": "bartender", "reply": "Evening!", "carrying": ["broken-guitar"]},
+    )
+    assert res.status_code == 200
+    assert res.headers["content-type"].startswith("text/event-stream")
+    assert res.headers["x-accel-buffering"] == "no"
+    events = _parse_sse(res.text)
+    assert [name for name, _ in events] == ["line", "done"]
+    assert events[0][1] == {
+        "line": "Evening, kid. What brings you in?",
+        "mood": "curious",
+        "gesture": "nod",
+    }
+    done_payload = events[1][1]
+    assert done_payload["line"] == "Evening, kid. What brings you in?"
+    assert done_payload["mood"] == "curious"
+    assert done_payload["gesture"] == "nod"
+    assert [o["text"] for o in done_payload["options"]] == [
+        "Where can I find the Three Crows?",
+        "Nice pub.",
+        "Bye.",
+    ]
+    assert done_payload["ended"] is False
+
+
+def test_dialogue_turn_sse_opening_emits_only_done() -> None:
+    model = SplitMockModel(
+        [
+            json.dumps(
+                {
+                    "option_check": "opening",
+                    "options": [
+                        {"text": "Where do the musicians play?", "kind": "talk"},
+                        {"text": "Is this pub busy?", "kind": "talk"},
+                        {"text": "Hello.", "kind": "talk"},
+                    ],
+                }
+            )
+        ]
+    )
+    client = TestClient(create_app(settings(), model=model, rules=[]))
+    headers = {**signed_in("22222222-2222-2222-2222-222222222222"), "Accept": "text/event-stream"}
+    res = client.post(
+        "/dialogue/turn",
+        headers=headers,
+        json={"character": "bartender", "reply": None, "carrying": ["broken-guitar"]},
+    )
+    assert res.status_code == 200
+    events = _parse_sse(res.text)
+    assert [name for name, _ in events] == ["done"]
+    assert events[0][1]["line"] == ""
+    assert len(events[0][1]["options"]) == 3
+    assert len(model.calls) == 1
+    assert model.calls[0]["schema_kind"] == "cat_options"

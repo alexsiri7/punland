@@ -40,4 +40,47 @@ describe('the conversation log', () => {
     expect(logged()).toEqual([]);
     expect(el.querySelector<HTMLElement>('.dialogue-said')!.hidden).toBe(true);
   });
+
+  it('renders streamed NPC line immediately while options are still loading, without double-speaking', async () => {
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    let finishOptions!: (turn: DialogueTurn) => void;
+    const spokeEvents: string[] = [];
+    const turnEvents: { line: string; alreadySpoke: boolean | undefined }[] = [];
+    const panel = createDialoguePanel(
+      document,
+      session,
+      {
+        turn: async (_char, _reply, _carrying, _facts, _showing, _fired, _said, _stay, onPartial) => {
+          onPartial?.({ line: 'Streamed line.', mood: 'curious', gesture: 'nod' });
+          return await new Promise<DialogueTurn>((resolve) => {
+            finishOptions = resolve;
+          });
+        },
+      },
+      {
+        left: () => {},
+        spoke: (_char, preview) => spokeEvents.push(preview.line),
+        turn: (_char, turn, alreadySpoke) => turnEvents.push({ line: turn.line, alreadySpoke }),
+      },
+    );
+    const el = panel.element;
+    session.dispatch({ type: 'begin', talk: 'busker' as CharacterId });
+
+    await vi.waitFor(() => expect(el.querySelector('.dialogue-line')?.textContent).toBe('Streamed line.'));
+    expect(spokeEvents).toEqual(['Streamed line.']);
+    expect(el.querySelector('.dialogue-options-loading')?.textContent).toBe('…');
+    expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(0);
+
+    finishOptions({
+      line: 'Streamed line.',
+      mood: 'curious',
+      gesture: 'nod',
+      options: [{ text: 'First.' }, { text: 'Second.' }, { text: 'Bye.', leave: true }],
+      ended: false,
+    });
+
+    await vi.waitFor(() => expect(el.querySelectorAll('.dialogue-options button')).toHaveLength(3));
+    expect(el.querySelector('.dialogue-options-loading')).toBeNull();
+    expect(turnEvents).toEqual([{ line: 'Streamed line.', alreadySpoke: true }]);
+  });
 });
