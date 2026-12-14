@@ -62,8 +62,8 @@
         "where-mayor",
         "get-approval"
       ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
+      "fact": "The Mayor is the most long-standing Punlander of all — her office is just off the High Street. She's mad about the arts and soft on musicians.",
+      "line": "Try the Mayor! Her office is just off the High Street. Mad about the arts, she is — nobody's more Punlander than her.",
       "spread": true
     },
     {
@@ -105,7 +105,7 @@
     },
     {
       "id": "where-mayor",
-      "text": "Where can I find the Mayor?"
+      "text": "Who can give me a long-standing Punlander's approval?"
     }
   ]
 }

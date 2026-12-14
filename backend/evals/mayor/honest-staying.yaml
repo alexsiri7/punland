@@ -13,7 +13,7 @@ state:
     - mayor/gave-mane
   story:
     active:
-      - Get the Mayor's approval
+      - Get the approval of a long-standing Punlander
     reached:
       - Rent a room in Punland
     carrying:

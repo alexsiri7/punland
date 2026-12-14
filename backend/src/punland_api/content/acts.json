@@ -263,24 +263,24 @@
                   "goals": [
                     {
                       "id": "get-approval",
-                      "name": "Get the Mayor's approval",
-                      "description": "Russell Caw wants the approval of a long-standing Punlander. The Mayor's seal would do it — once I prove I have a flat here.",
+                      "name": "Get the approval of a long-standing Punlander",
+                      "description": "Russell Caw only trusts the approval of a long-standing Punlander.",
                       "hidden": true,
-                      "ask": "How do I get The Mayor's approval?",
+                      "ask": "Who can give me the approval of a long-standing Punlander?",
                       "hints": [
                         {
                           "after": {
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "The Mayor only grants her seal of approval to real Punlanders with a roof of their own."
+                          "text": "Ask around town who counts as a long-standing Punlander — the Mayor's office is off the High Street."
                         },
                         {
                           "after": {
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "Rent a flat from the landlord in the Co-op, then bring your flat key to the Mayor's office."
+                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
                         }
                       ]
                     },
