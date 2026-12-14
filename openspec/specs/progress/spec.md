@@ -250,6 +250,45 @@ The goals panel SHALL fold into its header, which shows a flag, the goal to work
 - WHEN the player presses the goals panel's header
 - THEN the panel folds to its header, and it is still folded after reloading the page
 
+### Requirement: The goals panel folds by itself
+An open goals panel SHALL fold to its header by itself once about 8 seconds pass with nothing in it changing and neither the pointer nor the keyboard's focus on it, without changing the choice kept. A goal added or reached while it is open SHALL start that wait over.
+
+#### Scenario: Left open
+- GIVEN the goals panel open, and the pointer off it
+- WHEN about 8 seconds pass
+- THEN the panel folds to its header
+
+#### Scenario: Read with the pointer on it
+- GIVEN the goals panel open, and the pointer on it
+- WHEN more than 8 seconds pass
+- THEN the panel stays open, and folds about 8 seconds after the pointer leaves it
+
+### Requirement: What a goal is about
+A goal MAY have a `description` (schema 1.88): what it is about, in a sentence or two, in the cat's own words, never the solution. In the goals panel the player has opened from its header, a goal still to reach with a description SHALL show it under its name while the pointer or the keyboard's focus is on the name, and a click or tap on the name SHALL open it, or close it again. A panel open by itself SHALL let clicks through to the scene.
+
+#### Scenario: Pointing at a goal
+- GIVEN a goal with a description in the goals panel, opened from its header
+- WHEN the player points at its name
+- THEN its description shows under it
+
+#### Scenario: Tapping a goal
+- GIVEN a goal with a description in the goals panel
+- WHEN the player clicks or taps its name
+- THEN its description stays open under it until the name is clicked or tapped again
+
+### Requirement: Thinking of what to do next
+When the player has done nothing (no click, tap or key) for about 45 seconds of play, and nothing else goes on (no cutscene, chat, walk, prompt, board or line up), the cat SHALL think of the goal to work on now, the one the folded panel's header shows, as a thought over his head ("I should find a new string."). Each later thought SHALL wait twice as long, up to 3 minutes, until the player does something again.
+
+#### Scenario: Standing about
+- GIVEN the cat in a room with a goal to work on, and the player doing nothing
+- WHEN about 45 seconds pass
+- THEN the cat thinks of that goal, over his head
+
+#### Scenario: Busy
+- GIVEN the cat in a chat
+- WHEN 45 seconds pass with no input
+- THEN he thinks nothing
+
 ### Requirement: Goals seen while folded
 While the goals panel is folded, a goal added or reached, or a musician joining or leaving the band, SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
 

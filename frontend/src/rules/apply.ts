@@ -170,6 +170,7 @@ import {
   sumsOf,
   postSubject,
   type PostSubject,
+  thoughtOf,
 } from '../domain';
 import { beats } from './beats';
 import { meeting } from './meeting';
@@ -684,6 +685,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return devBand(content, state, command.character, command.instrument, events);
     case 'devStat':
       return devStat(content, state, command.stat, command.value, events);
+    case 'think':
+      return think(content, state, command.n, events);
     case 'skip': {
       events.push({ type: 'skipped' });
       // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
@@ -4149,6 +4152,33 @@ function say(
     ...(body.mood !== undefined && { mood: body.mood }),
   });
   return { ...state, saying: { line: text, by } };
+}
+
+/**
+ * The cat thinks of the goal to work on now (progress spec, "Thinking of what to do next"): a
+ * line over his head, a thought, only while nothing else goes on.
+ */
+function think(content: Content, state: GameState, n: number, events: GameEvent[]): GameState {
+  const busy =
+    state.cue !== null ||
+    state.walk !== null ||
+    state.hidden ||
+    state.talking !== undefined ||
+    state.chat !== undefined ||
+    state.improv !== undefined ||
+    state.choosing !== undefined ||
+    state.board !== undefined ||
+    state.namingBand !== undefined ||
+    state.prompting !== undefined ||
+    state.connecting !== undefined ||
+    state.composing !== undefined ||
+    state.weekClosing !== undefined;
+  if (busy) return state;
+  const thought = thoughtOf(content, state, n);
+  if (thought === undefined) return state;
+  const line = withBandName(thought, state.bandName);
+  events.push({ type: 'said', line, by: 'player', thought: true });
+  return { ...state, saying: { line, by: 'player' } };
 }
 
 function hush(state: GameState, events: GameEvent[]): GameState {

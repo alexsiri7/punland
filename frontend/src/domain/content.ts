@@ -539,6 +539,12 @@ export interface Goal {
   id: GoalId;
   /** Shown in the act's goal list. */
   name: string;
+  /**
+   * What the goal is about, in a sentence or two (schema 1.88, progress spec, "What a goal is
+   * about"): shown when the player points at the goal in the panel, or clicks or taps it. Never the
+   * solution: hints come from its `hints`.
+   */
+  description?: string;
   /** Its children, at any depth; the panel is laid out for 3 levels. */
   goals?: Goal[];
   /** Not shown, nor its children, until an `addGoal` or `reachGoal` adds it. */

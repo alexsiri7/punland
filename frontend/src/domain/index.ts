@@ -524,6 +524,7 @@ export {
   withMemories,
 } from './song';
 export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { goalToWorkOn, THINK_AFTER_MS, THINK_MAX_MS, thoughtOf, THOUGHTS } from './thoughts';
 export {
   checkSteerProgress,
   clearance,

@@ -2346,6 +2346,9 @@ function readActs(file: Field, known: Known): Act[] {
   const readGoal = (goal: Field): Goal => {
     const id = unique(goal.get("id"), goalIds, "goal") as GoalId;
     const name = goal.get("name").text();
+    const description = goal
+      .get("description")
+      .optional((field) => named(field.text(), known));
     const goals = goal.get("goals").optional((field) => field.list(readGoal));
     const hidden = goal.get("hidden").optional((field) => field.boolean());
     const opens = goal
@@ -2376,6 +2379,7 @@ function readActs(file: Field, known: Known): Act[] {
     return {
       id,
       name,
+      ...(description !== undefined && { description }),
       ...(goals !== undefined && { goals }),
       ...(hidden !== undefined && { hidden }),
       ...(opens !== undefined && { opens }),

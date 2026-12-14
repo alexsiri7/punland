@@ -159,6 +159,12 @@ export type Command =
    */
   | { type: 'skip' }
   /**
+   * The cat, left standing about (app/think.ts), thinks of the goal to work on now: the `n`th
+   * thought since the player last did anything (progress spec, "Thinking of what to do next").
+   * Only while nothing else goes on: no cutscene, chat, walk, prompt or line up.
+   */
+  | { type: 'think'; n: number }
+  /**
    * The week director answered (`weekDirectorRequested`) with a proposal, or null when offline /
    * unavailable so the rules run the seeded fallback (#570, #571).
    */
@@ -223,7 +229,8 @@ export type GameEvent =
    * post's photo", domain/post.ts).
    */
   | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject }
-  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood }
+  /** A line said; `thought` when the cat only thinks it (a `think`). */
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */
   | { type: 'skipped' }

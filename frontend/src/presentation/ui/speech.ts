@@ -8,11 +8,13 @@ import { speakerColour } from './colours';
 export interface SpokenLine {
   text: string;
   by: Speaker;
+  /** Only thought, not said (a `think`): shown as a thought. */
+  thought?: boolean;
 }
 
 export interface LineQueue {
   /** Shows the line for speechMs(text), once the lines said before it have had their turn. */
-  say(text: string, by: Speaker): void;
+  say(text: string, by: Speaker, thought?: boolean): void;
   /** Ends the line up and drops the ones waiting. */
   hush(): void;
   /** Ends the line up, and shows the next one waiting now. */
@@ -34,8 +36,8 @@ export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLin
     if (line) timer = setTimeout(next, speechMs(line.text));
   };
   return {
-    say(text, by) {
-      waiting.push({ text, by });
+    say(text, by, thought) {
+      waiting.push({ text, by, ...(thought && { thought }) });
       if (!up) next();
     },
     hush() {
@@ -156,6 +158,7 @@ export function createSpeech(
       return;
     }
     element.textContent = line.text;
+    element.classList.toggle('speech-thought', line.thought === true);
     // Each speaker's own colour, so it's clear who is talking.
     element.style.color = speakerColour(session.content, line.by);
     const parent = element.offsetParent;
@@ -163,10 +166,11 @@ export function createSpeech(
     size = { half: element.offsetWidth / s / 2 + 16, height: element.offsetHeight / s + 16 };
     measure(s);
     place(locate(line.by));
-    voice.speak(line.by, line.text);
+    // A thought is not said aloud: no voice.
+    if (!line.thought) voice.speak(line.by, line.text);
   });
   session.subscribe((event) => {
-    if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by);
+    if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
     else if (event.type === 'roomChanged') {
