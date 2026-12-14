@@ -26,19 +26,35 @@ export type HintTarget =
   | { kind: 'world'; id: string }
   | { kind: 'bag'; item?: string };
 
+/** Result of picking the next hint: the closest unblocked goal and what to blink for it. */
+export interface NextHint {
+  readonly goal: Goal;
+  readonly target?: HintTarget;
+  /** True when an unblocked actionable step exists for this goal right now. */
+  readonly actionable: boolean;
+}
+
 /**
  * The goal to work on now (progress spec, "Folding the goals panel"): the first shown goal still
  * to reach in the act's order, with none still to reach under it.
  */
 export function goalToWorkOn(act: Act, shown: Shown): Goal | undefined {
-  const walk = (from: readonly Goal[], above: readonly Goal[]): Goal | undefined => {
+  return openLeafGoals(act, shown)[0];
+}
+
+/** Every shown, unreached leaf goal of `act`, in the act's order. */
+export function openLeafGoals(act: Act, shown: Shown): Goal[] {
+  const out: Goal[] = [];
+  const walk = (from: readonly Goal[], above: readonly Goal[]): void => {
     for (const goal of from) {
       if (!isGoalShown(shown, { goal, above }) || shown.goals.includes(goal.id)) continue;
-      return walk(goal.goals ?? [], [...above, goal]) ?? goal;
+      const before = out.length;
+      walk(goal.goals ?? [], [...above, goal]);
+      if (out.length === before) out.push(goal);
     }
-    return undefined;
   };
-  return walk(act.goals, []);
+  walk(act.goals, []);
+  return out;
 }
 
 /** How long the cat stands about with nothing done before he thinks of what to do next, in ms (progress spec, "Thinking of what to do next"). */
@@ -90,12 +106,26 @@ function mapPickupHotspot(content: Content, state: GameState, room: Room): Hotsp
 }
 
 /**
- * The cat's thought about the goal to work on now, the `n`th (from 0) since he last did anything:
- * one of THOUGHTS in turn, with the goal's name in it. Undefined with no goal to work on.
+ * The cat's thought about the closest unblocked goal to work on now, the `n`th (from 0) since he
+ * last did anything: one of THOUGHTS in turn, with the goal's name in it. Undefined with no goal
+ * to work on.
  */
-export function thoughtOf(content: Content, state: Shown & Partial<Pick<GameState, 'room' | 'inventory' | 'flags' | 'stats' | 'known' | 'met' | 'band' | 'visited' | 'pastGoals' | 'worn' | 'journey'>>, n: number): string | undefined {
+export function thoughtOf(
+  content: Content,
+  state: Shown &
+    Partial<
+      Pick<
+        GameState,
+        'room' | 'at' | 'inventory' | 'flags' | 'stats' | 'known' | 'met' | 'band' | 'visited' | 'pastGoals' | 'worn' | 'journey' | 'weekSeed'
+      >
+    >,
+  n: number,
+): string | undefined {
   const act = content.acts.find((a) => a.id === state.act);
-  const goal = act && goalToWorkOn(act, state);
+  if (!act) return undefined;
+  const full = state.room !== undefined && state.inventory !== undefined && state.flags !== undefined;
+  const hint = full ? nextHintOf(content, state as GameState) : undefined;
+  const goal = hint?.goal ?? goalToWorkOn(act, state);
   if (!goal) return undefined;
   if (
     goal.id === 'reach-crows' &&
@@ -284,14 +314,34 @@ function characterHelps(
   return false;
 }
 
-function interactionEnabled(content: Content, state: GameState, inter: Interaction): boolean {
-  if (!allHold(content, state, inter.when)) return false;
-  if (inter.verb === 'use' && inter.item && !state.inventory.carried.includes(inter.item)) return false;
-  return true;
+/**
+ * First matching interaction per `(verb, item)` for `h` — mirrors the engine's dispatch rules so
+ * shadowed interactions (e.g., stove cooking while an ingredient is missing) count as blocked.
+ */
+function firstEnabledInteractions(content: Content, state: GameState, h: Hotspot): Interaction[] {
+  const seen = new Set<string>();
+  const out: Interaction[] = [];
+  for (const inter of h.interactions) {
+    if (inter.verb === 'use') {
+      if (!inter.item || !state.inventory.carried.includes(inter.item)) continue;
+    }
+    const key = inter.verb === 'use' ? `use:${inter.item}` : inter.verb;
+    if (seen.has(key)) continue;
+    if (!allHold(content, state, inter.when)) continue;
+    seen.add(key);
+    out.push(inter);
+  }
+  return out;
 }
 
 function isExitHotspot(h: Hotspot): boolean {
   return h.verb === 'go' || Boolean(h.door);
+}
+
+function effectsSetFlag(effects: readonly Effect[], flag: string): boolean {
+  const flat: Effect[] = [];
+  collectEffects(effects, flat);
+  return flat.some((e) => 'set' in e && e.set === flag && e.to === true);
 }
 
 function hotspotMatches(
@@ -302,12 +352,17 @@ function hotspotMatches(
   wantedItems: ReadonlySet<string>,
   knowledgeIds: ReadonlySet<string>,
   includePickups: boolean,
+  unlockFlags?: ReadonlySet<string>,
 ): boolean {
   if (!isPresentIn(content, state, h) || isExitHotspot(h)) return false;
-  for (const inter of h.interactions) {
-    if (!interactionEnabled(content, state, inter)) continue;
+  for (const inter of firstEnabledInteractions(content, state, h)) {
     if (effectsAdvanceGoal(inter.effects, goalIds)) return true;
     if (includePickups && effectsGiveAny(inter.effects, wantedItems)) return true;
+    if (unlockFlags && unlockFlags.size > 0) {
+      for (const flag of unlockFlags) {
+        if (effectsSetFlag(inter.effects, flag)) return true;
+      }
+    }
     for (const ef of inter.effects) {
       if (
         'talk' in ef &&
@@ -320,6 +375,67 @@ function hotspotMatches(
   return false;
 }
 
+/**
+ * Flags currently false that hide a hotspot in `room` whose first enabled interaction would
+ * advance `goalIds` or yield `wantedItems` once revealed (e.g., `pantry-open`, `stall-door-open`).
+ */
+function roomUnlockFlags(
+  content: Content,
+  state: GameState,
+  room: Room,
+  goalIds: ReadonlySet<string>,
+  wantedItems: ReadonlySet<string>,
+  knowledgeIds: ReadonlySet<string>,
+  includePickups: boolean,
+): Set<string> {
+  const flags = new Set<string>();
+  for (const h of room.hotspots) {
+    if (isPresentIn(content, state, h) || isExitHotspot(h) || !h.presentWhen) continue;
+    const missingFlags: string[] = [];
+    for (const c of h.presentWhen) {
+      if ('flag' in c && !state.flags[c.flag]) missingFlags.push(c.flag);
+    }
+    if (missingFlags.length !== 1) continue;
+    const flag = missingFlags[0]!;
+    const sim: GameState = { ...state, flags: { ...state.flags, [flag]: true } };
+    if (hotspotMatches(content, sim, h, goalIds, wantedItems, knowledgeIds, includePickups)) {
+      flags.add(flag);
+    }
+  }
+  return flags;
+}
+
+function hotspotPoint(h: Hotspot): { x: number; y: number } | undefined {
+  if (h.walkTo) return h.walkTo;
+  if (typeof h.target === 'object' && 'at' in h.target && h.target.at) return h.target.at;
+  return undefined;
+}
+
+function distanceToHotspot(state: GameState, h: Hotspot): number {
+  const pt = hotspotPoint(h);
+  if (!pt || !state.at) return 100;
+  return Math.hypot(pt.x - state.at.x, pt.y - state.at.y);
+}
+
+function closestMatchingHotspot(
+  content: Content,
+  state: GameState,
+  room: Room,
+  goalIds: ReadonlySet<string>,
+  wantedItems: ReadonlySet<string>,
+  knowledgeIds: ReadonlySet<string>,
+  includePickups: boolean,
+): { hotspot: Hotspot; dist: number } | undefined {
+  const unlockFlags = roomUnlockFlags(content, state, room, goalIds, wantedItems, knowledgeIds, includePickups);
+  let best: { hotspot: Hotspot; dist: number } | undefined;
+  for (const h of room.hotspots) {
+    if (!hotspotMatches(content, state, h, goalIds, wantedItems, knowledgeIds, includePickups, unlockFlags)) continue;
+    const dist = distanceToHotspot(state, h);
+    if (!best || dist < best.dist - 0.01) best = { hotspot: h, dist };
+  }
+  return best;
+}
+
 function roomHasMatch(
   content: Content,
   state: GameState,
@@ -329,18 +445,14 @@ function roomHasMatch(
   knowledgeIds: ReadonlySet<string>,
 ): boolean {
   return (
-    room.hotspots.some((h) =>
-      hotspotMatches(content, state, h, goalIds, wantedItems, knowledgeIds, false),
-    ) ||
-    room.hotspots.some((h) =>
-      hotspotMatches(content, state, h, goalIds, wantedItems, knowledgeIds, true),
-    )
+    closestMatchingHotspot(content, state, room, goalIds, wantedItems, knowledgeIds, false) !== undefined ||
+    closestMatchingHotspot(content, state, room, goalIds, wantedItems, knowledgeIds, true) !== undefined
   );
 }
 
 function doorTargetRoom(content: Content, state: GameState, h: Hotspot): string | undefined {
-  for (const inter of h.interactions) {
-    if (inter.verb !== 'go' || !allHold(content, state, inter.when)) continue;
+  for (const inter of firstEnabledInteractions(content, state, h)) {
+    if (inter.verb !== 'go') continue;
     for (const ef of inter.effects) {
       if ('goTo' in ef) return ef.goTo;
     }
@@ -355,50 +467,201 @@ function isWorldUnlocked(content: Content, state: GameState, worldId: string): b
 }
 
 /**
- * Picks the single most helpful thing to blink for the current active goal:
- * an actionable hotspot in the current room, a bag item, a door into the target room,
- * another unlocked world (e.g. Dream / Online), or the Town Map.
+ * BFS shortest room hops from `state.room` across enabled exits (plus Town Map destinations whose
+ * map hotspots are currently present when the player carries `map`). Tracks the first exit taken.
  */
-export function hintTargetOf(content: Content, state: GameState): HintTarget | undefined {
-  const act = content.acts.find((a) => a.id === state.act);
-  const goal = act && goalToWorkOn(act, state);
-  if (!goal) return undefined;
+function reachableInWorld(
+  content: Content,
+  state: GameState,
+  startRoom: string,
+): Map<string, { hops: number; viaMap: boolean; firstDoor?: string }> {
+  const result = new Map<string, { hops: number; viaMap: boolean; firstDoor?: string }>();
+  const world = content.rooms[startRoom]?.world;
+  if (!world) return result;
+  result.set(startRoom, { hops: 0, viaMap: false });
+  const queue: string[] = [startRoom];
+  const hasMap = state.inventory.carried.includes('map');
 
-  const room = content.rooms[state.room];
-  if (!room) return undefined;
+  // Direct door BFS first.
+  while (queue.length > 0) {
+    const id = queue.shift()!;
+    const cur = result.get(id)!;
+    const room = content.rooms[id];
+    if (!room) continue;
+    for (const h of room.hotspots) {
+      if (!isPresentIn(content, state, h) || !isExitHotspot(h)) continue;
+      const destId = doorTargetRoom(content, state, h);
+      if (!destId || destId === 'map' || result.has(destId)) continue;
+      if (content.rooms[destId]?.world !== world) continue;
+      result.set(destId, {
+        hops: cur.hops + 1,
+        viaMap: false,
+        firstDoor: cur.firstDoor ?? h.id,
+      });
+      queue.push(destId);
+    }
+  }
 
+  // Rooms reachable via the Town Map (only destinations whose map hotspot is currently present).
+  if (hasMap && content.rooms.map) {
+    const mapSeeds: string[] = [];
+    for (const h of content.rooms.map.hotspots) {
+      if (!isPresentIn(content, state, h)) continue;
+      const destId = doorTargetRoom(content, state, h);
+      if (!destId || content.rooms[destId]?.world !== world) continue;
+      if (!result.has(destId)) {
+        result.set(destId, { hops: 2, viaMap: true });
+        mapSeeds.push(destId);
+      }
+    }
+    while (mapSeeds.length > 0) {
+      const id = mapSeeds.shift()!;
+      const cur = result.get(id)!;
+      const room = content.rooms[id];
+      if (!room) continue;
+      for (const h of room.hotspots) {
+        if (!isPresentIn(content, state, h) || !isExitHotspot(h)) continue;
+        const destId = doorTargetRoom(content, state, h);
+        if (!destId || destId === 'map' || result.has(destId)) continue;
+        if (content.rooms[destId]?.world !== world) continue;
+        result.set(destId, { hops: cur.hops + 1, viaMap: true });
+        mapSeeds.push(destId);
+      }
+    }
+  }
+  return result;
+}
+
+interface Candidate {
+  goal: Goal;
+  tier: number;
+  dist: number;
+  order: number;
+  target: HintTarget;
+}
+
+function evaluateGoalCandidate(
+  content: Content,
+  state: GameState,
+  room: Room,
+  goal: Goal,
+  order: number,
+  reachable: Map<string, { hops: number; viaMap: boolean; firstDoor?: string }>,
+): Candidate | null {
   // Opening coach-station beat: right after learning about The Three Crows, get the free map.
   if (goal.id === 'reach-crows' && !state.inventory.carried.includes('map')) {
     const stand = mapPickupHotspot(content, state, room);
-    if (stand) return { kind: 'hotspot', id: stand.id };
+    if (stand) return { goal, tier: 0, dist: 0, order, target: { kind: 'hotspot', id: stand.id } };
   }
 
   const goalIds = new Set<string>();
   collectGoalIds(goal, goalIds);
-  // shop-mend depends on new-string once the shopkeeper tells the player strings are sold out.
-  if (
-    goal.id === 'shop-mend' &&
-    state.addedGoals.includes('new-string') &&
-    !state.goals.includes('new-string')
-  ) {
-    goalIds.add('new-string');
-  }
   const { ids: knowledgeIds, questionIds } = knowledgeAnswersGoal(content, goalIds);
   const wantedItems = wantedItemsForGoal(content, state, goalIds, questionIds);
 
-  // 1. Direct action hotspot in the current room advancing the goal.
-  const directHere = room.hotspots.find((h) =>
-    hotspotMatches(content, state, h, goalIds, wantedItems, knowledgeIds, false),
-  );
-  if (directHere) return { kind: 'hotspot', id: directHere.id };
+  // Tier 0: Direct actionable hotspot in the current room advancing the goal.
+  const directHere = closestMatchingHotspot(content, state, room, goalIds, wantedItems, knowledgeIds, false);
+  if (directHere) {
+    return { goal, tier: 0, dist: directHere.dist, order, target: { kind: 'hotspot', id: directHere.hotspot.id } };
+  }
 
-  // 2. Hotspot in the current room giving/picking up a missing item needed for the goal.
-  const pickupHere = room.hotspots.find((h) =>
-    hotspotMatches(content, state, h, goalIds, wantedItems, knowledgeIds, true),
-  );
-  if (pickupHere) return { kind: 'hotspot', id: pickupHere.id };
+  // Tier 0 (bag): Carried bag item whose onUse or combine directly advances the goal or yields a wanted item.
+  for (const itemId of state.inventory.carried) {
+    const def = content.items[itemId];
+    if (!def) continue;
+    const onUseHelps = (def.onUse ?? []).some(
+      (r) =>
+        allHold(content, state, r.when, room.world) &&
+        (effectsAdvanceGoal(r.effects, goalIds) || effectsGiveAny(r.effects, wantedItems)),
+    );
+    if (onUseHelps) return { goal, tier: 0, dist: 0.5, order, target: { kind: 'bag', item: itemId } };
+    const combineHelps = (def.uses ?? []).some(
+      (u) =>
+        state.inventory.carried.includes(u.item) &&
+        allHold(content, state, u.when, room.world) &&
+        (effectsAdvanceGoal(u.effects, goalIds) || effectsGiveAny(u.effects, wantedItems)),
+    );
+    if (combineHelps) return { goal, tier: 0, dist: 0.5, order, target: { kind: 'bag', item: itemId } };
+  }
 
-  // 2b. Character in the current room who can answer a currently open question (e.g. Beet Cop marking the map).
+  // Tier 1: Enabled item pickup in the current room needed for the goal.
+  const pickupHere = closestMatchingHotspot(content, state, room, goalIds, wantedItems, knowledgeIds, true);
+  if (pickupHere) {
+    return { goal, tier: 1, dist: pickupHere.dist, order, target: { kind: 'hotspot', id: pickupHere.hotspot.id } };
+  }
+
+  // Tier 2: Direct exit in this room leading into an adjacent room with an unblocked action.
+  let bestDoor: { id: string; dist: number } | undefined;
+  for (const h of room.hotspots) {
+    if (!isPresentIn(content, state, h) || !isExitHotspot(h)) continue;
+    const destId = doorTargetRoom(content, state, h);
+    if (!destId || destId === state.room || destId === 'map') continue;
+    const dest = content.rooms[destId];
+    if (dest && roomHasMatch(content, state, dest, goalIds, wantedItems, knowledgeIds)) {
+      const dist = distanceToHotspot(state, h);
+      if (!bestDoor || dist < bestDoor.dist - 0.01) bestDoor = { id: h.id, dist };
+    }
+  }
+  if (bestDoor) {
+    return { goal, tier: 2, dist: bestDoor.dist, order, target: { kind: 'hotspot', id: bestDoor.id } };
+  }
+
+  // Tier 3: Reachable room in the same world (via Town Map or multi-hop doors), closest hops first.
+  const hasMap = state.inventory.carried.includes('map');
+  let bestRemote: { hops: number; target: HintTarget } | undefined;
+  for (const [id, info] of reachable) {
+    if (id === state.room) continue;
+    const dest = content.rooms[id];
+    if (!dest || !roomHasMatch(content, state, dest, goalIds, wantedItems, knowledgeIds)) continue;
+    const target: HintTarget = hasMap
+      ? { kind: 'map' }
+      : info.firstDoor
+        ? { kind: 'hotspot', id: info.firstDoor }
+        : { kind: 'map' };
+    if (!bestRemote || info.hops < bestRemote.hops) bestRemote = { hops: info.hops, target };
+  }
+  if (bestRemote) {
+    return { goal, tier: 3, dist: bestRemote.hops, order, target: bestRemote.target };
+  }
+
+  // Tier 4: Another unlocked world (Dream / Online) whose rooms hold an unblocked action.
+  for (const world of content.worlds) {
+    if (world.id === room.world || !isWorldUnlocked(content, state, world.id)) continue;
+    const worldHasTarget = Object.values(content.rooms).some(
+      (r) => r.world === world.id && roomHasMatch(content, state, r, goalIds, wantedItems, knowledgeIds),
+    );
+    if (worldHasTarget) {
+      return { goal, tier: 4, dist: 0, order, target: { kind: 'world', id: world.id } };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Picks the closest unblocked next hint across all currently open leaf goals:
+ * prefers an unblocked step in the current room (closest physically) → 1 door away →
+ * reachable room in this world (fewest hops / Town Map) → another unlocked world,
+ * skipping any goal currently blocked by missing prerequisites.
+ */
+export function nextHintOf(content: Content, state: GameState): NextHint | undefined {
+  const act = content.acts.find((a) => a.id === state.act);
+  if (!act) return undefined;
+  const open = openLeafGoals(act, state);
+  if (open.length === 0) return undefined;
+
+  const room = content.rooms[state.room];
+  if (!room) return { goal: open[0]!, actionable: false };
+
+  const reachable = reachableInWorld(content, state, state.room);
+  const candidates: Candidate[] = [];
+  for (let i = 0; i < open.length; i++) {
+    const c = evaluateGoalCandidate(content, state, room, open[i]!, i, reachable);
+    if (c) candidates.push(c);
+  }
+
+  // Also check if any NPC in the current room answers a currently open question (e.g. Beet Cop
+  // marking The Three Crows on the map after picking it up in coach-station).
   const openKnowledgeIds = new Set<string>();
   for (const k of Object.values(content.knowledge)) {
     if ((state.known ?? []).includes(k.id)) continue;
@@ -411,66 +674,37 @@ export function hintTargetOf(content: Content, state: GameState): HintTarget | u
     if (answersOpenQ) openKnowledgeIds.add(k.id);
   }
   if (openKnowledgeIds.size > 0) {
-    const answererHere = room.hotspots.find((h) =>
-      hotspotMatches(content, state, h, new Set(), new Set(), openKnowledgeIds, false),
-    );
-    if (answererHere) return { kind: 'hotspot', id: answererHere.id };
-  }
-
-  // 3. Carried bag item whose onUse or combine directly advances the goal or yields a wanted item.
-  for (const itemId of state.inventory.carried) {
-    const def = content.items[itemId];
-    if (!def) continue;
-    const onUseHelps = (def.onUse ?? []).some(
-      (r) =>
-        allHold(content, state, r.when, room.world) &&
-        (effectsAdvanceGoal(r.effects, goalIds) || effectsGiveAny(r.effects, wantedItems)),
-    );
-    if (onUseHelps) return { kind: 'bag', item: itemId };
-    const combineHelps = (def.uses ?? []).some(
-      (u) =>
-        state.inventory.carried.includes(u.item) &&
-        allHold(content, state, u.when, room.world) &&
-        (effectsAdvanceGoal(u.effects, goalIds) || effectsGiveAny(u.effects, wantedItems)),
-    );
-    if (combineHelps) return { kind: 'bag', item: itemId };
-  }
-
-  // 4. Direct exit in this room leading into a room with a matching hotspot.
-  for (const h of room.hotspots) {
-    if (!isPresentIn(content, state, h) || !isExitHotspot(h)) continue;
-    const destId = doorTargetRoom(content, state, h);
-    if (!destId || destId === state.room) continue;
-    const dest = content.rooms[destId];
-    if (dest && roomHasMatch(content, state, dest, goalIds, wantedItems, knowledgeIds)) {
-      return { kind: 'hotspot', id: h.id };
+    const answererHere = closestMatchingHotspot(content, state, room, new Set(), new Set(), openKnowledgeIds, false);
+    if (answererHere) {
+      candidates.push({
+        goal: open[0]!,
+        tier: 1.5,
+        dist: answererHere.dist,
+        order: open.length,
+        target: { kind: 'hotspot', id: answererHere.hotspot.id },
+      });
     }
   }
 
-  // 5. Another unlocked world (Dream / Online) whose rooms hold a matching hotspot.
-  for (const world of content.worlds) {
-    if (world.id === room.world || !isWorldUnlocked(content, state, world.id)) continue;
-    const worldHasTarget = Object.values(content.rooms).some(
-      (r) => r.world === world.id && roomHasMatch(content, state, r, goalIds, wantedItems, knowledgeIds),
-    );
-    if (worldHasTarget) return { kind: 'world', id: world.id };
+  if (candidates.length > 0) {
+    candidates.sort((a, b) => a.tier - b.tier || a.dist - b.dist || a.order - b.order);
+    const best = candidates[0]!;
+    return { goal: best.goal, target: best.target, actionable: true };
   }
 
-  // 6. Another room in the same world reachable via the Town Map.
+  // Fallback when every open leaf goal appears blocked: gentle nudge to Town Map or room exit.
   const hasMap = state.inventory.carried.includes('map');
-  if (hasMap) {
-    const elsewhereInWorld = Object.entries(content.rooms).some(
-      ([id, r]) =>
-        id !== state.room &&
-        r.world === room.world &&
-        roomHasMatch(content, state, r, goalIds, wantedItems, knowledgeIds),
-    );
-    if (elsewhereInWorld) return { kind: 'map' };
-  }
-
-  // 7. Gentle fallback: Town Map if carried, else a present exit out of the room.
-  if (hasMap) return { kind: 'map' };
+  if (hasMap) return { goal: open[0]!, target: { kind: 'map' }, actionable: false };
   const exit = room.hotspots.find((h) => isPresentIn(content, state, h) && isExitHotspot(h));
-  if (exit) return { kind: 'hotspot', id: exit.id };
-  return undefined;
+  if (exit) return { goal: open[0]!, target: { kind: 'hotspot', id: exit.id }, actionable: false };
+  return { goal: open[0]!, actionable: false };
+}
+
+/**
+ * Picks the single most helpful thing to blink for the closest unblocked open goal:
+ * an actionable hotspot in the current room, a bag item, a door into the target room,
+ * another unlocked world (e.g. Dream / Online), or the Town Map.
+ */
+export function hintTargetOf(content: Content, state: GameState): HintTarget | undefined {
+  return nextHintOf(content, state)?.target;
 }
