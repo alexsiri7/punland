@@ -23,6 +23,7 @@ import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import { notice } from './notice';
+import { thinking } from './think';
 import { patrols } from './patrol';
 import type { GameSession } from './session';
 import { soundtrack } from './sound';
@@ -171,6 +172,9 @@ export async function playGame(
   // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
   const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
   const noticing = notice(session, renderer, rounds, () => reducedMotion?.matches ?? false);
+  // Left standing about, the cat thinks of what to do next; anything the player does starts the wait over.
+  const thoughts = thinking(session, () => mirror.saying());
+  for (const type of ['pointerdown', 'keydown', 'wheel'] as const) container.addEventListener(type, () => thoughts.input(), { capture: true, passive: true });
   const animation = animate(
     session,
     (who, clip) => {
@@ -552,6 +556,7 @@ export async function playGame(
     if (!ui.paused()) {
       rounds.frame(dtMs);
       noticing.frame(dtMs);
+      thoughts.frame(dtMs);
     }
     shots.frame();
     mirror.cue(session.state.cue !== null);

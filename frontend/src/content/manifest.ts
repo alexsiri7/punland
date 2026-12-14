@@ -128,8 +128,10 @@ export interface Manifest {
  * And 86 a `move`'s `run` for a character too: it runs there (the bartender running out to stop him).
  * And 87 a character's `pronouns` (he, she or they), told to every other character's chat that
  * mentions them.
+ * And 88 a goal's `description`: what it is about, shown when the player points at it in the
+ * goals panel, or clicks or taps it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 87 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 88 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

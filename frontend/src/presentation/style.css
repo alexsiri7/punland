@@ -1097,6 +1097,12 @@ body {
   paint-order: stroke fill;
 }
 
+/* A thought (the cat thinking of what to do next): not said aloud, so slanted and a little quieter. */
+.speech.speech-thought {
+  font-style: italic;
+  opacity: 0.9;
+}
+
 /* Hotspots: invisible buttons over the room (ui/hotspots.ts). */
 .hotspots {
   position: absolute;
@@ -2105,6 +2111,34 @@ body {
   }
 }
 
+/* What a goal is about (ui/progress.ts): under its name on hover or focus, or opened by a click or tap. */
+.goals-described > label {
+  cursor: help;
+  /* The rest of the panel lets clicks through to the scene; a goal that has more to say takes them. */
+  pointer-events: auto;
+}
+
+.goals-described > label:hover,
+.goals-described .goals-name:focus-visible {
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.goals-about {
+  display: none;
+  margin: calc(3px * var(--s)) 0 calc(2px * var(--s)) calc(19px * var(--s));
+  max-width: calc(360px * var(--s));
+  font-size: calc(12px * var(--s));
+  line-height: 1.35;
+  color: var(--label-text);
+}
+
+.goals-described > label:hover + .goals-about,
+.goals-described > label:has(.goals-name:focus-visible) + .goals-about,
+.goals-about-open > .goals-about {
+  display: block;
+}
+
 .goals-list input {
   width: calc(13px * var(--s));
   height: calc(13px * var(--s));
@@ -2625,6 +2659,11 @@ body {
 .ui.phone .goals-list .goals-list {
   margin-top: 3px;
   padding-left: 14px;
+}
+
+.ui.phone .goals-about {
+  margin-left: 17px;
+  font-size: 11px;
 }
 
 .ui.phone .goals-list input {

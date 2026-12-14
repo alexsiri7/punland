@@ -1,4 +1,4 @@
-import { type GameEvent, type Goal, type GameState, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -39,6 +39,12 @@ export const GOALS_OPEN_KEY = 'punland.goals-open';
 
 /** How long a folded panel opens by itself for a goal added or reached, in ms: the tick, its fade and a beat more. */
 export const PEEK_MS = REACHED_MS + 1500;
+
+/**
+ * How long the panel stays open by itself, in ms, once nothing in it has changed and the pointer
+ * and focus are off it: then it folds to its header (progress spec, "Folding the goals panel").
+ */
+export const AUTO_FOLD_MS = 8_000;
 
 /** The longest the panel is held for a line still to come, in ms: then it catches up anyway. */
 export const HOLD_MAX_MS = 20_000;
@@ -116,25 +122,54 @@ export function createProgress(doc: Document, session: Session): Progress {
   /** Opened by itself for a goal added or reached while folded. */
   let peeking = false;
   let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Open and left alone: it folds by itself after AUTO_FOLD_MS, unless the pointer or focus is on it. */
+  let autoTimer: ReturnType<typeof setTimeout> | undefined;
+  let pointed = false;
   const fold = () => {
     const showing = open || peeking;
     body.hidden = !showing;
     goals.classList.toggle('goals-folded', !showing);
     goals.classList.toggle('goals-peeking', peeking && !open);
     toggle.setAttribute('aria-expanded', String(showing));
+    autoFold();
   };
+  /** (Re)starts the wait before an open panel folds by itself; none while it is pointed at or focused. */
+  const autoFold = () => {
+    clearTimeout(autoTimer);
+    if (!open || pointed || goals.contains(doc.activeElement)) return;
+    autoTimer = setTimeout(() => {
+      open = false;
+      about = null;
+      fold();
+    }, AUTO_FOLD_MS);
+  };
+  goals.addEventListener('pointerenter', () => {
+    pointed = true;
+    clearTimeout(autoTimer);
+  });
+  goals.addEventListener('pointerleave', () => {
+    pointed = false;
+    autoFold();
+  });
+  goals.addEventListener('focusin', () => clearTimeout(autoTimer));
+  goals.addEventListener('focusout', () => setTimeout(autoFold));
   toggle.addEventListener('click', () => {
     open = !(open || peeking);
     peeking = false;
     clearTimeout(peekTimer);
     remember(doc, GOALS_OPEN_KEY, open ? 'open' : 'folded');
+    // Opened from its header, it stays while the pointer is on it, and folds by itself once it is not.
+    if (open) pointed = false;
     fold();
   });
   const peek = () => {
     toggle.classList.remove('goals-flash');
     void toggle.offsetWidth; // restarts the flash
     toggle.classList.add('goals-flash');
-    if (open) return;
+    if (open) {
+      autoFold();
+      return;
+    }
     peeking = true;
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
@@ -143,6 +178,8 @@ export function createProgress(doc: Document, session: Session): Progress {
     }, PEEK_MS);
     fold();
   };
+  /** The goal whose description a click or tap opened (a hover shows any goal's). */
+  let about: string | null = null;
   fold();
 
   /** The goals reached in the last REACHED_MS, by when. */
@@ -171,6 +208,38 @@ export function createProgress(doc: Document, session: Session): Progress {
       // Its fade goes on where it was: the panel is drawn afresh as things change.
       if (at !== undefined) entry.style.animationDelay = `-${Date.now() - at}ms`;
       entry.append(label);
+      // What the goal is about (progress spec, "What a goal is about"): shown on hover, or a click or tap on it.
+      if (goal.description && !reached) {
+        const text = doc.createElement('p');
+        text.className = 'goals-about';
+        text.id = `goals-about-${goal.id}`;
+        text.textContent = withBandName(goal.description, session.state.bandName);
+        // The goal's name is a button that opens what it is about; the box stays a plain tick.
+        const name = doc.createElement('span');
+        name.className = 'goals-name';
+        name.setAttribute('role', 'button');
+        name.tabIndex = 0;
+        name.setAttribute('aria-describedby', text.id);
+        name.setAttribute('aria-expanded', String(about === goal.id));
+        name.textContent = withBandName(goal.name, session.state.bandName);
+        label.replaceChildren(box, ' ', name);
+        entry.classList.add('goals-described');
+        entry.classList.toggle('goals-about-open', about === goal.id);
+        name.addEventListener('click', (event) => {
+          event.preventDefault();
+          const focused = doc.activeElement === name;
+          about = about === goal.id ? null : goal.id;
+          render();
+          // Drawn afresh: the keyboard stays on the goal.
+          if (focused) doc.getElementById(text.id)?.parentElement?.querySelector<HTMLElement>(':scope > label .goals-name')?.focus({ preventScroll: true });
+        });
+        name.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          name.click();
+        });
+        entry.append(text);
+      }
       const children = reached ? [] : goalEntries(shown, goal.goals ?? [], [...above, goal]);
       if (children.length > 0) entry.append(goalList(doc, children));
       return [entry];
@@ -231,7 +300,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     const toGo = act
       ? goalTree(act).filter((placed) => isGoalShown(shown, placed) && !shown.goals.includes(placed.goal.id))
       : [];
-    const current = act ? workingOn(shown, act.goals, []) : undefined;
+    const current = act ? goalToWorkOn(act, shown) : undefined;
     now.textContent = withBandName(current?.name ?? act?.name ?? '', session.state.bandName);
     count.textContent = String(toGo.length);
     count.hidden = toGo.length === 0;
@@ -443,15 +512,6 @@ export function createProgress(doc: Document, session: Session): Progress {
   };
 
   return { stats, goals, news, note, hold };
-}
-
-/** The goal to work on now: the first shown goal still to reach in `from` with none still to reach under it. */
-function workingOn(shown: Shown, from: readonly Goal[], above: readonly Goal[]): Goal | undefined {
-  for (const goal of from) {
-    if (!isGoalShown(shown, { goal, above }) || shown.goals.includes(goal.id)) continue;
-    return workingOn(shown, goal.goals ?? [], [...above, goal]) ?? goal;
-  }
-  return undefined;
 }
 
 function icon(doc: Document, d: string, className: string): SVGSVGElement {

@@ -545,6 +545,75 @@ test('Folding the goals panel', async ({ page }) => {
   await expect(list).toBeHidden();
 });
 
+test('The goals panel folds by itself', async ({ page }) => {
+  // Requirement: The goals panel folds by itself. Left open, with the pointer off it, it folds to
+  // its header after about 8 seconds; with the pointer on it, it stays open.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  const header = page.getByRole('button', { name: /^Goals/ });
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await header.hover();
+  await page.waitForTimeout(10_000);
+  await expect(header).toHaveAttribute('aria-expanded', 'true');
+  await page.mouse.move(640, 600);
+  await expect(header).toHaveAttribute('aria-expanded', 'false', { timeout: 12_000 });
+});
+
+test('What a goal is about', async ({ page }) => {
+  // Requirement: What a goal is about. Pointing at a goal shows its description under it; a click
+  // keeps it open.
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl'],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  const header = page.getByRole('button', { name: /^Goals/ });
+  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  const name = page.locator('.goals-described .goals-name').first();
+  await expect(name).toBeVisible();
+  const about = page.locator(`#${await name.getAttribute('aria-describedby')}`);
+  await expect(about).toBeHidden();
+  await name.hover();
+  await expect(about).toBeVisible();
+  await expect(about).not.toBeEmpty();
+  await page.screenshot({ path: test.info().outputPath('goal-about.png') });
+  await name.click();
+  await page.mouse.move(640, 600);
+  await expect(about).toBeVisible();
+});
+
+test('Thinking of what to do next', async ({ page }) => {
+  // Requirement: Thinking of what to do next. Left doing nothing for about 45 seconds, the cat
+  // thinks of the goal the folded header shows, over his head.
+  test.setTimeout(120_000);
+  await seedSave(page, {
+    room: 'pub',
+    act: '1',
+    goals: ['arrival', 'go-crows', 'meet-crows'],
+    stats: content.newStats,
+    inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
+  });
+  await continueGame(page);
+  const header = page.getByRole('button', { name: /^Goals/ });
+  const now = ((await header.getAttribute('aria-label')) ?? '').replace(/^Goals, \d+ to go: /, '');
+  expect(now).not.toBe('');
+  const thought = page.locator('.speech.speech-thought');
+  await expect(thought).toBeVisible({ timeout: 70_000 });
+  await expect(thought).toContainText(now.slice(1));
+  await page.screenshot({ path: test.info().outputPath('thinking.png') });
+});
+
 test('Reading the charts', async ({ page }) => {
   // Requirement: Ranking boards. A hotspot SHALL be able to be a board of a ranking: looking at
   // it SHALL play its own look, then show the chart as things stand, the player's line marked.
