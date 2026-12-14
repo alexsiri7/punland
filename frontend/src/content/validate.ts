@@ -4215,6 +4215,7 @@ const EFFECTS = kindsOf<Effect>()([
   "show",
   "zoom",
   "zoomOut",
+  "closeChat",
   "dollyZoom",
   "pullBack",
   "fade",
@@ -4876,6 +4877,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoomOut = effect.get("zoomOut");
       if (zoomOut.value !== true) zoomOut.problem("must be true");
       return { zoomOut: true };
+    }
+    case "closeChat": {
+      const closeChat = effect.get("closeChat");
+      if (closeChat.value !== true) closeChat.problem("must be true");
+      return { closeChat: true };
     }
     case "pullBack": {
       // The scene's camera `cam_<name>`: whether the scene has it is for the asset validators.

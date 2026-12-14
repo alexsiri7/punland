@@ -132,8 +132,9 @@ export interface Manifest {
  * goals panel, or clicks or taps it.
  * And 89 a `say`'s `to`: the character the player says the line to, so a talk with them that
  * starts right after begins with it, and they answer it.
+ * And 90 the `closeChat` effect: the chat drawer closes mid-cutscene, and the rest plays in the room.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 89 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 90 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

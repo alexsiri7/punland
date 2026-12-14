@@ -1058,6 +1058,34 @@ describe('the DOM UI', () => {
         expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Thanks!');
       });
 
+      // Dialogue spec, "A cutscene may close the chat" (schema 1.90).
+      it("a trigger's cutscene that closes the chat: the drawer goes, and the rest is said over the speakers", async () => {
+        const { game, panel, speech, talkTo } = pub(
+          [],
+          [
+            {
+              id: 'serve',
+              condition: 'serve the cat',
+              onFire: [{ effects: [{ say: 'Now I want cheese.', by: 'bartender' }, { wait: 1000 }, { closeChat: true }, { say: 'CHEESE!!', by: 'bartender' }] }],
+            },
+          ],
+        );
+        talkTo();
+        answers.shift()!(turn(''));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+        answers.shift()!(turn('Coming right up.', { fired: 'serve' }));
+        for (let i = 0; i < 5; i++) await Promise.resolve();
+        expect(panel.hidden).toBe(false);
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Now I want cheese.');
+        while (game.state.cue && !panel.hidden) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(panel.hidden).toBe(true);
+        expect(game.state.talking).toBeUndefined();
+        while (game.state.cue && speech.hidden) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(speech.hidden).toBe(false);
+        expect(speech.textContent).toContain('CHEESE!!');
+      });
+
       it("a cutscene's chat that turns into a talk stays in the drawer's log", async () => {
         const { game, panel, log, talkTo } = pub([{ chat: 'bartender' }, { say: 'Evening.', by: 'bartender' }, { say: 'Hi.' }]);
         talkTo();

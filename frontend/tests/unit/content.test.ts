@@ -207,6 +207,16 @@ describe('content validation', () => {
     ).toEqual([{ file: PUB, field: expect.stringMatching(/\.to$/), message: expect.stringMatching(/player's own lines/) }]);
   });
 
+  it('reads a `closeChat` (schema 1.90), which must be true', () => {
+    const files = broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ closeChat: true }));
+    expect(validateContent(files)).toEqual([]);
+    const door = loadContent(files).rooms.pub!.hotspots.find((h) => h.id === 'door')!;
+    expect(door.interactions[0]!.effects[0]).toEqual({ closeChat: true });
+    expect(validateContent(broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ closeChat: false })))).toEqual([
+      { file: PUB, field: expect.stringMatching(/\.closeChat$/), message: 'must be true' },
+    ]);
+  });
+
   // Scenes spec, "Sitting and poses".
   it('reads the poses of 1.38: leaning on a counter and the stage loops', () => {
     for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos']) {

@@ -2486,6 +2486,14 @@ function runEffects(
       events.push({ type: 'boardShown', ranking: ranking.id });
       return settle(content, before, { ...next, board }, events, room);
     }
+    if ('closeChat' in effect) {
+      // The chat closes mid-cutscene (schema 1.90): the drawer goes and the rest plays in the room,
+      // what waited for the conversation after it.
+      const tail = next.improv?.after ?? [];
+      next = closeChat(next, events);
+      if (tail.length === 0) continue;
+      return runEffects(content, settle(content, before, next, events, room), [...effects.slice(i + 1), ...tail], hotspot, events, entered, walked);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -2763,6 +2771,7 @@ function run(
   }
   // A chart only opens from runEffects, which waits on it.
   if ('showRanking' in effect) return state;
+  if ('closeChat' in effect) return closeChat(state, events);
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return talkedTo(content, { ...talking, talking: effect.talk }, effect.talk);
@@ -3008,6 +3017,14 @@ function endTalk(state: GameState): GameState {
   if (state.talking === undefined && state.improv === undefined) return state;
   const { talking, improv: __, ...rest } = state;
   return parted(rest, talking);
+}
+
+/** A `closeChat` (schema 1.90): the conversation ends, whatever it was, and its drawer goes; nothing when none is up. */
+function closeChat(state: GameState, events: GameEvent[]): GameState {
+  if (state.talking === undefined && state.chat === undefined && state.improv === undefined) return state;
+  const closed = endChat(endTalk(state), events);
+  events.push({ type: 'chatClosed' });
+  return closed;
 }
 
 /** The player has met `character` (Met.parted): a conversation with it is over. */
