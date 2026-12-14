@@ -102,6 +102,8 @@ export interface PickOptions {
   moving?: ReadonlySet<string>;
   /** Hotspot already under the pointer / targeted: preferred when hit too. */
   prefer?: string | null;
+  /** Whether to resolve a floor walk target when no hotspot is hit (default true; hover passes false). */
+  floor?: boolean;
 }
 
 /** The character clips of the asset contract (docs/ARCHITECTURE.md, section 8). */

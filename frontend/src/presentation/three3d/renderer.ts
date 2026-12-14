@@ -507,7 +507,8 @@ export class Three3dRenderer implements Renderer {
     const hotspot =
       this.room.hotspotNear(screen, reach, undefined, options) ?? this.room.settledHotspotNear(screen, reach, options);
     if (hotspot !== null) return { kind: 'hotspot', hotspot };
-    const at = this.room.floorAt(screen);
+    if (options?.floor === false) return { kind: 'none' };
+    const at = this.room.floorNear(screen);
     return at ? { kind: 'floor', at } : { kind: 'none' };
   }
 

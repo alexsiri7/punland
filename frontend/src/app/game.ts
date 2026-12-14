@@ -395,12 +395,12 @@ export async function playGame(
   });
   // The canvas is drawn at one scale across and down, and on a phone it can be shorter than the
   // whole 1280 x 800 frame (presentation/layout.ts), so both go by its width.
-  const pick = (event: MouseEvent, prefer?: string | null) => {
+  const pick = (event: MouseEvent, prefer?: string | null, floor = true) => {
     const box = canvas.getBoundingClientRect();
     const moving = rounds.moving();
     const options =
-      moving.size > 0 || prefer
-        ? { ...(moving.size > 0 && { moving }), ...(prefer && { prefer }) }
+      moving.size > 0 || prefer || !floor
+        ? { ...(moving.size > 0 && { moving }), ...(prefer && { prefer }), ...(!floor && { floor: false }) }
         : undefined;
     return renderer.pick(
       {
@@ -453,8 +453,8 @@ export async function playGame(
       session.dispatch({ type: 'activate', hotspot: picked.hotspot, ...(run ? { run } : {}) });
     } else if (picked.kind === 'floor') {
       renderer.setHover?.(null);
-      renderer.showWalkTarget?.(picked.at, run);
       session.dispatch({ type: 'walk', to: picked.at, ...(run ? { run } : {}) });
+      if (session.state.walk) renderer.showWalkTarget?.(session.state.walk.target, run);
       ui.walked();
     }
   });
@@ -465,8 +465,8 @@ export async function playGame(
     if (picked.kind === 'bandName') session.dispatch({ type: 'openBandName' });
     else if (picked.kind === 'hotspot') session.dispatch({ type: 'activate', hotspot: picked.hotspot, run: true });
     else if (picked.kind === 'floor') {
-      renderer.showWalkTarget?.(picked.at, true);
       session.dispatch({ type: 'walk', to: picked.at, run: true });
+      if (session.state.walk) renderer.showWalkTarget?.(session.state.walk.target, true);
     }
   });
   // "." skips the line up, unless the player is typing.
@@ -523,7 +523,7 @@ export async function playGame(
   // A finger lifting off leaves the canvas: the tapped hotspot stays named.
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerType === 'touch') return;
-    const picked = talking() ? ({ kind: 'none' } as const) : pick(event);
+    const picked = talking() ? ({ kind: 'none' } as const) : pick(event, undefined, false);
     if (picked.kind === 'bandName') {
       hoveredHotspot = null;
       ui.pointedBandName?.();
