@@ -5,7 +5,7 @@
   "canned": "Henny Lennox ticks her clipboard: busy, love. Stock-take. Sweet dreams are made of these.",
   "brief": [
     {
-      "line": "No fresh eggs today, and it's a scandal. The other hens are off-lay; only Eggy Pop, the security hen by the door, is due, and she's had the hiccups since breakfast, so nothing's come. You'd let a customer have the first egg she lays. You don't know how to cure hiccups and won't guess.",
+      "line": "No fresh eggs today, and it's a scandal. The other hens are off-lay; only Eggy Pop, the security hen by the door, is due, and she's had the hiccups since breakfast, so nothing's come. You'd let a customer have the first egg she lays. Folk say only a proper fright shifts hiccups like those, though you wouldn't know how to startle a security hen.",
       "when": [
         {
           "act": "1"
@@ -87,8 +87,8 @@
       "answers": [
         "get-egg"
       ],
-      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. Nobody knows what would stop the hiccups.",
-      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. She's tried water and holding her breath — nothing short of a proper fright will shift them.",
+      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast. Nothing short of a good fright shifts hiccups like those.",
       "own": true
     },
     {
@@ -99,6 +99,15 @@
       "fact": "The Co-op has sold clean out of cheese, every last crumb, and nobody behind the counter knows when more is coming.",
       "line": "Cheese? Sold clean out, love. Every last crumb.",
       "own": true
+    },
+    {
+      "id": "herbs-coop-lead",
+      "answers": [
+        "get-herbs"
+      ],
+      "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
+      "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
+      "spread": true
     }
   ],
   "questions": [

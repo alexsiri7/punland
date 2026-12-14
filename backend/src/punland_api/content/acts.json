@@ -40,7 +40,23 @@
         {
           "id": "reach-crows",
           "name": "Find the way to The Three Crows",
-          "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it."
+          "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it.",
+          "hints": [
+            {
+              "after": {
+                "steps": 2,
+                "asks": 1
+              },
+              "text": "Someone at the coach station knows where the music crowd drinks."
+            },
+            {
+              "after": {
+                "steps": 4,
+                "asks": 2
+              },
+              "text": "Ask the beet cop to mark The Three Crows on your map."
+            }
+          ]
         }
       ],
       "next": [
@@ -102,13 +118,59 @@
                         {
                           "id": "shop-mend",
                           "name": "Get the guitar mended at the music shop",
-                          "description": "There's a music shop in town. Maybe they can fix it."
+                          "description": "There's a music shop in town. Maybe they can fix it.",
+                          "hints": [
+                            {
+                              "after": {
+                                "steps": 3,
+                                "asks": 1
+                              },
+                              "text": "The music shop on the High Street mends broken instruments, once you bring a string and twenty."
+                            },
+                            {
+                              "after": {
+                                "steps": 6,
+                                "asks": 2
+                              },
+                              "text": "You don't need wages yet if you already carry cash for an errand and get the goods for free."
+                            },
+                            {
+                              "after": {
+                                "steps": 9,
+                                "asks": 3
+                              },
+                              "text": "Hand the chef's shopping money to the shopkeeper once the guitar is strung."
+                            }
+                          ]
                         },
                         {
                           "id": "new-string",
                           "name": "Find a new string",
                           "description": "It's one string short. A guitar's no good without all of them.",
-                          "hidden": true
+                          "hidden": true,
+                          "hints": [
+                            {
+                              "after": {
+                                "steps": 3,
+                                "asks": 1
+                              },
+                              "text": "Every music hook in town is bare. You'll need to improvise something long and strong."
+                            },
+                            {
+                              "after": {
+                                "steps": 6,
+                                "asks": 2
+                              },
+                              "text": "Someone important in Punland has famously long golden hair, and she gives a token to musicians she backs."
+                            },
+                            {
+                              "after": {
+                                "steps": 9,
+                                "asks": 3
+                              },
+                              "text": "Use the Mayor's rosette in your bag, or hand it straight to the shopkeeper, to free the golden hair for a string."
+                            }
+                          ]
                         }
                       ],
                       "opens": [
@@ -135,14 +197,60 @@
                       "id": "bring-cheese",
                       "name": "Bring the Song Master some cheese",
                       "description": "The Song Master won't teach me a note until he gets his cheese.",
-                      "hidden": true
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "The Co-op shelves are bare — only one wheel in town is left, locked inside the pub kitchen pantry."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Folk at the pub say the chef only unlocks his prize wheel when a sudden craving hits him."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
+                          "text": "Cook the chef's omelette with fresh herbs to trigger his munchies, then grab a wedge from the unchained cheese bell."
+                        }
+                      ]
                     },
                     {
                       "id": "own-song",
                       "name": "Bring the gloomy crow a song of my own",
                       "description": "The gloomy crow wants to hear something nobody's heard before: a song that's really mine.",
                       "hidden": true,
-                      "ask": "Can I bring Edgar Allan Caw a song of my own?"
+                      "ask": "Can I bring Edgar Allan Caw a song of my own?",
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "A reclusive teacher above the High Street coaches new musicians — check the music shop counter for his card."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Ring the buzzer beside the music shop once you know who lives upstairs."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
+                          "text": "Pick up the Song Master's flyer in the music shop, bring him a wedge of cheese, then play his lesson for the gloomy crow."
+                        }
+                      ]
                     }
                   ],
                   "ask": "How do I convince Edgar Allan Caw?"
@@ -158,7 +266,23 @@
                       "name": "Get the Mayor's approval",
                       "description": "The gruff crow won't budge without the Mayor's say-so.",
                       "hidden": true,
-                      "ask": "How do I get The Mayor's approval?"
+                      "ask": "How do I get The Mayor's approval?",
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "The Mayor loves musicians, and her office is just off the High Street."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Visit the Mayor's office and convince her you're staying in Punland to earn her rosette."
+                        }
+                      ]
                     },
                     {
                       "id": "get-job",
@@ -247,28 +371,21 @@
                                         "steps": 3,
                                         "asks": 1
                                       },
-                                      "text": "The Co-op hens lay the town's eggs. Ask them."
+                                      "text": "The Co-op hens lay the town's eggs. Only the security chick by the door is due, and she has the hiccups."
                                     },
                                     {
                                       "after": {
                                         "steps": 6,
                                         "asks": 2
                                       },
-                                      "text": "Only one hen is due to lay, and she can't while she's got the hiccups."
+                                      "text": "Water and milk won't shift hiccups. A sudden fright will."
                                     },
                                     {
                                       "after": {
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Water won't shift hiccups. A good fright will."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 12,
-                                        "asks": 4
-                                      },
-                                      "text": "Give the hiccupping hen a fright: one horrible chord on the guitar, right in her ear."
+                                      "text": "Startle the hiccupping chick with a loud guitar chord — ask the shopkeeper for your broken guitar back if it's still on his bench."
                                     }
                                   ]
                                 },
@@ -276,19 +393,67 @@
                                   "id": "get-herbs",
                                   "name": "Get some herbs",
                                   "description": "A good omelette needs herbs.",
-                                  "hidden": true
+                                  "hidden": true,
+                                  "hints": [
+                                    {
+                                      "after": {
+                                        "steps": 3,
+                                        "asks": 1
+                                      },
+                                      "text": "The Co-op produce shelf is empty, with a sign telling shoppers to ask the produce."
+                                    },
+                                    {
+                                      "after": {
+                                        "steps": 6,
+                                        "asks": 2
+                                      },
+                                      "text": "The busking vegetable out on the High Street always smells of fresh basil and thyme."
+                                    },
+                                    {
+                                      "after": {
+                                        "steps": 9,
+                                        "asks": 3
+                                      },
+                                      "text": "Bring a working guitar to the High Street and jam with the busking marrow for a bag of herbs."
+                                    }
+                                  ]
                                 },
                                 {
                                   "id": "get-butter",
                                   "name": "Get some butter",
                                   "description": "Something to cook it in: butter.",
-                                  "hidden": true
+                                  "hidden": true,
+                                  "hints": [
+                                    {
+                                      "after": {
+                                        "steps": 2,
+                                        "asks": 1
+                                      },
+                                      "text": "Open the chef's pantry in the pub kitchen and grab the butter dish from the shelf."
+                                    }
+                                  ]
                                 },
                                 {
                                   "id": "get-milk",
                                   "name": "Get some milk",
                                   "description": "A splash of milk makes it fluffy.",
-                                  "hidden": true
+                                  "hidden": true,
+                                  "hints": [
+                                    {
+                                      "after": {
+                                        "steps": 2,
+                                        "asks": 1
+                                      },
+                                      "text": "Somebody behind the pub bar pours milk on the house."
+                                    },
+                                    {
+                                      "after": {
+                                        "steps": 5,
+                                        "asks": 2
+                                      },
+                                      "text": "Ask the bartender at The Three Crows for a glass of milk."
+                                    }
+                                  ]
                                 },
                                 {
                                   "id": "wash-plates",
@@ -382,8 +547,27 @@
                                         {
                                           "say": "Right. Back to work. Nobody saw that.",
                                           "by": "gordon-ram-sey"
+                                        },
+                                        {
+                                          "say": "He left the chain hanging loose on that cheese bell..."
                                         }
                                       ]
+                                    }
+                                  ],
+                                  "hints": [
+                                    {
+                                      "after": {
+                                        "steps": 2,
+                                        "asks": 1
+                                      },
+                                      "text": "Check the stove once you have every ingredient and a clean plate."
+                                    },
+                                    {
+                                      "after": {
+                                        "steps": 5,
+                                        "asks": 2
+                                      },
+                                      "text": "Cook at the kitchen stove, then hand the finished dish to the chef."
                                     }
                                   ]
                                 }
@@ -411,13 +595,45 @@
                           "hidden": true,
                           "ask": "What do I need to get hired behind the bar?"
                         }
+                      ],
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "The pub behind the bar is short a paw tonight."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Ask the bartender at The Three Crows for work and finish every job on her list."
+                        }
                       ]
                     },
                     {
                       "id": "get-address",
                       "name": "Rent a room in Punland",
                       "description": "If I'm staying in Punland, I need a roof over my head.",
-                      "hidden": true
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "Ask around town about a landlord who rents out cheap digs."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Once you're hired at the pub, talk to the silver-haired goat in the Co-op for a flat key."
+                        }
+                      ]
                     },
                     {
                       "id": "lives-here",
@@ -469,6 +685,22 @@
                       "by": 60
                     }
                   ]
+                }
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "steps": 3,
+                    "asks": 1
+                  },
+                  "text": "Step into the basement bathroom to catch your breath — the Song Master said the best songs come in a dream."
+                },
+                {
+                  "after": {
+                    "steps": 6,
+                    "asks": 2
+                  },
+                  "text": "Open the Dream world, weave a song of your own from memories, then step onto the Holding Pen stage."
                 }
               ]
             }

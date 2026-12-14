@@ -23,6 +23,13 @@ export interface DialogueOption {
   show?: string;
 }
 
+/** Partial NPC line streamed immediately after Call 1 while reply options are still generating. */
+export interface DialogueLinePreview {
+  readonly line: string;
+  readonly mood?: Mood | null;
+  readonly gesture?: Gesture | null;
+}
+
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
   /** What the character says. */

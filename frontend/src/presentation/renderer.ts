@@ -402,6 +402,8 @@ export interface Renderer {
    * laid out by `hotspotBounds` is laid out again.
    */
   panned(): boolean;
+  /** Whether a wide room with a following camera still extends off-screen to the left or right. */
+  panRoom?(): { left: boolean; right: boolean };
   /** In scene pixels: `head` is where speech goes. */
   anchor(who: 'player' | string, name: 'head' | 'hand_r'): ScenePoint | null;
   /** For the DOM overlay to line up with. */

@@ -814,6 +814,25 @@
       }
     },
     {
+      "id": "herbs-coop-lead",
+      "answers": [
+        "get-herbs"
+      ],
+      "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
+      "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
+      "spread": {
+        "among": [
+          "henny-lennox",
+          "cluck-berry",
+          "egg-sheeran",
+          "broody-mars"
+        ],
+        "holders": 2,
+        "pointers": 2,
+        "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+      }
+    },
+    {
       "id": "lessons-lead",
       "answers": [
         "own-song"
@@ -843,8 +862,8 @@
       "answers": [
         "get-egg"
       ],
-      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. Nobody knows what would stop the hiccups.",
-      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. She's tried water and holding her breath — nothing short of a proper fright will shift them.",
+      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast. Nothing short of a good fright shifts hiccups like those.",
       "effects": [
         {
           "learn": "eggy-hiccups"

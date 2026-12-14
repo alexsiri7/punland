@@ -1,4 +1,17 @@
-import { type DialogueTurn, DOOR_MS, formatBandSub, type Hotspot, hotspotName, type ModelId, type Room, statValue, withBandName } from '../../domain';
+import {
+  COP_EYE_BLINK_MS,
+  type DialogueTurn,
+  DOOR_MS,
+  formatBandSub,
+  type HintTarget,
+  hintTargetOf,
+  type Hotspot,
+  hotspotName,
+  type ModelId,
+  type Room,
+  statValue,
+  withBandName,
+} from '../../domain';
 import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
@@ -25,6 +38,7 @@ import { createPictureView } from './picture';
 import { createPostView } from './post';
 import { createProgress, type Progress } from './progress';
 import { createHotspotReveal } from './reveal';
+import { createScrollHints } from './scrollHints';
 import { createSongSheet } from './song';
 import { createSpeech } from './speech';
 import { createTurnPrompt } from './turn';
@@ -68,7 +82,18 @@ export function mountUi(
   session: Session,
   renderer: Pick<
     Renderer,
-    'picksHotspots' | 'canvas' | 'onResize' | 'hotspotBounds' | 'bandNameBounds' | 'anchor' | 'frame' | 'panned' | 'thumbnail' | 'inspect' | 'photo'
+    | 'picksHotspots'
+    | 'canvas'
+    | 'onResize'
+    | 'hotspotBounds'
+    | 'bandNameBounds'
+    | 'anchor'
+    | 'frame'
+    | 'panned'
+    | 'panRoom'
+    | 'thumbnail'
+    | 'inspect'
+    | 'photo'
   >,
   on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void; turn?(character: string, turn: DialogueTurn): void },
   dialogue: DialogueBackend,
@@ -123,9 +148,18 @@ export function mountUi(
     dialogue,
     {
       ...on,
-      turn: (character, turn) => {
+      turn: (character, turn, alreadySpoke) => {
         dev?.turn(character, turn);
-        on.turn?.(character, turn);
+        if (!alreadySpoke) on.turn?.(character, turn);
+      },
+      spoke: (character, preview) => {
+        on.turn?.(character, {
+          line: preview.line,
+          options: [],
+          ended: false,
+          ...(preview.mood !== undefined && { mood: preview.mood }),
+          ...(preview.gesture !== undefined && { gesture: preview.gesture }),
+        });
       },
       hold: () => progress.hold(),
     },
@@ -135,7 +169,54 @@ export function mountUi(
   const fullscreen = createFullscreenToggle(doc);
   const report = feedback && sound ? createFeedbackView(doc, feedback) : null;
   const mute = sound ? createMuteToggle(doc, sound, characterAi, report ?? undefined) : null;
-  const reveal = createHotspotReveal(doc, session, renderer);
+  let activeHint: HintTarget | null = null;
+  let eyeHintDepth = 0;
+  let hintFromEye = false;
+  let copBlinkTimer: ReturnType<typeof setTimeout> | undefined;
+  let lastTalking = session.state.talking;
+
+  const syncControlBlink = () => {
+    inventory.map?.classList.toggle('hint-blink', activeHint?.kind === 'map');
+    inventory.bag.classList.toggle('hint-blink', activeHint?.kind === 'bag');
+    for (const btn of overlay.root.querySelectorAll<HTMLElement>('.worlds button')) {
+      btn.classList.toggle('hint-blink', activeHint?.kind === 'world' && btn.dataset.world === activeHint.id);
+    }
+  };
+
+  const clearHintBlink = () => {
+    activeHint = null;
+    reveal.blinkHotspot(null);
+    scrollHints.blink(null);
+    syncControlBlink();
+  };
+
+  const applyHintTarget = (target: HintTarget | null) => {
+    clearHintBlink();
+    activeHint = target;
+    if (target?.kind === 'hotspot') reveal.blinkHotspot(target.id);
+    syncControlBlink();
+  };
+
+  const cancelCopBlink = () => {
+    clearTimeout(copBlinkTimer);
+    copBlinkTimer = undefined;
+  };
+
+  const reveal = createHotspotReveal(doc, session, renderer, () => {
+    cancelCopBlink();
+    hintFromEye = true;
+    session.dispatch({ type: 'think', n: eyeHintDepth });
+    hintFromEye = false;
+    eyeHintDepth += 1;
+    applyHintTarget(hintTargetOf(session.content, session.state) ?? null);
+  });
+  const scrollHints = createScrollHints(doc, session, renderer);
+  inventory.map?.addEventListener('click', () => {
+    if (activeHint?.kind === 'map') clearHintBlink();
+  });
+  inventory.bag.addEventListener('click', () => {
+    if (activeHint?.kind === 'bag') clearHintBlink();
+  });
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
   const prompt = createPromptView(doc, session);
@@ -153,6 +234,8 @@ export function mountUi(
     song.element,
     inventory.element,
     reveal.element,
+    reveal.beacon,
+    scrollHints.element,
     // Under the speech line and the conversation panel, which cover it on a phone.
     fullscreen.element,
     ...(mute ? [mute.element, mute.settings] : []),
@@ -176,7 +259,7 @@ export function mountUi(
     credits.element,
     ...(dev ? [dev.element] : []),
   );
-  followNews(session, progress, inventory, callouts, overlay.root);
+  followNews(session, progress, inventory, reveal.button, callouts, overlay.root);
   // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
   const turn = createTurnPrompt(doc);
   container.append(turn.element);
@@ -184,11 +267,63 @@ export function mountUi(
   let controls: RoomControls | null = null;
   /** The hotspot the pointer is over on the canvas, while the renderer picks hotspots. */
   let pointedAt: string | null = null;
+  const checkCopTalkEnded = () => {
+    const prevTalking = lastTalking;
+    lastTalking = session.state.talking;
+    if (
+      prevTalking === 'cop' &&
+      session.state.talking === undefined &&
+      session.state.room === 'coach-station' &&
+      !session.state.inventory.pickedUp.includes('map') &&
+      (session.state.act === 'star' || session.state.act === 'crows')
+    ) {
+      cancelCopBlink();
+      copBlinkTimer = setTimeout(() => {
+        copBlinkTimer = undefined;
+        if (
+          session.state.room === 'coach-station' &&
+          !session.state.inventory.pickedUp.includes('map') &&
+          !isLocked()
+        ) {
+          reveal.blinkEye(true);
+        }
+      }, COP_EYE_BLINK_MS);
+    }
+  };
+
   session.subscribe((event) => {
-    if (event.type !== 'roomChanged') return;
-    controls?.destroy();
-    controls = null;
-    pointedAt = null;
+    checkCopTalkEnded();
+
+    if (event.type === 'roomChanged') {
+      controls?.destroy();
+      controls = null;
+      pointedAt = null;
+      cancelCopBlink();
+      reveal.blinkEye(false);
+      clearHintBlink();
+      eyeHintDepth = 0;
+      return;
+    }
+
+    if (event.type === 'said' && event.thought && !hintFromEye) {
+      // Automatic idle hint: blink the Eye button AND blink the hinted target.
+      reveal.blinkEye(true);
+      applyHintTarget(hintTargetOf(session.content, session.state) ?? null);
+      return;
+    }
+
+    if (
+      event.type === 'pickedUp' ||
+      event.type === 'itemAdded' ||
+      event.type === 'goalReached' ||
+      event.type === 'conversationStarted' ||
+      event.type === 'chatStarted'
+    ) {
+      cancelCopBlink();
+      reveal.blinkEye(false);
+      clearHintBlink();
+      eyeHintDepth = 0;
+    }
   });
   // In a conversation, or a cutscene's chat, the room's buttons, the inventory and the worlds
   // can't be reached, by pointer or keyboard: only the conversation panel and Leave are played.
@@ -206,6 +341,7 @@ export function mountUi(
     inspector.open() ||
     credits.open();
   renderer.frame(() => {
+    checkCopTalkEnded();
     const naming = bandName.open();
     const locked = isLocked();
     conversation.element.toggleAttribute('inert', naming);
@@ -214,6 +350,10 @@ export function mountUi(
     controls?.lock(locked);
     reveal.lock(locked);
     reveal.frame();
+    scrollHints.lock(locked);
+    scrollHints.blink(reveal.offscreenHintSide());
+    scrollHints.frame();
+    syncControlBlink();
     dev?.frame();
   });
 
@@ -262,6 +402,7 @@ function followNews(
   session: Session,
   progress: Pick<Progress, 'note' | 'goals'>,
   inventory: Pick<InventoryBar, 'flash' | 'bag'>,
+  revealButton: HTMLElement,
   callouts: Callouts,
   root: HTMLElement,
 ): void {
@@ -299,7 +440,9 @@ function followNews(
             ? inventory.bag
             : at === 'goals'
               ? progress.goals.querySelector<HTMLElement>('.goals-toggle')
-              : ([...root.querySelectorAll<HTMLElement>('.worlds button')].find((b) => b.dataset.world === at) ?? null);
+              : at === 'reveal'
+                ? revealButton
+                : ([...root.querySelectorAll<HTMLElement>('.worlds button')].find((b) => b.dataset.world === at) ?? null);
         if (button) callouts.show(button, text);
       });
     }

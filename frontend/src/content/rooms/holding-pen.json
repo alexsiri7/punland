@@ -2,7 +2,7 @@
   "ambience": "ambience/holding-pen-crowd",
   "world": "street",
   "model": "scene/holding-pen",
-  "label": "PUNLAND \u00b7 THE HOLDING PEN",
+  "label": "PUNLAND · THE HOLDING PEN",
   "place": {
     "verb": "In",
     "name": "The Holding Pen"
@@ -740,6 +740,110 @@
           "verb": "use",
           "item": "own-song",
           "when": [
+            {
+              "not": {
+                "flag": "first-show-played"
+              }
+            },
+            {
+              "flag": "crows-agreed"
+            }
+          ],
+          "effects": [
+            {
+              "say": "And now, all the way from Literal Village, a first Punland show... give it up for {protagonist}!",
+              "by": "baa-no"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.8
+              }
+            },
+            {
+              "zoom": "player"
+            },
+            {
+              "say": "Go on, cat!",
+              "by": "crowd"
+            },
+            {
+              "say": "This one's new. I wrote it tonight."
+            },
+            {
+              "sing": "\"I didn't come to find a dream, / I brought my own from home. / My guitar's strung with a lucky mane, / and this song is mine alone.\""
+            },
+            {
+              "sound": "sfx/crowd-cheer"
+            },
+            {
+              "say": "WOOOO! *whistles* Encore! ENCORE!",
+              "by": "crowd"
+            },
+            {
+              "gesture": "clap",
+              "by": "sheryl-caw"
+            },
+            {
+              "gesture": "clap",
+              "by": "second-crow"
+            },
+            {
+              "gesture": "clap",
+              "by": "third-crow"
+            },
+            {
+              "sound": "sfx/crowd-clap"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "set": "first-show-played",
+              "to": true
+            },
+            {
+              "learn": "mem-first-show"
+            },
+            {
+              "reachGoal": "first-show"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -2.92
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 0,
+                "z": -0.75
+              }
+            },
+            {
+              "putAway": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "has": "own-song"
+            },
             {
               "not": {
                 "flag": "first-show-played"

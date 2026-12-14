@@ -7,14 +7,17 @@ from its published bundle (bundles.py), and a game played from Annie on the dev 
 Annie project and token, whose export holds its sheets (annie.py). The browser never sends a sheet.
 """
 
+import asyncio
 import json
 import logging
 import time
+from collections.abc import AsyncIterator, Callable
 from dataclasses import replace
 from typing import Annotated, Any, Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, Field
 
 from . import annie as annie_sheets
@@ -221,6 +224,7 @@ async def _ask_split(
     opening: bool,
     *,
     metrics: dict[str, Any] | None = None,
+    on_npc_line: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
     """Two-brain turn execution: Call 1 (NPC Brain) -> Call 2 (Cat Brain).
 
@@ -326,6 +330,14 @@ async def _ask_split(
     if prompt.asked_name and visible_line and not says_name(prompt.asked_name, visible_line):
         visible_line = f"I'm {prompt.asked_name}. {visible_line}"
 
+    if on_npc_line is not None and visible_line:
+        preview: dict[str, Any] = {"line": visible_line}
+        if npc_ans.mood is not None:
+            preview["mood"] = npc_ans.mood
+        if npc_ans.gesture is not None:
+            preview["gesture"] = npc_ans.gesture
+        on_npc_line(preview)
+
     cat_ans = None
     try:
         bump_calls()
@@ -333,8 +345,10 @@ async def _ask_split(
         raw_cat = await _call_model(model, cat_msgs, schema_kind="cat_options")
         cat_text = raw_cat.text if isinstance(raw_cat, Reply) else str(raw_cat or "")
         cat_ans = parse_cat_options(cat_text) if cat_text else None
-    except BudgetSpent:
-        raise
+    except BudgetSpent as exc:
+        if on_npc_line is None:
+            raise
+        log.warning("dialogue Cat Brain hit budget after streaming NPC line: %s", exc)
     except Exception as exc:
         log.warning("dialogue Cat Brain failed: %s", type(exc).__name__)
 
@@ -368,6 +382,7 @@ async def ask(
     opening: bool,
     *,
     metrics: dict[str, Any] | None = None,
+    on_npc_line: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
     """The model's answer to the prompt, and up to 3 triggers/deals it set off in order (#536).
 
@@ -385,7 +400,7 @@ async def ask(
         and prompt.npc_messages is not None
         and prompt.cat_context is not None
     ):
-        return await _ask_split(model, prompt, opening, metrics=metrics)
+        return await _ask_split(model, prompt, opening, metrics=metrics, on_npc_line=on_npc_line)
 
     def bump_calls() -> None:
         if metrics is not None:
@@ -505,6 +520,7 @@ async def answer_turn(
     character: str,
     *,
     metrics: dict[str, Any] | None = None,
+    on_npc_line: Callable[[dict[str, Any]], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None, Fallback | None]:
     """The model's answer and triggers, or why there is none, logged so the silences show."""
     reason: Fallback = "unavailable"
@@ -512,7 +528,9 @@ async def answer_turn(
     choices: dict[str, str] | None = None
     for attempt in range(1, ATTEMPTS + 1):
         try:
-            answer, fired, choices = await ask(model, prompt, opening=opening, metrics=metrics)
+            answer, fired, choices = await ask(
+                model, prompt, opening=opening, metrics=metrics, on_npc_line=on_npc_line
+            )
         except BudgetSpent as exc:
             log.warning("dialogue answered without the model: budget (%s) for %s", exc, character)
             return None, (), None, "budget"
@@ -767,9 +785,18 @@ def router(
 ) -> APIRouter:
     api = APIRouter()
 
+    def _sse(event: str, payload: dict[str, Any]) -> str:
+        return (
+            f"event: {event}\n"
+            f"data: {json.dumps(payload, separators=(',', ':'), ensure_ascii=False)}\n\n"
+        )
+
     # `fired` is left out when no trigger fired, so the answer keeps its shape.
-    @api.post("/dialogue/turn", response_model_exclude_none=True)
-    async def turn(body: TurnRequest, account: SignedIn) -> TurnAnswer:
+    # Supports HTTP content negotiation: callers sending `Accept: text/event-stream` receive an SSE
+    # stream (`event: line` immediately after Call 1 NPC Brain, then `event: done` with the full
+    # TurnAnswer after Call 2 Cat Brain); all other callers receive plain JSON.
+    @api.post("/dialogue/turn", response_model=None)
+    async def turn(body: TurnRequest, request: Request, account: SignedIn) -> Response:
         # Conversations belong to the account's game on this site (its first save slot); the
         # day's turns are counted per account, whichever site or slot.
         annie_on_dev_only(body.annie, account)
@@ -784,49 +811,91 @@ def router(
         key = _conversation_key(body, game, character)
         started = time.monotonic()
         metrics: dict[str, Any] = {}
-        async with store.lock(player, key):
-            conv = await store.get(player, key)
-            prompt = prepare(
-                character,
-                conv,
-                body.reply,
-                frozenset(body.carrying),
-                body.state,
-                body.showing,
-                world_says,
-                fired=body.fired,
-                hints=game_hints,
-                said=body.said,
-                stay=body.stay,
-            )
-            answer: Answer | None = None
-            fired: tuple[str, ...] = ()
-            choices: dict[str, str] | None = None
-            reason: Fallback | None = "turns"
-            if allowed:
-                with limits.charging(account.id):
-                    answer, fired, choices, reason = await answer_turn(
-                        model,
-                        prompt,
-                        opening=prompt.opening,
-                        character=character.id,
-                        metrics=metrics,
-                    )
-            # The picked option's trigger fires, answered by the model or not.
-            fired, choices = with_picked(prompt, fired, choices)
-            if answer is None:
-                conv, outcome = scripted(character, conv, prompt)
-                # Triggers set off still count: the game checks and runs them.
-                outcome = replace(outcome, fired=fired, choices=choices)
-            else:
-                conv, outcome = conclude(conv, prompt, answer, fired, choices, metrics=metrics)
-                reason = None
-            await store.put(player, key, conv)
-            _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
-            result = TurnAnswer.of(outcome, reason, stay=body.stay)
-            if account.site == DEV:
-                result.debug = debug_of(prompt, by_model=answer is not None)
-            return result
+
+        async def _execute_turn(
+            on_npc_line: Callable[[dict[str, Any]], None] | None = None,
+        ) -> TurnAnswer:
+            async with store.lock(player, key):
+                conv = await store.get(player, key)
+                prompt = prepare(
+                    character,
+                    conv,
+                    body.reply,
+                    frozenset(body.carrying),
+                    body.state,
+                    body.showing,
+                    world_says,
+                    fired=body.fired,
+                    hints=game_hints,
+                    said=body.said,
+                    stay=body.stay,
+                )
+                answer: Answer | None = None
+                fired: tuple[str, ...] = ()
+                choices: dict[str, str] | None = None
+                reason: Fallback | None = "turns"
+                if allowed:
+                    with limits.charging(account.id):
+                        answer, fired, choices, reason = await answer_turn(
+                            model,
+                            prompt,
+                            opening=prompt.opening,
+                            character=character.id,
+                            metrics=metrics,
+                            on_npc_line=on_npc_line,
+                        )
+                # The picked option's trigger fires, answered by the model or not.
+                fired, choices = with_picked(prompt, fired, choices)
+                if answer is None:
+                    conv, outcome = scripted(character, conv, prompt)
+                    # Triggers set off still count: the game checks and runs them.
+                    outcome = replace(outcome, fired=fired, choices=choices)
+                else:
+                    conv, outcome = conclude(conv, prompt, answer, fired, choices, metrics=metrics)
+                    reason = None
+                await store.put(player, key, conv)
+                _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
+                result = TurnAnswer.of(outcome, reason, stay=body.stay)
+                if account.site == DEV:
+                    result.debug = debug_of(prompt, by_model=answer is not None)
+                return result
+
+        wants_stream = "text/event-stream" in request.headers.get("accept", "").lower()
+        if not wants_stream:
+            result = await _execute_turn()
+            return JSONResponse(content=result.model_dump(exclude_none=True))
+
+        async def event_stream() -> AsyncIterator[str]:
+            queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
+
+            def emit_line(preview: dict[str, Any]) -> None:
+                queue.put_nowait(("line", preview))
+
+            async def run() -> None:
+                try:
+                    result = await _execute_turn(on_npc_line=emit_line)
+                    queue.put_nowait(("done", result.model_dump(exclude_none=True)))
+                finally:
+                    queue.put_nowait(None)
+
+            task = asyncio.create_task(run())
+            try:
+                while True:
+                    item = await queue.get()
+                    if item is None:
+                        break
+                    event_name, payload = item
+                    yield _sse(event_name, payload)
+                await task
+            finally:
+                if not task.done():
+                    task.cancel()
+
+        return StreamingResponse(
+            event_stream(),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+        )
 
     @api.post("/dialogue/prompt", response_model_exclude_none=True)
     async def build_prompt(body: PromptRequest, account: SignedIn) -> PromptResponse:

@@ -59,7 +59,16 @@ export {
   type UnlockedHint,
   unlockedHints,
 } from './hints';
-export { type DialogueTurn, FALLBACK_REASONS, type FallbackReason, type GameFacts, gameFacts, type Objectives, type Offer } from './dialogue';
+export {
+  type DialogueLinePreview,
+  type DialogueTurn,
+  FALLBACK_REASONS,
+  type FallbackReason,
+  type GameFacts,
+  gameFacts,
+  type Objectives,
+  type Offer,
+} from './dialogue';
 export {
   buildCannedNews,
   dayActionBlocked,
@@ -524,7 +533,16 @@ export {
   withMemories,
 } from './song';
 export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
-export { goalToWorkOn, THINK_AFTER_MS, THINK_MAX_MS, thoughtOf, THOUGHTS } from './thoughts';
+export {
+  COP_EYE_BLINK_MS,
+  goalToWorkOn,
+  type HintTarget,
+  hintTargetOf,
+  THINK_AFTER_MS,
+  THINK_MAX_MS,
+  thoughtOf,
+  THOUGHTS,
+} from './thoughts';
 export {
   checkSteerProgress,
   clearance,

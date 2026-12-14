@@ -12,6 +12,7 @@
  */
 
 import {
+  type DialogueLinePreview,
   type DialogueTurn,
   type GameFacts,
   GESTURES,
@@ -136,15 +137,16 @@ export class DeviceDialogue {
     fired?: string,
     said?: string,
     stay?: boolean,
+    onPartial?: (preview: DialogueLinePreview) => void,
   ): Promise<DialogueTurn> {
     const choice = this.selected();
     if (choice === 'server') {
-      return this.server.turn(character, reply, carrying, facts, showing, fired, said, stay);
+      return this.server.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
     }
 
     const label = PROVIDER_LABELS[choice];
     const fallback = async (why: string): Promise<DialogueTurn> => {
-      const serverTurn = await this.server.turn(character, reply, carrying, facts, showing, fired, said, stay);
+      const serverTurn = await this.server.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       return {
         ...serverTurn,
         source: { model: PROVIDER_LABELS.server, fallback: `${label}: ${why}` },
