@@ -318,17 +318,13 @@ def format_session_markdown(session_id: str, rows: list[dict[str, Any]]) -> str:
         elif kind == "goal":
             lines.append(f"- **{t}** ✅ Goal reached: `{d.get('goal')}`")
         elif kind == "pickUp":
-            lines.append(
-                f"- **{t}** 🎒 Picked up `{d.get('item')}` (from `{d.get('hotspot')}`)"
-            )
+            lines.append(f"- **{t}** 🎒 Picked up `{d.get('item')}` (from `{d.get('hotspot')}`)")
         elif kind == "itemAdded":
             lines.append(f"- **{t}** ➕ Item added: `{d.get('item')}`")
         elif kind == "learned":
             lines.append(f"- **{t}** 💡 Learned: `{d.get('knowledge')}`")
         elif kind == "trigger":
-            lines.append(
-                f"- **{t}** ⚡ Trigger fired: `{d.get('character')}/{d.get('trigger')}`"
-            )
+            lines.append(f"- **{t}** ⚡ Trigger fired: `{d.get('character')}/{d.get('trigger')}`")
         elif kind == "interact":
             came = d.get("came") if isinstance(d.get("came"), list) else []
             progressed = any(c in PROGRESSED for c in came)
@@ -345,9 +341,7 @@ def format_session_markdown(session_id: str, rows: list[dict[str, Any]]) -> str:
             tid = d.get("targetId", "")
             target = f"{tk}:{tid}" if tk else "none"
             txt = f': "{d["text"]}"' if d.get("text") else ""
-            lines.append(
-                f"- **{t}** 👁 **Eye hint** in `{d.get('room')}` (target: `{target}`){txt}"
-            )
+            lines.append(f"- **{t}** 👁 **Eye hint** in `{d.get('room')}` (target: `{target}`){txt}")
         elif kind == "thought":
             tk = d.get("targetKind")
             tid = d.get("targetId", "")
@@ -401,9 +395,7 @@ def format_session_markdown(session_id: str, rows: list[dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
-def build_quality_report(
-    engine: sa.Engine, *, site: str = PROD, days: int = 30
-) -> dict[str, Any]:
+def build_quality_report(engine: sa.Engine, *, site: str = PROD, days: int = 30) -> dict[str, Any]:
     """Per-goal puzzle quality & friction report computed from play_events."""
     since = dt.datetime.now(dt.UTC) - dt.timedelta(days=max(1, min(days, 180)))
     stmt = (

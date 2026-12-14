@@ -98,9 +98,7 @@ def test_dev_log_auth_refuses_unauth_and_prod(client: TestClient) -> None:
         client.get("/dev/sessions", headers={"Authorization": "Bearer wrong-token"}).status_code
         == 401
     )
-    assert (
-        client.get("/dev/report", headers=PROD_PLAYER).status_code == 403
-    )
+    assert client.get("/dev/report", headers=PROD_PLAYER).status_code == 403
 
 
 def test_dev_sessions_and_markdown_transcript(client: TestClient) -> None:
