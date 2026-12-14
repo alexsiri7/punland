@@ -313,6 +313,38 @@
       ]
     },
     {
+      "id": "bin",
+      "name": "Bin",
+      "verb": "Look at",
+      "target": {
+        "node": "bin"
+      },
+      "walkTo": {
+        "x": -0.25,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "bathroom-mess",
+          "effects": [
+            {
+              "say": "Stuffed to the lid. Not one more chip fits in there."
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A pedal bin, so full the lid won't shut."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "mess-chips",
       "name": "Chips",
       "verb": "Pick up",

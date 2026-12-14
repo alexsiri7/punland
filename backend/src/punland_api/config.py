@@ -144,6 +144,8 @@ class Settings:
     session_secret: str | None = field(default=None, repr=False)
     session_hours: int = SESSION_HOURS
     dev_origins: tuple[str, ...] = DEV_ORIGINS
+    # Read-only bearer token for GET /dev/sessions and GET /dev/report (unset disables token auth).
+    dev_log_token: str | None = field(default=None, repr=False)
     # Per Google account, on top of the per-address limits.
     account_turns_per_day: int = ACCOUNT_TURNS_PER_DAY
     account_model_calls: int = ACCOUNT_MODEL_CALLS
@@ -181,6 +183,7 @@ class Settings:
             session_secret=os.environ.get("PUNLAND_SESSION_SECRET") or None,
             session_hours=_int("PUNLAND_SESSION_HOURS", SESSION_HOURS),
             dev_origins=_split(os.environ.get("PUNLAND_DEV_ORIGINS", "")) or DEV_ORIGINS,
+            dev_log_token=os.environ.get("PUNLAND_DEV_LOG_TOKEN", "").strip() or None,
             account_turns_per_day=_int("PUNLAND_ACCOUNT_TURNS_PER_DAY", ACCOUNT_TURNS_PER_DAY),
             account_model_calls=_int("PUNLAND_ACCOUNT_MODEL_CALLS", ACCOUNT_MODEL_CALLS),
             account_save_burst=_int("PUNLAND_ACCOUNT_SAVE_BURST", ACCOUNT_SAVE_BURST),

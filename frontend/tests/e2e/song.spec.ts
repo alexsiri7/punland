@@ -75,6 +75,32 @@ test('The song is composed from the picks', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('dream-sung.png') });
 });
 
+test('The cat ponders while the song is written', async ({ page }) => {
+  // Requirement: A song from the dream. Once the three memories are in, the cat is seen working
+  // on the song, thinking over his head, until it comes back and he sings it.
+  test.slow();
+  let answer: () => void = () => {};
+  const answered = new Promise<void>((resolve) => (answer = resolve));
+  await page.route('**/song/compose', async (route) => {
+    await answered;
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ lines: ['A coach took me along', 'a string snapped in my song', 'a dog sang it wrong', 'but I sing it strong'], score: 4 }),
+    });
+  });
+  await dreaming(page);
+  await addThree(page);
+  const thought = page.locator('.speech.speech-pondering');
+  await expect(thought).toBeVisible({ timeout: 30_000 });
+  await expect(thought).toHaveText(/^the night coach…$/i, { timeout: 10_000 });
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'curious');
+  await page.screenshot({ path: test.info().outputPath('dream-pondering.png') });
+  answer();
+  await expect(game(page)).toHaveAttribute('data-say', '"A coach took me along / a string snapped in my song"', { timeout: 30_000 });
+  await expect(thought).toHaveCount(0);
+});
+
 test('Without the AI, the game composes the song', async ({ page }) => {
   // Requirement: A song from the dream. With no song from the AI, the game composes one from the
   // memories' own lines, and the story goes on.

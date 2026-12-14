@@ -1071,6 +1071,7 @@ Using the map SHALL open the Map, Punland seen from high above at a slant, where
 - WHEN the player opens the map
 - THEN the High Street is marked only once the player has been outside The Three Crows, which is on it
 - AND the Mayor's office is marked only once the bartender has let her slip
+- AND the Co-op is marked only once the player has been in it
 
 #### Scenario: Going to a place
 - WHEN the player clicks a marked place on the map

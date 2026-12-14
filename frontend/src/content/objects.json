@@ -246,6 +246,21 @@
       "model": "object/toppled-music-stand"
     },
     {
+      "id": "sm-music-stand",
+      "name": "Music stand",
+      "model": "object/music-stand"
+    },
+    {
+      "id": "sm-table-lamp",
+      "name": "Lamp",
+      "model": "object/table-lamp"
+    },
+    {
+      "id": "sm-side-table",
+      "name": "Side table",
+      "model": "object/side-table"
+    },
+    {
       "id": "beet-print",
       "name": "Red puddle",
       "model": "object/beet-print"
@@ -268,6 +283,11 @@
     {
       "id": "pin-paws-room",
       "name": "My room",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "pin-co-op",
+      "name": "The Co-op",
       "model": "object/map-pin"
     },
     {

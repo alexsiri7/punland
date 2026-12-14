@@ -263,24 +263,24 @@
                   "goals": [
                     {
                       "id": "get-approval",
-                      "name": "Get the Mayor's approval",
-                      "description": "Russell Caw wants the approval of a long-standing Punlander. The Mayor's seal would do it — once I prove I have a flat here.",
+                      "name": "Get the approval of a long-standing Punlander",
+                      "description": "Russell Caw only trusts the approval of a long-standing Punlander.",
                       "hidden": true,
-                      "ask": "How do I get The Mayor's approval?",
+                      "ask": "Who can give me the approval of a long-standing Punlander?",
                       "hints": [
                         {
                           "after": {
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "The Mayor only grants her seal of approval to real Punlanders with a roof of their own."
+                          "text": "Ask around town who counts as a long-standing Punlander — the Mayor's office is off the High Street."
                         },
                         {
                           "after": {
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "Rent a flat from the landlord in the Co-op, then bring your flat key to the Mayor's office."
+                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
                         }
                       ]
                     },
@@ -485,9 +485,34 @@
                                   ]
                                 },
                                 {
+                                  "id": "cook-omelette",
+                                  "name": "Cook the herb omelette",
+                                  "description": "Once I have the ingredients and a clean plate, cook the herb omelette on the kitchen stove.",
+                                  "hidden": true,
+                                  "opens": [
+                                    "serve-dish"
+                                  ],
+                                  "hints": [
+                                    {
+                                      "after": {
+                                        "steps": 2,
+                                        "asks": 1
+                                      },
+                                      "text": "Check the stove once you have every ingredient and a clean plate."
+                                    },
+                                    {
+                                      "after": {
+                                        "steps": 5,
+                                        "asks": 2
+                                      },
+                                      "text": "Use the kitchen stove to cook the herb omelette."
+                                    }
+                                  ]
+                                },
+                                {
                                   "id": "serve-dish",
-                                  "name": "Cook the omelette and serve it to the chef",
-                                  "description": "Once I've got everything, it's time to cook and serve it up.",
+                                  "name": "Serve the omelette to the chef",
+                                  "description": "The herb omelette is cooked and plated. Hand it to Chef Gordon.",
                                   "hidden": true,
                                   "onReach": [
                                     {
@@ -560,14 +585,7 @@
                                         "steps": 2,
                                         "asks": 1
                                       },
-                                      "text": "Check the stove once you have every ingredient and a clean plate."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 5,
-                                        "asks": 2
-                                      },
-                                      "text": "Cook at the kitchen stove, then hand the finished dish to the chef."
+                                      "text": "Hand the cooked herb omelette to Chef Gordon in the kitchen."
                                     }
                                   ]
                                 }
@@ -783,8 +801,7 @@
                   },
                   "text": "Anything on the tables that isn't a glass is lost property. The bartender keeps a lost and found box behind the bar."
                 }
-              ],
-              "ask": "What do I need to do to help close up?"
+              ]
             },
             {
               "id": "prime-slot",
@@ -1474,6 +1491,7 @@
               "opens": [
                 "meet-at-station"
               ],
+              "ask": "How can I go back to Punland without being recognised?",
               "hints": [
                 {
                   "after": {
@@ -1487,8 +1505,7 @@
                   },
                   "text": "Old school glasses would do it. Nobody ever recognises a cat in glasses."
                 }
-              ],
-              "ask": "How can I go back to Punland without being recognised?"
+              ]
             },
             {
               "id": "meet-at-station",
@@ -1535,6 +1552,7 @@
               "name": "Get the cop's keys",
               "description": "The crime scene is locked up tight, and only the law has the keys.",
               "hidden": true,
+              "ask": "How do I get the keys to the crime scene?",
               "hints": [
                 {
                   "after": {
@@ -1548,8 +1566,7 @@
                   },
                   "text": "Husk can keep the beet cop talking. Take the keys off his belt while he's busy."
                 }
-              ],
-              "ask": "How do I get the keys to the crime scene?"
+              ]
             },
             {
               "id": "find-suspect",

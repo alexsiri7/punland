@@ -7,7 +7,7 @@ dusk-blue enamel crown and steeply faceted 8-point compass rose, sculpted antiqu
 and a low-profile cartographer's target eyelet grounding the tapered steel needle at y = 0 at a
 natural hand-pushed lean. Over the crown, on a brass stalk, a round enamel badge with the icon of
 the place the pin marks: one `state_<icon>` child per place (crow, bus, mare, guitar, magnifier,
-bone, house) under the plain pin `state_plain`; the map's hotspots pick theirs by `state`.
+bone, house, basket) under the plain pin `state_plain`; the map's hotspots pick theirs by `state`.
 
     blender -b --factory-startup --python art/blender/map-pin.py -- \\
         --out frontend/public/models/objects/map-pin.glb \\
@@ -386,7 +386,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.588, 0.116),
         ],
         "pin-recess",
-        sides=14,
+        sides=12,
         smooth=True,
     )
 
@@ -414,7 +414,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.838, 0.150),
         ],
         "pin-head",
-        sides=14,
+        sides=12,
         smooth=True,
     )
 
@@ -428,7 +428,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.707, 0.0525),
         ],
         "brass",
-        sides=14,
+        sides=12,
         smooth=True,
     )
 
@@ -443,7 +443,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.849, 0.1490),
         ],
         "brass",
-        sides=14,
+        sides=12,
         smooth=True,
     )
 
@@ -457,7 +457,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.880, 0.116),
         ],
         "pin-head",
-        sides=14,
+        sides=12,
         smooth=True,
     )
 
@@ -478,13 +478,13 @@ def build_crown_medallion(body: Body) -> None:
             (0.877, 0.096),
         ],
         "gold",
-        sides=14,
+        sides=12,
         smooth=True,
     )
     # Crisp flat recessed dusk-blue enamel dial floor
-    add_disc(body, 0.878, 0.097, "enamel-dial", sides=14)
+    add_disc(body, 0.878, 0.097, "enamel-dial", sides=12)
     # Silky 24-sided evenly-spaced cream compass degree ring inset cleanly inside the blue well
-    add_flat_annulus(body, 0.8790, 0.0785, 0.0845, "cream", sides=14)
+    add_flat_annulus(body, 0.8790, 0.0785, 0.0845, "cream", sides=12)
     # Steeply pitched primary 4-point compass star in bright bulb-gold (#FFE3A0) — tips anchor
     # cleanly across the cream degree ring and ridges split into crisp two-tone nautical facets!
     add_faceted_star(
@@ -621,6 +621,17 @@ ICONS: dict[str, list[tuple[str, list[tuple[float, float]]]]] = {
         ("iron", _circle(-0.40, -0.42, 0.15)),
         ("iron", _circle(0.40, 0.42, 0.15)),
         ("iron", _circle(0.58, 0.18, 0.15)),
+    ],
+    # The Co-op: a shopping basket, its handle up.
+    "basket": [
+        ("iron", [(-0.66, 0.06), (0.66, 0.06), (0.48, -0.56), (-0.48, -0.56)]),
+        ("iron", _rect(-0.72, 0.02, 0.72, 0.16)),
+        ("iron", _bar((-0.44, 0.10), (-0.26, 0.56), 0.10)),
+        ("iron", _bar((0.44, 0.10), (0.26, 0.56), 0.10)),
+        ("iron", _bar((-0.30, 0.56), (0.30, 0.56), 0.10)),
+        ("cream", _bar((-0.28, -0.06), (-0.22, -0.44), 0.07)),
+        ("cream", _bar((0.0, -0.06), (0.0, -0.44), 0.07)),
+        ("cream", _bar((0.28, -0.06), (0.22, -0.44), 0.07)),
     ],
     # Paws's room: home, its window lit.
     "house": [

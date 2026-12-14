@@ -110,6 +110,8 @@ export function animate(
   let lying = false;
   /** The player's line is up. */
   let talking = false;
+  /** The song's picks are in and it is being written (`songRequested` until `songComposed`): the player ponders, `curious`. */
+  let pondering = false;
   let playing: AnimationName = 'idle';
   /** The hotspot of the character the player is talking to. */
   let talker: string | null = null;
@@ -129,7 +131,8 @@ export function animate(
         ? 'lie'
         : once
           ? once.clip
-          : (performing ?? (talking ? 'talk' : seated ? 'sit' : 'idle'));
+          : (performing ??
+            (talking ? 'talk' : seated ? 'sit' : pondering && has('player', 'curious') ? 'curious' : 'idle'));
     if (clip !== playing) {
       playing = clip;
       play('player', clip);
@@ -271,9 +274,16 @@ export function animate(
         if (talker !== null && talker !== speaker) play(talker, 'listen');
         return;
       }
+      case 'songRequested':
+        pondering = true;
+        break;
+      case 'songComposed':
+        pondering = false;
+        break;
       case 'roomChanged':
         // The new room's characters start idle.
         walking = false;
+        pondering = false;
         once = null;
         interacting = null;
         talker = null;

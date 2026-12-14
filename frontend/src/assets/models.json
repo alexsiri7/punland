@@ -957,6 +957,30 @@
       }
     },
     {
+      "id": "object/music-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/music-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/table-lamp",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/table-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/side-table",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/side-table.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/pint",
       "kind": "object",
       "model3d": {
@@ -1064,6 +1088,60 @@
         "file": "models/characters/extra-onion.glb",
         "placeholder": false,
         "height": 1.38
+      }
+    },
+    {
+      "id": "character/extra-grey-fox",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-grey-fox.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
+      "id": "character/extra-teal-badger",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-teal-badger.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/extra-black-goat",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-black-goat.glb",
+        "placeholder": false,
+        "height": 1.52
+      }
+    },
+    {
+      "id": "character/extra-celery",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-celery.glb",
+        "placeholder": false,
+        "height": 1.62
+      }
+    },
+    {
+      "id": "character/extra-red-onion",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-red-onion.glb",
+        "placeholder": false,
+        "height": 1.38
+      }
+    },
+    {
+      "id": "character/extra-parsnip",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/extra-parsnip.glb",
+        "placeholder": false,
+        "height": 1.28
       }
     },
     {

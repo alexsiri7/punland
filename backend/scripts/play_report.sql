@@ -50,3 +50,34 @@ FROM play_events WHERE kind = 'error' GROUP BY 1 ORDER BY 2 DESC LIMIT 20;
 -- 8. Feedback, newest first.
 SELECT at, site, context->>'act' AS act, context->>'room' AS room, message
 FROM feedback ORDER BY at DESC LIMIT 50;
+
+-- 9. Eye-button hints pressed, by room and target (strongest "what do I do next?" friction signal).
+SELECT data->>'room' AS room,
+       coalesce(data->>'targetKind', 'none') || ':' || coalesce(data->>'targetId', '') AS target,
+       count(*) AS presses,
+       count(DISTINCT account) AS players
+FROM play_events WHERE site = 'prod' AND kind = 'eyeHint'
+GROUP BY 1, 2 ORDER BY presses DESC LIMIT 30;
+
+-- 10. Puzzle completion & time-to-solve (goalAdded -> goal reached, per session).
+WITH added AS (
+  SELECT session, data->>'goal' AS goal, min(at) AS started_at
+  FROM play_events WHERE site = 'prod' AND kind = 'goalAdded'
+  GROUP BY 1, 2
+),
+reached AS (
+  SELECT session, data->>'goal' AS goal, min(at) AS reached_at
+  FROM play_events WHERE site = 'prod' AND kind = 'goal'
+  GROUP BY 1, 2
+)
+SELECT a.goal,
+       count(*) AS sessions_seen,
+       count(r.reached_at) AS sessions_reached,
+       round(100.0 * count(r.reached_at) / nullif(count(*), 0), 1) AS pct_reached,
+       round(percentile_cont(0.5) WITHIN GROUP (
+         ORDER BY extract(epoch FROM (r.reached_at - a.started_at)) / 60.0
+       )::numeric, 2) AS median_minutes
+FROM added a
+LEFT JOIN reached r USING (session, goal)
+GROUP BY a.goal
+ORDER BY pct_reached ASC, median_minutes DESC NULLS LAST;

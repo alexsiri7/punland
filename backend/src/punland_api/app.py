@@ -201,7 +201,7 @@ def create_app(
 
     app.include_router(auth.router)
     app.include_router(saves.router)
-    app.include_router(telemetry.router())
+    app.include_router(telemetry.router(dev_log_token=settings.dev_log_token))
     # The dialogue and the dream's songs share the model's budgets, the account's turns for the
     # day, the conversations (a song hears what a character said) and the games' sheets.
     budgeted = limits.BudgetedModel(

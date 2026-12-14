@@ -773,7 +773,7 @@ describe('content validation', () => {
       problem: 'a go-back that is not true',
       file: MAP,
       edit: (room) => (hotspot(room, 'close').interactions[0].effects[0].goBack = false),
-      field: 'hotspots[8].interactions[0].effects[0].goBack',
+      field: 'hotspots[9].interactions[0].effects[0].goBack',
       message: /must be true/,
     },
     {

@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import { type Content, type GameState, type MemorySongPick, newGame, SONG_QUALITY_FACTOR, type SongPick } from '../../src/domain';
 import type { DialogueBackend } from '../../src/presentation/ui';
 import { createSongSheet } from '../../src/presentation/ui/song';
+import { PONDER_MS } from '../../src/presentation/ui/speech';
+import { FakeRenderer } from './fakes/renderer';
 import { BackendDialogue } from '../../src/services/dialogue';
 import { edited, files } from './fixtures/content';
 
@@ -220,5 +223,53 @@ describe('the song sheet with memories (#543, #544)', () => {
     expect(sheet.hidden).toBe(true);
     // Score is never shown as a number in the UI.
     expect(sheet.textContent).not.toContain('4');
+  });
+});
+
+describe('the cat writing the song', () => {
+  /** A renderer whose player has every clip, `curious` among them. */
+  class Clips extends FakeRenderer {
+    clipTiming() {
+      return { ms: 500, contactMs: null };
+    }
+  }
+
+  it('ponders over his head, a thought per pick, until the song comes back, then sings it', async () => {
+    vi.useFakeTimers();
+    const container = document.createElement('div');
+    document.body.append(container);
+    try {
+      let answer: (lines: string[]) => void = () => {};
+      const game = new GameSession(content, { ...newGame(content), room: 'dream' }, { save: async () => {} });
+      const renderer = new Clips();
+      await playGame(container, game, renderer, {
+        turn: async () => null,
+        compose: () => new Promise<string[]>((resolve) => (answer = resolve)),
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      game.dispatch({ type: 'activate', hotspot: 'memory:busker' });
+      game.dispatch({ type: 'activate', hotspot: 'memory:bartender' });
+      await vi.advanceTimersByTimeAsync(0);
+      const speech = container.querySelector<HTMLElement>('.speech')!;
+      const thoughts: string[] = [];
+      for (let i = 0; i < 4; i += 1) {
+        expect(speech.hidden).toBe(false);
+        expect(speech.classList).toContain('speech-thought');
+        expect(speech.classList).toContain('speech-pondering');
+        thoughts.push(speech.textContent ?? '');
+        await vi.advanceTimersByTimeAsync(PONDER_MS);
+      }
+      expect(thoughts).toEqual(['Hmm…', 'Busker…', 'Bartender…', '♪ La la… no…']);
+      expect(container.dataset.playerAnimation).toBe('curious');
+
+      answer(['Busker by the door', 'Bartender pours some more']);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(speech.classList).not.toContain('speech-pondering');
+      expect(speech.textContent).toBe('"Busker by the door / Bartender pours some more"');
+      expect(container.dataset.playerAnimation).not.toBe('curious');
+    } finally {
+      container.remove();
+      vi.useRealTimers();
+    }
   });
 });

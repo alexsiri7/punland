@@ -123,6 +123,8 @@ def test_character_content_loads() -> None:
         ("climb-lead", False),
         ("page-lead", False),
         ("haunts-lead", False),
+        ("gordon-munchies", False),
+        ("amp-manual-lead", False),
     ]
     assert [t.id for t in characters["bartender"].triggers] == [
         "offered-job",

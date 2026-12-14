@@ -516,6 +516,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/microphone"
     },
+    "object/music-stand": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/music-stand"
+    },
     "object/mop": {
       "status": "passed",
       "date": "2026-12-08",
@@ -611,6 +616,11 @@
       "date": "2026-12-12",
       "previews": "docs/screenshots/blender/lost-and-found"
     },
+    "object/side-table": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/side-table"
+    },
     "object/smashed-lamp": {
       "status": "passed",
       "date": "2026-12-08",
@@ -640,6 +650,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/tambourine"
+    },
+    "object/table-lamp": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/table-lamp"
     },
     "object/toppled-music-stand": {
       "status": "passed",
@@ -844,6 +859,36 @@
       "status": "passed",
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/hairbrush"
+    },
+    "character/extra-grey-fox": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-grey-fox"
+    },
+    "character/extra-teal-badger": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-teal-badger"
+    },
+    "character/extra-black-goat": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-black-goat"
+    },
+    "character/extra-celery": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-celery"
+    },
+    "character/extra-red-onion": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-red-onion"
+    },
+    "character/extra-parsnip": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-parsnip"
     }
   }
 }

@@ -1103,6 +1103,23 @@ body {
   opacity: 0.9;
 }
 
+/* The cat's thoughts while he writes the song (ui/speech.ts ponder): each fades in, so it reads as working on it. */
+.speech.speech-pondering {
+  animation: ponder 1.8s ease-in-out infinite;
+}
+
+@keyframes ponder {
+  0% { opacity: 0; }
+  15%, 85% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech.speech-pondering {
+    animation: none;
+  }
+}
+
 /* Hotspots: invisible buttons over the room (ui/hotspots.ts). */
 .hotspots {
   position: absolute;
@@ -4886,22 +4903,31 @@ body {
   }
 }
 
-/* Dev panel link to AI Lab */
-.dev-ai-lab-link {
-  display: inline-block;
+/* Dev panel quick actions (AI Lab, Copy Log, Save .md) */
+.dev-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-bottom: 8px;
-  padding: 4px 10px;
+}
+
+.dev-ai-lab-link,
+.dev-log-btn {
+  display: inline-block;
+  padding: 4px 8px;
   border-radius: 6px;
   border: 1px solid var(--slot-edge);
   background: var(--slot);
   color: var(--sign-gold);
-  font-size: 12px;
-  font-weight: 600;
+  font: 600 12px / 1.2 var(--font-ui);
   text-decoration: none;
+  cursor: pointer;
 }
 
 .dev-ai-lab-link:hover,
-.dev-ai-lab-link:focus-visible {
+.dev-ai-lab-link:focus-visible,
+.dev-log-btn:hover,
+.dev-log-btn:focus-visible {
   border-color: var(--sign-gold);
   color: var(--sign-gold-hover);
   outline: none;

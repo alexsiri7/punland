@@ -166,6 +166,64 @@ describe('trackPlay', () => {
     expect(bare.room).toBeUndefined();
     expect(bare.save).toBeUndefined();
   });
+
+  it('tracks Eye hints, thoughts, and dev-only dialogue turns + Markdown export', async () => {
+    const { telemetry, sent } = client(204);
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    const tracker = trackPlay(session, telemetry, 'draft', null, true);
+    tracker.log.recordEyeHint({
+      room: session.state.room,
+      targetKind: 'hotspot',
+      targetId: 'flyer',
+      text: 'Grab the flyer.',
+      goals: ['arrival'],
+    });
+    tracker.log.recordThought({
+      room: session.state.room,
+      targetKind: 'map',
+      text: 'Check the map.',
+    });
+    tracker.log.recordTurn({
+      character: 'bartender',
+      player: 'Anyone hiring?',
+      line: 'Prove yourself first.',
+      options: ['Sure', 'Maybe later'],
+      questions: ['ask-job'],
+      offered: ['trial-job'],
+      fired: ['answer:trial-job'],
+      ended: false,
+    });
+    await telemetry.flush();
+    const kinds = events(sent).map((e) => e.kind);
+    expect(kinds).toContain('eyeHint');
+    expect(kinds).toContain('thought');
+    expect(kinds).toContain('turn');
+    const md = tracker.log.markdown();
+    expect(md).toContain('# Punland Playtest Log (`session-1`)');
+    expect(md).toContain('Eye hint');
+    expect(md).toContain('Anyone hiring?');
+    expect(md).toContain('Prove yourself first.');
+  });
+
+  it('never emits dialogue turn transcripts when verbose is false (production)', async () => {
+    const { telemetry, sent } = client(204);
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    const tracker = trackPlay(session, telemetry, 'new', null, false);
+    tracker.log.recordTurn({
+      character: 'bartender',
+      player: 'Secret player text',
+      line: 'Reply',
+      options: [],
+      questions: [],
+      ended: false,
+    });
+    tracker.log.recordEyeHint({ room: session.state.room, targetKind: 'map', goals: [] });
+    await telemetry.flush();
+    const kinds = events(sent).map((e) => e.kind);
+    expect(kinds).toContain('eyeHint');
+    expect(kinds).not.toContain('turn');
+    expect(kinds).not.toContain('said');
+  });
 });
 
 describe('the feedback report', () => {

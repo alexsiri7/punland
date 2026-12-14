@@ -18,7 +18,7 @@ import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
-import { type CharacterAiStore, type DevStore, type DialogueBackend, type FeedbackSender, mountUi } from '../presentation/ui';
+import { type CharacterAiStore, type DevStore, type DialogueBackend, type FeedbackSender, mountUi, type PlayLog } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -164,6 +164,8 @@ export async function playGame(
   characterAi?: CharacterAiStore,
   /** Sends the player's feedback from the Settings menu (app/telemetry.ts); none in drafts. */
   feedback?: FeedbackSender,
+  /** Playtest log observer & exporter (app/telemetry.ts). */
+  playLog?: PlayLog,
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
@@ -309,6 +311,7 @@ export async function playGame(
     sound,
     characterAi,
     feedback,
+    playLog,
   );
   await renderer.mount(container);
 

@@ -39,7 +39,10 @@
         "where-string"
       ],
       "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "acts": [
+        "1"
+      ]
     },
     {
       "id": "landlord-coop",
@@ -49,17 +52,16 @@
       ],
       "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
       "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
-      "spread": true
+      "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
     },
     {
       "id": "mayor-office",
       "answers": [
-        "where-mayor",
-        "get-approval"
+        "where-mayor"
       ],
       "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
       "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "spread": true
+      "refer": "The Mayor's office? Couldn't tell you, love. But {name} would know. Try {where}."
     },
     {
       "id": "crows-named",
@@ -75,20 +77,62 @@
     {
       "id": "eggs-lead",
       "answers": [
+        "where-egg",
         "get-egg"
       ],
-      "fact": "No fresh eggs at the Co-op today, and it's a scandal: the other hens are off-lay, and the only one due, the little security chick by the door, has had the hiccups since breakfast, so nothing's come. Whoever she lays for first gets the egg. She's tried water and holding her breath — nothing short of a proper fright will shift them.",
-      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast. Nothing short of a good fright shifts hiccups like those.",
-      "spread": true
+      "fact": "No fresh eggs at the Co-op today: the other hens are off-lay, and the only one due, the little security chick by the door (Eggy Pop), has had the hiccups since breakfast, so nothing's come yet.",
+      "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
+      "refer": "Eggs? Don't ask me. {name} keeps an eye on the hens. Try {where}."
     },
     {
       "id": "cheese-coop-lead",
       "answers": [
+        "where-cheese",
         "bring-cheese"
       ],
       "fact": "The Co-op has sold clean out of cheese, every last crumb, and nobody behind the counter knows when more is coming.",
       "line": "Cheese? Sold clean out, love. Every last crumb.",
-      "spread": true
+      "refer": "Cheese? Not my aisle. {name} would know. Try {where}."
+    },
+    {
+      "id": "herbs-coop-lead",
+      "answers": [
+        "where-herbs",
+        "get-herbs"
+      ],
+      "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
+      "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
+      "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+    },
+    {
+      "id": "pub-hiring",
+      "answers": [
+        "who-hiring",
+        "get-job"
+      ],
+      "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
+      "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
+      "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
+    },
+    {
+      "id": "hiccups-cure",
+      "answers": [
+        "cure-hiccups",
+        "get-egg"
+      ],
+      "fact": "Water and holding your breath never shift a chick's hiccups — only a sudden loud fright, like a big guitar chord right beside her.",
+      "line": "Hiccups like those? Water won't touch 'em. She needs a sudden loud fright — a big guitar chord ought to do the trick.",
+      "refer": "Curing hiccups? Ask {name}, they swear by an old remedy. Try {where}."
+    },
+    {
+      "id": "milk-at-bar",
+      "answers": [
+        "where-milk",
+        "get-milk"
+      ],
+      "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
+      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "refer": "Fresh milk? Ask {name}, they know who keeps a jug handy. Try {where}."
     }
   ],
   "questions": [
@@ -119,6 +163,62 @@
     {
       "id": "where-mayor",
       "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
     }
   ]
 }

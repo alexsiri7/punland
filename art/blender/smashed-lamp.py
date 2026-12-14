@@ -42,8 +42,9 @@ SHADE = [(0.0, 0.175), (0.018, 0.170), (0.088, 0.128), (0.155, 0.080), (0.178, 0
 GAP = (0.12, 0.30)
 
 
-def lamp(body: Body, place: Place) -> None:
-    """Turned brass-and-ceramic vintage table lamp in its own upright frame."""
+def lamp(body: Body, place: Place, whole: bool = False) -> None:
+    """Turned brass-and-ceramic vintage table lamp in its own upright frame; `whole` builds it as
+    it stood before the night it was knocked over (object/table-lamp): bulb and shade unbroken."""
     # 1. Weighted stepped brass foot
     lathe(
         body,
@@ -74,6 +75,18 @@ def lamp(body: Body, place: Place) -> None:
     tube(body, [(0.022, 0.354, 0.0), (0.036, 0.332, 0.016), (0.042, 0.296, 0.024)], 0.0032, "brass", place, sides=4)
     lathe(body, [(0.0, 0.0), (0.005, 0.008), (0.014, 0.006), (0.018, 0.0)], "shade-trim", place, sides=6, centre=(0.042, 0.280, 0.024))
 
+    if whole:
+        # 3. A whole pear-shaped bulb in the socket, and the full shade round it.
+        lathe(
+            body,
+            [(0.398, 0.0), (0.398, 0.014), (0.418, 0.022), (0.440, 0.030), (0.462, 0.026), (0.478, 0.014), (0.484, 0.0)],
+            "lamp-liner",
+            place,
+            sides=10,
+        )
+        _shade(body, place, (0.0, 1.0))
+        return
+
     # 3. Shattered glass bulb neck jagged in the socket + bent metal filament wire
     rng = random.Random(3)
     for k in range(7):
@@ -87,9 +100,13 @@ def lamp(body: Body, place: Place) -> None:
     tube(body, [(0.0, 0.398, 0.0), (0.006, 0.422, 0.004), (-0.005, 0.436, -0.004)], 0.0020, "brass-dark", place, sides=4)
 
     # 4. Caved-in parchment lampshade (intact sweep minus broken wedge) + gold rim bindings + wire spider
+    _shade(body, place, (GAP[1], 1.0 + GAP[0]))
+
+
+def _shade(body: Body, place: Place, sweep_main: tuple[float, float]) -> None:
+    """The parchment lampshade over `sweep_main` of a turn, its gold rim bindings and wire spider."""
     shade = [(0.305 + y, r) for y, r in SHADE]
     liner = [(y + 0.003, r - 0.007) for y, r in reversed(shade)]
-    sweep_main = (GAP[1], 1.0 + GAP[0])
     lathe(body, shade, "lamp-shade", place, sides=16, sweep=sweep_main)
     lathe(body, liner, "lamp-liner", place, sides=16, sweep=sweep_main)
     # Decorative gold trim rings at bottom and top shade edges

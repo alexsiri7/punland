@@ -1435,3 +1435,22 @@ test('Conditional room props toggle on presentWhen and seated extras play drink 
   await expect(game(page)).toHaveAttribute('data-say', 'Closing up.', { timeout: 15_000 });
   await expect(game(page)).toHaveAttribute('data-props', 'banquette-1:pint:empty', { timeout: 15_000 });
 });
+
+test('The bathroom bin is too full for the mess', async ({ page }) => {
+  // Requirement: Hotspots. The bathroom's pedal bin can be pointed at and used, but it is crammed
+  // full: the mess the cat gathers up has to go somewhere else.
+  await seedSave(page, {
+    room: 'bathroom',
+    act: '1',
+    goals: content.act1Goals.slice(0, 1),
+    stats: content.newStats,
+    inventory: { items: ['guitar', 'bathroom-mess'], pickedUp: [] },
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'bathroom');
+  await clickHotspot(page, /^bin$/i);
+  await expect(game(page)).toHaveAttribute('data-say', /won't shut/, { timeout: 15_000 });
+  await useItemOn(page, /bathroom mess/i, /^bin$/i);
+  await expect(game(page)).toHaveAttribute('data-say', /not one more chip/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /bathroom mess/i)).toBeAttached();
+});

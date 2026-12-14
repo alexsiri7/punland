@@ -218,7 +218,8 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
         'cook-for-chef',
         'get-herbs',
       ],
-      flags: { ...base.flags, 'chef-briefed': true },
+      flags: { ...base.flags, 'chef-briefed': true, 'job-offered': true },
+      known: ['herbs-coop-lead'],
       inventory: { carried: ['guitar', 'map'], pickedUp: ['map'] },
     };
     const { game, eye, leftChevron, rightChevron, panState, frame } = mountReal({

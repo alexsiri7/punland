@@ -52,6 +52,17 @@
   ],
   "knowledge": [
     {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "acts": [
+        "1"
+      ]
+    },
+    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -91,6 +102,62 @@
     {
       "id": "where-mayor",
       "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
     }
   ]
 }

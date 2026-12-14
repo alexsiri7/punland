@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type Command, type GameEvent, type GameState, type Goal, hotspotName, newGame } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { apply, openQuestions } from '../../src/rules';
 
 const content = loadContent();
 
@@ -214,5 +214,65 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const herbsCoop = content.knowledge['herbs-coop-lead'];
     expect(herbsCoop?.answers).toContain('get-herbs');
     expect(herbsCoop?.spread?.among).toContain('henny-lennox');
+  });
+
+  it('splits cooking and serving the omelette into hidden sequential subobjectives', () => {
+    const base = newGame(content);
+    const state0: GameState = {
+      ...base,
+      act: '1',
+      room: 'kitchen',
+      at: { ...content.rooms.kitchen!.start },
+      flags: { ...base.flags, 'chef-briefed': true },
+      inventory: { carried: ['egg', 'herbs', 'butter', 'glass-of-milk'], pickedUp: [] },
+      addedGoals: ['cook-for-chef', 'get-egg', 'get-herbs', 'get-butter', 'get-milk', 'wash-plates', 'cook-omelette'],
+      goals: ['get-egg', 'get-herbs', 'get-butter', 'get-milk', 'wash-plates'],
+    };
+    const { state } = play(state0, [{ type: 'activate', hotspot: 'stove' }]);
+    expect(state.inventory.carried).toContain('herb-omelette');
+    expect(state.goals).toContain('cook-omelette');
+    expect(state.addedGoals).toContain('serve-dish');
+    expect(state.goals).not.toContain('serve-dish');
+    const act1 = content.acts.find((a) => a.id === '1')!;
+    expect(findGoal(act1.goals, 'serve-dish')!.name).toBe('Serve the omelette to the chef');
+  });
+
+  it('chains Act 1 questions step by step without spoiling later discoveries', () => {
+    const base = newGame(content);
+    const qIds = (s: GameState) => openQuestions(content, s).map((q) => q.id);
+    const parents = ['become-star', 'play-crows', 'convince-russell', 'convince-edgar', 'convince-sheryl', 'fix-guitar', 'get-job', 'do-chores', 'cook-for-chef'];
+
+    // 1. Russell approval: who-punlander opens first; where-mayor only opens after learning mayor-is-punlander.
+    const approvalStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'get-approval'] };
+    expect(qIds(approvalStart)).toContain('who-punlander');
+    expect(qIds(approvalStart)).not.toContain('where-mayor');
+    const heardMayor: GameState = { ...approvalStart, known: ['mayor-is-punlander'] };
+    expect(qIds(heardMayor)).not.toContain('who-punlander');
+    expect(qIds(heardMayor)).toContain('where-mayor');
+
+    // 2. Egg chain: where-egg -> eggy-hiccups -> cure-hiccups.
+    const eggStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'get-egg'] };
+    expect(qIds(eggStart)).toContain('where-egg');
+    expect(qIds(eggStart)).not.toContain('cure-hiccups');
+    const eggHiccups: GameState = { ...eggStart, known: ['eggy-hiccups'] };
+    expect(qIds(eggHiccups)).not.toContain('where-egg');
+    expect(qIds(eggHiccups)).toContain('cure-hiccups');
+
+    // 3. Cheese chain: where-cheese -> coop-out-of-cheese -> who-has-cheese -> gordon-has-cheese -> how-unlock-cheese.
+    const cheeseStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'bring-cheese'] };
+    expect(qIds(cheeseStart)).toContain('where-cheese');
+    expect(qIds(cheeseStart)).not.toContain('who-has-cheese');
+    const coopOut: GameState = { ...cheeseStart, known: ['coop-out-of-cheese'] };
+    expect(qIds(coopOut)).toContain('who-has-cheese');
+    expect(qIds(coopOut)).not.toContain('how-unlock-cheese');
+    const gordonHas: GameState = { ...coopOut, known: ['coop-out-of-cheese', 'gordon-has-cheese'] };
+    expect(qIds(gordonHas)).toContain('how-unlock-cheese');
+
+    // 4. Guitar string chain: strings-sold-out -> strong-as-wire -> mayor-mane-rumor unlocks where-mayor.
+    const soldOut: GameState = { ...base, act: '1', addedGoals: [...parents, 'new-string'], known: ['strings-sold-out'] };
+    expect(qIds(soldOut)).toContain('strong-as-wire');
+    const maneRumor: GameState = { ...soldOut, known: ['strings-sold-out', 'mayor-mane-rumor'] };
+    expect(qIds(maneRumor)).not.toContain('strong-as-wire');
+    expect(qIds(maneRumor)).toContain('where-mayor');
   });
 });

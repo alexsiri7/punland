@@ -1,5 +1,5 @@
 import { type Command, type GameEvent, type GameState, toSave } from '../domain';
-import type { FeedbackSender } from '../presentation/ui';
+import type { FeedbackSender, PlayLog } from '../presentation/ui';
 import type { Telemetry } from '../services/telemetry';
 import type { GameSession } from './session';
 
@@ -11,13 +11,153 @@ export const IDLE_MS = 90_000;
 const GOALS = 15;
 /** Recent actions a feedback report carries. */
 const RECENT = 40;
+/** Full dev playtest entries kept in memory for Copy/Download Play Log. */
+const MAX_LOG_ENTRIES = 1500;
 /** An action's result is gathered for this long, or until the next action. */
 export const SETTLE_MS = 4000;
 /** Page errors reported at most per game. */
 const ERRORS = 10;
 
-/** How the game was started: a new game, a saved one, or a dev playtest preset. */
-export type Start = 'new' | 'continue' | 'preset';
+/** How the game was started: a new game, a saved one, a dev playtest preset, or an Annie draft. */
+export type Start = 'new' | 'continue' | 'preset' | 'draft';
+
+export interface PlayTracker extends FeedbackSender {
+  readonly log: PlayLog;
+}
+
+interface LogEntry {
+  at: number;
+  kind: string;
+  data: Record<string, unknown>;
+}
+
+function clip(text: string, max: number): string {
+  return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
+}
+
+function formatOffset(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `+${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+/** Formats a sequence of play events as a compact, readable Markdown playtest transcript. */
+export function formatPlayLogMarkdown(
+  meta: { game: string; session: string; act: string; room: string; openGoals: readonly string[] },
+  entries: readonly LogEntry[],
+): string {
+  const startAt = entries[0]?.at ?? Date.now();
+  const endAt = entries[entries.length - 1]?.at ?? startAt;
+  const lines: string[] = [
+    `# Punland Playtest Log (\`${meta.session}\`)`,
+    '',
+    `- **Game:** \`${meta.game}\``,
+    `- **Started:** ${new Date(startAt).toISOString()}`,
+    `- **Duration:** ${formatOffset(endAt - startAt).slice(1)} (${entries.length} events)`,
+    `- **Current state:** Act \`${meta.act}\` · Room \`${meta.room}\``,
+    `- **Open goals:** ${meta.openGoals.length ? meta.openGoals.map((g) => `\`${g}\``).join(', ') : '(none)'}`,
+    '',
+    '## Timeline',
+    '',
+  ];
+  for (const entry of entries) {
+    const t = formatOffset(entry.at - startAt);
+    const d = entry.data;
+    switch (entry.kind) {
+      case 'start':
+        lines.push(`- **${t}** ▶ Start (\`${d.mode}\`) in \`${d.room}\` (act \`${d.act}\`)`);
+        break;
+      case 'room':
+        lines.push(`- **${t}** 🚪 Enter room \`${d.room}\``);
+        break;
+      case 'world':
+        lines.push(`- **${t}** 🌌 Switch world → \`${d.world}\``);
+        break;
+      case 'act':
+        lines.push(`- **${t}** 🎬 Act started: \`${d.act}\``);
+        break;
+      case 'goalAdded':
+        lines.push(`- **${t}** 📌 Goal added: \`${d.goal}\``);
+        break;
+      case 'goal':
+        lines.push(`- **${t}** ✅ Goal reached: \`${d.goal}\``);
+        break;
+      case 'pickUp':
+        lines.push(`- **${t}** 🎒 Picked up \`${d.item}\` (from \`${d.hotspot}\`)`);
+        break;
+      case 'itemAdded':
+        lines.push(`- **${t}** ➕ Item added: \`${d.item}\``);
+        break;
+      case 'learned':
+        lines.push(`- **${t}** 💡 Learned: \`${d.knowledge}\``);
+        break;
+      case 'trigger':
+        lines.push(`- **${t}** ⚡ Trigger fired: \`${d.character}/${d.trigger}\``);
+        break;
+      case 'interact': {
+        const came = Array.isArray(d.came) ? (d.came as string[]) : [];
+        const progressed = came.some((c) => ['used', 'goalReached', 'itemAdded', 'pickedUp', 'triggerFired', 'conversationStarted', 'roomChanged'].includes(c));
+        const badge = progressed ? '✓' : '❌ dead-end';
+        const via = d.item ? ` with \`${d.item}\`` : '';
+        lines.push(`- **${t}** 👆 Click \`${d.hotspot}\`${via} → ${badge} (${came.join(', ') || 'nothing'})`);
+        break;
+      }
+      case 'combine': {
+        const came = Array.isArray(d.came) ? (d.came as string[]) : [];
+        lines.push(`- **${t}** 🔧 Combine \`${d.item}\` + \`${d.on}\` → (${came.join(', ') || 'nothing'})`);
+        break;
+      }
+      case 'eyeHint': {
+        const target = d.targetKind ? `${d.targetKind}:${d.targetId ?? ''}` : 'none';
+        lines.push(`- **${t}** 👁 **Eye hint** in \`${d.room}\` (target: \`${target}\`)${d.text ? `: "${d.text}"` : ''}`);
+        break;
+      }
+      case 'thought': {
+        const target = d.targetKind ? `${d.targetKind}:${d.targetId ?? ''}` : 'none';
+        lines.push(`- **${t}** 💭 Idle thought in \`${d.room}\` (target: \`${target}\`): "${d.text ?? ''}"`);
+        break;
+      }
+      case 'hint':
+        lines.push(`- **${t}** ❓ Asked \`${d.character}\` for hint about \`${d.target}\``);
+        break;
+      case 'talk':
+        lines.push(`- **${t}** 💬 Started talking to \`${d.character}\`${d.item ? ` (showing \`${d.item}\`)` : ''}`);
+        break;
+      case 'turn': {
+        const parts: string[] = [];
+        if (d.player) parts.push(`Paws: "${d.player}"`);
+        if (d.line) parts.push(`${d.character}: "${d.line}"`);
+        lines.push(`- **${t}** 🗣 \`${d.character}\` — ${parts.join(' → ') || '(turn)'}`);
+        if (Array.isArray(d.options) && d.options.length) {
+          lines.push(`  - Options: ${(d.options as string[]).map((o) => `"${o}"`).join(' | ')}`);
+        }
+        if (Array.isArray(d.questions) && d.questions.length) {
+          lines.push(`  - Open questions: ${(d.questions as string[]).map((q) => `\`${q}\``).join(', ')}`);
+        }
+        if (Array.isArray(d.offered) && d.offered.length) {
+          lines.push(`  - Offered triggers: ${(d.offered as string[]).map((o) => `\`${o}\``).join(', ')}`);
+        }
+        if (Array.isArray(d.fired) && d.fired.length) {
+          lines.push(`  - Fired: ${(d.fired as string[]).map((f) => `\`${f}\``).join(', ')}`);
+        }
+        if (d.reason) lines.push(`  - Fallback reason: \`${d.reason}\``);
+        break;
+      }
+      case 'said':
+        lines.push(`- **${t}** 🗨 \`${d.by ?? 'paws'}\`: "${d.text ?? ''}"`);
+        break;
+      case 'error':
+        lines.push(`- **${t}** 🚨 Error in \`${d.room}\`: ${d.message}`);
+        break;
+      default:
+        lines.push(`- **${t}** \`${entry.kind}\` ${JSON.stringify(d)}`);
+        break;
+    }
+  }
+  lines.push('');
+  return lines.join('\n');
+}
 
 /** Events that change nothing a player would see as progress: not what an interaction came to. */
 const QUIET = new Set<GameEvent['type']>([
@@ -129,12 +269,16 @@ export function trackPlay(
   telemetry: Telemetry,
   start: Start,
   page: Window | null = typeof window === 'undefined' ? null : window,
-): FeedbackSender {
+  verbose: boolean = __DEV_SITE__ || __DRAFTS__,
+): PlayTracker {
   const recent: string[] = [];
+  const entries: LogEntry[] = [];
   const note = (kind: string, data: Record<string, unknown>) => {
     telemetry.track(kind, data);
     recent.push(`${kind} ${JSON.stringify(data)}`);
     if (recent.length > RECENT) recent.shift();
+    entries.push({ at: Date.now(), kind, data });
+    if (entries.length > MAX_LOG_ENTRIES) entries.shift();
   };
   const where = () => {
     const state = session.state;
@@ -172,6 +316,13 @@ export function trackPlay(
   session.subscribe((event) => {
     const play = playEvent(event);
     if (play) note(...play);
+    else if (verbose && event.type === 'said' && !event.thought && event.line) {
+      note('said', {
+        by: event.by ?? 'paws',
+        room: session.state.room,
+        text: clip(event.line, 260),
+      });
+    }
   });
   session.watchCommands((command, events, before) => {
     const now = Date.now();
@@ -204,7 +355,52 @@ export function trackPlay(
     page.addEventListener('unhandledrejection', (e) => error(String((e as PromiseRejectionEvent).reason).slice(0, 300)));
   }
 
+  const log: PlayLog = {
+    sessionId: telemetry.session,
+    recordEyeHint: (info) => {
+      note('eyeHint', {
+        room: info.room,
+        ...(info.targetKind && { targetKind: info.targetKind }),
+        ...(info.targetId && { targetId: info.targetId }),
+        ...(info.text && { text: clip(info.text, 220) }),
+        goals: info.goals.slice(0, 8),
+      });
+    },
+    recordThought: (info) => {
+      note('thought', {
+        room: info.room,
+        ...(info.targetKind && { targetKind: info.targetKind }),
+        ...(info.targetId && { targetId: info.targetId }),
+        text: clip(info.text, 220),
+      });
+    },
+    recordTurn: (info) => {
+      // Dialogue transcripts are strictly dev/draft only — never emitted from production play.
+      if (!verbose) return;
+      note('turn', {
+        character: info.character,
+        ...(info.player && { player: clip(info.player, 240) }),
+        ...(info.line && { line: clip(info.line, 300) }),
+        options: info.options.slice(0, 6).map((o) => clip(o, 110)),
+        questions: info.questions.slice(0, 10),
+        ...(info.offered && info.offered.length > 0 && { offered: info.offered.slice(0, 10) }),
+        ...(info.fired && info.fired.length > 0 && { fired: info.fired.slice(0, 6) }),
+        ended: info.ended,
+        ...(info.reason && { reason: info.reason }),
+        ...(info.source && { source: info.source }),
+      });
+    },
+    markdown: () => {
+      const now = where();
+      return formatPlayLogMarkdown(
+        { game: telemetry.game, session: telemetry.session, act: now.act, room: now.room, openGoals: now.goals },
+        entries,
+      );
+    },
+  };
+
   return {
+    log,
     sharing: () => telemetry.sharing(),
     setSharing: (on) => {
       telemetry.setSharing(on);

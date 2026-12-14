@@ -107,7 +107,9 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   document.querySelector<HTMLElement>('#title-screen')?.setAttribute('hidden', '');
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi);
+  // Track Annie / draft playtests on dev too so the playtest log is recorded and exportable.
+  const tracker = trackPlay(session, new Telemetry(game.id), 'draft');
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
@@ -131,9 +133,9 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
       // What the player does, for finding where players get stuck, and Settings' Send feedback.
-      const feedback = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
+      const tracker = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, feedback);
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log);
     },
     ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue) }),
   });
@@ -156,8 +158,8 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         container.hidden = false;
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
-        const feedback = trackPlay(session, new Telemetry(game.id), 'preset');
-        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, feedback);
+        const tracker = trackPlay(session, new Telemetry(game.id), 'preset');
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log);
       },
     };
   });

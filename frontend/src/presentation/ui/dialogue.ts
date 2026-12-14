@@ -137,7 +137,7 @@ export function createDialoguePanel(
   on: {
     left(): void;
     ended?(): void;
-    turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean): void;
+    turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean, playerSaid?: string): void;
     /** Fires immediately when Call 1 streams the NPC's line (before reply options finish). */
     spoke?(character: string, preview: DialogueLinePreview): void;
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
@@ -247,11 +247,15 @@ export function createDialoguePanel(
   let streamLastBlip = 0;
 
   const stopStream = (commit: boolean) => {
+    // Only a line still being revealed is finished here: once it is all up, the line may since hold
+    // another (a scripted line, a fallback), which a stale stream must never write over: it turned every
+    // line of a scripted talk after a streamed one into that streamed one in the log.
+    const live = streamTimer !== null || line.classList.contains('streaming');
     if (streamTimer !== null) {
       clearInterval(streamTimer);
       streamTimer = null;
     }
-    if (commit && streamTarget && !line.classList.contains('thinking')) {
+    if (commit && live && streamTarget && !line.classList.contains('thinking')) {
       streamShown = streamTarget.length;
       line.textContent = streamTarget;
       line.hidden = false;
@@ -419,7 +423,12 @@ export function createDialoguePanel(
     // The line the character is already saying here (a fallback's, put up by `fellBack`).
     if (!mine && !line.hidden && (streamTarget === text || line.textContent === text)) return;
     archive();
-    if (!mine) line.classList.remove('thinking', 'streaming');
+    if (!mine) {
+      line.classList.remove('thinking', 'streaming');
+      // This line replaces whatever streamed before it.
+      streamTarget = '';
+      streamShown = 0;
+    }
     const slot = mine ? said : line;
     const other = !mine && by !== character && Object.hasOwn(session.content.characters, by);
     slot.textContent = other ? `${nameOf(session.content, session.state, by)}: ${text}` : text;
@@ -657,7 +666,7 @@ export function createDialoguePanel(
           ? `${who} seems lost in thought for a moment.`
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
-    on.turn?.(character, turn, alreadySpoke);
+    on.turn?.(character, turn, alreadySpoke, said.hidden ? undefined : said.textContent || undefined);
     if (streamedAny && finalLine && !keptScripted && reason === undefined) {
       feedStream(finalLine, true);
     } else {
