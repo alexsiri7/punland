@@ -1,4 +1,4 @@
-import type { Rect } from '../../domain';
+import { hotspotName, type Rect } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -22,29 +22,39 @@ export interface HotspotReveal {
   readonly button: HTMLButtonElement;
   /** Non-pointer-blocking overlay holding revealed hotspot pill badges. */
   readonly element: HTMLElement;
+  /** Non-pointer-blocking overlay holding the persistent blinking beacon for a hinted hotspot. */
+  readonly beacon: HTMLElement;
+  /** Blinks the Eye button to signal that a hint is ready. */
+  blinkEye(on: boolean): void;
+  /** Persistently blinks a single hotspot in the current room until cleared (or null to clear). */
+  blinkHotspot(id: string | null): void;
+  /** If the persistently blinking hotspot lies off-screen in a wide room, returns which side. */
+  offscreenHintSide(): 'left' | 'right' | null;
   /** Locks the control and hides any active reveal (conversations, picture view). */
   lock(locked: boolean): void;
-  /** Keeps badge positions aligned while visible (camera pan, patrolling characters). */
+  /** Keeps badge and beacon positions aligned while visible (camera pan, patrolling characters). */
   frame(): void;
   /** Removes listeners and DOM nodes. */
   destroy(): void;
 }
 
 /**
- * Classic point-and-click hotspot reveal: holding Space, pressing H, or tapping the HUD eye button
- * shows crisp indie-dusk pill badges over every currently present clickable hotspot in the room.
+ * Classic point-and-click hotspot reveal + Eye hint trigger: holding Space, pressing H, or tapping
+ * the HUD eye button shows crisp indie-dusk pill badges over every currently present clickable
+ * hotspot in the room AND triggers a contextual hint (with one target remaining blinking).
  * Tab is intentionally left untouched for standard keyboard focus traversal.
  */
 export function createHotspotReveal(
   doc: Document,
   session: Session,
   renderer: Pick<Renderer, 'hotspotBounds'>,
+  onHint?: () => void,
 ): HotspotReveal {
   const button = doc.createElement('button');
   button.type = 'button';
   button.className = 'reveal-toggle';
   button.setAttribute('aria-label', 'Show interactive hotspots');
-  button.title = 'Show hotspots (Space)';
+  button.title = 'Show hotspots & hint (Space / H)';
   button.setAttribute('aria-pressed', 'false');
 
   const icon = doc.createElementNS(SVG, 'svg');
@@ -64,6 +74,15 @@ export function createHotspotReveal(
   layer.setAttribute('aria-hidden', 'true');
   layer.hidden = true;
 
+  const beaconLayer = doc.createElement('div');
+  beaconLayer.className = 'hint-beacon-layer';
+  beaconLayer.setAttribute('aria-hidden', 'true');
+  beaconLayer.hidden = true;
+
+  const beaconEl = doc.createElement('span');
+  beaconEl.className = 'hint-beacon hint-blink';
+  beaconLayer.append(beaconEl);
+
   const totalHeight = SCENE_HEIGHT + UI_BAR_HEIGHT;
   const listening = new AbortController();
   const { signal } = listening;
@@ -73,6 +92,8 @@ export function createHotspotReveal(
   let held = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let everConnected = false;
+  let hintedHotspot: string | null = null;
+  let offscreenSide: 'left' | 'right' | null = null;
 
   const blocked = (): boolean =>
     locked ||
@@ -80,6 +101,52 @@ export function createHotspotReveal(
     session.state.hidden ||
     session.state.talking !== undefined ||
     session.state.chat !== undefined;
+
+  const renderBeacon = () => {
+    offscreenSide = null;
+    if (!hintedHotspot || blocked()) {
+      beaconLayer.hidden = true;
+      return;
+    }
+    const room = session.content.rooms[session.state.room];
+    const h = room?.hotspots.find((item) => item.id === hintedHotspot);
+    if (!h || !session.isPresent(h)) {
+      hintedHotspot = null;
+      beaconLayer.hidden = true;
+      return;
+    }
+    const rect = renderer.hotspotBounds(h.id);
+    if (!rect) {
+      beaconLayer.hidden = true;
+      return;
+    }
+    if (rect.x + rect.width <= 0) {
+      offscreenSide = 'left';
+      beaconLayer.hidden = true;
+      return;
+    }
+    if (rect.x >= SCENE_WIDTH) {
+      offscreenSide = 'right';
+      beaconLayer.hidden = true;
+      return;
+    }
+    if (!inScene(rect)) {
+      beaconLayer.hidden = true;
+      return;
+    }
+    // While the full reveal overlay is already up, highlight the matching badge instead of doubling pills.
+    if (showing) {
+      beaconLayer.hidden = true;
+      return;
+    }
+    const cx = clamp(rect.x + rect.width / 2, PAD_X, SCENE_WIDTH - PAD_X);
+    const cy = clamp(rect.y + rect.height / 2, PAD_Y, SCENE_HEIGHT - PAD_Y);
+    beaconEl.dataset.hotspot = h.id;
+    beaconEl.textContent = hotspotName(session.content, session.state, h);
+    beaconEl.style.left = `${(100 * cx) / SCENE_WIDTH}%`;
+    beaconEl.style.top = `${(100 * cy) / totalHeight}%`;
+    beaconLayer.hidden = false;
+  };
 
   const hide = () => {
     clearTimeout(timer);
@@ -91,6 +158,7 @@ export function createHotspotReveal(
     layer.replaceChildren();
     badges.clear();
     button.setAttribute('aria-pressed', 'false');
+    renderBeacon();
   };
 
   const renderBadges = () => {
@@ -142,27 +210,31 @@ export function createHotspotReveal(
       } else if (badge.textContent !== entry.name) {
         badge.textContent = entry.name;
       }
+      badge.classList.toggle('hint-blink', hintedHotspot === entry.id);
       badge.style.left = `${(100 * entry.x) / SCENE_WIDTH}%`;
       badge.style.top = `${(100 * entry.y) / totalHeight}%`;
     }
   };
 
-  const show = () => {
+  const show = (triggerHint: boolean) => {
     if (blocked()) {
       hide();
       return;
     }
+    button.classList.remove('hint-blink');
+    if (triggerHint) onHint?.();
     showing = true;
     layer.hidden = false;
     button.setAttribute('aria-pressed', 'true');
     renderBadges();
+    renderBeacon();
   };
 
   const revealBriefly = () => {
     if (blocked()) return;
     clearTimeout(timer);
     held = false;
-    show();
+    show(true);
     timer = setTimeout(() => {
       timer = undefined;
       if (!held) hide();
@@ -205,7 +277,7 @@ export function createHotspotReveal(
           clearTimeout(timer);
           timer = undefined;
           held = true;
-          show();
+          show(true);
         }
         return;
       }
@@ -250,32 +322,56 @@ export function createHotspotReveal(
       event.type === 'chatStarted' ||
       event.type === 'playerHidden'
     ) {
+      if (event.type === 'roomChanged') hintedHotspot = null;
       hide();
-    } else if ((event.type === 'hotspotShown' || event.type === 'hotspotHidden') && showing) {
-      renderBadges();
+      renderBeacon();
+    } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
+      if (event.type === 'hotspotHidden' && event.hotspot === hintedHotspot) {
+        hintedHotspot = null;
+      }
+      if (showing) renderBadges();
+      renderBeacon();
     }
   });
 
   function destroy() {
     hide();
+    hintedHotspot = null;
+    beaconLayer.hidden = true;
     listening.abort();
     unsubscribe();
     button.remove();
     layer.remove();
+    beaconLayer.remove();
   }
 
   return {
     button,
     element: layer,
+    beacon: beaconLayer,
+    blinkEye(on) {
+      button.classList.toggle('hint-blink', on);
+    },
+    blinkHotspot(id) {
+      hintedHotspot = id;
+      if (showing) renderBadges();
+      renderBeacon();
+    },
+    offscreenHintSide() {
+      return offscreenSide;
+    },
     lock(isLocked) {
       locked = isLocked;
       button.toggleAttribute('inert', isLocked);
       if (isLocked && showing) hide();
+      renderBeacon();
     },
     frame() {
-      if (!showing) return;
-      if (blocked()) hide();
-      else renderBadges();
+      if (showing) {
+        if (blocked()) hide();
+        else renderBadges();
+      }
+      renderBeacon();
     },
     destroy,
   };
