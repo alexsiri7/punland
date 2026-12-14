@@ -189,3 +189,45 @@ def test_calls_share_one_open_client() -> None:
 
     first, second = asyncio.run(two_calls())
     assert first is second
+
+
+def test_long_anthropic_system_prompt_adds_cache_control_before_priority_rules() -> None:
+    prefix = "### YOUR CHARACTER\n" + ("You are a witty bartender in Punland. " * 40)
+    suffix = "\n### PRIORITY RULES FOR THIS TURN\nRight now: pour a milk."
+    messages = [{"role": "system", "content": prefix + suffix}, *MESSAGES]
+    fields = to_messages_api(messages, None, "none")
+    blocks = fields["system"]
+    assert isinstance(blocks, list)
+    assert len(blocks) == 2
+    assert blocks[0] == {"type": "text", "text": prefix, "cache_control": {"type": "ephemeral"}}
+    assert blocks[1] == {
+        "type": "text",
+        "text": "### PRIORITY RULES FOR THIS TURN\nRight now: pour a milk.",
+    }
+
+
+def test_chat_completions_enables_requesty_auto_cache_and_routes_non_claude_directly() -> None:
+    seen: list[tuple[str, dict]] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.path, json.loads(request.content)))
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    transport = httpx.MockTransport(handle)
+    # Non-reasoning provider goes straight to /chat/completions with auto_cache and no effort.
+    grok = RequestyModel(
+        "k", "xai/grok-4-1-fast-non-reasoning", "https://router.example/v1", transport, effort="off"
+    )
+    assert asyncio.run(grok(MESSAGES)) == "{}"
+    assert seen[0][0] == "/v1/chat/completions"
+    assert seen[0][1]["requesty"] == {"auto_cache": True}
+    assert "reasoning_effort" not in seen[0][1]
+
+    # Reasoning non-Claude provider asks for reasoning_effort='none' directly on /chat/completions.
+    gemini = RequestyModel(
+        "k", "vertex/gemini-3.8-flash", "https://router.example/v1", transport, effort="off"
+    )
+    assert asyncio.run(gemini(MESSAGES)) == "{}"
+    assert seen[1][0] == "/v1/chat/completions"
+    assert seen[1][1]["requesty"] == {"auto_cache": True}
+    assert seen[1][1]["reasoning_effort"] == "none"
