@@ -277,7 +277,7 @@ A goal MAY have a `description` (schema 1.88): what it is about, in a sentence o
 - THEN its description stays open under it until the name is clicked or tapped again
 
 ### Requirement: Thinking of what to do next
-When the player has done nothing (no click, tap or key) for about 45 seconds of play, and nothing else goes on (no cutscene, chat, walk, prompt, board or line up), the cat SHALL think of the goal to work on now, the one the folded panel's header shows: a line over his head, shown as a thought, such as "I should find a new string." Each thought after that SHALL wait twice as long as the one before, up to 3 minutes, until the player does something again, which starts the wait over. With no goal to work on, he thinks nothing.
+When the player has done nothing (no click, tap or key) for about 45 seconds of play, and nothing else goes on (no cutscene, chat, walk, prompt, board or line up), the cat SHALL think of the goal to work on now, the one the folded panel's header shows, as a thought over his head ("I should find a new string."). Each later thought SHALL wait twice as long, up to 3 minutes, until the player does something again.
 
 #### Scenario: Standing about
 - GIVEN the cat in a room with a goal to work on, and the player doing nothing
