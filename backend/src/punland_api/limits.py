@@ -191,7 +191,8 @@ DEV_SITE = "dev"
 
 @contextmanager
 def charging(account: object, site: str | None = None) -> Iterator[None]:
-    """Model calls made inside are charged to `account`'s daily calls too, on `site`'s budgets."""
+    """Model calls made inside are charged to `account`'s daily calls too, on `site`'s budgets
+    (and, on the dev site, its own Requesty key: model.RequestyModel)."""
     token = current_account.set(str(account))
     site_token = current_site.set(site)
     try:
