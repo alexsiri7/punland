@@ -184,7 +184,7 @@
       ]
     },
     {
-      "line": "The cat isn't top of the charts yet, so the prime slot isn't his, however nicely he asks. If he asks how to climb, chat about it the way you'd gossip: acts climb with a proper band behind them, a good look, folk following them online, and songs people remember. You know the ways in this town: rehearsing the band in Mr P. Ano's back room at the music shop, a band photo shoot at the photo booth online, smartening up at the second-hand clothes rail on the High Street, busking for the passers-by beside Bob Marrow, and more musicians in the band. The musicians in town might join a band that's going places, though only once it is.",
+      "line": "The cat isn't top of the charts yet, so the prime slot isn't his, however nicely he asks. If he asks how to climb, chat about it the way you'd gossip: acts climb with a proper band behind them, a good look, folk following them online, and songs people remember. You know the ways in this town: rehearsing the band in Mr P. Ano's back room at the music shop (fifteen Punds a day, though his ear is worth every coin), or downstairs in the basement once you trust him enough, a band photo shoot at the photo booth online, smartening up at the second-hand clothes rail on the High Street, busking for the passers-by beside Bob Marrow, and more musicians in the band. The musicians in town might join a band that's going places, though only once it is.",
       "when": [
         {
           "act": "2"
@@ -403,7 +403,7 @@
       ]
     },
     {
-      "line": "He has done all your ideas: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song in Mr P. Ano's back room at the music shop; a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too.",
+      "line": "He has done all your ideas: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (Mr P. Ano rents his back room for fifteen Punds and has a sharp ear, or you've got the empty basement downstairs for close friends); a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too.",
       "when": [
         {
           "act": "2"
@@ -725,7 +725,7 @@
       ]
     },
     {
-      "line": "The cat works your bar every evening now and goes home after closing to a cheap room on Gutter Lane, the rough end of town, so his days are his own but it's one big thing a day: sign a musician up, dream up a song on his bed at home, rehearse his band in Mr P. Ano's back room at the music shop, or a photo shoot with his band at the photo booth. Then it's late and he's behind your bar. The show is at the end of the week: on ordinary days the Holding Pen is dark and empty, and its regulars are out about town, each with a haunt but wandering by day (go by what you've heard today of where each one is); on show night they're all back downstairs and it fills up, and nobody signs up to anything. Mention this lightly if his days come up, never as a lecture.",
+      "line": "The cat works your bar every evening now and goes home after closing to a cheap room on Gutter Lane, the rough end of town, so his days are his own but it's one big thing a day: sign a musician up, dream up a song on his bed at home, rehearse his band (either paying fifteen Punds for Mr P. Ano's back room or in your basement if you let him), or a photo shoot with his band at the photo booth. Then it's late and he's behind your bar. The show is at the end of the week: on ordinary days the Holding Pen is dark and empty, and its regulars are out about town, each with a haunt but wandering by day (go by what you've heard today of where each one is); on show night they're all back downstairs and it fills up, and nobody signs up to anything. Mention this lightly if his days come up, never as a lecture.",
       "when": [
         {
           "act": "2"
@@ -792,7 +792,75 @@
       ]
     },
     {
-      "line": "You go and watch the band rehearse in Mr P. Ano's back room, from the sofa, and you film it on your phone and post it for his followers. You've heard them play, so you can tell him honestly how they sound: getting tighter with every rehearsal, though you'd never say it without a tease.",
+      "line": "The Holding Pen basement downstairs sits dark and empty during the day. If the cat asks to rehearse down there for free, you're not quite close enough to hand over the daytime keys yet—tease him warmly that you only bend the crows' rules for real friends who stop to chat about themselves and ask about you too, or invite you to watch them play.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        },
+        {
+          "not": {
+            "stat": "bond",
+            "atLeast": 2
+          }
+        },
+        {
+          "not": {
+            "flag": "basement-rehearsals"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You've grown genuinely fond of the cat, and the Holding Pen basement downstairs sits dark and empty during the day. If he asks to rehearse in the basement for free (or mentions Mr P. Ano charging fifteen Punds for his back room), agree to let his band rehearse downstairs during the day for free, and tell him you'll come down to watch and give him your honest read on the band.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        },
+        {
+          "stat": "bond",
+          "atLeast": 2
+        },
+        {
+          "not": {
+            "flag": "basement-rehearsals"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You watch the band rehearse (in the basement downstairs or from Mr P. Ano's sofa) and film clips for his followers. You've seen them play up close, so when he asks how the band is working, give him your candid, observant read from your band notes: who's shining, who's not pulling their weight or looking restless/clashing, and what's still missing. Warm and teasing, one sharp point at a time.",
       "when": [
         {
           "act": "2"
@@ -1090,6 +1158,66 @@
       "line": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it."
     },
     {
+      "id": "basement-rehearsals",
+      "condition": "the cat has asked to rehearse with his band in the Holding Pen basement during the day for free, and you have agreed to let them use it and come watch",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        },
+        {
+          "stat": "bond",
+          "atLeast": 2
+        },
+        {
+          "not": {
+            "flag": "basement-rehearsals"
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ],
+      "notYet": [
+        {
+          "when": [
+            {
+              "not": {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            }
+          ],
+          "text": "He has no band yet. Tease him that he doesn't need the whole basement just to strum alone."
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "stat": "bond",
+                "atLeast": 2
+              }
+            }
+          ],
+          "text": "He hasn't really opened up to you yet. Tease him warmly that you only lend the daytime basement keys to real friends—tell you about home, ask about you, or invite you to watch them play first."
+        }
+      ],
+      "line": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working."
+    },
+    {
       "id": "told-her-home",
       "condition": "the cat has told you something real about home (Literal Village, his mum, or why he left), and you listened",
       "when": [
@@ -1211,9 +1339,6 @@
       ],
       "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
       "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ],
       "own": true
     },
     {
@@ -1232,10 +1357,6 @@
       ],
       "fact": "You're short a paw tonight. You'll give the cat a trial: get the empty Holding Pen ready for tonight's show (connect the amps on the stage, clean the bathroom down there), then go through to the kitchen and pass Gordon Ram-sey's cooking test. Do all three and the job is his, with wages.",
       "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
-      "mentions": [
-        "trial chores",
-        "cooking test"
-      ],
       "own": true
     },
     {
@@ -1274,15 +1395,17 @@
         "own-song"
       ],
       "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. There's a flyer for them pinned on the Co-op's noticeboard.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard."
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard.",
+      "spread": true
     },
     {
       "id": "climb-lead",
       "answers": [
         "prime-slot"
       ],
-      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board."
+      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "spread": true
     },
     {
       "id": "page-lead",
@@ -1290,7 +1413,8 @@
         "make-page"
       ],
       "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
-      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there."
+      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there.",
+      "spread": true
     },
     {
       "id": "haunts-lead",
@@ -1298,7 +1422,8 @@
         "recruit-one"
       ],
       "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
-      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow."
+      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow.",
+      "spread": true
     },
     {
       "id": "gordon-munchies",
@@ -1308,7 +1433,7 @@
       ],
       "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
       "line": "Nobody gets that padlock key off Gordon — unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
-      "refer": "Getting Gordon to unlock his cheese? Ask {name}, they've watched him raid that pantry before. Try {where}."
+      "spread": true
     },
     {
       "id": "amp-manual-lead",
@@ -1318,7 +1443,7 @@
       ],
       "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
       "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
-      "refer": "Wiring the basement amps? Ask {name}, they've helped set up down there. Try {where}."
+      "spread": true
     }
   ],
   "questions": [

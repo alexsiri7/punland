@@ -44,24 +44,13 @@
   ],
   "goals": [
     {
-      "line": "Learn one dance nobody copies, just for yourself."
+      "line": "Learn one dance nobody copies, just for her."
     },
     {
       "line": "Only share bands that look like they could get a crowd dancing."
     }
   ],
   "knowledge": [
-    {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
     {
       "id": "crows-named",
       "answers": [
@@ -79,7 +68,8 @@
         "meet-detectives"
       ],
       "fact": "There is an ad in the feed online, under Suggested for you, for Starchy & Husk, a pair of private detectives, a potato and a husky, who find people for a living and answer messages in the inbox.",
-      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox."
+      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox.",
+      "spread": true
     }
   ],
   "questions": [

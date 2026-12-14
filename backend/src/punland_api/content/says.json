@@ -375,6 +375,14 @@
         }
       ],
       "text": "The cat has found out: Bark Anthony's band have heard he has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there."
+    },
+    {
+      "when": [
+        {
+          "known": "mayor-is-punlander"
+        }
+      ],
+      "text": "The cat has found out: The Mayor is the most long-standing Punlander in town — Russell Caw would never argue with her approval."
     }
   ]
 }

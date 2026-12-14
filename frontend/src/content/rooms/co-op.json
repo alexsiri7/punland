@@ -886,28 +886,15 @@
           ]
         },
         {
-          "verb": "look",
+          "verb": "talk",
           "when": [
             {
-              "not": {
-                "stat": "lyrics",
-                "atLeast": 100
-              }
+              "flag": "wrote-act2-song"
             }
           ],
           "effects": [
             {
-              "face": "player",
-              "by": "song-master"
-            },
-            {
-              "say": "I heard your new one through the Co-op wall. It rhymes, kid. I'll give it that.",
-              "by": "song-master",
-              "gesture": "headshake"
-            },
-            {
-              "say": "Rhymes are the wallpaper. Where's the house? Three memories that belong together, not three you found lying about.",
-              "by": "song-master"
+              "talk": "song-master"
             }
           ]
         },
@@ -915,44 +902,12 @@
           "verb": "look",
           "when": [
             {
-              "not": {
-                "stat": "lyrics",
-                "atLeast": 180
-              }
+              "flag": "wrote-act2-song"
             }
           ],
           "effects": [
             {
-              "face": "player",
-              "by": "song-master"
-            },
-            {
-              "say": "Your new song? It's OK, kid. Not great. It'll get a cheer.",
-              "by": "song-master",
-              "gesture": "shrug"
-            },
-            {
-              "say": "You built it for the cheer. That's the trouble with it.",
-              "by": "song-master"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [],
-          "effects": [
-            {
-              "face": "player",
-              "by": "song-master"
-            },
-            {
-              "say": "The new song has good bones, kid. Clever. Folk will sing it on the bus.",
-              "by": "song-master",
-              "gesture": "nod"
-            },
-            {
-              "say": "But I listened twice and I still couldn't hear you in it. Who's it for? Think about that.",
-              "by": "song-master"
+              "talk": "song-master"
             }
           ]
         }
@@ -1383,6 +1338,7 @@
                 "x": -2.22,
                 "z": -1.79
               },
+              "queue": true,
               "counterpart": {
                 "character": "cluck-berry",
                 "clip": "take"
@@ -1391,8 +1347,7 @@
                 "object": "basket",
                 "at": "till",
                 "state": "full"
-              },
-              "queue": true
+              }
             },
             {
               "at": {
@@ -1835,164 +1790,7 @@
           "flag": "band-name-asked"
         },
         {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "dayOver": true
-          }
-        },
-        {
-          "not": {
-            "flag": "prime-slot-booked"
-          }
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "flag": "sm-advice"
-              }
-            },
-            {
-              "ago": {
-                "flag": "sm-advice"
-              },
-              "steps": 1,
-              "of": "day"
-            }
-          ]
-        },
-        {
-          "not": {
-            "stat": "lyrics",
-            "atLeast": 100
-          }
-        }
-      ],
-      "effects": [
-        {
-          "learn": "sm-is-rat"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "face": "player",
-          "by": "song-master"
-        },
-        {
-          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
-          "by": "song-master",
-          "gesture": "smug"
-        },
-        {
-          "say": "I heard your new one through the Co-op wall. It rhymes, kid. I'll give it that.",
-          "by": "song-master",
-          "gesture": "headshake"
-        },
-        {
-          "say": "Rhymes are the wallpaper. Where's the house? Three memories that belong together, not three you found lying about.",
-          "by": "song-master"
-        },
-        {
-          "set": "sm-advice",
-          "to": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "goal": "help-close"
-        },
-        {
-          "flag": "band-name-asked"
-        },
-        {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "dayOver": true
-          }
-        },
-        {
-          "not": {
-            "flag": "prime-slot-booked"
-          }
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "flag": "sm-advice"
-              }
-            },
-            {
-              "ago": {
-                "flag": "sm-advice"
-              },
-              "steps": 1,
-              "of": "day"
-            }
-          ]
-        },
-        {
-          "not": {
-            "stat": "lyrics",
-            "atLeast": 180
-          }
-        }
-      ],
-      "effects": [
-        {
-          "learn": "sm-is-rat"
-        },
-        {
-          "wait": 400
-        },
-        {
-          "face": "player",
-          "by": "song-master"
-        },
-        {
-          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
-          "by": "song-master",
-          "gesture": "smug"
-        },
-        {
-          "say": "Your new song? It's OK, kid. Not great. It'll get a cheer.",
-          "by": "song-master",
-          "gesture": "shrug"
-        },
-        {
-          "say": "You built it for the cheer. That's the trouble with it.",
-          "by": "song-master"
-        },
-        {
-          "set": "sm-advice",
-          "to": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "goal": "help-close"
-        },
-        {
-          "flag": "band-name-asked"
+          "flag": "wrote-act2-song"
         },
         {
           "not": {
@@ -2043,13 +1841,9 @@
           "gesture": "smug"
         },
         {
-          "say": "The new song has good bones, kid. Clever. Folk will sing it on the bus.",
+          "say": "{songCritique}",
           "by": "song-master",
           "gesture": "nod"
-        },
-        {
-          "say": "But I listened twice and I still couldn't hear you in it. Who's it for? Think about that.",
-          "by": "song-master"
         },
         {
           "set": "sm-advice",
@@ -2258,10 +2052,6 @@
       "effects": [
         {
           "wait": 400
-        },
-        {
-          "face": "player",
-          "by": "cluck-berry"
         },
         {
           "say": "Milk for the star, on the house.",
@@ -2616,10 +2406,6 @@
           "wait": 400
         },
         {
-          "face": "player",
-          "by": "cluck-berry"
-        },
-        {
           "say": "Carton of milk for the cat on the charts. On the house. Don't tell Henny.",
           "by": "cluck-berry"
         },
@@ -2636,6 +2422,71 @@
         },
         {
           "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "wrote-act2-song"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 95
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "song-hummed"
+              }
+            },
+            {
+              "ago": {
+                "flag": "song-hummed"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "say": "\"{songLine}...\" Wait—is that yours? I've been humming it by the cereal aisle all morning!",
+          "by": "egg-sheeran",
+          "gesture": "wave"
+        },
+        {
+          "say": "Folk are humming my words in the supermarket now."
+        },
+        {
+          "set": "song-hummed",
           "to": true
         }
       ]

@@ -298,7 +298,8 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         at: { ...content.rooms['rehearsal-room']!.start },
         band: [{ character: 'jimi-hendricks', instrument: 'bass' }],
       },
-      [{ type: 'begin' }],
+      // Mr P. Ano's room is booked from a prompt (fifteen Punds); the first option is "Rehearse here".
+      [{ type: 'begin' }, { type: 'answer', option: 0 }],
     ).state;
     expect(nextMorning.stats['busks-today']).toBe(0);
   });
@@ -364,9 +365,9 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         'bought-pro-amps': true,
       },
     });
-    const { state } = play(rehearsing, [{ type: 'begin' }]);
-    // Base 3+ band (+18) + fresh song (+8 mq, +5 lyrics) + shop gear (+4 mq) = +30 mq, +5 lyrics
-    expect(state.stats['music-quality']).toBe(60 + 18 + 8 + 4);
+    const { state } = play(rehearsing, [{ type: 'begin' }, { type: 'answer', option: 0 }]);
+    // Base 3+ band (+28, a paid room) + fresh song (+8 mq, +5 lyrics) + shop gear (+4 mq) = +40 mq, +5 lyrics
+    expect(state.stats['music-quality']).toBe(60 + 28 + 8 + 4);
     expect(state.stats.lyrics).toBe(60 + 5);
   });
 

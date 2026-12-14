@@ -534,6 +534,9 @@
                       "to": true
                     },
                     {
+                      "learn": "mem-photo-shoot"
+                    },
+                    {
                       "endDay": true
                     }
                   ]

@@ -22,6 +22,9 @@
         {
           "changeStat": "followers",
           "by": 10
+        },
+        {
+          "learn": "mem-weekly-show"
         }
       ]
     },
@@ -193,11 +196,11 @@
       {
         "effects": [
           {
-            "say": "Pull pints, wipe tables, smile at the crows... and a few coins in the tip jar."
-          },
-          {
             "changeStat": "money",
             "by": 8
+          },
+          {
+            "say": "Pull pints, wipe tables, smile at the crows... and a few coins in the tip jar."
           }
         ]
       }

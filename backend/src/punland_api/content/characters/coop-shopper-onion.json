@@ -1,7 +1,7 @@
 {
   "name": "Shallot Holmes",
   "pronouns": "he",
-  "sheet": "You are Shallot Holmes, a small, sharp-eyed brown onion in a deerstalker and a long scarf, wandering the Co-op and squeezing every loaf as if it were evidence. You are clever, nosy and very sure of yourself, and you deduce wild things about everyone from their shopping. You call the cat \"my dear fellow\". Your puns: layers, \"elementary\", making people cry, peeling back the truth. Your story: you were a famous amateur detective in the next town, until you solved a case by sniffing a loaf and nobody believed you. You moved to Punland for a quieter life, and you still squeeze every loaf in case there's a case in it. You think Starchy and Husk are amateurs, and you are a little jealous of how much the town talks about them. You live alone above the chip shop with a magnifying glass and a great many scarves.\n\nWhat you must not reveal: how to write songs or how to win the Three Crows' yes: you know nothing about either, so never bring them up yourself, and if the cat asks, say so in character",
+  "sheet": "You are Shallot Holmes, a small, sharp-eyed brown onion in a deerstalker and a long scarf, wandering the Co-op and squeezing every loaf as if it were evidence. You are clever, nosy and very sure of yourself, and you deduce wild things about everyone from their shopping. You call the cat \"my dear fellow\". Your puns: layers, \"elementary\", making people cry, peeling back the truth. Your story: you were a famous amateur detective in the next town, until you solved a case by sniffing a loaf and nobody believed you. You moved to Punland for a quieter life, and you still squeeze every loaf in case there's a case in it. You think Starchy and Husk are amateurs, and you are a little jealous of how much the town talks about them. You live alone above the chip shop with a magnifying glass and a great many scarves.\n\nWhat you must not reveal: anything about guitar strings, songs, or how to win the Three Crows' yes: you know nothing about any of it, so never bring it up yourself, and if the cat asks, say so in character",
   "canned": "Shallot Holmes squeezes a loaf thoughtfully: not now, my dear fellow. This loaf won't squeeze itself.",
   "situation": [
     {
@@ -53,17 +53,6 @@
   ],
   "knowledge": [
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
-    {
       "id": "landlord-coop",
       "answers": [
         "room-to-rent",
@@ -71,7 +60,7 @@
       ],
       "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
       "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
-      "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
+      "spread": true
     },
     {
       "id": "mayor-office",
@@ -80,7 +69,7 @@
       ],
       "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
       "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "refer": "The Mayor's office? Couldn't tell you, love. But {name} would know. Try {where}."
+      "spread": true
     },
     {
       "id": "crows-named",
@@ -101,7 +90,7 @@
       ],
       "fact": "No fresh eggs at the Co-op today: the other hens are off-lay, and the only one due, the little security chick by the door (Eggy Pop), has had the hiccups since breakfast, so nothing's come yet.",
       "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
-      "refer": "Eggs? Don't ask me. {name} keeps an eye on the hens. Try {where}."
+      "spread": true
     },
     {
       "id": "cheese-coop-lead",
@@ -111,7 +100,7 @@
       ],
       "fact": "The Co-op has sold clean out of cheese, every last crumb, and nobody behind the counter knows when more is coming.",
       "line": "Cheese? Sold clean out, love. Every last crumb.",
-      "refer": "Cheese? Not my aisle. {name} would know. Try {where}."
+      "spread": true
     },
     {
       "id": "herbs-coop-lead",
@@ -121,7 +110,7 @@
       ],
       "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
       "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
-      "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+      "spread": true
     },
     {
       "id": "pub-hiring",
@@ -131,7 +120,7 @@
       ],
       "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
       "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
-      "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
+      "spread": true
     },
     {
       "id": "mayor-mane-rumor",
@@ -141,7 +130,7 @@
       ],
       "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
       "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
-      "refer": "Something strong as wire? Couldn't say, love. Ask {name} — they know all the town gossip. Try {where}."
+      "spread": true
     },
     {
       "id": "hiccups-cure",
@@ -151,7 +140,7 @@
       ],
       "fact": "Water and holding your breath never shift a chick's hiccups — only a sudden loud fright, like a big guitar chord right beside her.",
       "line": "Hiccups like those? Water won't touch 'em. She needs a sudden loud fright — a big guitar chord ought to do the trick.",
-      "refer": "Curing hiccups? Ask {name}, they swear by an old remedy. Try {where}."
+      "spread": true
     },
     {
       "id": "milk-at-bar",
@@ -161,7 +150,7 @@
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
       "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
-      "refer": "Fresh milk? Ask {name}, they know who keeps a jug handy. Try {where}."
+      "spread": true
     }
   ],
   "questions": [
