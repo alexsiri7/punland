@@ -19,11 +19,13 @@ import {
   noticesPlayer,
   placedAt,
   type Room,
+  type SeatedClip,
   stepFidget,
   stepGreet,
   stepTableChat,
   type TableChat,
   tableChat,
+  type TableClip,
   tablesOf,
   walkSpace,
 } from '../domain';
@@ -57,6 +59,8 @@ interface Watcher {
   fidget: FidgetClock;
   /** Placed standing with nothing to do and no rounds: it fidgets while idle. */
   standing: boolean;
+  /** Seated alone (not in any table chat group): fidgets gently while waiting for service. */
+  soloSeated: boolean;
   /** Its seeded place, for the game, in the line of townsfolk who notice the player as he gets famous. */
   fan: number;
 }
@@ -90,7 +94,7 @@ function knows(session: GameSession, character: string): boolean {
 export function notice(
   session: GameSession,
   renderer: Pick<Renderer, 'glance' | 'gesture' | 'play'>,
-  rounds: Pick<Patrols, 'where' | 'activity'>,
+  rounds: Pick<Patrols, 'where' | 'activity'> & Partial<Pick<Patrols, 'diningState'>>,
   still: () => boolean = () => false,
 ): Noticing {
   let visit: Visit | null = null;
@@ -151,10 +155,12 @@ export function notice(
         if (!('entity' in h.target) || h.memory !== undefined || !Object.hasOwn(content.characters, h.target.entity)) continue;
         const target = h.target;
         const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
-        const unscheduled = !target.patrol && !target.visit && !target.serves && !target.orders && !target.seats && h.routine === undefined;
+        const fixed = !target.patrol && !target.visit && !target.serves && !target.seats;
+        const unscheduled = fixed && !target.orders;
         const standing = unscheduled && target.pose === undefined && (moved || (target.seat === undefined && target.clip === undefined));
-        // Seated where it is placed, for good: it sits at a table with those seated near it.
-        if (unscheduled && !moved && target.seat !== undefined && !isVisitingHotspot(room, h) && session.isPresent(h)) {
+        // Seated where it is placed, for good (including seated diners with `orders`): it sits at a
+        // table with those seated in the same seat group or near it.
+        if (fixed && !moved && target.seat !== undefined && !isVisitingHotspot(room, h) && session.isPresent(h)) {
           sitters.push({ hotspot: h.id, seat: target.seat, at: inMetres(room, target.at) });
         }
         watchers.set(h.id, {
@@ -165,10 +171,18 @@ export function notice(
           greeting: greetingOf(seedOf(target.entity, 1)),
           fidget: fidgetClock(seedOf(target.entity, 2)),
           standing,
+          soloSeated: false,
           fan: noticeSeed(state.weekSeed ?? 0, 0, target.entity, 4),
         });
       }
       const tables = tablesOf(sitters, room.seatGroups).map((members) => tableChat(members, seedOf(`table:${members.join(',')}`, 3)));
+      const tableMembers = new Set(tables.flatMap((t) => t.members));
+      for (const s of sitters) {
+        if (!tableMembers.has(s.hotspot)) {
+          const w = watchers.get(s.hotspot);
+          if (w) w.soloSeated = true;
+        }
+      }
       visit = { room, watchers, tables, companions: new Map() };
     },
     hovered(hotspot) {
@@ -201,7 +215,16 @@ export function notice(
           const w = watchers.get(action.hotspot);
           if (!w || !isHere(w) || inConversation(w) || onStage(w)) continue;
           if (action.type === 'look') companions.set(action.hotspot, action.toward);
-          else if (calm) renderer.play(action.hotspot, action.clip);
+          else if (calm) {
+            let clip: TableClip | SeatedClip | 'idle' = action.clip;
+            if (clip === 'drink') {
+              // Tracked diners match what is actually on their table (`eat` for food, `drink` for
+              // drinks) and never pantomime drinking from an empty place while waiting to be served.
+              const dining = rounds.diningState?.(action.hotspot);
+              if (dining?.active) clip = dining.clip ?? 'idle';
+            }
+            renderer.play(action.hotspot, clip);
+          }
         }
       }
 
@@ -239,11 +262,23 @@ export function notice(
         const greeted = stepGreet(w.greet, { near, knows: knows(session, w.character), busy: busy || travelling || onStage(w) });
         w.greet = greeted.greet;
         if (greeted.greets && calm) renderer.gesture?.(id, w.greeting);
-        // 3: standing idle with nothing to do, it fidgets now and then rather than stand frozen.
-        const idle = calm && here && !cutscene && !inConversation(w) && !travelling && !onStage(w) && (activity ? activity.idle : w.standing);
+        // 3: standing idle (or seated alone waiting to be served) with nothing to do, it fidgets now and then rather than freeze.
+        const dining = rounds.diningState?.(id);
+        const soloSeatedIdle = w.soloSeated && (!dining?.active || dining.clip === null);
+        const idle =
+          calm &&
+          here &&
+          !cutscene &&
+          !inConversation(w) &&
+          !travelling &&
+          !onStage(w) &&
+          ((activity ? activity.idle : w.standing) || soloSeatedIdle);
         const fidgeted = stepFidget(w.fidget, dtMs, idle && !greeted.greets);
         w.fidget = fidgeted.clock;
-        if (fidgeted.clip) renderer.gesture?.(id, fidgeted.clip);
+        if (fidgeted.clip) {
+          const clip = soloSeatedIdle && fidgeted.clip === 'point' ? 'listen' : fidgeted.clip;
+          renderer.gesture?.(id, clip);
+        }
       }
     },
   };

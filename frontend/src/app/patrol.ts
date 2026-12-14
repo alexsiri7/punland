@@ -27,11 +27,13 @@ import {
   type GroupChat,
   halfTurnYaw,
   heldOf,
+  insideObstacle,
   insidePolygon,
   isMoving,
   isSeatedPose,
   isVisitingHotspot,
   joinQueue,
+  KEEP_APART_M,
   leave,
   leaveQueue,
   type ModelId,
@@ -88,6 +90,8 @@ import {
   stepQueueWalker,
   stepServer,
   type StopCounterpart,
+  suspendServer,
+  syncServerAt,
   takeProp,
   unblockQueues,
   usesHands,
@@ -121,6 +125,9 @@ export const STAND_MS = 800;
 
 /** How long a character stays put after the player stops dealing with it, before it walks on. */
 export const LINGER_MS = 1500;
+
+/** Minimum continuous micro-wait (ms) before dropping a walking clip to `idle`, preventing walk/idle strobing. */
+const WAIT_IDLE_MS = 180;
 
 /**
  * How long a character on its rounds stands before it first sets off when the player walks into
@@ -159,6 +166,13 @@ export interface Patrols {
    * no table to serve, no seat, pose or group, in the room). Null for a character with no rounds.
    */
   activity?(hotspot: string): { walking: boolean; hands: boolean; idle: boolean } | null;
+  /**
+   * Current dining state of a seated/leaning customer with `orders`, for table chatter (#731):
+   * `active` is true while the hotspot has an active dining place (ordered/waiting/eating/drinking),
+   * and `clip` is the consume clip (`'eat'` or `'drink'`) when a non-empty dish/drink is in front
+   * of it, else null. Null if the hotspot is not a tracked dining customer.
+   */
+  diningState?(hotspot: string): { active: boolean; clip: SeatedClip | null } | null;
 }
 
 interface StopAction {
@@ -206,6 +220,8 @@ interface Round {
   hotspot: string;
   /** Coming or going, whether it stands waiting for someone in its way (#495). */
   waiting?: boolean;
+  /** Clock time when the current micro-wait began, to debounce walk->idle animation strobing. */
+  waitSince?: number | undefined;
   character: string;
   /** Authored patrol definition (re-resolved per visit for `{ pick, from }` pools and `once` errands, #583). */
   patrolDef?: Patrol;
@@ -266,7 +282,9 @@ interface Round {
   story: boolean;
   /** Its hotspot's `presentWhen`: while the story keeps it out of the room, it neither orders nor serves. */
   presentWhen?: readonly Condition[] | undefined;
-  /** Kept out of the room by its `presentWhen` (e.g. the pub shut for the close-up): nothing it does shows. */
+  /** Room id this routine hotspot belongs to (present only while its routine puts its character here). */
+  routine?: string | undefined;
+  /** Kept out of the room by its `presentWhen` or `routine`: nothing it does shows, nor does it block live walkers. */
   offstage?: boolean;
   /** When it next goes at its clip, standing at a point; 0 to go at once. */
   nextBusy: number;
@@ -374,7 +392,7 @@ export function patrols(
       }
     }
     for (const other of rounds.values()) {
-      if (other === round || other.visitor?.phase === 'away' || other.throughUntil !== undefined) continue;
+      if (other === round || other.offstage || other.visitor?.phase === 'away' || other.throughUntil !== undefined) continue;
       // Servers approaching seated or bar-dining patrons must reach their tables without being repelled by them.
       if (round.server && (other.seat !== undefined || other.diningPlace !== undefined)) continue;
       if (other.patroller || other.visitor || other.server) {
@@ -499,9 +517,15 @@ export function patrols(
     service = openCustomerOrder(service, round.hotspot, place, orders, consumeMs ?? DEFAULT_CONSUME_MS, clock);
   };
 
-  /** Whether its hotspot's `presentWhen` keeps it out of the room just now (a visit's comings and goings aside). */
-  const offstage = (round: Round): boolean =>
-    round.presentWhen !== undefined && !allHold(session.content, session.state, round.presentWhen);
+  /** Whether its hotspot's `presentWhen` or `routine` keeps it out of the room just now (a visit's comings and goings aside). */
+  const offstage = (round: Round): boolean => {
+    if (round.presentWhen !== undefined && !allHold(session.content, session.state, round.presentWhen)) return true;
+    if (round.routine !== undefined) {
+      const now = routineAt(session.content, session.state, round.character);
+      if (!now || now.room !== round.routine) return true;
+    }
+    return false;
+  };
 
   /** Cancels any unserved orders for a customer who stands up or leaves (#582). */
   const stopDining = (round: Round) => {
@@ -1069,9 +1093,12 @@ export function patrols(
     }
   };
 
-  /** Begins leaving the room for a solo visitor (cancels dining, releases seats/queues, stands up). */
+  /** Begins leaving the room for a solo visitor (cancels dining, releases seats/queues/service, stands up). */
   const startLeaving = (round: Round, v: Visitor) => {
     stopDining(round);
+    if (round.server) {
+      service = suspendServer(service, round.hotspot, at(round));
+    }
     if (round.queue) {
       queues = leaveQueue(queues, round.hotspot, round.queue.key);
       round.queue = undefined;
@@ -1178,7 +1205,7 @@ export function patrols(
       const walk = space();
       const out: Neighbor[] = [];
       for (const round of rounds.values()) {
-        if (round.hotspot === except || round.visitor?.phase === 'away' || round.throughUntil !== undefined) continue;
+        if (round.hotspot === except || round.offstage || round.visitor?.phase === 'away' || round.throughUntil !== undefined) continue;
         if (round.patroller || round.visitor || round.server) {
           const velocity = velocityOf(round);
           if (isMoving(velocity)) out.push({ at: walk.from(at(round)), velocity });
@@ -1189,7 +1216,7 @@ export function patrols(
     moving() {
       const out = new Set<string>();
       for (const round of rounds.values()) {
-        if (round.visitor?.phase === 'away') continue;
+        if (round.offstage || round.visitor?.phase === 'away') continue;
         if (dealtWith(round) || clock < round.until) continue;
         const onLeg =
           round.walking ||
@@ -1214,16 +1241,26 @@ export function patrols(
         phase === 'going' ||
         round.throughUntil !== undefined ||
         (round.upAt !== undefined && clock < round.upAt);
+      const srv = round.server ? service.servers[hotspot] : undefined;
+      const serverIdle = round.server ? srv?.phase === 'idle' && !srv.holding : true;
       const idle =
         !walking &&
         phase !== 'away' &&
         !round.patroller &&
-        !round.server &&
+        serverIdle &&
         round.groupLeader === undefined &&
         round.seat === undefined &&
         round.homePose === undefined &&
         round.diningPlace === undefined;
       return { walking, hands: !walking && clock < (round.handsUntil ?? 0), idle };
+    },
+    diningState(hotspot) {
+      const round = rounds.get(hotspot);
+      if (!round || (!round.homeOrders && round.diningPlace === undefined)) return null;
+      if (round.diningPlace === undefined) return { active: false, clip: null };
+      const standing = Object.hasOwn(props, round.diningPlace) ? props[round.diningPlace] : undefined;
+      const clip = standing && standing.state !== 'empty' ? consumeClip(standing.object, round.diningClip) : null;
+      return { active: true, clip };
     },
     shown() {
       rounds = new Map();
@@ -1289,7 +1326,29 @@ export function patrols(
         if (!onFloor) {
           return { x: raw.x, y: idleAt.y };
         }
-        return floor.length >= 3 ? nearestFree(raw, floor, still) : raw;
+        if (floor.length < 3) return raw;
+        const clamped = nearestFree(raw, floor, still);
+        // If `raw` sat outside the walkable floor (e.g. a table place behind a banquette), `clamped`
+        // lands flush on the polygon edge where float rounding can scrape `segmentFree`. Nudge a few
+        // centimetres further into the floor along `(clamped - raw)` when that point is also free.
+        if (!insidePolygon(raw, floor)) {
+          const dx = clamped.x - raw.x;
+          const dy = clamped.y - raw.y;
+          const len = Math.hypot(dx, dy);
+          if (len > 1e-6) {
+            const rawM = ground().from(raw);
+            const clampedM = ground().from(clamped);
+            const lenM = Math.hypot(clampedM.x - rawM.x, clampedM.y - rawM.y);
+            if (lenM > 1e-6) {
+              const inset = walk.to({
+                x: clampedM.x + ((clampedM.x - rawM.x) / lenM) * 0.06,
+                y: clampedM.y + ((clampedM.y - rawM.y) / lenM) * 0.06,
+              });
+              if (insidePolygon(inset, floor) && !still.some((o) => insideObstacle(inset, o))) return inset;
+            }
+          }
+        }
+        return clamped;
       };
 
       // Pre-discover `visit.with` groups so leaders and companions share one synchronized group state.
@@ -1325,6 +1384,14 @@ export function patrols(
       }
 
       const away: string[] = [];
+      const placedGround: FloorPoint[] = [];
+      const entryPointOf = (entry: Patrol['path'][number] | undefined): FloorPoint | undefined =>
+        entry === undefined ? undefined : 'from' in entry ? undefined : 'at' in entry ? entry.at : entry;
+      const toGroundM = (pt: FloorPoint): FloorPoint => ground().from(walk.to(pt));
+      const tooCloseToPlaced = (pt: FloorPoint): boolean => {
+        const g = toGroundM(pt);
+        return placedGround.some((other) => Math.hypot(g.x - other.x, g.y - other.y) < KEEP_APART_M);
+      };
       for (const h of room.hotspots) {
         if (!('entity' in h.target) || placed(h.id)) continue;
         const group = groupByMember.get(h.id);
@@ -1334,12 +1401,41 @@ export function patrols(
         }
         if (!content.characters[h.target.entity]) continue;
         const { visit, serves } = h.target;
-        // A routine visitor found part way through its errand walks on from there (#685).
-        const now = h.routine !== undefined && h.target.patrol ? routineAt(content, state, h.target.entity) : null;
-        const patrol = now && h.target.patrol ? { ...h.target.patrol, path: pathFrom(h.target.patrol.path, now.progress) } : h.target.patrol;
+        // A routine visitor found part way through its errand walks on from there (#685); if
+        // another patroller or routine visitor already occupies that stop, rotate to the next free
+        // stop along the errand so multiple visitors sharing a template never spawn stacked.
+        const rawNow = h.routine !== undefined && h.target.patrol ? routineAt(content, state, h.target.entity) : null;
+        const now = rawNow && rawNow.room === h.routine ? rawNow : null;
+        let patrol = now && h.target.patrol ? { ...h.target.patrol, path: pathFrom(h.target.patrol.path, now.progress) } : h.target.patrol;
+        if (now && patrol && patrol.path.length > 1) {
+          const initialPt = entryPointOf(patrol.path[0]);
+          if (initialPt && tooCloseToPlaced(initialPt)) {
+            let bestRot = 0;
+            let bestMinDist = -1;
+            for (let r = 1; r < patrol.path.length; r++) {
+              const candPt = entryPointOf(patrol.path[r]);
+              if (!candPt) continue;
+              const g = toGroundM(candPt);
+              const minD = placedGround.reduce((m, o) => Math.min(m, Math.hypot(g.x - o.x, g.y - o.y)), Infinity);
+              if (minD >= KEEP_APART_M) {
+                bestRot = r;
+                break;
+              }
+              if (minD > bestMinDist) {
+                bestMinDist = minD;
+                bestRot = r;
+              }
+            }
+            if (bestRot > 0) {
+              patrol = { ...patrol, path: [...patrol.path.slice(bestRot), ...patrol.path.slice(0, bestRot)] };
+            }
+          }
+        }
         const first = now && patrol ? patrol.path[0] : undefined;
-        const firstAt = first === undefined ? undefined : 'from' in first ? undefined : 'at' in first ? first.at : first;
-        const spot = walk.to(firstAt ?? h.target.at);
+        const firstAt = entryPointOf(first);
+        const startPt = firstAt ?? h.target.at;
+        if (session.isPresent(h)) placedGround.push(toGroundM(startPt));
+        const spot = walk.to(startPt);
         const built = patrol ? buildPatrol(patrol, h.target.entity, spot, 0) : null;
         // Walked in on: it sets off soon, already turned the way it goes, without busying itself first.
         const setsOff = built && built.patroller.pauseLeft > 0 && built.patroller.route.length > 0 ? built.patroller.route[0]! : null;
@@ -1440,6 +1536,7 @@ export function patrols(
           holding: null,
           story: false,
           ...(h.presentWhen !== undefined && { presentWhen: h.presentWhen }),
+          ...(h.routine !== undefined && { routine: h.routine }),
           nextBusy: 0,
           idleAt: 0,
           turned: false,
@@ -1528,6 +1625,10 @@ export function patrols(
           if (!round.offstage) {
             round.offstage = true;
             stopDining(round);
+            if (round.server) {
+              service = suspendServer(service, round.hotspot);
+              putDown(round);
+            }
           }
           continue;
         }
@@ -1623,6 +1724,9 @@ export function patrols(
             if (round.visitor.phase !== 'coming' && round.visitor.phase !== 'going') round.waiting = false;
             if (round.visitor.phase === 'here') {
               // In: it stands where it stands, setting off on its rounds from there (or sitting and ordering).
+              if (round.server) {
+                service = syncServerAt(service, round.hotspot, round.visitor.at);
+              }
               if (round.patrolDef) {
                 const fresh = buildPatrol(round.patrolDef, round.character, round.spot, round.visitIndex);
                 round.patroller = fresh.patroller;
@@ -1633,9 +1737,10 @@ export function patrols(
               round.walking = false;
               round.nextBusy = 0;
               renderer.play(round.hotspot, 'idle');
-              if (!round.patroller) settleHome(round, false);
+              if (!round.patroller && !round.server) settleHome(round, false);
             } else if (round.visitor.phase === 'away') {
               stopDining(round);
+              if (round.server) service = suspendServer(service, round.hotspot, round.spot);
               putDown(round);
               if (round.claimedSeat !== undefined) {
                 seatClaims = releaseSeats(seatClaims, [round.hotspot]);
@@ -1658,11 +1763,14 @@ export function patrols(
             renderer.moveEntity(round.hotspot, walk.from(prevAt), walk.from(nextAt), 0);
           }
           round.waiting = step.waiting;
-          if (step.walking !== round.walking) {
-            round.walking = step.walking;
+          if (!step.waiting) round.waitSince = undefined;
+          else if (round.waitSince === undefined) round.waitSince = clock;
+          const showWalking = step.walking || (step.waiting && round.walking && clock - (round.waitSince ?? clock) < WAIT_IDLE_MS);
+          if (showWalking !== round.walking) {
+            round.walking = showWalking;
             round.idleAt = 0;
             round.nextBusy = 0;
-            renderer.play(round.hotspot, step.walking ? 'walk' : 'idle');
+            renderer.play(round.hotspot, showWalking ? 'walk' : 'idle');
           }
           applyServiceActions(round, step.actions);
           continue;

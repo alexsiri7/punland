@@ -493,11 +493,11 @@ export function steerStep(opts: SteerOptions): SteerResult {
         bestIsPref = cand.isPref;
       }
     } else if (onFloor && floor.length >= 3 && !insidePolygon(rawNext, floor)) {
-      // Wall-sliding projection: clamp onto the floor edge and pull a hair toward `at` so
+      // Wall-sliding projection: clamp onto the floor edge and pull slightly toward `at` so
       // projective round-trips stay strictly inside the floor (never 1e-12 past the edge).
       const edge = nearestWalkable(rawNext, floor);
       const slid: FloorPoint = { x: edge.x + (at.x - edge.x) * 1e-4, y: edge.y + (at.y - edge.y) * 1e-4 };
-      if (segmentFree(at, slid, floor, blocking)) {
+      if (insidePolygon(slid, floor) && segmentFree(at, slid, floor, blocking)) {
         const slidM = ground.from(slid);
         const slideV: FloorPoint = { x: (slidM.x - p.x) / dt, y: (slidM.y - p.y) / dt };
         const slideMag = Math.hypot(slideV.x, slideV.y);

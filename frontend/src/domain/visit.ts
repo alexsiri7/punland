@@ -9,7 +9,16 @@ import {
   someonePassing,
   steerStep,
 } from './giveway';
-import { type FloorPoint, insideObstacle, insidePolygon, segmentFree, smoothPath, walkPath } from './geometry';
+import {
+  type FloorPoint,
+  insideObstacle,
+  insidePolygon,
+  nearestFree,
+  nearestWalkable,
+  segmentFree,
+  smoothPath,
+  walkPath,
+} from './geometry';
 import { easedSpeed, groundLength, ROUND_RADIUS, stepToward } from './pace';
 import { type Gait, groundSpaceOf, SCENE_GAIT } from './patrol';
 
@@ -62,13 +71,46 @@ export interface Visitor {
 const ZERO: FloorPoint = { x: 0, y: 0 };
 const distance = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/** The way from one point to another: round the floor's dents when both are on it, else straight. */
+/**
+ * The way from one point to another: round the floor's dents when on the walkable floor (routing
+ * through the nearest walkable entry/exit point when one endpoint is off-floor, and falling back to
+ * obstacle-free floor routing if static footprints box in `from` so visitors never vanish mid-room).
+ */
 function way(v: Pick<Visitor, 'floor' | 'obstacles' | 'gait'>, from: FloorPoint, to: FloorPoint): FloorPoint[] {
-  const walkable = v.floor.length >= 3 && insidePolygon(from, v.floor) && insidePolygon(to, v.floor);
-  if (!walkable) return [{ ...to }];
-  const corners = walkPath(from, to, v.floor, v.obstacles);
-  // In a room in metres, its bends rounded (#494).
-  return v.gait.ease ? smoothPath(from, corners, v.floor, v.obstacles, ROUND_RADIUS, v.gait.space) : corners;
+  if (v.floor.length < 3) return [{ ...to }];
+  const fromIn = insidePolygon(from, v.floor);
+  const toIn = insidePolygon(to, v.floor);
+  if (!fromIn && !toIn) return [{ ...to }];
+
+  const routeOnFloor = (a: FloorPoint, b: FloorPoint): FloorPoint[] => {
+    let corners = walkPath(a, b, v.floor, v.obstacles);
+    const end = corners.at(-1);
+    if (!end || distance(end, b) > 0.1) {
+      const clear = walkPath(a, b, v.floor, []);
+      if (clear.length > 0 && distance(clear.at(-1)!, b) < (end ? distance(end, b) : Infinity)) {
+        corners = clear;
+      }
+    }
+    if (corners.length === 0 || (corners.length === 1 && distance(corners[0]!, a) < 1e-6 && distance(a, b) > 1e-3)) {
+      corners = [{ ...b }];
+    }
+    return v.gait.ease ? smoothPath(a, corners, v.floor, v.obstacles, ROUND_RADIUS, v.gait.space) : corners;
+  };
+
+  if (fromIn && toIn) return routeOnFloor(from, to);
+
+  if (fromIn && !toIn) {
+    const exitCandidate = nearestFree(to, v.floor, v.obstacles);
+    const exit = insidePolygon(exitCandidate, v.floor) ? exitCandidate : nearestWalkable(to, v.floor);
+    const onFloorLeg = distance(from, exit) > 1e-6 ? routeOnFloor(from, exit) : [];
+    return [...onFloorLeg, { ...to }];
+  }
+
+  // !fromIn && toIn
+  const entryCandidate = nearestFree(from, v.floor, v.obstacles);
+  const entry = insidePolygon(entryCandidate, v.floor) ? entryCandidate : nearestWalkable(from, v.floor);
+  const onFloorLeg = distance(entry, to) > 1e-6 ? routeOnFloor(entry, to) : [{ ...to }];
+  return distance(from, entry) > 1e-6 ? [entry, ...onFloorLeg] : onFloorLeg;
 }
 
 /**
@@ -187,12 +229,16 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
               else break;
             }
             if (!segmentFree(at, route[0]!, v.floor, blocking) && insidePolygon(end, v.floor)) {
-              route = way(v, at, end);
+              const nearAt = { x: at.x + (route[0]!.x - at.x) * 1e-3, y: at.y + (route[0]!.y - at.y) * 1e-3 };
+              if (!insidePolygon(nearAt, v.floor) || !segmentFree(nearAt, route[0]!, v.floor, blocking)) {
+                route = way(v, at, end);
+              }
             }
           }
           while (route.length > 1 && distance(at, route[0]!) < 1e-6) route.shift();
 
           const pace = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), chunk) : v.gait.pace;
+          const targetOnFloor = onFloor && v.floor.length >= 3 && insidePolygon(route[0]!, v.floor);
           const res = steerStep({
             at,
             target: route[0]!,
@@ -201,8 +247,8 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
             dtMs: chunk,
             velocity,
             others,
-            floor: v.floor,
-            obstacles: v.obstacles,
+            floor: targetOnFloor ? v.floor : [],
+            obstacles: targetOnFloor ? v.obstacles : [],
             space: v.gait.space,
             ground,
           });
@@ -220,9 +266,12 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
               if (walkable) {
                 const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
                 if (round.length > 0) {
-                  const detour = way({ ...v, obstacles: [...v.obstacles, ...round] }, at, end);
-                  const detourEnd = detour.at(-1);
+                  const raw = walkPath(at, end, v.floor, [...v.obstacles, ...round]);
+                  const detourEnd = raw.at(-1);
                   if (detourEnd && distance(detourEnd, end) <= 1e-3) {
+                    const detour = v.gait.ease
+                      ? smoothPath(at, raw, v.floor, [...v.obstacles, ...round], ROUND_RADIUS, v.gait.space)
+                      : raw;
                     return { ...v, at, route: detour, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false };
                   }
                 }
@@ -248,8 +297,16 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
             ? { ...v, phase: 'here', left: v.stayMs, at, route, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: false, yielded: false }
             : { ...v, phase: 'away', left: v.awayMs, at, route, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: false, yielded: false };
         }
-        if (!yielded) return { ...v, at, route, speed, velocity, waited, bestDist, replanned, yielded };
+      if (!yielded) return { ...v, at, route, speed, velocity, waited, bestDist, replanned, yielded };
         remainMs = left;
+      }
+
+      if (route.length > 0 && v.floor.length >= 3 && insidePolygon(at, v.floor)) {
+        const end = route.at(-1)!;
+        const blocking = v.obstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(end, o));
+        if (!segmentFree(at, route[0]!, v.floor, blocking) && insidePolygon(end, v.floor)) {
+          route = way(v, at, end);
+        }
       }
 
       const nextSpeed = v.gait.ease ? easedSpeed(speed, v.gait.pace, groundLength(at, route, v.gait.space), remainMs) : v.gait.pace;

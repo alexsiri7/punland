@@ -349,12 +349,48 @@ describe('noticing in the pub (app)', () => {
     expect(gestures(renderer, 'regular-goat')).toEqual([]);
   });
 
-  it('the bartender, standing with nothing to do, does not stand frozen in idle', () => {
+  it('a standing character with nothing to do does not stand frozen in idle', () => {
+    const { renderer, frames } = start();
+    frames(FIDGET_MAX_MS * 3);
+    const played = gestures(renderer, 'elvis-parsley');
+    expect(played.length).toBeGreaterThanOrEqual(2);
+    for (const clip of played) expect(FIDGETS.map((f) => f.clip as string)).toContain(clip);
+  });
+
+  it('the bartender serves bar patrons and still fidgets while idle between orders', () => {
     const { renderer, frames } = start();
     frames(FIDGET_MAX_MS * 3);
     const played = gestures(renderer, 'bartender');
-    expect(played.length).toBeGreaterThanOrEqual(2);
-    for (const clip of played) expect(FIDGETS.map((f) => f.clip as string)).toContain(clip);
+    const fidgetSet = new Set<string>(FIDGETS.map((f) => f.clip));
+    expect(played).toContain('give');
+    expect(played.filter((c) => fidgetSet.has(c)).length).toBeGreaterThanOrEqual(1);
+  });
+
+  it('paired seated diners in the pub chat, glance at each other, and match their table props', () => {
+    const { renderer, frames } = start();
+    // Run long enough for both bartender (bar stools) and Dolly (floor tables) to deliver orders.
+    frames(120_000);
+    const clipsOf = (who: string) =>
+      renderer.calls.flatMap((c) => (c.method === 'play' && c.who === who ? [c.clip] : []));
+    const goatClips = clipsOf('regular-goat');
+    const leekClips = clipsOf('regular-leek');
+    expect([...goatClips, ...leekClips].some((c) => c === 'chat' || c === 'laugh')).toBe(true);
+    // They look at each other as companions at the bar.
+    expect(glances(renderer, 'regular-goat')).toContain('regular-leek');
+    expect(glances(renderer, 'regular-leek')).toContain('regular-goat');
+    // Left banquette group (badger + sheryl + fox): Foxy Chipps orders plate-of-chips, so eats when served.
+    const foxClips = clipsOf('regular-fox');
+    expect(foxClips.some((c) => c === 'chat' || c === 'laugh')).toBe(true);
+    expect(foxClips).toContain('eat');
+  });
+
+  it('a lone seated patron fidgets gently while waiting for service instead of sitting frozen', () => {
+    const { renderer, frames } = start();
+    // Frank Sinatrout sits alone at high1_1; while waiting for Dolly to reach him he fidgets softly.
+    frames(FIDGET_MAX_MS * 2);
+    const played = gestures(renderer, 'frank-sinatrout');
+    expect(played.length).toBeGreaterThanOrEqual(1);
+    for (const clip of played) expect(['nod', 'shrug', 'listen']).toContain(clip);
   });
 
   it('with reduced motion, it only glances: no greetings, fidgets or table chatter', () => {
