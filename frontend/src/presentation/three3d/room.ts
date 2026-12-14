@@ -3083,7 +3083,7 @@ export class Room {
   private cut = false;
 
   /** Which shoulder a close-up looks over, by the hotspot it is on: flipped from the room camera's side (twoShot). */
-  private shotSide: { hotspot: string; flip: boolean } | null = null;
+  private shotSide: { hotspot: string; flip: boolean; blocked: boolean } | null = null;
 
   /** Whether anything drawn in the room, but `except`, stands between `from` and `to`. */
   private blocked(from: Vector3, to: Vector3, except: Object3D[]): boolean {
@@ -3150,13 +3150,14 @@ export class Room {
         .add(new Vector3(0, 0.02 * tall, 0));
     // Over the other shoulder where something in the room (the coach station's map stand) stands
     // between the camera and the character's face on this side and not on that one; chosen once
-    // per close-up, so the shot doesn't jump as someone walks past.
-    if (this.shotSide?.hotspot !== hotspot) {
+    // per close-up so the shot doesn't jump as someone walks past, re-checking only if both sides
+    // started blocked (e.g. while a behind-the-bar speaker finishes stepping out into the open).
+    if (this.shotSide?.hotspot !== hotspot || this.shotSide.blocked) {
       const face = this.eyesOf(other, far);
-      const flip =
-        this.blocked(from(side), face, [player, other]) &&
-        !this.blocked(from(side.clone().negate()), face, [player, other]);
-      this.shotSide = { hotspot, flip };
+      const normalBlocked = this.blocked(from(side), face, [player, other]);
+      const flippedBlocked = normalBlocked ? this.blocked(from(side.clone().negate()), face, [player, other]) : false;
+      const flip = normalBlocked && !flippedBlocked;
+      this.shotSide = { hotspot, flip, blocked: normalBlocked && flippedBlocked };
     }
     if (this.shotSide.flip) side.negate();
     const position = from(side);

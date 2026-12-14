@@ -77,6 +77,7 @@ import {
   isTownClockPaused,
   routineAt,
   isValidSongScore,
+  optimizeTalkSpot,
   playsOf,
   memorable,
   memoryCandidates,
@@ -650,10 +651,15 @@ function step(content: Content, state: GameState, command: Command, events: Game
         const cleared = hush(select(state, null, events), events);
         return interact(content, { ...cleared, walk: null }, hotspot, null, events);
       }
-      const moving = 'entity' in hotspot.target && (Boolean(hotspot.target.patrol) || isVisitingHotspot(roomOf(content, state.room), hotspot));
-      const to =
-        talkingDistance(content, state, hotspot, moving ? command.near : undefined) ??
-        (command.near && moving ? beside(content, state, command.near) : apartFrom(content, state, hotspot, clearOfCharacters(content, state, hotspot.walkTo)));
+      const moving =
+        'entity' in hotspot.target &&
+        (Boolean(hotspot.target.patrol) ||
+          Boolean(hotspot.target.serves) ||
+          isVisitingHotspot(roomOf(content, state.room), hotspot));
+      const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
+      const to = isCharacter
+        ? talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders)
+        : clearOfCharacters(content, state, hotspot.walkTo);
       // Small on a map, the player runs to a pin.
       const run = command.run || (item === null && isPin(hotspot));
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, run || undefined);
@@ -3948,8 +3954,8 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const room = roomOf(content, state.room);
   const space = walkSpace(room.units);
   return room.hotspots
-    // A character on its rounds, or coming and going, is not where its hotspot stands it: the player walks past it.
-    .filter((h) => 'entity' in h.target && !h.target.patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    // A character on its rounds, serving, or coming and going is not where its hotspot stands it: the player walks past it.
+    .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
 }
 
@@ -3970,21 +3976,46 @@ function standingOn(state: GameState, h: Hotspot, space: WalkSpace): FloorPoint[
  */
 export const CHAT_DISTANCE = { metres: 1.0, scene: 125 } as const;
 /**
- * Already near enough to the character of `hotspot` (standing at `near` on its rounds, else where
- * it is placed) to deal with it, and not too near: the player stays where they stand, a step at most,
- * rather than walking round to its `walkTo` (owner 2026-12-12: clicking Dolly Partridge from next to
- * her walked Paws across the pub). Null otherwise, and for anything that isn't a character.
+ * Picks the optimal spot for the player to stand when talking to or dealing with a character
+ * hotspot: stays put if already within talking distance and unobstructed, else prefers `beside`
+ * (for a moving character) or `apartFrom(walkTo)` (for a static one) when clear, and otherwise
+ * searches the walkable floor around the character for the closest unobstructed sightline clear of
+ * static and dynamic bystanders.
  */
-function talkingDistance(content: Content, state: GameState, hotspot: Hotspot, near: FloorPoint | undefined): FloorPoint | null {
-  if (!('entity' in hotspot.target) || !content.characters[hotspot.target.entity]) return null;
-  const { units } = walkingIn(content, state.room);
-  const at = near ?? placedAt(state, state.room, hotspot.id, hotspot.target.at);
-  const apart = Math.hypot(state.at.x - at.x, state.at.y - at.y);
-  const gap = CHAT_DISTANCE[units];
-  return apart >= 0.6 * gap && apart <= NEAR_ENOUGH * gap ? { ...state.at } : null;
+function talkingSpot(
+  content: Content,
+  state: GameState,
+  hotspot: Hotspot,
+  near: FloorPoint | undefined,
+  bystanders?: readonly FloorPoint[],
+): FloorPoint {
+  const room = roomOf(content, state.room);
+  const { floor, space, units } = walkingIn(content, state.room);
+  const targetAt = near ?? placedAt(state, state.room, hotspot.id, (hotspot.target as { at: FloorPoint }).at);
+  const preferred =
+    near !== undefined
+      ? beside(content, state, near)
+      : apartFrom(content, state, hotspot, clearOfCharacters(content, state, hotspot.walkTo));
+  const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+  const blockers: FloorPoint[] = [];
+  for (const h of room.hotspots) {
+    if (h.id === hotspot.id || !('entity' in h.target) || !content.characters[h.target.entity]) continue;
+    if (h.target.patrol || h.target.serves || isVisitingHotspot(room, h) || !isPresent(content, state, h)) continue;
+    blockers.push(placedAt(state, state.room, h.id, h.target.at));
+  }
+  if (bystanders) blockers.push(...bystanders);
+  return optimizeTalkSpot({
+    playerAt: state.at,
+    targetAt,
+    preferred,
+    gap: CHAT_DISTANCE[units],
+    floor,
+    around,
+    space,
+    blockers,
+    allowStay: true,
+  }).at;
 }
-/** How many CHAT_DISTANCEs from a character the player may stand and deal with it without walking up. */
-const NEAR_ENOUGH = 1.5;
 
 /** How far from a character on its rounds the player stops to deal with it. */
 const BESIDE = CHAT_DISTANCE;
@@ -4043,7 +4074,7 @@ function clearOfCharacters(content: Content, state: GameState, point: FloorPoint
   const room = roomOf(content, state.room);
   const characters = room.hotspots
     .filter((h) => 'entity' in h.target && Boolean(content.characters[h.target.entity]))
-    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !(h.target as { serves?: unknown }).serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!characters.some((o) => insideObstacle(at, o))) return point;
   const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
