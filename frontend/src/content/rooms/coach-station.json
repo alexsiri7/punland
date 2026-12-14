@@ -1147,7 +1147,7 @@
           "wait": 1000
         },
         {
-          "say": "Punland! Finally here! Now to become a star!"
+          "say": "Punland! Finally here!"
         },
         {
           "wait": 300
@@ -1168,6 +1168,10 @@
         {
           "set": "arrived",
           "to": true
+        },
+        {
+          "say": "Hi, I'm {protagonist}, and I want to be a star!",
+          "to": "cop"
         },
         {
           "converse": "cop-talk"

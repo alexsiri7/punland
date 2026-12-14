@@ -1081,8 +1081,13 @@ export type AnnounceTarget = (typeof ANNOUNCE_BUTTONS)[number] | WorldId;
 
 /** One thing an interaction does. */
 export type Effect =
-  /** The player says the line, or the character `by`. */
-  | { say: string; by?: CharacterId; gesture?: Gesture; mood?: Mood }
+  /**
+   * The player says the line, or the character `by`. `to` (schema 1.89): the character the player
+   * says it to; when a conversation with that character starts right after, the line is the
+   * player's first in it and the character answers it (the beet cop's "Hi, I'm ..., and I want to
+   * be a star!").
+   */
+  | { say: string; by?: CharacterId; to?: CharacterId; gesture?: Gesture; mood?: Mood }
   /**
    * Into another room of the same world: at `at`, or that room's `start`. `via` (schema 1.40): a
    * door hotspot of the room arrived in, which the player comes in through, from behind it to `at`

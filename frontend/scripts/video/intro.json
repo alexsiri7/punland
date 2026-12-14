@@ -6,6 +6,7 @@
     "cop": {
       "opening": { "line": "", "options": ["Where do the musicians hang out?", "Nice hat. Is it regulation?", "Do you like music, officer?"] },
       "replies": [
+        { "line": "A star, eh? Only star round here is the one on my badge, son. Shiny, mind.", "options": ["Where do the musicians hang out?", "Nice hat. Is it regulation?", "Do you like music, officer?"] },
         { "line": "The music lot? The Three Crows, up the road. Get a map first, son: the free ones, by the exit.", "options": ["Thanks, officer!", "Is the map really free?", "Can you hum me something?"] }
       ]
     }

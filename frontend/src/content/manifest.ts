@@ -130,8 +130,10 @@ export interface Manifest {
  * mentions them.
  * And 88 a goal's `description`: what it is about, shown when the player points at it in the
  * goals panel, or clicks or taps it.
+ * And 89 a `say`'s `to`: the character the player says the line to, so a talk with them that
+ * starts right after begins with it, and they answer it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 88 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 89 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

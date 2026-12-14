@@ -229,8 +229,11 @@ export type GameEvent =
    * post's photo", domain/post.ts).
    */
   | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject }
-  /** A line said; `thought` when the cat only thinks it (a `think`). */
-  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true }
+  /**
+   * A line said; `thought` when the cat only thinks it (a `think`); `to`, the character the cat
+   * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it.
+   */
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId }
   | { type: 'hushed' }
   /** The line up was skipped: show the next one now. */
   | { type: 'skipped' }
