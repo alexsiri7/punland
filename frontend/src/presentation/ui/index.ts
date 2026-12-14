@@ -19,7 +19,7 @@ import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
 import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
 import { createCreditsView } from './credits';
-import { createDevTools, type DevStore } from './dev';
+import { createDevTools, type DevStore, type PlayLog } from './dev';
 import type { CharacterAiStore } from './characterAi';
 import { createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
@@ -47,7 +47,7 @@ import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { DialogueBackend } from './dialogue';
-export type { DevStore } from './dev';
+export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
 export type { FeedbackOutcome, FeedbackSender } from './feedback';
 
@@ -108,6 +108,8 @@ export function mountUi(
   characterAi?: CharacterAiStore,
   /** Sends the player's feedback (Settings, Send feedback); none, no Feedback section. */
   feedback?: FeedbackSender,
+  /** Playtest log observer & exporter (app/telemetry.ts): tracks Eye hints, thoughts, and dev turns. */
+  playLog?: PlayLog,
 ): Ui {
   const doc = container.ownerDocument;
   const uiClick = () => sound?.play?.('sfx/ui-click', 0.45);
@@ -141,15 +143,28 @@ export function mountUi(
     // Every line said while the chat drawer is up shows in it, not over the speakers.
     (by) => (drawer !== null && !drawer.hidden) || post.takes(by),
   );
-  const dev = devStore ? createDevTools(doc, session, devStore) : null;
+  const dev = devStore ? createDevTools(doc, session, devStore, playLog) : null;
   const conversation = createDialoguePanel(
     doc,
     session,
     dialogue,
     {
       ...on,
-      turn: (character, turn, alreadySpoke) => {
+      turn: (character, turn, alreadySpoke, playerSaid) => {
         dev?.turn(character, turn);
+        const fired = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : undefined;
+        playLog?.recordTurn({
+          character,
+          ...(playerSaid && { player: playerSaid }),
+          line: turn.line,
+          options: turn.options.map((o) => o.text),
+          questions: (session.openQuestions?.() ?? []).map((q) => q.id),
+          ...(turn.debug?.offered && { offered: turn.debug.offered }),
+          ...(fired && { fired }),
+          ended: turn.ended,
+          ...(turn.reason && { reason: turn.reason }),
+          ...(turn.source && { source: turn.source.model }),
+        });
         if (!alreadySpoke) on.turn?.(character, turn);
       },
       spoke: (character, preview) => {
@@ -205,10 +220,19 @@ export function mountUi(
   const reveal = createHotspotReveal(doc, session, renderer, () => {
     cancelCopBlink();
     hintFromEye = true;
-    session.dispatch({ type: 'think', n: eyeHintDepth });
+    const events = session.dispatch({ type: 'think', n: eyeHintDepth });
     hintFromEye = false;
     eyeHintDepth += 1;
-    applyHintTarget(hintTargetOf(session.content, session.state) ?? null);
+    const target = hintTargetOf(session.content, session.state) ?? null;
+    applyHintTarget(target);
+    const thoughtEvent = events.find((e) => e.type === 'said' && e.thought);
+    playLog?.recordEyeHint({
+      room: session.state.room,
+      ...(target && { targetKind: target.kind }),
+      ...(target && 'id' in target && { targetId: target.id }),
+      ...(thoughtEvent && thoughtEvent.type === 'said' && { text: thoughtEvent.line }),
+      goals: (session.openGoals?.() ?? []).map((g) => g.id),
+    });
   });
   const scrollHints = createScrollHints(doc, session, renderer);
   inventory.map?.addEventListener('click', () => {
@@ -308,7 +332,14 @@ export function mountUi(
     if (event.type === 'said' && event.thought && !hintFromEye) {
       // Automatic idle hint: blink the Eye button AND blink the hinted target.
       reveal.blinkEye(true);
-      applyHintTarget(hintTargetOf(session.content, session.state) ?? null);
+      const target = hintTargetOf(session.content, session.state) ?? null;
+      applyHintTarget(target);
+      playLog?.recordThought({
+        room: session.state.room,
+        ...(target && { targetKind: target.kind }),
+        ...(target && 'id' in target && { targetId: target.id }),
+        text: event.line,
+      });
       return;
     }
 

@@ -11,19 +11,23 @@ kept RETAIN_DAYS and then pruned; feedback is kept. scripts/play_report.sql read
 """
 
 import datetime as dt
+import hmac
 import json
 import logging
 import re
+import statistics
 import threading
 import time
+from collections import defaultdict
 from typing import Annotated, Any
 
 import sqlalchemy as sa
-from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi import APIRouter, Header, HTTPException, Query, Request, Response
+from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
-from .auth import SignedIn
+from .auth import DEV, PROD, SignedIn, current_account
 from .limits import DailyCounter
 from .saves import feedback, play_events
 
@@ -141,7 +145,408 @@ class Pruner:
             return True
 
 
-def router() -> APIRouter:
+PROGRESSED = frozenset(
+    {
+        "used",
+        "goalReached",
+        "itemAdded",
+        "pickedUp",
+        "triggerFired",
+        "conversationStarted",
+        "roomChanged",
+    }
+)
+
+
+def _as_utc(value: dt.datetime) -> dt.datetime:
+    return value if value.tzinfo is not None else value.replace(tzinfo=dt.UTC)
+
+
+def _offset(seconds: float) -> str:
+    total = max(0, int(seconds))
+    return f"+{total // 60:02d}:{total % 60:02d}"
+
+
+def list_dev_sessions(
+    engine: sa.Engine, *, limit: int = 20, game: str | None = None
+) -> list[dict[str, Any]]:
+    """Recent dev-site playtest sessions, newest first."""
+    stmt = (
+        sa.select(play_events)
+        .where(play_events.c.site == DEV)
+        .order_by(play_events.c.at.desc(), play_events.c.id.desc())
+        .limit(5000)
+    )
+    if game:
+        stmt = stmt.where(play_events.c.game == game)
+    with engine.connect() as conn:
+        rows = [dict(r._mapping) for r in conn.execute(stmt)]
+
+    by_session: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_session[row["session"]].append(row)
+
+    summaries: list[dict[str, Any]] = []
+    for session_id, evs in by_session.items():
+        evs.sort(key=lambda r: (_as_utc(r["at"]), r["id"]))
+        started = _as_utc(evs[0]["at"])
+        ended = _as_utc(evs[-1]["at"])
+        act = None
+        room = None
+        goals: list[str] = []
+        eye_hints = 0
+        turns = 0
+        for ev in evs:
+            kind = ev["kind"]
+            data = ev["data"] if isinstance(ev["data"], dict) else {}
+            if kind == "start":
+                act = data.get("act") or act
+                room = data.get("room") or room
+            elif kind == "act" and data.get("act"):
+                act = data["act"]
+            elif kind == "room" and data.get("room"):
+                room = data["room"]
+            elif kind == "goal" and data.get("goal"):
+                g = str(data["goal"])
+                if g not in goals:
+                    goals.append(g)
+            elif kind == "eyeHint":
+                eye_hints += 1
+            elif kind == "turn":
+                turns += 1
+        summaries.append(
+            {
+                "session": session_id,
+                "game": evs[0]["game"],
+                "started_at": started.isoformat(),
+                "last_at": ended.isoformat(),
+                "duration_seconds": int((ended - started).total_seconds()),
+                "events": len(evs),
+                "act": act,
+                "last_room": room,
+                "goals_reached": goals,
+                "eye_hints": eye_hints,
+                "turns": turns,
+            }
+        )
+    summaries.sort(key=lambda s: s["last_at"], reverse=True)
+    return summaries[: max(1, min(limit, 100))]
+
+
+def read_dev_session(
+    engine: sa.Engine, session_id: str, *, game: str | None = None
+) -> tuple[str, list[dict[str, Any]]]:
+    """All play_events for one dev-site session (or 'latest'), chronologically ordered."""
+    with engine.connect() as conn:
+        target = session_id
+        if session_id == "latest":
+            latest_stmt = (
+                sa.select(play_events.c.session)
+                .where(play_events.c.site == DEV)
+                .order_by(play_events.c.at.desc(), play_events.c.id.desc())
+                .limit(1)
+            )
+            if game:
+                latest_stmt = latest_stmt.where(play_events.c.game == game)
+            found = conn.execute(latest_stmt).scalar_one_or_none()
+            if found is None:
+                return "", []
+            target = str(found)
+        stmt = (
+            sa.select(play_events)
+            .where(play_events.c.site == DEV, play_events.c.session == target)
+            .order_by(play_events.c.at.asc(), play_events.c.id.asc())
+        )
+        rows = [dict(r._mapping) for r in conn.execute(stmt)]
+    return target, rows
+
+
+def format_session_markdown(session_id: str, rows: list[dict[str, Any]]) -> str:
+    """Renders a dev-site playtest session as a compact chronological Markdown transcript."""
+    if not rows:
+        return f"# Punland Playtest Log (`{session_id}`)\n\nNo events recorded.\n"
+    start_at = _as_utc(rows[0]["at"])
+    end_at = _as_utc(rows[-1]["at"])
+    game = rows[0]["game"]
+    goals_reached: list[str] = []
+    last_act = "?"
+    last_room = "?"
+    for r in rows:
+        d = r["data"] if isinstance(r["data"], dict) else {}
+        if r["kind"] == "start":
+            last_act = str(d.get("act", last_act))
+            last_room = str(d.get("room", last_room))
+        elif r["kind"] == "act" and d.get("act"):
+            last_act = str(d["act"])
+        elif r["kind"] == "room" and d.get("room"):
+            last_room = str(d["room"])
+        elif r["kind"] == "goal" and d.get("goal"):
+            g = str(d["goal"])
+            if g not in goals_reached:
+                goals_reached.append(g)
+
+    dur = _offset((end_at - start_at).total_seconds())[1:]
+    lines = [
+        f"# Punland Playtest Log (`{session_id}`)",
+        "",
+        f"- **Game:** `{game}`",
+        f"- **Started:** {start_at.isoformat()}",
+        f"- **Duration:** {dur} ({len(rows)} events)",
+        f"- **Last state:** Act `{last_act}` · Room `{last_room}`",
+        "- **Goals reached:** "
+        + (", ".join(f"`{g}`" for g in goals_reached) if goals_reached else "(none)"),
+        "",
+        "## Timeline",
+        "",
+    ]
+    for r in rows:
+        t = _offset((_as_utc(r["at"]) - start_at).total_seconds())
+        kind = r["kind"]
+        d = r["data"] if isinstance(r["data"], dict) else {}
+        if kind == "start":
+            lines.append(
+                f"- **{t}** ▶ Start (`{d.get('mode')}`) in `{d.get('room')}` (act `{d.get('act')}`)"
+            )
+        elif kind == "room":
+            lines.append(f"- **{t}** 🚪 Enter room `{d.get('room')}`")
+        elif kind == "world":
+            lines.append(f"- **{t}** 🌌 Switch world → `{d.get('world')}`")
+        elif kind == "act":
+            lines.append(f"- **{t}** 🎬 Act started: `{d.get('act')}`")
+        elif kind == "goalAdded":
+            lines.append(f"- **{t}** 📌 Goal added: `{d.get('goal')}`")
+        elif kind == "goal":
+            lines.append(f"- **{t}** ✅ Goal reached: `{d.get('goal')}`")
+        elif kind == "pickUp":
+            lines.append(f"- **{t}** 🎒 Picked up `{d.get('item')}` (from `{d.get('hotspot')}`)")
+        elif kind == "itemAdded":
+            lines.append(f"- **{t}** ➕ Item added: `{d.get('item')}`")
+        elif kind == "learned":
+            lines.append(f"- **{t}** 💡 Learned: `{d.get('knowledge')}`")
+        elif kind == "trigger":
+            lines.append(f"- **{t}** ⚡ Trigger fired: `{d.get('character')}/{d.get('trigger')}`")
+        elif kind == "interact":
+            came = d.get("came") if isinstance(d.get("came"), list) else []
+            progressed = any(c in PROGRESSED for c in came)
+            badge = "✓" if progressed else "❌ dead-end"
+            via = f" with `{d['item']}`" if d.get("item") else ""
+            came_str = ", ".join(str(c) for c in came) or "nothing"
+            lines.append(f"- **{t}** 👆 Click `{d.get('hotspot')}`{via} → {badge} ({came_str})")
+        elif kind == "combine":
+            came = d.get("came") if isinstance(d.get("came"), list) else []
+            came_str = ", ".join(str(c) for c in came) or "nothing"
+            lines.append(f"- **{t}** 🔧 Combine `{d.get('item')}` + `{d.get('on')}` → ({came_str})")
+        elif kind == "eyeHint":
+            tk = d.get("targetKind")
+            tid = d.get("targetId", "")
+            target = f"{tk}:{tid}" if tk else "none"
+            txt = f': "{d["text"]}"' if d.get("text") else ""
+            lines.append(f"- **{t}** 👁 **Eye hint** in `{d.get('room')}` (target: `{target}`){txt}")
+        elif kind == "thought":
+            tk = d.get("targetKind")
+            tid = d.get("targetId", "")
+            target = f"{tk}:{tid}" if tk else "none"
+            lines.append(
+                f"- **{t}** 💭 Idle thought in `{d.get('room')}`"
+                f' (target: `{target}`): "{d.get("text", "")}"'
+            )
+        elif kind == "hint":
+            lines.append(
+                f"- **{t}** ❓ Asked `{d.get('character')}` for hint about `{d.get('target')}`"
+            )
+        elif kind == "talk":
+            item = f" (showing `{d['item']}`)" if d.get("item") else ""
+            lines.append(f"- **{t}** 💬 Started talking to `{d.get('character')}`{item}")
+        elif kind == "turn":
+            parts: list[str] = []
+            if d.get("player"):
+                parts.append(f'Paws: "{d["player"]}"')
+            if d.get("line"):
+                parts.append(f'{d.get("character")}: "{d["line"]}"')
+            joined = " → ".join(parts) or "(turn)"
+            lines.append(f"- **{t}** 🗣 `{d.get('character')}` — {joined}")
+            opts = d.get("options")
+            if isinstance(opts, list) and opts:
+                lines.append("  - Options: " + " | ".join(f'"{o}"' for o in opts))
+            qs = d.get("questions")
+            if isinstance(qs, list) and qs:
+                lines.append("  - Open questions: " + ", ".join(f"`{q}`" for q in qs))
+            offered = d.get("offered")
+            if isinstance(offered, list) and offered:
+                lines.append("  - Offered triggers: " + ", ".join(f"`{o}`" for o in offered))
+            fired = d.get("fired")
+            if isinstance(fired, list) and fired:
+                lines.append("  - Fired: " + ", ".join(f"`{f}`" for f in fired))
+            if d.get("reason"):
+                lines.append(f"  - Fallback reason: `{d['reason']}`")
+        elif kind == "said":
+            lines.append(f'- **{t}** 🗨 `{d.get("by", "paws")}`: "{d.get("text", "")}"')
+        elif kind == "active":
+            gs = d.get("goals") if isinstance(d.get("goals"), list) else []
+            lines.append(
+                f"- **{t}** ⏱ Active min {d.get('mins')} in `{d.get('room')}` "
+                f"(open: {', '.join(f'`{g}`' for g in gs) or 'none'})"
+            )
+        elif kind == "error":
+            lines.append(f"- **{t}** 🚨 Error in `{d.get('room')}`: {d.get('message')}")
+        else:
+            lines.append(f"- **{t}** `{kind}` {json.dumps(d)}")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def build_quality_report(engine: sa.Engine, *, site: str = PROD, days: int = 30) -> dict[str, Any]:
+    """Per-goal puzzle quality & friction report computed from play_events."""
+    since = dt.datetime.now(dt.UTC) - dt.timedelta(days=max(1, min(days, 180)))
+    stmt = (
+        sa.select(play_events)
+        .where(play_events.c.site == site, play_events.c.at >= since)
+        .order_by(play_events.c.at.asc(), play_events.c.id.asc())
+    )
+    with engine.connect() as conn:
+        rows = [dict(r._mapping) for r in conn.execute(stmt)]
+
+    by_session: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for row in rows:
+        by_session[row["session"]].append(row)
+
+    goal_seen: dict[str, set[str]] = defaultdict(set)
+    goal_reached: dict[str, set[str]] = defaultdict(set)
+    goal_durations: dict[str, list[float]] = defaultdict(list)
+    goal_dead_ends: dict[str, int] = defaultdict(int)
+    goal_eye_hints: dict[str, int] = defaultdict(int)
+    goal_npc_hints: dict[str, int] = defaultdict(int)
+    goal_room_hops: dict[str, int] = defaultdict(int)
+    dead_end_pairs: dict[str, int] = defaultdict(int)
+    eye_hint_rooms: dict[str, int] = defaultdict(int)
+
+    for session_id, evs in by_session.items():
+        open_since: dict[str, dt.datetime] = {}
+        for ev in evs:
+            at = _as_utc(ev["at"])
+            kind = ev["kind"]
+            d = ev["data"] if isinstance(ev["data"], dict) else {}
+            if kind == "goalAdded" and d.get("goal"):
+                g = str(d["goal"])
+                goal_seen[g].add(session_id)
+                open_since.setdefault(g, at)
+            elif kind == "start":
+                for g in d.get("goals") or []:
+                    gs = str(g)
+                    goal_seen[gs].add(session_id)
+                    open_since.setdefault(gs, at)
+            elif kind == "goal" and d.get("goal"):
+                g = str(d["goal"])
+                goal_seen[g].add(session_id)
+                goal_reached[g].add(session_id)
+                started = open_since.pop(g, None)
+                if started is not None:
+                    goal_durations[g].append(max(0.0, (at - started).total_seconds() / 60.0))
+            elif kind == "interact":
+                came = d.get("came") if isinstance(d.get("came"), list) else []
+                if not any(c in PROGRESSED for c in came):
+                    key = f"{d.get('item') or '(click)'} -> {d.get('hotspot')}"
+                    dead_end_pairs[key] += 1
+                    for g in open_since:
+                        goal_dead_ends[g] += 1
+            elif kind == "eyeHint":
+                rm = str(d.get("room", "?"))
+                tgt = f"{d.get('targetKind', 'none')}:{d.get('targetId', '')}"
+                eye_hint_rooms[f"{rm} ({tgt})"] += 1
+                targets = d.get("goals") if isinstance(d.get("goals"), list) else list(open_since)
+                for g in targets:
+                    goal_eye_hints[str(g)] += 1
+            elif kind == "hint" and d.get("target"):
+                goal_npc_hints[str(d["target"])] += 1
+            elif kind == "room":
+                for g in open_since:
+                    goal_room_hops[g] += 1
+
+    goals_report: list[dict[str, Any]] = []
+    all_goals = sorted(set(goal_seen) | set(goal_reached) | set(goal_eye_hints))
+    for g in all_goals:
+        seen = len(goal_seen[g])
+        reached = len(goal_reached[g])
+        durs = goal_durations[g]
+        med_min = round(statistics.median(durs), 2) if durs else None
+        max_min = round(max(durs), 2) if durs else None
+        dead = goal_dead_ends[g]
+        eyes = goal_eye_hints[g]
+        hints = goal_npc_hints[g]
+        hops = goal_room_hops[g]
+        denom = max(1, seen)
+        drop_penalty = (1.0 - reached / denom) * 40.0 if seen else 0.0
+        friction = round(
+            drop_penalty
+            + (eyes / denom) * 15.0
+            + (hints / denom) * 12.0
+            + (dead / denom) * 4.0
+            + (med_min or 0.0) * 3.0,
+            1,
+        )
+        goals_report.append(
+            {
+                "goal": g,
+                "sessions_seen": seen,
+                "sessions_reached": reached,
+                "completion_rate": round(reached / denom, 3) if seen else None,
+                "median_minutes": med_min,
+                "max_minutes": max_min,
+                "dead_ends": dead,
+                "eye_hints": eyes,
+                "npc_hints": hints,
+                "room_hops": hops,
+                "friction_score": friction,
+            }
+        )
+    goals_report.sort(key=lambda r: r["friction_score"], reverse=True)
+    top_dead = sorted(dead_end_pairs.items(), key=lambda kv: kv[1], reverse=True)[:15]
+    top_eye = sorted(eye_hint_rooms.items(), key=lambda kv: kv[1], reverse=True)[:15]
+    return {
+        "site": site,
+        "days": days,
+        "sessions": len(by_session),
+        "events": len(rows),
+        "goals": goals_report,
+        "top_dead_ends": [{"action": k, "count": v} for k, v in top_dead],
+        "top_eye_hints": [{"where": k, "count": v} for k, v in top_eye],
+    }
+
+
+def format_report_markdown(report: dict[str, Any]) -> str:
+    """Formats build_quality_report() as a Markdown table ranked hardest-first."""
+    lines = [
+        f"# Punland Puzzle Quality Report (`site={report['site']}`, last {report['days']}d)",
+        "",
+        f"- **Sessions:** {report['sessions']} · **Events:** {report['events']}",
+        "",
+        "## Puzzles Ranked by Friction",
+        "",
+        "| Goal | Seen | Reached | Rate | Median min "
+        "| Dead-ends | Eye hints | NPC hints | Friction |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for g in report["goals"]:
+        rate = f"{int(g['completion_rate'] * 100)}%" if g["completion_rate"] is not None else "—"
+        med = f"{g['median_minutes']}" if g["median_minutes"] is not None else "—"
+        lines.append(
+            f"| `{g['goal']}` | {g['sessions_seen']} | {g['sessions_reached']} | {rate} | "
+            f"{med} | {g['dead_ends']} | {g['eye_hints']} | {g['npc_hints']} | "
+            f"**{g['friction_score']}** |"
+        )
+    if report["top_dead_ends"]:
+        lines.extend(["", "## Top Dead-End Interactions", ""])
+        for item in report["top_dead_ends"]:
+            lines.append(f"- `{item['action']}` — {item['count']}x")
+    if report["top_eye_hints"]:
+        lines.extend(["", "## Top Eye-Hint Locations", ""])
+        for item in report["top_eye_hints"]:
+            lines.append(f"- `{item['where']}` — {item['count']}x")
+    lines.append("")
+    return "\n".join(lines)
+
+
+def router(*, dev_log_token: str | None = None) -> APIRouter:
     events_today = DailyCounter(EVENTS_PER_DAY)
     feedback_today = DailyCounter(FEEDBACK_PER_DAY)
     pruner = Pruner()
@@ -152,6 +557,24 @@ def router() -> APIRouter:
         if engine is None:
             raise HTTPException(503, "telemetry is unavailable")
         return engine
+
+    def require_dev_reader(
+        request: Request,
+        authorization: str | None,
+        origin: str | None,
+    ) -> None:
+        scheme, _, token = (authorization or "").partition(" ")
+        cleaned = token.strip()
+        if (
+            dev_log_token
+            and scheme.lower() == "bearer"
+            and cleaned
+            and hmac.compare_digest(cleaned, dev_log_token)
+        ):
+            return
+        account = current_account(request, authorization, origin)
+        if account.site != DEV and not request.app.state.auth.test_login:
+            raise HTTPException(403, "dev site only")
 
     @routes.post("/telemetry", status_code=204)
     async def post_telemetry(batch: Batch, request: Request, account: SignedIn) -> Response:
@@ -204,5 +627,67 @@ def router() -> APIRouter:
         # At warning level so it shows in the deploy log, where someone may be watching.
         logger.warning("feedback received (%d characters)", len(sent.message))
         return {"ok": True}
+
+    @routes.get("/dev/sessions")
+    async def get_dev_sessions(
+        request: Request,
+        limit: Annotated[int, Query(ge=1, le=100)] = 20,
+        game: Annotated[str | None, Query(max_length=80)] = None,
+        authorization: Annotated[str | None, Header()] = None,
+        origin: Annotated[str | None, Header()] = None,
+    ) -> dict[str, Any]:
+        require_dev_reader(request, authorization, origin)
+        engine = engine_of(request)
+        sessions = await run_in_threadpool(list_dev_sessions, engine, limit=limit, game=game)
+        return {"sessions": sessions}
+
+    @routes.get("/dev/sessions/{session}")
+    async def get_dev_session(
+        session: str,
+        request: Request,
+        format: Annotated[str, Query(pattern="^(markdown|json)$")] = "markdown",
+        game: Annotated[str | None, Query(max_length=80)] = None,
+        authorization: Annotated[str | None, Header()] = None,
+        origin: Annotated[str | None, Header()] = None,
+    ) -> Any:
+        require_dev_reader(request, authorization, origin)
+        engine = engine_of(request)
+        resolved, evs = await run_in_threadpool(read_dev_session, engine, session, game=game)
+        if not evs:
+            raise HTTPException(404, "no dev playtest session found")
+        if format == "json":
+            return {
+                "session": resolved,
+                "game": evs[0]["game"],
+                "events": [
+                    {
+                        "at": _as_utc(r["at"]).isoformat(),
+                        "kind": r["kind"],
+                        "data": r["data"],
+                    }
+                    for r in evs
+                ],
+            }
+        return PlainTextResponse(
+            format_session_markdown(resolved, evs), media_type="text/markdown; charset=utf-8"
+        )
+
+    @routes.get("/dev/report")
+    async def get_dev_report(
+        request: Request,
+        site: Annotated[str, Query(pattern="^(dev|prod)$")] = PROD,
+        days: Annotated[int, Query(ge=1, le=180)] = 30,
+        format: Annotated[str, Query(pattern="^(json|markdown)$")] = "json",
+        authorization: Annotated[str | None, Header()] = None,
+        origin: Annotated[str | None, Header()] = None,
+    ) -> Any:
+        require_dev_reader(request, authorization, origin)
+        engine = engine_of(request)
+        report = await run_in_threadpool(build_quality_report, engine, site=site, days=days)
+        if format == "markdown":
+            return PlainTextResponse(
+                format_report_markdown(report), media_type="text/markdown; charset=utf-8"
+            )
+        return report
 
     return routes
