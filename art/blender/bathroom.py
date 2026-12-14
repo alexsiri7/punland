@@ -642,7 +642,8 @@ class Bathroom:
         self._part_mesh("plumbing-runs", self.plumbing_runs)
         self._part_mesh("posters", self.posters, hotspot="posters")
         self._part_mesh("radiator", self.radiator)
-        self._part_mesh("dispenser-and-bin", self.dispenser_and_bin)
+        self._part_mesh("towel-dispenser", self.towel_dispenser)
+        self._part_mesh("bin", self.wastebin, hotspot="bin")
         self._part_mesh("towel-and-sign", self.towel_and_sign)
         self._part_mesh("cubicles", self.cubicles, hotspot="cubicles")
         self.last_stall()
@@ -1977,9 +1978,9 @@ class Bathroom:
         # Small brass air-bleed nut on top-right end of radiator
         add_ellipsoid(body, (rx1 + 0.048, y_top - 0.07, z_rad), (0.018, 0.018, 0.018), "brass-warm", u_segs=8, v_segs=4)
 
-    # --- Vintage Chrome Paper Towel Dispenser & Enamel Pedal Wastebin (x=485..580). ---
+    # --- Vintage Chrome Paper Towel Dispenser & Enamel Pedal Wastebin (`hit_bin`) (x=485..580). ---
 
-    def dispenser_and_bin(self) -> None:
+    def towel_dispenser(self) -> None:
         body, wall = self.body, self.wall
         dx = self.wx(536)
 
@@ -2021,6 +2022,10 @@ class Bathroom:
         ]
         add_loft(body, towel_rings, "cream", smooth=True, cap_start=True, cap_end=True)
 
+    def wastebin(self) -> None:
+        """The pedal wastebin under the dispenser (`hit_bin`), crammed so full its lid won't shut."""
+        body, wall = self.body, self.wall
+        dx = self.wx(536)
         # Vintage enamel pedal wastebin directly underneath on the tiled floor (z = wall + 0.34, clear of walk line)
         bz = wall + 0.34
         add_lathe(body, dx, bz, [(0.0, 0.215), (0.025, 0.215), (0.032, 0.200)], "iron", sides=18)
@@ -2053,17 +2058,32 @@ class Bathroom:
         add_lathe(body, dx, bz, lid_prof, "bin-lid", sides=18, smooth=True)
         add_ellipsoid(body, (dx, 0.742, bz), (0.028, 0.018, 0.028), "chrome", u_segs=10, v_segs=5)
         lid_verts = list(set(body.bm.verts) - lid_bm_before)
-        _transform_verts(lid_verts, (-22.0, 0.0, 0.0), pivot=(dx, 0.635, bz - 0.22))
+        # Crammed full: the lid is forced up on a heap of crumpled paper towels, well over the rim.
+        _transform_verts(lid_verts, (-48.0, 0.0, 0.0), pivot=(dx, 0.635, bz - 0.22))
 
         for ox, oy, oz, r_xyz, rot, tone in (
             (-0.07, 0.64, 0.05, (0.075, 0.062, 0.068), (18, 25, -14), "cream"),
             (0.06, 0.65, 0.07, (0.068, 0.056, 0.060), (-15, -30, 22), "paper"),
             (0.00, 0.62, 0.11, (0.055, 0.048, 0.052), (10, 42, 8), "cream"),
+            (-0.13, 0.66, -0.04, (0.072, 0.060, 0.066), (30, -12, 18), "paper"),
+            (0.14, 0.67, -0.02, (0.070, 0.058, 0.064), (-22, 40, -8), "cream"),
+            (0.10, 0.68, 0.14, (0.066, 0.054, 0.060), (12, -35, 26), "cream"),
+            (-0.12, 0.69, 0.13, (0.068, 0.056, 0.062), (-8, 18, -30), "paper"),
+            (-0.03, 0.73, -0.06, (0.074, 0.062, 0.068), (26, 50, 10), "cream"),
+            (0.05, 0.75, 0.04, (0.070, 0.060, 0.066), (-30, -18, 14), "paper"),
+            (-0.07, 0.76, 0.06, (0.064, 0.054, 0.060), (16, 64, -20), "cream"),
+            (0.02, 0.81, 0.02, (0.060, 0.050, 0.056), (-12, 22, 34), "paper"),
+            (0.17, 0.70, 0.08, (0.058, 0.050, 0.054), (40, -20, 12), "cream"),
         ):
             add_ellipsoid(body, (dx + ox, oy, bz + oz), r_xyz, tone, u_segs=7, v_segs=4, rot_xyz=rot, smooth=False)
 
-        # A missed crumpled paper towel ball resting on the floor beside the bin ("somewhere to panic"!)
-        add_ellipsoid(body, (dx - 0.30, 0.048, bz + 0.16), (0.058, 0.046, 0.052), "cream", u_segs=7, v_segs=4, rot_xyz=(24, 38, -12), smooth=False)
+        # Paper towel balls that bounced off the heap onto the floor round the bin.
+        for ox, oz, rot, tone in (
+            (-0.30, 0.16, (24, 38, -12), "cream"),
+            (0.31, 0.12, (-18, 60, 20), "paper"),
+            (0.20, 0.30, (32, -24, 8), "cream"),
+        ):
+            add_ellipsoid(body, (dx + ox, 0.048, bz + oz), (0.058, 0.046, 0.052), tone, u_segs=7, v_segs=4, rot_xyz=rot, smooth=False)
 
         # Chrome foot pedal sticking out bottom front of bin
         add_box(body, (dx - 0.062, 0.025, bz + 0.18), (dx + 0.062, 0.052, bz + 0.295), "chrome", bevel=0.008)
