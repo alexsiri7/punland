@@ -125,12 +125,20 @@ export function createProgress(doc: Document, session: Session): Progress {
   /** Open and left alone: it folds by itself after AUTO_FOLD_MS, unless the pointer or focus is on it. */
   let autoTimer: ReturnType<typeof setTimeout> | undefined;
   let pointed = false;
+  /**
+   * Opened by the player from its header, not by itself or by default: only then do its goals take
+   * the pointer (for their descriptions), so a panel that opened on its own never stands between the
+   * player and the scene under it.
+   */
+  let chosen = false;
   const fold = () => {
     const showing = open || peeking;
     body.hidden = !showing;
     goals.classList.toggle('goals-folded', !showing);
     goals.classList.toggle('goals-peeking', peeking && !open);
     toggle.setAttribute('aria-expanded', String(showing));
+    if (!open) chosen = false;
+    goals.classList.toggle('goals-chosen', open && chosen);
     autoFold();
   };
   /** (Re)starts the wait before an open panel folds by itself; none while it is pointed at or focused. */
@@ -160,6 +168,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     remember(doc, GOALS_OPEN_KEY, open ? 'open' : 'folded');
     // Opened from its header, it stays while the pointer is on it, and folds by itself once it is not.
     if (open) pointed = false;
+    chosen = open;
     fold();
   });
   const peek = () => {
@@ -223,6 +232,8 @@ export function createProgress(doc: Document, session: Session): Progress {
         name.setAttribute('aria-expanded', String(about === goal.id));
         name.textContent = withBandName(goal.name, session.state.bandName);
         label.replaceChildren(box, ' ', name);
+        // The box keeps the goal's name as its own, as a plain goal's box has it from its label.
+        box.setAttribute('aria-label', name.textContent);
         entry.classList.add('goals-described');
         entry.classList.toggle('goals-about-open', about === goal.id);
         name.addEventListener('click', (event) => {

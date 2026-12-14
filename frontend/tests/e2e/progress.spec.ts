@@ -195,7 +195,7 @@ test("Act 1's goals", async ({ page }) => {
   // no open mic or late slot goal.
   test.slow();
   await arrive(page);
-  const goals = page.getByRole('list', { name: 'Goals' }).getByRole('checkbox');
+  const goals = page.getByRole('list', { name: 'Goals', includeHidden: true }).getByRole('checkbox', { includeHidden: true });
   // Reached goals fade from the panel; playing the first show waits for a slot to play.
   await expect(goal(page, goalNamed('arrival'))).toHaveCount(0);
   for (const id of ['become-star', 'go-crows']) await expect(goal(page, goalNamed(id))).not.toBeChecked();
@@ -492,6 +492,10 @@ test('A goal tree that grows', async ({ page }) => {
   const keeper = goals.getByRole('listitem').filter({ has: page.getByRole('checkbox', { name: 'Help the keeper' }) });
   await expect(keeper.getByRole('list').getByRole('checkbox')).toHaveCount(3);
   await expect(news).toContainText('New objective: Fetch oil');
+  // Open from its header, with the pointer on it, so it stays open to be measured.
+  const header = page.getByRole('button', { name: /^Goals/ });
+  if ((await header.getAttribute('aria-expanded')) === 'true') await header.click();
+  await header.click();
   const indent = async (name: string) => (await goal(page, name).boundingBox())?.x ?? 0;
   expect(await indent('Fetch oil')).toBeGreaterThan(await indent('Help the keeper'));
   expect(await indent('Help the keeper')).toBe(await indent('Light the lamp'));
@@ -578,8 +582,10 @@ test('What a goal is about', async ({ page }) => {
     inventory: { items: ['broken-guitar', 'guitar'], pickedUp: [] },
   });
   await continueGame(page);
+  // Opened by the player from its header: open by itself, its goals let clicks through to the scene.
   const header = page.getByRole('button', { name: /^Goals/ });
-  if ((await header.getAttribute('aria-expanded')) !== 'true') await header.click();
+  if ((await header.getAttribute('aria-expanded')) === 'true') await header.click();
+  await header.click();
   const name = page.locator('.goals-described .goals-name').first();
   await expect(name).toBeVisible();
   const about = page.locator(`#${await name.getAttribute('aria-describedby')}`);

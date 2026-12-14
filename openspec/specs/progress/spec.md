@@ -264,10 +264,10 @@ An open goals panel SHALL fold to its header by itself once about 8 seconds pass
 - THEN the panel stays open, and folds about 8 seconds after the pointer leaves it
 
 ### Requirement: What a goal is about
-A goal MAY have a `description` (schema 1.88): what it is about, in a sentence or two, in the cat's own words, never the solution. In the goals panel, a goal still to reach with a description SHALL show it under its name while the pointer is on the name or the keyboard's focus is on it, and a click or tap on the name SHALL open it, or close it again.
+A goal MAY have a `description` (schema 1.88): what it is about, in a sentence or two, in the cat's own words, never the solution. In the goals panel the player has opened from its header, a goal still to reach with a description SHALL show it under its name while the pointer or the keyboard's focus is on the name, and a click or tap on the name SHALL open it, or close it again. A panel open by itself SHALL let clicks through to the scene.
 
 #### Scenario: Pointing at a goal
-- GIVEN a goal with a description in the goals panel
+- GIVEN a goal with a description in the goals panel, opened from its header
 - WHEN the player points at its name
 - THEN its description shows under it
 

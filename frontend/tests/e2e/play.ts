@@ -283,9 +283,14 @@ export async function holdItem(page: Page, name: string | RegExp, by: 'click' | 
 }
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
 export const stats = (page: Page): Locator => page.getByRole('list', { name: 'Career stats' });
-/** The current act's goals, each a checkbox that is checked once the goal is reached. */
+/**
+ * The current act's goals, each a checkbox that is checked once the goal is reached: also while
+ * the panel is folded, as it folds by itself (progress spec, "The goals panel folds by itself").
+ */
 export const goal = (page: Page, name: string | RegExp): Locator =>
-  page.getByRole('list', { name: 'Goals' }).getByRole('checkbox', { name });
+  page
+    .getByRole('list', { name: 'Goals', includeHidden: true })
+    .getByRole('checkbox', { name, includeHidden: true });
 export const conversation = (page: Page): Locator => page.getByRole('dialog');
 
 /**

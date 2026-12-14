@@ -2112,9 +2112,12 @@ body {
 }
 
 /* What a goal is about (ui/progress.ts): under its name on hover or focus, or opened by a click or tap. */
-.goals-described > label {
+.goals-chosen .goals-described > label {
   cursor: help;
-  /* The rest of the panel lets clicks through to the scene; a goal that has more to say takes them. */
+  /*
+   * The rest of the panel lets clicks through to the scene; once the player has opened it, a goal
+   * that has more to say takes them.
+   */
   pointer-events: auto;
 }
 
