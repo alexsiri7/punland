@@ -949,7 +949,7 @@
               "to": true
             },
             {
-              "say": "...Why is it still gurgling?"
+              "say": "...Why is it still gurgling? Better shut the stall door on that and mop the floor."
             }
           ],
           "clip": "use"
@@ -1074,6 +1074,21 @@
               "flag": "stall-door-open"
             }
           ]
+        }
+      ],
+      "names": [
+        {
+          "when": [
+            {
+              "flag": "stall-broken"
+            },
+            {
+              "not": {
+                "flag": "stall-shut"
+              }
+            }
+          ],
+          "name": "Stall door (shut)"
         }
       ]
     },

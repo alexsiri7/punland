@@ -638,6 +638,21 @@
         {
           "flag": "pantry-open"
         }
+      ],
+      "names": [
+        {
+          "when": [
+            {
+              "flag": "cheese-unchained"
+            },
+            {
+              "not": {
+                "flag": "cheese-taken"
+              }
+            }
+          ],
+          "name": "Unchained cheese"
+        }
       ]
     },
     {

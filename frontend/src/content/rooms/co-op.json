@@ -2,7 +2,7 @@
   "music": "music/co-op",
   "world": "street",
   "model": "scene/co-op",
-  "label": "PUNLAND \u00b7 THE CO-OP",
+  "label": "PUNLAND · THE CO-OP",
   "place": {
     "verb": "In",
     "name": "The Co-op"
@@ -506,6 +506,30 @@
         },
         {
           "verb": "use",
+          "item": "repair-ticket",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A repair ticket won't startle the hiccups out of her. Now, a loud guitar chord might — if my guitar weren't sitting on the music shop bench."
+            }
+          ]
+        },
+        {
+          "verb": "use",
           "item": "glass-of-milk",
           "when": [
             {
@@ -523,7 +547,7 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Ta, love. I've had water, I've held my breath, I've stood on my head by the tins. HIC!",
+              "say": "Ta, love. I've had water, held my breath, stood on my head by the tins — everything short of a good fright. HIC!",
               "by": "eggy-pop",
               "gesture": "headshake"
             },
@@ -551,7 +575,7 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Move along, nothing to s- HIC!",
+              "say": "Move along, nothing to s- HIC! I've tried water, holding my breath, standing on my head — everything short of a good fright! HIC!",
               "by": "eggy-pop"
             }
           ]

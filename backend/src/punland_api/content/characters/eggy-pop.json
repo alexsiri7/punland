@@ -5,7 +5,7 @@
   "canned": "Eggy Pop shines her torch in your face: move along. Nothing to see. Probably.",
   "brief": [
     {
-      "line": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today and nothing will come while the hiccups last, so the Co-op has no fresh eggs. You've tried water, holding your breath and standing on your head by the tins. It's embarrassing for security. You don't know what would fix them, and never suggest a fright or a scare yourself.",
+      "line": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today and nothing will come while the hiccups last, so the Co-op has no fresh eggs. You've tried water, holding your breath and standing on your head by the tins. It's embarrassing for security. You joke that nothing short of a good fright would shift them, though you boast that nothing could startle a tough security chick like you (never suggest a guitar or music yourself).",
       "when": [
         {
           "act": "1"
