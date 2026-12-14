@@ -1,0 +1,332 @@
+"""Tests for two-brain NPC/Cat isolation, opening-turn fast path, and Call 2 model routing."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from typing import Any
+
+import httpx
+import pytest
+
+from punland_api import config
+from punland_api.characters import load_characters
+from punland_api.conversation import (
+    Conversation,
+    build_cat_options_messages,
+    prepare,
+)
+from punland_api.dialogue import AFTER_FIRING, answer_turn
+from punland_api.facts import GameFacts, LatestSong, Story
+from punland_api.model import RequestyModel
+
+
+class SplitMockModel:
+    """Two-brain-aware test double recording every call and its `schema_kind`."""
+
+    supports_schema_kind = True
+    checks_trigger_fidelity = True
+
+    def __init__(self, responses: list[str | Exception]) -> None:
+        self._responses = list(responses)
+        self.calls: list[dict[str, Any]] = []
+
+    async def __call__(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]] | None = None,
+        tool_choice: str = "auto",
+        max_tokens: int | None = None,
+        schema_kind: str = "full",
+    ) -> str:
+        self.calls.append(
+            {
+                "messages": messages,
+                "tools": tools,
+                "tool_choice": tool_choice,
+                "max_tokens": max_tokens,
+                "schema_kind": schema_kind,
+            }
+        )
+        nxt = self._responses.pop(0)
+        if isinstance(nxt, Exception):
+            raise nxt
+        return nxt
+
+
+def test_cat_brain_never_sees_npc_sheet_knows_or_unspoken_names() -> None:
+    chars = load_characters()
+
+    # Bartender opening: private sheet ("Wall of Fame") and secret name ("Nina") must never appear.
+    bartender = chars["bartender"]
+    facts = GameFacts(
+        act="1",
+        carrying=["broken-guitar"],
+        story=Story(active=["Talk to the Three Crows"], carrying=["Broken guitar"]),
+    )
+    prompt = prepare(bartender, Conversation(), None, frozenset(["broken-guitar"]), facts)
+    cat_msgs = build_cat_options_messages(prompt, npc_line="", fired_ids=())
+    joined = "\n".join(str(m["content"]) for m in cat_msgs)
+    assert "Wall of Fame" not in joined
+    assert "Nina" not in joined
+    assert "the bartender (you do NOT know their name yet)" in joined
+    assert all(m["role"] != "assistant" for m in cat_msgs)
+
+    # Sheryl Caw mid-chat before rules explained: other crows must never leak into Cat Brain.
+    sheryl = chars["sheryl-caw"]
+    sheryl_facts = GameFacts(
+        act="1",
+        carrying=["guitar"],
+        flags={"talked-sheryl-caw": True},
+        fired=["sheryl-caw/saw-broken-guitar"],
+        spent=["sheryl-caw/saw-broken-guitar"],
+        pending=["sheryl-caw/saw-working-guitar"],
+        story=Story(active=["Convince Sheryl Caw"], carrying=["Guitar"]),
+    )
+    sheryl_prompt = prepare(
+        sheryl,
+        Conversation(),
+        "I fixed my guitar! Can I play your stage now?",
+        frozenset(["guitar"]),
+        sheryl_facts,
+    )
+    sheryl_cat = build_cat_options_messages(
+        sheryl_prompt,
+        npc_line="Fixed, you say? Show me that guitar, darling.",
+        fired_ids=(),
+    )
+    sheryl_text = "\n".join(str(m["content"]) for m in sheryl_cat)
+    assert "Edgar Allan Caw" not in sheryl_text
+    assert "Russell Caw" not in sheryl_text
+    assert all(m["role"] != "assistant" for m in sheryl_cat)
+    assert "You (the cat): I fixed my guitar! Can I play your stage now?" in sheryl_text
+
+
+def test_npc_brain_never_sees_cat_private_goals_or_unrelated_inventory() -> None:
+    chars = load_characters()
+    bartender = chars["bartender"]
+    facts = GameFacts(
+        act="1",
+        carrying=["broken-guitar", "secret-egg"],
+        story=Story(
+            active=["Find a secret backstage pass"],
+            reached=["Stole the cop's keys"],
+            carrying=["Broken guitar", "Secret egg"],
+        ),
+        latest_song=LatestSong(
+            lines=["Midnight on Gutter Lane", "Chasing every stray chord"],
+            about=["Gutter Lane"],
+            score=4,
+        ),
+    )
+    prompt = prepare(
+        bartender,
+        Conversation(),
+        "Evening! Nice pub.",
+        frozenset(["broken-guitar", "secret-egg"]),
+        facts,
+    )
+    assert prompt.npc_messages is not None
+    npc_system = prompt.npc_messages[0]["content"]
+    assert "Find a secret backstage pass" not in npc_system
+    assert "Stole the cop's keys" not in npc_system
+    assert "Secret egg" not in npc_system
+    assert "Midnight on Gutter Lane" not in npc_system
+    assert "The cat carries:" not in npc_system
+
+
+def test_npc_brain_surfaces_only_active_trigger_item_note() -> None:
+    chars = load_characters()
+    sheryl = chars["sheryl-caw"]
+    facts = GameFacts(
+        act="1",
+        carrying=["guitar", "map"],
+        flags={"crows-explained": True},
+        fired=["sheryl-caw/saw-broken-guitar"],
+        spent=["sheryl-caw/saw-broken-guitar"],
+        pending=["sheryl-caw/saw-working-guitar"],
+        story=Story(active=["Convince Sheryl Caw"], carrying=["Guitar", "Map"]),
+    )
+    prompt = prepare(
+        sheryl,
+        Conversation(),
+        "Here, inspect my guitar closely.",
+        frozenset(["guitar", "map"]),
+        facts,
+    )
+    assert prompt.npc_messages is not None
+    npc_system = prompt.npc_messages[0]["content"]
+    assert "the cat really does have Guitar right now" in npc_system
+    assert "Map" not in npc_system
+
+
+def test_opening_turn_skips_npc_call_and_runs_cat_brain_only() -> None:
+    chars = load_characters()
+    prompt = prepare(
+        chars["bartender"],
+        Conversation(),
+        None,
+        frozenset(["broken-guitar"]),
+        GameFacts(
+            act="1",
+            carrying=["broken-guitar"],
+            story=Story(active=["Talk to the Three Crows"], carrying=["Broken guitar"]),
+        ),
+    )
+    model = SplitMockModel(
+        [
+            json.dumps(
+                {
+                    "option_check": "opening",
+                    "options": [
+                        {"text": "Where can I find the Three Crows?", "kind": "talk"},
+                        {"text": "Is this pub busy at night?", "kind": "talk"},
+                        {"text": "Hello there.", "kind": "talk"},
+                    ],
+                }
+            )
+        ]
+    )
+    metrics: dict[str, Any] = {}
+    answer, fired, choices, reason = asyncio.run(
+        answer_turn(model, prompt, opening=True, character="bartender", metrics=metrics)
+    )
+    assert reason is None
+    assert fired == ()
+    assert choices is None
+    assert answer is not None
+    assert answer.line == ""
+    assert len(answer.options) == 3
+    assert len(model.calls) == 1
+    assert model.calls[0]["schema_kind"] == "cat_options"
+    assert metrics["npc_seconds"] == 0.0
+
+
+def test_non_opening_turn_runs_npc_then_cat_and_preserves_line_on_cat_failure() -> None:
+    chars = load_characters()
+    prompt = prepare(
+        chars["bartender"],
+        Conversation(),
+        "Evening!",
+        frozenset(["broken-guitar"]),
+        GameFacts(
+            act="1",
+            carrying=["broken-guitar"],
+            story=Story(active=["Talk to the Three Crows"], carrying=["Broken guitar"]),
+        ),
+    )
+    # Happy path: Call 1 (npc) -> Call 2 (cat_options)
+    model = SplitMockModel(
+        [
+            json.dumps({"triggers": [], "line": "Evening, kid.", "mood": "neutral"}),
+            json.dumps(
+                {
+                    "option_check": "greeted",
+                    "options": [
+                        {"text": "Can you point me to the Three Crows?", "kind": "talk"},
+                        {"text": "What's your name?", "kind": "name"},
+                        {"text": "See you later.", "kind": "leave"},
+                    ],
+                }
+            ),
+        ]
+    )
+    metrics: dict[str, Any] = {}
+    answer, _, _, reason = asyncio.run(
+        answer_turn(model, prompt, opening=False, character="bartender", metrics=metrics)
+    )
+    assert reason is None
+    assert answer is not None
+    assert answer.line == "Evening, kid."
+    assert answer.options[0] == "Can you point me to the Three Crows?"
+    assert [c["schema_kind"] for c in model.calls] == ["npc", "cat_options"]
+    assert metrics["npc_seconds"] >= 0.0
+
+    # Cat Brain failure preserves NPC line with AFTER_FIRING fallback options.
+    flaky = SplitMockModel(
+        [
+            json.dumps({"triggers": [], "line": "Evening, kid.", "mood": "neutral"}),
+            RuntimeError("temporary Cat Brain error"),
+        ]
+    )
+    answer2, _, _, reason2 = asyncio.run(
+        answer_turn(flaky, prompt, opening=False, character="bartender")
+    )
+    assert reason2 is None
+    assert answer2 is not None
+    assert answer2.line == "Evening, kid."
+    assert answer2.options == AFTER_FIRING
+
+
+def test_requesty_model_routes_cat_options_to_secondary_model() -> None:
+    seen: list[tuple[str, dict[str, Any]]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode())
+        seen.append((request.url.path, body))
+        if request.url.path.endswith("/messages"):
+            return httpx.Response(
+                200,
+                json={
+                    "content": [
+                        {
+                            "type": "text",
+                            "text": json.dumps({"line": "Evening, kid.", "mood": "neutral"}),
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "option_check": "greeted",
+                                    "options": [
+                                        {"text": "Opt 1", "kind": "talk"},
+                                        {"text": "Opt 2", "kind": "talk"},
+                                        {"text": "Bye.", "kind": "leave"},
+                                    ],
+                                }
+                            )
+                        }
+                    }
+                ]
+            },
+        )
+
+    async def _run() -> tuple[Any, Any]:
+        model = RequestyModel(
+            api_key="test-key",
+            model="anthropic/claude-haiku-5-5",
+            cat_options_model="xai/grok-4-1-fast-non-reasoning",
+            transport=httpx.MockTransport(handler),
+            effort="off",
+        )
+        npc_raw = await model([{"role": "user", "content": "Hi"}], schema_kind="npc")
+        cat_raw = await model([{"role": "user", "content": "Options"}], schema_kind="cat_options")
+        return npc_raw, cat_raw
+
+    npc_raw, cat_raw = asyncio.run(_run())
+    assert "Evening, kid." in str(npc_raw)
+    assert "Opt 1" in str(cat_raw)
+    assert seen[0][0].endswith("/messages")
+    assert seen[0][1]["model"] == "anthropic/claude-haiku-5-5"
+    assert "options" not in seen[0][1]["output_config"]["format"]["schema"]["properties"]
+    assert seen[1][0].endswith("/chat/completions")
+    assert seen[1][1]["model"] == "xai/grok-4-1-fast-non-reasoning"
+    assert "reasoning_effort" not in seen[1][1]
+    assert seen[1][1]["requesty"] == {"auto_cache": True}
+
+
+def test_cat_options_model_env_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PUNLAND_CAT_OPTIONS_MODEL", raising=False)
+    assert config.cat_options_model_from_env() == config.DEFAULT_CAT_OPTIONS_MODEL
+    monkeypatch.setenv("PUNLAND_CAT_OPTIONS_MODEL", "same")
+    assert config.cat_options_model_from_env() is None
+    monkeypatch.setenv("PUNLAND_CAT_OPTIONS_MODEL", "google/gemini-3.5-flash-lite")
+    assert config.cat_options_model_from_env() == "google/gemini-3.5-flash-lite"

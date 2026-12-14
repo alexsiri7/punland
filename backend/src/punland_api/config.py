@@ -70,6 +70,41 @@ TRIGGER_MAX_TOKENS = _int("PUNLAND_TRIGGER_MAX_TOKENS", 1024)
 # completions for that effort; "" sends nothing and leaves the model's default. Songs and the
 # week's director keep the default: they pass their own max_tokens.
 DIALOGUE_EFFORT = os.environ.get("PUNLAND_DIALOGUE_EFFORT", "off").strip()
+# Two-brain isolation: Call 1 (NPC Brain) sees only NPC sheet/public world and outputs triggers,
+# line, mood, gesture; Call 2 (Cat Brain) sees only cat state + spoken transcript and outputs
+# the 3 reply options. Opening turns run Call 2 only.
+SPLIT_OPTIONS = os.environ.get("PUNLAND_SPLIT_OPTIONS", "1").strip() != "0"
+# Faster, 5-10x cheaper model for Call 2 (Cat Brain): measured 80% judged turn pass rate on the
+# 10 hardest cases (vs 65% Haiku, 62% Gemini Flash Lite, 48% GPT-5.4-nano) at ~$0.00018/turn.
+# Override via PUNLAND_CAT_OPTIONS_MODEL (set "same" to reuse dialogue_model).
+DEFAULT_CAT_OPTIONS_MODEL = "xai/grok-4-1-fast-non-reasoning"
+
+
+def split_options_explicit() -> bool | None:
+    """Explicit PUNLAND_SPLIT_OPTIONS override if set in env, else None."""
+    raw = os.environ.get("PUNLAND_SPLIT_OPTIONS")
+    if raw is None:
+        return None
+    return raw.strip() not in ("", "0", "false", "False")
+
+
+def use_split_options() -> bool:
+    """Whether two-brain NPC/Cat isolation is enabled for dialogue turns."""
+    explicit = split_options_explicit()
+    return explicit if explicit is not None else SPLIT_OPTIONS
+
+
+def cat_options_model_from_env() -> str | None:
+    """Model for Call 2 (Cat Brain) in two-brain mode ('same' reuses dialogue_model)."""
+    raw = os.environ.get("PUNLAND_CAT_OPTIONS_MODEL")
+    if raw is None:
+        return DEFAULT_CAT_OPTIONS_MODEL
+    cleaned = raw.strip()
+    if not cleaned or cleaned.lower() == "same":
+        return None
+    return cleaned
+
+
 # The model's max_tokens for a song from the dream (song.py): eight short lines and the JSON round
 # them, with room for the model's thinking. Haiku 5.5 spends 1,000 to 2,000 tokens on a song: at
 # 1024, two calls in three stopped at "length" with no content, and the game sang its own song.
@@ -84,6 +119,7 @@ class Settings:
     # Unset means no AI: every character answers with its canned line.
     requesty_api_key: str | None = field(default=None, repr=False)
     dialogue_model: str = DEFAULT_DIALOGUE_MODEL
+    cat_options_model: str | None = None
     # Postgres for saves, authenticating as the app's own role so unqualified table names
     # resolve to its schema (punland / punland_staging). Unset: /saves answers 503.
     database_url: str | None = None
@@ -127,6 +163,7 @@ class Settings:
             cors_origins=origins,
             requesty_api_key=os.environ.get("REQUESTY_API_KEY") or None,
             dialogue_model=os.environ.get("PUNLAND_DIALOGUE_MODEL") or DEFAULT_DIALOGUE_MODEL,
+            cat_options_model=cat_options_model_from_env(),
             database_url=os.environ.get("DATABASE_URL") or None,
             # Railway sets RAILWAY_ENVIRONMENT_ID in its containers, and X-Real-IP on every request.
             edge_header="X-Real-IP" if os.environ.get("RAILWAY_ENVIRONMENT_ID") else None,

@@ -22,6 +22,11 @@ def _run_to_dict(run: DialogueRunResult | SongRunResult) -> dict[str, Any]:
                     "options": list(t.options),
                     "fired": list(t.fired),
                     **({"seconds": round(t.seconds, 2)} if t.seconds is not None else {}),
+                    **(
+                        {"npc_seconds": round(t.npc_seconds, 2)}
+                        if t.npc_seconds is not None
+                        else {}
+                    ),
                     **({"reason": t.reason} if t.reason is not None else {}),
                     **({"verdict": t.verdict} if t.verdict is not None else {}),
                     **({"mood": t.mood} if t.mood is not None else {}),
@@ -78,6 +83,7 @@ def report_to_dict(report: EvalReport) -> dict[str, Any]:
         "failed_cases": report.failed_cases,
         "all_passed": report.all_passed,
         **({"latency": report.latency} if report.latency else {}),
+        **({"npc_latency": report.npc_latency} if report.npc_latency else {}),
         "cases": [_case_to_dict(c) for c in report.cases],
     }
 
@@ -106,7 +112,12 @@ def _escape_cell(text: str) -> str:
 
 def _turn_lines(turn: TurnResult) -> list[str]:
     fired = f" [fired: {', '.join(turn.fired)}]" if turn.fired else ""
-    secs = f" ({turn.seconds:.1f} s)" if turn.seconds is not None else ""
+    if turn.seconds is not None and turn.npc_seconds is not None and turn.npc_seconds > 0:
+        secs = f" (npc {turn.npc_seconds:.1f} s / total {turn.seconds:.1f} s)"
+    elif turn.seconds is not None:
+        secs = f" ({turn.seconds:.1f} s)"
+    else:
+        secs = ""
     picked = f" [picked: {turn.picked}]" if turn.picked else ""
     say = repr(turn.say) if turn.say is not None else "(walks up)"
     out = [f"  - Cat: {say}{picked} → {turn.line!r}{fired}{secs}"]
@@ -155,6 +166,14 @@ def report_to_markdown(report: EvalReport) -> str:
                 f" · slowest {lat['max']} s"
             ]
             if (lat := report.latency)
+            else []
+        ),
+        *(
+            [
+                f"- **NPC Call 1 TTFT (SSE):** {nlat['turns']:g} · p50 {nlat['p50']} s"
+                f" · p90 {nlat['p90']} s · slowest {nlat['max']} s"
+            ]
+            if (nlat := report.npc_latency)
             else []
         ),
         "",

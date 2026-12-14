@@ -176,16 +176,83 @@ _ANTHROPIC_SCHEMA_PLAIN = _static_anthropic_schema(include_triggers=False)
 _ANTHROPIC_SCHEMA_TRIGGERS = _static_anthropic_schema(include_triggers=True)
 
 
+def _static_anthropic_npc_schema(*, include_triggers: bool) -> dict[str, Any]:
+    props: dict[str, Any] = {
+        "line": {
+            "type": "string",
+            "description": (
+                "What you say out loud: ONE crisp in-character sentence, 50-115 chars "
+                "(strictly under 135 unless quoting a required trigger message)."
+            ),
+        },
+        "mood": {"anyOf": [{"type": "string", "enum": list(MOODS)}, {"type": "null"}]},
+        "gesture": {"anyOf": [{"type": "string", "enum": list(GESTURES)}, {"type": "null"}]},
+    }
+    if include_triggers:
+        return {
+            "type": "object",
+            "properties": {
+                "triggers": copy.deepcopy(ANSWER_SCHEMA["properties"]["triggers"]),
+                **props,
+            },
+            "required": ["triggers", "line", "mood"],
+            "additionalProperties": False,
+        }
+    return {
+        "type": "object",
+        "properties": props,
+        "required": ["line", "mood"],
+        "additionalProperties": False,
+    }
+
+
+def _static_anthropic_cat_options_schema() -> dict[str, Any]:
+    opts = copy.deepcopy(ANSWER_SCHEMA["properties"]["options"])
+    opts.pop("maxItems", None)
+    if opts.get("minItems", 0) > 1:
+        opts["minItems"] = 1
+    return {
+        "type": "object",
+        "properties": {
+            "option_check": {
+                "type": "string",
+                "description": (
+                    "Brief check (max 15 words): what the person's LAST line just answered, "
+                    "explained, refused, or settled (DO NOT ask again!). Write 'opening' on "
+                    "opening turns."
+                ),
+            },
+            "options": opts,
+        },
+        "required": ["option_check", "options"],
+        "additionalProperties": False,
+    }
+
+
+_ANTHROPIC_NPC_PLAIN = _static_anthropic_npc_schema(include_triggers=False)
+_ANTHROPIC_NPC_TRIGGERS = _static_anthropic_npc_schema(include_triggers=True)
+_ANTHROPIC_CAT_OPTIONS = _static_anthropic_cat_options_schema()
+
+
 def anthropic_answer_schema(
-    tools: list[dict[str, Any]] | None = None, tool_choice: str = "auto"
+    tools: list[dict[str, Any]] | None = None,
+    tool_choice: str = "auto",
+    *,
+    schema_kind: str = "full",
 ) -> dict[str, Any]:
-    """Return a static Anthropic `output_config.format.json_schema` view of ANSWER_SCHEMA.
+    """Return a static Anthropic `output_config.format.json_schema` view for dialogue turns.
 
     Anthropic's constrained decoder rejects `maxItems` and `minItems > 1` with HTTP 400 and
     requires `additionalProperties: false` on every object. Trigger ids and instrument choices are
-    validated server-side against `prompt.offered`, keeping the schema static across characters so
+    validated server-side against `prompt.offered`, keeping the schemas static across characters so
     Anthropic's grammar cache hits on turn 1.
     """
+    if schema_kind == "cat_options":
+        return copy.deepcopy(_ANTHROPIC_CAT_OPTIONS)
+    if schema_kind == "npc":
+        if not tools or tool_choice == "none":
+            return copy.deepcopy(_ANTHROPIC_NPC_PLAIN)
+        return copy.deepcopy(_ANTHROPIC_NPC_TRIGGERS)
     if not tools or tool_choice == "none":
         return copy.deepcopy(_ANTHROPIC_SCHEMA_PLAIN)
     return copy.deepcopy(_ANTHROPIC_SCHEMA_TRIGGERS)
@@ -334,6 +401,7 @@ class RequestyModel:
     """
 
     checks_trigger_fidelity: bool = True
+    supports_schema_kind: bool = True
 
     def __init__(
         self,
@@ -343,15 +411,37 @@ class RequestyModel:
         transport: httpx.AsyncBaseTransport | None = None,
         effort: str | None = None,
         timeout: float = 15,
+        cat_options_model: str | None = None,
     ) -> None:
         self._api_key = api_key
         self._timeout = timeout
         self._model = model
         self._base_url = base_url.rstrip("/")
         self._transport = transport
-        effort = config.DIALOGUE_EFFORT if effort is None else effort
-        self._variants = _chat_effort_variants(model, effort)
-        self._thinking_off = effort == "off" and not model.lower().startswith(_CHAT_ONLY_PREFIXES)
+        self._effort = config.DIALOGUE_EFFORT if effort is None else effort
+        self._variants = _chat_effort_variants(model, self._effort)
+        self._thinking_off = self._effort == "off" and not model.lower().startswith(
+            _CHAT_ONLY_PREFIXES
+        )
+        # Optional faster/cheaper sub-model for Call 2 (Cat Brain) in two-brain mode.
+        cat_model = (
+            cat_options_model
+            if cat_options_model is not None
+            else config.cat_options_model_from_env()
+        )
+        self._cat_model: RequestyModel | None = (
+            RequestyModel(
+                api_key,
+                cat_model,
+                base_url=base_url,
+                transport=transport,
+                effort=self._effort,
+                timeout=timeout,
+                cat_options_model="",
+            )
+            if cat_model and cat_model != model
+            else None
+        )
         # One client, kept open, so each call reuses the router's connection instead of opening
         # a new TLS one (per event loop: a client can't outlive the loop it was made in).
         self._client: httpx.AsyncClient | None = None
@@ -370,11 +460,17 @@ class RequestyModel:
         tools: list[dict[str, Any]] | None = None,
         tool_choice: str = "auto",
         max_tokens: int | None = None,
+        *,
+        schema_kind: str = "full",
     ) -> str | Reply:
+        if schema_kind == "cat_options" and self._cat_model is not None and not tools:
+            return await self._cat_model(messages, max_tokens=max_tokens, schema_kind="cat_options")
         # A caller's own cap (a song's), else the dialogue's, larger when it offers triggers.
         cap = max_tokens or (config.TRIGGER_MAX_TOKENS if tools else config.MAX_TOKENS)
         if self._thinking_off and max_tokens is None:
-            reply = await self._without_thinking(messages, tools, tool_choice, cap)
+            reply = await self._without_thinking(
+                messages, tools, tool_choice, cap, schema_kind=schema_kind
+            )
             if reply is not None:
                 return reply
         body: dict[str, Any] = {
@@ -421,6 +517,8 @@ class RequestyModel:
         tools: list[dict[str, Any]] | None,
         tool_choice: str,
         cap: int,
+        *,
+        schema_kind: str = "full",
     ) -> str | Reply | None:
         """The answer from the Messages endpoint with thinking off, or None to use chat
         completions instead (the endpoint refused the call, and is not asked again)."""
@@ -431,7 +529,7 @@ class RequestyModel:
             "output_config": {
                 "format": {
                     "type": "json_schema",
-                    "schema": anthropic_answer_schema(tools, tool_choice),
+                    "schema": anthropic_answer_schema(tools, tool_choice, schema_kind=schema_kind),
                 }
             },
             **to_messages_api(messages, tools, tool_choice),
@@ -516,4 +614,8 @@ class NoModel:
 def model_from_settings(settings: Settings) -> Model:
     if not settings.requesty_api_key:
         return NoModel()
-    return RequestyModel(settings.requesty_api_key, settings.dialogue_model)
+    return RequestyModel(
+        settings.requesty_api_key,
+        settings.dialogue_model,
+        cat_options_model=settings.cat_options_model or "",
+    )
