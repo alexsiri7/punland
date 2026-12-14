@@ -314,6 +314,9 @@
             },
             {
               "give": "herb-omelette"
+            },
+            {
+              "reachGoal": "cook-omelette"
             }
           ],
           "clip": "use"
@@ -920,7 +923,7 @@
               "addGoal": "wash-plates"
             },
             {
-              "addGoal": "serve-dish"
+              "addGoal": "cook-omelette"
             }
           ]
         },

@@ -2415,9 +2415,6 @@
               "effects": [
                 {
                   "addGoal": "get-address"
-                },
-                {
-                  "addGoal": "get-job"
                 }
               ]
             }

@@ -129,6 +129,9 @@
               "to": true
             },
             {
+              "reachGoal": "new-string"
+            },
+            {
               "sound": "sfx/pickup"
             }
           ],
