@@ -1103,6 +1103,23 @@ body {
   opacity: 0.9;
 }
 
+/* The cat's thoughts while he writes the song (ui/speech.ts ponder): each fades in, so it reads as working on it. */
+.speech.speech-pondering {
+  animation: ponder 1.8s ease-in-out infinite;
+}
+
+@keyframes ponder {
+  0% { opacity: 0; }
+  15%, 85% { opacity: 0.9; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speech.speech-pondering {
+    animation: none;
+  }
+}
+
 /* Hotspots: invisible buttons over the room (ui/hotspots.ts). */
 .hotspots {
   position: absolute;

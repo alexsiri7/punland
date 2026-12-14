@@ -60,6 +60,15 @@ export interface Speech {
   shown(): void;
 }
 
+/** How long each of the cat's thoughts stays up while he writes the song, in ms. */
+export const PONDER_MS = 1_800;
+
+/** What the cat thinks of while he writes the song: a hum, then each of the picks in turn, then the tune. */
+export function ponderThoughts(event: { picks: readonly { name: string }[]; memories?: readonly { name: string }[] }): string[] {
+  const picks = (event.memories ?? event.picks).map((pick) => `${pick.name}…`);
+  return ['Hmm…', ...picks, '♪ La la… no…', 'Hmm… nearly…'];
+}
+
 /** Where a line from off-screen goes: its foot low in the middle of the scene, over the UI bar. */
 export const OFF_SCREEN: ScenePoint = { x: SCENE_WIDTH / 2, y: SCENE_HEIGHT - 24 };
 
@@ -150,7 +159,30 @@ export function createSpeech(
     element.style.left = `${(100 * x) / SCENE_WIDTH}%`;
     element.style.top = `${(100 * y) / (SCENE_HEIGHT + UI_BAR_HEIGHT)}%`;
   };
-  const queue = createLineQueue((line) => {
+  /**
+   * While the song is being written (`songRequested` until `songComposed`): the cat's thoughts over
+   * his head, in turn, each PONDER_MS, so the player sees him at work. A line said meanwhile goes first.
+   */
+  let ponder: { thoughts: string[]; i: number; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** A line of the queue is up (not a ponder thought). */
+  let lineUp = false;
+  const ponderNext = () => {
+    if (!ponder) return;
+    if (!lineUp && drawn) {
+      show({ text: ponder.thoughts[ponder.i % ponder.thoughts.length]!, by: 'player', thought: true }, false);
+      ponder.i += 1;
+    }
+    ponder.timer = setTimeout(ponderNext, PONDER_MS);
+  };
+  const stopPondering = () => {
+    if (!ponder) return;
+    clearTimeout(ponder.timer);
+    ponder = null;
+    element.classList.remove('speech-pondering');
+    if (!lineUp) show(null, false);
+  };
+  const show = (line: SpokenLine | null, queued: boolean) => {
+    if (queued) lineUp = line !== null;
     current = line;
     element.hidden = line === null;
     if (!line) {
@@ -159,6 +191,12 @@ export function createSpeech(
     }
     element.textContent = line.text;
     element.classList.toggle('speech-thought', line.thought === true);
+    // Each thought fades in and out on its own: the animation starts over with it.
+    element.classList.remove('speech-pondering');
+    if (!queued) {
+      void element.offsetWidth;
+      element.classList.add('speech-pondering');
+    }
     // Each speaker's own colour, so it's clear who is talking.
     element.style.color = speakerColour(session.content, line.by);
     const parent = element.offsetParent;
@@ -168,12 +206,28 @@ export function createSpeech(
     place(locate(line.by));
     // A thought is not said aloud: no voice.
     if (!line.thought) voice.speak(line.by, line.text);
+  };
+  const queue = createLineQueue((line) => {
+    // Its lines done, a cat still writing the song goes back to pondering.
+    if (line === null && ponder) {
+      lineUp = false;
+      clearTimeout(ponder.timer);
+      ponderNext();
+      return;
+    }
+    show(line, true);
   });
   session.subscribe((event) => {
     if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
+    else if (event.type === 'songRequested') {
+      stopPondering();
+      ponder = { thoughts: ponderThoughts(event), i: 0, timer: setTimeout(() => undefined, 0) };
+      ponderNext();
+    } else if (event.type === 'songComposed') stopPondering();
     else if (event.type === 'roomChanged') {
+      stopPondering();
       drawn = false;
       voice.stop();
     }
