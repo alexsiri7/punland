@@ -137,7 +137,7 @@ export function createDialoguePanel(
   on: {
     left(): void;
     ended?(): void;
-    turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean): void;
+    turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean, playerSaid?: string): void;
     /** Fires immediately when Call 1 streams the NPC's line (before reply options finish). */
     spoke?(character: string, preview: DialogueLinePreview): void;
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
@@ -657,7 +657,7 @@ export function createDialoguePanel(
           ? `${who} seems lost in thought for a moment.`
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
-    on.turn?.(character, turn, alreadySpoke);
+    on.turn?.(character, turn, alreadySpoke, said.hidden ? undefined : said.textContent || undefined);
     if (streamedAny && finalLine && !keptScripted && reason === undefined) {
       feedStream(finalLine, true);
     } else {

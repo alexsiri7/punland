@@ -7,6 +7,43 @@ export interface DevStore {
   set(on: boolean): void;
 }
 
+export interface EyeHintLog {
+  room: string;
+  targetKind?: string;
+  targetId?: string;
+  text?: string;
+  goals: string[];
+}
+
+export interface ThoughtLog {
+  room: string;
+  targetKind?: string;
+  targetId?: string;
+  text: string;
+}
+
+export interface DialogueTurnLog {
+  character: string;
+  player?: string;
+  line: string;
+  options: readonly string[];
+  questions: readonly string[];
+  offered?: readonly string[];
+  fired?: readonly string[];
+  ended: boolean;
+  reason?: string;
+  source?: string;
+}
+
+/** Playtest log observer & Markdown exporter (app/telemetry.ts), surfaced in Dev mode on -dev. */
+export interface PlayLog {
+  readonly sessionId: string;
+  recordEyeHint(info: EyeHintLog): void;
+  recordThought(info: ThoughtLog): void;
+  recordTurn(info: DialogueTurnLog): void;
+  markdown(): string;
+}
+
 export interface DevTools {
   /** The Dev button, and the panels it opens. */
   readonly element: HTMLElement;
@@ -28,7 +65,7 @@ export interface DevTools {
  * character was told and holds that turn (its brief and triggers), with its
  * triggers' state in the game.
  */
-export function createDevTools(doc: Document, session: Session, store: DevStore): DevTools {
+export function createDevTools(doc: Document, session: Session, store: DevStore, playLog?: PlayLog): DevTools {
   const element = doc.createElement('div');
   element.className = 'dev';
   const toggle = doc.createElement('button');
@@ -56,10 +93,51 @@ export function createDevTools(doc: Document, session: Session, store: DevStore)
   aiLabLink.className = 'dev-ai-lab-link';
   aiLabLink.href = '?ai-lab';
   aiLabLink.textContent = 'AI Lab →';
+  const actions = doc.createElement('div');
+  actions.className = 'dev-actions';
+  actions.append(aiLabLink);
+  if (playLog) {
+    const copyLog = doc.createElement('button');
+    copyLog.type = 'button';
+    copyLog.className = 'dev-log-btn';
+    copyLog.textContent = 'Copy Log';
+    copyLog.title = `Copy playtest log (${playLog.sessionId}) as Markdown`;
+    copyLog.addEventListener('click', () => {
+      const md = playLog.markdown();
+      const clip = doc.defaultView?.navigator?.clipboard;
+      if (clip?.writeText) {
+        void clip.writeText(md).then(
+          () => {
+            copyLog.textContent = 'Copied!';
+            setTimeout(() => (copyLog.textContent = 'Copy Log'), 1500);
+          },
+          () => {
+            copyLog.textContent = 'Copy failed';
+            setTimeout(() => (copyLog.textContent = 'Copy Log'), 1500);
+          },
+        );
+      }
+    });
+    const saveLog = doc.createElement('button');
+    saveLog.type = 'button';
+    saveLog.className = 'dev-log-btn';
+    saveLog.textContent = 'Save .md';
+    saveLog.title = `Download playtest log (${playLog.sessionId}) as Markdown`;
+    saveLog.addEventListener('click', () => {
+      const blob = new Blob([playLog.markdown()], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = doc.createElement('a');
+      a.href = url;
+      a.download = `punland-playtest-${playLog.sessionId.slice(0, 12)}.md`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    actions.append(copyLog, saveLog);
+  }
   /** The lists, one panel under the button that scrolls. */
   const lists = doc.createElement('div');
   lists.className = 'dev-lists';
-  lists.append(aiLabLink, band, items, places, goals);
+  lists.append(actions, band, items, places, goals);
   element.append(toggle, lists, npc);
 
   let on = store.on();
