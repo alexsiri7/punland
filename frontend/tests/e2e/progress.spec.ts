@@ -30,7 +30,9 @@ import {
   stubDialogue,
   stubSaves,
   toHighStreet,
-  toMusicShop,
+  toNoticeboard,
+  fetchFlyer,
+  lookToward,
   toOutsidePub,
   travel,
   useItemOn,
@@ -95,7 +97,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await stubSaves(page, saves);
   await newGame(page);
   await toOutsidePub(page);
-  await toMusicShop(page);
+  await toNoticeboard(page);
   await clickHotspot(page, content.lessonFlyer);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
   // The save that carries the flyer, not one from the walk to it (which names it too): the backend
@@ -107,7 +109,7 @@ test('Continue keeps the inventory', async ({ page, context }) => {
   await stubSaves(again, saves);
   await again.addInitScript((key) => localStorage.removeItem(key), SAVE_KEY);
   await continueGame(again);
-  await expect(game(again)).toHaveAttribute('data-scene', content.musicShopRoom);
+  await expect(game(again)).toHaveAttribute('data-scene', content.coOpRoom);
   await expect(inventoryItem(again, content.lessonFlyer)).toBeAttached();
   await expect(hotspot(again, content.lessonFlyer)).toHaveCount(0);
 });
@@ -310,9 +312,9 @@ test('A working guitar', async ({ page }) => {
 test('A song of his own', async ({ page }) => {
   // Requirement: Act 1: the first show. The Song Master teaches the cat his song and gives him
   // a copy; playing it to Edgar Allan Caw as the cat's own wins the second crow's goal.
-  // The longest walk in the suite (High Street, music shop, flat, the dream, the map, the pub): about
-  // 3 minutes on CI's software WebGL, too close to 4 to hold.
-  test.setTimeout(360_000);
+  // The longest walk in the suite (High Street, the Co-op, flat, the dream, the map, the pub): about
+  // 4 minutes on CI's software WebGL, too close to 6 to hold.
+  test.setTimeout(480_000);
   // Every room shown, recorded in the page as it changes: the lesson's cutscene passes through
   // the dream without waiting for the test.
   await page.addInitScript(() => {
@@ -340,13 +342,9 @@ test('A song of his own', async ({ page }) => {
   await clickHotspot(page, content.flatDoor);
   await expect(game(page)).toHaveAttribute('data-say', content.flatDoorLocked);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
-  // The flyer is in the music shop, by the counter.
-  await clickHotspot(page, content.musicShop);
-  await expect(game(page)).toHaveAttribute('data-scene', content.musicShopRoom);
-  await clickHotspot(page, content.lessonFlyer);
-  await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
-  await clickHotspot(page, content.pubDoor);
-  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
+  // The flyer is pinned on the Co-op's noticeboard, along the street.
+  await fetchFlyer(page);
+  await lookToward(page, content.intercom, 'left');
   await clickHotspot(page, content.intercom);
   await expect(game(page)).toHaveAttribute('data-say', /cheese delivery/i);
   await clickHotspot(page, content.flatDoor);

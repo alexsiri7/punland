@@ -1248,8 +1248,8 @@
         "place": "noticeboard"
       },
       "walkTo": {
-        "x": -7.3,
-        "z": -1.7
+        "x": -6.8,
+        "z": -1.75
       },
       "interactions": [
         {
