@@ -24,6 +24,13 @@ const MAX_PIXEL_RATIO = 2;
  * compile and its textures upload in the first few.
  */
 const PACE_AFTER_SHOW_MS = 1500;
+/**
+ * How long after the page comes back (its tab shown again, its window focused again) its frames
+ * don't count towards the pace either: a browser throttles the frames of a hidden tab or an
+ * unfocused window, and the first frames back redraw what it dropped meanwhile. Counted, they
+ * read as a slow device and lowered the pixel ratio for the rest of the session.
+ */
+const PACE_AFTER_RETURN_MS = 3000;
 /** The size the band page's portraits are rendered at (#608). */
 const PAGE_FACE_PX = 256;
 /**
@@ -104,6 +111,8 @@ export class Three3dRenderer implements Renderer {
   private readonly pace = new Pace();
   /** Until when, on the animation loop's clock, frames don't count towards the pace. */
   private paceFrom = 0;
+  /** Stops listening for the page going away and coming back (pauses()). */
+  private unlisten: (() => void) | null = null;
   /** When the room was last drawn; -Infinity: draw it on the next frame. */
   private drawnAt = -Infinity;
   /** Calm frames drawn since the shadow map was last drawn. */
@@ -163,6 +172,7 @@ export class Three3dRenderer implements Renderer {
       for (const callback of this.resized) callback();
     });
     this.observer.observe(container);
+    this.unlisten = this.pauses(document);
     let last: number | undefined;
     let movedBefore = false;
     gl.setAnimationLoop((time) => {
@@ -175,7 +185,8 @@ export class Three3dRenderer implements Renderer {
       const moving = time < this.changing;
       const drawing = this.due(time);
       // A gap between two frames drawn at the full rate tells how fast this device draws the room.
-      const paced = drawing && moving && movedBefore && time >= this.paceFrom;
+      const paced =
+        drawing && moving && movedBefore && time >= this.paceFrom && !document.hidden && document.hasFocus();
       if (paced && this.pace.observe(time - before, gl.getPixelRatio())) {
         this.layout();
         this.drawnAt = time;
@@ -190,6 +201,26 @@ export class Three3dRenderer implements Renderer {
       if (drawing) this.draw();
     });
     return Promise.resolve();
+  }
+
+  /**
+   * While the page is away (its tab hidden, its window unfocused) and for a while after it comes
+   * back, frames don't count towards the pace, and what was counted before starts afresh.
+   */
+  private pauses(document: Document): () => void {
+    const view = document.defaultView;
+    const pause = (): void => {
+      this.pace.reset();
+      this.paceFrom = performance.now() + PACE_AFTER_RETURN_MS;
+    };
+    document.addEventListener('visibilitychange', pause);
+    view?.addEventListener('blur', pause);
+    view?.addEventListener('focus', pause);
+    return () => {
+      document.removeEventListener('visibilitychange', pause);
+      view?.removeEventListener('blur', pause);
+      view?.removeEventListener('focus', pause);
+    };
   }
 
   async show(view: SceneView): Promise<void> {
@@ -543,6 +574,8 @@ export class Three3dRenderer implements Renderer {
   destroy(): void {
     for (const handle of [...this.inspectors]) handle.destroy();
     this.observer?.disconnect();
+    this.unlisten?.();
+    this.unlisten = null;
     this.gl?.setAnimationLoop(null);
     this.gl?.dispose();
     this.gl?.domElement.remove();
