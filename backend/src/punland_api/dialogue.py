@@ -833,7 +833,7 @@ def router(
             body, characters, says, hints, bundles, annie
         )
         # Past the account's turns for the day, the conversation goes on scripted (no model).
-        allowed = allowance.take(account.id)
+        allowed = allowance.take(account.id, account.site)
         if not allowed:
             log.warning("dialogue answered without the model: turns for the day are used up")
         key = _conversation_key(body, game, character)
@@ -864,7 +864,7 @@ def router(
                 choices: dict[str, str] | None = None
                 reason: Fallback | None = "turns"
                 if allowed:
-                    with limits.charging(account.id):
+                    with limits.charging(account.id, account.site):
                         answer, fired, choices, reason = await answer_turn(
                             model,
                             prompt,

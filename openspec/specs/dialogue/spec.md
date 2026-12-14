@@ -532,6 +532,10 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 - WHEN the AI dialogue turns for all players together reach the day's budget
 - THEN every character gives a canned in-character line until the day turns over, offering what the character can still do without the AI (Show, Say, Ask), otherwise ending the conversation; the panel says the improvised chat is resting for today, and the game goes on
 
+#### Scenario: Playtesting on the dev site
+- WHEN a collaborator plays on the dev site
+- THEN their turns and AI calls there are counted apart from the live site's, with ten times the live site's allowances for one account and for the day, and spending them neither uses up nor is held to the live site's
+
 ### Requirement: Never silent while a character holds what you need
 When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
 

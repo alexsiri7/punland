@@ -457,12 +457,36 @@ def test_chat_turns_are_limited_per_account() -> None:
             res = client.post("/dialogue/turn", headers=me, json={"character": "cop"})
             assert res.status_code == 200
         assert len(calls) == 2
-        # The dev site's session is the same account: same allowance.
-        dev = signed_in("chatty", site=auth.DEV)
-        client.post("/dialogue/turn", headers=dev, json={"character": "cop"})
-        assert len(calls) == 2
         client.post("/dialogue/turn", headers=signed_in("other"), json={"character": "cop"})
         assert len(calls) == 3
+
+
+# Requirement: Spending limits (scenario: Playtesting on the dev site).
+
+
+def test_the_dev_site_has_its_own_ten_times_larger_allowance() -> None:
+    calls: list[object] = []
+
+    async def model(messages: object) -> str:
+        calls.append(messages)
+        return json.dumps({"line": "Hm.", "options": ["a", "b", "c"]})
+
+    app = create_app(
+        settings(account_turns_per_day=2, account_model_calls=2), model=model, rules=[]
+    )
+    with TestClient(app) as client:
+        live = signed_in("chatty")
+        for _ in range(2):
+            client.post("/dialogue/turn", headers=live, json={"character": "cop"})
+        assert len(calls) == 2
+        # Live turns spent: the dev site's session, the same account, still has 20 of its own.
+        dev = signed_in("chatty", site=auth.DEV)
+        for _ in range(21):
+            client.post("/dialogue/turn", headers=dev, json={"character": "cop"})
+        assert len(calls) == 22
+        # And the dev site's turns spent none of the live site's.
+        client.post("/dialogue/turn", headers=live, json={"character": "cop"})
+        assert len(calls) == 22
 
 
 # Requirement: Sign-in in the Android app (POST /auth/google/idtoken).

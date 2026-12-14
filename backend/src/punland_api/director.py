@@ -318,11 +318,11 @@ def router(
     @api.post("/week/direct")
     async def direct(body: DirectorRequest, account: SignedIn) -> DirectorAnswer:
         annie_on_dev_only(body.annie, account)
-        if not allowance.take(account.id):
+        if not allowance.take(account.id, account.site):
             return DirectorAnswer(moves=None, news=None)
         messages = build_messages(body, world_says)
         try:
-            with limits.charging(account.id):
+            with limits.charging(account.id, account.site):
                 answer = await model(messages, max_tokens=DIRECTOR_MAX_TOKENS)
         except Exception as exc:
             log.warning("week director model failed: %s", type(exc).__name__)
