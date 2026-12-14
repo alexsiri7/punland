@@ -194,6 +194,9 @@ class Character:
     pronouns: str | None = None
     # Visible non-spoiler appearance label shown on screen (from `stranger` in characters.json).
     appearance: str | None = None
+    # The protagonist's name (content/characters.json's `protagonist`), for the cat introducing
+    # himself on a first meeting.
+    protagonist: str | None = None
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -405,6 +408,22 @@ def _deals(data: dict, source: str, trigger_ids: frozenset[str]) -> tuple[Deal, 
             )
         )
     return tuple(deals)
+
+
+def protagonist_from_content(data: object) -> str | None:
+    """The protagonist's name in `content/characters.json`, if it gives one."""
+    raw = data.get("protagonist") if isinstance(data, dict) else None
+    name = raw.get("name") if isinstance(raw, dict) else None
+    return name.strip() if isinstance(name, str) and name.strip() else None
+
+
+def attach_protagonist(
+    characters: dict[str, Character], protagonist: str | None
+) -> dict[str, Character]:
+    """Tell every sheet the protagonist's name, so the cat can introduce himself."""
+    if protagonist is None:
+        return characters
+    return {k: replace(c, protagonist=protagonist) for k, c in characters.items()}
 
 
 def _substitute_protagonist(text: str, protagonist: str | None) -> str:
@@ -756,6 +775,7 @@ def load_characters() -> dict[str, Character]:
     people: tuple[Person, ...] = ()
     if content.is_file():
         data = json.loads(content.read_text(encoding="utf-8"))
+        characters = attach_protagonist(characters, protagonist_from_content(data))
         characters = attach_deals(characters, deals_from_content(data, "characters.json"))
         characters = attach_gives_hints(
             characters, gives_hints_from_content(data, "characters.json")

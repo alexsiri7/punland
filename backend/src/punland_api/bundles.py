@@ -28,11 +28,13 @@ from .characters import (
     attach_deals,
     attach_gives_hints,
     attach_people,
+    attach_protagonist,
     character_from,
     collect_hints,
     deals_from_content,
     gives_hints_from_content,
     people_from_content,
+    protagonist_from_content,
     says_from,
 )
 from .saves import conversations
@@ -143,6 +145,7 @@ class BundleSheets:
                 if CHARACTERS_FILE in files:
                     try:
                         data = await _json(client, base + CHARACTERS_FILE)
+                        sheets = attach_protagonist(sheets, protagonist_from_content(data))
                         sheets = attach_deals(sheets, deals_from_content(data, CHARACTERS_FILE))
                         sheets = attach_gives_hints(
                             sheets, gives_hints_from_content(data, CHARACTERS_FILE)
