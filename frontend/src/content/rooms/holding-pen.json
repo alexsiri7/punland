@@ -455,6 +455,14 @@
                   "lead-mic"
                 ]
               ],
+              "onSolved": [
+                {
+                  "say": "Red light, green light, a low hum. Amps connected. And I've still got all my whiskers."
+                },
+                {
+                  "reachGoal": "connect-amps"
+                }
+              ],
               "check": "end"
             },
             {
@@ -2463,6 +2471,238 @@
               "bandSize": {
                 "atLeast": 1
               }
+            },
+            {
+              "flag": "basement-rehearsals"
+            },
+            {
+              "not": {
+                "dayOver": true
+              }
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Rehearse with {band} in the basement for the rest of the day? (Free — the bartender's watching)",
+              "options": [
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 18
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. By the tenth time through, we're getting tighter."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 14
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            },
+            {
+              "flag": "basement-rehearsals"
+            },
+            {
+              "dayOver": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Already put a full day in. The basement stage waits till tomorrow."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
             }
           ],
           "effects": [
@@ -2470,7 +2710,7 @@
               "say": "The stage is dark. Show's not till the weekend."
             },
             {
-              "say": "Mind you, the room's empty in the daytime. Guitar out, and the band and I could rehearse down here. That'd take the whole day."
+              "say": "The room's empty in the daytime. If I get closer to the bartender upstairs, maybe she'd let {band} rehearse down here for free. Otherwise Mr P. Ano rents his back room for fifteen Punds."
             }
           ]
         },
@@ -2488,34 +2728,209 @@
           "when": [
             {
               "bandSize": {
-                "atLeast": 3
+                "atLeast": 1
               }
             },
             {
-              "stat": "money",
-              "atLeast": 15
+              "flag": "basement-rehearsals"
+            },
+            {
+              "not": {
+                "dayOver": true
+              }
             }
           ],
           "effects": [
             {
-              "say": "Right, {band}: the room's ours till opening. From the top!"
-            },
-            {
-              "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
-            },
-            {
-              "changeStat": "money",
-              "by": -15
-            },
-            {
-              "changeStat": "music-quality",
-              "by": 28
-            },
-            {
-              "say": "That's the day gone, and the songs are tighter for it."
-            },
-            {
-              "endDay": true
+              "prompt": "Rehearse with {band} in the basement for the rest of the day? (Free — the bartender's watching)",
+              "options": [
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 18
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. By the tenth time through, we're getting tighter."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 14
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
             }
           ]
         },
@@ -2529,30 +2944,12 @@
               }
             },
             {
-              "stat": "money",
-              "atLeast": 15
+              "dayOver": true
             }
           ],
           "effects": [
             {
-              "say": "Right, {band}: the room's ours till opening. From the top!"
-            },
-            {
-              "say": "Again. And again. By the tenth time through, we're nearly a band."
-            },
-            {
-              "changeStat": "money",
-              "by": -15
-            },
-            {
-              "changeStat": "music-quality",
-              "by": 22
-            },
-            {
-              "say": "That's the day gone, and the songs are tighter for it."
-            },
-            {
-              "endDay": true
+              "say": "Too late to start a rehearsal now—my shift behind the bar is next."
             }
           ]
         },
@@ -2568,7 +2965,7 @@
           ],
           "effects": [
             {
-              "say": "The bartender charges ten for the room in the daytime, and I haven't got it. A few more shifts behind the bar."
+              "say": "I can't just take over the basement without asking the bartender first. Once we're proper friends, maybe she'll let us rehearse down here for free."
             }
           ]
         },
@@ -4177,6 +4574,57 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        }
+      ]
+    },
+    {
+      "id": "bartender-basement",
+      "name": "Nina",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": 3.05,
+          "z": -0.45
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bartender"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "flag": "basement-rehearsals"
+        },
+        {
+          "flag": "bartender-upstairs"
         }
       ]
     }

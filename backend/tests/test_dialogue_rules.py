@@ -134,6 +134,7 @@ def test_character_content_loads() -> None:
         "serve-milk",
         "milk-for-omelette",
         "invited-to-rehearsals",
+        "basement-rehearsals",
         "told-her-home",
         "asked-about-her",
         "thanked-bartender",

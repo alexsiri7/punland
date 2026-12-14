@@ -52,17 +52,6 @@
   ],
   "knowledge": [
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"

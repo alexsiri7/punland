@@ -302,7 +302,7 @@
           "by": "starchy"
         },
         {
-          "say": "Bark's not here, and neither is the Song Master. Talk to a couple of Bark's band, wherever they hang about. In those glasses they won't know you.",
+          "say": "Bark's not here, and neither is the Song Master. Talk to a couple of Bark's band, wherever they hang about — in those glasses they won't know you — and find out how to get to him tonight.",
           "by": "starchy"
         },
         {
@@ -588,6 +588,34 @@
       ]
     },
     {
+      "id": "act2-top-of-charts",
+      "when": [
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "flag": "charts-top-news"
+          }
+        }
+      ],
+      "effects": []
+    },
+    {
+      "id": "act2-top-of-charts-solo",
+      "when": [
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "not": {
+            "flag": "charts-top-news"
+          }
+        }
+      ],
+      "effects": []
+    },
+    {
       "id": "act3-band-asked",
       "when": [
         {
@@ -708,34 +736,6 @@
       ]
     },
     {
-      "id": "act3-band-asked-enough",
-      "when": [
-        {
-          "act": "3"
-        },
-        {
-          "goal": "find-suspect"
-        },
-        {
-          "not": {
-            "goal": "question-band"
-          }
-        },
-        {
-          "stat": "band-interviews",
-          "atLeast": 2
-        }
-      ],
-      "effects": [
-        {
-          "say": "Two of the band, and the exact same story from both. That's all I needed."
-        },
-        {
-          "reachGoal": "question-band"
-        }
-      ]
-    },
-    {
       "id": "act3-ask-bob-marrow",
       "when": [
         {
@@ -745,12 +745,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-bob-marrow"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-bob-marrow"
         }
       ],
       "effects": [
@@ -769,12 +769,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-elvis-parsley"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-elvis-parsley"
         }
       ],
       "effects": [
@@ -793,12 +793,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-frank-sinatrout"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-frank-sinatrout"
         }
       ],
       "effects": [
@@ -817,12 +817,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-hare-styles"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-hare-styles"
         }
       ],
       "effects": [
@@ -841,12 +841,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-jimi-hendricks"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-jimi-hendricks"
         }
       ],
       "effects": [
@@ -865,12 +865,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-kurt-cobbain"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-kurt-cobbain"
         }
       ],
       "effects": [
@@ -889,12 +889,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-mariah-carrot"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-mariah-carrot"
         }
       ],
       "effects": [
@@ -913,12 +913,12 @@
           "goal": "find-suspect"
         },
         {
-          "flag": "bark-took-ozzy-owlsbourne"
-        },
-        {
           "not": {
             "goal": "question-band"
           }
+        },
+        {
+          "flag": "bark-took-ozzy-owlsbourne"
         }
       ],
       "effects": [
@@ -1011,7 +1011,7 @@
           "learn": "bark-new-song-tonight"
         },
         {
-          "say": "Crew and band only on the door tonight... Bark's not in his flat — we know where he'll be tonight. I need a way in."
+          "say": "Crew and band only on the door tonight, and not even his band has heard the new song. Bark's not in his flat — we know where he'll be tonight. I need a way in."
         },
         {
           "addGoal": "get-pass"
@@ -1141,6 +1141,34 @@
         },
         {
           "learn": "mem-lost-him"
+        }
+      ]
+    },
+    {
+      "id": "act3-band-asked-enough",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "stat": "band-interviews",
+          "atLeast": 2
+        }
+      ],
+      "effects": [
+        {
+          "say": "Two of the band, and the exact same story from both. That's all I needed."
+        },
+        {
+          "reachGoal": "question-band"
         }
       ]
     },

@@ -52,6 +52,36 @@
   ],
   "knowledge": [
     {
+      "id": "landlord-coop",
+      "answers": [
+        "room-to-rent",
+        "get-address"
+      ],
+      "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
+      "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
+      "spread": true
+    },
+    {
+      "id": "mayor-office",
+      "answers": [
+        "where-mayor"
+      ],
+      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
+      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
+      "spread": true
+    },
+    {
+      "id": "crows-named",
+      "answers": [
+        "ask-around"
+      ],
+      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
+      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
+      "acts": [
+        "star"
+      ]
+    },
+    {
       "id": "eggs-lead",
       "answers": [
         "where-egg",
@@ -72,47 +102,6 @@
       "own": true
     },
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
-    {
-      "id": "landlord-coop",
-      "answers": [
-        "room-to-rent",
-        "get-address"
-      ],
-      "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
-      "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
-      "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
-    },
-    {
-      "id": "mayor-office",
-      "answers": [
-        "where-mayor"
-      ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "refer": "The Mayor's office? Couldn't tell you, love. But {name} would know. Try {where}."
-    },
-    {
-      "id": "crows-named",
-      "answers": [
-        "ask-around"
-      ],
-      "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
-      "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
-      "acts": [
-        "star"
-      ]
-    },
-    {
       "id": "herbs-coop-lead",
       "answers": [
         "where-herbs",
@@ -120,7 +109,7 @@
       ],
       "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
       "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
-      "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+      "spread": true
     },
     {
       "id": "hiccups-cure",
@@ -130,7 +119,7 @@
       ],
       "fact": "Water and holding your breath never shift a chick's hiccups — only a sudden loud fright, like a big guitar chord right beside her.",
       "line": "Hiccups like those? Water won't touch 'em. She needs a sudden loud fright — a big guitar chord ought to do the trick.",
-      "refer": "Curing hiccups? Ask {name}, they swear by an old remedy. Try {where}."
+      "spread": true
     }
   ],
   "questions": [

@@ -2,7 +2,7 @@
   "music": "music/high-street-busker",
   "world": "street",
   "model": "scene/high-street",
-  "label": "PUNLAND \u00b7 HIGH STREET",
+  "label": "PUNLAND · HIGH STREET",
   "place": {
     "verb": "On",
     "name": "The High Street"
@@ -1274,6 +1274,9 @@
             {
               "changeStat": "busks-today",
               "by": 1
+            },
+            {
+              "learn": "mem-busk-crowd"
             }
           ]
         },
@@ -1395,6 +1398,9 @@
             {
               "changeStat": "busks-today",
               "by": 1
+            },
+            {
+              "learn": "mem-busk-crowd"
             }
           ]
         },
@@ -1506,6 +1512,9 @@
             {
               "changeStat": "busks-today",
               "by": 1
+            },
+            {
+              "learn": "mem-busk-crowd"
             }
           ]
         },
@@ -1585,6 +1594,9 @@
             {
               "changeStat": "busks-today",
               "by": 1
+            },
+            {
+              "learn": "mem-busk-crowd"
             }
           ]
         }
@@ -1883,6 +1895,160 @@
           "goal": "help-close"
         },
         {
+          "flag": "wrote-act2-song"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 95
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "song-hummed"
+              }
+            },
+            {
+              "ago": {
+                "flag": "song-hummed"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-fox"
+        },
+        {
+          "say": "\"{songLine}...\" Sorry, mate, can't get that line out of my head since your last gig!",
+          "by": "pub-regular-fox",
+          "gesture": "clap"
+        },
+        {
+          "say": "People on the High Street are singing my lyrics back to me."
+        },
+        {
+          "set": "song-hummed",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "looks",
+          "atLeast": 45
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "selfie-look-seen"
+              }
+            },
+            {
+              "ago": {
+                "flag": "selfie-look-seen"
+              },
+              "steps": 2,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "gesture": "point",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "say": "Love the outfit! Quick selfie for the feed? You look like a proper star!",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "fade": "out",
+          "ms": 60,
+          "colour": "white"
+        },
+        {
+          "fade": "in",
+          "ms": 220
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "say": "New clothes, new selfies. Folk notice the look before I even play a chord."
+        },
+        {
+          "set": "selfie-look-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
           "not": {
             "showNight": true
           }
@@ -2013,7 +2179,7 @@
           "by": "pub-regular-fox"
         },
         {
-          "say": "Wait a minute\u2014I know you! Heard you busking outside the music shop. Proper street sound, that.",
+          "say": "Wait a minute—I know you! Heard you busking outside the music shop. Proper street sound, that.",
           "by": "pub-regular-fox"
         },
         {
@@ -2107,7 +2273,7 @@
           "by": "coop-shopper-radish"
         },
         {
-          "say": "Don't move\u2014SELFIE! You've been all over my feed all week! Hold up a paw!",
+          "say": "Don't move—SELFIE! You've been all over my feed all week! Hold up a paw!",
           "by": "coop-shopper-radish"
         },
         {

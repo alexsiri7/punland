@@ -210,7 +210,7 @@
       ]
     },
     {
-      "line": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is free for bands to rehearse in.",
+      "line": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is fifteen Punds a day for bands to rehearse in—proper acoustic foam, loud amps, and you listen through the wall and give sharp musical notes on who's pulling their weight and what's missing.",
       "when": [
         {
           "act": "2"
@@ -254,7 +254,7 @@
       ]
     },
     {
-      "line": "You hear every rehearsal through the back-room wall. If the cat asks how his band sounds, tell him honestly, kind but straight, love: what's working, and the one thing that would help most. One thing at a time, never a list.",
+      "line": "You hear every rehearsal through the back-room wall. If the cat asks how his band sounds, tell him honestly, kind but straight, love: who is shining, who isn't pulling their weight (and if they should switch to an instrument they play better), and what role is missing. One thing at a time, never a list.",
       "when": [
         {
           "act": "2"
@@ -302,7 +302,7 @@
       ]
     },
     {
-      "line": "His band's drummer isn't good enough yet: rushes every fill, and the rest chase it. Say so if he asks how the band sounds, kindly.",
+      "line": "His band's drummer isn't good enough yet: rushes every fill, and the rest chase it. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
       "when": [
         {
           "act": "2"
@@ -327,7 +327,7 @@
       ]
     },
     {
-      "line": "Whoever is on piano in his band isn't a pianist yet: drags half a beat behind the guitar. Say so if he asks how the band sounds, kindly.",
+      "line": "Whoever is on piano in his band isn't a pianist yet: drags half a beat behind the guitar. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
       "when": [
         {
           "act": "2"
@@ -352,7 +352,7 @@
       ]
     },
     {
-      "line": "His double bass player is out of tune and guessing at the notes. Say so if he asks how the band sounds, kindly.",
+      "line": "His double bass player is out of tune and guessing at the notes. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
       "when": [
         {
           "act": "2"
@@ -377,7 +377,7 @@
       ]
     },
     {
-      "line": "His tambourine player is loud and nowhere near the beat. Say so if he asks how the band sounds, kindly.",
+      "line": "His tambourine player is loud and nowhere near the beat. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
       "when": [
         {
           "act": "2"
@@ -402,7 +402,7 @@
       ]
     },
     {
-      "line": "His band's singer is flat: not by much, but enough. Say so if he asks how the band sounds, kindly.",
+      "line": "His band's singer is flat: not by much, but enough. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
       "when": [
         {
           "act": "2"
@@ -600,7 +600,8 @@
             "act": "3"
           }
         }
-      ]
+      ],
+      "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect — and you need a string, or something strong as wire, before she'll play."
     },
     {
       "id": "gave-guitar-back",
@@ -624,7 +625,8 @@
             "act": "3"
           }
         }
-      ]
+      ],
+      "line": "Here she is, love: neck and pegs mended, still no string. Bring her back when you've found one."
     },
     {
       "id": "strung-guitar",
@@ -646,7 +648,8 @@
             "flag": "guitar-strung"
           }
         }
-      ]
+      ],
+      "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: strung and in tune. That's twenty, and she's yours."
     },
     {
       "id": "mended-guitar",
@@ -679,7 +682,8 @@
         {
           "text": "The cat hasn't got twenty to pay you."
         }
-      ]
+      ],
+      "line": "Twenty, lovely. There she is, love: mended, strung and in tune. Give her a strum."
     }
   ],
   "goals": [
@@ -730,15 +734,17 @@
         "own-song"
       ],
       "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. There's a flyer for them pinned on the Co-op's noticeboard.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard."
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard.",
+      "spread": true
     },
     {
       "id": "climb-lead",
       "answers": [
         "prime-slot"
       ],
-      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board."
+      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "spread": true
     },
     {
       "id": "amp-manual-lead",
@@ -748,7 +754,7 @@
       ],
       "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
       "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
-      "refer": "Wiring the basement amps? Ask {name}, they've helped set up down there. Try {where}."
+      "spread": true
     }
   ],
   "questions": [
