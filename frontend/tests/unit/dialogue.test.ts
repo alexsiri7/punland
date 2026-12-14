@@ -85,10 +85,12 @@ describe('BackendDialogue', () => {
     expect(await dialogue.turn('bartender', null, [])).toEqual(turn);
   });
 
-  it('streams event: line immediately before event: done when onPartial is provided', async () => {
+  it('streams event: delta chunks then event: line then event: done when onPartial is provided', async () => {
     const seenHeaders: Record<string, string>[] = [];
     const encoder = new TextEncoder();
     const sseChunks = [
+      'event: delta\ndata: {"text":"Evening, "}\n\n',
+      'event: delta\ndata: {"text":"kid."}\n\n',
       'event: line\ndata: {"line":"Evening, kid.","mood":"curious","gesture":"nod"}\n\n',
       'event: done\ndata: {"line":"Evening, kid.","mood":"curious","gesture":"nod","options":[{"text":"Hi."},{"text":"Nice pub."},{"text":"Bye.","leave":true}],"ended":false}\n\n',
     ];
@@ -115,7 +117,11 @@ describe('BackendDialogue', () => {
       previews.push(preview);
     });
     expect(seenHeaders[0]?.Accept).toBe('text/event-stream, application/json');
-    expect(previews).toEqual([{ line: 'Evening, kid.', mood: 'curious', gesture: 'nod' }]);
+    expect(previews).toEqual([
+      { line: 'Evening, ', streaming: true },
+      { line: 'Evening, kid.', streaming: true },
+      { line: 'Evening, kid.', mood: 'curious', gesture: 'nod' },
+    ]);
     expect(result).toEqual({
       line: 'Evening, kid.',
       mood: 'curious',

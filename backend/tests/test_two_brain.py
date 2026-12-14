@@ -21,7 +21,7 @@ from punland_api.conversation import (
 )
 from punland_api.dialogue import AFTER_FIRING, answer_turn
 from punland_api.facts import GameFacts, LatestSong, Story
-from punland_api.model import RequestyModel
+from punland_api.model import RequestyModel, _LineDeltaExtractor
 
 
 class SplitMockModel:
@@ -432,3 +432,134 @@ def test_dialogue_turn_sse_opening_emits_only_done() -> None:
     assert len(events[0][1]["options"]) == 3
     assert len(model.calls) == 1
     assert model.calls[0]["schema_kind"] == "cat_options"
+
+
+def test_line_delta_extractor_handles_chunks_escapes_and_triggers() -> None:
+    # Plain JSON split char-by-char: escaped quotes, em-dash unicode, and emoji surrogate pair.
+    raw = r'{"line": "Hello \"kid\"\u2014try\nthis \ud83c\udfb8!", "mood": "curious"}'
+    ext = _LineDeltaExtractor()
+    parts = [ext.feed(ch) for ch in raw]
+    assert "".join(parts) == 'Hello "kid"\u2014try\nthis \U0001f3b8!'
+
+    # Empty triggers array allows streaming "line" right after.
+    ext2 = _LineDeltaExtractor()
+    chunks = ['{"triggers": [],', ' "line": "Evening, ', 'kid.", "mood": "neutral"}']
+    assert "".join(ext2.feed(c) for c in chunks) == "Evening, kid."
+
+    # Non-empty triggers aborts immediately so trigger-fidelity validation runs before showing text.
+    ext3 = _LineDeltaExtractor()
+    trig_chunks = ['{"triggers": [{"id": "give-key"}],', ' "line": "Here is the key."}']
+    assert "".join(ext3.feed(c) for c in trig_chunks) == ""
+    assert ext3.aborted is True
+
+
+def test_requesty_model_streams_npc_line_deltas() -> None:
+    frames = [
+        (
+            "content_block_start",
+            {
+                "type": "content_block_start",
+                "index": 0,
+                "content_block": {"type": "text", "text": ""},
+            },
+        ),
+        (
+            "content_block_delta",
+            {
+                "type": "content_block_delta",
+                "index": 0,
+                "delta": {"type": "text_delta", "text": '{"triggers": [], "line": "Evening, '},
+            },
+        ),
+        (
+            "content_block_delta",
+            {
+                "type": "content_block_delta",
+                "index": 0,
+                "delta": {"type": "text_delta", "text": 'kid!", "mood": "curious"}'},
+            },
+        ),
+        ("message_delta", {"type": "message_delta", "delta": {"stop_reason": "end_turn"}}),
+        ("message_stop", {"type": "message_stop"}),
+    ]
+    anthropic_sse = "".join(f"event: {ev}\ndata: {json.dumps(data)}\n\n" for ev, data in frames)
+    seen_stream: list[bool] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content.decode())
+        seen_stream.append(bool(body.get("stream")))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream; charset=utf-8"},
+            content=anthropic_sse.encode("utf-8"),
+        )
+
+    deltas: list[str] = []
+
+    async def _run() -> Any:
+        model = RequestyModel(
+            api_key="test-key",
+            model="anthropic/claude-haiku-5-5",
+            transport=httpx.MockTransport(handler),
+            effort="off",
+        )
+        return await model(
+            [{"role": "user", "content": "Hi"}],
+            schema_kind="npc",
+            on_line_delta=deltas.append,
+        )
+
+    full = asyncio.run(_run())
+    assert seen_stream == [True]
+    assert deltas == ["Evening, ", "kid!"]
+    assert json.loads(str(full))["line"] == "Evening, kid!"
+
+
+def test_dialogue_turn_sse_emits_delta_then_line_then_done() -> None:
+    class StreamingMockModel(SplitMockModel):
+        supports_line_streaming: bool = True
+
+        async def __call__(
+            self,
+            messages: list[dict[str, Any]],
+            tools: list[dict[str, Any]] | None = None,
+            tool_choice: str = "auto",
+            *,
+            schema_kind: str = "full",
+            on_line_delta: Any = None,
+        ) -> Any:
+            if schema_kind == "npc" and on_line_delta is not None:
+                on_line_delta("Evening, ")
+                on_line_delta("kid.")
+            return await super().__call__(
+                messages, tools=tools, tool_choice=tool_choice, schema_kind=schema_kind
+            )
+
+    model = StreamingMockModel(
+        [
+            json.dumps({"triggers": [], "line": "Evening, kid.", "mood": "curious"}),
+            json.dumps(
+                {
+                    "option_check": "greeted",
+                    "options": [
+                        {"text": "Nice pub.", "kind": "talk"},
+                        {"text": "Any news?", "kind": "talk"},
+                        {"text": "Bye.", "kind": "leave"},
+                    ],
+                }
+            ),
+        ]
+    )
+    client = TestClient(create_app(settings(), model=model, rules=[]))
+    headers = {**signed_in("33333333-3333-3333-3333-333333333333"), "Accept": "text/event-stream"}
+    res = client.post(
+        "/dialogue/turn",
+        headers=headers,
+        json={"character": "bartender", "reply": "Evening!", "carrying": ["broken-guitar"]},
+    )
+    assert res.status_code == 200
+    events = _parse_sse(res.text)
+    assert [name for name, _ in events] == ["delta", "delta", "line", "done"]
+    assert [payload["text"] for name, payload in events if name == "delta"] == ["Evening, ", "kid."]
+    assert events[2][1] == {"line": "Evening, kid.", "mood": "curious"}
+    assert events[3][1]["line"] == "Evening, kid."

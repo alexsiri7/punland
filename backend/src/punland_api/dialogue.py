@@ -207,6 +207,7 @@ async def _call_model(
     tools: list[dict[str, Any]] | None = None,
     tool_choice: str = "auto",
     schema_kind: str = "full",
+    on_line_delta: Callable[[str], None] | None = None,
 ) -> Any:
     kwargs: dict[str, Any] = {}
     if tools is not None:
@@ -215,6 +216,8 @@ async def _call_model(
             kwargs["tool_choice"] = tool_choice
     if schema_kind != "full" and getattr(model, "supports_schema_kind", False):
         kwargs["schema_kind"] = schema_kind
+    if on_line_delta is not None and getattr(model, "supports_line_streaming", False):
+        kwargs["on_line_delta"] = on_line_delta
     return await model(messages, **kwargs)
 
 
@@ -225,6 +228,7 @@ async def _ask_split(
     *,
     metrics: dict[str, Any] | None = None,
     on_npc_line: Callable[[dict[str, Any]], None] | None = None,
+    on_npc_delta: Callable[[str], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
     """Two-brain turn execution: Call 1 (NPC Brain) -> Call 2 (Cat Brain).
 
@@ -256,15 +260,25 @@ async def _ask_split(
     npc_started = time.monotonic()
     fired = []
     npc_ans: NpcAnswer | None = None
+    # Stream live token deltas only when we won't need to prepend a stranger's name retroactively.
+    line_delta = on_npc_delta if not prompt.asked_name else None
     if not prompt.offered:
         bump_calls()
-        raw = await _call_model(model, prompt.npc_messages, schema_kind="npc")
+        raw = await _call_model(
+            model, prompt.npc_messages, schema_kind="npc", on_line_delta=line_delta
+        )
         text = raw.text if isinstance(raw, Reply) else str(raw or "")
         npc_ans = parse_npc_answer(text, allow_long=prompt.just_fired is not None) if text else None
     else:
         tools = [fire_tool(prompt.offered)]
         bump_calls()
-        reply = await _call_model(model, prompt.npc_messages, tools=tools, schema_kind="npc")
+        reply = await _call_model(
+            model,
+            prompt.npc_messages,
+            tools=tools,
+            schema_kind="npc",
+            on_line_delta=line_delta,
+        )
         if not isinstance(reply, Reply):
             reply = Reply(text=str(reply))
         fired = fired_triggers(reply, prompt.offered, context_text=prompt.reply)
@@ -383,6 +397,7 @@ async def ask(
     *,
     metrics: dict[str, Any] | None = None,
     on_npc_line: Callable[[dict[str, Any]], None] | None = None,
+    on_npc_delta: Callable[[str], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None]:
     """The model's answer to the prompt, and up to 3 triggers/deals it set off in order (#536).
 
@@ -400,7 +415,14 @@ async def ask(
         and prompt.npc_messages is not None
         and prompt.cat_context is not None
     ):
-        return await _ask_split(model, prompt, opening, metrics=metrics, on_npc_line=on_npc_line)
+        return await _ask_split(
+            model,
+            prompt,
+            opening,
+            metrics=metrics,
+            on_npc_line=on_npc_line,
+            on_npc_delta=on_npc_delta,
+        )
 
     def bump_calls() -> None:
         if metrics is not None:
@@ -521,6 +543,7 @@ async def answer_turn(
     *,
     metrics: dict[str, Any] | None = None,
     on_npc_line: Callable[[dict[str, Any]], None] | None = None,
+    on_npc_delta: Callable[[str], None] | None = None,
 ) -> tuple[Answer | None, tuple[str, ...], dict[str, str] | None, Fallback | None]:
     """The model's answer and triggers, or why there is none, logged so the silences show."""
     reason: Fallback = "unavailable"
@@ -529,7 +552,12 @@ async def answer_turn(
     for attempt in range(1, ATTEMPTS + 1):
         try:
             answer, fired, choices = await ask(
-                model, prompt, opening=opening, metrics=metrics, on_npc_line=on_npc_line
+                model,
+                prompt,
+                opening=opening,
+                metrics=metrics,
+                on_npc_line=on_npc_line,
+                on_npc_delta=on_npc_delta if attempt == 1 else None,
             )
         except BudgetSpent as exc:
             log.warning("dialogue answered without the model: budget (%s) for %s", exc, character)
@@ -814,6 +842,7 @@ def router(
 
         async def _execute_turn(
             on_npc_line: Callable[[dict[str, Any]], None] | None = None,
+            on_npc_delta: Callable[[str], None] | None = None,
         ) -> TurnAnswer:
             async with store.lock(player, key):
                 conv = await store.get(player, key)
@@ -843,6 +872,7 @@ def router(
                             character=character.id,
                             metrics=metrics,
                             on_npc_line=on_npc_line,
+                            on_npc_delta=on_npc_delta,
                         )
                 # The picked option's trigger fires, answered by the model or not.
                 fired, choices = with_picked(prompt, fired, choices)
@@ -868,12 +898,18 @@ def router(
         async def event_stream() -> AsyncIterator[str]:
             queue: asyncio.Queue[tuple[str, dict[str, Any]] | None] = asyncio.Queue()
 
+            def emit_delta(text: str) -> None:
+                queue.put_nowait(("delta", {"text": text}))
+
             def emit_line(preview: dict[str, Any]) -> None:
                 queue.put_nowait(("line", preview))
 
             async def run() -> None:
                 try:
-                    result = await _execute_turn(on_npc_line=emit_line)
+                    result = await _execute_turn(
+                        on_npc_line=emit_line,
+                        on_npc_delta=emit_delta,
+                    )
                     queue.put_nowait(("done", result.model_dump(exclude_none=True)))
                 finally:
                     queue.put_nowait(None)

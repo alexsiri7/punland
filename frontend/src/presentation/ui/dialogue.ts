@@ -232,12 +232,174 @@ export function createDialoguePanel(
   const toFoot = () => {
     talk.scrollTop = talk.scrollHeight;
   };
+  const view = doc.defaultView;
+  const prefersReducedMotion = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
+
+  // Smooth char-by-char reveal for streamed NPC lines (event: delta -> event: line -> event: done).
+  const CHAR_TICK_MS = 18;
+  const STREAM_BLIP_GAP_MS = 105;
+  const STREAM_BLIP_MAX = 4;
+  let streamTarget = '';
+  let streamShown = 0;
+  let streamFinalized = true;
+  let streamTimer: ReturnType<typeof setInterval> | null = null;
+  let streamBlips = 0;
+  let streamLastBlip = 0;
+
+  const stopStream = (commit: boolean) => {
+    if (streamTimer !== null) {
+      clearInterval(streamTimer);
+      streamTimer = null;
+    }
+    if (commit && streamTarget && !line.classList.contains('thinking')) {
+      streamShown = streamTarget.length;
+      line.textContent = streamTarget;
+      line.hidden = false;
+    }
+    line.classList.remove('streaming');
+    streamFinalized = true;
+    if (!commit) {
+      streamTarget = '';
+      streamShown = 0;
+    }
+  };
+
+  const maybeStreamBlip = (char: string) => {
+    if (!sound?.blip || streamBlips >= STREAM_BLIP_MAX || !char.trim()) return;
+    const now = Date.now();
+    if (now - streamLastBlip < STREAM_BLIP_GAP_MS) return;
+    streamLastBlip = now;
+    streamBlips += 1;
+    sound.blip(character);
+  };
+
+  const feedStream = (fullText: string, finalized: boolean) => {
+    if (line.classList.contains('thinking')) {
+      line.classList.remove('thinking');
+      line.replaceChildren();
+      streamShown = 0;
+      streamTarget = '';
+    }
+    // Keep already-revealed characters intact when fullText extends them; otherwise preserve common prefix.
+    const current = streamTarget.slice(0, streamShown);
+    let prefix = 0;
+    while (prefix < current.length && prefix < fullText.length && current[prefix] === fullText[prefix]) {
+      prefix += 1;
+    }
+    streamShown = prefix;
+    streamTarget = fullText;
+    streamFinalized = finalized;
+    line.hidden = fullText === '';
+    if (!fullText) {
+      stopStream(false);
+      return;
+    }
+    if (prefersReducedMotion()) {
+      if (streamTimer !== null) {
+        clearInterval(streamTimer);
+        streamTimer = null;
+      }
+      streamShown = fullText.length;
+      line.textContent = fullText;
+      line.classList.toggle('streaming', !finalized);
+      toFoot();
+      return;
+    }
+    line.classList.add('streaming');
+    if (streamShown === 0) {
+      streamShown = 1;
+      line.textContent = fullText.slice(0, 1);
+      maybeStreamBlip(fullText[0] ?? '');
+      toFoot();
+    } else if (streamShown >= fullText.length && finalized) {
+      line.textContent = fullText;
+      stopStream(true);
+      toFoot();
+      return;
+    }
+    if (streamTimer === null) {
+      streamTimer = setInterval(() => {
+        if (streamShown < streamTarget.length) {
+          const backlog = streamTarget.length - streamShown;
+          const step = backlog > 40 ? 2 : 1;
+          const nextIndex = Math.min(streamTarget.length, streamShown + step);
+          const revealedChar = streamTarget[nextIndex - 1] ?? '';
+          streamShown = nextIndex;
+          line.textContent = streamTarget.slice(0, streamShown);
+          maybeStreamBlip(revealedChar);
+          toFoot();
+        } else if (streamFinalized) {
+          stopStream(true);
+        }
+      }, CHAR_TICK_MS);
+    }
+  };
+
+  /** Shows a three-dots animated indicator in the NPC bubble while waiting for them to respond. */
+  const showThinking = () => {
+    stopStream(false);
+    line.classList.add('thinking');
+    line.classList.remove('streaming');
+    const dots = doc.createElement('span');
+    dots.className = 'dialogue-thinking';
+    dots.setAttribute('role', 'status');
+    dots.setAttribute('aria-label', 'Thinking');
+    for (let i = 0; i < 3; i += 1) {
+      const dot = doc.createElement('span');
+      dot.className = 'dialogue-thinking-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dots.append(dot);
+    }
+    const sr = doc.createElement('span');
+    sr.className = 'dialogue-thinking-sr';
+    sr.textContent = '…';
+    dots.append(sr);
+    line.replaceChildren(dots);
+    line.hidden = false;
+  };
+
+  /** Shows a loading indicator in the reply options area while Cat Brain generates answers. */
+  const showOptionsLoading = () => {
+    if (options.querySelector('.dialogue-options-loading')) return;
+    const item = doc.createElement('li');
+    item.className = 'dialogue-options-loading';
+    item.setAttribute('role', 'status');
+    item.setAttribute('aria-live', 'polite');
+    item.setAttribute('aria-label', 'Loading replies');
+    const pill = doc.createElement('span');
+    pill.className = 'dialogue-options-loading-pill';
+    const spinner = doc.createElement('span');
+    spinner.className = 'dialogue-spinner';
+    spinner.setAttribute('aria-hidden', 'true');
+    const label = doc.createElement('span');
+    label.textContent = 'Loading replies';
+    pill.append(spinner, label);
+    item.append(pill);
+    for (const width of ['9em', '7em']) {
+      const skel = doc.createElement('span');
+      skel.className = 'dialogue-option-skel';
+      skel.setAttribute('aria-hidden', 'true');
+      skel.style.width = width;
+      item.append(skel);
+    }
+    options.replaceChildren(item);
+  };
+
+  // Clicking/tapping a line while it is still streaming reveals the full text received so far.
+  line.addEventListener('click', () => {
+    if (streamTimer !== null || line.classList.contains('streaming')) {
+      stopStream(true);
+    }
+  });
+
   /** Moves what is up now (one's own line, then the character's) into the log, above the next exchange. */
   const archive = () => {
+    stopStream(true);
     for (const [text, mine] of [
       [said, true],
       [line, false],
     ] as const) {
+      if (!mine && text.classList.contains('thinking')) continue;
       const words = text.hidden ? '' : (text.textContent ?? '');
       if (!words || words === '…') continue;
       const entry = doc.createElement('li');
@@ -255,8 +417,9 @@ export function createDialoguePanel(
   const sayInDrawer = (text: string, by: string) => {
     const mine = by === 'player';
     // The line the character is already saying here (a fallback's, put up by `fellBack`).
-    if (!mine && !line.hidden && line.textContent === text) return;
+    if (!mine && !line.hidden && (streamTarget === text || line.textContent === text)) return;
     archive();
+    if (!mine) line.classList.remove('thinking', 'streaming');
     const slot = mine ? said : line;
     const other = !mine && by !== character && Object.hasOwn(session.content.characters, by);
     slot.textContent = other ? `${nameOf(session.content, session.state, by)}: ${text}` : text;
@@ -269,7 +432,6 @@ export function createDialoguePanel(
   // On a phone, the reply box stays in sight over the on-screen keyboard: a keyboard that lies
   // over the page (iOS) lifts the panel by its height (style.css, .ui.phone), and the panel
   // scrolls the box into view as the screen shrinks.
-  const view = doc.defaultView;
   const keyboard = view?.visualViewport;
   const keepInSight = () => {
     if (view && keyboard) {
@@ -387,6 +549,8 @@ export function createDialoguePanel(
     isOver = false;
     leading = false;
     ending = false;
+    stopStream(false);
+    line.classList.remove('thinking', 'streaming');
     panel.classList.remove('over');
     closeTray();
     clearSource();
@@ -464,6 +628,7 @@ export function createDialoguePanel(
     openingLine?: string,
     showingItem = false,
     streamedLine?: string,
+    streamedAny = false,
   ) => {
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
@@ -493,14 +658,20 @@ export function createDialoguePanel(
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
     on.turn?.(character, turn, alreadySpoke);
-    line.textContent = finalLine;
-    // The player speaks first: the opening turn is only the ways to begin.
-    line.hidden = line.textContent === '';
+    if (streamedAny && finalLine && !keptScripted && reason === undefined) {
+      feedStream(finalLine, true);
+    } else {
+      stopStream(false);
+      line.classList.remove('thinking', 'streaming');
+      line.textContent = finalLine;
+      // The player speaks first: the opening turn is only the ways to begin.
+      line.hidden = line.textContent === '';
+    }
     // What the show set off comes after the character's line for it.
     let voiced = alreadySpoke;
-    if (!voiced && held && held.length > 0 && line.textContent) {
-      voice.speak(character, line.textContent);
-      if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
+    if (!voiced && held && held.length > 0 && finalLine) {
+      voice.speak(character, finalLine);
+      if (namesIn(session.content, session.state, finalLine).length > 0) session.dispatch({ type: 'heard', line: finalLine });
       voiced = true;
     }
     release();
@@ -524,14 +695,17 @@ export function createDialoguePanel(
       // While a deal is stated and not ready yet, show its holding `notYet` text rather than only the canned line.
       const notYet = characterDealNotYet(session.content, session.state, character);
       if (notYet !== undefined) {
+        stopStream(false);
+        line.classList.remove('thinking', 'streaming');
         line.textContent = sub(notYet);
         line.hidden = false;
       }
     }
-    if (line.textContent && !fellBackLine && !keptScripted && !voiced) {
-      voice.speak(character, line.textContent);
+    const spokenForVoice = streamTarget || line.textContent || '';
+    if (spokenForVoice && !fellBackLine && !keptScripted && !voiced) {
+      voice.speak(character, spokenForVoice);
       // A name said in an improv line is heard (schema 1.65): its stranger is called by it from now on.
-      if (namesIn(session.content, session.state, line.textContent).length > 0) session.dispatch({ type: 'heard', line: line.textContent });
+      if (namesIn(session.content, session.state, spokenForVoice).length > 0) session.dispatch({ type: 'heard', line: spokenForVoice });
     }
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
@@ -589,12 +763,26 @@ export function createDialoguePanel(
       said.hidden = true;
     }
     line.style.color = speakerColour(session.content, character);
-    line.textContent = openingLine ? withBandName(openingLine, session.state.bandName) : '…';
-    line.hidden = false;
+    streamBlips = 0;
+    streamLastBlip = 0;
+    const isOpening = text === null && show === undefined;
+    if (openingLine) {
+      stopStream(false);
+      line.classList.remove('thinking', 'streaming');
+      line.textContent = withBandName(openingLine, session.state.bandName);
+      line.hidden = false;
+    } else if (isOpening) {
+      stopStream(false);
+      line.classList.remove('thinking', 'streaming');
+      line.textContent = '';
+      line.hidden = true;
+    } else {
+      showThinking();
+    }
     note.hidden = true;
     clearSource();
     panel.classList.remove('over');
-    options.replaceChildren();
+    showOptionsLoading();
     toFoot();
     field.disabled = true;
     send.disabled = true;
@@ -618,22 +806,22 @@ export function createDialoguePanel(
     const firedId = show ? backendFiredId(show.fired) : undefined;
     const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;
     let streamedLine: string | undefined;
+    let streamedAny = false;
     const onPartial = (preview: DialogueLinePreview) => {
       if (asked !== conversation || !preview.line) return;
       const spoken = withBandName(preview.line, session.state.bandName);
-      streamedLine = spoken;
-      line.textContent = spoken;
-      line.hidden = false;
-      voice.speak(character, spoken);
-      on.spoke?.(character, { ...preview, line: spoken });
-      if (namesIn(session.content, session.state, spoken).length > 0) {
-        session.dispatch({ type: 'heard', line: spoken });
+      const isDelta = preview.streaming === true;
+      streamedAny = true;
+      feedStream(spoken, !isDelta);
+      showOptionsLoading();
+      if (!isDelta) {
+        streamedLine = spoken;
+        if (streamBlips === 0) voice.speak(character, spoken);
+        on.spoke?.(character, { ...preview, line: spoken });
+        if (namesIn(session.content, session.state, spoken).length > 0) {
+          session.dispatch({ type: 'heard', line: spoken });
+        }
       }
-      const loading = doc.createElement('li');
-      loading.className = 'dialogue-options-loading';
-      loading.setAttribute('aria-live', 'polite');
-      loading.textContent = '…';
-      options.replaceChildren(loading);
       toFoot();
     };
     const turn = await backend.turn(
@@ -654,7 +842,7 @@ export function createDialoguePanel(
       offline && show?.line
         ? { ...(turn ?? { line: '', options: [], ended: true, reason: 'offline' as const }), line: show.line }
         : turn;
-    answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined, streamedLine);
+    answered(effective, alreadyEnded, show?.line !== undefined, openingLine, show !== undefined, streamedLine, streamedAny);
     // Without the AI and with nothing fired, the cat still says why the item does nothing here.
     const noUse = show === undefined || show.fired.length > 0 ? undefined : session.content.items[show.item]?.noUse;
     if (noUse && offline) {
@@ -780,6 +968,8 @@ export function createDialoguePanel(
     isOver = false;
     leading = false;
     ending = false;
+    stopStream(true);
+    line.classList.remove('thinking', 'streaming');
     closeTray();
     clearSource();
     voice.stop();
@@ -904,6 +1094,8 @@ export function createDialoguePanel(
     } else if (event.type === 'chosen') options.replaceChildren();
     else if (event.type === 'fellBack' && !scripted && event.line) {
       fellBackLine = true;
+      stopStream(false);
+      line.classList.remove('thinking', 'streaming');
       line.textContent = event.line;
       voice.speak(character, event.line);
     } else if (event.type === 'roomChanged') {

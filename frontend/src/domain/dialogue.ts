@@ -23,11 +23,12 @@ export interface DialogueOption {
   show?: string;
 }
 
-/** Partial NPC line streamed immediately after Call 1 while reply options are still generating. */
+/** Partial NPC line streamed while Call 1 / Call 2 are running (`streaming: true` for live token deltas). */
 export interface DialogueLinePreview {
   readonly line: string;
   readonly mood?: Mood | null;
   readonly gesture?: Gesture | null;
+  readonly streaming?: boolean;
 }
 
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
