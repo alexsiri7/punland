@@ -323,7 +323,7 @@
     {
       "id": "amp-manual",
       "name": "Amp manual",
-      "verb": "Look at",
+      "verb": "Pick up",
       "target": {
         "entity": "amp-manual",
         "at": {
@@ -338,20 +338,10 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "shown": "connect-amps"
-            },
-            {
-              "not": {
-                "goal": "connect-amps"
-              }
-            }
-          ],
+          "verb": "pickup",
           "effects": [
             {
-              "say": "\"AMPLIFIERS: THE MANUAL.\" A sticker on the front: SHOP COPY. DO NOT REMOVE."
+              "say": "\"AMPLIFIERS: THE MANUAL.\" Four hundred pages. A sticker on the front: SHOP COPY. DO NOT REMOVE."
             },
             {
               "pickUp": "amp-manual"
@@ -364,14 +354,6 @@
             }
           ],
           "clip": "take"
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "\"AMPLIFIERS: THE MANUAL.\" Four hundred pages. Riveting."
-            }
-          ]
         }
       ],
       "presentWhen": [
