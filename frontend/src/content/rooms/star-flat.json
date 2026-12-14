@@ -124,7 +124,8 @@
               "by": "pidge-hilton"
             },
             {
-              "converse": "pidge-hilton-talk"
+              "converse": "pidge-hilton-talk",
+              "stay": true
             }
           ]
         }
@@ -334,7 +335,8 @@
               "by": "pidge-hilton"
             },
             {
-              "converse": "pidge-hilton-talk"
+              "converse": "pidge-hilton-talk",
+              "stay": true
             }
           ]
         }
