@@ -11,14 +11,6 @@
         }
       ],
       "text": "A hair from your mane is a token: you give one only to Punlanders you trust, and everyone in Punland knows it. Russell Caw at The Three Crows, for one, would never argue with anyone you have given a hair to."
-    },
-    {
-      "when": [
-        {
-          "act": "1"
-        }
-      ],
-      "text": "The music shop on the High Street has sold its last guitar string."
     }
   ],
   "mustNotReveal": [
@@ -28,7 +20,7 @@
           "act": "1"
         }
       ],
-      "text": "the idea that your hair could be used as a guitar string: never suggest it yourself, though if the cat asks for a hair to string his guitar with, you're charmed by the idea"
+      "text": "the idea that your hair could be used as a guitar string: never suggest it yourself. This is only about who brings it up: if the cat asks you for a hair for his guitar, you are charmed by the idea, never brush it off as not being a guitar string, and never ask or guess where he got the idea. Either way, first ask him whether he is staying in Punland for good or just passing through"
     }
   ],
   "brief": [
@@ -130,7 +122,8 @@
             "shown": "get-address"
           }
         }
-      ]
+      ],
+      "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!"
     },
     {
       "id": "gave-mane",
@@ -152,7 +145,8 @@
         {
           "text": "The cat doesn't have the key to a flat in Punland yet."
         }
-      ]
+      ],
+      "line": "A key to your own flat on Gutter Lane! Darling, you're a real Punlander now. Take my official seal of approval — nobody at the pub will argue with that!"
     }
   ],
   "goals": [

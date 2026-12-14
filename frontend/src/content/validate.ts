@@ -883,6 +883,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
     const useItem = trigger
       .get("useItem")
       .optional((field) => field.id("item", known.item));
+    const ask = trigger.get("ask").optional((field) => field.text());
     return {
       id,
       condition: trigger.get("condition").text(),
@@ -891,6 +892,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
       onFire,
       ...(line !== undefined && { line }),
       ...(useItem !== undefined && { useItem }),
+      ...(ask !== undefined && { ask }),
     };
   });
 }
@@ -4215,6 +4217,7 @@ const EFFECTS = kindsOf<Effect>()([
   "show",
   "zoom",
   "zoomOut",
+  "closeChat",
   "dollyZoom",
   "pullBack",
   "fade",
@@ -4876,6 +4879,11 @@ function readEffect(effect: Field, known: Known): Effect {
       const zoomOut = effect.get("zoomOut");
       if (zoomOut.value !== true) zoomOut.problem("must be true");
       return { zoomOut: true };
+    }
+    case "closeChat": {
+      const closeChat = effect.get("closeChat");
+      if (closeChat.value !== true) closeChat.problem("must be true");
+      return { closeChat: true };
     }
     case "pullBack": {
       // The scene's camera `cam_<name>`: whether the scene has it is for the asset validators.

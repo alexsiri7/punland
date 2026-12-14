@@ -1129,7 +1129,13 @@ export function createDialoguePanel(
         panel.setAttribute('aria-label', title);
       }
     }
-    else if (event.type === 'chatEnded') {
+    else if (event.type === 'chatClosed') {
+      // A `closeChat`: the drawer goes, whatever it held, and the rest plays in the room.
+      if (!panel.hidden) {
+        close();
+        on.left();
+      }
+    } else if (event.type === 'chatEnded') {
       if (scripted && !leading) {
         // Closed once the command's events are in, unless a chat with the same character follows.
         ending = true;

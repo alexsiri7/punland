@@ -88,21 +88,10 @@
   ],
   "goals": [
     {
-      "line": "Nurse your glass of water in your corner of The Three Crows and remember the old days."
+      "line": "Nurse his glass of water in his corner of The Three Crows and remember the old days."
     }
   ],
   "knowledge": [
-    {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
     {
       "id": "crows-named",
       "answers": [
@@ -121,7 +110,7 @@
       ],
       "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his back pocket, not even in the bath.",
       "line": "A way in tonight? Crew and band only. Mr P. Ano from the music shop does the sound, and he never takes his crew pass off.",
-      "refer": "Getting in tonight? Ask {name}, they know the crew. Try {where}."
+      "spread": true
     },
     {
       "id": "band-talk-frank-sinatrout",
@@ -129,7 +118,8 @@
         "interview-frank-sinatrout"
       ],
       "fact": "Frank Sinatrout plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
-      "line": "His songs were about smells when I joined, kid. Now they're about feelings, and too good, if you ask me. A new one tonight at the Holding Pen, and nobody's heard it. Heard he's got a swell rehearsal space in his flat. Never once let us use it."
+      "line": "His songs were about smells when I joined, kid. Now they're about feelings, and too good, if you ask me. A new one tonight at the Holding Pen, and nobody's heard it. Heard he's got a swell rehearsal space in his flat. Never once let us use it.",
+      "spread": true
     }
   ],
   "questions": [

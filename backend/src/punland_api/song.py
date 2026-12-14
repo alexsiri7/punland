@@ -283,13 +283,13 @@ def router(
     async def compose(body: SongRequest, account: SignedIn) -> SongAnswer:
         annie_on_dev_only(body.annie, account)
         # One of the account's turns for the day, as a dialogue turn is; none left, no model.
-        if not allowance.take(account.id):
+        if not allowance.take(account.id, account.site):
             return SongAnswer(lines=None)
 
         if body.memories is not None:
             messages = build_memory_messages(body.memories, body.state)
             try:
-                with limits.charging(account.id):
+                with limits.charging(account.id, account.site):
                     answer = await model(messages, max_tokens=config.SONG_MAX_TOKENS)
             except Exception as exc:
                 log.warning("song model failed: %s", type(exc).__name__)
@@ -319,7 +319,7 @@ def router(
             heard[pick.id] = [dict(e) for e in conv.history[-HEARD_LINES:]]
         messages = build_messages(picks, sheets, heard, body.state)
         try:
-            with limits.charging(account.id):
+            with limits.charging(account.id, account.site):
                 answer = await model(messages, max_tokens=config.SONG_MAX_TOKENS)
         except Exception as exc:
             log.warning("song model failed: %s", type(exc).__name__)

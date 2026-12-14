@@ -447,7 +447,7 @@ def test_talking_to_a_crow() -> None:
     conditions = {
         "sheryl-caw": "a working guitar",
         "second-crow": "a song of the cat's own",
-        "third-crow": "someone who lives in Punland",
+        "third-crow": "someone who belongs in Punland",
     }
     for crow, condition in conditions.items():
         model = FakeModel()

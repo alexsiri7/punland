@@ -15,7 +15,7 @@ from typing import Any
 
 import httpx
 
-from . import config
+from . import config, limits
 from .config import Settings
 
 REQUESTY_BASE_URL = "https://router.requesty.ai/v1"
@@ -575,8 +575,12 @@ class RequestyModel:
         effort: str | None = None,
         timeout: float = 15,
         cat_options_model: str | None = None,
+        dev_api_key: str | None = None,
     ) -> None:
         self._api_key = api_key
+        # The dev site's own Requesty key (REQUESTY_API_KEY_DEV): its calls are billed apart from
+        # the live game's. None: the dev site uses `api_key` too.
+        self._dev_api_key = dev_api_key
         self._timeout = timeout
         self._model = model
         self._base_url = base_url.rstrip("/")
@@ -601,6 +605,7 @@ class RequestyModel:
                 effort=self._effort,
                 timeout=timeout,
                 cat_options_model="",
+                dev_api_key=dev_api_key,
             )
             if cat_model and cat_model != model
             else None
@@ -609,6 +614,12 @@ class RequestyModel:
         # a new TLS one (per event loop: a client can't outlive the loop it was made in).
         self._client: httpx.AsyncClient | None = None
         self._client_loop: asyncio.AbstractEventLoop | None = None
+
+    def _key(self) -> str:
+        """The Requesty key for this call: the dev site's own when it has one, else the main key."""
+        if self._dev_api_key and limits.current_site.get() == limits.DEV_SITE:
+            return self._dev_api_key
+        return self._api_key
 
     def _http(self) -> httpx.AsyncClient:
         loop = asyncio.get_running_loop()
@@ -704,9 +715,10 @@ class RequestyModel:
             },
             **to_messages_api(messages, tools, tool_choice),
         }
+        key = self._key()
         headers = {
-            "Authorization": f"Bearer {self._api_key}",
-            "x-api-key": self._api_key,
+            "Authorization": f"Bearer {key}",
+            "x-api-key": key,
             "anthropic-version": "2023-06-01",
         }
         if on_line_delta is not None and schema_kind == "npc":
@@ -890,7 +902,7 @@ class RequestyModel:
     async def _send(self, body: dict[str, Any]) -> httpx.Response:
         return await self._http().post(
             f"{self._base_url}/chat/completions",
-            headers={"Authorization": f"Bearer {self._api_key}"},
+            headers={"Authorization": f"Bearer {self._key()}"},
             json=body,
         )
 
@@ -907,4 +919,5 @@ def model_from_settings(settings: Settings) -> Model:
         settings.requesty_api_key,
         settings.dialogue_model,
         cat_options_model=settings.cat_options_model or "",
+        dev_api_key=settings.requesty_api_key_dev,
     )

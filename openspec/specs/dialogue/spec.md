@@ -35,6 +35,14 @@ A cutscene's chat that a talk with the same character follows SHALL stay in the 
 - WHEN a chat is over and the player looks at something in the room
 - THEN the drawer closes and the cat's line shows over him
 
+### Requirement: A cutscene may close the chat
+A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing.
+
+#### Scenario: A cutscene that closes the chat
+- GIVEN a trigger whose cutscene has the character say a line, wait a second, close the chat and then say another (Gordon's munchies, then "CHEESE!!")
+- WHEN the character's answer sets it off
+- THEN the first line shows in the drawer, the drawer then closes and the conversation ends, and the next line shows over the character
+
 ### Requirement: The prompt from the NPC model
 An improvising character SHALL be told its holding goals, open questions it can or can't answer, and what the cat knows (docs/CONVERSATIONS.md). The browser SHALL name questions and knowledge only by id; their words come from the sheet. A character's situation, what it knows and what it must not reveal MAY each carry conditions; only the parts whose conditions hold SHALL be in its prompt. Common knowledge MAY be limited to acts.
 
@@ -224,6 +232,11 @@ A conversation SHALL open with no line from the character: the view moves in and
 - WHEN the conversation opens
 - THEN that line opens it, and the three ways to begin answer it
 - AND the character remembers having said it
+
+#### Scenario: The cat introduces himself
+- GIVEN the cat meets a character for the first time, and is not in a disguise
+- WHEN the conversation opens with nothing said yet
+- THEN one of his ways to begin is a fresh take on "Hi, I'm <his name>, and I want to be a star!" (the beet cop's opener): his name and his dream of being a star, in new words each time
 
 #### Scenario: The player has just said a line to the character
 - GIVEN the player says a line to the character (a `say` with `to`, schema 1.89) just before a conversation with them starts (the beet cop's "Hi, I'm Paws Anka, and I want to be a star!")
@@ -526,6 +539,10 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 #### Scenario: The day's budget is spent
 - WHEN the AI dialogue turns for all players together reach the day's budget
 - THEN every character gives a canned in-character line until the day turns over, offering what the character can still do without the AI (Show, Say, Ask), otherwise ending the conversation; the panel says the improvised chat is resting for today, and the game goes on
+
+#### Scenario: Playtesting on the dev site
+- WHEN a collaborator plays on the dev site
+- THEN their turns and AI calls there are counted apart from the live site's, with ten times the live site's allowances for one account and for the day, and spending them neither uses up nor is held to the live site's
 
 ### Requirement: Never silent while a character holds what you need
 When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.

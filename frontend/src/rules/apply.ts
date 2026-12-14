@@ -1655,7 +1655,10 @@ export function offers(content: Content, state: GameState, character: string): O
     )
     .map((item) => ({ kind: 'show', item, name: nameOf(item) }));
   const asked: Offer[] = triggers.flatMap((t) => {
-    if (t.useItem !== undefined || !triggerOf(content, state, character, t.id)) return [];
+    // Triggers with `useItem` are offered via `shown` while the player carries `useItem`,
+    // and fall back to `asked` when the trigger is still valid without carrying `useItem`
+    // (e.g., paying 20 Punds in wages instead of Gordon's ingredient money).
+    if ((t.useItem !== undefined && state.inventory.carried.includes(t.useItem)) || !triggerOf(content, state, character, t.id)) return [];
     const fired = { ...state, fired: [...state.fired, firedKey(character, t.id)] };
     const reaction = t.onFire.find(({ when }) => allHold(content, fired, when));
     const given = reaction?.effects.find((e): e is Extract<Effect, { give: string }> => 'give' in e);
@@ -1665,8 +1668,14 @@ export function offers(content: Content, state: GameState, character: string): O
   });
   const ownIds = new Set((Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined)?.map((t) => t.id) ?? []);
   const said: Offer[] = triggers.flatMap((t) => {
-    // An answer is asked for by its question, whether or not an item gives it too.
-    if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    // An answer is asked for by its question, and an authored trigger with `ask` (schema 1.90)
+    // is offered offline unless already covered by `asked` or by carrying its `useItem` (`shown`).
+    if (asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    if (ownIds.has(t.id)) {
+      if (t.ask === undefined) return [];
+    } else if (t.useItem !== undefined && t.ask === undefined) {
+      return [];
+    }
     if (!triggerOf(content, state, character, t.id)) return [];
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
@@ -2524,6 +2533,14 @@ function runEffects(
       events.push({ type: 'boardShown', ranking: ranking.id });
       return settle(content, before, { ...next, board }, events, room);
     }
+    if ('closeChat' in effect) {
+      // The chat closes mid-cutscene (schema 1.91): the drawer goes and the rest plays in the room,
+      // what waited for the conversation after it.
+      const tail = next.improv?.after ?? [];
+      next = closeChat(next, events);
+      if (tail.length === 0) continue;
+      return runEffects(content, settle(content, before, next, events, room), [...effects.slice(i + 1), ...tail], hotspot, events, entered, walked);
+    }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
       // waits for the player.
@@ -2801,6 +2818,7 @@ function run(
   }
   // A chart only opens from runEffects, which waits on it.
   if ('showRanking' in effect) return state;
+  if ('closeChat' in effect) return closeChat(state, events);
   const { showing, ...talking } = endChat(state, events);
   events.push({ type: 'conversationStarted', character: effect.talk, ...(showing !== undefined && { item: showing }) });
   return talkedTo(content, { ...talking, talking: effect.talk }, effect.talk);
@@ -3053,6 +3071,14 @@ function endTalk(state: GameState): GameState {
   if (state.talking === undefined && state.improv === undefined) return state;
   const { talking, improv: __, ...rest } = state;
   return parted(rest, talking);
+}
+
+/** A `closeChat` (schema 1.91): the conversation ends, whatever it was, and its drawer goes; nothing when none is up. */
+function closeChat(state: GameState, events: GameEvent[]): GameState {
+  if (state.talking === undefined && state.chat === undefined && state.improv === undefined) return state;
+  const closed = endChat(endTalk(state), events);
+  events.push({ type: 'chatClosed' });
+  return closed;
 }
 
 /** The player has met `character` (Met.parted): a conversation with it is over. */

@@ -630,3 +630,83 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
         facts,
     )
     assert mid_prompt.suggest != "How do I wash a plate to serve it on?"
+
+
+def test_meeting_someone_new_the_cat_introduces_himself_as_a_would_be_star() -> None:
+    # Requirement: dialogue spec, "The cat introduces himself" (Alex 2026-12-14, a Monkey Island
+    # homage): on a first meeting one opener is a fresh take on "Hi, I'm Paws Anka, and I want to
+    # be a star!"; not with someone he has met, and not in his Felix disguise.
+    elvis = load_characters()["elvis-parsley"]
+    assert elvis.protagonist == "Paws Anka"
+    intro = "Hi, I'm Paws Anka, and I want to be a star!"
+
+    def opening(facts: GameFacts) -> tuple[str, str]:
+        prompt = prepare(elvis, Conversation(), None, facts=facts)
+        cat = build_cat_options_messages(prompt, npc_line="", fired_ids=())
+        return prompt.messages[0]["content"], "\n".join(str(m["content"]) for m in cat)
+
+    for text in opening(GameFacts(act="1")):
+        assert intro in text
+    for facts in (
+        GameFacts(act="1", talked=["elvis-parsley"], met=["elvis-parsley"]),
+        GameFacts(act="3", wearing=["incognito-glasses"]),
+    ):
+        for text in opening(facts):
+            assert intro not in text
+
+
+def test_crows_own_objectives_beat_common_knowledge_like_where_string() -> None:
+    from punland_api.facts import Objective
+
+    chars = load_characters()
+    meet = Objective(
+        id="meet-crows",
+        name="Talk to the Three Crows",
+        ask="How do I get a slot from the Three Crows?",
+    )
+    convince_edgar = Objective(
+        id="convince-edgar",
+        name="Convince the gloomy crow",
+        ask="How do I convince Edgar Allan Caw?",
+    )
+    base_objs = [
+        Objective(id="become-star", name="Become a star"),
+        Objective(id="play-crows", name="Get a slot to play"),
+    ]
+    # First meeting with any crow while carrying broken-guitar and having `where-string` open:
+    # common knowledge (`shop-strings`, own=False) must NOT beat the crow's own `meet-crows` goal.
+    for crow_id in ("sheryl-caw", "second-crow", "third-crow"):
+        crow = chars[crow_id]
+        facts = GameFacts(
+            act="1",
+            carrying=["broken-guitar"],
+            questions=["where-string"],
+            objectives=[*base_objs, meet],
+            helps=["become-star", "play-crows", "meet-crows"],
+            story=Story(
+                active=["Become a star", "Get a slot to play", "Talk to the Three Crows"],
+                at="Inside The Three Crows",
+                carrying=["Broken guitar"],
+            ),
+        )
+        prompt = prepare(crow, Conversation(), None, frozenset(["broken-guitar"]), facts)
+        assert prompt.suggest == "How do I get a slot from the Three Crows?"
+
+    # After rules are explained, Edgar's own `convince-edgar` still beats `where-string`.
+    facts_edgar = GameFacts(
+        act="1",
+        carrying=["broken-guitar"],
+        flags={"crows-explained": True},
+        questions=["where-string"],
+        objectives=[*base_objs, convince_edgar],
+        helps=["become-star", "play-crows", "convince-edgar"],
+        story=Story(
+            active=["Become a star", "Get a slot to play", "Convince the gloomy crow"],
+            at="Inside The Three Crows",
+            carrying=["Broken guitar"],
+        ),
+    )
+    prompt_edgar = prepare(
+        chars["second-crow"], Conversation(), None, frozenset(["broken-guitar"]), facts_edgar
+    )
+    assert prompt_edgar.suggest == "How do I convince you?"

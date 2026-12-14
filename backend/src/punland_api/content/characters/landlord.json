@@ -127,24 +127,10 @@
       "line": "Keep every room on Gutter Lane let, to tenants who pay on time."
     },
     {
-      "line": "Get your weekly shop done without anyone asking you to fix the boiler."
+      "line": "Get his weekly shop done without anyone asking him to fix the boiler."
     }
   ],
   "knowledge": [
-    {
-      "id": "landlord-own",
-      "answers": [
-        "room-to-rent",
-        "get-address"
-      ],
-      "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
-      "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
-      "mentions": [
-        "rooms on Gutter Lane",
-        "lets cheap rooms"
-      ],
-      "own": true
-    },
     {
       "id": "shop-strings",
       "answers": [
@@ -155,6 +141,16 @@
       "acts": [
         "1"
       ]
+    },
+    {
+      "id": "landlord-own",
+      "answers": [
+        "room-to-rent",
+        "get-address"
+      ],
+      "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
+      "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
+      "own": true
     },
     {
       "id": "crows-named",
@@ -175,7 +171,7 @@
       ],
       "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
       "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
-      "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
+      "spread": true
     }
   ],
   "questions": [

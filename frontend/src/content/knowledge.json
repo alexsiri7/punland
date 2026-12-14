@@ -1427,6 +1427,9 @@
       "fact": "The music lot all go to The Three Crows, a pub up the road. Asked where musicians play, name it straight away; the way there is another matter.",
       "line": "Musicians? The music lot all go to The Three Crows. Pub up the road.",
       "common": true,
+      "acts": [
+        "star"
+      ],
       "effects": [
         {
           "reachGoal": "ask-around"
@@ -1434,9 +1437,6 @@
         {
           "addGoal": "go-crows"
         }
-      ],
-      "acts": [
-        "star"
       ]
     },
     {

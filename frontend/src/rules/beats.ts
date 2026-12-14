@@ -14,6 +14,7 @@ const BEAT = new Set([
   'zoom',
   'dollyZoom',
   'zoomOut',
+  'closeChat',
   'wear',
   'takeOff',
 ]);

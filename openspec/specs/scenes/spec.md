@@ -28,11 +28,15 @@ A room in metres MAY be bigger than one view: its camera SHALL follow the player
 - THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
 
 ### Requirement: Click to walk
-The player character MUST walk to the point the player clicks on the floor of the room. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide.
+The player character MUST walk to the point the player clicks on the floor of the room, or to the nearest reachable floor spot when the player clicks elsewhere in the room (such as a wall, shopfront, kerb, furniture, or sky) off any hotspot. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide.
 
 #### Scenario: Walking
 - WHEN the player clicks a walkable spot
 - THEN the character walks there
+
+#### Scenario: Clicking off the path
+- WHEN the player clicks a non-hotspot area outside the walkable floor (a wall, shopfront, furniture, kerb, or sky)
+- THEN the character walks to the nearest reachable spot on the floor close to where they clicked
 
 #### Scenario: Walking at a ground pace
 - WHEN the player walks across a room in metres, into its depth or on the slant

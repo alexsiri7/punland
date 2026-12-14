@@ -298,6 +298,7 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         at: { ...content.rooms['rehearsal-room']!.start },
         band: [{ character: 'jimi-hendricks', instrument: 'bass' }],
       },
+      // Mr P. Ano's room is booked from a prompt (fifteen Punds); the first option is "Rehearse here".
       [{ type: 'begin' }, { type: 'answer', option: 0 }],
     ).state;
     expect(nextMorning.stats['busks-today']).toBe(0);

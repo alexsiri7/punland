@@ -491,12 +491,13 @@ test('The cop when the AI is out for the day', async ({ page }) => {
 
 test('The backend out of reach', async ({ page }) => {
   // Requirement: Never silent while a character holds what you need, and The end of a
-  // conversation is clear. No turn at all, and she has poured the cat's milk already: the
-  // bartender is lost in thought, the panel says why and that the conversation is over.
+  // conversation is clear. No turn at all, and she has already poured the milk and offered the
+  // job (so she holds no remaining offline offers): the bartender is lost in thought, the panel
+  // says why and that the conversation is over.
   test.setTimeout(90_000);
   // Not an error status: the browser would log it, and the fixture fails on console errors.
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '"down"' }));
-  await inThePub(page, [], { 'milk-served': true });
+  await inThePub(page, [], { 'milk-served': true, 'job-offered': true });
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/lost in thought/i);
   await expect(conversation(page)).toContainText(/can't reach the improvised chat/i);

@@ -21,6 +21,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import saves
 from .conversation import Conversation
+from .limits import DEV_SITE
 
 TURNS_PER_DAY = 100
 # Conversations kept in memory while the database can't take them, and players whose turns
@@ -123,7 +124,9 @@ class TurnAllowance:
 
     Kept in memory: the API is one process. Keyed by the account (auth.Account.id), which a
     client can't make up, so this bounds spending per person; the day's model budget for
-    everyone together is limits.BudgetedModel's.
+    everyone together is limits.BudgetedModel's. An account's turns on the dev site (playtesting,
+    collaborators only) are counted apart from its turns on the live site, `dev_factor` times as
+    many a day.
     """
 
     def __init__(
@@ -131,26 +134,31 @@ class TurnAllowance:
         per_day: int = TURNS_PER_DAY,
         today: Callable[[], dt.date] = lambda: dt.datetime.now(dt.UTC).date(),
         max_players: int = MAX_PLAYERS_COUNTED,
+        dev_factor: int = 1,
     ) -> None:
         self._per_day = per_day
+        self._dev_per_day = per_day * dev_factor
         self._today = today
         self._max_players = max_players
         self._day: dt.date | None = None
-        self._used: OrderedDict[uuid.UUID, int] = OrderedDict()
+        self._used: OrderedDict[tuple[uuid.UUID, bool], int] = OrderedDict()
 
-    def take(self, player: uuid.UUID) -> bool:
-        """Use one of the player's turns today; False once they have none left.
+    def take(self, player: uuid.UUID, site: str | None = None) -> bool:
+        """Use one of the player's turns today on `site`; False once they have none left.
 
         Synchronous on purpose: check and increment can't interleave on the event loop.
         """
         day = self._today()
         if day != self._day:
             self._day, self._used = day, OrderedDict()
-        used = self._used.pop(player, 0)
-        self._used[player] = min(used + 1, self._per_day)
+        dev = site == DEV_SITE
+        per_day = self._dev_per_day if dev else self._per_day
+        key = (player, dev)
+        used = self._used.pop(key, 0)
+        self._used[key] = min(used + 1, per_day)
         while len(self._used) > self._max_players:
             self._used.popitem(last=False)
-        return used < self._per_day
+        return used < per_day
 
 
 def _load(engine: sa.Engine, player: uuid.UUID, character: str) -> dict[str, Any] | None:

@@ -204,11 +204,18 @@ def create_app(
     app.include_router(telemetry.router(dev_log_token=settings.dev_log_token))
     # The dialogue and the dream's songs share the model's budgets, the account's turns for the
     # day, the conversations (a song hears what a character said) and the games' sheets.
+    dev = settings.dev_limit_factor
     budgeted = limits.BudgetedModel(
         model or model_from_settings(settings),
         total=total_calls,
         per_client=limits.DailyCounter(settings.client_model_calls),
         per_account=account_calls,
+        # The dev site's own budgets, in memory only (a restart there starts the day afresh).
+        dev=limits.Budgets(
+            total=limits.DailyCounter(settings.daily_model_calls * dev),
+            per_client=limits.DailyCounter(settings.client_model_calls * dev),
+            per_account=limits.DailyCounter(settings.account_model_calls * dev),
+        ),
     )
     characters = load_characters()
     world_says = load_says() if says is None else says
@@ -216,7 +223,9 @@ def create_app(
     store = dialogue_store.DialogueStore(
         lambda: getattr(app.state, "saves_engine", None), quota=quota
     )
-    turns = allowance or dialogue_store.TurnAllowance(per_day=settings.account_turns_per_day)
+    turns = allowance or dialogue_store.TurnAllowance(
+        per_day=settings.account_turns_per_day, dev_factor=dev
+    )
     bundles = bundles or BundleSheets()
     annie = annie or AnnieSheets()
     app.include_router(

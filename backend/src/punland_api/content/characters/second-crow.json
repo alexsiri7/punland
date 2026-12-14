@@ -219,9 +219,6 @@
           "act": "1"
         },
         {
-          "has": "broken-guitar"
-        },
-        {
           "not": {
             "has": "master-song"
           }

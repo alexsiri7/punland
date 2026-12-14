@@ -34,11 +34,15 @@ function talking(character: string, room: string, carried: string[], change: Par
 describe('what a character still holds for the player without the AI', () => {
   it('offers milk at the bar, and the broken guitar and the question it answers once the bartender has a tip for it', () => {
     const before = talking('bartender', 'pub', ['broken-guitar']);
-    expect(offers(content, before, 'bartender')).toEqual([{ kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' }]);
+    expect(offers(content, before, 'bartender')).toEqual([
+      { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
+      { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
+    ]);
     const met = { ...before, flags: { 'talked-sheryl-caw': true } };
     expect(offers(content, met, 'bartender')).toEqual([
       { kind: 'show', item: 'broken-guitar', name: 'Broken guitar' },
       { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
+      { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
       // The player's open question, which she can answer (docs/CONVERSATIONS.md, "Asking around").
       { kind: 'say', trigger: 'answer-shop-strings', text: 'Ask: Where do I get a string for my guitar?' },
     ]);
@@ -46,7 +50,10 @@ describe('what a character still holds for the player without the AI', () => {
 
   it("offers a working guitar to Sheryl Caw through her hotspot's own use of it", () => {
     const state = talking('sheryl-caw', 'pub', ['guitar']);
-    expect(offers(content, state, 'sheryl-caw')).toEqual([{ kind: 'show', item: 'guitar', name: 'Guitar' }]);
+    expect(offers(content, state, 'sheryl-caw')).toEqual([
+      { kind: 'show', item: 'guitar', name: 'Guitar' },
+      { kind: 'say', trigger: 'explained-rules', text: 'How do I get a slot to play here?' },
+    ]);
     const { state: after, events } = apply(content, state, { type: 'offer', character: 'sheryl-caw', item: 'guitar' });
     expect(after.talking).toBeUndefined();
     expect(after.goals).toContain('working-guitar');
@@ -91,8 +98,8 @@ describe('milk at the bar', () => {
     const once = apply(content, state, { type: 'trigger', character: 'bartender', trigger: 'serve-milk' }).state;
     expect(once.inventory.carried).toEqual(['glass-of-milk']);
     expect(once.talking).toBe('bartender');
-    // A repeat order: she has poured one, so it is not offered or poured again.
-    expect(offers(content, once, 'bartender')).toEqual([]);
+    // A repeat order: she has poured one, so milk is not offered or poured again.
+    expect(offers(content, once, 'bartender').filter((o) => o.kind === 'ask')).toEqual([]);
     expect(apply(content, once, { type: 'trigger', character: 'bartender', trigger: 'serve-milk' }).state).toBe(once);
   });
 

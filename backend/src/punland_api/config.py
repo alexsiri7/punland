@@ -33,6 +33,9 @@ ACCOUNT_TURNS_PER_DAY = 100
 # Model calls a day per Google account: a turn may call the model more than once (a trigger's
 # follow-up, a retry after a quick failure), so turns alone don't bound what one account spends.
 ACCOUNT_MODEL_CALLS = 200
+# The dev site (playtesting, Annie's collaborators only) has its own day's turns and model calls,
+# this many times the live site's, so playtesting neither runs out early nor spends the players'.
+DEV_LIMIT_FACTOR = 10
 ACCOUNT_SAVE_BURST = 10
 ACCOUNT_SAVES_PER_MINUTE = 20
 MAX_SAVE_KB = 64
@@ -118,6 +121,9 @@ class Settings:
     cors_origin_regex: str = DEFAULT_ORIGIN_REGEX
     # Unset means no AI: every character answers with its canned line.
     requesty_api_key: str | None = field(default=None, repr=False)
+    # The dev site's own key (punland-dev.pages.dev's chats, songs and boards), so its spend shows
+    # apart from the live game's. Unset: the dev site uses REQUESTY_API_KEY too.
+    requesty_api_key_dev: str | None = field(default=None, repr=False)
     dialogue_model: str = DEFAULT_DIALOGUE_MODEL
     cat_options_model: str | None = None
     # Postgres for saves, authenticating as the app's own role so unqualified table names
@@ -148,6 +154,7 @@ class Settings:
     dev_log_token: str | None = field(default=None, repr=False)
     # Per Google account, on top of the per-address limits.
     account_turns_per_day: int = ACCOUNT_TURNS_PER_DAY
+    dev_limit_factor: int = DEV_LIMIT_FACTOR
     account_model_calls: int = ACCOUNT_MODEL_CALLS
     account_save_burst: int = ACCOUNT_SAVE_BURST
     account_saves_per_minute: int = ACCOUNT_SAVES_PER_MINUTE
@@ -164,6 +171,7 @@ class Settings:
             environment=env,
             cors_origins=origins,
             requesty_api_key=os.environ.get("REQUESTY_API_KEY") or None,
+            requesty_api_key_dev=os.environ.get("REQUESTY_API_KEY_DEV") or None,
             dialogue_model=os.environ.get("PUNLAND_DIALOGUE_MODEL") or DEFAULT_DIALOGUE_MODEL,
             cat_options_model=cat_options_model_from_env(),
             database_url=os.environ.get("DATABASE_URL") or None,
@@ -185,6 +193,7 @@ class Settings:
             dev_origins=_split(os.environ.get("PUNLAND_DEV_ORIGINS", "")) or DEV_ORIGINS,
             dev_log_token=os.environ.get("PUNLAND_DEV_LOG_TOKEN", "").strip() or None,
             account_turns_per_day=_int("PUNLAND_ACCOUNT_TURNS_PER_DAY", ACCOUNT_TURNS_PER_DAY),
+            dev_limit_factor=_int("PUNLAND_DEV_LIMIT_FACTOR", DEV_LIMIT_FACTOR),
             account_model_calls=_int("PUNLAND_ACCOUNT_MODEL_CALLS", ACCOUNT_MODEL_CALLS),
             account_save_burst=_int("PUNLAND_ACCOUNT_SAVE_BURST", ACCOUNT_SAVE_BURST),
             account_saves_per_minute=_int(

@@ -141,17 +141,6 @@
   ],
   "knowledge": [
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -169,7 +158,7 @@
       ],
       "fact": "Tonight it's crew and band only on the Holding Pen door for Bark Anthony's show. Mr P. Ano from the music shop is doing the sound, and his SOUND CREW pass is the way in: he swears it never leaves his back pocket, not even in the bath.",
       "line": "A way in tonight? Crew and band only. Mr P. Ano from the music shop does the sound, and he never takes his crew pass off.",
-      "refer": "Getting in tonight? Ask {name}, they know the crew. Try {where}."
+      "spread": true
     },
     {
       "id": "band-talk-mariah-carrot",
@@ -177,7 +166,8 @@
         "interview-mariah-carrot"
       ],
       "fact": "Mariah Carrot plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
-      "line": "Darling, Bark used to sing about smells. Now it's feelings, and the lyrics come back better every week. There's a new one for tonight at the Holding Pen, and not even I've heard it. And that rehearsal room in his flat? Heard it's divine. He's never once let us in."
+      "line": "Darling, Bark used to sing about smells. Now it's feelings, and the lyrics come back better every week. There's a new one for tonight at the Holding Pen, and not even I've heard it. And that rehearsal room in his flat? Heard it's divine. He's never once let us in.",
+      "spread": true
     }
   ],
   "questions": [

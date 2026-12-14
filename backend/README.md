@@ -69,6 +69,10 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   (`conversation.scripted`: a just-fired Show trigger/deal line, or its canned / `notYet` line with
   `ended: true`, no options), and the game panel offers what the character can still do without the
   AI.
+- `REQUESTY_API_KEY_DEV` is the dev site's own Requesty key: the chats, songs and boards of
+  sessions signed in on the dev site (`PUNLAND_DEV_ORIGINS`) go out on it, so -dev's spend shows
+  apart from the live game's. Unset, the dev site uses `REQUESTY_API_KEY` too. Agents' evals and
+  scripts use a third key of their own, never either of these.
 - Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) model-backed turns per UTC day,
   shared across every character and both sites and counted in memory (a restart resets them).
   Past that, characters answer without the model until the day turns over.

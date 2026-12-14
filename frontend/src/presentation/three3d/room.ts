@@ -32,6 +32,7 @@ import {
   formatBandSub,
   type Lighting,
   formatLikes,
+  nearestWalkable,
   pageLikes,
   type Rect,
   type RoomCamera,
@@ -3412,6 +3413,158 @@ export class Room {
   }
 
   /**
+   * The floor point to walk toward for any non-hotspot click in the scene: the floor directly
+   * under the click if unobstructed, else the ground beneath a nearby scene surface (wall,
+   * shopfront, furniture, kerb, or road within reach of the walkable floor), else the closest
+   * visible point of the room's walkable floor on screen (so clicking sky or a distant backdrop
+   * still brings the cat right below the click without shooting off down the street).
+   */
+  floorNear(screen: ScenePoint): FloorPoint | null {
+    if (this.units !== "metres") {
+      return (
+        this.floorAt(screen) ??
+        (this.walkable.length >= 3
+          ? nearestWalkable(screen, this.walkable)
+          : null)
+      );
+    }
+    this.aim(screen, this.view);
+    const floors = this.floorMesh
+      ? [this.floorMesh, ...this.raisedFloors()]
+      : this.raisedFloors();
+    const floorHit =
+      floors.length > 0
+        ? (this.raycaster.intersectObjects(floors)[0] ?? null)
+        : null;
+    const sceneHit = this.model
+      ? (this.raycaster
+          .intersectObject(this.model, true)
+          .find((h) => this.isVisibleInModel(h.object)) ?? null)
+      : null;
+
+    if (floorHit && (!sceneHit || floorHit.distance <= sceneHit.distance + 0.05)) {
+      return { x: floorHit.point.x, y: floorHit.point.z };
+    }
+    if (sceneHit) {
+      const pt: FloorPoint = { x: sceneHit.point.x, y: sceneHit.point.z };
+      if (this.withinSceneReach(pt)) return pt;
+    }
+    if (this.walkable.length >= 3) {
+      return (
+        this.closestOnWalkableScreen(screen, true) ??
+        this.closestOnWalkableScreen(screen, false)
+      );
+    }
+    return floorHit ? { x: floorHit.point.x, y: floorHit.point.z } : null;
+  }
+
+  /** Whether a mesh and every ancestor up to the scene root is visible (excludes hidden hotspots and pick proxies). */
+  private isVisibleInModel(object: Object3D): boolean {
+    for (let o: Object3D | null = object; o; o = o.parent) {
+      if (!o.visible) return false;
+      if (o === this.model) break;
+    }
+    return true;
+  }
+
+  /**
+   * Whether a 3D scene hit's ground projection lies near the room's walkable area (walls,
+   * furniture, counters, kerbs) rather than a distant city backdrop or sky dome.
+   */
+  private withinSceneReach(pt: FloorPoint): boolean {
+    const MAX_SCENE_REACH_M = 3.0;
+    if (this.walkable.length >= 3) {
+      const nearest = nearestWalkable(pt, this.walkable);
+      return Math.hypot(pt.x - nearest.x, pt.y - nearest.y) <= MAX_SCENE_REACH_M;
+    }
+    if (this.floorMesh) {
+      const box = new Box3().setFromObject(this.floorMesh);
+      const dx = pt.x < box.min.x ? box.min.x - pt.x : pt.x > box.max.x ? pt.x - box.max.x : 0;
+      const dz = pt.y < box.min.z ? box.min.z - pt.y : pt.y > box.max.z ? pt.y - box.max.z : 0;
+      return Math.hypot(dx, dz) <= MAX_SCENE_REACH_M;
+    }
+    return false;
+  }
+
+  /**
+   * Projects each edge of the room's walkable polygon onto the screen (clipping to the camera's
+   * near plane and optionally the viewport) and recovers, with perspective-correct interpolation,
+   * the walkable point closest on screen to `screen`. Horizontal offset is weighted slightly higher
+   * so clicks high above a notched back wall stay directly beneath the pointer.
+   */
+  private closestOnWalkableScreen(
+    screen: ScenePoint,
+    clipToScreen: boolean,
+  ): FloorPoint | null {
+    const floorY = this.floorMesh
+      ? new Box3().setFromObject(this.floorMesh).max.y
+      : 0;
+    const inv = this.view.matrixWorldInverse;
+    const near = -Math.max(this.view.near, 0.1);
+    let bestDist = Infinity;
+    let best: FloorPoint | null = null;
+
+    for (let i = 0; i < this.walkable.length; i++) {
+      const a = this.walkable[i]!;
+      const b = this.walkable[(i + 1) % this.walkable.length]!;
+      const a3 = new Vector3(a.x, floorY, a.y);
+      const b3 = new Vector3(b.x, floorY, b.y);
+      let ca = a3.clone().applyMatrix4(inv);
+      let cb = b3.clone().applyMatrix4(inv);
+      if (ca.z > near && cb.z > near) continue;
+      let t0 = 0;
+      let t1 = 1;
+      if (ca.z > near) {
+        const f = (near - ca.z) / (cb.z - ca.z);
+        ca = ca.clone().lerp(cb, f);
+        t0 = f;
+      } else if (cb.z > near) {
+        const f = (near - cb.z) / (ca.z - cb.z);
+        cb = cb.clone().lerp(ca, f);
+        t1 = 1 - f;
+      }
+      const wa = a3.clone().lerp(b3, t0);
+      const wb = a3.clone().lerp(b3, t1);
+      const sa = this.toScene(wa.clone());
+      const sb = this.toScene(wb.clone());
+      let uMin = 0;
+      let uMax = 1;
+      if (clipToScreen) {
+        const clipped = clipSegmentToRect(
+          sa.x,
+          sa.y,
+          sb.x,
+          sb.y,
+          SCENE_WIDTH,
+          SCENE_HEIGHT,
+        );
+        if (!clipped) continue;
+        [uMin, uMax] = clipped;
+      }
+      const dx = sb.x - sa.x;
+      const dy = sb.y - sa.y;
+      const len2 = dx * dx + dy * dy;
+      const uRaw =
+        len2 < 1e-9
+          ? uMin
+          : ((screen.x - sa.x) * dx + (screen.y - sa.y) * dy) / len2;
+      const u = Math.max(uMin, Math.min(uMax, uRaw));
+      const px = sa.x + u * dx;
+      const py = sa.y + u * dy;
+      const dist = Math.hypot((px - screen.x) * 2, py - screen.y);
+      if (dist < bestDist) {
+        const waInv = (1 - u) / -ca.z;
+        const wbInv = u / -cb.z;
+        const alpha = wbInv / (waInv + wbInv);
+        const w = wa.lerp(wb, alpha);
+        bestDist = dist;
+        best = { x: w.x, y: w.z };
+      }
+    }
+    return best;
+  }
+
+  /**
    * The hotspot in the room whose hit area is drawn nearest at a point of the scene, if any.
    * When `options.moving` is given, static targets beat moving patrollers hit on the same ray so a
    * passing character never steals clicks meant for what stands behind it; `options.prefer` wins
@@ -4071,4 +4224,40 @@ function fitTo(object: Object3D, than: Object3D): void {
   const tall = height(object);
   const limit = height(than);
   if (tall > limit && limit > 0) object.scale.multiplyScalar(limit / tall);
+}
+
+/** Liang-Barsky clip of 2D segment `(ax, ay) -> (bx, by)` against `[0, width] x [0, height]`. */
+function clipSegmentToRect(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  width: number,
+  height: number,
+): readonly [number, number] | null {
+  let u0 = 0;
+  let u1 = 1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const clip = (p: number, q: number): boolean => {
+    if (Math.abs(p) < 1e-12) return q >= 0;
+    const r = q / p;
+    if (p < 0) {
+      if (r > u1) return false;
+      if (r > u0) u0 = r;
+    } else {
+      if (r < u0) return false;
+      if (r < u1) u1 = r;
+    }
+    return true;
+  };
+  if (
+    clip(-dx, ax) &&
+    clip(dx, width - ax) &&
+    clip(-dy, ay) &&
+    clip(dy, height - ay)
+  ) {
+    return [u0, u1];
+  }
+  return null;
 }

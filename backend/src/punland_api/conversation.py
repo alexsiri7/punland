@@ -207,6 +207,20 @@ NAME_ASKED = (
 
 # The first conversation with someone (play-test 2026-12-12: "Hello, Edgar. Nice to see you again."
 # before the cat had ever talked to him): meeting is something the cat obtains when a talk is over.
+# Alex 2026-12-14 (a Monkey Island homage): meeting someone new, the cat introduces himself with
+# a take on his first words to the beet cop, "Hi, I'm Paws Anka, and I want to be a star!".
+INTRODUCE = (
+    "Meeting someone new, the cat introduces himself the way he always does: make one option "
+    '(the hello) a fresh take on "Hi, I\'m {name}, and I want to be a star!": his name and his '
+    "dream of being a star, in new words each time, never word for word."
+)
+
+
+def introduce(protagonist: str | None) -> str | None:
+    """The cat's introduction on a first meeting, if the game names him."""
+    return INTRODUCE.format(name=protagonist) if protagonist else None
+
+
 FIRST_MEETING = (
     "This is the first time the cat has ever talked to you: his options greet you as someone new, "
     'never as someone he knows, and never say "again".'
@@ -537,6 +551,8 @@ class CatContext:
     appearance: str | None = None
     # Deepest open objectives this character specifically helps with: (goal_name, natural_ask).
     helps_goals: tuple[tuple[str, str], ...] = ()
+    # The protagonist's name, for introducing himself on a first meeting.
+    protagonist: str | None = None
 
 
 @dataclass(frozen=True)
@@ -1745,6 +1761,10 @@ def build_messages(
         # Not in a disguise (Act 3's glasses): then he's a stranger on purpose.
         if not met_before(facts, character.id):
             system.append(FIRST_MEETING)
+            intro = introduce(character.protagonist)
+            # Not as Felix: in disguise he is a stranger on purpose.
+            if intro and "incognito-glasses" not in facts.wearing:
+                system.append(intro)
         elif not facts.wearing:
             system.append(MET_BEFORE)
 
@@ -2166,12 +2186,13 @@ def _build_cat_context(
     )
     wearing = tuple(story.wearing if story is not None else facts.wearing)
     current = tuple(entry for entry in conv.history if not entry.get("past"))
-    # Deepest open objectives this character specifically helps with (never polluted by other NPCs).
+    # Deepest open objectives this character specifically helps with (never polluted by other NPCs
+    # or town-wide `common: true` knowledge like `shop-strings`).
     can = answers(character, facts)
-    answered_ids = {q for k, _ in can for q in k.answers} | {
+    own_answered_ids = {q for k, _ in can if k.own for q in k.answers} | {
         q for k, _, _ in referrals(character, facts) for q in k.answers
     }
-    direct_ids = answered_ids | frozenset(facts.helps)
+    direct_ids = own_answered_ids | frozenset(facts.helps)
     helps_goals = tuple(
         (o.name, objective_ask(o, character))
         for o in reversed(objectives_of(character, facts))
@@ -2192,6 +2213,7 @@ def _build_cat_context(
         at=story.at if story is not None else None,
         wearing=wearing,
         disguised_felix="incognito-glasses" in facts.wearing,
+        protagonist=character.protagonist,
         carried=carried,
         shows=shows,
         band=tuple(story.band) if story is not None and story.band is not None else None,
@@ -2437,6 +2459,13 @@ def build_cat_options_messages(
                 "or this place in general (NEVER invent fires, drinks, furniture, aisles, walls, "
                 "or props not listed above!).\n"
                 "3. A plain friendly hello that asks for nothing."
+                + (
+                    "\n   On this first meeting, the hello introduces you: a fresh take on "
+                    f'"Hi, I\'m {ctx.protagonist}, and I want to be a star!" (your name and '
+                    "your dream of being a star, in new words, never word for word)."
+                    if ctx.protagonist and not ctx.met and not ctx.disguised_felix
+                    else ""
+                )
             )
     elif settled_after:
         state_lines.append(
@@ -2649,20 +2678,27 @@ def suggested_ask(
     if facts is None:
         return None
     can = answers(character, facts)
-    answered = {q for k, _ in can for q in k.answers} | {
+    own_answered = {q for k, _ in can if k.own for q in k.answers} | {
         q for k, _, _ in referrals(character, facts) for q in k.answers
     }
+    common_answered = {q for k, _ in can if not k.own for q in k.answers} - own_answered
+    answered = own_answered | common_answered
     objectives = objectives_of(character, facts)
-    helped = (frozenset(facts.helps) | hinted) - answered
+    helped = (frozenset(facts.helps) | hinted) - own_answered
     # Only fall back to other NPCs' room objectives (`here`, e.g. egg in the Co-op) when this
     # character has no open answers or helped objectives of its own (never hijack Edgar Allan Caw
     # with Billy the Goat's "wash a plate" chore across the pub!).
-    here = frozenset() if (answered or helped) else (frozenset(facts.here) - answered - helped)
+    here = frozenset() if (own_answered or helped) else (frozenset(facts.here) - answered - helped)
     questions = character.questions or {}
+    # Priority: character's OWN knowledge/referrals -> character's OWN helped objectives (triggers,
+    # deals, hints) -> town-wide common knowledge (e.g. `shop-strings`) -> room `here` -> other
+    # open questions. Common knowledge must never outrank a character's own story objectives!
     topics = (
-        [questions[q] for q in facts.questions if q in questions and q in answered]
-        + [objective_ask(o, character) for o in objectives if o.id in answered]
+        [questions[q] for q in facts.questions if q in questions and q in own_answered]
+        + [objective_ask(o, character) for o in objectives if o.id in own_answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in helped]
+        + [questions[q] for q in facts.questions if q in questions and q in common_answered]
+        + [objective_ask(o, character) for o in objectives if o.id in common_answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in here]
         + [questions[q] for q in facts.questions if q in questions and q not in answered]
     )

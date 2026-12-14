@@ -181,16 +181,34 @@ current_client: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 current_account: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "current_account", default=None
 )
+# The site that account's session is for (auth.DEV or auth.PROD): the dev site has its own budgets.
+current_site: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "current_site", default=None
+)
+# auth.DEV, kept here as a string so limits.py needs nothing from auth.py.
+DEV_SITE = "dev"
 
 
 @contextmanager
-def charging(account: object) -> Iterator[None]:
-    """Model calls made inside are charged to `account`'s daily calls too."""
+def charging(account: object, site: str | None = None) -> Iterator[None]:
+    """Model calls made inside are charged to `account`'s daily calls too, on `site`'s budgets
+    (and, on the dev site, its own Requesty key: model.RequestyModel)."""
     token = current_account.set(str(account))
+    site_token = current_site.set(site)
     try:
         yield
     finally:
+        current_site.reset(site_token)
         current_account.reset(token)
+
+
+@dataclass(frozen=True)
+class Budgets:
+    """A site's daily model calls: for everyone together, per client address and per account."""
+
+    total: DailyCounter
+    per_client: DailyCounter
+    per_account: DailyCounter | None = None
 
 
 class BudgetSpent(Exception):
@@ -201,7 +219,9 @@ class BudgetedModel:
     """The dialogue model, with every call charged to the day's budget, the client's and the
     account's.
 
-    Charging each call, not each turn, counts a turn that calls the model twice as two.
+    Charging each call, not each turn, counts a turn that calls the model twice as two. Calls
+    for a dev-site session are charged to `dev`'s budgets, when given, and never to the live
+    site's: playtesting on the dev site neither eats nor is held to the players' budget.
     """
 
     def __init__(
@@ -210,27 +230,30 @@ class BudgetedModel:
         total: DailyCounter,
         per_client: DailyCounter,
         per_account: DailyCounter | None = None,
+        dev: Budgets | None = None,
     ) -> None:
         self._model = model
-        self._total = total
-        self._per_client = per_client
-        self._per_account = per_account
+        self._live = Budgets(total, per_client, per_account)
+        self._dev = dev
         self.checks_trigger_fidelity = bool(getattr(model, "checks_trigger_fidelity", False))
         self.supports_schema_kind = bool(getattr(model, "supports_schema_kind", False))
         self.supports_line_streaming = bool(getattr(model, "supports_line_streaming", False))
 
     async def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        budgets = (
+            self._dev if self._dev is not None and current_site.get() == DEV_SITE else self._live
+        )
         account = current_account.get()
         if (
-            self._per_account is not None
+            budgets.per_account is not None
             and account is not None
-            and not self._per_account.take(account)
+            and not budgets.per_account.take(account)
         ):
             raise BudgetSpent("account")
         client = current_client.get()
-        if client is not None and not self._per_client.take(client):
+        if client is not None and not budgets.per_client.take(client):
             raise BudgetSpent("client")
-        if not self._total.take():
+        if not budgets.total.take():
             raise BudgetSpent("total")
         return await self._model(*args, **kwargs)
 

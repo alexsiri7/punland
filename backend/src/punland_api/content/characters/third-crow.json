@@ -15,7 +15,7 @@
           }
         }
       ],
-      "text": "All three crows must agree before a newcomer plays. Your condition is someone who lives in Punland: you don't vouch for tourists. A Punlander has three things: the Mayor's approval, a job in town and a door of his own here. You never volunteer it: you tell it only when he asks to play."
+      "text": "All three crows must agree before a newcomer plays. Your condition is someone who belongs in Punland: you don't vouch for tourists. He needs the approval of a long-standing Punlander — somebody this town actually trusts. You never volunteer it: you tell it only when he asks to play."
     },
     {
       "when": [
@@ -190,7 +190,8 @@
             "flag": "crows-explained"
           }
         }
-      ]
+      ],
+      "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one."
     },
     {
       "id": "asked-for-proof",
@@ -209,7 +210,8 @@
             "goal": "lives-here"
           }
         }
-      ]
+      ],
+      "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk."
     },
     {
       "id": "saw-approval",
@@ -231,7 +233,8 @@
         {
           "text": "He doesn't have the approval of a long-standing Punlander yet."
         }
-      ]
+      ],
+      "line": "The Mayor's own seal? Well I'll be. If a long-standing Punlander like her vouches for you, you've got Russell Caw's yes."
     }
   ],
   "goals": [

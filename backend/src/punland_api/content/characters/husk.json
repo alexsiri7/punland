@@ -120,17 +120,6 @@
   ],
   "knowledge": [
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
-      "acts": [
-        "1"
-      ]
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -147,7 +136,8 @@
         "find-suspect"
       ],
       "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
-      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking."
+      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking.",
+      "spread": true
     }
   ],
   "questions": [
