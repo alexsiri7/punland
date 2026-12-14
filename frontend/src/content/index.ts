@@ -3,6 +3,7 @@ import { type ContentFiles, readContent } from './validate';
 
 export type { ContentFiles, ContentIssue, ContentResult } from './validate';
 export { CONDITIONS, readContent, validateContent } from './validate';
+export { validateOfflineNavigability } from './offline';
 export { MANIFEST_FILE, type Manifest, readManifest, SUPPORTED_SCHEMA } from './manifest';
 export {
   type CharacterSheet,

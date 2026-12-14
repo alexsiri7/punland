@@ -1003,7 +1003,8 @@
               ]
             }
           ],
-          "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at."
+          "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
+          "ask": "Is there any work going here?"
         },
         {
           "id": "hired",
@@ -1041,7 +1042,8 @@
               ]
             }
           ],
-          "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front."
+          "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
+          "ask": "All the chores are done — do I get the job?"
         },
         {
           "id": "prime-slot-plan",
@@ -1090,7 +1092,8 @@
               ]
             }
           ],
-          "line": "That's my four, kid: a musician, a page online, a name on it, and a song you dream up in bed. Then top the charts."
+          "line": "That's my four, kid: a musician, a page online, a name on it, and a song you dream up in bed. Then top the charts.",
+          "ask": "How do I get the prime slot downstairs?"
         },
         {
           "id": "booked-prime-slot",
@@ -1165,7 +1168,8 @@
             }
           ],
           "line": "Top of the charts, kid. Above the dog and all. The prime slot's yours tonight. Don't make me regret it.",
-          "useItem": "guitar"
+          "useItem": "guitar",
+          "ask": "We're top of the charts — is the prime slot ours?"
         },
         {
           "id": "serve-milk",
@@ -1293,7 +1297,8 @@
               ]
             }
           ],
-          "line": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it."
+          "line": "A rehearsal? Is that a date, kid? I'll be on the sofa with my phone. Your followers will love it.",
+          "ask": "Want to come watch the band rehearse?"
         },
         {
           "id": "basement-rehearsals",
@@ -1375,7 +1380,8 @@
               ]
             }
           ],
-          "line": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working."
+          "line": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
+          "ask": "Could my band rehearse downstairs?"
         },
         {
           "id": "told-her-home",
@@ -1407,7 +1413,8 @@
               ]
             }
           ],
-          "line": "Literal Village, eh? I bet your mum still leaves the light on. Mine did."
+          "line": "Literal Village, eh? I bet your mum still leaves the light on. Mine did.",
+          "ask": "Tell her about Literal Village."
         },
         {
           "id": "asked-about-her",
@@ -1439,7 +1446,8 @@
               ]
             }
           ],
-          "line": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks."
+          "line": "Me? Nobody asks about me, kid. I came here with a voice and a suitcase, same as you. Then somebody had to pour the drinks.",
+          "ask": "How did you come to run this bar?"
         },
         {
           "id": "thanked-bartender",
@@ -1476,7 +1484,8 @@
               ]
             }
           ],
-          "line": "You'd have done the same for me, kid. Now drink your milk before I go soppy."
+          "line": "You'd have done the same for me, kid. Now drink your milk before I go soppy.",
+          "ask": "Thank you for sticking by me."
         },
         {
           "id": "told-her-name",
@@ -1505,7 +1514,8 @@
               ]
             }
           ],
-          "line": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it."
+          "line": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
+          "ask": "You still haven't told me your name."
         },
         {
           "id": "said-goodnight",
@@ -1536,7 +1546,8 @@
             }
           ],
           "line": "Goodnight, kid. Come back tomorrow. Milk's on the house.",
-          "useItem": "empty-glass"
+          "useItem": "empty-glass",
+          "ask": "Goodnight — time to go."
         }
       ],
       "pronouns": "she",
@@ -1860,7 +1871,8 @@
               ]
             }
           ],
-          "line": "Want our stage, honey? I'm Sheryl Caw, and all three of us say yes or nobody plays: me, Edgar Allan Caw and Russell Caw."
+          "line": "Want our stage, honey? I'm Sheryl Caw, and all three of us say yes or nobody plays: me, Edgar Allan Caw and Russell Caw.",
+          "ask": "How do I get a slot to play here?"
         },
         {
           "id": "saw-broken-guitar",
@@ -2101,7 +2113,8 @@
               ]
             }
           ],
-          "line": "Another hopeful. I am Edgar Allan Caw, and all three of us must agree: me, Sheryl Caw and Russell Caw. It has never been done quickly."
+          "line": "Another hopeful. I am Edgar Allan Caw, and all three of us must agree: me, Sheryl Caw and Russell Caw. It has never been done quickly.",
+          "ask": "How do I get a slot to play here?"
         },
         {
           "id": "asked-for-song",
@@ -2109,9 +2122,6 @@
           "when": [
             {
               "act": "1"
-            },
-            {
-              "has": "broken-guitar"
             },
             {
               "not": {
@@ -2139,7 +2149,8 @@
             }
           ],
           "line": "As for me, Edgar Allan Caw: bring me a song of your own. Not a cover. Yours.",
-          "useItem": "broken-guitar"
+          "useItem": "broken-guitar",
+          "ask": "How do I convince you to let me play?"
         },
         {
           "id": "asked-for-song-fixed",
@@ -2378,7 +2389,8 @@
               ]
             }
           ],
-          "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one."
+          "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one.",
+          "ask": "How do I get a slot to play here?"
         },
         {
           "id": "asked-for-proof",
@@ -2411,7 +2423,8 @@
             }
           ],
           "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk.",
-          "useItem": "broken-guitar"
+          "useItem": "broken-guitar",
+          "ask": "How do I convince you to let me play?"
         },
         {
           "id": "saw-approval",
@@ -2605,7 +2618,8 @@
             }
           ],
           "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
-          "useItem": "broken-guitar"
+          "useItem": "broken-guitar",
+          "ask": "Can you give me the approval of a long-standing Punlander?"
         },
         {
           "id": "gave-mane",
@@ -3508,7 +3522,8 @@
             }
           ],
           "line": "Twenty, lovely. There she is, love: mended, strung and in tune. Give her a strum.",
-          "useItem": "ingredient-money"
+          "useItem": "ingredient-money",
+          "ask": "Here is twenty Punds for my guitar."
         }
       ],
       "deals": [

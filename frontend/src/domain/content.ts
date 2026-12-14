@@ -849,8 +849,9 @@ export interface Trigger {
    */
   useItem?: ItemId;
   /**
-   * For an answer (`answer-<knowledge>`): the player's words for it in an offer, "Ask: <question>"
-   * for a question, or the goal's `goalAsk` for a goal. Not in content.
+   * The player's offline offer text for this trigger (schema 1.90): shown as an option in the
+   * dialogue panel when the AI cannot answer, or populated automatically on synthesized
+   * `answer-<knowledge>` / `refer-<knowledge>` triggers.
    */
   ask?: string;
 }

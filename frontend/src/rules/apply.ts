@@ -1644,7 +1644,10 @@ export function offers(content: Content, state: GameState, character: string): O
     )
     .map((item) => ({ kind: 'show', item, name: nameOf(item) }));
   const asked: Offer[] = triggers.flatMap((t) => {
-    if (t.useItem !== undefined || !triggerOf(content, state, character, t.id)) return [];
+    // Triggers with `useItem` are offered via `shown` while the player carries `useItem`,
+    // and fall back to `asked` when the trigger is still valid without carrying `useItem`
+    // (e.g., paying 20 Punds in wages instead of Gordon's ingredient money).
+    if ((t.useItem !== undefined && state.inventory.carried.includes(t.useItem)) || !triggerOf(content, state, character, t.id)) return [];
     const fired = { ...state, fired: [...state.fired, firedKey(character, t.id)] };
     const reaction = t.onFire.find(({ when }) => allHold(content, fired, when));
     const given = reaction?.effects.find((e): e is Extract<Effect, { give: string }> => 'give' in e);
@@ -1654,8 +1657,14 @@ export function offers(content: Content, state: GameState, character: string): O
   });
   const ownIds = new Set((Object.hasOwn(content.characters, character) ? content.characters[character]?.triggers : undefined)?.map((t) => t.id) ?? []);
   const said: Offer[] = triggers.flatMap((t) => {
-    // An answer is asked for by its question, whether or not an item gives it too.
-    if (ownIds.has(t.id) || (t.useItem !== undefined && t.ask === undefined) || asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    // An answer is asked for by its question, and an authored trigger with `ask` (schema 1.90)
+    // is offered offline unless already covered by `asked` or by carrying its `useItem` (`shown`).
+    if (asked.some((a) => a.kind === 'ask' && a.trigger === t.id)) return [];
+    if (ownIds.has(t.id)) {
+      if (t.ask === undefined) return [];
+    } else if (t.useItem !== undefined && t.ask === undefined) {
+      return [];
+    }
     if (!triggerOf(content, state, character, t.id)) return [];
     return [{ kind: 'say', trigger: t.id, text: t.ask ?? t.line ?? t.condition } as const];
   });
