@@ -75,20 +75,34 @@ function ready(): GameState {
   // The crows: Sheryl explains the rules (the AI), and each asks for its condition.
   state = play(state, [activate('sheryl-caw'), trigger('sheryl-caw', 'explained-rules'), leave, ...use('broken-guitar', 'sheryl-caw')]).state;
   state = play(state, [...use('broken-guitar', 'second-crow'), activate('second-crow'), leave]).state;
-  // Russell asks for proof when shown the broken guitar, without the AI.
+  // Russell asks for the approval of a long-standing Punlander when shown the broken guitar.
   state = play(state, [activate('third-crow'), leave, ...use('broken-guitar', 'third-crow')]).state;
-  expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval', 'get-job', 'get-address']));
+  expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
-  // The bartender's answers, picked in her panel without the AI: the trial job, the shop, the Mayor.
+  // The bartender's answers: the music shop and the Mayor (who wants proof of a Punland flat).
   state = play(state, [
-    activate('bartender'),
-    offerTrigger('bartender', 'answer-trial-job'),
     activate('bartender'),
     offerTrigger('bartender', 'answer-shop-strings'),
     activate('bartender'),
     offerTrigger('bartender', 'answer-meet-mayor'),
   ]).state;
   expect(state.flags['mayor-lead']).toBe(true);
+
+  // Visit the Mayor's office: she explains you need a flat key (opening get-address & get-job),
+  // and Paws plucks a golden hair straight from her hairbrush beside the makeup station.
+  state = play(state, [
+    activate('door'),
+    ...travel('mayors-office'),
+    ...use('broken-guitar', 'mayor'),
+    activate('hairbrush'),
+    activate('door'),
+    ...travel('pub'),
+    activate('door'),
+    activate('bartender'),
+    offerTrigger('bartender', 'answer-trial-job'),
+  ]).state;
+  expect(state.inventory.carried).toContain('mane-string');
+  expect(state.flags['mane-plucked']).toBe(true);
 
   // The kitchen: Gordon's brief (and 20 for the ingredients), the pantry's butter (the cheese is
   // chained up), and a dirty plate from the sink.
@@ -108,12 +122,8 @@ function ready(): GameState {
   state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('lesson-flyer'), activate('amp-manual'), activate('door')]).state;
   expect(state.flags['string-sold-out']).toBe(true);
 
-  // The Mayor: shown the broken guitar, she gives her rosette, and in it her approval and a hair.
-  state = play(state, [...travel('mayors-office'), activate('mayor'), leave, ...use('broken-guitar', 'mayor'), { type: 'useItem', item: 'mayors-rosette' }, activate('door')]).state;
-  expect(state.inventory.carried).toEqual(expect.arrayContaining(['mayors-approval', 'mane-string']));
-
   // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
-  state = play(state, [...travel('high-street'), activate('shop'), ...use('mane-string', 'shop-owner'), ...use('ingredient-money', 'shop-owner'), activate('door'), activate('busking-pitch')]).state;
+  state = play(state, [activate('shop'), ...use('mane-string', 'shop-owner'), ...use('ingredient-money', 'shop-owner'), activate('door'), activate('busking-pitch')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['guitar', 'herbs']));
   expect(state.inventory.carried).not.toContain('broken-guitar');
   expect(state.addedGoals).toContain('working-guitar');
@@ -136,6 +146,11 @@ function ready(): GameState {
   state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), activate('door')]).state;
   expect(state.inventory.carried).toContain('gutter-lane-key');
   expect(state.flags['room-rented']).toBe(true);
+
+  // Back to the Mayor's office: showing her the flat key earns her official seal of approval.
+  state = play(state, [...travel('mayors-office'), ...use('gutter-lane-key', 'mayor'), activate('door')]).state;
+  expect(state.inventory.carried).toContain('mayors-approval');
+  expect(state.goals).toContain('get-approval');
 
   // The Song Master's lesson, which the intercom lets in only with the cheese.
   state = play(state, [...travel('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;

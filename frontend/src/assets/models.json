@@ -1386,6 +1386,22 @@
         "file": "models/scenes/pub-closed.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/makeup-station",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/makeup-station.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/hairbrush",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/hairbrush.glb",
+        "placeholder": false
+      }
     }
   ]
 }

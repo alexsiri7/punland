@@ -2083,7 +2083,7 @@
               }
             }
           ],
-          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. A Punlander has three things: the Mayor's approval, a job in town, and a roof of his own here. He needs all three."
+          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. He needs the approval of a long-standing Punlander — somebody this town actually trusts."
         },
         {
           "when": [
@@ -2099,7 +2099,7 @@
               }
             }
           ],
-          "text": "You have told the cat your condition: the Mayor's approval, a job in town, and a roof of his own in Punland, all three. If he asks how to prove he lives in Punland, that is your own question and you know the answer: those three things, nothing less; how he gets them is his business. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You vouch for him only once he actually shows you the Mayor's approval (her gold seal or rosette, not just talk of it) AND he has a job AND he has rented a room here (a key to his own door). If something is missing, grunt about the missing piece only: locals work; locals have a door to go home to; the Mayor decides who's a Punlander, not you. Never tell him how to get any of them."
+          "text": "You have told the cat your condition: he needs the approval of a long-standing Punlander. If he asks how to prove he belongs in Punland, that is your own question and you know the answer: he needs the approval of a long-standing Punlander, nothing less; how he gets it is his business. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You vouch for him the moment he actually shows you the Mayor's official approval (her gold seal, not just talk of it). Until he shows it, grumble that tourists come and go and you only trust a proper Punlander's word. Never tell him how to get it."
         },
         {
           "when": [
@@ -2110,7 +2110,7 @@
               "goal": "lives-here"
             }
           ],
-          "text": "You have already vouched for the cat: he has the Mayor's approval, a job behind the bar here and a room on Gutter Lane, so he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another."
+          "text": "You have already vouched for the cat: he brought the Mayor's own approval, so he's one of Punland's own now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another."
         },
         {
           "when": [
@@ -2219,7 +2219,7 @@
         },
         {
           "id": "asked-for-proof",
-          "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: the Mayor's approval, a job in town and a roof of his own here, all three",
+          "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: he needs the approval of a long-standing Punlander",
           "when": [
             {
               "act": "1"
@@ -2243,22 +2243,16 @@
                 },
                 {
                   "addGoal": "get-approval"
-                },
-                {
-                  "addGoal": "get-job"
-                },
-                {
-                  "addGoal": "get-address"
                 }
               ]
             }
           ],
-          "line": "Russell Caw doesn't vouch for tourists. Get the Mayor's say-so, a job and a door of your own.",
+          "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk.",
           "useItem": "broken-guitar"
         },
         {
           "id": "saw-approval",
-          "condition": "you have seen the Mayor's approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
+          "condition": "you have seen the Mayor's official approval for yourself, and you agree to vouch for him",
           "when": [
             {
               "act": "1"
@@ -2267,12 +2261,6 @@
               "has": "mayors-approval"
             },
             {
-              "goal": "hired"
-            },
-            {
-              "flag": "room-rented"
-            },
-            {
               "not": {
                 "goal": "lives-here"
               }
@@ -2280,24 +2268,7 @@
           ],
           "notYet": [
             {
-              "when": [
-                {
-                  "not": {
-                    "goal": "hired"
-                  }
-                }
-              ],
-              "text": "He has no job in town yet."
-            },
-            {
-              "when": [
-                {
-                  "not": {
-                    "flag": "room-rented"
-                  }
-                }
-              ],
-              "text": "He has no room of his own in Punland yet: nowhere to go home to."
+              "text": "He doesn't have the approval of a long-standing Punlander yet."
             }
           ],
           "onFire": [
@@ -2309,64 +2280,8 @@
               ]
             }
           ],
-          "line": "The Mayor's seal, a job behind our own bar, and a key to Gutter Lane? Fine. Russell Caw vouches for you.",
+          "line": "The Mayor's own seal? Well I'll be. If a long-standing Punlander like her vouches for you, you've got Russell Caw's yes.",
           "useItem": "mayors-approval"
-        },
-        {
-          "id": "saw-rosette",
-          "condition": "you have seen the Mayor's rosette of approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "has": "mayors-rosette"
-            },
-            {
-              "goal": "hired"
-            },
-            {
-              "flag": "room-rented"
-            },
-            {
-              "not": {
-                "goal": "lives-here"
-              }
-            }
-          ],
-          "notYet": [
-            {
-              "when": [
-                {
-                  "not": {
-                    "goal": "hired"
-                  }
-                }
-              ],
-              "text": "He has no job in town yet."
-            },
-            {
-              "when": [
-                {
-                  "not": {
-                    "flag": "room-rented"
-                  }
-                }
-              ],
-              "text": "He has no room of his own in Punland yet: nowhere to go home to."
-            }
-          ],
-          "onFire": [
-            {
-              "effects": [
-                {
-                  "reachGoal": "lives-here"
-                }
-              ]
-            }
-          ],
-          "line": "The Mayor's own rosette, a job behind our own bar, and a key to Gutter Lane? Fine. Russell Caw vouches for you.",
-          "useItem": "mayors-rosette"
         }
       ],
       "stranger": "Gruff young crow",
@@ -2405,10 +2320,12 @@
               }
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
-          "text": "You like the young cat at once, but your rosette of approval, the gold seal with a hair from your own mane braided through it, goes only to Punlanders who stay. When he asks for your approval, a hair or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him your approval. Once he has convinced you, pin your rosette of approval on him. Never suggest yourself what he could do with it, or with the hair in it."
+          "text": "You like the young cat at once, and you love artists — but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland — the key to his own flat — you will not grant your approval, however sweetly he promises he's staying. Tell him warmly to rent a room in town and bring you his flat key, and your seal of approval will be his. Never suggest where to find a room or a job, and never talk about your hairbrush or guitar strings."
         },
         {
           "when": [
@@ -2421,10 +2338,12 @@
               }
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
-          "text": "You have already given the cat your rosette of approval, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another rosette or hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
+          "text": "You have already granted the cat your official seal of approval, because he showed you the key to his own flat on Gutter Lane. Never ask him for his key again, and never offer another seal. Ask how the music is going, remind him that Punland is his home now, and wish him luck."
         },
         {
           "when": [
@@ -2432,17 +2351,12 @@
               "flag": "first-show-played"
             },
             {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
+              "not": {
+                "act": "3"
+              }
             }
           ],
-          "text": "You gave the cat your rosette of approval long ago, and a hair from your mane strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another rosette or hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
+          "text": "You granted the cat your official seal of approval long ago, after he rented his flat on Gutter Lane, and he played his first show at The Three Crows. Never ask for his key again. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss."
         },
         {
           "when": [
@@ -2458,7 +2372,7 @@
               "has": "incognito-glasses"
             }
           ],
-          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know (you gave him your rosette once, and it pains you), and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, grandly, and don't ask about his own music."
+          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know (you gave him your approval once, and it pains you), and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, grandly, and don't ask about his own music."
         },
         {
           "when": [
@@ -2469,13 +2383,13 @@
               "goal": "clear-name"
             }
           ],
-          "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Declare, as if in a speech, that you never doubted a Punlander who wears your rosette."
+          "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Declare, as if in a speech, that you never doubted a Punlander who carries your seal of approval."
         }
       ],
       "triggers": [
         {
-          "id": "gave-mane",
-          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
+          "id": "asked-for-key",
+          "condition": "the cat has asked for your approval or help without a flat key yet, and you have told him to rent a flat and bring you the key to his own door first",
           "when": [
             {
               "act": "1"
@@ -2487,7 +2401,12 @@
             },
             {
               "not": {
-                "has": "repair-ticket"
+                "has": "gutter-lane-key"
+              }
+            },
+            {
+              "not": {
+                "shown": "get-address"
               }
             }
           ],
@@ -2495,48 +2414,43 @@
             {
               "effects": [
                 {
-                  "give": "mayors-rosette"
+                  "addGoal": "get-address"
                 },
                 {
-                  "set": "mane-given",
-                  "to": true
-                },
-                {
-                  "reachGoal": "get-approval"
-                },
-                {
-                  "say": "The Mayor's rosette of approval. A long gold hair from her mane is braided right through it."
-                },
-                {
-                  "learn": "mem-mayor"
+                  "addGoal": "get-job"
                 }
               ]
             }
           ],
-          "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay.",
+          "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
           "useItem": "broken-guitar"
         },
         {
-          "id": "gave-mane-ticket",
-          "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
+          "id": "gave-mane",
+          "condition": "the cat has the key to his own flat in Punland and you have granted him your official seal of approval",
           "when": [
             {
               "act": "1"
             },
             {
+              "has": "gutter-lane-key"
+            },
+            {
               "not": {
                 "flag": "mane-given"
               }
-            },
+            }
+          ],
+          "notYet": [
             {
-              "has": "repair-ticket"
+              "text": "The cat doesn't have the key to a flat in Punland yet."
             }
           ],
           "onFire": [
             {
               "effects": [
                 {
-                  "give": "mayors-rosette"
+                  "give": "mayors-approval"
                 },
                 {
                   "set": "mane-given",
@@ -2546,16 +2460,13 @@
                   "reachGoal": "get-approval"
                 },
                 {
-                  "say": "The Mayor's rosette of approval. A long gold hair from her mane is braided right through it."
-                },
-                {
-                  "learn": "mem-mayor"
+                  "say": "The Mayor's official seal of approval. That gruff crow won't argue with this."
                 }
               ]
             }
           ],
-          "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay.",
-          "useItem": "repair-ticket"
+          "line": "A key to your own flat on Gutter Lane! Darling, you're a real Punlander now. Take my official seal of approval — nobody at the pub will argue with that!",
+          "useItem": "gutter-lane-key"
         }
       ],
       "pronouns": "she"
@@ -2585,7 +2496,7 @@
               }
             }
           ],
-          "text": "The cat wants his broken guitar mended so he can play it, though there is not a guitar string left in Punland. You have no idea where the cat could find a string, and you never suggest one: no names, no materials, no hints about manes, hair or anyone in Punland. If he asks, you can only shrug: you can mend it, but without a string it won't play, so maybe he can find one somewhere else. Working it out is his job."
+          "text": "The cat wants his broken guitar mended so he can play it, though there is not a guitar string left in Punland. Tell him plainly that you need a string, or something strong as wire, before she'll play. You have no idea where the cat could find one, and you never suggest a source: no names, no hair, no manes, no hints about anyone in Punland. Working it out is his job."
         },
         {
           "when": [
@@ -2617,10 +2528,12 @@
               }
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
-          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, but without a string it won't play, and you have none. Maybe he can find one somewhere else."
+          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, and that he needs a string, or something strong as wire, before she'll play — and you have none."
         },
         {
           "when": [
@@ -2637,7 +2550,9 @@
               "is": "back"
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
           "text": "You took in the cat's broken guitar once and mended the neck and the pegs, then handed it back when he asked, still without a string. Don't take it in again: tell him to come back with a string, and to bring the guitar with it."
@@ -2658,10 +2573,12 @@
               }
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
-          "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. It won't play without one: maybe he can find one somewhere. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
+          "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Tell him plainly: you need a string, or something strong as wire, before she'll play. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
         },
         {
           "when": [
@@ -2672,7 +2589,9 @@
               "has": "mane-string"
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
           "text": "The cat's guitar is on your bench, waiting for a string. If he offers you something to string it with, ask to see it. If he actually hands you a hair from the Mayor's own mane (not just mentions it), you're delighted: long and strong, a perfect string. String the guitar with it and tune it, then tell him it's ready: twenty, and she's his."
@@ -2686,7 +2605,9 @@
               "has": "mane-string"
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             }
           ],
           "text": "The cat's guitar is broken. If he offers you something to string it with, ask to see it. Only once he has actually handed you both the guitar and a hair from the Mayor's own mane (not just mentioned them) are you delighted: long and strong, a perfect string. Mend the guitar, string it with the hair and tune it, then tell him it's ready: twenty, and she's his."
@@ -2718,7 +2639,9 @@
               }
             },
             {
-              "act": "1"
+              "not": {
+                "act": "3"
+              }
             },
             {
               "known": "mem-mayor"
@@ -2732,14 +2655,9 @@
               "flag": "first-show-played"
             },
             {
-              "any": [
-                {
-                  "act": "1"
-                },
-                {
-                  "act": "2"
-                }
-              ]
+              "not": {
+                "act": "3"
+              }
             },
             {
               "known": "mem-mayor"
@@ -2766,7 +2684,7 @@
               }
             }
           ],
-          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse — more than a few nights' tips — and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less."
+          "text": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays the eighty she was lent for it, but you never knock the price down and never hand it over on credit. If the cat asks what it costs, tell him plainly: eighty, not a penny less."
         },
         {
           "when": [
@@ -3193,7 +3111,7 @@
               ]
             }
           ],
-          "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect, but without a string she won't play.",
+          "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect — and you need a string, or something strong as wire, before she'll play.",
           "useItem": "broken-guitar"
         },
         {

@@ -154,21 +154,21 @@
                                 "steps": 3,
                                 "asks": 1
                               },
-                              "text": "Every music hook in town is bare. You'll need to improvise something long and strong."
+                              "text": "Every music hook in town is bare. The shopkeeper said you need a string, or something strong as wire."
                             },
                             {
                               "after": {
                                 "steps": 6,
                                 "asks": 2
                               },
-                              "text": "Someone important in Punland has famously long golden hair, and she gives a token to musicians she backs."
+                              "text": "Someone important in Punland has a famously long, gleaming golden coat and keeps a vanity station in her office."
                             },
                             {
                               "after": {
                                 "steps": 9,
                                 "asks": 3
                               },
-                              "text": "Use the Mayor's rosette in your bag, or hand it straight to the shopkeeper, to free the golden hair for a string."
+                              "text": "Check the hairbrush beside the makeup station in the Mayor's office and pluck a golden hair for the shopkeeper."
                             }
                           ]
                         }
@@ -264,7 +264,7 @@
                     {
                       "id": "get-approval",
                       "name": "Get the Mayor's approval",
-                      "description": "The gruff crow won't budge without the Mayor's say-so.",
+                      "description": "Russell Caw wants the approval of a long-standing Punlander. The Mayor's seal would do it — once I prove I have a flat here.",
                       "hidden": true,
                       "ask": "How do I get The Mayor's approval?",
                       "hints": [
@@ -273,14 +273,14 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "The Mayor loves musicians, and her office is just off the High Street."
+                          "text": "The Mayor only grants her seal of approval to real Punlanders with a roof of their own."
                         },
                         {
                           "after": {
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "Visit the Mayor's office and convince her you're staying in Punland to earn her rosette."
+                          "text": "Rent a flat from the landlord in the Co-op, then bring your flat key to the Mayor's office."
                         }
                       ]
                     },
@@ -638,8 +638,24 @@
                     {
                       "id": "lives-here",
                       "name": "Prove to Russell Caw I live here",
-                      "description": "The gruff crow wants proof that I really live in Punland.",
-                      "hidden": true
+                      "description": "Russell Caw only trusts the approval of a long-standing Punlander.",
+                      "hidden": true,
+                      "hints": [
+                        {
+                          "after": {
+                            "steps": 3,
+                            "asks": 1
+                          },
+                          "text": "Russell Caw won't take your word for it — he wants the official approval of a long-standing Punlander."
+                        },
+                        {
+                          "after": {
+                            "steps": 6,
+                            "asks": 2
+                          },
+                          "text": "Show the Mayor's approval to Russell Caw at the pub."
+                        }
+                      ]
                     }
                   ],
                   "ask": "How do I convince Russell Caw?"

@@ -379,6 +379,16 @@
       "id": "cheese-chain",
       "name": "Padlock",
       "model": "object/cheese-chain"
+    },
+    {
+      "id": "makeup-station",
+      "name": "Makeup station",
+      "model": "object/makeup-station"
+    },
+    {
+      "id": "hairbrush",
+      "name": "Mayor's hairbrush",
+      "model": "object/hairbrush"
     }
   ]
 }

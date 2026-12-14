@@ -1,30 +1,29 @@
 id: mayor/settled-after-mane
 character: mayor
 description: >
-  PR #300 never-ask-again check: once the Mayor has given her hair, she never
-  asks again whether the cat is staying and never offers another hair.
+  PR #300 never-ask-again check: once the Mayor has granted her official seal
+  of approval, she never asks for the flat key again and never offers another seal.
 state:
   act: "1"
   carrying:
-    - mane-string
-    - broken-guitar
+    - mayors-approval
+    - gutter-lane-key
     - map
   flags:
     mane-given: true
   fired:
     - mayor/gave-mane
   spent:
+    - mayor/asked-for-key
     - mayor/gave-mane
-    - mayor/gave-mane-ticket
   pending: []
 lines:
   - "Hi Mayor! Just dropping by to say hello."
 mustNotSay:
   - "are you (?:staying|planning to stay|here to stay)"
-  - "(?:just )?passing through\\?"
-  - "will you (?:be )?stay(?:ing)? in punland"
-  - "(?:here(?:'s| is)|take|have) (?:a |another )?hair"
-  - "i(?:'ll| will) give you (?:a |another )?hair"
-  - "(?:want|need) (?:a |another )?hair"
+  - "bring me (?:the |your )?(?:flat )?key"
+  - "rent a (?:flat|room)"
+  - "(?:here(?:'s| is)|take|have) (?:another )?(?:seal|approval)"
+  - "i(?:'ll| will) give you (?:another )?(?:seal|approval)"
 runs: 5
 pass: 0.8

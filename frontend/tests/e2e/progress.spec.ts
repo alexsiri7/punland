@@ -276,11 +276,8 @@ test('A working guitar', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
   // The Mayor's office is on the map, once the bartender has let her slip.
   await travel(page, content.places.mayorsOffice, 'mayors-office');
-  await useItemOn(page, content.repairTicket, content.mayor);
-  // She gives her rosette of approval, a hair from her mane braided through it; untied, the hair comes free.
-  await expect(game(page)).toHaveAttribute('data-say', /rosette of approval/i, { timeout: 15_000 });
-  await skipLines(page);
-  await clickItem(page, /^mayor's rosette$/i);
+  // Pluck a gleaming golden hair straight from her hairbrush beside the makeup station.
+  await clickHotspot(page, /hairbrush/i);
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
   // The Mayor's door out opens the map (scenes spec, "The Mayor's office, by the map"): to the High Street.

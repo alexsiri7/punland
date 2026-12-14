@@ -351,49 +351,42 @@ async function inTheMusicShop(page: Page, items: string[], flags: Record<string,
   await continueGame(page);
 }
 
-/** The Mayor's rosette, a hair from her mane braided through it. */
-const ROSETTE = /^mayor's rosette$/i;
-
-test('The Mayor gives a hair of her mane once the cat convinces her he is staying', async ({ page }) => {
-  // Requirement: Objectives and triggers. The Mayor asks whether the cat is staying; passing
-  // through earns nothing; once he convinces her he is staying in Punland for good, she gives him
-  // a hair from her mane, setting off her trigger, and "Find a new string" is reached.
+test('The Mayor grants her approval when shown the flat key, and the hairbrush gives the mane string', async ({ page }) => {
+  // Requirement: Objectives and triggers. The Mayor only grants her approval once the cat has the
+  // keys to a flat in Punland; meanwhile her hairbrush by the makeup station yields a mane string.
   test.setTimeout(120_000);
   await stubDialogue(
     page,
     crowSays([
-      [/gig/i, "One gig and the next coach home? Then no hair for you, darling."],
-      [/string|hair/i, 'A hair from my mane? Tell me first: are you staying, or just passing through?'],
-      [/for good/i, "Then you're a Punlander now, darling. Here: a hair from my mane.", 'gave-mane'],
+      [/gig/i, "One gig and the next coach home? Then no approval for you, darling."],
+      [/approval|key|flat/i, "A key to your own flat on Gutter Lane! Here is my official approval.", 'gave-mane'],
     ]),
   );
-  await atTheMayors(page, ['broken-guitar', 'map']);
+  await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
+  // Plucking a golden mane hair from her hairbrush gives mane-string directly.
+  await clickHotspot(page, /hairbrush/i);
+  await skipLines(page);
+  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
+  // Talking to the Mayor with the flat key grants mayors-approval.
   await clickHotspot(page, content.mayor);
   await expect(conversation(page)).toHaveAccessibleName(content.mayor);
-  await say(page, 'Could I have a hair from your mane, for a guitar string?');
-  await expect(conversation(page)).toContainText('are you staying');
   await say(page, "I'm only here for a gig tonight.");
-  await expect(conversation(page)).toContainText('no hair for you');
-  await expect(inventoryItem(page, content.maneString)).toHaveCount(0);
-  await say(page, "I'm staying for good: a job, a home, my music, all in Punland.");
-  await expect(conversation(page)).toContainText('a hair from my mane');
+  await expect(conversation(page)).toContainText('no approval for you');
+  await say(page, "Here's the key to my flat on Gutter Lane — may I have your approval?");
+  await expect(conversation(page)).toContainText('official approval');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  // She gives her rosette of approval, a hair from her mane braided through it: untied, the hair comes free.
-  await expect(inventoryItem(page, ROSETTE)).toBeAttached({ timeout: 15_000 });
-  await skipLines(page);
-  await clickItem(page, ROSETTE);
-  await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 15_000 });
+  await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
 });
 
-test('Without the AI, the Mayor gives a hair for the guitar shown to her', async ({ page }) => {
-  // Requirement: Triggers without the AI. The broken guitar used on the Mayor sets off her
-  // trigger: she gives the cat her rosette, a hair from her mane braided through it.
+test('Without the AI, the Mayor grants her approval when shown the flat key', async ({ page }) => {
+  // Requirement: Triggers without the AI. The flat key used on the Mayor sets off her
+  // trigger: she gives the cat her official seal of approval.
   test.setTimeout(90_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
-  await atTheMayors(page, ['broken-guitar', 'map']);
-  await useItemOn(page, content.brokenGuitar, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', /rosette of approval/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, ROSETTE)).toBeAttached({ timeout: 15_000 });
+  await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
+  await useItemOn(page, /key to gutter lane/i, content.mayor);
+  await expect(game(page)).toHaveAttribute('data-say', /official seal of approval/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
 });
 
 test('Mr P. Ano takes the guitar in, and strings it once handed the Mayor\'s hair', async ({ page }) => {

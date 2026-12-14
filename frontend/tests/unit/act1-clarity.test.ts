@@ -77,60 +77,48 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(getEgg.hints!.at(-1)!.after.asks).toBe(3);
   });
 
-  it('strings the guitar directly when using mayors-rosette on Mr P. Ano (with broken-guitar carried or on bench)', () => {
+  it('plucks mane-string from the Mayor\'s hairbrush, gates Mayor\'s approval on gutter-lane-key, and has Mr P. Ano cue "strong as wire"', () => {
     const base = newGame(content);
-    const carriedState: GameState = {
+    const inMayors: GameState = {
       ...base,
       act: '1',
-      room: 'music-shop',
-      at: { ...content.rooms['music-shop']!.start },
-      inventory: { carried: ['broken-guitar', 'mayors-rosette'], pickedUp: [] },
-      addedGoals: ['fix-guitar', 'shop-mend', 'new-string'],
+      room: 'mayors-office',
+      at: { ...content.rooms['mayors-office']!.start },
+      inventory: { carried: ['broken-guitar', 'map'], pickedUp: ['map'] },
+      addedGoals: ['fix-guitar', 'shop-mend', 'new-string', 'get-approval', 'lives-here'],
     };
-    const res1 = play(carriedState, [
-      { type: 'select', item: 'mayors-rosette' },
-      { type: 'activate', hotspot: 'shop-owner' },
-    ]);
-    expect(res1.state.inventory.carried).not.toContain('mayors-rosette');
-    expect(res1.state.inventory.carried).toContain('mayors-approval');
-    expect(res1.state.inventory.carried).toContain('repair-ticket');
-    expect(res1.state.flags['guitar-strung']).toBe(true);
-    expect(res1.state.goals).toContain('new-string');
 
-    const benchState: GameState = {
-      ...base,
-      act: '1',
-      room: 'music-shop',
-      at: { ...content.rooms['music-shop']!.start },
-      flags: { ...base.flags, 'guitar-at-shop': true },
-      inventory: { carried: ['repair-ticket', 'mayors-rosette'], pickedUp: [] },
-      addedGoals: ['fix-guitar', 'shop-mend', 'new-string'],
-    };
-    const res2 = play(benchState, [
-      { type: 'select', item: 'mayors-rosette' },
-      { type: 'activate', hotspot: 'shop-owner' },
-    ]);
-    expect(res2.state.inventory.carried).not.toContain('mayors-rosette');
-    expect(res2.state.inventory.carried).toContain('mayors-approval');
-    expect(res2.state.flags['guitar-strung']).toBe(true);
-    expect(res2.state.goals).toContain('new-string');
-  });
+    // Pluck golden mane hair directly from the hairbrush beside the makeup station.
+    const plucked = play(inMayors, [{ type: 'activate', hotspot: 'hairbrush' }]);
+    expect(plucked.state.inventory.carried).toContain('mane-string');
+    expect(plucked.state.flags['mane-plucked']).toBe(true);
 
-  it('unties mayors-rosette when combined with broken-guitar in inventory', () => {
-    const base = newGame(content);
-    const state0: GameState = {
-      ...base,
-      act: '1',
-      room: 'high-street',
-      at: { ...content.rooms['high-street']!.start },
-      inventory: { carried: ['broken-guitar', 'mayors-rosette'], pickedUp: [] },
+    // Mayor's approval requires gutter-lane-key; Russell only needs mayors-approval.
+    const withKey: GameState = {
+      ...plucked.state,
+      inventory: { carried: ['broken-guitar', 'map', 'mane-string', 'gutter-lane-key'], pickedUp: ['map'] },
     };
-    const { state } = play(state0, [
-      { type: 'combine', item: 'mayors-rosette', on: 'broken-guitar' },
+    const approved = play(withKey, [
+      { type: 'select', item: 'gutter-lane-key' },
+      { type: 'activate', hotspot: 'mayor' },
     ]);
-    expect(state.inventory.carried).not.toContain('mayors-rosette');
-    expect(state.inventory.carried).toContain('mayors-approval');
-    expect(state.inventory.carried).toContain('mane-string');
+    expect(approved.state.inventory.carried).toContain('mayors-approval');
+    expect(approved.state.goals).toContain('get-approval');
+
+    const inPub: GameState = {
+      ...approved.state,
+      room: 'pub',
+      at: { ...content.rooms.pub!.start },
+    };
+    const vouched = play(inPub, [
+      { type: 'select', item: 'mayors-approval' },
+      { type: 'activate', hotspot: 'third-crow' },
+    ]);
+    expect(vouched.state.goals).toContain('lives-here');
+
+    // Mr P. Ano's took-guitar line explicitly tells the player "you need a string, or something strong as wire".
+    const tookGuitar = content.characters['shop-owner']!.triggers!.find((t) => t.id === 'took-guitar')!;
+    expect(tookGuitar.line).toMatch(/you need a string, or something strong as wire/i);
   });
 
   it('plays the first show when clicking the Holding Pen stage directly while carrying own-song', () => {

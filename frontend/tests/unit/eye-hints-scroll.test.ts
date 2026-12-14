@@ -169,17 +169,17 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     };
     expect(hintTargetOf(realContent, needDream)).toEqual({ kind: 'world', id: 'dream' });
 
-    // 3. When carrying mayors-rosette outside the music shop with new-string open, hintTargetOf points to the Bag!
-    const withRosette: GameState = {
+    // 3. In the Mayor's office with new-string open, hintTargetOf points straight to the hairbrush!
+    const inMayors: GameState = {
       ...base,
       act: '1',
       room: 'mayors-office',
       flags: { ...base.flags, 'string-sold-out': true, 'guitar-at-shop': true },
       goals: ['arrival', 'go-crows', 'meet-crows'],
       addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'fix-guitar', 'shop-mend', 'new-string'],
-      inventory: { carried: ['repair-ticket', 'mayors-rosette', 'map'], pickedUp: ['map'] },
+      inventory: { carried: ['repair-ticket', 'map'], pickedUp: ['map'] },
     };
-    expect(hintTargetOf(realContent, withRosette)).toEqual({ kind: 'bag', item: 'mayors-rosette' });
+    expect(hintTargetOf(realContent, inMayors)).toEqual({ kind: 'hotspot', id: 'hairbrush' });
 
     // 4. When an automatic idle thought fires, BOTH the Eye button AND the resolved control blink!
     const { game, eye, frame } = mountReal({ state: needDream });
