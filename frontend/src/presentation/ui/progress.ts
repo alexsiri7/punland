@@ -1,4 +1,4 @@
-import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalShown, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -311,7 +311,11 @@ export function createProgress(doc: Document, session: Session): Progress {
     const toGo = act
       ? goalTree(act).filter((placed) => isGoalShown(shown, placed) && !shown.goals.includes(placed.goal.id))
       : [];
-    const current = act ? goalToWorkOn(act, shown) : undefined;
+    const current = ended
+      ? act
+        ? goalToWorkOn(act, ended)
+        : undefined
+      : (nextHintOf(content, state)?.goal ?? (act ? goalToWorkOn(act, shown) : undefined));
     now.textContent = withBandName(current?.name ?? act?.name ?? '', session.state.bandName);
     count.textContent = String(toGo.length);
     count.hidden = toGo.length === 0;
@@ -479,7 +483,25 @@ export function createProgress(doc: Document, session: Session): Progress {
     if (event.type === 'goalAdded') announce(event.goal, 'New objective');
     else if (event.type === 'goalReached' && !carried(event.goal)) announce(event.goal, 'Objective complete', event.completedBy);
     if (event.type === 'weekShowDue') note(event.nudge);
-    if (['statChanged', 'joinedBand', 'leftBand', 'goalAdded', 'goalReached', 'goalUnreached', 'actStarted', 'bandNamed'].includes(event.type)) render();
+    if (
+      [
+        'statChanged',
+        'joinedBand',
+        'leftBand',
+        'goalAdded',
+        'goalReached',
+        'goalUnreached',
+        'actStarted',
+        'bandNamed',
+        'roomChanged',
+        'pickedUp',
+        'itemAdded',
+        'learned',
+        'saved',
+      ].includes(event.type)
+    ) {
+      render();
+    }
     if (event.type === 'bandNamed') {
       asked = '';
       renderAsks();
