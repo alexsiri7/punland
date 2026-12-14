@@ -6,6 +6,7 @@ import {
   type GameState,
   hintTargetOf,
   newGame,
+  nextHintOf,
   type Rect,
   thoughtOf,
 } from '../../src/domain';
@@ -258,5 +259,71 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     panState.right = false;
     frame();
     expect(rightChevron.hidden).toBe(true);
+  });
+
+  it('picks the closest unblocked goal, skipping blocked goals and honoring physical/room distance', () => {
+    const base = newGame(realContent);
+    const parents = ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'fix-guitar', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef'];
+
+    // 1. In the Kitchen: shop-mend (earlier in act) is blocked without string/money, and
+    //    cook-omelette is blocked (shadowed stove interaction missing egg/herbs).
+    //    get-butter (behind pantry-closed) and wash-plates (sink pickup) are RIGHT HERE unblocked!
+    const inKitchenNearPantry: GameState = {
+      ...base,
+      act: '1',
+      room: 'kitchen',
+      at: { x: 3.7, y: -1.8 }, // right beside pantry-closed (x: 3.9)
+      goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom'],
+      addedGoals: [...parents, 'shop-mend', 'get-butter', 'wash-plates', 'get-egg', 'get-herbs', 'get-milk', 'cook-omelette'],
+      flags: { ...base.flags, 'chef-briefed': true, 'job-offered': true, 'string-sold-out': true },
+      inventory: { carried: ['map', 'broken-guitar'], pickedUp: ['map'] },
+    };
+    const pantryHint = nextHintOf(realContent, inKitchenNearPantry);
+    expect(pantryHint?.actionable).toBe(true);
+    expect(pantryHint?.goal.id).toBe('get-butter');
+    expect(pantryHint?.target).toEqual({ kind: 'hotspot', id: 'pantry-closed' });
+    expect(thoughtOf(realContent, inKitchenNearPantry, 0)).toBe('I should get some butter.');
+
+    // 2. Same room, physical proximity: in Mayor's Office with both hairbrush (x: -1.91, new-string)
+    //    and Mayor (x: 2.3, get-approval / gave-mane) unblocked, pick whichever is closer to Paws.
+    const mayorsLeft: GameState = {
+      ...base,
+      act: '1',
+      room: 'mayors-office',
+      at: { x: -2.0, y: -1.3 },
+      goals: ['arrival', 'go-crows', 'meet-crows'],
+      addedGoals: [...parents, 'shop-mend', 'new-string', 'get-approval', 'lives-here'],
+      flags: { ...base.flags, 'mayor-lead': true },
+      inventory: { carried: ['map', 'broken-guitar'], pickedUp: ['map'] },
+    };
+    expect(nextHintOf(realContent, mayorsLeft)).toMatchObject({
+      goal: { id: 'new-string' },
+      target: { kind: 'hotspot', id: 'hairbrush' },
+    });
+
+    const mayorsRight: GameState = {
+      ...mayorsLeft,
+      at: { x: 2.0, y: -1.0 },
+      inventory: { carried: ['map', 'broken-guitar', 'gutter-lane-key'], pickedUp: ['map'] },
+    };
+    expect(nextHintOf(realContent, mayorsRight)).toMatchObject({
+      goal: { id: 'get-approval' },
+      target: { kind: 'hotspot', id: 'mayor' },
+    });
+    expect(thoughtOf(realContent, mayorsRight, 0)).toMatch(/long-standing Punlander/i);
+
+    // 3. Adjacent door (1 hop) beats Town Map (2+ hops): in Kitchen with dirty-plate ready to give
+    //    to the goat in the pub right through the kitchen door, while get-egg is over in the Co-op.
+    const kitchenDone: GameState = {
+      ...inKitchenNearPantry,
+      at: { x: -2.0, y: -1.0 },
+      goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom', 'get-butter'],
+      flags: { ...inKitchenNearPantry.flags, 'pantry-open': true },
+      inventory: { carried: ['map', 'broken-guitar', 'butter', 'dirty-plate'], pickedUp: ['map', 'butter', 'dirty-plate'] },
+    };
+    const doorHint = nextHintOf(realContent, kitchenDone);
+    expect(doorHint?.actionable).toBe(true);
+    expect(['wash-plates', 'get-milk']).toContain(doorHint?.goal.id);
+    expect(doorHint?.target).toEqual({ kind: 'hotspot', id: 'door' });
   });
 });
