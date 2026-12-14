@@ -147,6 +147,123 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(after1.stats['band-interviews']).toBe(1);
     expect(after1.goals).toContain('question-band');
   });
+
+  it('snaps Paws out of hiding via Bark launching a world-premiere song tonight', () => {
+    const base = newGame(content);
+    const inTimeline: GameState = {
+      ...base,
+      act: '3',
+      room: 'timeline',
+      at: { ...content.rooms.timeline!.start },
+      flags: {
+        ...base.flags,
+        'news-missing': true,
+        'news-blood': true,
+        'news-row': true,
+        'news-wanted': true,
+        'news-read': true,
+      },
+    };
+    const { state, events } = play(inTimeline, [{ type: 'activate', hotspot: 'stories' }]);
+    const lines = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(state.goals).toContain('find-out');
+    expect(lines.some((l) => /WORLD PREMIERE TONIGHT/i.test(l))).toBe(true);
+    expect(lines.some((l) => /launching a brand-new song on my stage/i.test(l))).toBe(true);
+  });
+
+  it('admires Bark flat rehearsal space and enforces backstage pass before Case Board', () => {
+    const base = newGame(content);
+    const atBark: GameState = {
+      ...base,
+      act: '3',
+      room: 'bark-flat',
+      at: { ...content.rooms['bark-flat']!.start },
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'find-suspect'],
+      inventory: { carried: ['incognito-glasses', 'map'], pickedUp: [] },
+    };
+    const barkRes = play(atBark, [{ type: 'begin' }]);
+    const barkLines = barkRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(barkLines.some((l) => /great rehearsal space/i.test(l))).toBe(true);
+
+    // Without backstage-pass, looking at case-board refuses and says we don't have all the pieces
+    const officeNoPass: GameState = {
+      ...base,
+      act: '3',
+      room: 'detectives-office',
+      at: { ...content.rooms['detectives-office']!.start },
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'find-suspect', 'find-motive', 'question-band'],
+      inventory: { carried: ['incognito-glasses', 'map'], pickedUp: [] },
+    };
+    const noPassRes = play(officeNoPass, [{ type: 'activate', hotspot: 'case-board' }]);
+    const noPassLines = noPassRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(noPassRes.state.connecting).toBeUndefined();
+    expect(noPassLines.some((l) => /don't think we have all the pieces of the puzzle/i.test(l))).toBe(true);
+
+    // With backstage-pass, looking at case-board opens the updated board and non-spoilery solve
+    const officeWithPass: GameState = {
+      ...officeNoPass,
+      inventory: { carried: ['incognito-glasses', 'map', 'backstage-pass'], pickedUp: ['backstage-pass'] },
+    };
+    const openRes = play(officeWithPass, [{ type: 'activate', hotspot: 'case-board' }]);
+    expect(openRes.state.connecting).toBeDefined();
+    const pinNames = openRes.state.connecting!.pins.map((p) => p.name);
+    expect(pinNames).toContain('Paw print & broken glass');
+    expect(pinNames).toContain('Premiere flyer & pass');
+    expect(pinNames).toContain('Unfinished notepad');
+    expect(pinNames).toContain("Bark's #1 Hit");
+    expect(openRes.state.connecting!.cards?.find((c) => c.id === 'c3')?.text).toContain("tonight's premiere");
+
+    const solvedRes = play(openRes.state, [
+      { type: 'tieString', a: 'glass', b: 'carton' },
+      { type: 'tieString', a: 'cuffs', b: 'fridge' },
+      { type: 'tieString', a: 'pass', b: 'notepad' },
+      { type: 'tieString', a: 'song', b: 'page' },
+      { type: 'tellStory' },
+      { type: 'storyTold', lines: null },
+      { type: 'closeStrings' },
+    ]);
+    const solvedLines = solvedRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(solvedRes.state.goals).toContain('talk-case');
+    expect(solvedLines.some((l) => /get clues about where he's keeping the Song Master now/i.test(l))).toBe(true);
+  });
+
+  it('reconciles Song Master timeline in bathroom and sings composed soulful-song on Act 3 stage', () => {
+    const base = newGame(content);
+    const inBathroom: GameState = {
+      ...base,
+      act: '3',
+      room: 'bathroom',
+      at: { ...content.rooms.bathroom!.start },
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'find-suspect', 'find-motive', 'question-band', 'talk-case', 'get-pass', 'go-to-show'],
+      flags: { ...base.flags, 'bark-show-seen': true, 'out-of-order-up': true },
+      inventory: { carried: ['incognito-glasses', 'map', 'backstage-pass'], pickedUp: [] },
+    };
+    const rescueRes = play(inBathroom, [{ type: 'activate', hotspot: 'last-stall' }]);
+    const rescueLines = rescueRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(rescueLines.some((l) => /chained to his radiator/i.test(l) && /shoved me in here/i.test(l))).toBe(true);
+
+    const onStage: GameState = {
+      ...base,
+      act: '3',
+      room: 'holding-pen',
+      at: { ...content.rooms['holding-pen']!.start },
+      goals: ['find-out', 'clear-name'],
+      flags: { ...base.flags, 'crows-agreed': true, 'first-show-played': true, 'act3-cleared': true, 'sm-freed': true },
+      song: {
+        picks: ['mem-detectives', 'mem-chewed-cuffs', 'mem-notepad'],
+        memories: ['mem-detectives', 'mem-chewed-cuffs', 'mem-notepad'],
+        lines: ['Custom dream verse one', 'Custom dream verse two'],
+        score: 5,
+        source: 'model',
+      },
+      inventory: { carried: ['soulful-song', 'map'], pickedUp: [] },
+    };
+    const finaleRes = play(onStage, [{ type: 'activate', hotspot: 'stage' }]);
+    const finaleLines = finaleRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(finaleRes.state.flags['act3-done']).toBe(true);
+    expect(finaleRes.state.act).toBe('4');
+    expect(finaleLines.some((l) => l.includes('Custom dream verse one'))).toBe(true);
+  });
 });
 
 describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & reactive town', () => {

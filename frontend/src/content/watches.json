@@ -302,7 +302,7 @@
           "by": "starchy"
         },
         {
-          "say": "Bark's band see him every day. Talk to a couple of them, wherever they hang about. In those glasses they won't know you.",
+          "say": "Bark's not here, and neither is the Song Master. Talk to a couple of Bark's band, wherever they hang about. In those glasses they won't know you.",
           "by": "starchy"
         },
         {
@@ -1011,7 +1011,7 @@
           "learn": "bark-new-song-tonight"
         },
         {
-          "say": "A brand-new song, tonight, at the Holding Pen, and not even his band has heard it. I'm going."
+          "say": "Crew and band only on the door tonight... Bark's not in his flat — we know where he'll be tonight. I need a way in."
         },
         {
           "addGoal": "get-pass"

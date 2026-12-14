@@ -1,6 +1,6 @@
 <!doctype html>
 <!--
-  The case board's new photos (frontend/public/pictures/detectives-office/{beet-it,cheese-song,charts,backstage-pass}.webp),
+  The case board's photos (frontend/public/pictures/detectives-office/{beet-it,cheese-song,charts,backstage-pass,broken-glass,notepad}.webp),
   drawn flat in the STYLE.md way: two tones per material, light from the upper left, hard flat shadows,
   no outlines, a grain over it. render.mjs opens this page with ?shot=<name> and screenshots the 1024 x 768
   frame at twice the pixels.
@@ -21,6 +21,17 @@
         font-family: 'Inter';
         font-style: italic;
         src: url('../../../frontend/node_modules/@fontsource/inter/files/inter-latin-400-italic.woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-weight: 700;
+        src: url('../../../frontend/node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2');
+      }
+      @font-face {
+        font-family: 'Inter';
+        font-weight: 700;
+        font-style: italic;
+        src: url('../../../frontend/node_modules/@fontsource/inter/files/inter-latin-700-italic.woff2');
       }
       html,
       body {
@@ -199,45 +210,518 @@
         </g>
       </g>
     </svg>
-    <!-- The crew pass: Mr P. Ano's laminate for tonight's show, hanging off the music shop's till. -->
+    <!-- The crew pass + World Premiere flyer pinned side-by-side on the noticeboard. -->
     <svg id="backstage-pass" width="1024" height="768" viewBox="0 0 1024 768">
       <g filter="url(#grain)">
-        <!-- the shop behind: dark wood, lit from the upper left -->
+        <!-- warm dark wood board behind, lit from the upper left -->
         <rect width="1024" height="768" fill="#3a2a24" />
-        <polygon points="0,0 760,0 420,768 0,768" fill="#4a352c" />
-        <!-- the till's top edge, where the lanyard hangs from -->
-        <rect x="0" y="0" width="1024" height="70" fill="#26272e" />
-        <rect x="0" y="0" width="1024" height="30" fill="#3a3c46" />
-        <!-- the lanyard, its hard shadow first -->
-        <polygon points="472,60 492,60 470,250 450,250" fill="#141218" opacity="0.4" />
-        <polygon points="552,60 572,60 594,250 574,250" fill="#141218" opacity="0.4" />
-        <polygon points="456,50 476,50 456,240 436,240" fill="#c8483b" />
-        <polygon points="536,50 556,50 580,240 560,240" fill="#a83a30" />
-        <rect x="486" y="224" width="40" height="34" rx="6" fill="#a9a6b2" />
-        <!-- the pass, its shadow, then the laminate -->
-        <g transform="rotate(-3 512 470)">
-          <rect x="318" y="262" width="420" height="440" rx="18" fill="#141218" opacity="0.5" />
-          <rect x="296" y="240" width="420" height="440" rx="18" fill="#e8e4dc" />
-          <polygon points="296,258 716,240 716,300 296,380" fill="#ffffff" opacity="0.25" />
-          <rect x="488" y="256" width="36" height="10" rx="5" fill="#3a2a24" />
-          <rect x="296" y="282" width="420" height="96" fill="#26272e" />
-          <text x="506" y="326" text-anchor="middle" font-family="Bebas Neue" font-size="34" letter-spacing="3" fill="#e3c58a">THE HOLDING PEN</text>
-          <text x="506" y="362" text-anchor="middle" font-family="Bebas Neue" font-size="26" letter-spacing="2" fill="#e8e4dc">BARK ANTHONY · LIVE TONIGHT</text>
-          <!-- a photo of Mr P. Ano: a mane of white hair and round glasses -->
-          <rect x="326" y="404" width="132" height="160" fill="#5fa39a" />
-          <polygon points="326,404 458,404 458,440 326,500" fill="#77b8ae" />
-          <ellipse cx="392" cy="540" rx="52" ry="40" fill="#26272e" />
-          <circle cx="392" cy="470" r="38" fill="#c99a54" />
-          <path d="M350 462 Q392 410 434 462 Q420 438 392 436 Q364 438 350 462 Z" fill="#e8e4dc" />
-          <circle cx="378" cy="474" r="10" fill="none" stroke="#26272e" stroke-width="4" />
-          <circle cx="406" cy="474" r="10" fill="none" stroke="#26272e" stroke-width="4" />
-          <text x="482" y="436" font-family="Bebas Neue" font-size="56" fill="#c8483b">SOUND CREW</text>
-          <text x="482" y="476" font-family="Bebas Neue" font-size="30" letter-spacing="1" fill="#26272e">ACCESS ALL AREAS</text>
-          <text x="482" y="512" font-family="Inter" font-size="17" fill="#5e5a62">Mr P. Ano</text>
-          <text x="482" y="536" font-family="Inter" font-size="17" fill="#5e5a62">Sound &amp; strings</text>
-          <rect x="326" y="590" width="360" height="62" fill="#c8483b" />
-          <text x="506" y="618" text-anchor="middle" font-family="Bebas Neue" font-size="24" letter-spacing="2" fill="#e8e4dc">WORLD PREMIERE</text>
-          <text x="506" y="642" text-anchor="middle" font-family="Inter" font-style="italic" font-size="16" fill="#e8e4dc">his brand-new song, sung for the first time</text>
+        <polygon points="0,0 780,0 410,768 0,768" fill="#4a352c" />
+        <polygon points="0,0 440,0 130,768 0,768" fill="#ffe3a0" opacity="0.04" />
+        <!-- subtle vertical board plank seams -->
+        <rect x="252" y="0" width="4" height="768" fill="#2c1f1a" opacity="0.5" />
+        <rect x="512" y="0" width="4" height="768" fill="#2c1f1a" opacity="0.5" />
+        <rect x="772" y="0" width="4" height="768" fill="#2c1f1a" opacity="0.5" />
+
+        <!-- LEFT: World Premiere Flyer, pinned with a red pushpin -->
+        <g transform="rotate(-2.2 272 396)">
+          <!-- hard flat shadow -->
+          <rect x="68" y="96" width="436" height="618" fill="#141218" opacity="0.52" />
+          <!-- warm poster paper stock -->
+          <rect x="50" y="78" width="436" height="618" fill="#e3c58a" />
+          <polygon points="50,78 486,78 486,160 50,310" fill="#edd39d" />
+          <!-- top dark venue bar -->
+          <rect x="50" y="128" width="436" height="68" fill="#26272e" />
+          <text x="268" y="175" text-anchor="middle" font-family="Bebas Neue" font-size="37" letter-spacing="2" fill="#e3c58a">THE HOLDING PEN — TONIGHT!</text>
+          <!-- artist headline -->
+          <text x="268" y="268" text-anchor="middle" font-family="Bebas Neue" font-size="78" letter-spacing="2" fill="#26272e">BARK ANTHONY</text>
+          <!-- bold crimson premiere band -->
+          <rect x="50" y="290" width="436" height="94" fill="#c8483b" />
+          <polygon points="50,290 486,290 486,320 50,348" fill="#d45649" opacity="0.45" />
+          <text x="268" y="360" text-anchor="middle" font-family="Bebas Neue" font-size="68" letter-spacing="3" fill="#e8e4dc">WORLD PREMIERE</text>
+          <!-- subhead callout -->
+          <text x="268" y="438" text-anchor="middle" font-family="Inter" font-weight="700" font-style="italic" font-size="28" fill="#26272e">Brand-new unheard song!</text>
+          <!-- flat graphic vinyl & music emblem -->
+          <g transform="translate(268 522)">
+            <!-- sound-bar accents -->
+            <rect x="-152" y="-12" width="58" height="6" fill="#c8483b" />
+            <rect x="-136" y="4" width="42" height="6" fill="#26272e" />
+            <rect x="94" y="-12" width="58" height="6" fill="#c8483b" />
+            <rect x="94" y="4" width="42" height="6" fill="#26272e" />
+            <!-- vinyl disc -->
+            <circle r="54" fill="#26272e" />
+            <path d="M-38 -38 A54 54 0 0 1 38 -38 L16 -16 A24 24 0 0 0 -16 -16 Z" fill="#3a3c46" />
+            <circle r="24" fill="#c8483b" />
+            <!-- tiny golden paw emblem on label -->
+            <ellipse cx="0" cy="4" rx="7.5" ry="6" fill="#e3c58a" />
+            <circle cx="-8" cy="-5" r="3.2" fill="#e3c58a" />
+            <circle cx="-2.5" cy="-9" r="3.2" fill="#e3c58a" />
+            <circle cx="3.5" cy="-9" r="3.2" fill="#e3c58a" />
+            <circle cx="9" cy="-4.5" r="3.2" fill="#e3c58a" />
+          </g>
+          <!-- bottom dark restriction bar -->
+          <rect x="50" y="604" width="436" height="68" fill="#26272e" />
+          <!-- geometric diamond accents flanking Crew & Band Only -->
+          <polygon points="104,638 114,628 124,638 114,648" fill="#c8483b" />
+          <polygon points="412,638 422,628 432,638 422,648" fill="#c8483b" />
+          <text x="268" y="651" text-anchor="middle" font-family="Bebas Neue" font-size="38" letter-spacing="2.5" fill="#e3c58a">CREW &amp; BAND ONLY</text>
+          <!-- red pushpin at top center of flyer -->
+          <g transform="translate(268 102)">
+            <ellipse cx="10" cy="14" rx="18" ry="14" fill="#141218" opacity="0.45" />
+            <circle cx="3" cy="5" r="14" fill="#992e24" />
+            <circle cx="0" cy="0" r="15" fill="#d94e40" />
+            <ellipse cx="-4" cy="-5" rx="6" ry="4" transform="rotate(-25 -4 -5)" fill="#f08276" />
+          </g>
+        </g>
+
+        <!-- RIGHT: Mr P. Ano's SOUND CREW / ACCESS ALL AREAS lanyard pass, pinned beside the flyer -->
+        <g>
+          <!-- lanyard straps hanging from a red pushpin at (758, 80) down into the metal clip -->
+          <polygon points="752,88 770,88 756,238 738,238" fill="#141218" opacity="0.42" />
+          <polygon points="766,88 784,88 794,238 776,238" fill="#141218" opacity="0.42" />
+          <polygon points="742,78 760,78 746,228 728,228" fill="#c8483b" />
+          <polygon points="756,78 774,78 784,228 766,228" fill="#a83a30" />
+          <!-- red pushpin holding the lanyard loop -->
+          <g transform="translate(758 80)">
+            <ellipse cx="10" cy="14" rx="18" ry="14" fill="#141218" opacity="0.48" />
+            <circle cx="3" cy="5" r="14" fill="#992e24" />
+            <circle cx="0" cy="0" r="15" fill="#d94e40" />
+            <ellipse cx="-4" cy="-5" rx="6" ry="4" transform="rotate(-25 -4 -5)" fill="#f08276" />
+          </g>
+
+          <!-- the laminated pass -->
+          <g transform="rotate(2.2 756 462)">
+            <rect x="568" y="260" width="408" height="444" rx="18" fill="#141218" opacity="0.52" />
+            <rect x="550" y="242" width="408" height="444" rx="18" fill="#e8e4dc" />
+            <polygon points="550,260 958,242 958,304 550,388" fill="#ffffff" opacity="0.25" />
+            <rect x="736" y="258" width="36" height="10" rx="5" fill="#3a2a24" />
+            <!-- metal clip fastened cleanly through the punch slot -->
+            <rect x="742" y="220" width="34" height="46" rx="6" fill="#141218" opacity="0.32" />
+            <rect x="737" y="216" width="34" height="30" rx="5" fill="#a9a6b2" />
+            <rect x="737" y="232" width="34" height="14" rx="4" fill="#85828e" />
+            <rect x="747" y="242" width="14" height="22" rx="4" fill="#b8b5c2" />
+            <rect x="747" y="254" width="14" height="10" rx="3" fill="#85828e" />
+            <!-- pass header -->
+            <rect x="550" y="282" width="408" height="90" fill="#26272e" />
+            <text x="754" y="324" text-anchor="middle" font-family="Bebas Neue" font-size="33" letter-spacing="3" fill="#e3c58a">THE HOLDING PEN</text>
+            <text x="754" y="357" text-anchor="middle" font-family="Bebas Neue" font-size="24" letter-spacing="2" fill="#e8e4dc">BARK ANTHONY · LIVE TONIGHT</text>
+            <!-- Mr P. Ano's photo: mane of white hair and round glasses -->
+            <rect x="576" y="398" width="124" height="154" fill="#5fa39a" />
+            <polygon points="576,398 700,398 700,432 576,492" fill="#77b8ae" />
+            <ellipse cx="638" cy="528" rx="48" ry="36" fill="#26272e" />
+            <circle cx="638" cy="462" r="35" fill="#c99a54" />
+            <path d="M599 455 Q638 406 677 455 Q664 433 638 431 Q612 433 599 455 Z" fill="#e8e4dc" />
+            <circle cx="625" cy="466" r="9.5" fill="none" stroke="#26272e" stroke-width="4" />
+            <circle cx="651" cy="466" r="9.5" fill="none" stroke="#26272e" stroke-width="4" />
+            <!-- crew text -->
+            <text x="720" y="438" font-family="Bebas Neue" font-size="52" fill="#c8483b">SOUND CREW</text>
+            <text x="720" y="476" font-family="Bebas Neue" font-size="30" letter-spacing="1" fill="#26272e">ACCESS ALL AREAS</text>
+            <text x="720" y="514" font-family="Inter" font-weight="700" font-size="19" fill="#26272e">Mr P. Ano</text>
+            <text x="720" y="539" font-family="Inter" font-size="17" fill="#5e5a62">Sound &amp; strings</text>
+            <!-- bottom crimson strip -->
+            <rect x="576" y="582" width="356" height="72" fill="#c8483b" />
+            <text x="754" y="618" text-anchor="middle" font-family="Bebas Neue" font-size="32" letter-spacing="2.5" fill="#e8e4dc">BACKSTAGE PASS</text>
+            <text x="754" y="643" text-anchor="middle" font-family="Inter" font-style="italic" font-size="15" fill="#e8e4dc">Stage &amp; Sound Desk · Crew Only</text>
+          </g>
+        </g>
+      </g>
+    </svg>
+
+    <!-- Crime-scene floorboards: the dark red puddle with Bark's 4-toed paw print beside the broken wine glass. -->
+    <svg id="broken-glass" width="1024" height="768" viewBox="0 0 1024 768">
+      <g filter="url(#grain)">
+        <!-- baseboard at the very top of the crime-scene floor -->
+        <rect x="0" y="0" width="1024" height="44" fill="#2b1e18" />
+        <rect x="0" y="34" width="1024" height="10" fill="#3a2921" />
+        <!-- wooden floorboards in warm dark tones -->
+        <rect x="0" y="44" width="1024" height="138" fill="#4b362c" />
+        <rect x="0" y="182" width="1024" height="6" fill="#271b16" />
+        <rect x="0" y="188" width="1024" height="138" fill="#422f26" />
+        <rect x="0" y="326" width="1024" height="6" fill="#271b16" />
+        <rect x="0" y="332" width="1024" height="142" fill="#4a352b" />
+        <rect x="0" y="474" width="1024" height="6" fill="#271b16" />
+        <rect x="0" y="480" width="1024" height="142" fill="#3f2d25" />
+        <rect x="0" y="622" width="1024" height="6" fill="#271b16" />
+        <rect x="0" y="628" width="1024" height="140" fill="#47332a" />
+        <!-- staggered vertical plank butt-joints -->
+        <rect x="230" y="44" width="5" height="138" fill="#271b16" />
+        <rect x="760" y="44" width="5" height="138" fill="#271b16" />
+        <rect x="520" y="188" width="5" height="138" fill="#271b16" />
+        <rect x="148" y="332" width="5" height="142" fill="#271b16" />
+        <rect x="855" y="332" width="5" height="142" fill="#271b16" />
+        <rect x="425" y="480" width="5" height="142" fill="#271b16" />
+        <rect x="690" y="628" width="5" height="140" fill="#271b16" />
+        <!-- subtle two-tone flat wood grain bands -->
+        <g opacity="0.16">
+          <polygon points="0,78 460,72 420,98 0,104" fill="#63483b" />
+          <polygon points="560,126 1024,118 1024,148 590,152" fill="#2b1e18" />
+          <polygon points="120,232 680,226 650,254 90,260" fill="#594135" />
+          <polygon points="0,378 520,372 490,404 0,410" fill="#61463a" />
+          <polygon points="580,536 1024,528 1024,562 610,568" fill="#291c16" />
+          <polygon points="160,678 780,670 750,704 130,710" fill="#5d4438" />
+        </g>
+        <!-- upper-left light shaft across the floorboards -->
+        <polygon points="0,0 740,0 380,768 0,768" fill="#ffe3a0" opacity="0.06" />
+        <polygon points="0,0 440,0 140,768 0,768" fill="#ffe3a0" opacity="0.05" />
+
+        <!-- LEFT: Dark red puddle with Bark's distinct 4-toed dog paw print -->
+        <g>
+          <!-- subtle dark liquid seeping along the wooden plank seams outside the puddle -->
+          <rect x="470" y="474" width="108" height="6" rx="3" fill="#5e111d" />
+          <rect x="460" y="326" width="94" height="6" rx="3" fill="#5e111d" />
+          <!-- subtle puddle depth shadow down-right (organic spilled shape) -->
+          <path d="M120 436 C96 382, 136 320, 206 302 C256 288, 294 260, 366 266 C432 272, 464 316, 514 332 C558 346, 578 394, 544 432 C522 456, 538 498, 492 522 C442 548, 384 544, 326 562 C252 586, 174 562, 154 510 C142 478, 134 468, 120 436 Z" fill="#450c15" opacity="0.65" />
+          <!-- main organic spilled dark red puddle with natural lobes reaching toward the broken glass -->
+          <path d="M112 428 C88 374, 128 312, 198 294 C248 280, 286 252, 358 258 C424 264, 456 308, 506 324 C550 338, 570 386, 536 424 C514 448, 530 490, 484 514 C434 540, 376 536, 318 554 C244 578, 166 554, 146 502 C134 470, 126 460, 112 428 Z" fill="#7d1b2a" />
+          <!-- lit upper-left surface sheen on the liquid -->
+          <path d="M142 372 C154 328, 208 308, 268 292 C312 280, 364 274, 412 292 C366 296, 318 300, 262 316 C202 332, 164 358, 142 372 Z" fill="#9c283a" />
+          <ellipse cx="196" cy="340" rx="32" ry="10" transform="rotate(-22 196 340)" fill="#b83b4d" opacity="0.52" />
+          <ellipse cx="456" cy="492" rx="26" ry="8" transform="rotate(-18 456 492)" fill="#9a2638" opacity="0.5" />
+          <!-- satellite red droplets around the puddle -->
+          <ellipse cx="136" cy="296" rx="14" ry="8" transform="rotate(-24 136 296)" fill="#7d1b2a" />
+          <ellipse cx="150" cy="574" rx="17" ry="10" transform="rotate(14 150 574)" fill="#7d1b2a" />
+          <ellipse cx="496" cy="566" rx="22" ry="11" transform="rotate(-10 496 566)" fill="#7d1b2a" />
+          <ellipse cx="566" cy="316" rx="19" ry="9" transform="rotate(-14 566 316)" fill="#8a2030" />
+          <path d="M548 446 C564 434, 594 438, 608 454 C616 462, 596 476, 574 470 C556 466, 540 454, 548 446 Z" fill="#7d1b2a" />
+
+          <!-- Bark's unmistakable 4-toed dog paw print pressed into the puddle -->
+          <g transform="translate(328 424) rotate(-13)">
+            <!-- displaced lighter crimson liquid rim around each pad -->
+            <g fill="#cf5967">
+              <!-- main heel/metacarpal pad rim -->
+              <path d="M-64 38 C-66 4, -34 -18, 0 -18 C34 -18, 66 4, 64 38 C62 66, 36 74, 16 66 C4 61, -4 61, -16 66 C-36 74, -62 66, -64 38 Z" />
+              <!-- 4 toe pads + claw tips rims -->
+              <g transform="translate(-74 -12) rotate(-28)">
+                <ellipse cx="0" cy="0" rx="24" ry="32" />
+                <polygon points="-9,-26 0,-52 9,-26" />
+              </g>
+              <g transform="translate(-26 -50) rotate(-10)">
+                <ellipse cx="0" cy="0" rx="25" ry="34" />
+                <polygon points="-9,-28 0,-56 9,-28" />
+              </g>
+              <g transform="translate(28 -48) rotate(11)">
+                <ellipse cx="0" cy="0" rx="25" ry="34" />
+                <polygon points="-9,-28 0,-56 9,-28" />
+              </g>
+              <g transform="translate(76 -8) rotate(29)">
+                <ellipse cx="0" cy="0" rx="24" ry="32" />
+                <polygon points="-9,-26 0,-52 9,-26" />
+              </g>
+            </g>
+            <!-- deep dark recessed paw pad cores -->
+            <g fill="#2b0a10">
+              <!-- main heel pad -->
+              <path d="M-54 38 C-56 10, -28 -8, 0 -8 C28 -8, 56 10, 54 38 C52 59, 31 65, 14 58 C4 54, -4 54, -14 58 C-31 65, -52 59, -54 38 Z" />
+              <!-- toe 1 (far left) -->
+              <g transform="translate(-74 -12) rotate(-28)">
+                <ellipse cx="0" cy="2" rx="17" ry="25" />
+                <polygon points="-6,-19 0,-43 6,-19" />
+              </g>
+              <!-- toe 2 (inner left) -->
+              <g transform="translate(-26 -50) rotate(-10)">
+                <ellipse cx="0" cy="2" rx="18" ry="26" />
+                <polygon points="-6,-21 0,-47 6,-21" />
+              </g>
+              <!-- toe 3 (inner right) -->
+              <g transform="translate(28 -48) rotate(11)">
+                <ellipse cx="0" cy="2" rx="18" ry="26" />
+                <polygon points="-6,-21 0,-47 6,-21" />
+              </g>
+              <!-- toe 4 (far right) -->
+              <g transform="translate(76 -8) rotate(29)">
+                <ellipse cx="0" cy="2" rx="17" ry="25" />
+                <polygon points="-6,-19 0,-43 6,-19" />
+              </g>
+            </g>
+          </g>
+        </g>
+
+        <!-- RIGHT: Red splashes + Song Master's broken wine glass (stem, foot, shattered shards) -->
+        <!-- red wine splashes splashed across the floorboards around the broken glass -->
+        <g>
+          <path d="M584 514 C600 492, 650 486, 678 504 C696 516, 680 544, 646 544 C612 544, 574 528, 584 514 Z" fill="#821c2c" />
+          <path d="M726 528 C744 512, 796 516, 816 534 C826 544, 804 562, 774 558 C746 554, 714 540, 726 528 Z" fill="#781826" />
+          <path d="M606 300 C622 288, 658 290, 670 306 C676 314, 654 326, 632 322 C610 318, 598 308, 606 300 Z" fill="#8a2030" />
+          <ellipse cx="868" cy="490" rx="26" ry="12" transform="rotate(-14 868 490)" fill="#821c2c" />
+          <ellipse cx="834" cy="300" rx="18" ry="8" transform="rotate(18 834 300)" fill="#8a2030" />
+          <ellipse cx="904" cy="420" rx="15" ry="7" transform="rotate(-24 904 420)" fill="#781826" />
+          <ellipse cx="694" cy="260" rx="11" ry="6" fill="#8a2030" />
+          <circle cx="712" cy="482" r="7" fill="#9a2638" />
+          <circle cx="882" cy="526" r="6" fill="#821c2c" />
+        </g>
+
+        <!-- Hard flat shadows under broken wine glass and shards -->
+        <g fill="#141218" opacity="0.42">
+          <!-- main broken wine glass shadow -->
+          <g transform="translate(744 418) rotate(-13)">
+            <ellipse cx="106" cy="2" rx="31" ry="80" />
+            <rect x="-56" y="-8" width="160" height="18" rx="4" />
+            <path d="M-52 -12 C-76 -34, -108 -52, -142 -58 L-124 -18 L-144 6 L-114 34 L-134 62 C-100 54, -74 34, -52 12 Z" />
+          </g>
+          <!-- scattered shard shadows -->
+          <polygon points="566,282 618,262 606,304" />
+          <polygon points="658,236 742,244 720,266 668,254" />
+          <polygon points="798,274 854,284 824,316" />
+          <polygon points="586,510 644,492 638,534" />
+          <polygon points="688,546 756,522 770,564 712,574" />
+          <polygon points="846,518 910,498 898,546" />
+          <polygon points="894,358 948,374 912,404" />
+          <polygon points="902,438 958,430 946,466" />
+        </g>
+
+        <!-- Broken wine glass: elliptical foot, slender stem, shattered jagged bowl with red residue -->
+        <g transform="translate(734 406) rotate(-13)">
+          <!-- elliptical glass base/foot on the right -->
+          <ellipse cx="106" cy="0" rx="30" ry="78" fill="#8da2ac" />
+          <path d="M106 -78 A30 78 0 0 0 106 78 L106 0 Z" fill="#c7dae0" />
+          <ellipse cx="104" cy="0" rx="22" ry="60" fill="#a8bec6" opacity="0.65" />
+          <path d="M98 -64 A22 62 0 0 0 88 -12 L94 -12 A16 54 0 0 1 102 -56 Z" fill="#f0f6f8" opacity="0.82" />
+          <!-- collar joining foot and stem -->
+          <polygon points="98,-18 112,-24 112,24 98,18" fill="#9fb5be" />
+          <polygon points="98,-18 112,-24 112,0 98,0" fill="#d4e5eb" />
+          <!-- slender glass stem (two-tone: lit top, shaded bottom) -->
+          <rect x="-54" y="-8" width="154" height="8" fill="#d2e4ea" />
+          <rect x="-54" y="0" width="154" height="8" fill="#8298a2" />
+          <rect x="-46" y="-6" width="140" height="3" fill="#f2f7f8" opacity="0.7" />
+          <!-- decorative knop near bowl base -->
+          <polygon points="-44,-14 -24,-10 -24,10 -44,14 -56,10 -56,-10" fill="#9eb4bd" />
+          <polygon points="-44,-14 -24,-10 -24,0 -56,0 -56,-10" fill="#dcebf0" />
+          <!-- curved goblet wine-glass bowl stump, shattered jagged along the left rim -->
+          <path d="M-52 -12 C-76 -34, -108 -52, -142 -58 L-124 -18 L-144 6 L-114 34 L-134 62 C-100 54, -74 34, -52 12 Z" fill="#9eb5be" opacity="0.88" />
+          <!-- upper lit glass facet of the shattered goblet -->
+          <path d="M-52 -12 C-76 -34, -108 -52, -142 -58 L-124 -18 L-88 -8 L-52 0 Z" fill="#dcebf0" opacity="0.9" />
+          <!-- red wine smear inside the lower curve of the broken goblet -->
+          <path d="M-64 4 C-78 24, -102 40, -124 46 L-112 30 L-126 14 C-102 12, -80 8, -64 4 Z" fill="#7d1b2a" opacity="0.85" />
+          <path d="M-76 14 C-88 26, -104 34, -116 38 L-108 26 C-96 22, -86 18, -76 14 Z" fill="#a82c3d" opacity="0.75" />
+          <!-- crisp specular highlight along the curved goblet shoulder & fractured edge -->
+          <path d="M-66 -18 C-86 -34, -108 -44, -132 -50 L-126 -42 C-104 -36, -84 -26, -68 -14 Z" fill="#ffffff" opacity="0.78" />
+          <polygon points="-142,-58 -124,-18 -116,-20 -132,-52" fill="#ffffff" opacity="0.65" />
+          <polygon points="-144,6 -114,34 -108,28 -134,4" fill="#eef6f8" opacity="0.62" />
+        </g>
+
+        <!-- Scattered sharp glass shards (two-tone facets + specular glint) -->
+        <g>
+          <!-- shard 1: sharp triangle upper-left near puddle -->
+          <polygon points="556,272 608,252 596,294" fill="#c7dbe1" opacity="0.9" />
+          <polygon points="556,272 608,252 586,276" fill="#eef6f8" opacity="0.85" />
+          <!-- shard 2: curved broken rim arc at top -->
+          <path d="M648 228 Q696 220 734 238 L714 256 Q684 242 658 246 Z" fill="#b8ced6" opacity="0.9" />
+          <path d="M648 228 Q696 220 734 238 L724 244 Q690 230 654 236 Z" fill="#f0f6f8" opacity="0.85" />
+          <!-- shard 3: crisp wedge upper-right -->
+          <polygon points="788,264 844,274 814,306" fill="#a9c0c8" opacity="0.88" />
+          <polygon points="788,264 844,274 816,284" fill="#e5f0f4" opacity="0.82" />
+          <!-- shard 4: triangular shard resting on red splash below bowl -->
+          <polygon points="576,500 634,482 628,524" fill="#c5d9e0" opacity="0.88" />
+          <polygon points="576,500 634,482 612,504" fill="#f2f8fa" opacity="0.8" />
+          <!-- shard 5: large diamond shard bottom center-right -->
+          <polygon points="678,536 746,512 760,554 702,564" fill="#9fb6bf" opacity="0.9" />
+          <polygon points="678,536 746,512 724,540" fill="#dceaf0" opacity="0.88" />
+          <!-- shard 6: sharp shard far lower-right -->
+          <polygon points="836,508 900,488 888,536" fill="#b7cdd5" opacity="0.88" />
+          <polygon points="836,508 900,488 874,514" fill="#eef5f7" opacity="0.82" />
+          <!-- shard 7: sliver right of foot -->
+          <polygon points="884,348 938,364 902,394" fill="#c9dce2" opacity="0.88" />
+          <polygon points="884,348 938,364 908,372" fill="#f2f8fa" opacity="0.82" />
+          <!-- shard 8: small razor sliver far right -->
+          <polygon points="892,428 948,420 936,456" fill="#9fb5be" opacity="0.86" />
+          <polygon points="892,428 948,420 924,438" fill="#e4eff3" opacity="0.8" />
+          <!-- tiny glass glints -->
+          <polygon points="646,448 666,442 658,458" fill="#eef6f8" opacity="0.85" />
+          <polygon points="784,488 802,482 796,496" fill="#dceaf0" opacity="0.85" />
+          <polygon points="750,312 768,308 760,322" fill="#eef6f8" opacity="0.8" />
+        </g>
+      </g>
+    </svg>
+
+    <!-- Bark's spiral notepad on a warm wood table: greasy cheese fingerprints, crossed-out lyrics, unfinished last verse, and yellow pencil. -->
+    <svg id="notepad" width="1024" height="768" viewBox="0 0 1024 768">
+      <g filter="url(#grain)">
+        <!-- warm wood table surface -->
+        <rect width="1024" height="768" fill="#5a3a2c" />
+        <rect x="0" y="0" width="1024" height="190" fill="#613f30" />
+        <rect x="0" y="190" width="1024" height="5" fill="#42291f" />
+        <rect x="0" y="195" width="1024" height="195" fill="#58382b" />
+        <rect x="0" y="390" width="1024" height="5" fill="#42291f" />
+        <rect x="0" y="395" width="1024" height="195" fill="#5f3d2e" />
+        <rect x="0" y="590" width="1024" height="5" fill="#42291f" />
+        <rect x="0" y="595" width="1024" height="173" fill="#533528" />
+        <!-- upper-left warm light beam across the table -->
+        <polygon points="0,0 820,0 410,768 0,768" fill="#ffe3a0" opacity="0.06" />
+        <polygon points="0,0 460,0 140,768 0,768" fill="#ffe3a0" opacity="0.04" />
+        <!-- stray yellow cheese crumbs on the tabletop -->
+        <polygon points="108,244 122,238 118,252" fill="#e8b566" />
+        <polygon points="94,270 102,266 100,275" fill="#c99a54" />
+        <polygon points="886,182 900,176 896,190" fill="#e8b566" />
+        <polygon points="914,204 922,201 920,210" fill="#d9a54e" />
+        <polygon points="122,638 136,632 132,646" fill="#e8b566" />
+
+        <!-- Spiral Notepad, angled gently on the table -->
+        <g transform="rotate(-3 492 396)">
+          <!-- cast shadow -->
+          <rect x="206" y="96" width="612" height="624" fill="#141218" opacity="0.5" />
+          <!-- dark cardboard backing board -->
+          <rect x="192" y="84" width="612" height="624" fill="#2d201b" />
+          <!-- stacked paper edges along right & bottom -->
+          <rect x="184" y="76" width="610" height="622" fill="#cfc7b8" />
+          <rect x="180" y="72" width="608" height="620" fill="#ddd6c9" />
+          <!-- top lined cream page -->
+          <rect x="176" y="68" width="606" height="618" fill="#e8e4dc" />
+          <polygon points="176,68 782,68 782,150 176,270" fill="#f2ede3" />
+
+          <!-- pale blue ruled lines & subtle crimson margin rule -->
+          <g fill="#a9c3c9" opacity="0.68">
+            <rect x="176" y="182" width="606" height="2" />
+            <rect x="176" y="226" width="606" height="2" />
+            <rect x="176" y="270" width="606" height="2" />
+            <rect x="176" y="314" width="606" height="2" />
+            <rect x="176" y="358" width="606" height="2" />
+            <rect x="176" y="402" width="606" height="2" />
+            <rect x="176" y="446" width="606" height="2" />
+            <rect x="176" y="490" width="606" height="2" />
+            <rect x="176" y="534" width="606" height="2" />
+            <rect x="176" y="578" width="606" height="2" />
+            <rect x="176" y="622" width="606" height="2" />
+            <rect x="176" y="666" width="606" height="2" />
+          </g>
+          <rect x="234" y="128" width="2" height="558" fill="#c8483b" opacity="0.35" />
+
+          <!-- Yellow greasy cheese stains & fingerprints soaked into the page -->
+          <!-- Stain 1: buttery grease blotch + natural arched thumbprint upper-right -->
+          <g transform="translate(674 196) rotate(18)">
+            <path d="M-64 -8 C-58 -44, -8 -54, 34 -42 C72 -32, 82 14, 52 38 C20 62, -46 54, -62 24 C-68 12, -66 2, -64 -8 Z" fill="#e8b566" opacity="0.45" />
+            <ellipse cx="10" cy="-2" rx="30" ry="38" fill="#dba248" opacity="0.3" />
+            <!-- arched thumbprint ridges -->
+            <g fill="none" stroke="#be832b" stroke-width="2.2" stroke-linecap="round" opacity="0.42">
+              <path d="M-12 20 C-18 -8, -10 -28, 10 -28 C30 -28, 34 -4, 26 20" />
+              <path d="M-5 22 C-10 -2, -4 -20, 10 -20 C24 -20, 26 0, 20 22" />
+              <path d="M2 22 C-2 4, 2 -12, 10 -12 C18 -12, 20 4, 15 22" />
+              <path d="M8 20 C7 8, 8 -4, 11 -4 C14 -4, 14 8, 12 20" />
+            </g>
+          </g>
+          <!-- Stain 2: cheesy fingerprint smudge mid-left -->
+          <g transform="translate(248 456) rotate(-22)">
+            <path d="M-48 -6 C-44 -34, -4 -42, 28 -30 C56 -20, 62 12, 36 30 C12 46, -34 40, -46 16 Z" fill="#e8b566" opacity="0.42" />
+            <ellipse cx="-2" cy="0" rx="22" ry="28" fill="#dba248" opacity="0.28" />
+            <g fill="none" stroke="#be832b" stroke-width="2" stroke-linecap="round" opacity="0.38">
+              <path d="M-16 14 C-18 -6, -12 -20, 0 -20 C12 -20, 16 -4, 12 14" />
+              <path d="M-10 15 C-12 -1, -7 -13, 0 -13 C7 -13, 10 -1, 7 15" />
+              <path d="M-4 14 C-5 4, -3 -6, 0 -6 C3 -6, 4 4, 2 14" />
+            </g>
+          </g>
+          <!-- Stain 3: smaller grease smudge & cheese spot lower-right -->
+          <g transform="translate(650 562) rotate(-12)">
+            <path d="M-44 -4 C-38 -28, 2 -36, 30 -22 C52 -10, 48 18, 26 28 C2 40, -36 30, -44 10 Z" fill="#e8b566" opacity="0.38" />
+            <ellipse cx="4" cy="2" rx="18" ry="22" fill="#dba248" opacity="0.24" />
+            <g fill="none" stroke="#be832b" stroke-width="1.8" stroke-linecap="round" opacity="0.34">
+              <path d="M-8 12 C-10 -4, -4 -14, 4 -14 C12 -14, 16 -2, 12 12" />
+              <path d="M-2 12 C-3 2, 0 -7, 4 -7 C8 -7, 10 2, 7 12" />
+            </g>
+          </g>
+          <circle cx="568" cy="236" r="10" fill="#e8b566" opacity="0.48" />
+          <circle cx="314" cy="596" r="13" fill="#e8b566" opacity="0.36" />
+          <circle cx="718" cy="368" r="8" fill="#d9a145" opacity="0.45" />
+
+          <!-- Spiral punch holes + dark metal twin-loop wire coils across the top edge -->
+          <g>
+            <!-- coil cast shadows on paper -->
+            <g fill="#141218" opacity="0.28">
+              <rect x="218" y="68" width="12" height="36" rx="5" /><rect x="272" y="68" width="12" height="36" rx="5" />
+              <rect x="326" y="68" width="12" height="36" rx="5" /><rect x="380" y="68" width="12" height="36" rx="5" />
+              <rect x="434" y="68" width="12" height="36" rx="5" /><rect x="488" y="68" width="12" height="36" rx="5" />
+              <rect x="542" y="68" width="12" height="36" rx="5" /><rect x="596" y="68" width="12" height="36" rx="5" />
+              <rect x="650" y="68" width="12" height="36" rx="5" /><rect x="704" y="68" width="12" height="36" rx="5" />
+              <rect x="752" y="68" width="12" height="36" rx="5" />
+            </g>
+            <!-- punched holes -->
+            <g fill="#3a2a24">
+              <circle cx="218" cy="100" r="9" /><circle cx="272" cy="100" r="9" /><circle cx="326" cy="100" r="9" />
+              <circle cx="380" cy="100" r="9" /><circle cx="434" cy="100" r="9" /><circle cx="488" cy="100" r="9" />
+              <circle cx="542" cy="100" r="9" /><circle cx="596" cy="100" r="9" /><circle cx="650" cy="100" r="9" />
+              <circle cx="704" cy="100" r="9" /><circle cx="752" cy="100" r="9" />
+            </g>
+            <!-- metal wire loops -->
+            <g fill="#26272e">
+              <rect x="212" y="42" width="12" height="62" rx="6" /><rect x="266" y="42" width="12" height="62" rx="6" />
+              <rect x="320" y="42" width="12" height="62" rx="6" /><rect x="374" y="42" width="12" height="62" rx="6" />
+              <rect x="428" y="42" width="12" height="62" rx="6" /><rect x="482" y="42" width="12" height="62" rx="6" />
+              <rect x="536" y="42" width="12" height="62" rx="6" /><rect x="590" y="42" width="12" height="62" rx="6" />
+              <rect x="644" y="42" width="12" height="62" rx="6" /><rect x="698" y="42" width="12" height="62" rx="6" />
+              <rect x="746" y="42" width="12" height="62" rx="6" />
+            </g>
+            <!-- upper-left metallic highlight on each wire coil -->
+            <g fill="#6d6a76">
+              <rect x="214" y="45" width="4" height="52" rx="2" /><rect x="268" y="45" width="4" height="52" rx="2" />
+              <rect x="322" y="45" width="4" height="52" rx="2" /><rect x="376" y="45" width="4" height="52" rx="2" />
+              <rect x="430" y="45" width="4" height="52" rx="2" /><rect x="484" y="45" width="4" height="52" rx="2" />
+              <rect x="538" y="45" width="4" height="52" rx="2" /><rect x="592" y="45" width="4" height="52" rx="2" />
+              <rect x="646" y="45" width="4" height="52" rx="2" /><rect x="700" y="45" width="4" height="52" rx="2" />
+              <rect x="748" y="45" width="4" height="52" rx="2" />
+            </g>
+          </g>
+
+          <!-- Scribbled song draft header -->
+          <text x="252" y="164" font-family="Bebas Neue" font-size="44" letter-spacing="1.5" fill="#26272e">NEW SONG — DRAFT</text>
+          <polygon points="250,170 538,167 538,172 250,174" fill="#26272e" />
+
+          <!-- Scribbled song lyrics -->
+          <g font-family="Inter" font-style="italic" font-size="25" fill="#2e3a52">
+            <text x="254" y="218">Cheddar in the morning,</text>
+            <text x="256" y="262">brie before I sleep...</text>
+          </g>
+
+          <!-- Crossed-out line 1 + curved arrow + margin note -->
+          <text x="254" y="306" font-family="Inter" font-style="italic" font-size="24" fill="#6b6872">edam on a Tuesday night</text>
+          <path d="M248 298 L536 293 M254 306 L530 299" stroke="#c8483b" stroke-width="4" stroke-linecap="round" />
+          <!-- arrow from margin pointing to the Gouda line -->
+          <path d="M618 298 Q664 316 588 338" fill="none" stroke="#c8483b" stroke-width="3.5" stroke-linecap="round" />
+          <polygon points="578,340 595,330 593,345" fill="#c8483b" />
+          <text x="560" y="286" font-family="Inter" font-style="italic" font-size="16" fill="#c8483b">cut! try:</text>
+
+          <!-- Verse 2 -->
+          <g font-family="Inter" font-style="italic" font-size="25" fill="#2e3a52">
+            <text x="254" y="350">Gouda when I'm lonely...</text>
+          </g>
+
+          <!-- Crossed-out line 2 + margin arrow pointing down -->
+          <text x="256" y="394" font-family="Inter" font-style="italic" font-size="24" fill="#6b6872">stilton makes me weep</text>
+          <path d="M250 387 L512 383 M258 393 L504 389" stroke="#2e3a52" stroke-width="3.5" stroke-linecap="round" />
+
+          <!-- Trailing-off incomplete line -->
+          <text x="254" y="438" font-family="Inter" font-style="italic" font-size="25" fill="#2e3a52">Swiss to fill the—</text>
+          <!-- curved arrow looping from left margin to unfinished last verse -->
+          <path d="M214 452 Q192 492 238 518" fill="none" stroke="#c8483b" stroke-width="3.5" stroke-linecap="round" />
+          <polygon points="248,522 231,524 238,510" fill="#c8483b" />
+
+          <!-- Visibly unfinished bottom verse -->
+          <text x="256" y="526" font-family="Inter" font-weight="700" font-style="italic" font-size="28" fill="#c8483b">...last verse: ???</text>
+          <polygon points="256,534 468,531 468,535 256,538" fill="#c8483b" opacity="0.7" />
+          <text x="258" y="570" font-family="Inter" font-style="italic" font-size="19" fill="#8e8b98">(needs an ending!)</text>
+        </g>
+
+        <!-- Yellow pencil lying diagonally across the incomplete bottom-right page -->
+        <g transform="translate(684 552) rotate(-22)">
+          <!-- hard flat shadow cast down-right -->
+          <g transform="translate(12 18)" fill="#141218" opacity="0.42">
+            <polygon points="-226,0 -174,-14 166,-14 198,-14 218,-10 218,10 198,14 166,14 -174,14" />
+          </g>
+          <!-- sharpened wooden cone -->
+          <polygon points="-226,0 -174,-14 -174,0" fill="#e8cd96" />
+          <polygon points="-226,0 -174,0 -174,14" fill="#c29c5f" />
+          <!-- graphite lead tip -->
+          <polygon points="-226,0 -206,-5.5 -206,5.5" fill="#26272e" />
+          <!-- hexagonal yellow wooden barrel (three flat facets, no outlines) -->
+          <rect x="-174" y="-14" width="324" height="9" fill="#f2c95a" />
+          <rect x="-174" y="-5" width="324" height="10" fill="#e0ae38" />
+          <rect x="-174" y="5" width="324" height="9" fill="#bc8922" />
+          <!-- silver metal ferrule -->
+          <rect x="150" y="-14" width="36" height="14" fill="#c4c1cc" />
+          <rect x="150" y="0" width="36" height="14" fill="#8e8b98" />
+          <!-- ferrule crimp grooves -->
+          <rect x="158" y="-14" width="3" height="28" fill="#5e5a66" />
+          <rect x="166" y="-14" width="3" height="28" fill="#5e5a66" />
+          <rect x="174" y="-14" width="3" height="28" fill="#5e5a66" />
+          <!-- pink rubber eraser -->
+          <path d="M186 -14 L210 -14 Q220 -14 220 -4 L220 0 L186 0 Z" fill="#e0807a" />
+          <path d="M186 0 L220 0 L220 4 Q220 14 210 14 L186 14 Z" fill="#b85b56" />
         </g>
       </g>
     </svg>

@@ -6,7 +6,8 @@
       "goals": [
         {
           "id": "arrive-punland",
-          "name": "Arrive in Punland"
+          "name": "Arrive in Punland",
+          "description": "The coach is pulling into Punland, the music capital. This is where I make it."
         }
       ],
       "next": [
@@ -22,6 +23,7 @@
         {
           "id": "ask-around",
           "name": "Find out where musicians play",
+          "description": "I've got a guitar and a dream, and nowhere to play yet. Somebody here must know where the musicians go.",
           "ask": "Where do the musicians play around here?"
         }
       ],
@@ -37,7 +39,8 @@
       "goals": [
         {
           "id": "reach-crows",
-          "name": "Find the way to The Three Crows"
+          "name": "Find the way to The Three Crows",
+          "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it."
         }
       ],
       "next": [
@@ -52,26 +55,31 @@
       "goals": [
         {
           "id": "arrival",
-          "name": "Arrive in Punland"
+          "name": "Arrive in Punland",
+          "description": "The coach is pulling into Punland, the music capital. This is where I make it."
         },
         {
           "id": "become-star",
           "name": "Become a star",
+          "description": "The whole reason I left Literal Village: to be a real musician, with a crowd singing along.",
           "hidden": true,
           "goals": [
             {
               "id": "go-crows",
               "name": "Go to The Three Crows",
+              "description": "The Three Crows is where you play if you want Punland to hear you. I just have to find it.",
               "hidden": true
             },
             {
               "id": "play-crows",
               "name": "Get a slot to play",
+              "description": "Nobody gets on that stage without a slot. Somebody at the pub decides who plays.",
               "hidden": true,
               "goals": [
                 {
                   "id": "meet-crows",
                   "name": "Talk to the Three Crows",
+                  "description": "Three crows sit at a table in the pub, and they seem to run the place. Time to say hello.",
                   "opens": [
                     "convince-sheryl",
                     "convince-edgar",
@@ -82,20 +90,24 @@
                 {
                   "id": "convince-sheryl",
                   "name": "Convince the glamorous crow",
+                  "description": "The glamorous one wants something from me before she'll say yes.",
                   "hidden": true,
                   "goals": [
                     {
                       "id": "fix-guitar",
                       "name": "Fix the guitar",
+                      "description": "My guitar's no good to anyone like this. It has to play again.",
                       "hidden": true,
                       "goals": [
                         {
                           "id": "shop-mend",
-                          "name": "Get the guitar mended at the music shop"
+                          "name": "Get the guitar mended at the music shop",
+                          "description": "There's a music shop in town. Maybe they can fix it."
                         },
                         {
                           "id": "new-string",
                           "name": "Find a new string",
+                          "description": "It's one string short. A guitar's no good without all of them.",
                           "hidden": true
                         }
                       ],
@@ -106,6 +118,7 @@
                     {
                       "id": "working-guitar",
                       "name": "Bring the working guitar to the glamorous crow",
+                      "description": "Once the guitar plays again, the glamorous crow should hear it.",
                       "hidden": true,
                       "ask": "Can I show Sheryl Caw my working guitar?"
                     }
@@ -115,16 +128,19 @@
                 {
                   "id": "convince-edgar",
                   "name": "Convince the gloomy crow",
+                  "description": "The gloomy one isn't impressed by anything. I'll need more than a smile.",
                   "hidden": true,
                   "goals": [
                     {
                       "id": "bring-cheese",
                       "name": "Bring the Song Master some cheese",
+                      "description": "The Song Master won't teach me a note until he gets his cheese.",
                       "hidden": true
                     },
                     {
                       "id": "own-song",
                       "name": "Bring the gloomy crow a song of my own",
+                      "description": "The gloomy crow wants to hear something nobody's heard before: a song that's really mine.",
                       "hidden": true,
                       "ask": "Can I bring Edgar Allan Caw a song of my own?"
                     }
@@ -134,27 +150,32 @@
                 {
                   "id": "convince-russell",
                   "name": "Convince the gruff crow",
+                  "description": "The gruff one wants proof that I belong in Punland, not just passing through.",
                   "hidden": true,
                   "goals": [
                     {
                       "id": "get-approval",
                       "name": "Get the Mayor's approval",
+                      "description": "The gruff crow won't budge without the Mayor's say-so.",
                       "hidden": true,
                       "ask": "How do I get The Mayor's approval?"
                     },
                     {
                       "id": "get-job",
                       "name": "Get a job in Punland",
+                      "description": "Nobody takes a drifter seriously. A proper job would show I'm here to stay.",
                       "hidden": true,
                       "goals": [
                         {
                           "id": "do-chores",
                           "name": "Do the bartender's trial chores",
+                          "description": "The bartender will give me a trial. If I get through her list of chores, the job's mine.",
                           "hidden": true,
                           "goals": [
                             {
                               "id": "connect-amps",
                               "name": "Connect the amps in the Holding Pen",
+                              "description": "Downstairs in the Holding Pen, the amps sit unplugged in a tangle of leads. They all need to be hooked up right.",
                               "hidden": true,
                               "hints": [
                                 {
@@ -183,6 +204,7 @@
                             {
                               "id": "clean-bathroom",
                               "name": "Clean the basement bathroom",
+                              "description": "The basement bathroom is a disgrace. It has to be spotless.",
                               "hidden": true,
                               "hints": [
                                 {
@@ -211,11 +233,13 @@
                             {
                               "id": "cook-for-chef",
                               "name": "Cook something for the chef",
+                              "description": "The chef wants a dish cooked for him. I'll need ingredients first.",
                               "hidden": true,
                               "goals": [
                                 {
                                   "id": "get-egg",
                                   "name": "Get an egg",
+                                  "description": "No omelette without an egg.",
                                   "hidden": true,
                                   "hints": [
                                     {
@@ -251,21 +275,25 @@
                                 {
                                   "id": "get-herbs",
                                   "name": "Get some herbs",
+                                  "description": "A good omelette needs herbs.",
                                   "hidden": true
                                 },
                                 {
                                   "id": "get-butter",
                                   "name": "Get some butter",
+                                  "description": "Something to cook it in: butter.",
                                   "hidden": true
                                 },
                                 {
                                   "id": "get-milk",
                                   "name": "Get some milk",
+                                  "description": "A splash of milk makes it fluffy.",
                                   "hidden": true
                                 },
                                 {
                                   "id": "wash-plates",
                                   "name": "Wash a plate to serve it on",
+                                  "description": "Every plate in the kitchen is filthy. The chef won't eat off one of those.",
                                   "hidden": true,
                                   "hints": [
                                     {
@@ -294,6 +322,7 @@
                                 {
                                   "id": "serve-dish",
                                   "name": "Cook the omelette and serve it to the chef",
+                                  "description": "Once I've got everything, it's time to cook and serve it up.",
                                   "hidden": true,
                                   "onReach": [
                                     {
@@ -378,6 +407,7 @@
                         {
                           "id": "hired",
                           "name": "Get the bartender to hire me",
+                          "description": "The bartender could use another pair of paws behind the bar. I just have to show her I'm worth hiring.",
                           "hidden": true,
                           "ask": "What do I need to get hired behind the bar?"
                         }
@@ -386,11 +416,13 @@
                     {
                       "id": "get-address",
                       "name": "Rent a room in Punland",
+                      "description": "If I'm staying in Punland, I need a roof over my head.",
                       "hidden": true
                     },
                     {
                       "id": "lives-here",
                       "name": "Prove to Russell Caw I live here",
+                      "description": "The gruff crow wants proof that I really live in Punland.",
                       "hidden": true
                     }
                   ],
@@ -423,6 +455,7 @@
             {
               "id": "first-show",
               "name": "Play my first show",
+              "description": "The slot is mine. Time to get up on stage and play.",
               "hidden": true,
               "onReach": [
                 {
@@ -455,10 +488,12 @@
         {
           "id": "star-act2",
           "name": "Become a star",
+          "description": "One show doesn't make a star. The whole of Punland should know my songs.",
           "goals": [
             {
               "id": "help-close",
               "name": "Help the bartender close up",
+              "description": "The show's over and the pub's a mess. The bartender could use a hand closing up.",
               "opens": [
                 "prime-slot"
               ],
@@ -506,11 +541,13 @@
             {
               "id": "prime-slot",
               "name": "Get the prime slot",
+              "description": "The prime slot is the best night of the week at the pub, and the whole town comes for it. I want it.",
               "hidden": true,
               "goals": [
                 {
                   "id": "recruit-one",
                   "name": "Get someone into the band",
+                  "description": "A solo act only goes so far. I need a band.",
                   "hidden": true,
                   "hints": [
                     {
@@ -536,6 +573,7 @@
                 {
                   "id": "make-page",
                   "name": "Set up my page online",
+                  "description": "Folk can't follow me between shows. Everyone who's anyone is online.",
                   "hidden": true,
                   "hints": [
                     {
@@ -561,6 +599,7 @@
                 {
                   "id": "name-band",
                   "name": "Find a band name",
+                  "description": "A band needs a name the crowd can chant.",
                   "hidden": true,
                   "hints": [
                     {
@@ -580,6 +619,7 @@
                 {
                   "id": "write-song",
                   "name": "Write a new song",
+                  "description": "The crowd wants something new. I need another song.",
                   "hidden": true,
                   "hints": [
                     {
@@ -599,6 +639,7 @@
                 {
                   "id": "top-charts",
                   "name": "Top the Punland Charts",
+                  "description": "The Punland Charts rank every act in town. Top of the charts gets the prime slot.",
                   "hidden": true,
                   "ask": false
                 }
@@ -643,6 +684,7 @@
             {
               "id": "see-song-master",
               "name": "Tell the Song Master the great news",
+              "description": "I got the prime slot! The Song Master should hear it from me.",
               "hidden": true,
               "opens": [
                 "go-on"
@@ -652,6 +694,7 @@
             {
               "id": "go-on",
               "name": "Go on stage for the prime slot",
+              "description": "This is it: the prime slot, and the whole town waiting.",
               "hidden": true,
               "onReach": [
                 {
@@ -1100,6 +1143,7 @@
         {
           "id": "find-out",
           "name": "Scroll social media and feel miserable",
+          "description": "I haven't dared look at the feed in ages. Whatever they're saying, I have to know.",
           "opens": [
             "clear-name"
           ],
@@ -1107,10 +1151,10 @@
             {
               "effects": [
                 {
-                  "say": "Bark's on top of the charts, and the whole town thinks I killed the Song Master."
+                  "say": "Bark's launching a brand-new song tonight, and the whole town still thinks I killed the Song Master."
                 },
                 {
-                  "say": "Enough scrolling. I'm clearing my name, and I need somebody who finds people for a living."
+                  "say": "Enough hiding. I'm clearing my name and taking my stage back — and I need somebody who finds people for a living."
                 }
               ]
             }
@@ -1140,11 +1184,13 @@
         {
           "id": "clear-name",
           "name": "Clear my name",
+          "description": "Everyone thinks I did something terrible to the Song Master. I have to prove I didn't.",
           "hidden": true,
           "goals": [
             {
               "id": "meet-detectives",
               "name": "Find someone to help me",
+              "description": "I can't do this on my own. I need someone who knows how to find people.",
               "opens": [
                 "leave-home"
               ],
@@ -1175,6 +1221,7 @@
             {
               "id": "leave-home",
               "name": "Dare to leave home",
+              "description": "Everyone in Punland knows my face now. I can't just walk back in.",
               "hidden": true,
               "opens": [
                 "meet-at-station"
@@ -1198,6 +1245,7 @@
             {
               "id": "meet-at-station",
               "name": "Meet the detectives at their office",
+              "description": "The detectives said they'd meet me. Better not keep them waiting.",
               "hidden": true,
               "opens": [
                 "find-suspect"
@@ -1237,6 +1285,7 @@
             {
               "id": "get-keys",
               "name": "Get the cop's keys",
+              "description": "The crime scene is locked up tight, and only the law has the keys.",
               "hidden": true,
               "hints": [
                 {
@@ -1257,6 +1306,7 @@
             {
               "id": "find-suspect",
               "name": "Investigate the crime scene",
+              "description": "If I want to know what happened, I have to see the scene for myself.",
               "hidden": true,
               "opens": [
                 "find-motive",
@@ -1280,6 +1330,7 @@
             {
               "id": "find-motive",
               "name": "Investigate Bark's house",
+              "description": "Bark Anthony's doing awfully well out of all this. I want to see his place.",
               "hidden": true,
               "hints": [
                 {
@@ -1299,53 +1350,62 @@
             {
               "id": "question-band",
               "name": "Interview a couple of the band",
+              "description": "Bark's band see him every day. They'll know if something's changed.",
               "hidden": true,
               "goals": [
                 {
                   "id": "interview-bob-marrow",
                   "name": "Ask the marrow about Bark",
+                  "description": "The marrow plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-mariah-carrot",
                   "name": "Ask the carrot about Bark",
+                  "description": "The carrot plays in Bark's band. She might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-hare-styles",
                   "name": "Ask Hare Styles about Bark",
+                  "description": "Hare Styles plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-kurt-cobbain",
                   "name": "Ask the corn cob about Bark",
+                  "description": "The corn cob plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-jimi-hendricks",
                   "name": "Ask the hen about Bark",
+                  "description": "The hen plays in Bark's band. She might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-elvis-parsley",
                   "name": "Ask the parsley about Bark",
+                  "description": "The parsley plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-frank-sinatrout",
                   "name": "Ask the trout about Bark",
+                  "description": "The trout plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 },
                 {
                   "id": "interview-ozzy-owlsbourne",
                   "name": "Ask the owl about Bark",
+                  "description": "The owl plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
                 }
@@ -1358,7 +1418,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark's band see him every day. They hang about town where they always did."
+                  "text": "Bark's band see him every day. Talk to a couple of them — they hang about town where they always did."
                 },
                 {
                   "after": {
@@ -1371,19 +1431,21 @@
             {
               "id": "talk-case",
               "name": "Put the case on the board",
+              "description": "I've got clues all over the place. Time to pin them up and see what they say.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Once Bark's flat is searched and his band are asked, it all goes on the board at Starchy and Husk's office on Gutter Lane."
+                  "text": "Once Bark's flat is searched, his band are asked, and you have a way into tonight's show, it all goes on the board at Starchy and Husk's office on Gutter Lane."
                 }
               ]
             },
             {
               "id": "get-pass",
               "name": "Get a backstage pass",
+              "description": "Bark's show is crew and band only tonight. I need a way in.",
               "hidden": true,
               "hints": [
                 {
@@ -1415,13 +1477,14 @@
             {
               "id": "go-to-show",
               "name": "Go to Bark Anthony's show",
+              "description": "Bark plays the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark Anthony plays the Holding Pen tonight. Whatever he sings will say where the Song Master is."
+                  "text": "Bark Anthony plays the Holding Pen tonight. Go confront him and find a clue to where he's keeping the Song Master."
                 },
                 {
                   "after": {
@@ -1434,6 +1497,7 @@
             {
               "id": "rescue-song-master",
               "name": "Rescue the Song Master",
+              "description": "The Song Master is counting on me now.",
               "hidden": true,
               "ask": false
             }
@@ -1446,6 +1510,7 @@
         {
           "id": "play-prime-slot",
           "name": "Play the prime slot with the band",
+          "description": "The prime slot is still waiting, and this time the band and I get to play it.",
           "hidden": true,
           "onReach": [
             {
@@ -1673,6 +1738,7 @@
         {
           "id": "last-orders",
           "name": "Close up the pub with the bartender",
+          "description": "It's late, and the pub is nearly empty. One last job with the bartender.",
           "ask": false,
           "hints": [
             {
@@ -1749,6 +1815,7 @@
         {
           "id": "studio-choice",
           "name": "Tell the Colonel: sing his jingle, or quit",
+          "description": "The Colonel wants an answer: sing his jingle, or walk away.",
           "ask": false,
           "hints": [
             {
@@ -1802,6 +1869,7 @@
         {
           "id": "star-headline",
           "name": "Give the big interview",
+          "description": "Everybody wants the story. Time to give the big interview.",
           "ask": false
         }
       ],
@@ -1858,6 +1926,7 @@
         {
           "id": "online-viral",
           "name": "One last photo shoot with the band",
+          "description": "One more photo shoot with the band, for everyone following us.",
           "ask": false
         }
       ],
@@ -1885,6 +1954,7 @@
         {
           "id": "songwriter-take-over",
           "name": "Write a song with the Song Master",
+          "description": "The Song Master and me, writing a song together at last.",
           "ask": false
         }
       ],
@@ -1912,6 +1982,7 @@
         {
           "id": "band-record",
           "name": "Play the Punland Bowl with the band",
+          "description": "The Punland Bowl: the biggest stage in town, with the band.",
           "ask": false
         }
       ],
@@ -1959,6 +2030,7 @@
         {
           "id": "jingle-done",
           "name": "Sing the Co-op's jingle",
+          "description": "The Co-op's jingle is waiting to be sung.",
           "ask": false
         }
       ],
@@ -1994,6 +2066,7 @@
         {
           "id": "home-done",
           "name": "Write a song of my own",
+          "description": "Back where I started, with a song that's mine to write.",
           "ask": false
         }
       ],

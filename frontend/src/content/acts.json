@@ -1151,10 +1151,10 @@
             {
               "effects": [
                 {
-                  "say": "Bark's on top of the charts, and the whole town thinks I killed the Song Master."
+                  "say": "Bark's launching a brand-new song tonight, and the whole town still thinks I killed the Song Master."
                 },
                 {
-                  "say": "Enough scrolling. I'm clearing my name, and I need somebody who finds people for a living."
+                  "say": "Enough hiding. I'm clearing my name and taking my stage back — and I need somebody who finds people for a living."
                 }
               ]
             }
@@ -1418,7 +1418,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark's band see him every day. They hang about town where they always did."
+                  "text": "Bark's band see him every day. Talk to a couple of them — they hang about town where they always did."
                 },
                 {
                   "after": {
@@ -1438,7 +1438,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Once Bark's flat is searched and his band are asked, it all goes on the board at Starchy and Husk's office on Gutter Lane."
+                  "text": "Once Bark's flat is searched, his band are asked, and you have a way into tonight's show, it all goes on the board at Starchy and Husk's office on Gutter Lane."
                 }
               ]
             },
@@ -1477,14 +1477,14 @@
             {
               "id": "go-to-show",
               "name": "Go to Bark Anthony's show",
-              "description": "Bark plays tonight. Whatever he sings might tell me where the Song Master is.",
+              "description": "Bark plays the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark Anthony plays the Holding Pen tonight. Whatever he sings will say where the Song Master is."
+                  "text": "Bark Anthony plays the Holding Pen tonight. Go confront him and find a clue to where he's keeping the Song Master."
                 },
                 {
                   "after": {
