@@ -2219,6 +2219,19 @@ export class Room {
     return this.moved;
   }
 
+  /** Whether a wide room with a following camera still extends off-screen to the left or right. */
+  panRoom(): { left: boolean; right: boolean } {
+    if (!this.following) return { left: false, right: false };
+    const home = this.camera.getWorldPosition(new Vector3()).x;
+    const x = home + this.follow.x;
+    const bounds = this.following.bounds ?? this.floorBounds();
+    const eps = 0.25;
+    return {
+      left: x > bounds.minX + eps,
+      right: x < bounds.maxX - eps,
+    };
+  }
+
   /**
    * Moves a following camera after the player by `dtMs` (FOLLOW_MS), or straight there with
    * Infinity: across while they are outside the middle DEAD_ZONE of the frame, and in depth (only
