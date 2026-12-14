@@ -266,10 +266,15 @@ _CHAT_ONLY_PREFIXES = (
     "xai/",
     "alibaba/",
     "deepseek/",
+    "deepinfra/",
+    "doubleword/",
     "azure/",
     "together/",
     "nebius/",
     "mistral/",
+    "fireworks/",
+    "groq/",
+    "cerebras/",
 )
 
 # Minimum system prompt size (chars) before attaching an Anthropic ephemeral cache breakpoint.
@@ -279,7 +284,7 @@ _PRIORITY_MARKER = "\n### PRIORITY RULES FOR THIS TURN"
 
 
 # Non-reasoning chat models where sending `reasoning_effort` either errors or forces thinking ON.
-_NON_REASONING_HINTS = ("non-reasoning", "flash-lite", "gpt-4.1", "deepseek")
+_NON_REASONING_HINTS = ("non-reasoning", "flash-lite", "gpt-4.1", "deepseek-chat")
 
 
 def _chat_effort_variants(model: str, effort: str) -> list[dict[str, Any]]:
