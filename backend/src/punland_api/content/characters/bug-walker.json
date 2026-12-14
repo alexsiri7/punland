@@ -39,6 +39,17 @@
   ],
   "knowledge": [
     {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "acts": [
+        "1"
+      ]
+    },
+    {
       "id": "landlord-coop",
       "answers": [
         "room-to-rent",
@@ -46,17 +57,16 @@
       ],
       "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
       "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
-      "spread": true
+      "refer": "A room? Not my line, love. But {name} knows who's letting. Try {where}."
     },
     {
       "id": "mayor-office",
       "answers": [
-        "where-mayor",
-        "get-approval"
+        "where-mayor"
       ],
-      "fact": "The Mayor is the most long-standing Punlander of all — her office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "Try the Mayor! Her office is just off the High Street. Mad about the arts, she is — nobody's more Punlander than her.",
-      "spread": true
+      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
+      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
+      "refer": "The Mayor's office? Couldn't tell you, love. But {name} would know. Try {where}."
     },
     {
       "id": "crows-named",
@@ -68,6 +78,26 @@
       "acts": [
         "star"
       ]
+    },
+    {
+      "id": "punlander-is-mayor",
+      "answers": [
+        "who-punlander",
+        "get-approval"
+      ],
+      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
+      "line": "A long-standing Punlander? Try the Mayor — nobody's got deeper roots in Punland than her. Russell won't argue with her seal.",
+      "refer": "Who counts as a long-standing Punlander? Ask {name}, they know everybody in town. Try {where}."
+    },
+    {
+      "id": "mayor-mane-rumor",
+      "answers": [
+        "strong-as-wire",
+        "new-string"
+      ],
+      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
+      "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
+      "refer": "Something strong as wire? Couldn't say, love. Ask {name} — they know all the town gossip. Try {where}."
     }
   ],
   "questions": [
@@ -97,7 +127,63 @@
     },
     {
       "id": "where-mayor",
-      "text": "Who can give me a long-standing Punlander's approval?"
+      "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
     }
   ]
 }

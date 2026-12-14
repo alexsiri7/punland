@@ -149,14 +149,19 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
     ]).state;
     expect(state.flags['mayor-lead']).toBe(true);
 
-    // Visit the Mayor's office: she explains you need a flat key (opening get-address & get-job),
+    // Visit the Mayor's office: she explains you need a flat key (opening get-address),
     // and Paws plucks a golden hair straight from her hairbrush beside the makeup station.
+    // Then Lionel in the Co-op explains he only rents to folk with a job (opening get-job).
     state = play(state, [
       activate('door'),
       ...travel('mayors-office'),
       ...use('broken-guitar', 'mayor'),
       activate('hairbrush'),
       activate('door'),
+      ...travel('high-street'),
+      activate('co-op-door'),
+      activate('landlord'),
+      offerTrigger('landlord', 'answer-landlord-own'),
       ...travel('pub'),
       activate('door'),
       activate('bartender'),

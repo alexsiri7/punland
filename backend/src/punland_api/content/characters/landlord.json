@@ -132,14 +132,6 @@
   ],
   "knowledge": [
     {
-      "id": "shop-strings",
-      "answers": [
-        "where-string"
-      ],
-      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
-    },
-    {
       "id": "landlord-own",
       "answers": [
         "room-to-rent",
@@ -147,7 +139,22 @@
       ],
       "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
       "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
+      "mentions": [
+        "rooms on Gutter Lane",
+        "lets cheap rooms"
+      ],
       "own": true
+    },
+    {
+      "id": "shop-strings",
+      "answers": [
+        "where-string"
+      ],
+      "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "acts": [
+        "1"
+      ]
     },
     {
       "id": "crows-named",
@@ -159,6 +166,16 @@
       "acts": [
         "star"
       ]
+    },
+    {
+      "id": "pub-hiring",
+      "answers": [
+        "who-hiring",
+        "get-job"
+      ],
+      "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
+      "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
+      "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
     }
   ],
   "questions": [
@@ -188,7 +205,63 @@
     },
     {
       "id": "where-mayor",
-      "text": "Who can give me a long-standing Punlander's approval?"
+      "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
     }
   ]
 }

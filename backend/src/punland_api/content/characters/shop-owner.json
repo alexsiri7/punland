@@ -707,7 +707,10 @@
         "where-string"
       ],
       "fact": "The music shop on the High Street is where anyone in Punland gets guitar strings.",
-      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
+      "line": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do.",
+      "acts": [
+        "1"
+      ]
     },
     {
       "id": "crows-named",
@@ -723,11 +726,11 @@
     {
       "id": "lessons-lead",
       "answers": [
+        "who-teaches-songs",
         "own-song"
       ],
       "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. Mr P. Ano's music shop has a flyer for them.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop.",
-      "spread": true
+      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them in the music shop."
     },
     {
       "id": "climb-lead",
@@ -735,8 +738,17 @@
         "prime-slot"
       ],
       "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
-      "spread": true
+      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board."
+    },
+    {
+      "id": "amp-manual-lead",
+      "answers": [
+        "how-wire-amps",
+        "connect-amps"
+      ],
+      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
+      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
+      "refer": "Wiring the basement amps? Ask {name}, they've helped set up down there. Try {where}."
     }
   ],
   "questions": [
@@ -766,7 +778,63 @@
     },
     {
       "id": "where-mayor",
-      "text": "Who can give me a long-standing Punlander's approval?"
+      "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
     }
   ]
 }
