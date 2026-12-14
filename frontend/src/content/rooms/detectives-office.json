@@ -96,7 +96,7 @@
           }
         }
       ],
-      "text": "My old band still hang about where I first met them. Time to ask them about Bark."
+      "text": "My old band still hang about where I first met them. Time to ask a couple of them about Bark."
     },
     {
       "when": [
@@ -286,9 +286,9 @@
               "connect": [
                 {
                   "id": "glass",
-                  "name": "Broken glass",
+                  "name": "Paw print & broken glass",
                   "picture": "pictures/detectives-office/broken-glass.webp",
-                  "says": "A broken glass on the floor, by the red puddle."
+                  "says": "The Song Master's broken wine glass next to a dog's paw print in the red puddle."
                 },
                 {
                   "id": "carton",
@@ -310,21 +310,21 @@
                 },
                 {
                   "id": "pass",
-                  "name": "Crew pass",
+                  "name": "Premiere flyer & pass",
                   "picture": "pictures/detectives-office/backstage-pass.webp",
-                  "says": "A crew pass for Bark's show tonight."
+                  "says": "A flyer for Bark's world premiere tonight — a brand-new song nobody's heard yet — pinned up with our crew pass."
                 },
                 {
                   "id": "notepad",
-                  "name": "Notepad",
+                  "name": "Unfinished notepad",
                   "picture": "pictures/detectives-office/notepad.webp",
-                  "says": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
+                  "says": "A cheese-stained notepad from Bark's flat. Scribbles of a new song that's clearly unfinished — the ink's barely dry."
                 },
                 {
                   "id": "song",
-                  "name": "Bark's new song",
+                  "name": "Bark's #1 Hit",
                   "picture": "pictures/detectives-office/cheese-song.webp",
-                  "says": "Bark's new song. It's all about cheese."
+                  "says": "Bark's Number One hit from the charts. All about cheese."
                 },
                 {
                   "id": "page",
@@ -378,7 +378,7 @@
                   "learn": "sm-writes-for-bark"
                 },
                 {
-                  "say": "Bark's on at the Holding Pen tonight. We'll be there.",
+                  "say": "He's alive, kid, and Bark's on at the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master now.",
                   "by": "starchy"
                 },
                 {
@@ -405,22 +405,22 @@
                 },
                 {
                   "id": "c3",
-                  "text": "The Song Master is writing Bark's songs. He's still writing the last one.",
-                  "says": "Fresh lines, and a show tonight. Someone's writing to a deadline."
+                  "text": "The Song Master is writing Bark's songs — and he's still writing tonight's premiere.",
+                  "says": "An unfinished notepad and a world premiere tonight. Someone's writing to a deadline."
                 },
                 {
                   "id": "c4",
                   "text": "Bark is using the Song Master's songs as his own.",
-                  "says": "The new song and the old page. Same hand, if you ask me."
+                  "says": "Bark's #1 Hit and the old page. Same hand, if you ask me."
                 }
               ],
               "story": {
                 "by": "starchy",
                 "right": [
-                  "That puddle's no blood. Broken glass and Beet It!: his evening tipple, all over the floor.",
+                  "That puddle's no blood. Broken wine glass, a dog's paw print, and Beet It! — his evening tipple, all over the floor.",
                   "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
-                  "Fresh lines on that notepad, and a world premiere tonight. He's still writing.",
-                  "And that cheese song is the old page all over again. He's alive, kid."
+                  "An unfinished song on that notepad, and a world premiere tonight. He's still writing.",
+                  "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."
                 ],
                 "wrong": [
                   "Hang on. Read that back to me...",
@@ -489,7 +489,7 @@
               "say": "Bark's fridge. Nothing in it but cheese."
             },
             {
-              "say": "The stained notepad, with brand-new lines."
+              "say": "The stained notepad, with an unfinished song on it."
             },
             {
               "say": "Handcuffs on his radiator, one cuff chewed half through."
@@ -498,7 +498,7 @@
               "zoomOut": true
             },
             {
-              "say": "Red string between them all, and a question mark."
+              "say": "I don't think we have all the pieces of the puzzle yet."
             }
           ]
         },
@@ -523,7 +523,7 @@
               "zoomOut": true
             },
             {
-              "say": "Bark Anthony, circled twice."
+              "say": "Bark Anthony, circled twice. I don't think we have all the pieces of the puzzle yet."
             }
           ]
         },
@@ -566,7 +566,7 @@
     },
     {
       "id": "board-glass",
-      "name": "Photo of the broken glass",
+      "name": "Photo of the paw print & broken glass",
       "verb": "Look at",
       "target": {
         "node": "board-glass"
@@ -580,7 +580,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A broken glass on the floor, by the red puddle."
+              "say": "The Song Master's broken wine glass next to a dog's paw print in the red puddle."
             }
           ]
         }
@@ -728,7 +728,7 @@
     },
     {
       "id": "board-notepad",
-      "name": "Photo of the notepad",
+      "name": "Photo of the unfinished notepad",
       "verb": "Look at",
       "target": {
         "node": "board-notepad"
@@ -742,7 +742,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
+              "say": "A cheese-stained notepad from Bark's flat. Scribbles of a new song that's clearly unfinished."
             }
           ]
         }
@@ -755,7 +755,7 @@
     },
     {
       "id": "board-song",
-      "name": "Bark's new song",
+      "name": "Bark's #1 Hit",
       "verb": "Look at",
       "target": {
         "node": "board-song"
@@ -769,7 +769,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Bark's new song. It's all about cheese."
+              "say": "Bark's Number One hit from the charts. All about cheese."
             }
           ]
         }
@@ -782,7 +782,7 @@
     },
     {
       "id": "board-pass",
-      "name": "Photo of the crew pass",
+      "name": "Premiere flyer & pass",
       "verb": "Look at",
       "target": {
         "node": "board-pass"
@@ -796,7 +796,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A crew pass for Bark's show tonight."
+              "say": "A flyer for Bark's world premiere tonight pinned up with our crew pass."
             }
           ]
         }
@@ -1198,9 +1198,9 @@
           "connect": [
             {
               "id": "glass",
-              "name": "Broken glass",
+              "name": "Paw print & broken glass",
               "picture": "pictures/detectives-office/broken-glass.webp",
-              "says": "A broken glass on the floor, by the red puddle."
+              "says": "The Song Master's broken wine glass next to a dog's paw print in the red puddle."
             },
             {
               "id": "carton",
@@ -1222,21 +1222,21 @@
             },
             {
               "id": "pass",
-              "name": "Crew pass",
+              "name": "Premiere flyer & pass",
               "picture": "pictures/detectives-office/backstage-pass.webp",
-              "says": "A crew pass for Bark's show tonight."
+              "says": "A flyer for Bark's world premiere tonight — a brand-new song nobody's heard yet — pinned up with our crew pass."
             },
             {
               "id": "notepad",
-              "name": "Notepad",
+              "name": "Unfinished notepad",
               "picture": "pictures/detectives-office/notepad.webp",
-              "says": "A notepad from Bark's flat. Greasy yellow stains, and fresh lines on it."
+              "says": "A cheese-stained notepad from Bark's flat. Scribbles of a new song that's clearly unfinished — the ink's barely dry."
             },
             {
               "id": "song",
-              "name": "Bark's new song",
+              "name": "Bark's #1 Hit",
               "picture": "pictures/detectives-office/cheese-song.webp",
-              "says": "Bark's new song. It's all about cheese."
+              "says": "Bark's Number One hit from the charts. All about cheese."
             },
             {
               "id": "page",
@@ -1290,7 +1290,7 @@
               "learn": "sm-writes-for-bark"
             },
             {
-              "say": "Bark's on at the Holding Pen tonight. We'll be there.",
+              "say": "He's alive, kid, and Bark's on at the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master now.",
               "by": "starchy"
             },
             {
@@ -1317,22 +1317,22 @@
             },
             {
               "id": "c3",
-              "text": "The Song Master is writing Bark's songs. He's still writing the last one.",
-              "says": "Fresh lines, and a show tonight. Someone's writing to a deadline."
+              "text": "The Song Master is writing Bark's songs — and he's still writing tonight's premiere.",
+              "says": "An unfinished notepad and a world premiere tonight. Someone's writing to a deadline."
             },
             {
               "id": "c4",
               "text": "Bark is using the Song Master's songs as his own.",
-              "says": "The new song and the old page. Same hand, if you ask me."
+              "says": "Bark's #1 Hit and the old page. Same hand, if you ask me."
             }
           ],
           "story": {
             "by": "starchy",
             "right": [
-              "That puddle's no blood. Broken glass and Beet It!: his evening tipple, all over the floor.",
+              "That puddle's no blood. Broken wine glass, a dog's paw print, and Beet It! — his evening tipple, all over the floor.",
               "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
-              "Fresh lines on that notepad, and a world premiere tonight. He's still writing.",
-              "And that cheese song is the old page all over again. He's alive, kid."
+              "An unfinished song on that notepad, and a world premiere tonight. He's still writing.",
+              "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."
             ],
             "wrong": [
               "Hang on. Read that back to me...",

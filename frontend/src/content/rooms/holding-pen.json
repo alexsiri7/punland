@@ -685,13 +685,10 @@
               "say": "This one's new. I wrote it last night, in a dream. It isn't for you. Sorry. It's for me. But you can listen."
             },
             {
-              "say": "Back in Literal Village a door is just a door, and Mum leaves the light on, though I don't live there any more."
+              "sing": "\"Back in Literal Village a door is just a door, / I sang what you'd applaud and forgot to live indoors. / Then a panther poured a milk and said it's on the house, / and I wrote a song that's only mine to sing out loud.\""
             },
             {
-              "say": "I hid behind a pair of glasses, I sang what you'd applaud. I built a house for the neighbours and forgot to live indoors."
-            },
-            {
-              "say": "Then a panther poured a glass of milk and said it's on the house. And I finally wrote a song that's only mine to sing out loud."
+              "sound": "sfx/crowd-cheer"
             },
             {
               "zoomOut": true
