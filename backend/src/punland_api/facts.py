@@ -82,11 +82,14 @@ SongLine = Annotated[str, Field(max_length=120)]
 
 class LatestSong(BaseModel):
     """The newest song the cat wrote (play-test 2026-12-12): its lines, the memories it is about by
-    name, and its 1-5 score from the dream, so a character who has heard it can judge that song."""
+    name, its 1-5 score from the dream, and concrete memory-pairing notes so the Song Master and
+    bandmates can tell the cat what clicked and what to try next time."""
 
     lines: list[SongLine] = Field(default_factory=list, max_length=LATEST_SONG_LINES)
     about: list[SongLine] = Field(default_factory=list, max_length=3)
     score: int | None = Field(default=None, ge=1, le=5)
+    reason: Annotated[str, Field(max_length=240)] | None = None
+    critique: Annotated[str, Field(max_length=320)] | None = None
 
 
 class BandMember(BaseModel):
@@ -202,6 +205,10 @@ class GameFacts(BaseModel):
     whereabouts: list[Whereabout] = Field(default_factory=list, max_length=WHEREABOUTS_MAX)
     # Who is in the band, what each plays in it and how well.
     band: list[BandMember] = Field(default_factory=list, max_length=MANY)
+    # Plain-word rehearsal/lineup notes (who shines, who is miscast/restless, what role is missing).
+    band_feedback: list[Annotated[str, Field(max_length=200)]] = Field(
+        default_factory=list, max_length=8
+    )
     # The player's chosen band name (schema 1.50, #602); None while unnamed.
     band_name: Annotated[str, Field(max_length=BAND_NAME_MAX)] | None = None
     # Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions.

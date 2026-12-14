@@ -152,7 +152,7 @@ export type Command =
    * `score` for a memories song), or null when the AI couldn't compose it, and the game composes
    * one from the picks itself.
    */
-  | { type: 'songComposed'; lines: string[] | null; score?: number | null }
+  | { type: 'songComposed'; lines: string[] | null; score?: number | null; reason?: string | null }
   /**
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
    * showing lines moves on to the next (`skipped`).

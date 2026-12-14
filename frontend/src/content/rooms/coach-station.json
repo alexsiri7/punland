@@ -2,7 +2,7 @@
   "ambience": "ambience/coach-station",
   "world": "street",
   "model": "scene/coach-station",
-  "label": "PUNLAND \u00b7 COACH STATION",
+  "label": "PUNLAND · COACH STATION",
   "place": {
     "verb": "At",
     "name": "The coach station"
@@ -623,6 +623,9 @@
             },
             {
               "say": "A contract. The band would hate this. My bank balance would love it."
+            },
+            {
+              "learn": "mem-colonel-pitch"
             }
           ]
         },
@@ -1375,7 +1378,7 @@
           "by": "tina-turnip"
         },
         {
-          "say": "Hold still, love\u2014my niece saw your posts online and won't speak to me unless I get a selfie!",
+          "say": "Hold still, love—my niece saw your posts online and won't speak to me unless I get a selfie!",
           "by": "tina-turnip"
         },
         {

@@ -2,7 +2,7 @@
   "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/rehearsal-room",
-  "label": "PUNLAND \u00b7 REHEARSAL ROOM",
+  "label": "PUNLAND · REHEARSAL ROOM",
   "place": {
     "verb": "In",
     "name": "The rehearsal room"
@@ -78,6 +78,526 @@
         "z": -2.5
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "showNight": true
+              }
+            },
+            {
+              "not": {
+                "dayOver": true
+              }
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Book Mr P. Ano's rehearsal room with {band} for 15 Punds? Takes the rest of the day.",
+              "options": [
+                {
+                  "text": "Rehearse here (15 Punds)",
+                  "when": [
+                    {
+                      "stat": "money",
+                      "atLeast": 15
+                    },
+                    {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    },
+                    {
+                      "flag": "bartender-rehearsals"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -15
+                    },
+                    {
+                      "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                    },
+                    {
+                      "say": "Don't mind me. I'm just here for the sofa.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "bartender"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Phone's rolling. Your followers get the whole thing.",
+                      "by": "bartender"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -1.5
+                      }
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... and the whole band comes in behind me."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. From the top."
+                    },
+                    {
+                      "say": "Tighter every time. With this many of us, it sounds like a record."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "say": "{bandCritique:pano}",
+                      "by": "shop-owner",
+                      "gesture": "nod"
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted. Half the pub's watching it already.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 25
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 4
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 28
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Rehearse here (15 Punds)",
+                  "when": [
+                    {
+                      "stat": "money",
+                      "atLeast": 15
+                    },
+                    {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    },
+                    {
+                      "not": {
+                        "flag": "bartender-rehearsals"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -15
+                    },
+                    {
+                      "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                    },
+                    {
+                      "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -1.5
+                      }
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... and the whole band comes in behind me."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. From the top."
+                    },
+                    {
+                      "say": "Tighter every time. With this many of us, it sounds like a record."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "say": "{bandCritique:pano}",
+                      "by": "shop-owner",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted: the whole rehearsal, for everyone following us."
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 12
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 2
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 28
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Rehearse here (15 Punds)",
+                  "when": [
+                    {
+                      "stat": "money",
+                      "atLeast": 15
+                    },
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "flag": "bartender-rehearsals"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -15
+                    },
+                    {
+                      "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                    },
+                    {
+                      "say": "Don't mind me. I'm just here for the sofa.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "bartender"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Phone's rolling. Your followers get the whole thing.",
+                      "by": "bartender"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -1.5
+                      }
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... and the whole band comes in behind me."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. From the top."
+                    },
+                    {
+                      "say": "Tighter every time. We're starting to sound like a band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "say": "{bandCritique:pano}",
+                      "by": "shop-owner",
+                      "gesture": "nod"
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted. Half the pub's watching it already.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 25
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 4
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 22
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Rehearse here (15 Punds)",
+                  "when": [
+                    {
+                      "stat": "money",
+                      "atLeast": 15
+                    },
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "not": {
+                        "flag": "bartender-rehearsals"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -15
+                    },
+                    {
+                      "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                    },
+                    {
+                      "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -1.5
+                      }
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... and the whole band comes in behind me."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. From the top."
+                    },
+                    {
+                      "say": "Tighter every time. We're starting to sound like a band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "say": "{bandCritique:pano}",
+                      "by": "shop-owner",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted: the whole rehearsal, for everyone following us."
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 12
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 2
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 22
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Short of 15 Punds",
+                  "when": [
+                    {
+                      "not": {
+                        "stat": "money",
+                        "atLeast": 15
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Mr P. Ano charges fifteen Punds for the back room, and I'm short. A few more shifts or busking first—or maybe the bartender would let us use the pub basement for free."
+                    }
+                  ]
+                },
+                {
+                  "text": "Just looking around",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -524,426 +1044,508 @@
         },
         {
           "bandSize": {
-            "atLeast": 3
-          }
-        },
-        {
-          "flag": "bartender-rehearsals"
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
-        },
-        {
-          "say": "Don't mind me. I'm just here for the sofa.",
-          "by": "bartender",
-          "gesture": "smug"
-        },
-        {
-          "gesture": "point",
-          "by": "bartender"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "say": "Phone's rolling. Your followers get the whole thing.",
-          "by": "bartender"
-        },
-        {
-          "move": "player",
-          "to": {
-            "x": -0.1,
-            "z": -1.5
-          }
-        },
-        {
-          "hold": "guitar"
-        },
-        {
-          "perform": "strum"
-        },
-        {
-          "sing": "One, two, three, four... and the whole band comes in behind me."
-        },
-        {
-          "perform": null
-        },
-        {
-          "say": "Again. From the top."
-        },
-        {
-          "say": "Tighter every time. With this many of us, it sounds like a record."
-        },
-        {
-          "putAway": true
-        },
-        {
-          "gesture": "clap",
-          "by": "bartender"
-        },
-        {
-          "say": "Not bad, kid. The chorus got me. I'm not saying which bit.",
-          "by": "bartender",
-          "gesture": "nod"
-        },
-        {
-          "sound": "sfx/ui-click"
-        },
-        {
-          "say": "Posted. Half the pub's watching it already.",
-          "by": "bartender"
-        },
-        {
-          "changeStat": "followers",
-          "by": 25
-        },
-        {
-          "changeStat": "online-presence",
-          "by": 4
-        },
-        {
-          "changeStat": "music-quality",
-          "by": 18
-        },
-        {
-          "changeStat": "practice",
-          "by": 1
-        },
-        {
-          "say": "That's a whole day's rehearsal. Back to the bar tonight."
-        },
-        {
-          "set": "rehearsal-song-check",
-          "to": true
-        },
-        {
-          "set": "rehearsal-gear-check",
-          "to": true
-        },
-        {
-          "endDay": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "dayOver": true
-          }
-        },
-        {
-          "bandSize": {
-            "atLeast": 3
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
-        },
-        {
-          "say": "Phone on the amp. Red light's on. Folk online can watch us work."
-        },
-        {
-          "move": "player",
-          "to": {
-            "x": -0.1,
-            "z": -1.5
-          }
-        },
-        {
-          "hold": "guitar"
-        },
-        {
-          "perform": "strum"
-        },
-        {
-          "sing": "One, two, three, four... and the whole band comes in behind me."
-        },
-        {
-          "perform": null
-        },
-        {
-          "say": "Again. From the top."
-        },
-        {
-          "say": "Tighter every time. With this many of us, it sounds like a record."
-        },
-        {
-          "putAway": true
-        },
-        {
-          "sound": "sfx/ui-click"
-        },
-        {
-          "say": "Posted: the whole rehearsal, for everyone following us."
-        },
-        {
-          "changeStat": "followers",
-          "by": 12
-        },
-        {
-          "changeStat": "online-presence",
-          "by": 2
-        },
-        {
-          "changeStat": "music-quality",
-          "by": 18
-        },
-        {
-          "changeStat": "practice",
-          "by": 1
-        },
-        {
-          "say": "That's a whole day's rehearsal. Back to the bar tonight."
-        },
-        {
-          "set": "rehearsal-song-check",
-          "to": true
-        },
-        {
-          "set": "rehearsal-gear-check",
-          "to": true
-        },
-        {
-          "endDay": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "dayOver": true
-          }
-        },
-        {
-          "bandSize": {
-            "atLeast": 1
-          }
-        },
-        {
-          "flag": "bartender-rehearsals"
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
-        },
-        {
-          "say": "Don't mind me. I'm just here for the sofa.",
-          "by": "bartender",
-          "gesture": "smug"
-        },
-        {
-          "gesture": "point",
-          "by": "bartender"
-        },
-        {
-          "sound": "sfx/camera-shutter"
-        },
-        {
-          "say": "Phone's rolling. Your followers get the whole thing.",
-          "by": "bartender"
-        },
-        {
-          "move": "player",
-          "to": {
-            "x": -0.1,
-            "z": -1.5
-          }
-        },
-        {
-          "hold": "guitar"
-        },
-        {
-          "perform": "strum"
-        },
-        {
-          "sing": "One, two, three, four... and the whole band comes in behind me."
-        },
-        {
-          "perform": null
-        },
-        {
-          "say": "Again. From the top."
-        },
-        {
-          "say": "Tighter every time. We're starting to sound like a band."
-        },
-        {
-          "putAway": true
-        },
-        {
-          "gesture": "clap",
-          "by": "bartender"
-        },
-        {
-          "say": "Not bad, kid. The chorus got me. I'm not saying which bit.",
-          "by": "bartender",
-          "gesture": "nod"
-        },
-        {
-          "sound": "sfx/ui-click"
-        },
-        {
-          "say": "Posted. Half the pub's watching it already.",
-          "by": "bartender"
-        },
-        {
-          "changeStat": "followers",
-          "by": 25
-        },
-        {
-          "changeStat": "online-presence",
-          "by": 4
-        },
-        {
-          "changeStat": "music-quality",
-          "by": 15
-        },
-        {
-          "changeStat": "practice",
-          "by": 1
-        },
-        {
-          "say": "That's a whole day's rehearsal. Back to the bar tonight."
-        },
-        {
-          "set": "rehearsal-song-check",
-          "to": true
-        },
-        {
-          "set": "rehearsal-gear-check",
-          "to": true
-        },
-        {
-          "endDay": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "dayOver": true
-          }
-        },
-        {
-          "bandSize": {
             "atLeast": 1
           }
         }
       ],
       "effects": [
         {
-          "wait": 400
+          "wait": 300
         },
         {
-          "say": "Right, {band}: plug in. We're running the newest song, start to finish."
-        },
-        {
-          "say": "Phone on the amp. Red light's on. Folk online can watch us work."
-        },
-        {
-          "move": "player",
-          "to": {
-            "x": -0.1,
-            "z": -1.5
-          }
-        },
-        {
-          "hold": "guitar"
-        },
-        {
-          "perform": "strum"
-        },
-        {
-          "sing": "One, two, three, four... and the whole band comes in behind me."
-        },
-        {
-          "perform": null
-        },
-        {
-          "say": "Again. From the top."
-        },
-        {
-          "say": "Tighter every time. We're starting to sound like a band."
-        },
-        {
-          "putAway": true
-        },
-        {
-          "sound": "sfx/ui-click"
-        },
-        {
-          "say": "Posted: the whole rehearsal, for everyone following us."
-        },
-        {
-          "changeStat": "followers",
-          "by": 12
-        },
-        {
-          "changeStat": "online-presence",
-          "by": 2
-        },
-        {
-          "changeStat": "music-quality",
-          "by": 15
-        },
-        {
-          "changeStat": "practice",
-          "by": 1
-        },
-        {
-          "say": "That's a whole day's rehearsal. Back to the bar tonight."
-        },
-        {
-          "set": "rehearsal-song-check",
-          "to": true
-        },
-        {
-          "set": "rehearsal-gear-check",
-          "to": true
-        },
-        {
-          "endDay": true
+          "prompt": "Book Mr P. Ano's rehearsal room with {band} for 15 Punds? Takes the rest of the day.",
+          "options": [
+            {
+              "text": "Rehearse here (15 Punds)",
+              "when": [
+                {
+                  "stat": "money",
+                  "atLeast": 15
+                },
+                {
+                  "bandSize": {
+                    "atLeast": 3
+                  }
+                },
+                {
+                  "flag": "bartender-rehearsals"
+                }
+              ],
+              "effects": [
+                {
+                  "sound": "sfx/coins"
+                },
+                {
+                  "changeStat": "money",
+                  "by": -15
+                },
+                {
+                  "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                },
+                {
+                  "say": "Don't mind me. I'm just here for the sofa.",
+                  "by": "bartender",
+                  "gesture": "smug"
+                },
+                {
+                  "gesture": "point",
+                  "by": "bartender"
+                },
+                {
+                  "sound": "sfx/camera-shutter"
+                },
+                {
+                  "say": "Phone's rolling. Your followers get the whole thing.",
+                  "by": "bartender"
+                },
+                {
+                  "move": "player",
+                  "to": {
+                    "x": -0.1,
+                    "z": -1.5
+                  }
+                },
+                {
+                  "hold": "guitar"
+                },
+                {
+                  "perform": "strum"
+                },
+                {
+                  "sing": "One, two, three, four... and the whole band comes in behind me."
+                },
+                {
+                  "perform": null
+                },
+                {
+                  "say": "Again. From the top."
+                },
+                {
+                  "say": "Tighter every time. With this many of us, it sounds like a record."
+                },
+                {
+                  "putAway": true
+                },
+                {
+                  "say": "{bandCritique:pano}",
+                  "by": "shop-owner",
+                  "gesture": "nod"
+                },
+                {
+                  "gesture": "clap",
+                  "by": "bartender"
+                },
+                {
+                  "say": "{bandCritique:nina}",
+                  "by": "bartender",
+                  "gesture": "nod"
+                },
+                {
+                  "sound": "sfx/ui-click"
+                },
+                {
+                  "say": "Posted. Half the pub's watching it already.",
+                  "by": "bartender"
+                },
+                {
+                  "changeStat": "followers",
+                  "by": 25
+                },
+                {
+                  "changeStat": "online-presence",
+                  "by": 4
+                },
+                {
+                  "changeStat": "music-quality",
+                  "by": 28
+                },
+                {
+                  "changeStat": "practice",
+                  "by": 1
+                },
+                {
+                  "learn": "mem-rehearsal"
+                },
+                {
+                  "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                },
+                {
+                  "set": "rehearsal-song-check",
+                  "to": true
+                },
+                {
+                  "set": "rehearsal-gear-check",
+                  "to": true
+                },
+                {
+                  "endDay": true
+                }
+              ]
+            },
+            {
+              "text": "Rehearse here (15 Punds)",
+              "when": [
+                {
+                  "stat": "money",
+                  "atLeast": 15
+                },
+                {
+                  "bandSize": {
+                    "atLeast": 3
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "bartender-rehearsals"
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "sound": "sfx/coins"
+                },
+                {
+                  "changeStat": "money",
+                  "by": -15
+                },
+                {
+                  "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                },
+                {
+                  "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+                },
+                {
+                  "move": "player",
+                  "to": {
+                    "x": -0.1,
+                    "z": -1.5
+                  }
+                },
+                {
+                  "hold": "guitar"
+                },
+                {
+                  "perform": "strum"
+                },
+                {
+                  "sing": "One, two, three, four... and the whole band comes in behind me."
+                },
+                {
+                  "perform": null
+                },
+                {
+                  "say": "Again. From the top."
+                },
+                {
+                  "say": "Tighter every time. With this many of us, it sounds like a record."
+                },
+                {
+                  "putAway": true
+                },
+                {
+                  "say": "{bandCritique:pano}",
+                  "by": "shop-owner",
+                  "gesture": "nod"
+                },
+                {
+                  "sound": "sfx/ui-click"
+                },
+                {
+                  "say": "Posted: the whole rehearsal, for everyone following us."
+                },
+                {
+                  "changeStat": "followers",
+                  "by": 12
+                },
+                {
+                  "changeStat": "online-presence",
+                  "by": 2
+                },
+                {
+                  "changeStat": "music-quality",
+                  "by": 28
+                },
+                {
+                  "changeStat": "practice",
+                  "by": 1
+                },
+                {
+                  "learn": "mem-rehearsal"
+                },
+                {
+                  "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                },
+                {
+                  "set": "rehearsal-song-check",
+                  "to": true
+                },
+                {
+                  "set": "rehearsal-gear-check",
+                  "to": true
+                },
+                {
+                  "endDay": true
+                }
+              ]
+            },
+            {
+              "text": "Rehearse here (15 Punds)",
+              "when": [
+                {
+                  "stat": "money",
+                  "atLeast": 15
+                },
+                {
+                  "not": {
+                    "bandSize": {
+                      "atLeast": 3
+                    }
+                  }
+                },
+                {
+                  "flag": "bartender-rehearsals"
+                }
+              ],
+              "effects": [
+                {
+                  "sound": "sfx/coins"
+                },
+                {
+                  "changeStat": "money",
+                  "by": -15
+                },
+                {
+                  "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                },
+                {
+                  "say": "Don't mind me. I'm just here for the sofa.",
+                  "by": "bartender",
+                  "gesture": "smug"
+                },
+                {
+                  "gesture": "point",
+                  "by": "bartender"
+                },
+                {
+                  "sound": "sfx/camera-shutter"
+                },
+                {
+                  "say": "Phone's rolling. Your followers get the whole thing.",
+                  "by": "bartender"
+                },
+                {
+                  "move": "player",
+                  "to": {
+                    "x": -0.1,
+                    "z": -1.5
+                  }
+                },
+                {
+                  "hold": "guitar"
+                },
+                {
+                  "perform": "strum"
+                },
+                {
+                  "sing": "One, two, three, four... and the whole band comes in behind me."
+                },
+                {
+                  "perform": null
+                },
+                {
+                  "say": "Again. From the top."
+                },
+                {
+                  "say": "Tighter every time. We're starting to sound like a band."
+                },
+                {
+                  "putAway": true
+                },
+                {
+                  "say": "{bandCritique:pano}",
+                  "by": "shop-owner",
+                  "gesture": "nod"
+                },
+                {
+                  "gesture": "clap",
+                  "by": "bartender"
+                },
+                {
+                  "say": "{bandCritique:nina}",
+                  "by": "bartender",
+                  "gesture": "nod"
+                },
+                {
+                  "sound": "sfx/ui-click"
+                },
+                {
+                  "say": "Posted. Half the pub's watching it already.",
+                  "by": "bartender"
+                },
+                {
+                  "changeStat": "followers",
+                  "by": 25
+                },
+                {
+                  "changeStat": "online-presence",
+                  "by": 4
+                },
+                {
+                  "changeStat": "music-quality",
+                  "by": 22
+                },
+                {
+                  "changeStat": "practice",
+                  "by": 1
+                },
+                {
+                  "learn": "mem-rehearsal"
+                },
+                {
+                  "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                },
+                {
+                  "set": "rehearsal-song-check",
+                  "to": true
+                },
+                {
+                  "set": "rehearsal-gear-check",
+                  "to": true
+                },
+                {
+                  "endDay": true
+                }
+              ]
+            },
+            {
+              "text": "Rehearse here (15 Punds)",
+              "when": [
+                {
+                  "stat": "money",
+                  "atLeast": 15
+                },
+                {
+                  "not": {
+                    "bandSize": {
+                      "atLeast": 3
+                    }
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "bartender-rehearsals"
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "sound": "sfx/coins"
+                },
+                {
+                  "changeStat": "money",
+                  "by": -15
+                },
+                {
+                  "say": "Right, {band}: plug in. Fifteen Punds well spent—let's run the newest song, start to finish."
+                },
+                {
+                  "say": "Phone on the amp. Red light's on. Folk online can watch us work."
+                },
+                {
+                  "move": "player",
+                  "to": {
+                    "x": -0.1,
+                    "z": -1.5
+                  }
+                },
+                {
+                  "hold": "guitar"
+                },
+                {
+                  "perform": "strum"
+                },
+                {
+                  "sing": "One, two, three, four... and the whole band comes in behind me."
+                },
+                {
+                  "perform": null
+                },
+                {
+                  "say": "Again. From the top."
+                },
+                {
+                  "say": "Tighter every time. We're starting to sound like a band."
+                },
+                {
+                  "putAway": true
+                },
+                {
+                  "say": "{bandCritique:pano}",
+                  "by": "shop-owner",
+                  "gesture": "nod"
+                },
+                {
+                  "sound": "sfx/ui-click"
+                },
+                {
+                  "say": "Posted: the whole rehearsal, for everyone following us."
+                },
+                {
+                  "changeStat": "followers",
+                  "by": 12
+                },
+                {
+                  "changeStat": "online-presence",
+                  "by": 2
+                },
+                {
+                  "changeStat": "music-quality",
+                  "by": 22
+                },
+                {
+                  "changeStat": "practice",
+                  "by": 1
+                },
+                {
+                  "learn": "mem-rehearsal"
+                },
+                {
+                  "say": "That's a whole day's rehearsal. Back to the bar tonight."
+                },
+                {
+                  "set": "rehearsal-song-check",
+                  "to": true
+                },
+                {
+                  "set": "rehearsal-gear-check",
+                  "to": true
+                },
+                {
+                  "endDay": true
+                }
+              ]
+            },
+            {
+              "text": "Short of 15 Punds",
+              "when": [
+                {
+                  "not": {
+                    "stat": "money",
+                    "atLeast": 15
+                  }
+                }
+              ],
+              "effects": [
+                {
+                  "say": "Mr P. Ano charges fifteen Punds for the back room, and I'm short. A few more shifts or busking first—or maybe the bartender would let us use the pub basement for free."
+                }
+              ]
+            },
+            {
+              "text": "Just looking around",
+              "effects": []
+            }
+          ]
         }
       ]
     },
@@ -968,7 +1570,7 @@
           "wait": 400
         },
         {
-          "say": "The music shop's rehearsal room. Lovely. Except a rehearsal needs a band, and mine is just me."
+          "say": "The music shop's rehearsal room. Lovely acoustics—fifteen Punds a day. Except a rehearsal needs a band, and mine is just me."
         },
         {
           "say": "First I find a musician who'll join. Then we rehearse in here."

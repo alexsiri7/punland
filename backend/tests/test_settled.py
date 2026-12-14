@@ -304,6 +304,7 @@ CASES = [
                 "bartender/serve-milk",
                 "bartender/milk-for-omelette",
                 "bartender/invited-to-rehearsals",
+                "bartender/basement-rehearsals",
                 "bartender/told-her-home",
                 "bartender/asked-about-her",
                 "bartender/thanked-bartender",

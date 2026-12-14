@@ -660,6 +660,7 @@ describe('memories and song quality (schema 1.48)', () => {
       lines,
       score: 4,
       source: 'model',
+      reason: 'All three memories share one thread of starting out.',
     });
     expect(sung.state.songs).toEqual([sung.state.song]);
     expect(sung.state.flags['wrote-memory-song']).toBe(true);
@@ -693,6 +694,7 @@ describe('memories and song quality (schema 1.48)', () => {
       lines: expectedLines,
       score: 5,
       source: 'fallback',
+      reason: 'All three memories share one thread of starting out.',
     });
     expect(badScore.state.stats.lyrics).toBe(5 * SONG_QUALITY_FACTOR);
 

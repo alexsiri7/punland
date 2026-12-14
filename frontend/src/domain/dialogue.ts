@@ -1,11 +1,12 @@
 import { playsOf } from './band';
+import { bandFeedbackFacts, type MoodLookup } from './bandFeedback';
 import { cloneStamp, type Stamp } from './clock';
 import { rankOf } from './conditions';
 import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
 import { type DealFact, dealFacts } from './deals';
 import { strangers } from './names';
 import { settled } from './settled';
-import { memoryName } from './song';
+import { fallbackSongReason, memoryName, songMasterCritique } from './song';
 import { spreadOf } from './spread';
 import { statValue } from './stats';
 import { type GameState, isGoalShown } from './state';
@@ -194,6 +195,8 @@ export interface GameFacts {
   whereabouts?: { name: string; where: string }[];
   /** Who is in the band, what each plays in it and how well, for the band conditions. */
   band?: { character: string; instrument: string; skill: number }[];
+  /** Plain-word rehearsal & lineup notes (who shines, who's miscast/restless, what's missing). */
+  band_feedback?: string[];
   /** The band's name when the player has named it (schema 1.50, #602); omitted while unnamed. */
   band_name?: string;
   /** Number of songs actually written in this game (schema 1.50, #602), for `songs` conditions; omitted when 0. */
@@ -251,6 +254,7 @@ export function gameFacts(
   closed: readonly string[] = [],
   objectives: Objectives = {},
   rankings: Readonly<Record<string, readonly string[]>> = {},
+  moodOf?: MoodLookup,
 ): GameFacts {
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
@@ -265,6 +269,10 @@ export function gameFacts(
   const statStamps = Object.fromEntries(
     Object.entries(state.stamps?.stats ?? {}).map(([k, s]) => [k, cloneStamp(s)]),
   );
+  const bandFeedback =
+    objectives.character === 'bartender' || objectives.character === 'shop-owner'
+      ? bandFeedbackFacts(content, state, moodOf)
+      : [];
   return {
     carrying: [...state.inventory.carried],
     wearing: [...(state.worn ?? [])],
@@ -318,6 +326,7 @@ export function gameFacts(
       instrument,
       skill: playsOf(content, character, instrument)?.skill ?? SKILL_MIN,
     })),
+    ...(bandFeedback.length > 0 && { band_feedback: bandFeedback }),
     ...(state.bandName !== undefined && { band_name: state.bandName }),
     ...(state.songsWritten > 0 && { songs: state.songsWritten }),
     ...latestSongFacts(content, state),
@@ -364,11 +373,13 @@ function chartsInWords(content: Content, state: GameState): { charts?: string[] 
 /** Most characters a turn says the whereabouts of (#733), to keep the prompt short. */
 export const WHEREABOUTS_MAX = 24;
 
-/** The newest song, as a turn tells it: its lines, the memories it is about, and its 1–5 score. */
+/** The newest song, as a turn tells it: its lines, the memories it is about, its 1–5 score, and craft notes. */
 export interface LatestSong {
   lines: string[];
   about: string[];
   score?: number;
+  reason?: string;
+  critique?: string;
 }
 
 /** Most lines, and longest line, of the newest song a turn carries (backend facts.py). */
@@ -383,7 +394,22 @@ function latestSongFacts(content: Content, state: GameState): { latest_song?: La
     .slice(0, LATEST_SONG_LINES)
     .map((line) => line.slice(0, LATEST_SONG_LINE_MAX));
   const about = (song.memories ?? []).slice(0, 3).map((id) => memoryName(content, id).slice(0, LATEST_SONG_LINE_MAX));
-  return { latest_song: { lines, about, ...(song.score !== undefined && { score: song.score }) } };
+  const reason =
+    song.reason ??
+    (song.memories && song.memories.length === 3 && song.score !== undefined
+      ? fallbackSongReason(content, state.known, song.memories, song.score)
+      : undefined);
+  const critique =
+    song.memories && song.memories.length === 3 ? songMasterCritique(content, state).slice(0, 320) : undefined;
+  return {
+    latest_song: {
+      lines,
+      about,
+      ...(song.score !== undefined && { score: song.score }),
+      ...(reason !== undefined && { reason: reason.slice(0, 240) }),
+      ...(critique !== undefined && { critique }),
+    },
+  };
 }
 
 /** Where the routine characters are right now, but the one talked to (#733); nothing without routines. */

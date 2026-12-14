@@ -4543,6 +4543,75 @@
           "to": true
         }
       ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "wrote-act2-song"
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 95
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "song-hummed"
+              }
+            },
+            {
+              "ago": {
+                "flag": "song-hummed"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "bartender"
+        },
+        {
+          "say": "\"{songLine}...\" Don't look so smug, kid. The regulars won't stop humming it over their pints.",
+          "by": "bartender",
+          "gesture": "smug"
+        },
+        {
+          "say": "Even the pub regulars have caught onto the new song."
+        },
+        {
+          "set": "song-hummed",
+          "to": true
+        }
+      ]
     }
   ],
   "camera": {

@@ -333,7 +333,7 @@ export class BackendDialogue {
   async composeMemories(
     memories: readonly MemorySongPick[],
     facts: GameFacts,
-  ): Promise<{ lines: string[]; score: number } | null> {
+  ): Promise<{ lines: string[]; score: number; reason?: string } | null> {
     try {
       const res = await this.options.fetch(`${this.options.base}/song/compose`, {
         method: 'POST',
@@ -349,10 +349,14 @@ export class BackendDialogue {
       if (!res.ok) return null;
       const song: unknown = await res.json();
       if (!isObject(song)) return null;
-      const { lines, score } = song;
+      const { lines, score, reason } = song;
       if (!Array.isArray(lines) || lines.length === 0 || !lines.every((l) => typeof l === 'string')) return null;
       if (!isValidSongScore(score)) return null;
-      return { lines, score };
+      return {
+        lines,
+        score,
+        ...(typeof reason === 'string' && reason.trim().length > 0 && { reason: reason.trim() }),
+      };
     } catch {
       return null;
     }

@@ -290,7 +290,7 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
     expect(fourth.state.stats['music-quality']).toBe(afterThreeMusic);
     expect(fourth.events.some((e) => e.type === 'said' && /Three sets on the cobbles/.test(e.line))).toBe(true);
 
-    // Ending the day (rehearsal) resets busks-today back to 0 the next morning
+    // Ending the day (paid rehearsal in Mr P. Ano's room after confirming prompt) resets busks-today back to 0 the next morning
     const nextMorning = play(
       {
         ...fourth.state,
@@ -298,7 +298,7 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         at: { ...content.rooms['rehearsal-room']!.start },
         band: [{ character: 'jimi-hendricks', instrument: 'bass' }],
       },
-      [{ type: 'begin' }],
+      [{ type: 'begin' }, { type: 'answer', option: 0 }],
     ).state;
     expect(nextMorning.stats['busks-today']).toBe(0);
   });
@@ -364,10 +364,12 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
         'bought-pro-amps': true,
       },
     });
-    const { state } = play(rehearsing, [{ type: 'begin' }]);
-    // Base 3+ band (+18) + fresh song (+8 mq, +5 lyrics) + shop gear (+4 mq) = +30 mq, +5 lyrics
-    expect(state.stats['music-quality']).toBe(60 + 18 + 8 + 4);
+    const { state } = play(rehearsing, [{ type: 'begin' }, { type: 'answer', option: 0 }]);
+    // Paid Mr P. Ano back-room rehearsal (-15 Punds, +8 bar shift): 3+ band (+28) + fresh song (+8 mq, +5 lyrics) + shop gear (+4 mq) = +40 mq, +5 lyrics
+    expect(state.stats['music-quality']).toBe(60 + 28 + 8 + 4);
     expect(state.stats.lyrics).toBe(60 + 5);
+    expect(state.stats.money).toBe(20 - 15 + 8);
+    expect(state.known).toContain('mem-rehearsal');
   });
 
   it('triggers distinct reactive town encounters for busking street-buzz vs online selfie fame', () => {

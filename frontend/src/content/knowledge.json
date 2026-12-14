@@ -1943,8 +1943,8 @@
       "answers": [
         "prime-slot"
       ],
-      "fact": "The charts are climbed a step a day: rehearse the band in the music shop's back room, do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse in the music shop's back room, get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
+      "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
       "effects": [
         {
           "learn": "ways-to-climb"
@@ -2257,6 +2257,96 @@
         "holders": 4,
         "pointers": 2,
         "refer": "Fresh milk? Ask {name}, they know who keeps a jug handy. Try {where}."
+      }
+    },
+    {
+      "id": "mem-busk-crowd",
+      "fact": "The cat busked on Punland High Street and drew a crowd of passers-by tapping along.",
+      "memory": {
+        "name": "Busking on the High Street",
+        "model": "object/guitar",
+        "reminisce": "Playing for coins on the High Street cobbles, watching strangers stop and tap their feet.",
+        "line": "Played to the cobbles till the whole street tapped along",
+        "tags": [
+          "street",
+          "stage",
+          "kindness"
+        ]
+      }
+    },
+    {
+      "id": "mem-rehearsal",
+      "fact": "The cat rehearsed all day with the band until the groove locked in.",
+      "memory": {
+        "name": "All-day band rehearsal",
+        "model": "object/amps",
+        "reminisce": "Sweat, egg-box foam, sore paws, and the moment the whole band finally hit the chorus as one.",
+        "line": "Counted in four and the whole room locked in behind me",
+        "tags": [
+          "band",
+          "craft",
+          "stage"
+        ]
+      }
+    },
+    {
+      "id": "mem-photo-shoot",
+      "fact": "The band squeezed under the ring light for a photo shoot to post online.",
+      "memory": {
+        "name": "The band photo shoot",
+        "model": "object/followers-100",
+        "reminisce": "Blinded by the ring light, grinning like stars while the whole band squeezed into one frame.",
+        "line": "Under the ring light grinning till our whiskers ached",
+        "tags": [
+          "online",
+          "band",
+          "judged"
+        ]
+      }
+    },
+    {
+      "id": "mem-weekly-show",
+      "fact": "The band played a packed weekly show under the lights of the Holding Pen.",
+      "memory": {
+        "name": "Show night in the basement",
+        "model": "object/microphone",
+        "reminisce": "Show night in the Holding Pen: loud amps, warm lights, and the crowd singing back at us.",
+        "line": "Basement lights up, the whole crowd shouting for one more",
+        "tags": [
+          "stage",
+          "band",
+          "crows"
+        ]
+      }
+    },
+    {
+      "id": "mem-jimi-axe",
+      "fact": "The cat rescued Jimi Hen-dricks's pawned red electric guitar so she could play lead again.",
+      "memory": {
+        "name": "Jimi's red guitar",
+        "model": "object/jimi-guitar",
+        "reminisce": "The moment Jimi strapped her own red guitar back on and grinned like lightning.",
+        "line": "Pulled her red guitar out of the window and the room caught fire",
+        "tags": [
+          "guitar",
+          "band",
+          "kindness"
+        ]
+      }
+    },
+    {
+      "id": "mem-colonel-pitch",
+      "fact": "Colonel Tom Pike pitched a glossy studio contract to the cat at the coach station.",
+      "memory": {
+        "name": "Colonel Pike's contract",
+        "model": "object/pike-contract",
+        "reminisce": "Colonel Tom Pike waving a shiny contract and a fat cigar, asking how much my soul costs.",
+        "line": "A fat cigar and a dotted line promising the moon",
+        "tags": [
+          "rival",
+          "judged",
+          "home"
+        ]
       }
     }
   ]

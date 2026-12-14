@@ -277,3 +277,64 @@ def test_a_song_line_too_long_is_refused() -> None:
         LatestSong(lines=["x" * 121])
     with pytest.raises(ValidationError):
         LatestSong(lines=["a"], score=6)
+
+
+def test_song_master_receives_memory_critique_and_act2_never_excellent_cap() -> None:
+    from punland_api.characters import Character
+    from punland_api.conversation import game_state
+    from punland_api.facts import LatestSong
+
+    sm = Character(
+        id="song-master",
+        name="Song Master",
+        sheet="You are the Song Master.",
+        canned="...",
+    )
+    facts = GameFacts(
+        act="2",
+        songs=1,
+        latest_song=LatestSong(
+            lines=["Night coach rolled me in", "Strung with a golden hair"],
+            about=["The night coach", "The Mayor's mane", "My first follower"],
+            score=5,
+            reason=(
+                "Night coach and Mayor's mane share a guitar thread, while first follower drifts."
+            ),
+            critique="Keep Night coach and Mayor's mane, swap out My first follower.",
+        ),
+    )
+    text = game_state(sm, facts)
+    assert "What clicked or clashed in the memories: Night coach and Mayor's mane" in text
+    assert "Keep Night coach and Mayor's mane" in text
+    assert "NEVER call the song excellent" in text
+    assert " 5 " not in text
+
+
+def test_band_feedback_is_given_to_bartender_and_shop_owner_after_rehearsals() -> None:
+    from punland_api.characters import load_characters
+    from punland_api.conversation import game_state
+
+    chars = load_characters()
+    notes = [
+        "Elvis Parsley is struggling on piano — much better on vocals",
+        "nobody's keeping a proper beat — missing drums or hand drums",
+    ]
+    # Bartender gets band_feedback once invited to rehearsals or basement unlocked
+    nina_before = game_state(chars["bartender"], GameFacts(act="2", band_feedback=notes))
+    assert "watching/hearing the band rehearse" not in nina_before
+    nina_after = game_state(
+        chars["bartender"],
+        GameFacts(act="2", flags={"basement-rehearsals": True}, band_feedback=notes),
+    )
+    assert "What you have noticed watching/hearing the band rehearse" in nina_after
+    assert "Elvis Parsley is struggling on piano" in nina_after
+
+    # Mr P. Ano gets band_feedback once the band has practiced at least once
+    pano_before = game_state(chars["shop-owner"], GameFacts(act="2", band_feedback=notes))
+    assert "watching/hearing the band rehearse" not in pano_before
+    pano_after = game_state(
+        chars["shop-owner"],
+        GameFacts(act="2", stats={"practice": 1}, band_feedback=notes),
+    )
+    assert "What you have noticed watching/hearing the band rehearse" in pano_after
+    assert "missing drums or hand drums" in pano_after
