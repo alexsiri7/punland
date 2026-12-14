@@ -308,8 +308,8 @@ describe("the crows' conditions", () => {
     expect(shown(edgar)).toContain('own-song');
     expect(shown(edgar)).not.toContain('lives-here');
     const russell = play(edgar, [activate('third-crow'), { type: 'trigger', character: 'third-crow', trigger: 'asked-for-proof' }, leave]).state;
-    // Russell asks for a Punlander's three proofs: the Mayor's approval, a job and an address.
-    expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval', 'get-job', 'get-address']));
+    // Russell asks for the approval of a long-standing Punlander.
+    expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval']));
     // Without the AI (dialogue spec, "Triggers without the AI"): the broken guitar shown to Edgar.
     const shownGuitar = play(talked, [{ type: 'select', item: 'broken-guitar' }, activate('second-crow')]).state;
     expect(shown(shownGuitar)).toContain('own-song');
@@ -390,7 +390,7 @@ describe("the crows' conditions", () => {
     const crows: { crow: Crow; id: string; item: string; triggers: string[]; goal: string; parent: string }[] = [
       { crow: 'sheryl', id: 'sheryl-caw', item: 'guitar', triggers: ['saw-working-guitar'], goal: 'working-guitar', parent: 'convince-sheryl' },
       { crow: 'edgar', id: 'second-crow', item: 'master-song', triggers: ['heard-own-song'], goal: 'own-song', parent: 'convince-edgar' },
-      { crow: 'russell', id: 'third-crow', item: 'mayors-rosette', triggers: ['saw-rosette'], goal: 'lives-here', parent: 'convince-russell' },
+      { crow: 'russell', id: 'third-crow', item: 'mayors-approval', triggers: ['saw-approval'], goal: 'lives-here', parent: 'convince-russell' },
     ];
     /** In the pub with the crows met and asked, every crow's condition met, `agreed` crows won over. */
     const agreed = (crows: Crow[]): GameState => ({
@@ -405,7 +405,7 @@ describe("the crows' conditions", () => {
         'dog-sang-first': true,
         'room-rented': true,
       },
-      inventory: { carried: ['guitar', 'master-song', 'mayors-rosette'], pickedUp: [] },
+      inventory: { carried: ['guitar', 'master-song', 'mayors-approval'], pickedUp: [] },
     });
     const offered = (state: GameState, id: string) =>
       (content.characters[id]!.triggers ?? [])
@@ -489,40 +489,45 @@ describe('the guitar mended at the music shop', () => {
   /** Gordon's twenty for the ingredients, which the repair costs. */
   const paid = (state: GameState): GameState => ({ ...state, stats: { ...state.stats, money: 20 } });
 
-  it("the Mayor opens her conversation, and gives her rosette, a hair of her mane braided through it, only by her trigger, once", () => {
-    const talking = play(atMayor, [activate('mayor')]).state;
-    expect(talking.talking).toBe('mayor');
-    expect(talking.inventory.carried).not.toContain('mayors-rosette');
-    // The model sets her trigger off once the cat has convinced her he is staying.
+  it("plucks a golden mane hair from the Mayor's hairbrush beside her makeup station", () => {
+    const plucked = play(atMayor, [activate('hairbrush')]);
+    expect(plucked.state.inventory.carried).toContain('mane-string');
+    expect(plucked.state.flags['mane-plucked']).toBe(true);
+    expect(plucked.state.known).toContain('mem-mayor');
+  });
+
+  it('the Mayor grants her official approval only once the cat has the keys to his flat, once', () => {
+    // Without the flat key, gave-mane cannot fire.
+    const talkingNoKey = play(atMayor, [activate('mayor')]).state;
+    expect(talkingNoKey.talking).toBe('mayor');
+    expect(apply(content, talkingNoKey, fire('mayor', 'gave-mane')).events).toEqual([]);
+
+    // With gutter-lane-key, gave-mane grants mayors-approval and reaches get-approval.
+    const withKey: GameState = {
+      ...atMayor,
+      inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
+    };
+    const talking = play(withKey, [activate('mayor')]).state;
     const given = play(talking, [fire('mayor', 'gave-mane')]);
     expect(fired(given.events)).toEqual(['mayor/gave-mane']);
-    expect(given.state.inventory.carried).toContain('mayors-rosette');
+    expect(given.state.inventory.carried).toContain('mayors-approval');
     expect(given.state.flags['mane-given']).toBe(true);
     expect(given.state.goals).toContain('get-approval');
     // Once only, and never for anyone she isn't talking to.
     expect(apply(content, given.state, fire('mayor', 'gave-mane')).events).toEqual([]);
-    expect(apply(content, atMayor, fire('mayor', 'gave-mane')).state.inventory.carried).not.toContain('mayors-rosette');
+    expect(apply(content, withKey, fire('mayor', 'gave-mane')).state.inventory.carried).not.toContain('mayors-approval');
   });
 
-  it('without the AI, the broken guitar shown to the Mayor sets off her trigger, or its repair ticket', () => {
-    const { state, events } = play(atMayor, [activate('mayor'), leave, { type: 'select', item: 'broken-guitar' }, activate('mayor')]);
+  it('without the AI, showing the flat key to the Mayor sets off her approval trigger', () => {
+    const withKey: GameState = {
+      ...atMayor,
+      inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
+    };
+    const { state, events } = play(withKey, [activate('mayor'), leave, { type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
     expect(fired(events)).toEqual(['mayor/gave-mane']);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/hair from my own mane/) }));
-    expect(state.inventory.carried).toContain('mayors-rosette');
-    // The guitar left at the music shop: the ticket for it.
-    const ticket = { ...atMayor, inventory: { carried: ['map', 'repair-ticket'], pickedUp: ['map'] } };
-    const byTicket = play(ticket, [{ type: 'select', item: 'repair-ticket' }, activate('mayor')]);
-    expect(fired(byTicket.events)).toEqual(['mayor/gave-mane-ticket']);
-    expect(byTicket.state.inventory.carried).toContain('mayors-rosette');
-    // One rosette only, whichever way.
-    expect(apply(content, { ...byTicket.state, talking: 'mayor' }, fire('mayor', 'gave-mane')).events).toEqual([]);
-  });
-
-  it("the rosette's braid, untied, gives the hair for a string and leaves the Mayor's approval", () => {
-    const withRosette = { ...act1, inventory: { carried: ['broken-guitar', 'map', 'mayors-rosette'], pickedUp: ['map'] } };
-    const untied = play(withRosette, [{ type: 'useItem', item: 'mayors-rosette' }]).state;
-    expect(untied.inventory.carried).toEqual(expect.arrayContaining(['mane-string', 'mayors-approval']));
-    expect(untied.inventory.carried).not.toContain('mayors-rosette');
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/official seal of approval/i) }));
+    expect(state.inventory.carried).toContain('mayors-approval');
+    expect(apply(content, { ...state, talking: 'mayor' }, fire('mayor', 'gave-mane')).events).toEqual([]);
   });
 
   it('the guitar left with the owner first: he takes it, needs a string, strings it once handed the hair, and mends it once paid', () => {

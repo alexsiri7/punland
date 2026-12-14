@@ -59,7 +59,7 @@
       ]
     },
     {
-      "line": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. A Punlander has three things: the Mayor's approval, a job in town, and a roof of his own here. He needs all three.",
+      "line": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. He needs the approval of a long-standing Punlander — somebody this town actually trusts.",
       "when": [
         {
           "act": "1"
@@ -77,7 +77,7 @@
       ]
     },
     {
-      "line": "You have told the cat your condition: the Mayor's approval, a job in town, and a roof of his own in Punland, all three. If he asks how to prove he lives in Punland, that is your own question and you know the answer: those three things, nothing less; how he gets them is his business. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You vouch for him only once he actually shows you the Mayor's approval (her gold seal or rosette, not just talk of it) AND he has a job AND he has rented a room here (a key to his own door). If something is missing, grunt about the missing piece only: locals work; locals have a door to go home to; the Mayor decides who's a Punlander, not you. Never tell him how to get any of them.",
+      "line": "You have told the cat your condition: he needs the approval of a long-standing Punlander. If he asks how to prove he belongs in Punland, that is your own question and you know the answer: he needs the approval of a long-standing Punlander, nothing less; how he gets it is his business. Saying \"I live here now\" proves nothing: no tourist gets your yes on his word. You vouch for him the moment he actually shows you the Mayor's official approval (her gold seal, not just talk of it). Until he shows it, grumble that tourists come and go and you only trust a proper Punlander's word. Never tell him how to get it.",
       "when": [
         {
           "act": "1"
@@ -93,7 +93,7 @@
       ]
     },
     {
-      "line": "You have already vouched for the cat: he has the Mayor's approval, a job behind the bar here and a room on Gutter Lane, so he lives in Punland now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another.",
+      "line": "You have already vouched for the cat: he brought the Mayor's own approval, so he's one of Punland's own now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, one local to another.",
       "when": [
         {
           "act": "1"
@@ -190,12 +190,11 @@
             "flag": "crows-explained"
           }
         }
-      ],
-      "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one."
+      ]
     },
     {
       "id": "asked-for-proof",
-      "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: the Mayor's approval, a job in town and a roof of his own here, all three",
+      "condition": "the cat has asked to play your stage (or asked what it takes to get your yes), and you have told him your condition: he needs the approval of a long-standing Punlander",
       "when": [
         {
           "act": "1"
@@ -210,12 +209,11 @@
             "goal": "lives-here"
           }
         }
-      ],
-      "line": "Russell Caw doesn't vouch for tourists. Get the Mayor's say-so, a job and a door of your own."
+      ]
     },
     {
       "id": "saw-approval",
-      "condition": "you have seen the Mayor's approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
+      "condition": "you have seen the Mayor's official approval for yourself, and you agree to vouch for him",
       "when": [
         {
           "act": "1"
@@ -224,12 +222,6 @@
           "has": "mayors-approval"
         },
         {
-          "goal": "hired"
-        },
-        {
-          "flag": "room-rented"
-        },
-        {
           "not": {
             "goal": "lives-here"
           }
@@ -237,73 +229,9 @@
       ],
       "notYet": [
         {
-          "when": [
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ],
-          "text": "He has no job in town yet."
-        },
-        {
-          "when": [
-            {
-              "not": {
-                "flag": "room-rented"
-              }
-            }
-          ],
-          "text": "He has no room of his own in Punland yet: nowhere to go home to."
+          "text": "He doesn't have the approval of a long-standing Punlander yet."
         }
-      ],
-      "line": "The Mayor's seal, a job behind our own bar, and a key to Gutter Lane? Fine. Russell Caw vouches for you."
-    },
-    {
-      "id": "saw-rosette",
-      "condition": "you have seen the Mayor's rosette of approval for yourself, he has a job and a room of his own here, and you agree to vouch for him",
-      "when": [
-        {
-          "act": "1"
-        },
-        {
-          "has": "mayors-rosette"
-        },
-        {
-          "goal": "hired"
-        },
-        {
-          "flag": "room-rented"
-        },
-        {
-          "not": {
-            "goal": "lives-here"
-          }
-        }
-      ],
-      "notYet": [
-        {
-          "when": [
-            {
-              "not": {
-                "goal": "hired"
-              }
-            }
-          ],
-          "text": "He has no job in town yet."
-        },
-        {
-          "when": [
-            {
-              "not": {
-                "flag": "room-rented"
-              }
-            }
-          ],
-          "text": "He has no room of his own in Punland yet: nowhere to go home to."
-        }
-      ],
-      "line": "The Mayor's own rosette, a job behind our own bar, and a key to Gutter Lane? Fine. Russell Caw vouches for you."
+      ]
     }
   ],
   "goals": [

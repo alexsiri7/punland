@@ -7,7 +7,7 @@
     "verb": "In",
     "name": "The Mayor's office"
   },
-  "hint": "A portrait, a flag, and a very long mane.",
+  "hint": "A portrait, a flag, a vanity station, and a very long mane.",
   "start": {
     "x": -2.35,
     "z": -0.59
@@ -59,6 +59,90 @@
         }
       ],
       "door": true
+    },
+    {
+      "id": "makeup-station",
+      "name": "Makeup station",
+      "verb": "Look at",
+      "target": {
+        "entity": "makeup-station",
+        "at": {
+          "x": -2.15,
+          "z": -2.05
+        }
+      },
+      "walkTo": {
+        "x": -1.95,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A backstage vanity mirror ringed with glowing bulbs, hairspray, and three shades of hoof polish. The Mayor takes her grooming seriously."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hairbrush",
+      "name": "Mayor's hairbrush",
+      "verb": "Pick up",
+      "target": {
+        "entity": "hairbrush",
+        "at": {
+          "x": -1.91,
+          "z": -1.99
+        }
+      },
+      "walkTo": {
+        "x": -1.85,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "mane-plucked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "learn": "mem-mayor"
+            },
+            {
+              "say": "A gilt hairbrush with a long golden hair caught in the bristles. Strong as wire — she's got a million of 'em, she won't miss one."
+            },
+            {
+              "give": "mane-string"
+            },
+            {
+              "set": "mane-plucked",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Mayor's gilt hairbrush, still tangled with golden hairs. One was plenty."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "mayor",

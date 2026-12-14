@@ -25,7 +25,7 @@
   ],
   "brief": [
     {
-      "line": "The cat wants his broken guitar mended so he can play it, though there is not a guitar string left in Punland. You have no idea where the cat could find a string, and you never suggest one: no names, no materials, no hints about manes, hair or anyone in Punland. If he asks, you can only shrug: you can mend it, but without a string it won't play, so maybe he can find one somewhere else. Working it out is his job.",
+      "line": "The cat wants his broken guitar mended so he can play it, though there is not a guitar string left in Punland. Tell him plainly that you need a string, or something strong as wire, before she'll play. You have no idea where the cat could find one, and you never suggest a source: no names, no hair, no manes, no hints about anyone in Punland. Working it out is his job.",
       "when": [
         {
           "act": "1"
@@ -56,7 +56,7 @@
       ]
     },
     {
-      "line": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, but without a string it won't play, and you have none. Maybe he can find one somewhere else.",
+      "line": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, and that he needs a string, or something strong as wire, before she'll play — and you have none.",
       "when": [
         {
           "has": "broken-guitar"
@@ -73,7 +73,9 @@
           }
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -93,12 +95,14 @@
           "is": "back"
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
     {
-      "line": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. It won't play without one: maybe he can find one somewhere. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one.",
+      "line": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Tell him plainly: you need a string, or something strong as wire, before she'll play. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one.",
       "when": [
         {
           "flag": "guitar-at-shop"
@@ -114,7 +118,9 @@
           }
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -128,7 +134,9 @@
           "has": "mane-string"
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -142,7 +150,9 @@
           "has": "mane-string"
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -174,7 +184,9 @@
           }
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         },
         {
           "known": "mem-mayor"
@@ -188,14 +200,9 @@
           "flag": "first-show-played"
         },
         {
-          "any": [
-            {
-              "act": "1"
-            },
-            {
-              "act": "2"
-            }
-          ]
+          "not": {
+            "act": "3"
+          }
         },
         {
           "known": "mem-mayor"
@@ -211,7 +218,7 @@
       ]
     },
     {
-      "line": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays what she was lent for it in full, a proper purse — more than a few nights' tips — and you never knock the price down or hand it over on credit. Never quote a number; if the cat asks what it costs, tell him plainly it's a steep price and not a penny less.",
+      "line": "In your pawn window hangs a red electric guitar that Jimi Hen-dricks pawned when times were hard. You'd let it go to anyone who pays the eighty she was lent for it, but you never knock the price down and never hand it over on credit. If the cat asks what it costs, tell him plainly: eighty, not a penny less.",
       "when": [
         {
           "act": "2"
@@ -593,8 +600,7 @@
             "act": "3"
           }
         }
-      ],
-      "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect, but without a string she won't play."
+      ]
     },
     {
       "id": "gave-guitar-back",
@@ -618,8 +624,7 @@
             "act": "3"
           }
         }
-      ],
-      "line": "Here she is, love: neck and pegs mended, still no string. Bring her back when you've found one."
+      ]
     },
     {
       "id": "strung-guitar",
@@ -641,8 +646,7 @@
             "flag": "guitar-strung"
           }
         }
-      ],
-      "line": "A hair from the Mayor's own mane? Strong as wire. Hold on, love... There: strung and in tune. That's twenty, and she's yours."
+      ]
     },
     {
       "id": "mended-guitar",
@@ -675,8 +679,7 @@
         {
           "text": "The cat hasn't got twenty to pay you."
         }
-      ],
-      "line": "Twenty, lovely. There she is, love: mended, strung and in tune. Give her a strum."
+      ]
     }
   ],
   "goals": [

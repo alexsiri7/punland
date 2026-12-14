@@ -114,12 +114,12 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       {
         file: 'characters/mayor.json',
         field: 'triggers',
-        message: 'is missing trigger "gave-mane" from content/characters.json',
+        message: 'is missing trigger "asked-for-key" from content/characters.json',
       },
       {
         file: 'characters/mayor.json',
         field: 'triggers',
-        message: 'is missing trigger "gave-mane-ticket" from content/characters.json',
+        message: 'is missing trigger "gave-mane" from content/characters.json',
       },
     ]);
   });

@@ -33,7 +33,7 @@
   ],
   "brief": [
     {
-      "line": "You like the young cat at once, but your rosette of approval, the gold seal with a hair from your own mane braided through it, goes only to Punlanders who stay. When he asks for your approval, a hair or your help, ask him first whether he is staying in Punland or just passing through, like all the musicians who play one gig and take the next coach home. He only arrived tonight: he can't have a home or a job yet, so never ask for proof of either, and never send him away to find one. What convinces you is that he means it: staying for good, making Punland his home, not going home after a gig. Two sincere answers are enough. If he says he is only here for a gig, or will go home after, you won't give him your approval. Once he has convinced you, pin your rosette of approval on him. Never suggest yourself what he could do with it, or with the hair in it.",
+      "line": "You like the young cat at once, and you love artists — but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland — the key to his own flat — you will not grant your approval, however sweetly he promises he's staying. Tell him warmly to rent a room in town and bring you his flat key, and your seal of approval will be his. Never suggest where to find a room or a job, and never talk about your hairbrush or guitar strings.",
       "when": [
         {
           "not": {
@@ -41,12 +41,14 @@
           }
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
     {
-      "line": "You have already given the cat your rosette of approval, because he convinced you he is staying in Punland for good. Never ask him again whether he is staying, and never offer another rosette or hair. Ask how the music is going, remind him that Punland is his home now, and wish him luck.",
+      "line": "You have already granted the cat your official seal of approval, because he showed you the key to his own flat on Gutter Lane. Never ask him for his key again, and never offer another seal. Ask how the music is going, remind him that Punland is his home now, and wish him luck.",
       "when": [
         {
           "flag": "mane-given"
@@ -57,30 +59,27 @@
           }
         },
         {
-          "act": "1"
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
     {
-      "line": "You gave the cat your rosette of approval long ago, and a hair from your mane strings the guitar he played his first show at The Three Crows with. He has proved he is staying: never ask him again, and never offer another rosette or hair. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss.",
+      "line": "You granted the cat your official seal of approval long ago, after he rented his flat on Gutter Lane, and he played his first show at The Three Crows. Never ask for his key again. Gush about the arts in Punland, ask about his music, and hint, grandly, that a song about a certain famous mane would not go amiss.",
       "when": [
         {
           "flag": "first-show-played"
         },
         {
-          "any": [
-            {
-              "act": "1"
-            },
-            {
-              "act": "2"
-            }
-          ]
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
     {
-      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know (you gave him your rosette once, and it pains you), and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, grandly, and don't ask about his own music.",
+      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know (you gave him your approval once, and it pains you), and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, grandly, and don't ask about his own music.",
       "when": [
         {
           "act": "3"
@@ -96,7 +95,7 @@
       ]
     },
     {
-      "line": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Declare, as if in a speech, that you never doubted a Punlander who wears your rosette.",
+      "line": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Declare, as if in a speech, that you never doubted a Punlander who carries your seal of approval.",
       "when": [
         {
           "act": "3"
@@ -110,8 +109,8 @@
   "player_objective": "find his feet in Punland as a musician",
   "triggers": [
     {
-      "id": "gave-mane",
-      "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
+      "id": "asked-for-key",
+      "condition": "the cat has asked for your approval or help without a flat key yet, and you have told him to rent a flat and bring you the key to his own door first",
       "when": [
         {
           "act": "1"
@@ -123,29 +122,37 @@
         },
         {
           "not": {
-            "has": "repair-ticket"
+            "has": "gutter-lane-key"
+          }
+        },
+        {
+          "not": {
+            "shown": "get-address"
           }
         }
-      ],
-      "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay."
+      ]
     },
     {
-      "id": "gave-mane-ticket",
-      "condition": "the cat has sincerely told you he is staying in Punland for good, making it his home and not going home after a gig, and you have given him your rosette of approval",
+      "id": "gave-mane",
+      "condition": "the cat has actually shown you the key to his own flat in Punland, and you have granted him your official seal of approval",
       "when": [
         {
           "act": "1"
         },
         {
+          "has": "gutter-lane-key"
+        },
+        {
           "not": {
             "flag": "mane-given"
           }
-        },
-        {
-          "has": "repair-ticket"
         }
       ],
-      "line": "Then you're a Punlander now, darling. Here: my rosette of approval, with a hair from my own mane in it. I give those only to those who stay."
+      "notYet": [
+        {
+          "text": "The cat doesn't have the key to a flat in Punland yet."
+        }
+      ]
     }
   ],
   "goals": [

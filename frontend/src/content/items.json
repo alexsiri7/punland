@@ -17,26 +17,6 @@
               "sound": "sfx/string-snap"
             }
           ]
-        },
-        {
-          "item": "mayors-rosette",
-          "effects": [
-            {
-              "take": "mayors-rosette"
-            },
-            {
-              "give": "mayors-approval"
-            },
-            {
-              "give": "mane-string"
-            },
-            {
-              "say": "I tug the golden hair free from the rosette. Strong as a guitar string — I'd only knot it myself, though. Better take it to the music shop."
-            },
-            {
-              "sound": "sfx/string-snap"
-            }
-          ]
         }
       ]
     },
