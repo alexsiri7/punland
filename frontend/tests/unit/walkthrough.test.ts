@@ -2,14 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { apply, offers } from '../../src/rules';
 
 // Every story path stays completable on the real content (progress spec, "Story as content"),
 // travelling only by the map between the outdoor places (scenes spec, "The map is the way to
-// navigate") and with as little AI as the story allows: each conversation's step is reached by its
-// trigger's item or a panel offer (dialogue spec, "Triggers without the AI"). One step of Act 1,
-// a crow explaining that all three must agree, still has no way without the AI, so it plays as
-// Sheryl's trigger.
+// navigate") and with ZERO AI: every conversation step is reached by an actual offline offer
+// returned by `offers()` or a direct item use (dialogue spec, "Triggers without the AI").
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -113,14 +111,23 @@ describe('getting around by the map', () => {
   });
 });
 
-describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
+describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
   const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
   const offerTrigger = (character: string, id: string): Command => ({ type: 'offer', character, trigger: id });
 
+  /** Asserts that `triggerId` is genuinely offered offline by `offers()` right now, then picks it. */
+  function pickOfflineTrigger(state: GameState, character: string, triggerId: string): GameState {
+    const available = offers(content, state, character);
+    expect(
+      available.some((o) => (o.kind === 'say' || o.kind === 'ask') && o.trigger === triggerId),
+      `expected offline offer "${triggerId}" on "${character}", got: ${JSON.stringify(available)}`,
+    ).toBe(true);
+    return play(state, [offerTrigger(character, triggerId)]).state;
+  }
+
   /**
    * Up to Russell's three conditions met, the guitar mended and the Song Master's song carried: ready
-   * for the three yeses. One step still needs the AI's judgement (Sheryl explaining the rules): it
-   * plays here as her trigger.
+   * for the three yeses, using ONLY offline options (zero AI `trigger` commands).
    */
   function ready(): GameState {
     let { state } = play(begun, [
@@ -133,11 +140,14 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
     ]);
     expect(state.room).toBe('pub');
 
-    // The crows: Sheryl explains the rules (the AI), and each asks for its condition.
-    state = play(state, [activate('sheryl-caw'), trigger('sheryl-caw', 'explained-rules'), leave, ...use('broken-guitar', 'sheryl-caw')]).state;
+    // The crows: Sheryl explains the rules via her offline offer (no AI!), and each asks for its condition.
+    state = play(state, [activate('sheryl-caw')]).state;
+    state = pickOfflineTrigger(state, 'sheryl-caw', 'explained-rules');
+    state = play(state, [...use('broken-guitar', 'sheryl-caw')]).state;
     state = play(state, [...use('broken-guitar', 'second-crow'), activate('second-crow'), leave]).state;
-    // Russell asks for the approval of a long-standing Punlander when shown the broken guitar.
-    state = play(state, [activate('third-crow'), leave, ...use('broken-guitar', 'third-crow')]).state;
+    // Russell asks for the approval of a long-standing Punlander via his offline offer or broken guitar.
+    state = play(state, [activate('third-crow')]).state;
+    state = pickOfflineTrigger(state, 'third-crow', 'asked-for-proof');
     expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
     // The bartender's answers: the music shop and the Mayor (who wants proof of a Punland flat).
@@ -344,6 +354,77 @@ describe('Act 1 to Act 2 with no AI but one answer, by the map', () => {
       const there = { ...start, room, at: { ...content.rooms[room]!.start } };
       expect(play(there, [useMap]).state.room, room).toBe('map');
     }
+  });
+
+  it('stays offline-completable when dropping off the broken guitar at the music shop BEFORE visiting the Mayor or crows', () => {
+    // Reproduces the exact blind-playtester order: leave broken-guitar at Mr P. Ano's shop first
+    // (carrying repair-ticket, NOT broken-guitar), then talk to Edgar, Russell, the Mayor, and Bartender offline.
+    let { state } = play(begun, [
+      activate('map-stand'),
+      ...use('map', 'cop'),
+      activate('road'),
+      activate('pub'),
+      activate('door'),
+      activate('sheryl-caw'),
+    ]);
+    state = pickOfflineTrigger(state, 'sheryl-caw', 'explained-rules');
+    state = play(state, [
+      ...use('broken-guitar', 'sheryl-caw'),
+      activate('second-crow'),
+      leave,
+      activate('third-crow'),
+      leave,
+      activate('bartender'),
+    ]).state;
+    state = pickOfflineTrigger(state, 'bartender', 'answer-shop-strings');
+
+    // Visit music shop first and hand over broken-guitar (so player no longer carries broken-guitar).
+    state = play(state, [activate('door'), ...travel('high-street'), activate('shop')]).state;
+    expect(state.room).toBe('music-shop');
+    state = play(state, [activate('shop-owner')]).state;
+    expect(state.talking).toBe('shop-owner');
+    expect(offers(content, state, 'shop-owner')).toContainEqual({ kind: 'show', item: 'broken-guitar', name: 'Broken guitar' });
+    state = play(state, [offer('shop-owner', 'broken-guitar'), activate('door')]).state;
+    expect(state.inventory.carried).not.toContain('broken-guitar');
+    expect(state.inventory.carried).toContain('repair-ticket');
+
+    // Back in the pub WITHOUT broken-guitar: Edgar & Russell still offer their offline questions!
+    state = play(state, [...travel('pub'), activate('door'), activate('second-crow')]).state;
+    state = pickOfflineTrigger(state, 'second-crow', 'asked-for-song');
+    expect(state.addedGoals).toContain('own-song');
+
+    state = play(state, [activate('third-crow')]).state;
+    state = pickOfflineTrigger(state, 'third-crow', 'asked-for-proof');
+    expect(state.addedGoals).toContain('lives-here');
+
+    // Bartender points to the Mayor AND offers the trial job offline!
+    state = play(state, [activate('bartender')]).state;
+    state = pickOfflineTrigger(state, 'bartender', 'answer-meet-mayor');
+    state = play(state, [activate('bartender')]).state;
+    state = pickOfflineTrigger(state, 'bartender', 'offered-job');
+    expect(state.flags['job-offered']).toBe(true);
+    expect(state.addedGoals).toContain('do-chores');
+
+    // Mayor's Office WITHOUT broken-guitar: Mayor still offers asked-for-key offline!
+    state = play(state, [activate('door'), ...travel('mayors-office'), activate('mayor')]).state;
+    state = pickOfflineTrigger(state, 'mayor', 'asked-for-key');
+    expect(state.addedGoals).toContain('get-address');
+  });
+
+  it('starts Act 2 day loop offline via the bartender prime-slot-plan offer', () => {
+    const act2Start: GameState = {
+      ...start,
+      act: '2',
+      room: 'pub',
+      at: { ...content.rooms.pub!.start },
+      goals: ['help-close'],
+      addedGoals: ['star-act2', 'help-close', 'prime-slot'],
+      flags: { ...start.flags },
+    };
+    let state = play(act2Start, [activate('bartender')]).state;
+    state = pickOfflineTrigger(state, 'bartender', 'prime-slot-plan');
+    expect(state.flags['band-name-asked']).toBe(true);
+    expect(state.day).toBeGreaterThanOrEqual(1);
   });
 });
 

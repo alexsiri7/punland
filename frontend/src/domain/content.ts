@@ -849,8 +849,9 @@ export interface Trigger {
    */
   useItem?: ItemId;
   /**
-   * For an answer (`answer-<knowledge>`): the player's words for it in an offer, "Ask: <question>"
-   * for a question, or the goal's `goalAsk` for a goal. Not in content.
+   * The player's offline offer text for this trigger (schema 1.90): shown as an option in the
+   * dialogue panel when the AI cannot answer, or populated automatically on synthesized
+   * `answer-<knowledge>` / `refer-<knowledge>` triggers.
    */
   ask?: string;
 }
@@ -1211,7 +1212,7 @@ export type Effect =
   /** The camera goes back to the room's own view (after a `zoom`, a `dollyZoom` or a `pullBack`). */
   | { zoomOut: true }
   /**
-   * The chat closes (schema 1.90): the conversation with whoever the player is talking to ends and
+   * The chat closes (schema 1.91): the conversation with whoever the player is talking to ends and
    * the drawer goes, so what follows plays in the room, its lines over the speakers' heads (Gordon's
    * munchies, then his dash for the cheese). Nothing when no chat is up.
    */

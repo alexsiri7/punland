@@ -1058,7 +1058,7 @@ describe('the DOM UI', () => {
         expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Thanks!');
       });
 
-      // Dialogue spec, "A cutscene may close the chat" (schema 1.90).
+      // Dialogue spec, "A cutscene may close the chat" (schema 1.91).
       it("a trigger's cutscene that closes the chat: the drawer goes, and the rest is said over the speakers", async () => {
         const { game, panel, speech, talkTo } = pub(
           [],

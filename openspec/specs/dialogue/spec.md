@@ -36,7 +36,7 @@ A cutscene's chat that a talk with the same character follows SHALL stay in the 
 - THEN the drawer closes and the cat's line shows over him
 
 ### Requirement: A cutscene may close the chat
-A `closeChat` effect (schema 1.90) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing.
+A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing.
 
 #### Scenario: A cutscene that closes the chat
 - GIVEN a trigger whose cutscene has the character say a line, wait a second, close the chat and then say another (Gordon's munchies, then "CHEESE!!")

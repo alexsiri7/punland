@@ -883,6 +883,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
     const useItem = trigger
       .get("useItem")
       .optional((field) => field.id("item", known.item));
+    const ask = trigger.get("ask").optional((field) => field.text());
     return {
       id,
       condition: trigger.get("condition").text(),
@@ -891,6 +892,7 @@ function readTriggers(list: Field, known: Known): Trigger[] {
       onFire,
       ...(line !== undefined && { line }),
       ...(useItem !== undefined && { useItem }),
+      ...(ask !== undefined && { ask }),
     };
   });
 }

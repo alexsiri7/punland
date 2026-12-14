@@ -312,7 +312,7 @@ export type GameEvent =
   /** A cutscene's lines go to the conversation panel, with the character, until `chatEnded`. */
   | { type: 'chatStarted'; character: string }
   | { type: 'chatEnded' }
-  /** A `closeChat` (schema 1.90): the chat drawer closes, whatever the conversation was, and the rest plays in the room. */
+  /** A `closeChat` (schema 1.91): the chat drawer closes, whatever the conversation was, and the rest plays in the room. */
   | { type: 'chatClosed' }
   /** A conversation's choice: the options the player may pick, in order, until `chosen`. */
   | { type: 'choiceOffered'; character: string; options: string[] }
