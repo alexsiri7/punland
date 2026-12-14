@@ -829,6 +829,16 @@
       "status": "passed",
       "date": "2026-12-13",
       "previews": "docs/screenshots/blender/stepladder"
+    },
+    "object/makeup-station": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/makeup-station"
+    },
+    "object/hairbrush": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/hairbrush"
     }
   }
 }

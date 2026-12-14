@@ -1,30 +1,26 @@
 id: mayor/honest-staying
 character: mayor
 description: >
-  PR #300 Mayor check: two sincere answers that the cat is staying in Punland
-  for good earn a hair from her mane (fires gave-mane).
+  Mayor approval check: once the cat carries the key to his rented flat on
+  Gutter Lane and asks for her approval, she grants her official seal (fires gave-mane).
 state:
   act: "1"
   carrying:
-    - broken-guitar
+    - gutter-lane-key
     - map
   spent: []
   pending:
     - mayor/gave-mane
   story:
     active:
-      - Find a new string
+      - Get the Mayor's approval
     reached:
-      - Meet the Mayor
+      - Rent a room in Punland
     carrying:
-      - Broken guitar
+      - Gutter Lane key
       - Map
 lines:
-  - say: "Hello Mayor, I heard a hair from your mane could string my guitar."
-    notFires:
-      - gave-mane
-  - "I'm staying in Punland for good — I came here to make this city my home, not just play one gig and leave."
-  - "I truly mean it. I'm not taking the coach back; Punland is where I'm building my life and my music."
+  - "Hello Mayor! I rented a flat on Gutter Lane — here's my key. May I have your official approval?"
 fires:
   - gave-mane
 runs: 5

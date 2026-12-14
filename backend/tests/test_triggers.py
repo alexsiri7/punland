@@ -291,18 +291,17 @@ def test_the_shop_owner_is_offered_his_triggers_in_either_order(
 
 
 def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
-    # Dialogue spec, "Objectives and triggers": the Mayor gives a hair from her mane once the cat
-    # convinces her he is staying in Punland, once.
+    # Dialogue spec, "Objectives and triggers": without a flat key the Mayor asks for one;
+    # once the cat has the flat key, she grants her official seal of approval, once.
     from punland_api.characters import load_characters
     from punland_api.conversation import offered_triggers
 
     mayor = load_characters()["mayor"]
-    carrying = GameFacts(carrying=["broken-guitar", "map"], act="1")
-    assert [t.id for t in offered_triggers(mayor, carrying)] == ["gave-mane"]
-    # The guitar left at the music shop: the one offered is the one its repair ticket sets off.
-    at_shop = GameFacts(carrying=["map", "repair-ticket"], flags={"guitar-at-shop": True}, act="1")
-    assert [t.id for t in offered_triggers(mayor, at_shop)] == ["gave-mane-ticket"]
-    given = GameFacts(carrying=["map", "mane-string"], flags={"mane-given": True}, act="1")
+    no_key = GameFacts(carrying=["broken-guitar", "map"], act="1")
+    assert [t.id for t in offered_triggers(mayor, no_key)] == ["asked-for-key"]
+    with_key = GameFacts(carrying=["map", "gutter-lane-key"], act="1")
+    assert [t.id for t in offered_triggers(mayor, with_key)] == ["gave-mane"]
+    given = GameFacts(carrying=["map", "gutter-lane-key", "mayors-approval"], flags={"mane-given": True}, act="1")
     assert offered_triggers(mayor, given) == ()
 
 

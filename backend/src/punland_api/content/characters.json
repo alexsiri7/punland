@@ -2426,7 +2426,7 @@
         },
         {
           "id": "gave-mane",
-          "condition": "the cat has actually shown you the key to his own flat in Punland, and you have granted him your official seal of approval",
+          "condition": "the cat has the key to his own flat in Punland and you have granted him your official seal of approval",
           "when": [
             {
               "act": "1"
