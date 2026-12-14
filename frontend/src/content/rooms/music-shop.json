@@ -2,7 +2,7 @@
   "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/music-shop",
-  "label": "PUNLAND · THE MUSIC SHOP",
+  "label": "PUNLAND \u00b7 THE MUSIC SHOP",
   "place": {
     "verb": "Inside",
     "name": "The music shop"
@@ -553,6 +553,90 @@
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "flag": "bought-stage-pedals"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The rack's full, and the custom stage pedals and heavy strings from underneath are already wired into our rig."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "stat": "money",
+              "atLeast": 75
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Buy Mr P. Ano's custom stage pedals & heavy strings for 75 Punds?",
+              "options": [
+                {
+                  "text": "Buy the stage pedals (75 Punds)",
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -75
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 30
+                    },
+                    {
+                      "set": "bought-stage-pedals",
+                      "to": true
+                    },
+                    {
+                      "say": "Seventy-five Punds, and every chord sustains till Tuesday. Our rehearsals are going to sound huge."
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Restocked. And under the rack sits a box of custom stage pedals and heavy strings: seventy-five Punds. Pricey, but they'd lift the whole band's sound."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Restocked. Every hook full: steel, nylon, bass, every gauge going. Where was all this when I needed one string?"
@@ -802,6 +886,90 @@
         "z": -1.95
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "flag": "bought-pro-amps"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The shop counter. An empty space behind it where the twin-valve pro amp stack used to sit. Ours now."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "stat": "money",
+              "atLeast": 110
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Buy the twin-valve pro amp stack behind the counter for 110 Punds?",
+              "options": [
+                {
+                  "text": "Buy the pro amp stack (110 Punds)",
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -110
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 45
+                    },
+                    {
+                      "set": "bought-pro-amps",
+                      "to": true
+                    },
+                    {
+                      "say": "A hundred and ten Punds for twin-valve thunder. The glasses upstairs in The Three Crows are going to rattle."
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The shop counter. Behind it sits a gleaming twin-valve pro amp stack: a hundred and ten Punds. Serious kit, if I ever have that kind of cash."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [

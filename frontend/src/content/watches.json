@@ -302,7 +302,7 @@
           "by": "starchy"
         },
         {
-          "say": "Bark's band see him every day. Talk to every one of them, wherever they hang about. In those glasses they won't know you.",
+          "say": "Bark's band see him every day. Talk to a couple of them, wherever they hang about. In those glasses they won't know you.",
           "by": "starchy"
         },
         {
@@ -588,34 +588,6 @@
       ]
     },
     {
-      "id": "act2-top-of-charts",
-      "when": [
-        {
-          "flag": "charts-top-news"
-        },
-        {
-          "not": {
-            "flag": "charts-top-news"
-          }
-        }
-      ],
-      "effects": []
-    },
-    {
-      "id": "act2-top-of-charts-solo",
-      "when": [
-        {
-          "flag": "charts-top-news"
-        },
-        {
-          "not": {
-            "flag": "charts-top-news"
-          }
-        }
-      ],
-      "effects": []
-    },
-    {
       "id": "act3-band-asked",
       "when": [
         {
@@ -736,6 +708,34 @@
       ]
     },
     {
+      "id": "act3-band-asked-enough",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "stat": "band-interviews",
+          "atLeast": 2
+        }
+      ],
+      "effects": [
+        {
+          "say": "Two of the band, and the exact same story from both. That's all I needed."
+        },
+        {
+          "reachGoal": "question-band"
+        }
+      ]
+    },
+    {
       "id": "act3-ask-bob-marrow",
       "when": [
         {
@@ -746,6 +746,11 @@
         },
         {
           "flag": "bark-took-bob-marrow"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -765,6 +770,11 @@
         },
         {
           "flag": "bark-took-elvis-parsley"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -784,6 +794,11 @@
         },
         {
           "flag": "bark-took-frank-sinatrout"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -803,6 +818,11 @@
         },
         {
           "flag": "bark-took-hare-styles"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -822,6 +842,11 @@
         },
         {
           "flag": "bark-took-jimi-hendricks"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -841,6 +866,11 @@
         },
         {
           "flag": "bark-took-kurt-cobbain"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -860,6 +890,11 @@
         },
         {
           "flag": "bark-took-mariah-carrot"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -879,6 +914,11 @@
         },
         {
           "flag": "bark-took-ozzy-owlsbourne"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
         }
       ],
       "effects": [
@@ -1101,6 +1141,132 @@
         },
         {
           "learn": "mem-lost-him"
+        }
+      ]
+    },
+    {
+      "id": "act2-rehearsal-fresh-song",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "rehearsal-song-check"
+        },
+        {
+          "flag": "new-song-fresh"
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 8
+        },
+        {
+          "changeStat": "lyrics",
+          "by": 5
+        },
+        {
+          "say": "Working the brand-new song with the band made every chorus hit twice as hard."
+        },
+        {
+          "set": "rehearsal-song-check",
+          "to": false
+        }
+      ]
+    },
+    {
+      "id": "act2-rehearsal-gear-bonus",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "rehearsal-gear-check"
+        },
+        {
+          "any": [
+            {
+              "flag": "bought-stage-pedals"
+            },
+            {
+              "flag": "bought-pro-amps"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "music-quality",
+          "by": 4
+        },
+        {
+          "say": "The new gear from Mr P. Ano's makes the whole back room rattle."
+        },
+        {
+          "set": "rehearsal-gear-check",
+          "to": false
+        }
+      ]
+    },
+    {
+      "id": "act2-shoot-band-synergy",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "shoot-band-check"
+        },
+        {
+          "bandSize": {
+            "atLeast": 3
+          }
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "online-presence",
+          "by": 5
+        },
+        {
+          "changeStat": "looks",
+          "by": 3
+        },
+        {
+          "say": "With a full band in frame, that shot looks like a proper album cover."
+        },
+        {
+          "set": "shoot-band-check",
+          "to": false
+        }
+      ]
+    },
+    {
+      "id": "act2-shoot-looks-synergy",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "shoot-looks-check"
+        },
+        {
+          "stat": "looks",
+          "atLeast": 80
+        }
+      ],
+      "effects": [
+        {
+          "changeStat": "online-presence",
+          "by": 4
+        },
+        {
+          "say": "The stage clothes caught the ring light just right."
+        },
+        {
+          "set": "shoot-looks-check",
+          "to": false
         }
       ]
     }

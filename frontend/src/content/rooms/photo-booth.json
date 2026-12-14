@@ -93,6 +93,94 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "flag": "bought-vip-stylist"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The cartwheel ring light, tuned to our exact VIP preset. Even our shadows look expensive."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "stat": "money",
+              "atLeast": 95
+            }
+          ],
+          "effects": [
+            {
+              "prompt": "Book the VIP studio lighting & stylist kit for 95 Punds?",
+              "options": [
+                {
+                  "text": "Book VIP styling (95 Punds)",
+                  "effects": [
+                    {
+                      "sound": "sfx/coins"
+                    },
+                    {
+                      "changeStat": "money",
+                      "by": -95
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 40
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 100
+                    },
+                    {
+                      "set": "bought-vip-stylist",
+                      "to": true
+                    },
+                    {
+                      "say": "Ninety-five Punds for studio lighting, velvet backdrops, and a comb that actually tames my whiskers. Instant star look."
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A ring light the size of a cartwheel. The VIP lighting and stylist kit is ninety-five Punds. Steep, but it'd make us look like headliners."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "A ring light the size of a cartwheel. Under that, even I'd look rested."
@@ -398,14 +486,14 @@
                       "changeStat": "followers",
                       "by": {
                         "stat": "musicians",
-                        "times": 50,
-                        "plus": 50,
-                        "max": 200
+                        "times": 35,
+                        "plus": 35,
+                        "max": 160
                       }
                     },
                     {
                       "changeStat": "online-presence",
-                      "by": 30
+                      "by": 12
                     },
                     {
                       "changeStat": "posts",
@@ -432,6 +520,18 @@
                     {
                       "fade": "in",
                       "ms": 400
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 4
+                    },
+                    {
+                      "set": "shoot-band-check",
+                      "to": true
+                    },
+                    {
+                      "set": "shoot-looks-check",
+                      "to": true
                     },
                     {
                       "endDay": true
@@ -518,7 +618,7 @@
                     },
                     {
                       "changeStat": "looks",
-                      "by": 100
+                      "by": 15
                     },
                     {
                       "changeStat": "posts",
@@ -632,7 +732,7 @@
             },
             {
               "changeStat": "online-presence",
-              "by": 2
+              "by": 1
             },
             {
               "changeStat": "followers",

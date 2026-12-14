@@ -2,7 +2,7 @@
   "ambience": "ambience/holding-pen-crowd",
   "world": "street",
   "model": "scene/holding-pen",
-  "label": "PUNLAND · THE HOLDING PEN",
+  "label": "PUNLAND \u00b7 THE HOLDING PEN",
   "place": {
     "verb": "In",
     "name": "The Holding Pen"
@@ -2392,7 +2392,7 @@
             },
             {
               "stat": "money",
-              "atLeast": 10
+              "atLeast": 15
             }
           ],
           "effects": [
@@ -2404,11 +2404,11 @@
             },
             {
               "changeStat": "money",
-              "by": -10
+              "by": -15
             },
             {
               "changeStat": "music-quality",
-              "by": 60
+              "by": 28
             },
             {
               "say": "That's the day gone, and the songs are tighter for it."
@@ -2429,7 +2429,7 @@
             },
             {
               "stat": "money",
-              "atLeast": 10
+              "atLeast": 15
             }
           ],
           "effects": [
@@ -2441,11 +2441,11 @@
             },
             {
               "changeStat": "money",
-              "by": -10
+              "by": -15
             },
             {
               "changeStat": "music-quality",
-              "by": 40
+              "by": 22
             },
             {
               "say": "That's the day gone, and the songs are tighter for it."

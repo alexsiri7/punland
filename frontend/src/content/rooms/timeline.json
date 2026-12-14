@@ -2,7 +2,7 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/timeline",
-  "label": "THE BIRD PLACE · THE FEED",
+  "label": "THE BIRD PLACE \u00b7 THE FEED",
   "place": {
     "verb": "Scrolling",
     "name": "The bird place"
@@ -250,7 +250,7 @@
             },
             {
               "changeStat": "online-presence",
-              "by": 2
+              "by": 1
             },
             {
               "changeStat": "followers",

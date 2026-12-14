@@ -2,7 +2,7 @@
   "music": "music/co-op",
   "world": "street",
   "model": "scene/co-op",
-  "label": "PUNLAND · THE CO-OP",
+  "label": "PUNLAND \u00b7 THE CO-OP",
   "place": {
     "verb": "In",
     "name": "The Co-op"
@@ -1969,6 +1969,170 @@
         },
         {
           "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "stat": "online-presence",
+              "atLeast": 150
+            },
+            {
+              "highest": "online-presence",
+              "among": [
+                "music-quality",
+                "looks",
+                "online-presence",
+                "lyrics"
+              ]
+            }
+          ]
+        },
+        {
+          "stat": "online-presence",
+          "atLeast": 70
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 5
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "egg-sheeran"
+        },
+        {
+          "gesture": "wave",
+          "by": "egg-sheeran"
+        },
+        {
+          "say": "No way, it's the cat from my timeline! Quick, selfie by the eggs! Tag me!",
+          "by": "egg-sheeran"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "fade": "out",
+          "ms": 60,
+          "colour": "white"
+        },
+        {
+          "fade": "in",
+          "ms": 220
+        },
+        {
+          "changeStat": "followers",
+          "by": 5
+        },
+        {
+          "say": "Selfies in aisle two. Online fame follows you into the supermarket."
+        },
+        {
+          "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "highest": "looks",
+          "among": [
+            "music-quality",
+            "looks",
+            "online-presence",
+            "lyrics"
+          ]
+        },
+        {
+          "stat": "looks",
+          "atLeast": 70
+        },
+        {
+          "ago": {
+            "flag": "fan-moment"
+          },
+          "steps": 6
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "cluck-berry"
+        },
+        {
+          "gesture": "nod",
+          "by": "cluck-berry"
+        },
+        {
+          "say": "Looking sharp, star. Half the aisle stopped shopping just to admire that stage gear.",
+          "by": "cluck-berry"
+        },
+        {
+          "changeStat": "followers",
+          "by": 4
+        },
+        {
+          "say": "Even the hens approve of the wardrobe."
+        },
+        {
+          "set": "fan-moment",
           "to": true
         }
       ]
