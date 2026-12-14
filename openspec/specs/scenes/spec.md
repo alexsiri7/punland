@@ -1056,7 +1056,7 @@ The coach station SHALL be where every new game starts: a street room with the b
 - AND the way back to the coach station is the map
 
 ### Requirement: The map
-Using the map SHALL open the Map, Punland seen from high above at a slant, where only the places the cat knows about are marked: each by a pin standing over its building, with an icon of the place on the pin, and a place's building is drawn only while its pin is. The cat SHALL stand on the map's streets, drawn small to the map's scale, next to the pin of the place he is at. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
+Using the map SHALL open the Map, Punland seen from high above at a slant, where only the places the cat knows about are marked, each by a pin with its icon over its building. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
 
 #### Scenario: Not before the pub is marked
 - WHEN the player uses the map before the beetroot cop has marked The Three Crows on it
