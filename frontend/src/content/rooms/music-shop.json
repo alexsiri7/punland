@@ -2,7 +2,7 @@
   "ambience": "ambience/music-shop",
   "world": "street",
   "model": "scene/music-shop",
-  "label": "PUNLAND \u00b7 THE MUSIC SHOP",
+  "label": "PUNLAND · THE MUSIC SHOP",
   "place": {
     "verb": "Inside",
     "name": "The music shop"
@@ -245,6 +245,116 @@
         "z": -1.15
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "mayors-rosette",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            },
+            {
+              "not": {
+                "flag": "guitar-strung"
+              }
+            },
+            {
+              "has": "broken-guitar"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Wait — there's a long golden hair braided through this rosette."
+            },
+            {
+              "take": "mayors-rosette"
+            },
+            {
+              "give": "mayors-approval"
+            },
+            {
+              "take": "broken-guitar"
+            },
+            {
+              "give": "repair-ticket"
+            },
+            {
+              "set": "guitar-at-shop",
+              "to": true
+            },
+            {
+              "set": "guitar-strung",
+              "to": true
+            },
+            {
+              "set": "string-sold-out",
+              "to": true
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "say": "Strong as wire! Hold on, love... There: mended, strung and in tune. That's twenty, and she's yours.",
+              "by": "shop-owner"
+            },
+            {
+              "reachGoal": "new-string"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "mayors-rosette",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            },
+            {
+              "not": {
+                "flag": "guitar-strung"
+              }
+            },
+            {
+              "flag": "guitar-at-shop"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Wait — there's a long golden hair braided through this rosette."
+            },
+            {
+              "take": "mayors-rosette"
+            },
+            {
+              "give": "mayors-approval"
+            },
+            {
+              "set": "guitar-strung",
+              "to": true
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "say": "Strong as wire! Hold on, love... There: strung and in tune. That's twenty, and she's yours.",
+              "by": "shop-owner"
+            },
+            {
+              "reachGoal": "new-string"
+            }
+          ],
+          "clip": "give"
+        },
         {
           "verb": "use",
           "item": "broken-guitar",
@@ -734,13 +844,13 @@
             },
             {
               "move": "ano-on-ladder",
-              "from": {
-                "x": 2.2,
-                "z": -2.86
-              },
               "to": {
                 "x": 2.2,
                 "z": -3.04
+              },
+              "from": {
+                "x": 2.2,
+                "z": -2.86
               }
             },
             {
