@@ -949,6 +949,30 @@
       }
     },
     {
+      "id": "object/music-stand",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/music-stand.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/table-lamp",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/table-lamp.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/side-table",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/side-table.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/pint",
       "kind": "object",
       "model3d": {
