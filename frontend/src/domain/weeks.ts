@@ -276,6 +276,8 @@ export interface WeekResult {
   week: number;
   moves: DirectorMove[];
   news: string[];
+  /** Indirect, digit-free Show Night story beats (crowd singing the fresh song, buzz, selfies, chart climb). */
+  recap?: string[];
   source: 'ai' | 'fallback' | 'content';
   /** False until the player dismisses the news screen, so reloading re-shows the saved news without re-applying effects. */
   seen?: boolean;

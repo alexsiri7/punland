@@ -62,6 +62,8 @@ export interface Song {
   score?: number;
   /** Whether the lyrics and score came from the AI model or the offline fallback (schema 1.48). */
   source?: SongSource;
+  /** Digit-free craft note explaining which memories clicked or clashed (for Song Master feedback). */
+  reason?: string;
 }
 
 /** A `compose` effect, as content writes it. */
@@ -479,4 +481,237 @@ export function sameMemories(a: readonly string[], b: readonly string[]): boolea
   const sa = [...a].sort();
   const sb = [...b].sort();
   return sa.every((id, i) => id === sb[i]);
+}
+
+const TAG_FEELINGS: Readonly<Record<string, string>> = {
+  arrival: 'starting out',
+  home: 'home & roots',
+  guitar: 'your guitar',
+  crows: 'proving yourself',
+  stage: 'the stage',
+  judged: 'being judged',
+  rival: 'the dog',
+  kindness: 'unexpected kindness',
+  bartender: 'after hours',
+  quiet: 'quiet moments',
+  online: 'folk online',
+  band: 'the band',
+  craft: 'the work',
+  street: 'the High Street',
+  case: 'the mystery',
+  fear: 'fear',
+  'song-master': 'your teacher',
+  cheese: 'cheese',
+  hiding: 'hiding',
+  regret: 'regret',
+};
+
+/** Human-readable feeling phrase for a memory affinity tag (never a number). */
+export function feelingForTag(tag: string): string {
+  const key = tag.trim().toLowerCase();
+  return TAG_FEELINGS[key] ?? key;
+}
+
+function memoryTagsOf(content: Content, id: string): string[] {
+  const k = Object.hasOwn(content.knowledge, id) ? content.knowledge[id] : undefined;
+  return (k?.memory?.tags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean);
+}
+
+/** Short poetic motif phrases for a memory, shown in the Dream UI when reminiscing. */
+export function memoryFeelings(content: Content, id: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const tag of memoryTagsOf(content, id)) {
+    const label = feelingForTag(tag);
+    if (!seen.has(label)) {
+      seen.add(label);
+      out.push(label);
+    }
+  }
+  return out;
+}
+
+/** Names of already-picked memories in the Dream that share a theme/feeling with `candidateId`. */
+export function memoryResonance(content: Content, picks: readonly string[], candidateId: string): string[] {
+  const tags = new Set(memoryTagsOf(content, candidateId));
+  if (tags.size === 0) return [];
+  return picks
+    .filter((id) => id !== candidateId && memoryTagsOf(content, id).some((t) => tags.has(t)))
+    .map((id) => memoryName(content, id));
+}
+
+export interface MemoryAnalysis {
+  /** Tag shared by all three picked memories, if any. */
+  commonTag?: string;
+  /** Strongest pair of picked memory ids that share a tag, plus that tag. */
+  bestPair?: { ids: [string, string]; tag: string };
+  /** The picked memory id that doesn't share the strongest pair's tag. */
+  outlier?: string;
+  /** Another known (unpicked) memory id that would complete the strongest pair's theme. */
+  suggestedSwap?: string;
+}
+
+/** Analyses how three picked memories connect via their affinity tags, and finds a concrete swap. */
+export function analyzeSongMemories(
+  content: Content,
+  known: readonly string[] | undefined,
+  pickedIds: readonly string[],
+): MemoryAnalysis {
+  if (pickedIds.length !== MEMORIES_PER_SONG) return {};
+  const [a, b, c] = pickedIds as [string, string, string];
+  const ta = memoryTagsOf(content, a);
+  const tb = memoryTagsOf(content, b);
+  const tc = memoryTagsOf(content, c);
+  const sb = new Set(tb);
+  const sc = new Set(tc);
+
+  const commonTag = ta.find((t) => sb.has(t) && sc.has(t));
+  if (commonTag) return { commonTag };
+
+  const abTags = ta.filter((t) => sb.has(t));
+  const acTags = ta.filter((t) => sc.has(t));
+  const bcTags = tb.filter((t) => sc.has(t));
+
+  const pickedSet = new Set(pickedIds);
+  const knownMemories = (known ?? []).filter(
+    (id) => !pickedSet.has(id) && Object.hasOwn(content.knowledge, id) && content.knowledge[id]?.memory !== undefined,
+  );
+
+  const pairOptions: { ids: [string, string]; outlier: string; tags: string[] }[] = [];
+  if (abTags.length > 0) pairOptions.push({ ids: [a, b], outlier: c, tags: abTags });
+  if (acTags.length > 0) pairOptions.push({ ids: [a, c], outlier: b, tags: acTags });
+  if (bcTags.length > 0) pairOptions.push({ ids: [b, c], outlier: a, tags: bcTags });
+
+  if (pairOptions.length > 0) {
+    // Prefer a shared tag of the strongest pair that also has a concrete unpicked memory swap.
+    for (const pair of pairOptions) {
+      for (const tag of pair.tags) {
+        const swap = knownMemories.find((id) => memoryTagsOf(content, id).includes(tag));
+        if (swap) {
+          return { bestPair: { ids: pair.ids, tag }, outlier: pair.outlier, suggestedSwap: swap };
+        }
+      }
+    }
+    const first = pairOptions[0]!;
+    return { bestPair: { ids: first.ids, tag: first.tags[0]! }, outlier: first.outlier };
+  }
+
+  // No pair shared a tag: find a theme that at least one picked memory shares with another known memory.
+  for (const id of pickedIds) {
+    for (const tag of memoryTagsOf(content, id)) {
+      const swap = knownMemories.find((other) => memoryTagsOf(content, other).includes(tag));
+      if (swap) return { suggestedSwap: swap };
+    }
+  }
+  return {};
+}
+
+/** Deterministic digit-free craft note when `/song/compose` is offline or omits `reason`. */
+export function fallbackSongReason(
+  content: Content,
+  known: readonly string[] | undefined,
+  pickedIds: readonly string[],
+  score: number,
+): string {
+  const analysis = analyzeSongMemories(content, known, pickedIds);
+  if (analysis.commonTag) {
+    const feeling = feelingForTag(analysis.commonTag);
+    return `All three memories share one thread of ${feeling}.`;
+  }
+  if (analysis.bestPair && analysis.outlier) {
+    const [m1, m2] = analysis.bestPair.ids.map((id) => memoryName(content, id));
+    const out = memoryName(content, analysis.outlier);
+    const feeling = feelingForTag(analysis.bestPair.tag);
+    const swap = analysis.suggestedSwap
+      ? ` Try swapping "${out}" for "${memoryName(content, analysis.suggestedSwap)}" next time.`
+      : ` Swap "${out}" for a memory closer to ${feeling}.`;
+    return `"${m1}" and "${m2}" click around ${feeling}, while "${out}" pulls away.${swap}`;
+  }
+  if (score <= 2) {
+    const names = pickedIds.map((id) => `"${memoryName(content, id)}"`).join(', ');
+    return `${names} pull in different directions—pick three memories that share one feeling.`;
+  }
+  return 'The memories almost belong together, though one still feels tacked on.';
+}
+
+/**
+ * Concrete, in-character Song Master critique of the player's latest song (used as offline/scripted
+ * fallback and as structured guidance for AI chat). Never calls a song "excellent" in Act 2.
+ */
+export function songMasterCritique(
+  content: Content,
+  state: { act?: string; known?: readonly string[]; song: Song | null },
+): string {
+  const song = state.song;
+  if (!song || !song.memories || song.memories.length < MEMORIES_PER_SONG) {
+    return "Go home, lie down and dream up three memories that live under one roof. Then we'll talk.";
+  }
+  const score = song.score ?? SONG_SCORE_MIN;
+  const analysis = analyzeSongMemories(content, state.known, song.memories);
+  const names = song.memories.map((id) => `"${memoryName(content, id)}"`);
+
+  if (score >= 5) {
+    const thread = analysis.commonTag ? ` around ${feelingForTag(analysis.commonTag)}` : '';
+    if (state.act === '2') {
+      return `Now you're getting there, kid. ${names[0]}, ${names[1]} and ${names[2]} actually live under one roof${thread}. Folk'll hum that on the bus—though I'm still waiting to hear you in it, not just the crowd.`;
+    }
+    return `Tight bones, kid. ${names[0]}, ${names[1]} and ${names[2]} tell one honest story${thread}.`;
+  }
+  if (score === 4) {
+    const thread = analysis.commonTag
+      ? feelingForTag(analysis.commonTag)
+      : analysis.bestPair
+        ? feelingForTag(analysis.bestPair.tag)
+        : 'one feeling';
+    return `Getting there, kid. ${names[0]}, ${names[1]} and ${names[2]} hold together around ${thread}. Next time in the dream, dig even deeper into that same feeling.`;
+  }
+  if (analysis.bestPair && analysis.outlier) {
+    const [m1, m2] = analysis.bestPair.ids.map((id) => `"${memoryName(content, id)}"`);
+    const out = `"${memoryName(content, analysis.outlier)}"`;
+    const feeling = feelingForTag(analysis.bestPair.tag);
+    const swapHint = analysis.suggestedSwap
+      ? `Drop ${out} and try "${memoryName(content, analysis.suggestedSwap)}" beside them next time.`
+      : `Drop ${out} and find a third memory about ${feeling}.`;
+    return `${m1} and ${m2} belong in the same song—that's ${feeling}. ${out} wandered in from another street. ${swapHint}`;
+  }
+  if (song.reason) {
+    return `${song.reason} Next time in the dream, build all three around one feeling, not three you found lying about.`;
+  }
+  return `Rhymes are the wallpaper, kid. ${names[0]}, ${names[1]} and ${names[2]} pull in three directions—pick three memories from the same feeling next time.`;
+}
+
+/** Paws's immediate gut reaction right after singing a newly composed Dream song (`{songReaction}`). */
+export function dreamSongReaction(song: Song | null): string {
+  const score = song?.score;
+  if (score === undefined) return "That's a tune I can take to the stage.";
+  if (score <= 2) {
+    return "Hmm... those three memories pulled in different directions. I should ask the Song Master at the Co-op how to tie them together.";
+  }
+  if (score === 3) {
+    return "Not bad—two of those really fit, though the third felt a little tacked on. Worth asking the Song Master what he thinks.";
+  }
+  if (score === 4) {
+    return "Wait... those three really belong together. That's getting somewhere.";
+  }
+  return "Whoa. All three of those clicked into one song. I can already hear the basement singing it back.";
+}
+
+/** Picks a short, singable line from the latest song for townsfolk to hum (`{songLine}`). */
+export function featuredSongLine(song: Song | null, fallback = "I brought my own from home"): string {
+  const lines = song?.lines?.map((l) => l.trim()).filter((l) => l.length > 0) ?? [];
+  if (lines.length === 0) return fallback;
+  return lines[Math.min(1, lines.length - 1)]!;
+}
+
+/** Substitutes `{songLine}`, `{songReaction}`, and `{songCritique}` in authored room/NPC lines. */
+export function withSongText(
+  content: Content,
+  state: { act?: string; known?: readonly string[]; song: Song | null },
+  text: string,
+): string {
+  let out = text;
+  if (out.includes('{songLine}')) out = out.replaceAll('{songLine}', featuredSongLine(state.song));
+  if (out.includes('{songReaction}')) out = out.replaceAll('{songReaction}', dreamSongReaction(state.song));
+  if (out.includes('{songCritique}')) out = out.replaceAll('{songCritique}', songMasterCritique(content, state));
+  return out;
 }

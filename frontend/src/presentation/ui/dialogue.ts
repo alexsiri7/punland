@@ -16,6 +16,7 @@ import {
   namesIn,
   type Offer,
   type ShowMatch,
+  songMasterCritique,
   type SongPick,
   type WeekDirectorInput,
   type WeekDirectorProposal,
@@ -60,7 +61,10 @@ export interface DialogueBackend {
    * A song composed and scored (1–5) by the AI from three memories (schema 1.48, #543, #544), or
    * null when unavailable or malformed, so the game falls back to authored lines and tag score.
    */
-  composeMemories?(memories: readonly MemorySongPick[], facts: GameFacts): Promise<{ lines: string[]; score: number } | null>;
+  composeMemories?(
+    memories: readonly MemorySongPick[],
+    facts: GameFacts,
+  ): Promise<{ lines: string[]; score: number; reason?: string } | null>;
   /**
    * A deduction board's story told by the AI from the player's strings (schema 1.74): its lines,
    * or null when there are none, and the board's own lines are told instead.
@@ -667,7 +671,9 @@ export function createDialoguePanel(
       : turn.line
         ? sub(turn.line)
         : reason
-          ? `${who} seems lost in thought for a moment.`
+          ? character === 'song-master' && session.state.act === '2' && session.state.flags['wrote-act2-song'] === true
+            ? songMasterCritique(session.content, session.state)
+            : `${who} seems lost in thought for a moment.`
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
     on.turn?.(character, turn, alreadySpoke, said.hidden ? undefined : said.textContent || undefined);
@@ -825,6 +831,22 @@ export function createDialoguePanel(
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
     const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [], here: session.helpsHere?.() ?? [], character };
+    const bandStatus =
+      character === 'bartender' || character === 'shop-owner' ? session.bandStatus?.() : undefined;
+    const moodOf = bandStatus
+      ? (id: string) => {
+          const found = bandStatus.members.find((m) => m.character === id);
+          const dislikes = (session.content.characters[id]?.personality?.dislikes ?? [])
+            .filter((other) => other !== id && state.band.some((m) => m.character === other))
+            .map((other) => session.content.characters[other]?.name ?? other);
+          return {
+            mood: found?.mood ?? 'happy',
+            reasons: found?.reasons ?? [],
+            dislikesInBand: dislikes,
+            neglected: found?.neglected ?? false,
+          };
+        }
+      : undefined;
     const facts = gameFacts(
       session.content,
       state,
@@ -832,6 +854,7 @@ export function createDialoguePanel(
       ids(session.closedQuestions?.()),
       objectives,
       session.rankings?.(),
+      moodOf,
     );
     const firedId = show ? backendFiredId(show.fired) : undefined;
     const leadIn = text === null && show === undefined && openingLine ? withBandName(openingLine, state.bandName) : undefined;

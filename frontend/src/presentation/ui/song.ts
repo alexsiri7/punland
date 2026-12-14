@@ -1,4 +1,4 @@
-import { gameFacts, memoryName, nameOf as nameOfCharacter } from '../../domain';
+import { gameFacts, memoryFeelings, memoryName, memoryResonance, nameOf as nameOfCharacter } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -31,6 +31,9 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
   focus.hidden = true;
   const focusName = doc.createElement('p');
   focusName.className = 'song-focus-name';
+  const focusMotif = doc.createElement('p');
+  focusMotif.className = 'song-focus-motif';
+  focusMotif.hidden = true;
   const action = doc.createElement('button');
   action.type = 'button';
   action.className = 'song-action';
@@ -38,7 +41,7 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     const focused = session.state.composing?.focused;
     if (focused !== undefined) session.dispatch({ type: 'songPick', memory: focused });
   });
-  focus.append(focusName, action);
+  focus.append(focusName, focusMotif, action);
   sheet.append(title, status, list, focus);
 
   const nameOf = (id: string, memories: boolean) =>
@@ -106,6 +109,24 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     if (focused !== undefined) {
       const picked = composing.picks.includes(focused);
       focusName.textContent = nameOf(focused, true);
+      const feelings = memoryFeelings(session.content, focused);
+      const resonates = picked ? [] : memoryResonance(session.content, composing.picks, focused);
+      if (resonates.length > 0 && resonates.length === composing.picks.length) {
+        focusMotif.textContent = `Clicks with ${resonates.join(' & ')}`;
+        focusMotif.classList.add('song-focus-resonates');
+        focusMotif.hidden = false;
+      } else if (resonates.length > 0) {
+        focusMotif.textContent = `Only echoes ${resonates.join(' & ')}`;
+        focusMotif.classList.remove('song-focus-resonates');
+        focusMotif.hidden = false;
+      } else if (feelings.length > 0) {
+        focusMotif.textContent = `Feeling: ${feelings.slice(0, 2).join(' · ')}`;
+        focusMotif.classList.remove('song-focus-resonates');
+        focusMotif.hidden = false;
+      } else {
+        focusMotif.textContent = '';
+        focusMotif.hidden = true;
+      }
       action.textContent = picked ? 'Remove from the song' : 'Add to the song';
       action.classList.toggle('song-action-remove', picked);
     }
@@ -123,6 +144,7 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
                 type: 'songComposed',
                 lines: result?.lines ?? null,
                 score: result?.score ?? null,
+                reason: result?.reason ?? null,
               });
             }
           });

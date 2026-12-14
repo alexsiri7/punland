@@ -24,13 +24,20 @@ export function createBoardView(doc: Document, session: Session): BoardView {
   title.className = 'board-title';
   title.id = 'board-title';
   element.setAttribute('aria-labelledby', title.id);
+  const subtitle = doc.createElement('p');
+  subtitle.className = 'board-subtitle';
+  subtitle.hidden = true;
   const list = doc.createElement('ol');
   list.className = 'board-places';
+  const legend = doc.createElement('p');
+  legend.className = 'board-legend';
+  legend.textContent = '★ Musician you can recruit to your band';
+  legend.hidden = true;
   const close = doc.createElement('button');
   close.type = 'button';
   close.className = 'board-close';
   close.textContent = 'Close';
-  sheet.append(title, list, close);
+  sheet.append(title, subtitle, list, legend, close);
   element.append(sheet);
 
   const shut = () => {
@@ -55,12 +62,22 @@ export function createBoardView(doc: Document, session: Session): BoardView {
     const board = session.state.board;
     if (!board) {
       element.hidden = true;
+      subtitle.hidden = true;
+      legend.hidden = true;
       list.replaceChildren();
       return;
     }
     title.textContent = withBandName(board.name, session.state.bandName);
+    if (board.subtitle) {
+      subtitle.textContent = withBandName(board.subtitle, session.state.bandName);
+      subtitle.hidden = false;
+    } else {
+      subtitle.textContent = '';
+      subtitle.hidden = true;
+    }
+    let hasRecruitable = false;
     list.replaceChildren(
-      ...board.places.map(({ place, name, player }) => {
+      ...board.places.map(({ place, name, player, delta, recruitable }) => {
         const row = doc.createElement('li');
         row.className = 'board-place';
         if (player) row.setAttribute('aria-current', 'true');
@@ -71,9 +88,27 @@ export function createBoardView(doc: Document, session: Session): BoardView {
         who.className = 'board-name';
         who.textContent = withBandName(name, session.state.bandName);
         row.append(at, who);
+        if (recruitable) {
+          hasRecruitable = true;
+          const star = doc.createElement('span');
+          star.className = 'board-recruitable';
+          star.textContent = '★';
+          star.title = 'Recruitable musician';
+          star.setAttribute('aria-label', 'Recruitable musician');
+          row.append(star);
+        }
+        if (delta !== undefined && delta !== 0) {
+          const move = doc.createElement('span');
+          move.className = delta > 0 ? 'board-delta board-delta-up' : 'board-delta board-delta-down';
+          move.textContent = delta >= 3 ? '▲▲' : delta > 0 ? '▲' : '▼';
+          move.title = delta > 0 ? 'Climbed since your last look' : 'Slipped since your last look';
+          move.setAttribute('aria-label', move.title);
+          row.append(move);
+        }
         return row;
       }),
     );
+    legend.hidden = !hasRecruitable;
     const opening = element.hidden;
     element.hidden = false;
     if (opening) close.focus();

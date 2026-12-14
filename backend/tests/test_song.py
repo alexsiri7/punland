@@ -239,20 +239,23 @@ def compose_memories(
     return c.post("/song/compose", headers=headers, json={"memories": memories, **body})
 
 
-def test_memories_song_returns_lines_and_score_and_logs_reason(
+def test_memories_song_returns_lines_score_and_digit_free_reason(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    # Requirement: Song quality from memory coherence (#544). The model gets the three memory
-    # facts, reminisce lines and 1-5 rubric; returns lines + integer score; logs reason and
-    # never exposes reason to the browser.
+    # Requirement: Song quality from memory coherence (#544) + actionable Song Master feedback.
+    # The model gets the three memory facts, reminisce lines and 1-5 rubric; returns lines +
+    # integer score + sanitized digit-free reason; logs reason.
     model = Songwriter(SCORED_SONG)
     with caplog.at_level("INFO", logger="punland_api.song"), client(model) as c:
         res = compose_memories(
             c, state={"story": {"reached": ["Meet the crows"], "carrying": ["Guitar"]}}
         )
     assert res.status_code == 200
-    assert res.json() == {"lines": SCORED_LINES, "score": 4}
-    assert "reason" not in res.json()
+    assert res.json() == {
+        "lines": SCORED_LINES,
+        "score": 4,
+        "reason": "Clear arc from arrival to rejection and broken guitar.",
+    }
     assert any("Clear arc from arrival" in rec.message for rec in caplog.records)
     [(messages, kwargs)] = model.calls
     assert kwargs == {"max_tokens": config.SONG_MAX_TOKENS}
@@ -265,6 +268,22 @@ def test_memories_song_returns_lines_and_score_and_logs_reason(
     assert [m["fact"] for m in data["memories"]] == [m["fact"] for m in MEMORIES]
     assert [m["reminisce"] for m in data["memories"]] == [m["reminisce"] for m in MEMORIES]
     assert data["story_so_far"] == {"done": ["Meet the crows"], "carrying": ["Guitar"]}
+
+
+def test_memories_song_drops_reason_containing_digits() -> None:
+    leaky = json.dumps(
+        {
+            "title": "Leaky",
+            "lines": SCORED_LINES,
+            "score": 3,
+            "reason": "Scores 3 out of 5 because two memories match.",
+        }
+    )
+    with client(Songwriter(leaky)) as c:
+        res = compose_memories(c)
+    assert res.status_code == 200
+    assert res.json() == {"lines": SCORED_LINES, "score": 3}
+    assert "reason" not in res.json()
 
 
 @pytest.mark.parametrize(
@@ -326,14 +345,22 @@ def test_memories_request_requires_exactly_three_distinct_memories() -> None:
     with client(model) as c:
         res = compose_memories(c, model="openai/gpt-4o-mini")
     assert res.status_code == 200
-    assert res.json() == {"lines": SCORED_LINES, "score": 4}
+    assert res.json() == {
+        "lines": SCORED_LINES,
+        "score": 4,
+        "reason": "Clear arc from arrival to rejection and broken guitar.",
+    }
     assert model.calls[0][1] == {"max_tokens": config.SONG_MAX_TOKENS}
 
 
 def test_turn_allowance_and_budget_hold_for_memory_songs() -> None:
     model = Songwriter(SCORED_SONG)
     with client(model, allowance=TurnAllowance(per_day=1)) as c:
-        assert compose_memories(c).json() == {"lines": SCORED_LINES, "score": 4}
+        assert compose_memories(c).json() == {
+            "lines": SCORED_LINES,
+            "score": 4,
+            "reason": "Clear arc from arrival to rejection and broken guitar.",
+        }
         assert compose_memories(c).json() == {"lines": None}
     assert len(model.calls) == 1
     model = Songwriter(SCORED_SONG)

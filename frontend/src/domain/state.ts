@@ -40,6 +40,10 @@ export interface ChartPlace {
   place: number;
   name: string;
   player?: true;
+  /** Places climbed (positive) or dropped (negative) since the chart was last closed. */
+  delta?: number;
+  /** True when this entry represents a musician the player can recruit into the band. */
+  recruitable?: true;
 }
 
 export interface GameState {
@@ -220,7 +224,19 @@ export interface GameState {
    * A ranking's chart, open (`showRanking`, a board's look): its places as they were when it opened,
    * and the effects that wait for it to close. Nothing else takes input meanwhile. Not saved.
    */
-  board?: { ranking: string; name: string; places: ChartPlace[]; effects: Effect[]; hotspot: string | null };
+  board?: {
+    ranking: string;
+    name: string;
+    subtitle?: string;
+    places: ChartPlace[];
+    effects: Effect[];
+    hotspot: string | null;
+  };
+  /**
+   * Last-seen chart places per ranking (`lastPlaces[rankingId][entryId] = place`), updated when a
+   * board closes so the next look can highlight who climbed or slipped without showing raw scores.
+   */
+  lastPlaces?: Record<string, Record<string, number>>;
   /** Story steps taken by the player (#538). Saved. */
   steps: number;
   /** Clock stamps for flags set, goals shown, deals stated, and stats raised (#538, #553). Saved. */

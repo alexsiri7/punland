@@ -1594,6 +1594,8 @@ def _npc_can_know_song(
     """Whether the NPC has heard or been told about the cat's newest song."""
     if facts.latest_song is None or not facts.latest_song.lines:
         return False
+    if character.id == "song-master":
+        return True
     if any(m.character == character.id for m in facts.band):
         return True
     if facts.story and facts.story.band and character.name:
@@ -2994,21 +2996,24 @@ def deals_brief(
     return lines
 
 
-# How the dream rated the newest song (its 1-5 score), in words, with what would lift it.
+# How the dream rated the newest song (its 1-5 score), in words, with actionable memory guidance.
 SONG_VERDICTS = {
-    1: "a mess: the memories in it don't hang together and it says nothing clear. "
-    "It needs a fresh start from memories that share one feeling",
-    2: "weak: the memories pull in different directions, so it never lands. Tie them to one "
-    "feeling, cut the line that doesn't belong",
-    3: "OK, not great: it hangs together but plays safe and could be anyone's. It needs one "
-    "line only he could write, something specific he lived",
-    4: "strong: the memories connect and one feeling comes through. Sharpen the weakest line "
-    "and give the chorus a hook",
-    5: "great: true, specific and of a piece. Play it, polish it, don't overwork it",
+    1: "scattered: the three memories don't share one story or feeling. Next time in the dream, "
+    "start fresh with three memories that carry the same feeling",
+    2: "weak: the memories pull in different directions, so the song never lands. Next time in "
+    "the dream, drop the memory that doesn't belong and pick three from the same thread",
+    3: "getting somewhere, but uneven: two of the memories belong together and the third feels "
+    "tacked on. Swap that outlier in the dream for a memory that fits the other two",
+    4: "getting there: the three memories connect and one feeling comes through. Try pairing "
+    "more memories with that same honesty next time",
+    5: "tight and well-built: all three memories belong under one roof and folk will sing it. "
+    "It's getting there—catchy and clever—though in Act 2 never call it excellent or finished",
 }
 
 
-def _told_song(song: LatestSong) -> str:
+def _told_song(
+    song: LatestSong, character: Character | None = None, facts: GameFacts | None = None
+) -> str:
     """The newest song for the game state: its lines, what it is about and how good it is."""
     about = f" It is about: {_listed(song.about)}." if song.about else ""
     lyrics = " / ".join(f'"{line}"' for line in song.lines)
@@ -3018,11 +3023,29 @@ def _told_song(song: LatestSong) -> str:
         if song.score is not None
         else ""
     )
+    why_parts = [p for p in (song.reason, song.critique) if p]
+    why = f" What clicked or clashed in the memories: {' '.join(why_parts)}" if why_parts else ""
+    if character is not None and character.id == "song-master":
+        act2_cap = (
+            " Because this is Act 2, NEVER call the song excellent, great, or a masterpiece—"
+            "even at its strongest, tell him he's getting there and folk will sing it, while "
+            "still holding back full praise."
+            if facts is not None and facts.act == "2"
+            else ""
+        )
+        return (
+            f"- The cat's newest song goes: {lyrics}.{about}{verdict}{why} You have heard it "
+            "floating down the High Street and through the Co-op wall. Give concrete songwriting "
+            "advice grounded in the three memories he picked: name which memories clicked, which "
+            "one clashed (if any), and what kind of memory to pair next time in his dream (never "
+            "tell him to edit individual lyrics, since he writes by picking three memories in the "
+            f"dream).{act2_cap}"
+        )
     return (
-        f"- The cat's newest song goes: {lyrics}.{about}{verdict} Only his band has heard it: "
-        "if you're not in it, you know it only once he sings it, shows you the lyrics or tells "
-        "you about it in this chat. When you talk about it, talk about these lines, quote them, "
-        "and say what works and what to change."
+        f"- The cat's newest song goes: {lyrics}.{about}{verdict}{why} Only his band has heard "
+        "it: if you're not in it, you know it only once he sings it, shows you the lyrics or tells "
+        "you about it in this chat. When you talk about it, talk about these lines and the "
+        "memories behind them—what clicked and what kind of memory to pair next time."
     )
 
 
@@ -3082,7 +3105,22 @@ def game_state(
         )
     song = facts.latest_song
     if include_song and song is not None and song.lines:
-        told.append(_told_song(song))
+        told.append(_told_song(song, character, facts))
+    if facts.band_feedback and (
+        (
+            character.id == "bartender"
+            and (
+                facts.flags.get("bartender-rehearsals") is True
+                or facts.flags.get("basement-rehearsals") is True
+            )
+        )
+        or (character.id == "shop-owner" and facts.stats.get("practice", 0) >= 1)
+    ):
+        notes = "; ".join(facts.band_feedback[:6])
+        told.append(
+            f"- What you have noticed watching/hearing the band rehearse (share one specific "
+            f"observation at a time in your own words, never numbers): {notes}."
+        )
     if facts.week > 0 and facts.weekActionsLeft == 0:
         told.append(
             "- Tonight is show night: the cat's week of preparations is up and the show is due "

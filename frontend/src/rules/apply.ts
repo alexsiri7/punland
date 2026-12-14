@@ -48,6 +48,8 @@ import {
   type Encounter,
   fallbackMemorySong,
   fallbackSong,
+  fallbackSongReason,
+  featuredSongLine,
   firedKey,
   type FloorPoint,
   footprint,
@@ -93,7 +95,9 @@ import {
   SONG_QUALITY_FACTOR,
   type SongSource,
   validateBandName,
+  withBandCritique,
   withBandName,
+  withSongText,
   whereIs,
   withLineup,
   withSocketShapes,
@@ -747,13 +751,20 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'songPick':
       return pickMemory(content, state, command.memory, events);
     case 'songComposed':
-      return composed(content, state, command.lines, command.score, events);
+      return composed(content, state, command.lines, command.score, command.reason, events);
     case 'closeBoard': {
       if (!state.board) return state;
       const { board, ...rest } = state;
+      const ranking = Object.hasOwn(content.rankings, board.ranking) ? content.rankings[board.ranking] : undefined;
+      const seenPlaces = ranking
+        ? Object.fromEntries(rankOf(content, rest, ranking).map(({ entry, place }) => [entry.id, place]))
+        : undefined;
+      const next: GameState = seenPlaces
+        ? { ...rest, lastPlaces: { ...rest.lastPlaces, [board.ranking]: seenPlaces } }
+        : rest;
       events.push({ type: 'boardClosed', ranking: board.ranking });
       const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
-      return runEffects(content, rest, board.effects, on, events);
+      return runEffects(content, next, board.effects, on, events);
     }
     case 'weekDirected': {
       if (state.weekClosing?.status !== 'asking' || state.weekClosing.week !== command.week) return state;
@@ -1697,10 +1708,15 @@ export function offers(content: Content, state: GameState, character: string): O
     }
     if (ds !== 'ready') return [];
     if (deal.choose?.from === 'plays') {
-      const plays = Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [];
+      const current = state.band.find((m) => m.character === character);
+      const plays = (Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [])
+        .filter(({ instrument }) => !current || instrument !== current.instrument);
       return plays.map(({ instrument }): Offer => {
         const label = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
-        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text: `Ask to join: on ${label.toLowerCase()}`, joins: true };
+        const text = current
+          ? `Ask to switch: to ${label.toLowerCase()}`
+          : `Ask to join: on ${label.toLowerCase()}`;
+        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text, joins: true };
       });
     }
     if (joins) {
@@ -2486,14 +2502,36 @@ function runEffects(
       const all = rankOf(content, next, ranking);
       const top = all.slice(0, effect.size ?? BOARD_SIZE);
       const own = all.find(({ entry }) => entry.player);
-      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, name, place }) => ({
-        place,
-        name: withBandName(name, next.bandName),
-        ...(entry.player && { player: true as const }),
-      }));
+      const prev = next.lastPlaces?.[ranking.id];
+      const canRecruit = (characterId: string | undefined): boolean => {
+        if (!characterId || next.band.some((m) => m.character === characterId)) return false;
+        const char = Object.hasOwn(content.characters, characterId) ? content.characters[characterId] : undefined;
+        return (char?.deals ?? []).some((d) => isJoinDeal(d));
+      };
+      const places = [...top, ...(own && !top.includes(own) ? [own] : [])].map(({ entry, name, place }) => {
+        const delta = prev && Object.hasOwn(prev, entry.id) ? prev[entry.id]! - place : 0;
+        return {
+          place,
+          name: withBandName(name, next.bandName),
+          ...(entry.player && { player: true as const }),
+          ...(delta !== 0 && { delta }),
+          ...(!entry.player && canRecruit(entry.character) && { recruitable: true as const }),
+        };
+      });
+      let subtitle: string | undefined;
+      if (own) {
+        if (own.place === 1) {
+          subtitle = withBandName('Top of the charts — everyone is chasing {band}!', next.bandName);
+        } else {
+          const ownIndex = all.indexOf(own);
+          const above = ownIndex > 0 ? all[ownIndex - 1] : undefined;
+          if (above) subtitle = `Next act to catch: ${withBandName(above.name, next.bandName)}`;
+        }
+      }
       const board = {
         ranking: ranking.id,
         name: withBandName(ranking.name, next.bandName),
+        ...(subtitle !== undefined && { subtitle }),
         places,
         effects: effects.slice(i + 1),
         hotspot: hotspot?.id ?? null,
@@ -2956,6 +2994,7 @@ function composed(
   state: GameState,
   lines: string[] | null,
   score: number | null | undefined,
+  reason: string | null | undefined,
   events: GameEvent[],
 ): GameState {
   const composing = state.composing;
@@ -2989,6 +3028,11 @@ function composed(
     const finalLines = modelOk ? given : fallbackMemorySong(content, composing.picks);
     const finalScore = modelOk ? score : memoryTagScore(pickedMemories);
     const source: SongSource = modelOk ? 'model' : 'fallback';
+    const cleanReason =
+      typeof reason === 'string' && reason.trim() && !/\d/.test(reason) ? reason.trim().slice(0, 240) : undefined;
+    const finalReason =
+      (modelOk ? cleanReason : undefined) ??
+      fallbackSongReason(content, state.known, composing.picks, finalScore);
     const previous = state.songs ?? (state.song ? [state.song] : []);
     const repeat = previous.some((s) => s.memories !== undefined && sameMemories(s.memories, composing.picks));
     const song: Song = {
@@ -2997,6 +3041,7 @@ function composed(
       lines: finalLines,
       score: finalScore,
       source,
+      ...(finalReason !== undefined && { reason: finalReason }),
     };
     events.push({ type: 'songComposed', lines: finalLines, score: finalScore, source });
     let next: GameState = { ...base, song, songs: [...previous, song], songsWritten: state.songsWritten + 1 };
@@ -3391,6 +3436,10 @@ function changeStat(content: Content, state: GameState, stat: string, by: number
     const at = stampNow(content, next);
     let stamps = withStamp(next.stamps, 'stats', stat, at);
     for (const sum of sums) stamps = withStamp(stamps, 'stats', sum, at);
+    // Rehearsing together softens neglect: every bandmate present feels checked in with.
+    if (stat === 'practice') {
+      for (const member of next.band) stamps = withStamp(stamps, 'talked', member.character, at);
+    }
     next = { ...next, stamps };
   }
   return next;
@@ -3789,6 +3838,18 @@ function finalizeWeekClose(
     .flatMap((r) => r.effects);
   const moveEffects = directorEffects(moves, state.stats);
 
+  // Snapshot player rank before show/director effects for indirect Show Night recap beats.
+  const chartRanking = director?.ranking && Object.hasOwn(content.rankings, director.ranking)
+    ? content.rankings[director.ranking]
+    : undefined;
+  const rankBefore = chartRanking ? rankOf(content, state, chartRanking).find((p) => p.entry.player) : undefined;
+  const lastSavedRank =
+    chartRanking && rankBefore ? state.lastPlaces?.[chartRanking.id]?.[rankBefore.entry.id] : undefined;
+  const hadFreshSong = state.flags['new-song-fresh'] === true;
+  const hadStreetBuzz = (state.stats['street-buzz'] ?? 0) > 0;
+  const hadHighLooks = (state.stats['looks'] ?? 0) >= 70;
+  const bandCount = state.band.length;
+
   // Raise week and stamp it, record the saved result BEFORE showing the news screen.
   const { weekClosing: _, ...withoutClosing } = state;
   const days = content.weeks?.unit === 'days';
@@ -3810,11 +3871,46 @@ function finalizeWeekClose(
     hookEffects.length > 0
       ? runEffects(content, raised, hookEffects, null, events, 0, 0, state)
       : settle(content, state, raised, events, roomOf(content, state.room));
+
+  // Build indirect, digit-free Show Night story beats (zero raw stats or numbers).
+  const recap: string[] = [];
+  if (hadFreshSong) {
+    const line = featuredSongLine(state.song);
+    recap.push(
+      line && !/\d/.test(line)
+        ? `The crowd caught onto your new song and sang back "${line}".`
+        : 'The crowd caught onto your fresh song by the second chorus.',
+    );
+  }
+  if (hadStreetBuzz) {
+    recap.push('Folk who caught you busking on the High Street packed out the basement.');
+  }
+  if (hadHighLooks) {
+    recap.push('A queue formed by the stage after the set—everyone wanted a selfie with {band}.');
+  }
+  if (bandCount >= 3) {
+    recap.push('{band} filled the basement stage—proper headliner energy.');
+  }
+  const rankAfter = chartRanking ? rankOf(content, applied, chartRanking).find((p) => p.entry.player) : undefined;
+  const climbed =
+    rankAfter !== undefined &&
+    ((rankBefore !== undefined && rankAfter.place < rankBefore.place) ||
+      (lastSavedRank !== undefined && rankAfter.place < lastSavedRank));
+  if (climbed) {
+    recap.push('Word spread fast—{band} climbed the Punland Charts tonight.');
+  }
+  const finalResult: WeekResult =
+    recap.length > 0
+      ? { ...result, recap: recap.map((line) => withBandName(line, applied.bandName)) }
+      : result;
+  const finalResults = (applied.weekResults ?? []).map((r) => (r.week === week ? finalResult : r));
+
   const shown: GameState = {
     ...applied,
-    weekClosing: { week, status: 'showing', result, after },
+    weekResults: finalResults,
+    weekClosing: { week, status: 'showing', result: finalResult, after },
   };
-  events.push({ type: 'weekClosed', week, result }, { type: 'saved' });
+  events.push({ type: 'weekClosed', week, result: finalResult }, { type: 'saved' });
   return shown;
 }
 
@@ -4255,7 +4351,16 @@ function say(
   events: GameEvent[],
   body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
 ): GameState {
-  const text = withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName))));
+  const text = withBandCritique(
+    content,
+    state,
+    withSongText(
+      content,
+      state,
+      withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName)))),
+    ),
+    (id) => memberMoodOf(content, state, id),
+  );
   events.push({
     type: 'said',
     line: text,

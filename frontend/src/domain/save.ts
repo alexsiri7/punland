@@ -118,6 +118,8 @@ export interface SaveGame {
   songsWritten?: number;
   /** Town clock minute of the day (0–1439, schema 1.61, #684); absent in older saves or at morning (540). */
   townMinute?: number;
+  /** Last-seen chart places per ranking, for chart movement indicators without raw scores. */
+  lastPlaces?: Record<string, Record<string, number>>;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -188,6 +190,7 @@ const isWeekResult = (v: unknown): v is WeekResult =>
   Array.isArray(v.moves) &&
   v.moves.every(isDirectorMove) &&
   isStrings(v.news) &&
+  (v.recap === undefined || isStrings(v.recap)) &&
   (v.source === 'ai' || v.source === 'fallback' || v.source === 'content') &&
   (v.seen === undefined || typeof v.seen === 'boolean');
 const isEffectArray = (v: unknown): v is Effect[] =>
@@ -224,7 +227,8 @@ const isSong = (value: unknown): boolean =>
   isStrings(value.lines) &&
   (value.memories === undefined || isStrings(value.memories)) &&
   (value.score === undefined || isValidSongScore(value.score)) &&
-  (value.source === undefined || SONG_SOURCES.includes(value.source));
+  (value.source === undefined || SONG_SOURCES.includes(value.source)) &&
+  (value.reason === undefined || typeof value.reason === 'string');
 
 function cloneSong(song: Song): Song {
   return {
@@ -233,6 +237,7 @@ function cloneSong(song: Song): Song {
     ...(song.memories !== undefined && { memories: [...song.memories] }),
     ...(song.score !== undefined && { score: song.score }),
     ...(song.source !== undefined && { source: song.source }),
+    ...(song.reason !== undefined && { reason: song.reason }),
   };
 }
 const isBand = (value: unknown): boolean =>
@@ -285,7 +290,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.weekClosing === undefined || isSavedWeekClosing(value.weekClosing)) &&
     (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong))) &&
     (value.songsWritten === undefined || isNonNegInt(value.songsWritten)) &&
-    (value.townMinute === undefined || isTownMinute(value.townMinute))
+    (value.townMinute === undefined || isTownMinute(value.townMinute)) &&
+    (value.lastPlaces === undefined || isRecordOf(value.lastPlaces, (r) => isRecordOf(r, isNonNegInt)))
   );
 }
 
@@ -365,11 +371,17 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
         week: r.week,
         moves: r.moves.map((m) => ({ ...m })),
         news: [...r.news],
+        ...(r.recap && r.recap.length > 0 && { recap: [...r.recap] }),
         source: r.source,
         ...(r.seen !== undefined && { seen: r.seen }),
       })),
     }),
     ...(savedWeekClosing(state.weekClosing) && { weekClosing: savedWeekClosing(state.weekClosing)! }),
+    ...(state.lastPlaces && Object.keys(state.lastPlaces).length > 0 && {
+      lastPlaces: Object.fromEntries(
+        Object.entries(state.lastPlaces).map(([rankingId, places]) => [rankingId, { ...places }]),
+      ),
+    }),
     ...(Object.keys(state.placed).length > 0 && {
       placed: Object.fromEntries(
         Object.entries(state.placed).map(([key, at]) => [key, written(at, unitsIn(content, key.split('/')[0] ?? ''))]),
@@ -493,6 +505,11 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         ? { weekSeed: game.weekSeed }
         : {}),
     ...restoredWeeks(save.weekResults, save.weekClosing),
+    ...(save.lastPlaces && Object.keys(save.lastPlaces).length > 0 && {
+      lastPlaces: Object.fromEntries(
+        Object.entries(save.lastPlaces).map(([rankingId, places]) => [rankingId, { ...places }]),
+      ),
+    }),
   };
 }
 
@@ -557,6 +574,7 @@ function restoredWeeks(
     week: r.week,
     moves: r.moves.map((m) => ({ ...m })),
     news: [...r.news],
+    ...(r.recap && r.recap.length > 0 && { recap: [...r.recap] }),
     source: r.source,
     ...(r.seen !== undefined && { seen: r.seen }),
   }));

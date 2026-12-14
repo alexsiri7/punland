@@ -500,21 +500,29 @@ export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, vis
 export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';
 export { fromSave, isSaveFor, isSaveGame, type SaveGame, type SavedPoint, toSave, type UnstampedSave } from './save';
 export {
+  analyzeSongMemories,
   candidatePoses,
   candidateSpots,
   type Compose,
   type Composing,
   DEFAULT_NEED_MORE,
+  dreamSongReaction,
   type Encounter,
   fallbackMemorySong,
   fallbackSong,
+  fallbackSongReason,
+  featuredSongLine,
+  feelingForTag,
   isValidSongScore,
   MEMORIES_PER_SONG,
   MEMORY_TEXT_MAX_CHARS,
+  type MemoryAnalysis,
   type MemorySongPick,
   memoryCandidates,
+  memoryFeelings,
   memoryHotspot,
   memoryName,
+  memoryResonance,
   memorySongPicks,
   memoryTagScore,
   type Met,
@@ -530,11 +538,20 @@ export {
   type SongPick,
   type SongSource,
   songCandidates,
+  songMasterCritique,
   songPicks,
   stronger,
   verses,
   withMemories,
+  withSongText,
 } from './song';
+export {
+  bandCritiqueLine,
+  bandFeedbackFacts,
+  type BandMoodInfo,
+  type MoodLookup,
+  withBandCritique,
+} from './bandFeedback';
 export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
 export {
   COP_EYE_BLINK_MS,

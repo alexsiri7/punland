@@ -37,6 +37,10 @@ export function createWeekResultsView(
   status.className = 'week-results-status';
   status.setAttribute('role', 'status');
 
+  const recap = doc.createElement('ul');
+  recap.className = 'week-results-recap';
+  recap.hidden = true;
+
   const list = doc.createElement('ul');
   list.className = 'week-results-news';
 
@@ -45,7 +49,7 @@ export function createWeekResultsView(
   close.className = 'week-results-close';
   close.textContent = 'Continue';
 
-  sheet.append(title, status, list, close);
+  sheet.append(title, status, recap, list, close);
   element.append(sheet);
 
   const dismiss = () => {
@@ -73,6 +77,8 @@ export function createWeekResultsView(
     const closing = session.state.weekClosing;
     if (!closing) {
       element.hidden = true;
+      recap.replaceChildren();
+      recap.hidden = true;
       list.replaceChildren();
       status.hidden = true;
       return;
@@ -83,6 +89,8 @@ export function createWeekResultsView(
     if (closing.status === 'asking') {
       status.textContent = "Tallying the week's news…";
       status.hidden = false;
+      recap.replaceChildren();
+      recap.hidden = true;
       list.replaceChildren();
       close.hidden = true;
       return;
@@ -90,6 +98,21 @@ export function createWeekResultsView(
     status.hidden = true;
     close.hidden = false;
     close.textContent = `Start Week ${closing.week + 1}`;
+    const beats = closing.result.recap ?? [];
+    if (beats.length > 0) {
+      recap.replaceChildren(
+        ...beats.map((line) => {
+          const item = doc.createElement('li');
+          item.className = 'week-results-recap-item';
+          item.textContent = withBandName(line, session.state.bandName);
+          return item;
+        }),
+      );
+      recap.hidden = false;
+    } else {
+      recap.replaceChildren();
+      recap.hidden = true;
+    }
     list.replaceChildren(
       ...closing.result.news.map((line) => {
         const item = doc.createElement('li');
