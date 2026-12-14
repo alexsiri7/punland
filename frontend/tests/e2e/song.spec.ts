@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { validateContent } from '../../src/content/validate';
+import { SONG_QUALITY_FACTOR } from '../../src/domain';
 import { expect, SAVE_KEY, test } from './fixtures';
 import {
   bundleUrl,
@@ -285,12 +286,12 @@ test('Writing a song from memories: reminisce, Add to the song, and AI coherence
     '"Night coach rolled me into town / three crows tried to shut me down"',
     { timeout: 30_000 },
   );
-  await expect.poll(() => savedLyrics(page)).toBe(80);
+  await expect.poll(() => savedLyrics(page)).toBe(4 * SONG_QUALITY_FACTOR);
 });
 
 test('Without the AI or on malformed score, memories compose deterministically with lines and tags', async ({ page }) => {
   // Requirement: Song quality from memory coherence (#544). Out-of-range score falls back to
-  // authored lines and deterministic affinity-tag score (all 3 share "arrival" -> score 5 -> +100).
+  // authored lines and deterministic affinity-tag score (all 3 share "arrival" -> score 5).
   test.slow();
   await page.route('**/song/compose', (route) =>
     route.fulfill({
@@ -326,7 +327,7 @@ test('Without the AI or on malformed score, memories compose deterministically w
     '"Got off the night coach with a tune. / Three crows told a stray cat to wait."',
     { timeout: 30_000 },
   );
-  await expect.poll(() => savedLyrics(page)).toBe(100);
+  await expect.poll(() => savedLyrics(page)).toBe(5 * SONG_QUALITY_FACTOR);
 });
 
 test('Act 2 write action opens the dream, reuses memories, and repeat sets add nothing', async ({ page }) => {
@@ -371,7 +372,7 @@ test('Act 2 write action opens the dream, reuses memories, and repeat sets add n
     await song.getByRole('button', { name: 'Add to the song' }).click();
   }
   await expect(game(page)).toHaveAttribute('data-scene', 'flat', { timeout: 60_000 });
-  await expect.poll(() => savedLyrics(page)).toBe(80);
+  await expect.poll(() => savedLyrics(page)).toBe(4 * SONG_QUALITY_FACTOR);
 
   // Second song via "write" again -> same three memories reused in a different order -> +0 lyrics.
   await clickHotspot(page, /^songwriting spot$/i);
@@ -383,5 +384,5 @@ test('Act 2 write action opens the dream, reuses memories, and repeat sets add n
   }
   await expect(game(page)).toHaveAttribute('data-scene', 'flat', { timeout: 60_000 });
   expect(calls).toBe(2);
-  await expect.poll(() => savedLyrics(page)).toBe(80);
+  await expect.poll(() => savedLyrics(page)).toBe(4 * SONG_QUALITY_FACTOR);
 });
