@@ -215,6 +215,16 @@ describe('the map', () => {
     expect(station).toMatchObject({ room: 'map', at: pin('coach-station') });
   });
 
+  it('marks the Co-op once the cat has been in it, and opens by its pin from there', () => {
+    const opened = play(withMap, [useMap]).state;
+    expect(present(opened, 'co-op')).toBe(false);
+    const shopped = { ...withMap, visited: [...withMap.visited, 'co-op'], room: 'co-op' };
+    const map = play(shopped, [useMap]).state;
+    expect(present(map, 'co-op')).toBe(true);
+    expect(map.at).toEqual(content.rooms['map']!.hotspots.find((h) => h.id === 'co-op')!.walkTo);
+    expect(play(map, [activate('co-op')]).state.room).toBe('co-op');
+  });
+
   it('goes to a marked place, or closes back where it was opened', () => {
     const opened = play(withMap, [useMap]).state;
     expect(play(opened, [activate('coach-station')]).state.room).toBe('coach-station');

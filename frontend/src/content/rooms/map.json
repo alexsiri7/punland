@@ -344,6 +344,38 @@
       ]
     },
     {
+      "id": "co-op",
+      "name": "The Co-op",
+      "verb": "Go to",
+      "target": {
+        "entity": "pin-co-op",
+        "at": {
+          "x": 3.02,
+          "z": -1.06
+        },
+        "state": "basket"
+      },
+      "walkTo": {
+        "x": 2.72,
+        "z": -0.72
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "co-op"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "visited": "co-op"
+        }
+      ]
+    },
+    {
       "id": "streets",
       "name": "Blank streets",
       "verb": "Look at",
