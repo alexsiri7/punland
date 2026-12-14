@@ -839,6 +839,36 @@
       "status": "passed",
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/hairbrush"
+    },
+    "character/extra-grey-fox": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-grey-fox"
+    },
+    "character/extra-teal-badger": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-teal-badger"
+    },
+    "character/extra-black-goat": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-black-goat"
+    },
+    "character/extra-celery": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-celery"
+    },
+    "character/extra-red-onion": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-red-onion"
+    },
+    "character/extra-parsnip": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-parsnip"
     }
   }
 }
