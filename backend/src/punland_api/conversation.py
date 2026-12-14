@@ -533,6 +533,10 @@ class CatContext:
     remaining_trigger_ids: frozenset[str]
     safe_taggable: tuple[tuple[str, str], ...]
     history: tuple[dict[str, Any], ...]
+    # Visible non-spoiler appearance on screen (e.g. "Gloomy crow in a scarf"), never a secret.
+    appearance: str | None = None
+    # Deepest open objectives this character specifically helps with: (goal_name, natural_ask).
+    helps_goals: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -2160,6 +2164,17 @@ def _build_cat_context(
     )
     wearing = tuple(story.wearing if story is not None else facts.wearing)
     current = tuple(entry for entry in conv.history if not entry.get("past"))
+    # Deepest open objectives this character specifically helps with (never polluted by other NPCs).
+    can = answers(character, facts)
+    answered_ids = {q for k, _ in can for q in k.answers} | {
+        q for k, _, _ in referrals(character, facts) for q in k.answers
+    }
+    direct_ids = answered_ids | frozenset(facts.helps)
+    helps_goals = tuple(
+        (o.name, objective_ask(o, character))
+        for o in reversed(objectives_of(character, facts))
+        if o.id in direct_ids
+    )[:2]
     return CatContext(
         character_id=character.id,
         character_name=character.name,
@@ -2188,6 +2203,8 @@ def _build_cat_context(
         remaining_trigger_ids=_remaining_trigger_ids(character, facts, just_fired),
         safe_taggable=safe_taggable,
         history=current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else (),
+        appearance=character.appearance,
+        helps_goals=helps_goals,
     )
 
 
@@ -2201,15 +2218,29 @@ _ROLE_LABELS: dict[str, str] = {
 }
 
 
-def _npc_label(character_id: str, character_name: str, *, knows_name: bool) -> str:
+def _npc_label(
+    character_id: str,
+    character_name: str,
+    *,
+    knows_name: bool,
+    appearance: str | None = None,
+) -> str:
     """Human-readable label for the person the cat is talking to, without leaking unknown names."""
     role = _ROLE_LABELS.get(character_id)
+    vis = appearance.strip() if appearance else ""
+    vis_lower = (
+        vis[0].lower() + vis[1:] if len(vis) > 1 and vis[0].isupper() and vis[1].islower() else vis
+    )
     if knows_name and character_name:
+        if vis_lower and vis_lower.lower() not in character_name.lower():
+            return f"{character_name} ({vis_lower})"
         if role and role.lower().removeprefix("the ") not in character_name.lower():
             return f"{character_name} ({role})"
         return character_name
     if role:
         return f"{role} (you do NOT know their name yet)"
+    if vis_lower:
+        return f"a {vis_lower} (you do NOT know their name yet)"
     return "this person (you do NOT know their name yet)"
 
 
@@ -2285,7 +2316,12 @@ def build_cat_options_messages(
     cat_knows_npc_name = (not ctx.hide_name and (ctx.met or bool(ctx.asked_name))) or (
         bool(ctx.character_name) and says_name(ctx.character_name, spoken_so_far)
     )
-    other_label = _npc_label(ctx.character_id, ctx.character_name, knows_name=cat_knows_npc_name)
+    other_label = _npc_label(
+        ctx.character_id,
+        ctx.character_name,
+        knows_name=cat_knows_npc_name,
+        appearance=ctx.appearance,
+    )
 
     state_lines = ["### WHAT YOU (THE CAT) KNOW"]
     if cat_knows_npc_name and ctx.character_name:
@@ -2350,7 +2386,19 @@ def build_cat_options_messages(
             'line, and make Option 3 ONE natural goodbye with kind:"leave".'
         )
     else:
-        if ctx.active_goals:
+        if ctx.helps_goals:
+            primary_name, primary_ask = ctx.helps_goals[0]
+            state_lines.append(
+                f"- YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: {primary_name} "
+                f'(e.g. "{primary_ask}"). Make Option 1 directly pursue THIS with them!'
+            )
+            if ctx.active_goals:
+                goals_str = _capped(_listed(list(ctx.active_goals)), 240)
+                state_lines.append(
+                    "- Other broader active goals (background context only — prioritize YOUR MAIN "
+                    f"GOAL WITH THIS PERSON above): {goals_str}."
+                )
+        elif ctx.active_goals:
             state_lines.append(
                 "- Your active goals (paraphrase naturally in 1st person — NEVER paste labels "
                 f"verbatim): {_capped(_listed(list(ctx.active_goals)), 240)}."
@@ -2380,10 +2428,12 @@ def build_cat_options_messages(
             state_lines.append(
                 "### OPTIONS TO WRITE\n"
                 "You just walked up and have not spoken yet. Write 3 short, distinct openers:\n"
-                "1. Directly pursue your active goal in your own plain words (e.g. if looking "
-                "for where musicians play or a stage, ask straight out — never small talk).\n"
-                "2. Simple curiosity about this person or place (NEVER invent room features, "
-                "aisles, or walls not mentioned above!).\n"
+                "1. Directly pursue YOUR MAIN GOAL WITH THIS PERSON (or your priority question / "
+                "active goal) in plain 1st-person words (ask straight out — never small talk, and "
+                "never ask them about someone else's unrelated chore!).\n"
+                "2. Simple curiosity about this person (ONLY using what is visibly listed above) "
+                "or this place in general (NEVER invent fires, drinks, furniture, aisles, walls, "
+                "or props not listed above!).\n"
                 "3. A plain friendly hello that asks for nothing."
             )
     elif settled_after:
@@ -2437,12 +2487,16 @@ def build_cat_options_messages(
 
     if ctx.opening:
         if ctx.said:
-            transcript.append(f"{speaker_them}: {ctx.said}")
-        transcript_block = (
-            "### CONVERSATION SO FAR\n" + "\n".join(transcript)
-            if transcript
-            else "### CONVERSATION SO FAR\n(You just walked up to them; nobody has spoken yet.)"
-        )
+            transcript_block = f"### CONVERSATION SO FAR\n{speaker_them}: {ctx.said}"
+        elif transcript:
+            transcript_block = (
+                "### EARLIER VISIT (you just walked up again to start a new chat — still pursue "
+                "YOUR MAIN GOAL WITH THIS PERSON if it is open!)\n" + "\n".join(transcript)
+            )
+        else:
+            transcript_block = (
+                "### CONVERSATION SO FAR\n(You just walked up to them; nobody has spoken yet.)"
+            )
         task = "Now write 3 short, distinct opening options YOU (the cat) could say as JSON."
     else:
         if ctx.showing:
@@ -2598,7 +2652,10 @@ def suggested_ask(
     }
     objectives = objectives_of(character, facts)
     helped = (frozenset(facts.helps) | hinted) - answered
-    here = frozenset(facts.here) - answered - helped
+    # Only fall back to other NPCs' room objectives (`here`, e.g. egg in the Co-op) when this
+    # character has no open answers or helped objectives of its own (never hijack Edgar Allan Caw
+    # with Billy the Goat's "wash a plate" chore across the pub!).
+    here = frozenset() if (answered or helped) else (frozenset(facts.here) - answered - helped)
     questions = character.questions or {}
     topics = (
         [questions[q] for q in facts.questions if q in questions and q in answered]
@@ -2607,8 +2664,15 @@ def suggested_ask(
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in here]
         + [questions[q] for q in facts.questions if q in questions and q not in answered]
     )
-    asked_before = [e["text"] for e in conv.history if e.get("speaker") == "cat"]
-    if reply:
+    # On a fresh conversation opening (`reply is None`), nothing has been asked in THIS chat yet,
+    # so always allow asking about any still-open objective (even if the cat walked away from an
+    # earlier visit). Mid-conversation, skip topics already asked in current (non-past) turns.
+    if reply is None:
+        asked_before: list[str] = []
+    else:
+        asked_before = [
+            e["text"] for e in conv.history if e.get("speaker") == "cat" and not e.get("past")
+        ]
         asked_before.append(reply)
     return next(
         (q for q in topics if not any(covers(said, q) for said in asked_before)),

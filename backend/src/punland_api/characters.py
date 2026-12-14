@@ -160,8 +160,10 @@ class Person:
 
     id: str
     name: str
-    pronouns: str
+    pronouns: str | None = None
     words: tuple[str, ...] = ()
+    # Visible appearance shown before the cat learns their name (e.g. "Gloomy crow in a scarf").
+    appearance: str | None = None
 
 
 @dataclass(frozen=True)
@@ -190,6 +192,8 @@ class Character:
     people: tuple[Person, ...] = ()
     # Its own pronouns, from its sheet (schema 1.87), for when content/characters.json isn't there.
     pronouns: str | None = None
+    # Visible non-spoiler appearance label shown on screen (from `stranger` in characters.json).
+    appearance: str | None = None
 
 
 def _text(data: dict, key: str, source: str) -> str:
@@ -527,8 +531,7 @@ def _pronouns(data: dict, source: str) -> str | None:
 
 
 def people_from_content(data: object, source: str) -> tuple[Person, ...]:
-    """Every character's pronouns from `content/characters.json` (schema 1.87); those without
-    any are left out."""
+    """Every character's pronouns and visible `stranger` label from `content/characters.json`."""
     if not isinstance(data, dict):
         raise ValueError(f"{source}: must be a JSON object")
     characters = data.get("characters", [])
@@ -537,12 +540,20 @@ def people_from_content(data: object, source: str) -> tuple[Person, ...]:
     people = []
     for char in characters:
         raw = _pronouns(char, source)
-        if raw is None:
+        stranger = char.get("stranger")
+        appearance = stranger.strip() if isinstance(stranger, str) and stranger.strip() else None
+        if raw is None and appearance is None:
             continue
         char_id = _text(char, "id", source)
         name = _text(char, "name", source)
         people.append(
-            Person(id=char_id, name=name, pronouns=raw, words=_mention_words(char_id, name))
+            Person(
+                id=char_id,
+                name=name,
+                pronouns=raw,
+                words=_mention_words(char_id, name),
+                appearance=appearance,
+            )
         )
     return tuple(people)
 
@@ -550,18 +561,31 @@ def people_from_content(data: object, source: str) -> tuple[Person, ...]:
 def attach_people(
     characters: dict[str, Character], people: tuple[Person, ...]
 ) -> dict[str, Character]:
-    """Give every sheet the cast's pronouns: `people` from content/characters.json, and the
-    pronouns on the sheets themselves for anyone it doesn't list (the packaged sheets come
-    without content/characters.json)."""
-    listed = {p.id for p in people}
-    people = people + tuple(
-        Person(id=c.id, name=c.name, pronouns=c.pronouns, words=_mention_words(c.id, c.name))
+    """Give every sheet the cast's pronouns and visible `stranger` appearance."""
+    appearances = {p.id: p.appearance for p in people if p.appearance}
+    pronoun_people = tuple(p for p in people if p.pronouns is not None)
+    listed = {p.id for p in pronoun_people}
+    pronoun_people = pronoun_people + tuple(
+        Person(
+            id=c.id,
+            name=c.name,
+            pronouns=c.pronouns,
+            words=_mention_words(c.id, c.name),
+            appearance=c.appearance,
+        )
         for c in characters.values()
         if c.pronouns is not None and c.id not in listed
     )
-    if not people:
+    if not pronoun_people and not appearances:
         return characters
-    return {char_id: replace(char, people=people) for char_id, char in characters.items()}
+    return {
+        char_id: replace(
+            char,
+            people=pronoun_people if pronoun_people else char.people,
+            appearance=char.appearance or appearances.get(char_id),
+        )
+        for char_id, char in characters.items()
+    }
 
 
 def attach_gives_hints(
@@ -692,6 +716,11 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
         must_not_reveal=_sheet_parts(data, "mustNotReveal", source),
         gives_hints=data.get("givesHints") is True,
         pronouns=_pronouns(data, source),
+        appearance=(
+            data["stranger"].strip()
+            if isinstance(data.get("stranger"), str) and data["stranger"].strip()
+            else None
+        ),
     )
 
 

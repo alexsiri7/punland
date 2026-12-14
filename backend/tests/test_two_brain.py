@@ -563,3 +563,70 @@ def test_dialogue_turn_sse_emits_delta_then_line_then_done() -> None:
     assert [payload["text"] for name, payload in events if name == "delta"] == ["Evening, ", "kid."]
     assert events[2][1] == {"line": "Evening, kid.", "mood": "curious"}
     assert events[3][1]["line"] == "Evening, kid."
+
+
+def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() -> None:
+    from punland_api.facts import Objective
+
+    chars = load_characters()
+    edgar = chars["second-crow"]
+    assert edgar.appearance == "Gloomy crow in a scarf"
+
+    objs = [
+        Objective(id="become-star", name="Become a star"),
+        Objective(id="play-crows", name="Get a slot to play"),
+        Objective(
+            id="convince-edgar",
+            name="Convince the gloomy crow",
+            ask="How do I convince Edgar Allan Caw?",
+        ),
+        Objective(id="wash-plates", name="Wash a plate to serve it on"),
+    ]
+    facts = GameFacts(
+        act="1",
+        carrying=["guitar"],
+        flags={"crows-explained": True},
+        goals=["arrival", "go-crows", "meet-crows", "convince-sheryl"],
+        shown=[o.id for o in objs],
+        talked=["second-crow"],
+        met=["second-crow"],
+        objectives=objs,
+        helps=["become-star", "play-crows", "convince-edgar"],
+        here=["convince-edgar", "wash-plates"],
+        story=Story(
+            active=[o.name for o in objs],
+            at="Inside The Three Crows",
+            carrying=["Guitar"],
+        ),
+    )
+
+    # Prior visit where the cat already asked about convincing before leaving (not marked past).
+    prior_visit = Conversation(
+        history=(
+            {"speaker": "cat", "text": "How do I convince you?"},
+            {"speaker": "character", "text": "All three of us must agree."},
+        )
+    )
+    opening_prompt = prepare(edgar, prior_visit, None, frozenset(["guitar"]), facts)
+    assert opening_prompt.suggest == "How do I convince you?"
+    cat_user = build_cat_options_messages(opening_prompt)[1]["content"]
+    assert "Edgar Allan Caw (gloomy crow in a scarf)" in cat_user
+    assert "YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: Convince the gloomy crow" in cat_user
+    assert "Priority question for Option 1" in cat_user
+    assert '"How do I convince you?"' in cat_user
+
+    # Mid-conversation after asking Edgar's goals: never fall through to Billy's wash-plates!
+    mid_prompt = prepare(
+        edgar,
+        Conversation(
+            history=(
+                {"speaker": "cat", "text": "How do I convince you?"},
+                {"speaker": "cat", "text": "How do I get a slot to play?"},
+                {"speaker": "cat", "text": "How do I become a star?"},
+            )
+        ),
+        "Anything else?",
+        frozenset(["guitar"]),
+        facts,
+    )
+    assert mid_prompt.suggest != "How do I wash a plate to serve it on?"
