@@ -123,9 +123,18 @@ export function mountUi(
     dialogue,
     {
       ...on,
-      turn: (character, turn) => {
+      turn: (character, turn, alreadySpoke) => {
         dev?.turn(character, turn);
-        on.turn?.(character, turn);
+        if (!alreadySpoke) on.turn?.(character, turn);
+      },
+      spoke: (character, preview) => {
+        on.turn?.(character, {
+          line: preview.line,
+          options: [],
+          ended: false,
+          ...(preview.mood !== undefined && { mood: preview.mood }),
+          ...(preview.gesture !== undefined && { gesture: preview.gesture }),
+        });
       },
       hold: () => progress.hold(),
     },

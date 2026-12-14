@@ -1740,6 +1740,14 @@ body {
   display: none;
 }
 
+.dialogue-options-loading {
+  padding: calc(7px * var(--s)) calc(12px * var(--s));
+  font: 500 calc(15px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-text);
+  opacity: 0.55;
+  letter-spacing: 0.15em;
+}
+
 .dialogue-options button,
 .dialogue-own textarea,
 .dialogue-own button,
