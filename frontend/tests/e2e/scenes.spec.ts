@@ -16,6 +16,8 @@ import {
   enterPub,
   game,
   hotspot,
+  lookToward,
+  talkTo,
   inventoryItem,
   lighthouse,
   manifest,
@@ -32,7 +34,6 @@ import {
   stubDialogue,
   SUPPORTED_SCHEMA,
   toHighStreet,
-  toMusicShop,
   useItemOn,
   travel,
   tuneStoryBundle,
@@ -561,8 +562,8 @@ test('Entering the pub', async ({ page }) => {
 test('The High Street, by the map', async ({ page }) => {
   test.slow(); // the walk up the road takes the cop's lines first, as in Entering the pub
   // Requirement: The map is the way to navigate. The map goes to the High Street, with the music
-  // shop and the Song Master's intercom, no signposts, and the flyer inside the music shop; back to
-  // the pub by the map too.
+  // shop and the Song Master's intercom, no signposts, and the flyer on the Co-op's noticeboard;
+  // back to the pub by the map too.
   await startOutsidePub(page);
   await toHighStreet(page);
   for (const name of [content.musicShop, content.intercom]) {
@@ -570,8 +571,12 @@ test('The High Street, by the map', async ({ page }) => {
   }
   await expect(hotspot(page, /three crows|mayor/i)).toHaveCount(0);
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
-  await toMusicShop(page);
-  await expect(hotspot(page, content.lessonFlyer)).toBeAttached();
+  await lookToward(page, content.coOp, 'right');
+  await talkTo(page, content.coOp);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coOpRoom, { timeout: 20_000 });
+  // The noticeboard is past the left of the Co-op's first view.
+  await lookToward(page, content.lessonFlyer, 'left');
+  await expect(hotspot(page, content.lessonFlyer)).toBeVisible();
   await travel(page, content.places.pub, content.opening);
 });
 

@@ -437,7 +437,7 @@
     "amp-manual": {
       "name": "Amp manual",
       "noUse": "I can't plug a manual in.",
-      "model": "object/flyer",
+      "model": "object/amp-manual",
       "onUse": [
         {
           "effects": [

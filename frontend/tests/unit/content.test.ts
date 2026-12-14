@@ -26,7 +26,7 @@ const OPENING = 'content/rooms/opening.json';
 const COACH_STATION = 'content/rooms/coach-station.json';
 const MAP = 'content/rooms/map.json';
 const PUB = 'content/rooms/pub.json';
-const MUSIC_SHOP = 'content/rooms/music-shop.json';
+const CO_OP = 'content/rooms/co-op.json';
 const CHARACTERS = 'content/characters.json';
 const OBJECTS = 'content/objects.json';
 const STATS = 'content/stats.json';
@@ -374,9 +374,9 @@ describe('content validation', () => {
     },
     {
       problem: 'an unknown item in a pickup',
-      file: MUSIC_SHOP,
+      file: CO_OP,
       edit: (room) => (hotspot(room, 'lesson-flyer').interactions[0].effects[2].pickUp = 'kazoo'),
-      field: 'hotspots[4].interactions[0].effects[2].pickUp',
+      field: 'hotspots[19].interactions[0].effects[2].pickUp',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -694,9 +694,9 @@ describe('content validation', () => {
     },
     {
       problem: 'an unknown item in a condition',
-      file: MUSIC_SHOP,
+      file: CO_OP,
       edit: (room) => (hotspot(room, 'lesson-flyer').presentWhen[0].not.pickedUp = 'kazoo'),
-      field: 'hotspots[4].presentWhen[0].not.pickedUp',
+      field: 'hotspots[19].presentWhen[0].not.pickedUp',
       message: /"kazoo" is not a known item/,
     },
     {

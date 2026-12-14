@@ -134,20 +134,12 @@ export const content = {
   /** The High Street's room id, and the music shop's. */
   highStreet: 'high-street',
   musicShopRoom: 'music-shop',
-  /** The Song Master's flyer in the music shop: something the cat can pick up. */
+  /** The Song Master's flyer, pinned on the Co-op's noticeboard: something the cat can pick up. */
   lessonFlyer: /song master's flyer/i,
-  /**
-   * A point on the Song Master's flyer, in scene pixels, clear of the player at the shop's start:
-   * it leans on the front of the counter, near Mr P. Ano. A little above where it stands.
-   */
-  get lessonFlyerSprite(): { x: number; y: number } {
-    const at = scenePoint('music-shop', musicShop.hotspots.find((h: { id: string }) => h.id === 'lesson-flyer').target.at);
-    return { x: at.x, y: at.y - 12 };
-  },
-  /** A walkable spot on the music shop's floor, in scene pixels: where the cat comes in. */
-  get musicShopFloor(): { x: number; y: number } {
-    return scenePoint('music-shop', musicShop.start);
-  },
+  /** The Co-op on the High Street, its room id, and its noticeboard, where the flyer is pinned. */
+  coOp: /^the co-op$/i,
+  coOpRoom: 'co-op',
+  noticeboard: /^noticeboard$/i,
   intercom: /intercom/i,
   // Just a door until the lesson flyer names whose it is.
   flatDoor: /^(door|song master's door)$/i,
@@ -592,6 +584,12 @@ export async function scenePixel(page: Page, at: { x: number; y: number }): Prom
   return [...firstPixel(png)];
 }
 
+/** The colour of one pixel of the page, at a point in CSS pixels (where a view that follows the cat rests). */
+export async function pagePixel(page: Page, at: { x: number; y: number }): Promise<number[]> {
+  const png = await page.screenshot({ clip: { x: Math.round(at.x), y: Math.round(at.y), width: 1, height: 1 } });
+  return [...firstPixel(png)];
+}
+
 // A one-pixel PNG has a single scanline, and every PNG filter leaves its first pixel as is.
 function firstPixel(png: Buffer): Buffer {
   const idat: Buffer[] = [];
@@ -683,6 +681,70 @@ export async function toMusicShop(page: Page): Promise<void> {
   await toHighStreet(page);
   await clickHotspot(page, content.musicShop);
   await expect(game(page)).toHaveAttribute('data-scene', content.musicShopRoom);
+}
+
+/**
+ * Scrolls a wide room's view toward `dir` by its edge arrow until a hotspot past that edge is
+ * drawn in the view (its button shows), as a player looks along a street before walking there.
+ */
+export async function lookToward(page: Page, name: string | RegExp, dir: 'left' | 'right'): Promise<void> {
+  const more = page.getByRole('button', { name: `More room to the ${dir}` });
+  for (let i = 0; i < 6 && !(await hotspot(page, name).isVisible()); i++) {
+    if (await more.isVisible()) await more.click();
+    await page.waitForTimeout(1500);
+  }
+  // The view glides there: wait until the hotspot is drawn in the same place twice running.
+  let was = await hotspot(page, name).boundingBox();
+  await expect
+    .poll(async () => {
+      const now = await hotspot(page, name).boundingBox();
+      const still = !!was && !!now && Math.hypot(now.x - was.x, now.y - was.y) < 1;
+      was = now;
+      return still;
+    }, { intervals: [500] })
+    .toBe(true);
+}
+
+/** To the Co-op on the High Street, by the map: it is along to the right of the street's first view. */
+export async function toCoOp(page: Page): Promise<void> {
+  await toHighStreet(page);
+  await toCoOpFromHere(page);
+}
+
+/** Into the Co-op from where the cat is on the High Street. */
+async function toCoOpFromHere(page: Page): Promise<void> {
+  await lookToward(page, content.coOp, 'right');
+  // Through its button, as a keyboard player would: the shopfront is wide, and a click while the
+  // view still drifts can land on the pavement in front of it.
+  await talkTo(page, content.coOp);
+  await expect(game(page)).toHaveAttribute('data-scene', content.coOpRoom, { timeout: 20_000 });
+}
+
+/**
+ * To the Co-op's noticeboard, where the Song Master's flyer is pinned: the board is past the left
+ * of the Co-op's first view, so the view is scrolled there before the cat walks up to it.
+ */
+export async function toNoticeboard(page: Page): Promise<void> {
+  await toCoOp(page);
+  await lookToward(page, content.noticeboard, 'left');
+  await talkTo(page, content.noticeboard);
+  await expect(game(page)).not.toHaveAttribute('data-say', '', { timeout: 20_000 });
+  await skipLines(page);
+}
+
+/**
+ * From the High Street to the Co-op's noticeboard for the Song Master's flyer, and back out to the
+ * High Street with it: the cat comes out by the Co-op, along the street from the Song Master's door.
+ */
+export async function fetchFlyer(page: Page): Promise<void> {
+  await toCoOpFromHere(page);
+  await lookToward(page, content.lessonFlyer, 'left');
+  await clickHotspot(page, content.lessonFlyer);
+  await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
+  await skipLines(page);
+  await lookToward(page, content.wayOut, 'right');
+  await talkTo(page, content.wayOut);
+  await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 20_000 });
 }
 
 /**

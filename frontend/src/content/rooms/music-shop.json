@@ -321,61 +321,20 @@
       ]
     },
     {
-      "id": "lesson-flyer",
-      "name": "Song Master's flyer",
-      "verb": "Pick up",
-      "target": {
-        "entity": "lesson-flyer",
-        "at": {
-          "x": 0.6,
-          "z": -2.13
-        }
-      },
-      "walkTo": {
-        "x": 0.6,
-        "z": -1.6
-      },
-      "interactions": [
-        {
-          "verb": "pickup",
-          "effects": [
-            {
-              "learn": "sm-gives-lessons"
-            },
-            {
-              "say": "\"Songwriting lessons with the Song Master. Ring the bell.\" Don't mind if I do."
-            },
-            {
-              "pickUp": "lesson-flyer"
-            },
-            {
-              "sound": "sfx/pickup"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "not": {
-            "pickedUp": "lesson-flyer"
-          }
-        }
-      ]
-    },
-    {
       "id": "amp-manual",
       "name": "Amp manual",
       "verb": "Look at",
       "target": {
         "entity": "amp-manual",
         "at": {
-          "x": 1,
-          "z": -2.13
-        }
+          "x": -1.72,
+          "z": -2.1
+        },
+        "place": "amp"
       },
       "walkTo": {
-        "x": 1,
-        "z": -1.6
+        "x": -1.72,
+        "z": -1.75
       },
       "interactions": [
         {
@@ -395,7 +354,7 @@
               "say": "\"AMPLIFIERS: THE MANUAL.\" A sticker on the front: SHOP COPY. DO NOT REMOVE."
             },
             {
-              "give": "amp-manual"
+              "pickUp": "amp-manual"
             },
             {
               "sound": "sfx/pickup"

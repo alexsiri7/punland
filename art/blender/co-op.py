@@ -796,6 +796,9 @@ class CoOp:
             add_box(nb, (cx, cy, z + 0.09), (cx + cw, cy + chh, z + 0.10), col)
             add_box(nb, (cx + cw * 0.45, cy + chh - 0.05, z + 0.10), (cx + cw * 0.55, cy + chh - 0.01, z + 0.11), "poster-red")
         self.room.hotspot("noticeboard", nb.finish("noticeboard"), sign_n, strict=False)
+        # Prop place on the board's face, in the gap between the violet and teal cards, where the
+        # Song Master's flyer is pinned (`place_noticeboard`, object/flyer, printed side out).
+        self.room.place_node("noticeboard", (-7.31, 1.64, z + 0.112), facing=3)
         # Trolleys nested in a bay: wire baskets on wheels, in the shop's green.
         for k in range(3):
             tx = -6.55 + k * 0.22

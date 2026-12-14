@@ -4,7 +4,6 @@ import {
   bag,
   clickHotspot,
   clickItem,
-  clickScene,
   content,
   continueGame,
   game,
@@ -15,12 +14,12 @@ import {
   inventory,
   inventoryItem,
   newGame,
+  pagePixel,
   playerPosition,
-  scenePixel,
   seedSave,
   skipLines,
   startOutsidePub,
-  toMusicShop,
+  toNoticeboard,
   useItemOn,
   useItemOnItem,
 } from './play';
@@ -33,24 +32,17 @@ test('Picking up', async ({ page }) => {
   // Requirement: Picking up items. Items can be picked up from rooms into the inventory.
   test.slow();
   await startOutsidePub(page);
-  await toMusicShop(page);
-  // The dog's cutscene on walking in, first.
-  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
-  await expect.poll(() => playerPosition(page)).not.toBeNull();
-  const flyer = await scenePixel(page, content.lessonFlyerSprite);
+  await toNoticeboard(page);
+  // A point on the flyer, where it is drawn on the board while the view rests at the board.
+  const box = await hotspot(page, content.lessonFlyer).boundingBox();
+  if (!box) throw new Error('the flyer is not placed');
+  const onFlyer = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const flyer = await pagePixel(page, onFlyer);
   await clickHotspot(page, content.lessonFlyer);
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
   await expect(inventoryItem(page, content.lessonFlyer)).toBeAttached();
   // The flyer leaves the room's art too, not just its hotspot.
-  const pavement = content.musicShopFloor;
-  await clickScene(page, pavement);
-  await expect
-    .poll(async () => {
-      const at = await playerPosition(page);
-      return at && Math.hypot(at.x - pavement.x, at.y - pavement.y);
-    })
-    .toBeLessThan(24);
-  expect(await scenePixel(page, content.lessonFlyerSprite)).not.toEqual(flyer);
+  await expect.poll(() => pagePixel(page, onFlyer)).not.toEqual(flyer);
 });
 
 test('A use that works', async ({ page }) => {
@@ -167,7 +159,7 @@ test('Two items that do not go together', async ({ page }) => {
   // selects that item instead: the flyer does nothing for the broken guitar.
   test.slow();
   await startOutsidePub(page);
-  await toMusicShop(page);
+  await toNoticeboard(page);
   await clickHotspot(page, content.lessonFlyer);
   await useItemOnItem(page, content.lessonFlyer, content.brokenGuitar);
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveAttribute('aria-pressed', 'true');

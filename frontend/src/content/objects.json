@@ -338,7 +338,7 @@
     {
       "id": "amp-manual",
       "name": "Amp manual",
-      "model": "object/flyer"
+      "model": "object/amp-manual"
     },
     {
       "id": "bathroom-glass",
