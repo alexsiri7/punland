@@ -492,6 +492,8 @@ export {
   type ServiceState,
   type ServiceStep,
   stepServer,
+  suspendServer,
+  syncServerAt,
 } from './service';
 export { leave, VISIT_AWAY_MS, VISIT_STAY_MS, type VisitPhase, type Visitor, visitor, visitStep } from './visit';
 export { type ModelFileEntry, type ModelFileKind, modelFileFor, modelFileProblem, standInFor } from './modelfile';

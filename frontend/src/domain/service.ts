@@ -224,6 +224,67 @@ export function removeServer(state: ServiceState, serverId: string): ServiceStat
 }
 
 /**
+ * Suspends a server (e.g. when a visiting server leaves the room or goes offstage): releases any
+ * orders or empties it had claimed, drops its held item/tray, resets it to `idle`, and optionally
+ * updates its floor position so returning from a visit never teleports back to stale coordinates.
+ */
+export function suspendServer(state: ServiceState, serverId: string, at?: FloorPoint): ServiceState {
+  const srv = Object.hasOwn(state.servers, serverId) ? state.servers[serverId] : undefined;
+  if (!srv) return state;
+  const orders = state.orders.map((order): ServiceOrder => {
+    if (order.status !== 'claimed' || order.server !== serverId) return order;
+    const { server: _dropped, ...rest } = order;
+    return { ...rest, status: 'open' };
+  });
+  const claimedClears: Record<PlaceId, string> = {};
+  for (const [place, owner] of Object.entries(state.claimedClears)) {
+    if (owner !== serverId) claimedClears[place] = owner;
+  }
+  const reset: ServerState = {
+    ...srv,
+    phase: 'idle',
+    at: at ? { ...at } : { ...srv.at },
+    route: [],
+    job: null,
+    holding: null,
+    pauseLeft: 0,
+    speed: 0,
+    velocity: ZERO,
+    waited: 0,
+    bestDist: Infinity,
+    replanned: false,
+    yielded: false,
+    targetOrderId: undefined,
+    targetPlace: undefined,
+  };
+  return {
+    ...state,
+    servers: { ...state.servers, [serverId]: reset },
+    orders,
+    claimedClears,
+  };
+}
+
+/** Updates an idle server's position (e.g. when a visiting server finishes walking back in). */
+export function syncServerAt(state: ServiceState, serverId: string, at: FloorPoint): ServiceState {
+  const srv = Object.hasOwn(state.servers, serverId) ? state.servers[serverId] : undefined;
+  if (!srv) return state;
+  return {
+    ...state,
+    servers: {
+      ...state.servers,
+      [serverId]: {
+        ...srv,
+        at: { ...at },
+        route: [],
+        speed: 0,
+        velocity: ZERO,
+      },
+    },
+  };
+}
+
+/**
  * Opens an order for a customer who has sat down or arrived at the bar. If the customer already
  * has an active order entry for this visit, returns `state` unchanged.
  */
@@ -478,8 +539,11 @@ function stepWalk(
           else break;
         }
         if (!segmentFree(at, route[0]!, steerFloor, blocking) && insidePolygon(end, steerFloor)) {
-          route = way(config, at, end);
-          if (route.length === 0) break;
+          const nearAt = { x: at.x + (route[0]!.x - at.x) * 1e-3, y: at.y + (route[0]!.y - at.y) * 1e-3 };
+          if (!insidePolygon(nearAt, steerFloor) || !segmentFree(nearAt, route[0]!, steerFloor, blocking)) {
+            route = way(config, at, end);
+            if (route.length === 0) break;
+          }
         }
       }
       while (route.length > 1 && distance(at, route[0]!) < 1e-6) route.shift();
@@ -514,9 +578,12 @@ function stepWalk(
         if (!replanned && inFloor && insidePolygon(end, steerFloor)) {
           const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
           if (round.length > 0) {
-            const detour = way({ ...config, obstacles: [...config.obstacles, ...round] }, at, end);
-            const detourEnd = detour.at(-1);
+            const raw = walkPath(at, end, config.floor, [...config.obstacles, ...round]);
+            const detourEnd = raw.at(-1);
             if (detourEnd && distance(detourEnd, end) <= 1e-3) {
+              const detour = config.gait.ease
+                ? smoothPath(at, raw, config.floor, [...config.obstacles, ...round], ROUND_RADIUS, config.gait.space)
+                : raw;
               return {
                 server: { ...srv, at, route: detour, speed: 0, velocity: ZERO, waited: 0, bestDist: Infinity, replanned: true, yielded: false },
                 arrived: false,
@@ -556,6 +623,14 @@ function stepWalk(
       };
     }
     remainMs = left;
+  }
+
+  if (route.length > 0 && steerFloor.length >= 3 && insidePolygon(at, steerFloor)) {
+    const end = route.at(-1)!;
+    const blocking = steerObstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(end, o));
+    if (!segmentFree(at, route[0]!, steerFloor, blocking) && insidePolygon(end, steerFloor)) {
+      route = way(config, at, end);
+    }
   }
 
   const nextSpeed = config.gait.ease ? easedSpeed(speed, config.gait.pace, groundLength(at, route, config.gait.space), remainMs) : config.gait.pace;
@@ -886,11 +961,13 @@ export function stepServer(
           return { state: cur, walking: !walked.waiting, waiting: walked.waiting, actions };
         }
         // Arrived at the customer's table: turn to customer, play `give`, putDown prop.
+        // Without a tray, handing over the last item empties the server's hands; with a tray,
+        // the server keeps carrying the tray to clear nearby empties or return it to `back`.
         const restIds = validIds.slice(1);
         const orders = cur.orders.map((o): ServiceOrder =>
           o.id === nextOrder.id ? { ...o, status: 'served' } : o,
         );
-        const dropHold = restIds.length === 0;
+        const dropHold = restIds.length === 0 && srv.config.tray === undefined;
         srv = {
           ...srv,
           phase: 'delivering',
@@ -948,8 +1025,18 @@ export function stepServer(
           if (srv.route.length === 0) continue;
           return { state: cur, walking: true, waiting: false, actions };
         }
-        // Remaining items were cancelled after delivering an earlier item on the tray.
+        // Still holding a tray (finished deliveries) or leftover item after cancellation:
+        // with a tray, bus any waiting empties on the way back; otherwise return to `back`.
         if (srv.holding) {
+          if (srv.config.tray !== undefined) {
+            const nextJob = chooseServerJob(srv.config, cur, props);
+            if (nextJob.kind === 'clear') {
+              cur = beginJob(cur, srv, nextJob);
+              srv = cur.servers[serverId]!;
+              if (srv.route.length === 0) continue;
+              return { state: cur, walking: true, waiting: false, actions };
+            }
+          }
           srv = headTo(srv, 'toReturn', srv.config.backAt, { job: null });
           cur = withServer(cur, srv);
           if (srv.route.length === 0) continue;

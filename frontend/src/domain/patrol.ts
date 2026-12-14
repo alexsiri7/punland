@@ -1,6 +1,13 @@
 import { isPatrolPool, type Patrol, type PatrolEntry, type PatrolPoint, type PatrolStop } from './content';
 import { resolvePatrolPath } from './errand';
-import { type FloorPoint, insideObstacle, insidePolygon, segmentFree, smoothPath, walkPath } from './geometry';
+import {
+  type FloorPoint,
+  insideObstacle,
+  insidePolygon,
+  segmentFree,
+  smoothPath,
+  walkPath,
+} from './geometry';
 import {
   checkSteerProgress,
   clearanceFrom,
@@ -239,8 +246,16 @@ function legOf(
   gait: Gait,
 ): FloorPoint[] {
   const walkable = floor.length >= 3 && insidePolygon(from, floor) && insidePolygon(to, floor);
-  const corners = walkable ? walkPath(from, to, floor, obstacles) : [{ ...to }];
-  return walkable && gait.ease ? smoothPath(from, corners, floor, obstacles, ROUND_RADIUS, gait.space) : corners;
+  if (!walkable) return [{ ...to }];
+  let corners = walkPath(from, to, floor, obstacles);
+  const end = corners.at(-1);
+  if (!end || distance(end, to) > 0.1) {
+    const clear = walkPath(from, to, floor, []);
+    if (clear.length > 0 && distance(clear.at(-1)!, to) < (end ? distance(end, to) : Infinity)) {
+      corners = clear;
+    }
+  }
+  return gait.ease ? smoothPath(from, corners, floor, obstacles, ROUND_RADIUS, gait.space) : corners;
 }
 
 /** Index of the next stop in `p.route` starting from `next`. */
@@ -301,13 +316,13 @@ function wayRound(p: Patroller, at: FloorPoint, next: number, others: readonly O
   const stop = stopIndex(p, next);
   const to = p.route[stop]!;
   if (floor.length < 3 || !insidePolygon(at, floor) || !insidePolygon(to, floor)) return null;
-  // Round those it isn't already inside (falling back to a tighter ring when standing just outside KEEP_APART_M).
   const round = others.map((o) => clearanceFrom(at, otherAt(o))).filter((z): z is FloorPoint[] => z !== null);
   if (round.length === 0) return null;
-  const leg = legOf(at, to, floor, [...(p.obstacles ?? []), ...round], p.gait);
-  const end = leg.at(-1);
-  // No way round them on the floor: walkPath stopped short of `to`.
+  const obstacles = [...(p.obstacles ?? []), ...round];
+  const raw = walkPath(at, to, floor, obstacles);
+  const end = raw.at(-1);
   if (!end || distance(end, to) > 1e-3) return null;
+  const leg = p.gait.ease ? smoothPath(at, raw, floor, obstacles, ROUND_RADIUS, p.gait.space) : raw;
   return { ...p, ...spliceLeg(p, next, stop, leg), waited: 0, bestDist: Infinity, replanned: true };
 }
 
@@ -368,6 +383,20 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
       };
     }
 
+    // Even when no other walkers are nearby or this leg has yielded, if steering previously nudged
+    // `at` behind a concave floor corner, re-route on the floor so we never cut across a dent.
+    const onFloorNow = floor.length >= 3 && insidePolygon(at, floor);
+    if (onFloorNow) {
+      const stopNow = stopIndex(cur, next);
+      const goalNow0 = cur.route[stopNow]!;
+      const blockingNow = obstacles.filter((o) => !insideObstacle(at, o) && !insideObstacle(goalNow0, o));
+      if (!segmentFree(at, cur.route[next]!, floor, blockingNow) && insidePolygon(goalNow0, floor)) {
+        const leg = legOf(at, goalNow0, floor, obstacles, cur.gait);
+        cur = { ...cur, ...spliceLeg(cur, next, stopNow, leg) };
+        next = cur.next;
+      }
+    }
+
     if (others.length > 0 && !yielded) {
       const chunk = Math.min(left, MAX_STEER_MS);
       // Standing still at a stop, wait politely rather than stepping out into a moving walker
@@ -400,10 +429,14 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
           else break;
         }
         if (!segmentFree(at, cur.route[next]!, floor, blocking) && insidePolygon(goal, floor)) {
-          const leg = legOf(at, goal, floor, obstacles, cur.gait);
-          cur = { ...cur, ...spliceLeg(cur, next, stop, leg) };
-          next = cur.next;
-          stop = stopIndex(cur, next);
+          const tgt = cur.route[next]!;
+          const nearAt = { x: at.x + (tgt.x - at.x) * 1e-3, y: at.y + (tgt.y - at.y) * 1e-3 };
+          if (!insidePolygon(nearAt, floor) || !segmentFree(nearAt, tgt, floor, blocking)) {
+            const leg = legOf(at, goal, floor, obstacles, cur.gait);
+            cur = { ...cur, ...spliceLeg(cur, next, stop, leg) };
+            next = cur.next;
+            stop = stopIndex(cur, next);
+          }
         }
       }
       while (cur.stops[next] === null && distance(at, cur.route[next]!) < 1e-6) {
@@ -415,6 +448,7 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
       const ahead = legCorners(cur, next);
       const target = ahead[0]!;
       const goalNow = ahead.at(-1)!;
+      const stepOnFloor = onFloor && floor.length >= 3 && insidePolygon(target, floor);
       const pace = cur.gait.ease ? easedSpeed(speed, cur.gait.pace, groundLength(at, ahead, cur.gait.space), chunk) : cur.gait.pace;
       const res = steerStep({
         at,
@@ -424,8 +458,8 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
         dtMs: chunk,
         velocity,
         others,
-        floor,
-        obstacles,
+        floor: stepOnFloor ? floor : [],
+        obstacles: stepOnFloor ? obstacles : [],
         space: cur.gait.space,
         ground,
       });
