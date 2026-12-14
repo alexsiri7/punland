@@ -2184,12 +2184,13 @@ def _build_cat_context(
     )
     wearing = tuple(story.wearing if story is not None else facts.wearing)
     current = tuple(entry for entry in conv.history if not entry.get("past"))
-    # Deepest open objectives this character specifically helps with (never polluted by other NPCs).
+    # Deepest open objectives this character specifically helps with (never polluted by other NPCs
+    # or town-wide `common: true` knowledge like `shop-strings`).
     can = answers(character, facts)
-    answered_ids = {q for k, _ in can for q in k.answers} | {
+    own_answered_ids = {q for k, _ in can if k.own for q in k.answers} | {
         q for k, _, _ in referrals(character, facts) for q in k.answers
     }
-    direct_ids = answered_ids | frozenset(facts.helps)
+    direct_ids = own_answered_ids | frozenset(facts.helps)
     helps_goals = tuple(
         (o.name, objective_ask(o, character))
         for o in reversed(objectives_of(character, facts))
@@ -2675,20 +2676,27 @@ def suggested_ask(
     if facts is None:
         return None
     can = answers(character, facts)
-    answered = {q for k, _ in can for q in k.answers} | {
+    own_answered = {q for k, _ in can if k.own for q in k.answers} | {
         q for k, _, _ in referrals(character, facts) for q in k.answers
     }
+    common_answered = {q for k, _ in can if not k.own for q in k.answers} - own_answered
+    answered = own_answered | common_answered
     objectives = objectives_of(character, facts)
-    helped = (frozenset(facts.helps) | hinted) - answered
+    helped = (frozenset(facts.helps) | hinted) - own_answered
     # Only fall back to other NPCs' room objectives (`here`, e.g. egg in the Co-op) when this
     # character has no open answers or helped objectives of its own (never hijack Edgar Allan Caw
     # with Billy the Goat's "wash a plate" chore across the pub!).
-    here = frozenset() if (answered or helped) else (frozenset(facts.here) - answered - helped)
+    here = frozenset() if (own_answered or helped) else (frozenset(facts.here) - answered - helped)
     questions = character.questions or {}
+    # Priority: character's OWN knowledge/referrals -> character's OWN helped objectives (triggers,
+    # deals, hints) -> town-wide common knowledge (e.g. `shop-strings`) -> room `here` -> other
+    # open questions. Common knowledge must never outrank a character's own story objectives!
     topics = (
-        [questions[q] for q in facts.questions if q in questions and q in answered]
-        + [objective_ask(o, character) for o in objectives if o.id in answered]
+        [questions[q] for q in facts.questions if q in questions and q in own_answered]
+        + [objective_ask(o, character) for o in objectives if o.id in own_answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in helped]
+        + [questions[q] for q in facts.questions if q in questions and q in common_answered]
+        + [objective_ask(o, character) for o in objectives if o.id in common_answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in here]
         + [questions[q] for q in facts.questions if q in questions and q not in answered]
     )
