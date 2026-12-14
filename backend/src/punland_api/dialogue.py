@@ -864,7 +864,7 @@ def router(
                 choices: dict[str, str] | None = None
                 reason: Fallback | None = "turns"
                 if allowed:
-                    with limits.charging(account.id):
+                    with limits.charging(account.id, account.site):
                         answer, fired, choices, reason = await answer_turn(
                             model,
                             prompt,

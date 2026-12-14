@@ -118,6 +118,9 @@ class Settings:
     cors_origin_regex: str = DEFAULT_ORIGIN_REGEX
     # Unset means no AI: every character answers with its canned line.
     requesty_api_key: str | None = field(default=None, repr=False)
+    # The dev site's own key (punland-dev.pages.dev's chats, songs and boards), so its spend shows
+    # apart from the live game's. Unset: the dev site uses REQUESTY_API_KEY too.
+    requesty_api_key_dev: str | None = field(default=None, repr=False)
     dialogue_model: str = DEFAULT_DIALOGUE_MODEL
     cat_options_model: str | None = None
     # Postgres for saves, authenticating as the app's own role so unqualified table names
@@ -164,6 +167,7 @@ class Settings:
             environment=env,
             cors_origins=origins,
             requesty_api_key=os.environ.get("REQUESTY_API_KEY") or None,
+            requesty_api_key_dev=os.environ.get("REQUESTY_API_KEY_DEV") or None,
             dialogue_model=os.environ.get("PUNLAND_DIALOGUE_MODEL") or DEFAULT_DIALOGUE_MODEL,
             cat_options_model=cat_options_model_from_env(),
             database_url=os.environ.get("DATABASE_URL") or None,

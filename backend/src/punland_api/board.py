@@ -126,7 +126,7 @@ def router(model: Model, allowance: TurnAllowance) -> APIRouter:
         if not allowance.take(account.id):
             return StoryAnswer(lines=None)
         try:
-            with limits.charging(account.id):
+            with limits.charging(account.id, account.site):
                 answer = await model(build_messages(body), max_tokens=config.SONG_MAX_TOKENS)
         except Exception as exc:
             log.warning("board story model failed: %s", type(exc).__name__)

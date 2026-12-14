@@ -183,13 +183,22 @@ current_account: contextvars.ContextVar[str | None] = contextvars.ContextVar(
 )
 
 
+# The site ("dev" or "prod", auth.py) the model calls being made are for: the model bills the
+# dev site's calls to its own Requesty key (model.RequestyModel). Set by `charging`.
+current_site: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "current_site", default=None
+)
+
+
 @contextmanager
-def charging(account: object) -> Iterator[None]:
-    """Model calls made inside are charged to `account`'s daily calls too."""
+def charging(account: object, site: str | None = None) -> Iterator[None]:
+    """Model calls made inside are charged to `account`'s daily calls too, and to `site`'s key."""
     token = current_account.set(str(account))
+    site_token = current_site.set(site)
     try:
         yield
     finally:
+        current_site.reset(site_token)
         current_account.reset(token)
 
 

@@ -322,7 +322,7 @@ def router(
             return DirectorAnswer(moves=None, news=None)
         messages = build_messages(body, world_says)
         try:
-            with limits.charging(account.id):
+            with limits.charging(account.id, account.site):
                 answer = await model(messages, max_tokens=DIRECTOR_MAX_TOKENS)
         except Exception as exc:
             log.warning("week director model failed: %s", type(exc).__name__)
