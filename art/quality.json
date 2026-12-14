@@ -488,7 +488,7 @@
     },
     "object/map-pin": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-14",
       "previews": "docs/screenshots/blender/map-pin"
     },
     "object/master-song": {
@@ -752,7 +752,7 @@
     },
     "scene/map": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-14",
       "previews": "docs/screenshots/blender/map"
     },
     "scene/mayors-office": {

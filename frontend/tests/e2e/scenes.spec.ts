@@ -193,7 +193,7 @@ test('The map', async ({ page }) => {
 
 test('Clicking a place’s building', async ({ page }) => {
   // Requirement: The map. A marked place's building on the map goes there too, as its pin does;
-  // the building of a place not marked yet is drawn but does nothing.
+  // the building of a place not marked yet is not drawn, and does nothing.
   await seedSave(page, {
     room: 'coach-station',
     act: '1',
@@ -208,7 +208,6 @@ test('Clicking a place’s building', async ({ page }) => {
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   const townHall = sceneNodePoint(content.map, 'hit_mayors-office');
   await pointAt(page, townHall);
-  await expect(game(page)).toHaveAttribute('data-hover', /./);
   await expect(game(page)).not.toHaveAttribute('data-hover', /mayor/i);
   const pub = sceneNodePoint(content.map, 'hit_pub');
   await pointAt(page, pub);

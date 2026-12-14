@@ -12,6 +12,7 @@ import bpy
 
 _STATE_PREFIX = "state_"
 _STATE_ORDER = {
+    "state_plain": 0,
     "state_full": 0,
     "state_half": 1,
     "state_some": 2,

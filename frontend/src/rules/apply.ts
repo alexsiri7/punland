@@ -645,7 +645,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const hotspot = presentHotspot(content, state, command.hotspot);
       if (!hotspot) return state;
       const item = state.selected;
-      if (command.run && item === null && isFastExit(content, state, hotspot)) {
+      if (item === null && ((command.run && isFastExit(content, state, hotspot)) || isClose(content, state, hotspot))) {
         const cleared = hush(select(state, null, events), events);
         return interact(content, { ...cleared, walk: null }, hotspot, null, events);
       }
@@ -653,7 +653,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const to =
         talkingDistance(content, state, hotspot, moving ? command.near : undefined) ??
         (command.near && moving ? beside(content, state, command.near) : apartFrom(content, state, hotspot, clearOfCharacters(content, state, hotspot.walkTo)));
-      return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, command.run);
+      // Small on a map, the player runs to a pin.
+      const run = command.run || (item === null && isPin(hotspot));
+      return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, run || undefined);
     }
     case 'select':
       return select(state, command.item, events);
@@ -2699,9 +2701,9 @@ function run(
     return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(content, spoken, effect.by) : spoken;
   }
   if ('goTo' in effect) {
-    // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`.
+    // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`; onto a map, by the pin of the place left.
     const door = effect.via !== undefined ? content.rooms[effect.goTo]?.hotspots.find((h) => h.id === effect.via && h.door) : undefined;
-    const at = effect.at ?? door?.walkTo;
+    const at = effect.at ?? door?.walkTo ?? pinOf(content, effect.goTo, state.room)?.walkTo;
     const gone = go(content, state, at ? { room: effect.goTo, at } : { room: effect.goTo }, events);
     if (door && gone.room === effect.goTo) events.push({ type: 'wentThrough', who: 'player', door: door.id, way: 'in', front: { ...door.walkTo } });
     return gone;
@@ -3197,6 +3199,32 @@ function enterWorld(content: Content, state: GameState, id: string, events: Game
   if (cutscene) return runEffects(content, next, paced(cutscene.effects), null, events, 1);
   events.push({ type: 'saved' });
   return next;
+}
+
+/**
+ * The pin in `room` that marks the room the player is in, `from`: a hotspot placing an entity (a
+ * map pin) that goes to it. Arriving with no `at`, the player stands by it, next to where they are.
+ */
+function pinOf(content: Content, room: string, from: string): Hotspot | undefined {
+  return content.rooms[room]?.hotspots.find((h) => isPin(h) && goesTo(h, from));
+}
+
+/** Whether a hotspot is a pin on a map: it places an entity, and going to it takes the player to another room. */
+function isPin(hotspot: Hotspot): boolean {
+  return 'entity' in hotspot.target && hotspot.interactions.some((i) => i.verb === 'go' && i.effects.some((e) => 'goTo' in e));
+}
+
+function goesTo(hotspot: Hotspot, room: string): boolean {
+  return hotspot.interactions.some((i) => i.verb === 'go' && i.effects.some((e) => 'goTo' in e && e.goTo === room));
+}
+
+/**
+ * Whether activating `hotspot` (no item selected) just closes what is open, as the map's Close
+ * does: its interaction is a `goBack` and nothing else, which happens at once, with no walk first.
+ */
+function isClose(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  const interaction = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i));
+  return interaction?.effects.length === 1 && 'goBack' in interaction.effects[0]!;
 }
 
 /** Into a room by an exit, the room left becoming where `goBack` returns to. */

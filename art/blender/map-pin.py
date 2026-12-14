@@ -5,7 +5,9 @@ sculpted as a classic turned hourglass lacquer pushpin with a taut bevelled fing
 continuous concave grip waist with a delicate brass inlay ring, wide chamfered cap with a recessed
 dusk-blue enamel crown and steeply faceted 8-point compass rose, sculpted antique-brass ferrule,
 and a low-profile cartographer's target eyelet grounding the tapered steel needle at y = 0 at a
-natural hand-pushed lean.
+natural hand-pushed lean. Over the crown, on a brass stalk, a round enamel badge with the icon of
+the place the pin marks: one `state_<icon>` child per place (crow, bus, mare, guitar, magnifier,
+bone, house) under the plain pin `state_plain`; the map's hotspots pick theirs by `state`.
 
     blender -b --factory-startup --python art/blender/map-pin.py -- \\
         --out frontend/public/models/objects/map-pin.glb \\
@@ -23,6 +25,7 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, anchor, blender
@@ -291,7 +294,7 @@ def build_base_eyelet(body: Body) -> None:
             (0.011, 0.044),
         ],
         "iron",
-        sides=16,
+        sides=12,
         smooth=True,
         cap_bottom=True,
         apply_lean=False,
@@ -305,7 +308,7 @@ def build_base_eyelet(body: Body) -> None:
             (0.009, 0.021),
         ],
         "brass",
-        sides=16,
+        sides=12,
         smooth=True,
         apply_lean=False,
     )
@@ -353,7 +356,7 @@ def build_ferrule(body: Body) -> None:
             (0.580, 0.097),
         ],
         "brass",
-        sides=16,
+        sides=12,
         smooth=True,
     )
     add_lathe(
@@ -365,7 +368,7 @@ def build_ferrule(body: Body) -> None:
             (0.565, 0.046),
         ],
         "gold",
-        sides=16,
+        sides=12,
         smooth=True,
     )
 
@@ -383,7 +386,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.588, 0.116),
         ],
         "pin-recess",
-        sides=24,
+        sides=14,
         smooth=True,
     )
 
@@ -411,7 +414,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.838, 0.150),
         ],
         "pin-head",
-        sides=24,
+        sides=14,
         smooth=True,
     )
 
@@ -425,7 +428,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.707, 0.0525),
         ],
         "brass",
-        sides=24,
+        sides=14,
         smooth=True,
     )
 
@@ -440,7 +443,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.849, 0.1490),
         ],
         "brass",
-        sides=24,
+        sides=14,
         smooth=True,
     )
 
@@ -454,7 +457,7 @@ def build_pushpin_body(body: Body) -> None:
             (0.880, 0.116),
         ],
         "pin-head",
-        sides=24,
+        sides=14,
         smooth=True,
     )
 
@@ -475,13 +478,13 @@ def build_crown_medallion(body: Body) -> None:
             (0.877, 0.096),
         ],
         "gold",
-        sides=24,
+        sides=14,
         smooth=True,
     )
     # Crisp flat recessed dusk-blue enamel dial floor
-    add_disc(body, 0.878, 0.097, "enamel-dial", sides=24)
+    add_disc(body, 0.878, 0.097, "enamel-dial", sides=14)
     # Silky 24-sided evenly-spaced cream compass degree ring inset cleanly inside the blue well
-    add_flat_annulus(body, 0.8790, 0.0785, 0.0845, "cream", sides=24)
+    add_flat_annulus(body, 0.8790, 0.0785, 0.0845, "cream", sides=14)
     # Steeply pitched primary 4-point compass star in bright bulb-gold (#FFE3A0) — tips anchor
     # cleanly across the cream degree ring and ridges split into crisp two-tone nautical facets!
     add_faceted_star(
@@ -529,6 +532,136 @@ def build_pin(body: Body) -> None:
     build_crown_medallion(body)
 
 
+# ---------------------------------------------------------------------------
+# Icon badges: what each pin marks, on a round enamel badge over its crown (`state_<icon>`)
+# ---------------------------------------------------------------------------
+
+#: The badge: its centre over the crown, its radius, and the way it faces, tipped back so the
+#: map's high `cam_main` (48 degrees down) sees it face on.
+BADGE_Y = 1.17
+BADGE_R = 0.23
+BADGE_TIP = math.radians(48)
+BADGE_N = Vector((0.0, math.sin(BADGE_TIP), math.cos(BADGE_TIP)))
+BADGE_U = Vector((1.0, 0.0, 0.0))
+BADGE_V = BADGE_N.cross(BADGE_U)
+#: How the whole pin is drawn: smaller, so its badge floats just over the miniature it marks.
+SCALE = 0.75
+
+
+def _circle(cx: float, cy: float, r: float, sides: int = 12) -> list[tuple[float, float]]:
+    return [(cx + r * math.cos(2 * math.pi * i / sides), cy + r * math.sin(2 * math.pi * i / sides)) for i in range(sides)]
+
+
+def _rect(x0: float, y0: float, x1: float, y1: float) -> list[tuple[float, float]]:
+    return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+
+
+def _bar(a: tuple[float, float], b: tuple[float, float], width: float) -> list[tuple[float, float]]:
+    """A straight bar from `a` to `b`, `width` wide."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dy)
+    px, py = -dy / length * width / 2, dx / length * width / 2
+    return [(a[0] + px, a[1] + py), (a[0] - px, a[1] - py), (b[0] - px, b[1] - py), (b[0] + px, b[1] + py)]
+
+
+#: Each icon: (part, outline) shapes in the badge's own units (its face is radius 1), drawn in
+#: order, each a little proud of the last: the dark silhouette, then its cream details.
+ICONS: dict[str, list[tuple[str, list[tuple[float, float]]]]] = {
+    # The Three Crows: a crow perched side on, beak to the left.
+    "crow": [
+        ("iron", [(-0.40, 0.34), (-0.12, 0.40), (0.22, 0.26), (0.52, -0.02), (0.30, -0.24), (-0.05, -0.26), (-0.32, -0.10), (-0.46, 0.12)]),
+        ("iron", _circle(-0.40, 0.30, 0.19)),
+        ("iron", [(-0.56, 0.38), (-0.86, 0.26), (-0.56, 0.20)]),
+        ("iron", [(0.36, -0.02), (0.80, -0.38), (0.66, -0.48), (0.24, -0.20)]),
+        ("iron", _bar((-0.08, -0.22), (-0.14, -0.56), 0.07)),
+        ("iron", _bar((0.10, -0.22), (0.08, -0.56), 0.07)),
+        ("iron", _bar((-0.40, -0.58), (0.36, -0.58), 0.08)),
+        ("cream", _circle(-0.44, 0.34, 0.05, 10)),
+        ("brass", [(-0.08, 0.20), (0.24, 0.12), (0.40, -0.04), (0.14, 0.00)]),
+    ],
+    # The coach station: a coach side on, its windows lit.
+    "bus": [
+        ("iron", [(-0.74, -0.26), (0.74, -0.26), (0.74, 0.30), (0.62, 0.42), (-0.70, 0.42), (-0.74, 0.34)]),
+        ("star", _rect(-0.62, 0.06, -0.30, 0.30)),
+        ("star", _rect(-0.22, 0.06, 0.10, 0.30)),
+        ("star", _rect(0.18, 0.06, 0.62, 0.30)),
+        ("pin-head", _rect(-0.74, -0.10, 0.74, -0.02)),
+        ("iron", _circle(-0.40, -0.28, 0.17)),
+        ("iron", _circle(0.42, -0.28, 0.17)),
+        ("cream", _circle(-0.40, -0.28, 0.07, 10)),
+        ("cream", _circle(0.42, -0.28, 0.07, 10)),
+    ],
+    # The Mayor's office: a mare's head, looking left, mane down her neck.
+    "mare": [
+        ("iron", [(-0.12, -0.66), (-0.02, -0.34), (-0.30, -0.26), (-0.62, -0.30), (-0.74, -0.14), (-0.60, 0.02), (-0.26, 0.22), (-0.10, 0.36), (-0.06, 0.62), (0.08, 0.42), (0.16, 0.62), (0.24, 0.36), (0.46, 0.08), (0.50, -0.66)]),
+        ("pin-recess", [(0.22, 0.36), (0.46, 0.08), (0.50, -0.66), (0.64, -0.66), (0.62, 0.04), (0.36, 0.42)]),
+        ("cream", _circle(-0.22, 0.10, 0.06, 10)),
+        ("cream", _circle(-0.62, -0.16, 0.035, 8)),
+    ],
+    # High Street (the music shop): a guitar on the slant.
+    "guitar": [
+        ("iron", _circle(-0.26, -0.26, 0.32, 14)),
+        ("iron", _circle(-0.02, -0.02, 0.23, 12)),
+        ("iron", _bar((0.0, 0.0), (0.50, 0.50), 0.12)),
+        ("iron", _bar((0.46, 0.46), (0.66, 0.66), 0.20)),
+        ("cream", _circle(-0.18, -0.18, 0.09, 12)),
+        ("brass", _bar((-0.42, -0.10), (-0.10, -0.42), 0.05)),
+    ],
+    # Starchy & Husk: a detective's magnifying glass.
+    "magnifier": [
+        ("iron", _circle(-0.14, 0.14, 0.46, 16)),
+        ("cream", _circle(-0.14, 0.14, 0.32, 16)),
+        ("iron", _bar((0.16, -0.16), (0.62, -0.62), 0.20)),
+        ("brass", [(-0.36, 0.22), (-0.30, 0.34), (-0.14, 0.40), (-0.12, 0.34), (-0.26, 0.28)]),
+    ],
+    # Bark Anthony's flat: a dog's bone.
+    "bone": [
+        ("iron", _bar((-0.44, -0.24), (0.44, 0.24), 0.22)),
+        ("iron", _circle(-0.58, -0.18, 0.15)),
+        ("iron", _circle(-0.40, -0.42, 0.15)),
+        ("iron", _circle(0.40, 0.42, 0.15)),
+        ("iron", _circle(0.58, 0.18, 0.15)),
+    ],
+    # Paws's room: home, its window lit.
+    "house": [
+        ("iron", [(-0.52, -0.56), (0.52, -0.56), (0.52, 0.10), (0.0, 0.60), (-0.52, 0.10)]),
+        ("iron", _rect(0.22, 0.20, 0.38, 0.56)),
+        ("star", _rect(-0.36, -0.14, -0.08, 0.14)),
+        ("cream", _rect(0.08, -0.56, 0.30, -0.12)),
+    ],
+}
+
+
+def _badge_point(x: float, y: float, proud: float) -> Point:
+    """A point on the badge: (x, y) in its own units, `proud` metres out of its face."""
+    centre = Vector(tilted((0.0, BADGE_Y, 0.0)))
+    p = centre + BADGE_U * (x * BADGE_R) + BADGE_V * (y * BADGE_R) + BADGE_N * proud
+    return (p.x, p.y, p.z)
+
+
+def _inlay(body: Body, outline: Sequence[tuple[float, float]], proud: float, part: str) -> None:
+    """A flat shape inlaid in the badge's face, `proud` out of it: its face alone, as the badge's
+    back and rim hide anything behind it."""
+    face = body.bm.faces.new([body.bm.verts.new(blender(_badge_point(x, y, proud))) for x, y in outline])
+    _orient_face(face, BADGE_N)
+    _paint(body, [face], part, smooth=False)
+
+
+def build_badge(body: Body, icon: str) -> None:
+    """The round badge on its brass stalk: a poster-red rim round a cream face, and the icon."""
+    # The stalk, from the crown's jewel up into the badge's back.
+    add_lathe(body, [(0.895, 0.012), (BADGE_Y - 0.02, 0.010)], "brass", sides=6, smooth=True)
+    _inlay(body, _circle(0.0, 0.0, 1.16, 16), 0.0, "pin-head")
+    back = [body.bm.verts.new(blender(_badge_point(x, y, -0.012))) for x, y in reversed(_circle(0.0, 0.0, 1.16, 16))]
+    face = body.bm.faces.new(back)
+    _orient_face(face, -BADGE_N)
+    _paint(body, [face], "pin-recess", smooth=False)
+    _inlay(body, _circle(0.0, 0.0, 1.08, 16), 0.002, "gold")
+    _inlay(body, _circle(0.0, 0.0, 1.0, 16), 0.004, "cream")
+    for layer, (part, outline) in enumerate(ICONS[icon]):
+        _inlay(body, outline, 0.006 + 0.002 * layer, part)
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -536,12 +669,32 @@ def main() -> None:
     body = Body(materials)
     build_pin(body)
     pin = body.finish("map-pin")
-    anchor("anchor_grip", tilted((0.0, 0.700, 0.0)))
+    anchor("anchor_grip", tilted((0.0, 0.700, 0.0))).parent = pin
+    # The plain pin, then one badge per place: the map's hotspots pick theirs by `state`.
+    plain = bpy.data.objects.new("state_plain", None)
+    bpy.context.scene.collection.objects.link(plain)
+    plain.parent = pin
+    badges = []
+    for icon in ICONS:
+        badge = Body(materials)
+        build_badge(badge, icon)
+        obj = badge.finish(f"state_{icon}")
+        obj.parent = pin
+        badges.append(obj)
+    # The asset contract wants no scaled nodes: the scale goes into the meshes and the grip.
+    shrink = Matrix.Scale(SCALE, 4)
+    for obj in [pin, *badges]:
+        obj.data.transform(shrink)
+    for child in pin.children:
+        if child.type != "MESH":
+            child.location = child.location * SCALE
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import object_previews
 
-        object_previews(pin, os.path.abspath(args.previews), 0.95, "map", "map-pin")
+        for badge in badges[1:]:
+            badge.hide_render = True
+        object_previews(pin, os.path.abspath(args.previews), 0.95 * SCALE + BADGE_R, "map", "map-pin")
 
 
 main()

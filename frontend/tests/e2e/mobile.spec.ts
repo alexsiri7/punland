@@ -390,8 +390,8 @@ test('A finger-sized target', async ({ page }) => {
   const pin = hotspot(page, content.places.pub);
   await expect.poll(() => pin.boundingBox(), { message: 'the pin is placed', timeout: 20_000 }).not.toBeNull();
   const box = (await pin.boundingBox())!;
-  expect(box.width, 'the pin is narrower than a finger').toBeLessThan(44);
-  // Beside the pin's post, off what is drawn there, halfway down.
+  // Its badge is about a finger wide, but not the pin under it: beside the pin's post, off what
+  // is drawn there, below the badge.
   const beside = { x: box.x + box.width / 2 + 16, y: box.y + box.height * 0.6 };
   // Once the room takes input there (pointed at, it names the pin), the finger taps it.
   await expect(async () => {

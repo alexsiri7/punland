@@ -206,6 +206,15 @@ describe('the map', () => {
     expect(present({ ...state, flags: { ...state.flags, 'mayor-lead': true } }, 'mayors-office')).toBe(true);
   });
 
+  it('opens with the cat standing by the pin of the place he is at', () => {
+    // Requirement (scenes spec, "The map"): the cat stands next to the pin of the place he is in.
+    const map = content.rooms['map']!;
+    const pin = (id: string) => map.hotspots.find((h) => h.id === id)!.walkTo;
+    expect(play(withMap, [useMap]).state.at).toEqual(pin('pub'));
+    const station = play(withMap, [useMap, activate('coach-station'), useMap]).state;
+    expect(station).toMatchObject({ room: 'map', at: pin('coach-station') });
+  });
+
   it('goes to a marked place, or closes back where it was opened', () => {
     const opened = play(withMap, [useMap]).state;
     expect(play(opened, [activate('coach-station')]).state.room).toBe('coach-station');
