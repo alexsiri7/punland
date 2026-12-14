@@ -231,13 +231,14 @@ describe('the 3D renderer, picking', () => {
       expect(area.visible).toBe(true);
     });
 
-    it("doesn't pick a place's building while its pin is not on the map, but still draws it", async () => {
+    it("neither draws nor picks a place's building while its pin is not on the map", async () => {
       const r = await mapRoom(false);
       const area = (r as unknown as { scene: Group }).scene.getObjectByName('hit_pin')!;
       const at = toScene(r, new Box3().setFromObject(area).getCenter(new Vector3()));
       expect(r.hotspotNear(at, REACH)).toBeNull();
-      expect(area.visible).toBe(true);
+      expect(area.visible).toBe(false);
       r.setVisible('pin', true);
+      expect(area.visible).toBe(true);
       expect(r.hotspotNear(at, REACH)).toBe('pin');
     });
   });

@@ -734,7 +734,12 @@ export class Room {
       compact,
       view.lighting,
     );
+    // A scene drawn small, such as the map, says so on `cam_main` (extras `character_scale`):
+    // the player and its characters are drawn that much smaller in it.
+    const small = scene?.getObjectByName("cam_main")?.userData["character_scale"];
+    const scale = typeof small === "number" && small > 0 ? small : 1;
     if (player) {
+      player.scale.multiplyScalar(scale);
       room.player = player;
       room.gazeBone = player.getObjectByName("head") ?? null;
       room.actors.set("player", new Actor(player));
@@ -793,6 +798,7 @@ export class Room {
       const object = entities[i];
       if (!object) return;
       if (entity.fit && player) fitTo(object, player);
+      if (entity.model.startsWith("character/")) object.scale.multiplyScalar(scale);
       room.stand(object, entity.at);
       object.visible = entity.visible;
       room.entities.set(entity.hotspot, object);
@@ -827,7 +833,11 @@ export class Room {
       room.hotspots.set(entity.hotspot, object);
       room.scene.add(object);
       const area = scene?.getObjectByName(`hit_${entity.hotspot}`);
-      if (area) room.areas.set(entity.hotspot, area);
+      if (area) {
+        room.areas.set(entity.hotspot, area);
+        // The place a pin marks is drawn only while its pin is.
+        area.visible = entity.visible;
+      }
     });
     // A part of the scene is drawn while any hotspot on it is present.
     for (const node of new Set(room.nodes.values())) {
@@ -3351,6 +3361,8 @@ export class Room {
     }
     const entity = this.entities.get(hotspot);
     if (entity) entity.visible = visible;
+    const area = this.areas.get(hotspot);
+    if (area) area.visible = visible;
     // A part of the scene is drawn only while its hotspot is present, as a placed entity is,
     // unless another present hotspot of the room shows the same node.
     const node = this.nodes.get(hotspot);

@@ -1056,7 +1056,7 @@ The coach station SHALL be where every new game starts: a street room with the b
 - AND the way back to the coach station is the map
 
 ### Requirement: The map
-Using the map SHALL open the Map, Punland from above, where only the places the cat knows about are marked. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
+Using the map SHALL open the Map, Punland seen from high above at a slant, where only the places the cat knows about are marked: each by a pin standing over its building, with an icon of the place on the pin, and a place's building is drawn only while its pin is. The cat SHALL stand on the map's streets, drawn small to the map's scale, next to the pin of the place he is at. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
 
 #### Scenario: Not before the pub is marked
 - WHEN the player uses the map before the beetroot cop has marked The Three Crows on it
@@ -1079,7 +1079,15 @@ Using the map SHALL open the Map, Punland from above, where only the places the 
 #### Scenario: Clicking a place's building
 - WHEN the player clicks the building on the map of a place that is marked, such as The Three Crows
 - THEN the player goes there, as by its pin
-- AND the building of a place not marked yet is drawn but does nothing
+- AND the building of a place not marked yet is not drawn, and does nothing
+
+#### Scenario: Pins with icons
+- WHEN the player opens the map
+- THEN each marked place's pin stands over its building and carries the place's icon: a bus on the Coach station's, a crow on The Three Crows', a mare on the Mayor's office's
+
+#### Scenario: The cat by his place's pin
+- WHEN the player opens the map from a place that is marked on it, such as outside The Three Crows
+- THEN the cat stands next to that place's pin, smaller than in a room
 
 #### Scenario: Closing the map
 - WHEN the player closes the map

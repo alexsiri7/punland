@@ -5,7 +5,9 @@ destination target plazas and miniature Punland landmarks beside the four pin sp
 The Three Crows, High Street, Mayor's Office), the hazy uncharted northern street quarter
 (`hit_streets`), the sculpted vintage close tab (`hit_close`) on the right, and a pop-up 3D
 miniature diorama skyline of Punland stepping back through STYLE.md's poster depth ramp against an
-indie dusk travel-poster sky crowned by a vintage PUNLAND map cartouche.
+indie dusk travel-poster sky crowned by a vintage PUNLAND map cartouche. Every pinned place has its
+miniature as `hit_<hotspot>` (the renderer draws it only while its pin is on the map), and `cam_main`
+looks down on the town from high up at 48 degrees, with `character_scale` making Paws small on it.
 
     blender -b --factory-startup --python art/blender/map.py -- \\
         --out frontend/public/models/scenes/map.glb \\
@@ -1051,15 +1053,9 @@ class MapDiorama:
 
         for pin_pos in self.pins.values():
             px, pz = pin_pos.x, pin_pos.z
-            add_flat_disc(carto, px, 0.0032, pz, 0.258, "table-trim", sides=22)
-            add_flat_disc(carto, px, 0.0044, pz, 0.240, "brass", sides=22)
-            add_flat_disc(carto, px, 0.0055, pz, 0.195, "paper-light", sides=22)
-            add_flat_disc(carto, px, 0.0064, pz, 0.118, "sign-gold", sides=18)
-            for ang in (0, 90, 180, 270):
-                rad = math.radians(ang)
-                tx = px + math.cos(rad) * 0.268
-                tz = pz + math.sin(rad) * 0.268
-                add_rot_box(carto, (tx, 0.004, tz), (0.064, 0.003, 0.016), (0, -ang, 0), "table-trim")
+            add_flat_disc(carto, px, 0.0070, pz, 0.110, "table-trim", sides=18)
+            add_flat_disc(carto, px, 0.0080, pz, 0.092, "brass", sides=18)
+            add_flat_disc(carto, px, 0.0090, pz, 0.062, "paper-light", sides=16)
 
         cr_x, cr_z, cr_r = -2.90, -0.25, 0.30
         self._compass_rose(carto, cr_x, cr_z, cr_r)
@@ -1318,7 +1314,7 @@ class MapDiorama:
             add_lathe(mini, lx, lz, [(0.236, 0.025), (0.262, 0.001)], "slate-dark", sides=6, smooth=False)
 
         # Tiny vintage miniature vehicles cruising along the peripheral avenues (clear of pins!)
-        for vx, vz, vcol, yaw in ((2.02, -0.70, "poster-red", 2.0), (-3.85, -2.10, "coach-blue", -3.0)):
+        for vx, vz, vcol, yaw in ((4.62, -0.76, "poster-red", 2.0), (-3.85, -2.10, "coach-blue", -3.0)):
             add_rot_box(mini, (vx, 0.036, vz), (0.20, 0.044, 0.088), (0, yaw, 0), vcol, bevel=0.010)
             add_rot_box(mini, (vx - 0.01, 0.068, vz), (0.11, 0.034, 0.074), (0, yaw, 0), "paper-light", bevel=0.006)
             add_rot_box(mini, (vx - 0.01, 0.066, vz), (0.095, 0.022, 0.080), (0, yaw, 0), "window-glow")
@@ -1329,9 +1325,62 @@ class MapDiorama:
         for bx, bz, bsc in ((-2.30, -0.30, 0.55), (1.96, -0.32, 0.58), (-0.75, -1.68, 0.52), (3.18, -1.35, 0.54)):
             add_bush(mini, bx, 0.005, bz, bsc)
 
+        office, flat, home = self.places_found_later()
+
         mini.finish("map-landmarks")
-        for hotspot, body in (("coach-station", station), ("pub", pub), ("high-street", terrace), ("mayors-office", hall)):
+        for hotspot, body in (
+            ("coach-station", station), ("pub", pub), ("high-street", terrace), ("mayors-office", hall),
+            ("detectives-office", office), ("bark-flat", flat), ("paws-room", home),
+        ):
             self.room.area(hotspot, body.finish(f"map-{hotspot}"))
+
+    def places_found_later(self) -> tuple[Body, Body, Body]:
+        """The miniatures of the places Paws finds out about later, each drawn only once its pin
+        is on the map: Starchy & Husk's office, Bark Anthony's flat and Paws's own room."""
+        office, flat, home = (self.room.body() for _ in range(3))
+
+        # STARCHY & HUSK — a narrow brick office over a dark shopfront, a magnifying glass sign.
+        of_x, of_z = 0.04, -1.46
+        add_box(office, (of_x - 0.36, 0.004, of_z - 0.28), (of_x + 0.36, 0.024, of_z + 0.30), "pavement", bevel=0.006)
+        add_diorama_building(
+            office, of_x, 0.022, of_z, w=0.56, h=0.52, d=0.42,
+            wall_part="brick", roof_part="slate-dark", roof_h=0.16, ridge_axis="x",
+            shop_part="fascia", trim_part="stone",
+            win_cols=3, win_rows=2, lit_mask=[1, 0, 1, 1, 1, 0], chimneys=1,
+        )
+        # The hanging sign: a brass magnifying glass on a bracket at the right corner.
+        add_box(office, (of_x + 0.28, 0.40, of_z + 0.19), (of_x + 0.42, 0.416, of_z + 0.21), "slate-dark")
+        add_lathe(office, of_x + 0.37, of_z + 0.20, [(0.300, 0.050), (0.312, 0.050), (0.312, 0.034), (0.300, 0.034)], "brass", sides=14, smooth=False)
+        add_rot_box(office, (of_x + 0.39, 0.33, of_z + 0.20), (0.016, 0.10, 0.016), (0, 0, 35), "slate-dark")
+        add_box(office, (of_x - 0.20, 0.23, of_z + 0.215), (of_x + 0.20, 0.25, of_z + 0.235), "paper-light")
+
+        # BARK ANTHONY'S FLAT — a tall smart townhouse, cream stucco, a red door and a kennel.
+        fl_x, fl_z = 1.60, -1.30
+        add_box(flat, (fl_x - 0.34, 0.004, fl_z - 0.24), (fl_x + 0.34, 0.024, fl_z + 0.28), "pavement", bevel=0.006)
+        add_diorama_building(
+            flat, fl_x, 0.022, fl_z, w=0.50, h=0.62, d=0.38,
+            wall_part="stone-warm", roof_part="slate", roof_h=0.18, ridge_axis="x",
+            trim_part="paper-light", win_cols=2, win_rows=3, lit_mask=[1, 1, 0, 1, 1, 1], chimneys=2, dormers=1,
+        )
+        add_box(flat, (fl_x - 0.05, 0.024, fl_z + 0.19), (fl_x + 0.05, 0.17, fl_z + 0.205), "poster-red", bevel=0.004)
+        add_ellipsoid(flat, (fl_x + 0.03, 0.10, fl_z + 0.21), (0.008, 0.008, 0.006), "brass", u_segs=6, v_segs=3)
+        kx, kz = fl_x + 0.24, fl_z + 0.22
+        add_box(flat, (kx - 0.055, 0.024, kz - 0.05), (kx + 0.055, 0.09, kz + 0.05), "brick", bevel=0.005)
+        add_pitched_roof(flat, kx, kz, 0.09, 0.11, 0.10, 0.05, "poster-red", ridge_axis="z", overhang=0.01)
+        add_box(flat, (kx - 0.025, 0.024, kz + 0.048), (kx + 0.025, 0.07, kz + 0.054), "ink")
+
+        # PAWS'S ROOM — a little lean-to on Gutter Lane: one lit window, a drainpipe, a bin.
+        hm_x, hm_z = 0.22, -0.30
+        add_box(home, (hm_x - 0.27, 0.004, hm_z - 0.20), (hm_x + 0.27, 0.022, hm_z + 0.21), "pavement", bevel=0.006)
+        add_diorama_building(
+            home, hm_x, 0.020, hm_z, w=0.40, h=0.32, d=0.30,
+            wall_part="brick", roof_part="slate-dark", roof_h=0.15, ridge_axis="x",
+            win_cols=1, win_rows=1, lit_mask=[1], chimneys=1, lean_deg=-2.0,
+        )
+        add_box(home, (hm_x - 0.18, 0.02, hm_z + 0.15), (hm_x - 0.07, 0.20, hm_z + 0.165), "fascia", bevel=0.003)
+        add_box(home, (hm_x + 0.19, 0.02, hm_z + 0.12), (hm_x + 0.205, 0.33, hm_z + 0.135), "slate")
+        add_lathe(home, hm_x - 0.26, hm_z + 0.14, [(0.02, 0.035), (0.10, 0.032), (0.11, 0.036)], "slate", sides=8, smooth=False)
+        return office, flat, home
 
     # --- 4. Hotspot `hit_streets`: the uncharted hazy northern street quarter ---
 
@@ -2051,6 +2100,26 @@ class MapDiorama:
         self.room.sign("map-subtitle", "CITY MAP", "fascia", sub_h * 0.60, (b_ctr.x, sub_y, ban_z + 0.052), spacing=1.35)
 
 
+#: The map's `cam_main`: high over the middle of the known town looking down on it, near enough
+#: isometric (a long lens from far off), so all of the town Paws walks is in view at once.
+CAM_LOOK = (0.12, 0.0, -2.05)
+CAM_DOWN = math.radians(48)
+CAM_DISTANCE = 9.2
+CAM_YFOV = math.radians(28)
+#: How much smaller characters are drawn on the map than in a room (`character_scale` on cam_main).
+CHARACTER_SCALE = 0.38
+
+
+def map_camera(cam) -> None:
+    """Sets `cam_main` to look down on the map, and the size characters are drawn at on it."""
+    look = Vector(CAM_LOOK)
+    eye = look + Vector((0.0, math.sin(CAM_DOWN), math.cos(CAM_DOWN))) * CAM_DISTANCE
+    cam.location = blender(tuple(eye))
+    cam.rotation_euler = (math.pi / 2 - CAM_DOWN, 0, 0)
+    cam.data.angle_y = CAM_YFOV
+    cam["character_scale"] = CHARACTER_SCALE
+
+
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
@@ -2064,7 +2133,7 @@ def main() -> None:
     diorama.diorama_city()
     diorama.poster_skyline()
     diorama.sky_and_cartouche()
-    room.camera()
+    map_camera(room.camera())
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
         room.previews(os.path.abspath(args.previews))
