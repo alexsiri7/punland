@@ -133,7 +133,10 @@ export function talkSightline(
     const py = from.y + t * dy;
     const d = Math.hypot(b.x - px, b.y - py);
     if (d < clearance) clearance = d;
-    if (d < corridor) blocked++;
+    // Scale corridor down slightly for tablemates seated right next to the speaker so a neighbour
+    // 0.5 m from `to` requires a natural ~33° sidestep rather than a 55° cross-room detour.
+    const effectiveCorridor = Math.min(corridor, 0.55 * dist(b, to));
+    if (d < effectiveCorridor) blocked++;
   }
   return { blocked, crowded, clearance };
 }

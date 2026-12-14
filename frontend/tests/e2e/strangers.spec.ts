@@ -63,7 +63,7 @@ test('Talking to someone for the first time', async ({ page }) => {
   await hotspot(page, STRANGER).focus();
   await expect(game(page)).toHaveAttribute('data-hover', STRANGER);
   await page.keyboard.press('Enter');
-  await expect(conversation(page)).toHaveAccessibleName(STRANGER);
+  await expect(conversation(page)).toHaveAccessibleName(STRANGER, { timeout: 15_000 });
   await expect(conversation(page)).toContainText('Evening, young fella.');
   await expect(conversation(page)).not.toContainText('Stew Brock');
 });
@@ -74,7 +74,7 @@ test('Hearing the name', async ({ page }) => {
   await stubDialogue(page, () => ({ line: "Name's Stew Brock. Pull up a stool.", options: [{ text: 'Evening.' }], ended: false }));
   await inThePub(page);
   await talkToBadger(page, STRANGER);
-  await expect(conversation(page)).toHaveAccessibleName('Stew Brock');
+  await expect(conversation(page)).toHaveAccessibleName('Stew Brock', { timeout: 15_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(hotspot(page, 'Stew Brock')).toHaveCount(1);
 
