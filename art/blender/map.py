@@ -1204,7 +1204,7 @@ class MapDiorama:
         add_diorama_building(
             terrace, ms_x + 0.44, 0.024, ms_z, w=0.42, h=0.42, d=0.42,
             wall_part="brick", roof_part="slate-dark", roof_h=0.19, ridge_axis="x",
-            shop_part="shopfront", awning_part="dome-teal",
+            shop_part="shopfront", awning_part="poster-violet",
             win_cols=2, win_rows=1, lit_mask=[1, 1], chimneys=1,
         )
         add_box(terrace, (ms_x + 0.22, 0.628, ms_z - 0.018), (ms_x + 0.66, 0.650, ms_z + 0.018), "stone", bevel=0.004)
@@ -1316,22 +1316,22 @@ class MapDiorama:
                 add_rot_box(mini, (vx + wx_off, 0.020, vz), (0.030, 0.028, 0.098), (0, yaw, 0), "road")
 
         # Low miniature pocket bushes & park benches tucked into street-lot verges
-        for bx, bz, bsc in ((-2.30, -0.30, 0.55), (1.96, -0.32, 0.58), (-0.75, -1.68, 0.52), (3.18, -1.35, 0.54)):
+        for bx, bz, bsc in ((-2.30, -0.30, 0.55), (1.96, -0.32, 0.58), (-0.75, -1.68, 0.52)):
             add_bush(mini, bx, 0.005, bz, bsc)
 
-        office, flat, home = self.places_found_later()
+        office, flat, home, coop = self.places_found_later()
 
         mini.finish("map-landmarks")
         for hotspot, body in (
             ("coach-station", station), ("pub", pub), ("high-street", terrace), ("mayors-office", hall),
-            ("detectives-office", office), ("bark-flat", flat), ("paws-room", home),
+            ("detectives-office", office), ("bark-flat", flat), ("paws-room", home), ("co-op", coop),
         ):
             self.room.area(hotspot, body.finish(f"map-{hotspot}"))
 
     def places_found_later(self) -> tuple[Body, Body, Body]:
         """The miniatures of the places Paws finds out about later, each drawn only once its pin
-        is on the map: Starchy & Husk's office, Bark Anthony's flat and Paws's own room."""
-        office, flat, home = (self.room.body() for _ in range(3))
+        is on the map: Starchy & Husk's office, Bark Anthony's flat, Paws's own room and the Co-op."""
+        office, flat, home, coop = (self.room.body() for _ in range(4))
 
         # STARCHY & HUSK — a narrow brick office over a dark shopfront, a magnifying glass sign.
         of_x, of_z = 0.04, -1.46
@@ -1374,7 +1374,20 @@ class MapDiorama:
         add_box(home, (hm_x - 0.18, 0.02, hm_z + 0.15), (hm_x - 0.07, 0.20, hm_z + 0.165), "fascia", bevel=0.003)
         add_box(home, (hm_x + 0.19, 0.02, hm_z + 0.12), (hm_x + 0.205, 0.33, hm_z + 0.135), "slate")
         add_lathe(home, hm_x - 0.26, hm_z + 0.14, [(0.02, 0.035), (0.10, 0.032), (0.11, 0.036)], "slate", sides=8, smooth=False)
-        return office, flat, home
+        # THE CO-OP — a low wide grocer's, its long green fascia and teal awning, crates outside.
+        co_x, co_z = 3.02, -1.46
+        add_box(coop, (co_x - 0.40, 0.004, co_z - 0.26), (co_x + 0.40, 0.024, co_z + 0.32), "pavement", bevel=0.006)
+        add_diorama_building(
+            coop, co_x, 0.022, co_z, w=0.66, h=0.36, d=0.40,
+            wall_part="facade-warm", roof_part="slate", roof_h=0.10, ridge_axis="x", hip_taper=0.3,
+            shop_part="shopfront", awning_part="dome-teal", trim_part="stone",
+            win_cols=3, win_rows=1, lit_mask=[1, 1, 1], chimneys=0,
+        )
+        for i, part in enumerate(("leaf-light", "poster-red", "sign-gold")):
+            cx = co_x - 0.22 + i * 0.11
+            add_box(coop, (cx - 0.045, 0.024, co_z + 0.24), (cx + 0.045, 0.07, co_z + 0.30), "trunk", bevel=0.004)
+            add_ellipsoid(coop, (cx, 0.078, co_z + 0.27), (0.040, 0.016, 0.026), part, u_segs=6, v_segs=3)
+        return office, flat, home, coop
 
     # --- 4. Hotspot `hit_streets`: the uncharted hazy northern street quarter ---
 

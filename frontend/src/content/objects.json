@@ -271,6 +271,11 @@
       "model": "object/map-pin"
     },
     {
+      "id": "pin-co-op",
+      "name": "The Co-op",
+      "model": "object/map-pin"
+    },
+    {
       "id": "pantry",
       "name": "Pantry",
       "model": "object/pantry"
