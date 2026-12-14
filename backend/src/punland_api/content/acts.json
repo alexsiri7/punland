@@ -527,6 +527,12 @@
                                           "gesture": "panicked"
                                         },
                                         {
+                                          "wait": 1000
+                                        },
+                                        {
+                                          "closeChat": true
+                                        },
+                                        {
                                           "move": "gordon-ram-sey",
                                           "to": {
                                             "x": 3.85,

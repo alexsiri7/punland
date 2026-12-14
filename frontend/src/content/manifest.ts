@@ -134,8 +134,9 @@ export interface Manifest {
  * starts right after begins with it, and they answer it.
  * And 90 a character trigger's `ask`: the player's offline offer text so progression triggers stay
  * navigable without the AI.
+ * And 91 the `closeChat` effect: the chat drawer closes mid-cutscene, and the rest plays in the room.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 90 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 91 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

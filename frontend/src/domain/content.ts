@@ -1212,6 +1212,12 @@ export type Effect =
   /** The camera goes back to the room's own view (after a `zoom`, a `dollyZoom` or a `pullBack`). */
   | { zoomOut: true }
   /**
+   * The chat closes (schema 1.91): the conversation with whoever the player is talking to ends and
+   * the drawer goes, so what follows plays in the room, its lines over the speakers' heads (Gordon's
+   * munchies, then his dash for the cheese). Nothing when no chat is up.
+   */
+  | { closeChat: true }
+  /**
    * The view fades to `colour` (black when left out) and stays so (`out`), or fades back (`in`),
    * over `ms` (FADE_MS when left out); the effects after it run once it is done, so `fade out`,
    * `goTo`, `fade in` is a smooth room change. A view still faded when the cutscene ends fades back in.
