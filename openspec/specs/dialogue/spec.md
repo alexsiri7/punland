@@ -225,6 +225,11 @@ A conversation SHALL open with no line from the character: the view moves in and
 - THEN that line opens it, and the three ways to begin answer it
 - AND the character remembers having said it
 
+#### Scenario: The player has just said a line to the character
+- GIVEN the player says a line to the character (a `say` with `to`, schema 1.89) just before a conversation with them starts (the beet cop's "Hi, I'm Paws Anka, and I want to be a star!")
+- WHEN the conversation opens
+- THEN that line is the player's first in it, and the character answers it
+
 ### Requirement: Three options or your own
 Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
 

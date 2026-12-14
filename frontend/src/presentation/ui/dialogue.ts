@@ -511,6 +511,9 @@ export function createDialoguePanel(
   };
   // Last non-player line spoken in the current interaction before `conversationStarted` (#606).
   let lastSpoken: { character: string; line: string } | null = null;
+  // The cat's line said to a character (a `say`'s `to`, the beet cop's "Hi, I'm ..., and I want to
+  // be a star!"), the last line before a talk with them: his first line in it, which they answer.
+  let lastMine: { character: string; line: string } | null = null;
 
   const closeTray = () => {
     if (showTray.hidden) return;
@@ -986,10 +989,15 @@ export function createDialoguePanel(
     note.hidden = true;
     options.replaceChildren();
   };
-  const open = (id: string, item?: string, leadIn?: string) => {
+  const open = (id: string, item?: string, leadIn?: string, mine?: string) => {
     let openingLine = leadIn;
     if (carries(id)) {
       carryOn();
+      // The cat's line that leads in is up already: it goes to the character as his first words.
+      if (mine !== undefined && !said.hidden && said.textContent === mine) {
+        said.textContent = '';
+        said.hidden = true;
+      }
       // The line that leads in is up already: it opens the chat; any other is in the log above.
       if (openingLine !== undefined && !line.hidden && line.textContent === openingLine) {
         line.textContent = '';
@@ -1010,7 +1018,8 @@ export function createDialoguePanel(
     released = false;
     leave.hidden = staying();
     updateShowButton();
-    void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
+    if (mine !== undefined && item === undefined && openingLine === undefined) void reply(mine);
+    else void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
   const script = (id: string) => {
     const carried = carries(id);
@@ -1045,6 +1054,7 @@ export function createDialoguePanel(
     }
     if (event.type === 'interacted') {
       lastSpoken = null;
+      lastMine = null;
       if (dispatching > 0) return;
       if (event.talks !== undefined) {
         // An interaction that goes on to talk or chat: the drawer opens now, its lines leading in.
@@ -1061,8 +1071,10 @@ export function createDialoguePanel(
           : session.state.saying?.by === event.character
             ? session.state.saying.line
             : undefined;
+      const mine = opening === undefined && lastMine?.character === event.character ? lastMine.line : undefined;
       lastSpoken = null;
-      open(event.character, event.item, opening);
+      lastMine = null;
+      open(event.character, event.item, opening, mine);
     } else if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp') {
       if (!panel.hidden && !scripted) {
         updateShowButton();
@@ -1085,7 +1097,10 @@ export function createDialoguePanel(
         });
       }
     } else if (event.type === 'said') {
-      if (event.by !== 'player') lastSpoken = { character: event.by, line: event.line };
+      if (event.by !== 'player') {
+        lastSpoken = { character: event.by, line: event.line };
+        lastMine = null;
+      } else lastMine = event.to !== undefined && !event.thought ? { character: event.to, line: event.line } : null;
       // Every line said while the drawer is up goes in it, after the talk so far (speech.ts leaves it out of the room).
       if (held) held.push({ line: event.line, by: event.by });
       else if (!panel.hidden) sayInDrawer(event.line, event.by);
@@ -1109,6 +1124,7 @@ export function createDialoguePanel(
       voice.speak(character, event.line);
     } else if (event.type === 'roomChanged') {
       lastSpoken = null;
+      lastMine = null;
       close();
     } else if (
       event.type === 'moved' &&

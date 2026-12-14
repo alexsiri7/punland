@@ -4671,9 +4671,16 @@ function readEffect(effect: Field, known: Known): Effect {
       const by = effect
         .get("by")
         .optional((field) => field.id("character", known.character));
+      // Who the player says it to (schema 1.89): a talk with them right after starts with it.
+      const to = effect
+        .get("to")
+        .optional((field) => field.id("character", known.character));
+      if (to !== undefined && by !== undefined)
+        effect.get("to").problem('is for the player\'s own lines: leave out "by"');
       return {
         say: named(effect.get("say").text(), known),
         ...(by !== undefined && { by }),
+        ...(to !== undefined && { to }),
         ...bodyOf(effect),
       };
     }

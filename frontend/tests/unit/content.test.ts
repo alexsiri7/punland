@@ -194,6 +194,19 @@ describe('content validation', () => {
     expect(door.interactions[0]!.effects[0]).toEqual({ say: 'Well.', gesture: 'shrug', mood: 'bored' });
   });
 
+  it("reads who the player says a line to (schema 1.89), and refuses a character it doesn't know or a line by someone else", () => {
+    const files = broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Hi!', to: 'bartender' }));
+    expect(validateContent(files)).toEqual([]);
+    const door = loadContent(files).rooms.pub!.hotspots.find((h) => h.id === 'door')!;
+    expect(door.interactions[0]!.effects[0]).toEqual({ say: 'Hi!', to: 'bartender' });
+    expect(validateContent(broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Hi!', to: 'nobody' })))).toEqual([
+      { file: PUB, field: expect.stringMatching(/\.to$/), message: expect.any(String) },
+    ]);
+    expect(
+      validateContent(broken(PUB, (room) => hotspot(room, 'door').interactions[0].effects.unshift({ say: 'Hi!', by: 'bartender', to: 'bartender' }))),
+    ).toEqual([{ file: PUB, field: expect.stringMatching(/\.to$/), message: expect.stringMatching(/player's own lines/) }]);
+  });
+
   // Scenes spec, "Sitting and poses".
   it('reads the poses of 1.38: leaning on a counter and the stage loops', () => {
     for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos']) {

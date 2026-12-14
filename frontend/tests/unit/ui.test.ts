@@ -1012,6 +1012,32 @@ describe('the DOM UI', () => {
         expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Two things, kid.');
       });
 
+      it("the player has just said a line to the character: it is his first line in the chat, and the character answers it", async () => {
+        const { game, panel, log, talkTo } = pub([{ say: "Hi, I'm the cat, and I want to be a star!", to: 'bartender' }]);
+        talkTo();
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        await Promise.resolve();
+        expect(game.state.talking).toBe('bartender');
+        expect(asked.map(({ character, reply }) => ({ character, reply }))).toEqual([
+          { character: 'bartender', reply: "Hi, I'm the cat, and I want to be a star!" },
+        ]);
+        expect(panel.querySelector('.dialogue-said')?.textContent).toBe("Hi, I'm the cat, and I want to be a star!");
+        await answer(turn('A star, eh?'));
+        // Said once: up as his line, not again in the log.
+        expect(log()).toEqual([]);
+        expect(panel.querySelector('.dialogue-said')?.textContent).toBe("Hi, I'm the cat, and I want to be a star!");
+        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('A star, eh?');
+      });
+
+      it("the cat's line said to no one leading into a chat stays in the log, and the chat opens as ever", async () => {
+        const { game, log, talkTo } = pub([{ say: 'Torn in four.' }]);
+        talkTo();
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        await Promise.resolve();
+        expect(asked.map(({ reply }) => reply)).toEqual([null]);
+        expect(log()).toEqual(['Torn in four.']);
+      });
+
       it("a trigger's lines mid-chat follow the answer in the drawer", async () => {
         const { game, panel, speech, log, talkTo } = pub(
           [],

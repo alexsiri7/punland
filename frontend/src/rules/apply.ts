@@ -4169,7 +4169,7 @@ function say(
   line: string,
   by: Speaker,
   events: GameEvent[],
-  body: { gesture?: Gesture; mood?: Mood } = {},
+  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
 ): GameState {
   const text = withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName))));
   events.push({
@@ -4178,6 +4178,7 @@ function say(
     by,
     ...(body.gesture !== undefined && { gesture: body.gesture }),
     ...(body.mood !== undefined && { mood: body.mood }),
+    ...(by === 'player' && body.to !== undefined && { to: body.to }),
   });
   return { ...state, saying: { line: text, by } };
 }
