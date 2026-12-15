@@ -1016,6 +1016,82 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "learn": "bob-grows-herbs"
+            },
+            {
+              "hold": "guitar"
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "say": "Now that's a sound! A cat and a marrow, jamming on the High Street.",
+              "by": "bob-marrow"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "perform": null
+            },
+            {
+              "putAway": true
+            },
+            {
+              "say": "A few coins land in the case. The marrow's grinning from rind to rind."
+            },
+            {
+              "say": "You've got it, little cat. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
+              "by": "bob-marrow"
+            },
+            {
+              "give": "herbs"
+            },
+            {
+              "changeStat": "money",
+              "by": 3
+            },
+            {
+              "say": "Fresh herbs! I'm not asking where on him they grew."
+            },
+            {
+              "set": "busked-with-bob",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "guitar",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "busked-with-bob"
+            }
+          ],
+          "effects": [
+            {
+              "say": "We already jammed out here — I've got Bob's herbs."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "when": [
             {

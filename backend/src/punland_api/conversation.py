@@ -283,6 +283,14 @@ FAREWELL = re.compile(
 )
 
 
+# A pure greeting or self-introduction (play-test 2026-12-15: "Hello, Sheryl Caw.(Leave)" and
+# "Hi, I'm a cat from Literal Village aiming to be a star.(Leave)" mistakenly marked as leave).
+GREETING = re.compile(
+    r"^\s*(?:hi|hey|hello|howdy|good\s+(?:morning|afternoon|evening)|nice\s+to\s+meet)\b",
+    re.I,
+)
+
+
 def asks_name(text: str) -> bool:
     """Whether a reply asks who the character is."""
     return ASKS_NAME.search(text) is not None
@@ -364,9 +372,11 @@ def option_of(
             has_leave = True
 
     if has_leave:
-        # A question waits for an answer, so a "(leave)" on one is the model's slip (play-test
-        # 2026-12-12: "Are you the one who decides who plays? (leave)"), unless it says goodbye.
-        leave = not said.endswith("?") or bool(FAREWELL.search(said))
+        # A question or pure greeting waits for an answer, so a "(leave)" on one is the model's
+        # slip (play-test 2026-12-12 & 2026-12-15), unless it also says goodbye.
+        leave = (not said.endswith("?") and not GREETING.search(said)) or bool(
+            FAREWELL.search(said)
+        )
     elif has_show_mark:
         leave = False
     else:
@@ -407,7 +417,9 @@ def option_from_spec(
 
     kind = spec.kind.lower()
     if kind == "leave":
-        leave = not said.endswith("?") or bool(FAREWELL.search(said))
+        leave = (not said.endswith("?") and not GREETING.search(said)) or bool(
+            FAREWELL.search(said)
+        )
     elif kind == "talk" and not allow_implicit_farewell:
         if not re.search(r"[(\[]\s*leave\s*[)\]]", text, re.I):
             leave = False
@@ -1812,7 +1824,9 @@ def build_messages(
         summary = _past_summary(past, compact=compact)
         system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
     told_pronouns = pronouns_brief(
-        character, "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""])
+        character,
+        "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""]),
+        strangers=facts.strangers,
     )
     if told_pronouns:
         system.append(told_pronouns)
@@ -2068,7 +2082,9 @@ def build_npc_messages(
         summary = _past_summary(past, compact=False)
         system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
     told_pronouns = pronouns_brief(
-        character, "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""])
+        character,
+        "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""]),
+        strangers=facts.strangers,
     )
     if told_pronouns:
         system.append(told_pronouns)
@@ -2561,15 +2577,26 @@ def mentioned(person: Person, text: str) -> bool:
     )
 
 
-def pronouns_brief(character: Character, text: str) -> str | None:
+def pronouns_brief(
+    character: Character,
+    text: str,
+    strangers: Iterable[str] = (),
+) -> str | None:
     """How to refer to everyone the prompt mentions (schema 1.87), so a character never guesses
-    someone's gender (play-test 2026-12-13: a chat called Nina the bartender "he")."""
+    someone's gender (play-test 2026-12-13: a chat called Nina the bartender "he").
+
+    Characters still in `strangers` (such as the bartender before her Act 4 reveal) are listed only
+    by role (e.g. "the bartender: she/her") so other NPCs never leak a secret or unintroduced name.
+    """
     people = [p for p in character.people if p.id != character.id and mentioned(p, text)]
     if not people:
         return None
+    hidden = set(strangers)
 
     def label(person: Person) -> str:
         role = person.id.replace("-", " ")
+        if person.id in hidden:
+            return f"the {role}"
         named = role.lower() in person.name.lower()
         return person.name if named else f"{person.name} (the {role})"
 

@@ -3586,7 +3586,32 @@ export class Room {
       )[0];
       if (hit) hits.push({ hotspot, distance: hit.distance });
     }
-    return chooseHit(hits, options);
+    if (hits.length > 0) return chooseHit(hits, options);
+    // Fallback for thin / L-shaped placed entity props (such as the mop and bucket) where a click
+    // inside the prop's silhouette misses the narrow mesh triangles: test each visible entity's
+    // tight 3D bounding box only when no triangle of any hotspot was hit directly.
+    const boxHits: { hotspot: string; distance: number }[] = [];
+    const box = new Box3();
+    const hitPoint = new Vector3();
+    for (const [hotspot, object] of this.hotspots) {
+      if (
+        this.hidden.has(hotspot) ||
+        !this.entities.has(hotspot) ||
+        object.getObjectByName("hit")
+      )
+        continue;
+      object.updateMatrixWorld(true);
+      box.setFromObject(object);
+      if (box.isEmpty()) continue;
+      const point = this.raycaster.ray.intersectBox(box, hitPoint);
+      if (point) {
+        boxHits.push({
+          hotspot,
+          distance: this.raycaster.ray.origin.distanceTo(point),
+        });
+      }
+    }
+    return chooseHit(boxHits, options);
   }
 
   /**

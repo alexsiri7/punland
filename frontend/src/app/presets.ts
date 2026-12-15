@@ -126,6 +126,7 @@ export const PRESETS: readonly Preset[] = [
       ACT3_INTERVIEWS.map((c) => ({ goal: `interview-${c}` })),
       { goal: 'question-band' },
       { shown: 'talk-case' },
+      { goal: 'get-pass' },
       { has: 'backstage-pass' },
       met('starchy'),
       met('husk'),

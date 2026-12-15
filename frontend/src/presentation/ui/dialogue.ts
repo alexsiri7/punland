@@ -119,6 +119,13 @@ export function offerText(offer: Offer): string {
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 
+/** How picking an offline offer reads in the player's own speech bubble (not the button prefix). */
+export function offerEcho(offer: Offer): string {
+  if (offer.kind === 'show') return `(Shows: ${offer.name})`;
+  if (offer.kind === 'ask') return `Could I have ${offer.name.toLowerCase()}?`;
+  return offer.text;
+}
+
 /**
  * The conversation panel (dialogue spec): the character's line, three numbered suggested
  * replies, a box to type one's own (Enter says it, Shift+Enter starts a new line), and Leave. It opens on the session's `conversationStarted`
@@ -613,7 +620,7 @@ export function createDialoguePanel(
     clearSource();
     options.replaceChildren();
     archive();
-    said.textContent = withBandName(offerText(offer), session.state.bandName);
+    said.textContent = withBandName(offerEcho(offer), session.state.bandName);
     said.hidden = false;
     isOver = true;
     ownReply.hidden = true;

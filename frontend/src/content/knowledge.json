@@ -8,7 +8,7 @@
           "act": "1"
         },
         {
-          "flag": "talked-sheryl-caw"
+          "shown": "fix-guitar"
         },
         {
           "has": "broken-guitar"
@@ -28,7 +28,7 @@
           "act": "1"
         },
         {
-          "flag": "talked-third-crow"
+          "shown": "lives-here"
         },
         {
           "not": {
@@ -2217,8 +2217,8 @@
         "cure-hiccups",
         "get-egg"
       ],
-      "fact": "Water and holding your breath never shift a chick's hiccups — only a sudden loud fright, like a big guitar chord right beside her.",
-      "line": "Hiccups like those? Water won't touch 'em. She needs a sudden loud fright — a big guitar chord ought to do the trick.",
+      "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden loud fright like a big guitar chord right beside her.",
+      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, she needs a sudden loud fright, like a big guitar chord!",
       "spread": {
         "among": [
           "cluck-berry",
@@ -2233,7 +2233,7 @@
         ],
         "holders": 5,
         "pointers": 4,
-        "refer": "Curing hiccups? Ask {name}, they swear by an old remedy. Try {where}."
+        "refer": "Fresh eggs? Ask {name} — they know why the Co-op's out of them. Try {where}."
       }
     },
     {
