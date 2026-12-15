@@ -1,4 +1,6 @@
 import { picturesOf } from '../assets/pictures';
+import { writtenChats } from './writtenChats';
+import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
 import {
   type CharacterId,
@@ -306,7 +308,8 @@ export async function playGame(
         container.dataset.picture = file;
       },
     },
-    dialogue,
+    // Settings > Character AI "Offline": the characters' written chats instead of the AI.
+    writtenChats(session, dialogue, () => characterAi?.selected() === OFFLINE_CHATS),
     picturesOf,
     devStore,
     sound,

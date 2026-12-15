@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { clickHotspot, content, conversation, enterPub, startOutsidePub } from './play';
+import chats from '../../src/content/chats.json' with { type: 'json' };
 
 // Acceptance test for openspec/specs/dialogue/spec.md, "Character AI setting" (#702):
 // Selecting a device model in the Settings menu routes turns through /dialogue/prompt -> device model ->
@@ -168,4 +169,43 @@ test('Playing a turn with a selected device model, and falling back to the serve
   await expect(badge).toHaveClass(/fallback/);
   await expect(badge).toContainText('Server (fallback: Browser: output did not parse: No JSON object found');
   expect(serverCalls).toBe(1);
+});
+
+// openspec/specs/dialogue/spec.md, "Character AI setting": Talking offline with written chats.
+test('Talking offline with written chats', async ({ page }) => {
+  test.slow();
+  let serverCalls = 0;
+  await page.route('**/dialogue/turn', async (route) => {
+    serverCalls += 1;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ line: 'AI line.', options: [], ended: false }) });
+  });
+  const written = (chats as { chats: Record<string, { opening: string; topics: { ask: string; reply: string }[] }[]> }).chats.bartender ?? [];
+
+  await startOutsidePub(page);
+  await enterPub(page);
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const aiSection = page.getByRole('region', { name: 'Settings' }).locator('.character-ai');
+  await expect(aiSection).toContainText('AI chat');
+  const offline = aiSection.locator('input[value="offline"]');
+  await offline.check();
+  await expect(offline).toBeChecked();
+  await page.keyboard.press('Escape');
+
+  await clickHotspot(page, content.bartender);
+  const panel = conversation(page);
+  await expect(panel).toBeVisible();
+  const openings = written.map((stage) => stage.opening);
+  // The character opens with the written line for where the story is (no AI asked).
+  await expect.poll(async () => openings.includes(((await panel.locator('.dialogue-line').textContent()) ?? '').trim())).toBe(true);
+  await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
+
+  // A question picked is answered by its written reply, and isn't offered again.
+  const first = panel.locator('.dialogue-options button').first();
+  const asked = ((await first.textContent()) ?? '').replace(/^\d+\.?\s*/, '').trim();
+  const topic = written.flatMap((stage) => stage.topics).find((t) => asked.endsWith(t.ask));
+  expect(topic, asked).toBeDefined();
+  await first.click();
+  await expect(panel).toContainText(topic!.reply);
+  await page.screenshot({ path: '/tmp/punland-offline-chat.png' });
+  expect(serverCalls).toBe(0);
 });

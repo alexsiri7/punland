@@ -605,3 +605,4 @@ export {
   type TalkSpotResult,
   talkSightline,
 } from './talkspot';
+export { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, chatStages, type WrittenChats } from './chats';

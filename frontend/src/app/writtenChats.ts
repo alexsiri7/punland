@@ -1,0 +1,80 @@
+import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
+import type { DialogueBackend } from '../presentation/ui';
+import type { GameSession } from './session';
+
+/** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
+export const loadWrittenChats = (): Promise<WrittenChats> =>
+  import('../content/chats.json').then((m) => m.default as WrittenChats);
+
+/**
+ * The characters' turns without the AI, when the player picks "Offline" in Settings > Character AI:
+ * each character says its written lines for where the story is now (domain/chats.ts), the cat picks
+ * a question, and what moves the story on stays on the game's own buttons, which a `scripted` turn
+ * brings up. Songs, the week's news and the board's story fall back to the game's own too. With
+ * any other choice, `online` answers.
+ */
+/** The words that say what a line is about: longer than three letters, lower case. */
+const words = (text: string): Set<string> => new Set(text.toLowerCase().match(/[a-z']{4,}/g) ?? []);
+
+/**
+ * Whether a written question asks for what one of the game's buttons does (the button's item by
+ * name, or most of its words): the button stays, the question goes, so picking it never only talks
+ * about what the button would really do.
+ */
+export function coveredByOffer(ask: string, offers: readonly Offer[]): boolean {
+  const said = ask.toLowerCase();
+  const asked = words(ask);
+  return offers.some((offer) => {
+    if ((offer.kind === 'show' || offer.kind === 'ask') && said.includes(offer.name.toLowerCase())) return true;
+    if (offer.kind !== 'say' && offer.kind !== 'deal' && offer.kind !== 'hint') return false;
+    const own = [...words(offer.text)];
+    return own.length > 0 && own.filter((w) => asked.has(w)).length / own.length >= 0.6;
+  });
+}
+
+export function writtenChats(
+  session: Pick<GameSession, 'content' | 'state' | 'offers'>,
+  online: DialogueBackend,
+  offline: () => boolean,
+  load: () => Promise<WrittenChats> = loadWrittenChats,
+): DialogueBackend {
+  let loaded: Promise<WrittenChats> | null = null;
+  /** The questions asked so far in each character's conversation, which aren't offered again. */
+  const asked = new Map<string, Set<string>>();
+  const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
+    const done = asked.get(character) ?? new Set<string>();
+    const buttons = session.offers(character);
+    const left = topics.filter((t) => !done.has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
+    return [...left.map((t) => ({ text: t.ask })), ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }])];
+  };
+  const scripted = (line: string, options: DialogueTurn['options'], ended = false): DialogueTurn => ({
+    line,
+    options,
+    ended,
+    reason: 'scripted',
+  });
+  const wrapped: DialogueBackend = {
+    async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
+      if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
+      loaded ??= load();
+      const now = chatNow(await loaded, session.content, session.state, character);
+      const opening = reply === null && showing === undefined && fired === undefined;
+      if (opening) asked.set(character, new Set());
+      if (!now) return scripted('', stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]);
+      if (opening) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
+      // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
+      if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
+      const topic = now.topics.find((t) => t.ask === reply);
+      if (topic) asked.get(character)?.add(topic.ask) ?? asked.set(character, new Set([topic.ask]));
+      return scripted(topic?.reply ?? '', optionsOf(character, now.topics, stay === true));
+    },
+  };
+  // Without the AI the game makes its own songs, news and stories: these answer null when offline.
+  if (online.compose) wrapped.compose = (...args) => (offline() ? Promise.resolve(null) : online.compose!(...args));
+  if (online.directWeek) wrapped.directWeek = (...args) => (offline() ? Promise.resolve(null) : online.directWeek!(...args));
+  if (online.composeMemories) {
+    wrapped.composeMemories = (...args) => (offline() ? Promise.resolve(null) : online.composeMemories!(...args));
+  }
+  if (online.tellStory) wrapped.tellStory = (...args) => (offline() ? Promise.resolve(null) : online.tellStory!(...args));
+  return wrapped;
+}

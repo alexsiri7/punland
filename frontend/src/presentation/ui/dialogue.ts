@@ -107,6 +107,8 @@ export const FALLBACK_NOTES: Record<FallbackReason, string> = {
   signedOut: 'You have been signed out. Sign in again to chat.',
   turns: "That's all your improvised chat for today: characters say only their set lines until tomorrow.",
   budget: 'The improvised chat is resting for today: characters say only their set lines until tomorrow.',
+  // Written chats, chosen in Settings: nothing went wrong, so nothing to say.
+  scripted: '',
 };
 /** Reasons the next turn may well get an answer: the player can type again. */
 const PASSING: readonly FallbackReason[] = ['unavailable', 'offline', 'busy'];
@@ -722,7 +724,7 @@ export function createDialoguePanel(
       fromPanel(() => session.dispatch({ type: 'fallback', character }));
       if (asked !== conversation || session.state.talking !== character) return;
     }
-    if (reason && !fellBackLine && !showFiredLine && !keptScripted) {
+    if (reason && reason !== 'scripted' && !fellBackLine && !showFiredLine && !keptScripted) {
       // While a deal is stated and not ready yet, show its holding `notYet` text rather than only the canned line.
       const notYet = characterDealNotYet(session.content, session.state, character);
       if (notYet !== undefined) {
@@ -746,7 +748,7 @@ export function createDialoguePanel(
     const scriptedOver = keptScripted && !fellBackLine && !showingItem && over;
     const notes = scriptedOver
       ? []
-      : [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
+      : [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 && reason !== 'scripted' ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
     note.textContent = notes.filter(Boolean).join(' ');
     note.hidden = note.textContent === '';
     panel.classList.toggle('over', over);
