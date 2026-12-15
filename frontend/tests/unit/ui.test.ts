@@ -904,6 +904,72 @@ describe('the DOM UI', () => {
       expect(game.state.flags['wrapped']).toBe(true);
       expect(leave.hidden).toBe(false);
     });
+
+    it('keeps stay locked after an intermediate trigger fires while another objective with them is still open', async () => {
+      const copy = structuredClone(files);
+      copy['content/conversations/hello.json'] = {
+        id: 'hello',
+        character: 'bartender',
+        entry: 'chat',
+        nodes: [{ id: 'chat', type: 'improv' }],
+      };
+      copy['content/rooms/pub.json'].onStart = [{ effects: [{ converse: 'hello', stay: true }] }];
+      copy['content/acts.json'].acts[0].goals.push({
+        id: 'last-orders',
+        name: 'Sit with the bartender at closing time',
+        ask: false,
+      });
+      copy['content/characters.json'].characters[0].triggers = [
+        {
+          id: 'told-her-name',
+          condition: 'the cat asks her name',
+          onFire: [{ effects: [{ set: 'encore-together', to: true }] }],
+        },
+        {
+          id: 'said-goodnight',
+          condition: 'the cat says goodnight',
+          onFire: [{ effects: [{ reachGoal: 'last-orders' }] }],
+        },
+      ];
+      const given = loadContent(copy);
+      const { game, ui } = mount({ given, state: { ...newGame(given), room: 'pub' } });
+      ui.shown();
+      game.dispatch({ type: 'begin' });
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      const leave = panel.querySelector<HTMLButtonElement>('.dialogue-leave')!;
+      expect(leave.hidden).toBe(true);
+
+      answers.shift()!({
+        line: 'Still here?',
+        options: [{ text: "What's your name?" }],
+        ended: false,
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      // First trigger fires, but `last-orders` (which `said-goodnight` reaches) is still open!
+      answers.shift()!({
+        line: "It's Nina.",
+        options: [{ text: 'Goodnight, Nina.' }],
+        ended: false,
+        fired: ['told-her-name'],
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.flags['encore-together']).toBe(true);
+      expect(leave.hidden).toBe(true);
+
+      // Saying goodnight resolves `last-orders` -> releases `stay`!
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      answers.shift()!({
+        line: 'Goodnight, kid.',
+        options: [],
+        ended: false,
+        fired: ['said-goodnight'],
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(game.state.goals).toContain('last-orders');
+      expect(leave.hidden).toBe(false);
+    });
   });
 
   describe("a conversation's choice", () => {

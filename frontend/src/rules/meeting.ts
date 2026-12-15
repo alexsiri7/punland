@@ -174,7 +174,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
     } else if ('talked' in condition) {
       if (holds) {
         const was = Object.hasOwn(s.met, condition.talked) ? s.met[condition.talked] : undefined;
-        s.met[condition.talked] = { how: 'talked', room: was?.room ?? s.room };
+        s.met[condition.talked] = { how: 'talked', room: was?.room ?? s.room, parted: true };
         s.stamps = withStamp(s.stamps, 'talked', condition.talked, {
           step: s.steps,
           ...(s.week ? { week: s.week } : {}),
@@ -275,7 +275,7 @@ export function meeting(content: Content, state: GameState, when: readonly Condi
           s.stamps = withStamp(s.stamps, 'flags', ago.flag, zeroStamp);
         } else if ('talked' in ago) {
           const was = Object.hasOwn(s.met, ago.talked) ? s.met[ago.talked] : undefined;
-          s.met[ago.talked] = { how: 'talked', room: was?.room ?? s.room };
+          s.met[ago.talked] = { how: 'talked', room: was?.room ?? s.room, parted: true };
           s.stamps = withStamp(s.stamps, 'talked', ago.talked, zeroStamp);
         } else if ('shown' in ago) {
           s.stamps = withStamp(s.stamps, 'shown', ago.shown, zeroStamp);

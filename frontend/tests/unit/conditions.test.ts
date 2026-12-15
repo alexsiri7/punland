@@ -276,9 +276,10 @@ describe('startWith and meeting with talked and any', () => {
     });
     const started = startState(given, { act: 'two', room: 'pub' });
     if (!('state' in started)) throw new Error(started.problem);
-    expect(started.state.met.busker).toEqual({ how: 'talked', room: 'pub' });
+    expect(started.state.met.busker).toEqual({ how: 'talked', room: 'pub', parted: true });
     expect(allHold(given, started.state, given.acts[1]!.startWith)).toBe(true);
     expect(gameFacts(given, started.state).talked).toContain('busker');
+    expect(gameFacts(given, started.state).met).toContain('busker');
   });
 
   it('handles negated talked and negated any in meeting', () => {

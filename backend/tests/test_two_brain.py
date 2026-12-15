@@ -710,3 +710,176 @@ def test_crows_own_objectives_beat_common_knowledge_like_where_string() -> None:
         chars["second-crow"], Conversation(), None, frozenset(["broken-guitar"]), facts_edgar
     )
     assert prompt_edgar.suggest == "How do I convince you?"
+
+
+def test_act4_bartender_scene_notes_secret_name_and_no_leave() -> None:
+    from punland_api.characters import load_says
+    from punland_api.conversation import Answer, OptionSpec, conclude
+    from punland_api.facts import Objective
+
+    chars = load_characters()
+    bart = chars["bartender"]
+    says = load_says()
+    story = Story(
+        at="The Three Crows (after closing)",
+        active=["Sit with the bartender at closing time"],
+        reached=["Clear your name", "Play the prime slot"],
+        band=["Jimi Hen-dricks", "Bob Marrow"],
+        bandName="The Alley Cats",
+    )
+    # Even if a preset omits `met` / `strangers`, Act 4 bartender is already known to Paws (so no
+    # Act-1 star intro) while her real name "Nina" stays hidden until `told-her-name` fires.
+    facts = GameFacts(
+        act="4",
+        stats={"bond": 5},
+        flags={},
+        objectives=[
+            Objective(
+                id="last-orders",
+                name="Sit with the bartender at closing time",
+                ask="How do I sit with the bartender at closing time?",
+            )
+        ],
+        helps=["last-orders"],
+        story=story,
+    )
+    prompt = prepare(
+        bart,
+        Conversation(),
+        None,
+        frozenset(["map", "room-key"]),
+        facts,
+        says=says,
+        stay=True,
+        said="Chairs are up. Your milk's on the bar.",
+    )
+    assert prompt.met is True
+    assert prompt.hide_name is True
+    assert prompt.stay is True
+    assert prompt.has_scene_notes is True
+
+    cat_user = build_cat_options_messages(prompt)[1]["content"]
+    assert "Nina" not in cat_user
+    assert "want to be a star" not in cat_user
+    assert "SCENE DIRECTION FOR YOUR OPTIONS" in cat_user
+    assert "Your relationship with this person:" in cat_user
+    assert "Your story so far:" in cat_user
+    assert "What you carry:" not in cat_user
+    assert 'NEVER use kind:"leave"' in cat_user
+
+    # Conclude strips `leave=True` on `stay=True` and never overwrites options with suggested ask.
+    ans = Answer(
+        line="",
+        options=("What's your name?", "I've been meaning to tell you.", "Goodnight."),
+        option_specs=(
+            OptionSpec(kind="talk"),
+            OptionSpec(kind="talk"),
+            OptionSpec(kind="leave"),
+        ),
+    )
+    _, turn_res = conclude(Conversation(), prompt, ans)
+    assert all(not opt.leave for opt in turn_res.options)
+    assert not any("sit with the bartender" in opt.text.lower() for opt in turn_res.options)
+
+    # Immediately on the turn `told-her-name` fires, Cat Brain transitions to post-Nina options.
+    cat_after = build_cat_options_messages(
+        prompt,
+        npc_line="Took you long enough, kid. It's Nina.",
+        fired_ids=("told-her-name",),
+    )[1]["content"]
+    assert "She JUST told you her name is Nina" in cat_after
+    assert "name 'Nina'" in cat_after
+
+
+def test_act4_star_pidge_hilton_hides_carried_and_includes_story_context() -> None:
+    from punland_api.characters import load_says
+    from punland_api.conversation import Answer, OptionSpec, conclude
+
+    chars = load_characters()
+    pidge = chars["pidge-hilton"]
+    says = load_says()
+    story = Story(
+        at="Penthouse flat",
+        active=["Do the Punland Tonight interview with Pidge Hilton"],
+        reached=["Become a star"],
+        band=["Jimi Hen-dricks", "Bob Marrow"],
+        bandName="The Alley Cats",
+    )
+    facts = GameFacts(
+        act="4-star",
+        flags={"encore-together": True},
+        helps=["do-interview"],
+        story=story,
+    )
+    prompt = prepare(
+        pidge,
+        Conversation(),
+        None,
+        frozenset(["map", "room-key", "interview-notes"]),
+        facts,
+        says=says,
+        stay=True,
+        said="Welcome to Punland Tonight! Tell our viewers where it all began for you, darling.",
+    )
+    assert prompt.stay is True
+    assert prompt.has_scene_notes is True
+
+    cat_user = build_cat_options_messages(prompt)[1]["content"]
+    assert "Literal Village with only a broken guitar" in cat_user
+    assert "formed your band in Punland" in cat_user
+    assert "What you carry:" not in cat_user
+    assert 'Do NOT use kind:"show" on this turn.' in cat_user
+    assert "SCENE DIRECTION FOR YOUR OPTIONS" in cat_user
+
+    ans = Answer(
+        line="",
+        options=("I came from Literal Village.", "I won over the Three Crows.", "Goodbye."),
+        option_specs=(OptionSpec(kind="talk"), OptionSpec(kind="talk"), OptionSpec(kind="leave")),
+    )
+    _, turn_res = conclude(Conversation(), prompt, ans)
+    assert all(not opt.leave for opt in turn_res.options)
+    assert all(opt.show is None for opt in turn_res.options)
+
+
+def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() -> None:
+    from punland_api.characters import load_says
+
+    chars = load_characters()
+    bob = chars["bob-marrow"]
+    says = load_says()
+    conv = Conversation(
+        history=(
+            {"speaker": "cat", "text": "Got any herbs?", "past": True},
+            {"speaker": "character", "text": "Jam with me first, man.", "past": True},
+        )
+    )
+    story = Story(
+        at="High Street",
+        active=["Climb the Punland Charts"],
+        reached=["Play your first show", "Write a new song"],
+        charts=["1. Bark Anthony", "2. The Alley Cats"],
+        band=["Jimi Hen-dricks"],
+        bandName="The Alley Cats",
+    )
+    facts = GameFacts(
+        act="2",
+        stats={"score": 300},
+        flags={"new-song-fresh": True},
+        known=["bob-grows-herbs", "gordon-has-cheese"],
+        met=["bob-marrow"],
+        story=story,
+    )
+    prompt = prepare(bob, conv, None, frozenset(["guitar"]), facts, says=says)
+    cat_user = build_cat_options_messages(prompt)[1]["content"]
+
+    assert "Herbs grow on Bob Marrow" in cat_user
+    assert "prize wheel under a glass bell" in cat_user
+    assert "The cat has found out:" not in cat_user
+    # NPC-only directive in `new-song-fresh` (`"If he asks one of them..."`) is excluded.
+    assert "If he asks one of them" not in cat_user
+    assert (
+        "Things you have already accomplished: Play your first show; Write a new song." in cat_user
+    )
+    assert "Punland Charts right now: 1. Bark Anthony; 2. The Alley Cats." in cat_user
+    assert "What you and this person talked about before:" in cat_user
+    assert "Jam with me first" in cat_user
