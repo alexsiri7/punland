@@ -565,6 +565,22 @@ class CatContext:
     helps_goals: tuple[tuple[str, str], ...] = ()
     # The protagonist's name, for introducing himself on a first meeting.
     protagonist: str | None = None
+    # Current act id (e.g. "1", "4", "4-star"), to gate Act-1-only intros and late-game familiarity.
+    act: str | None = None
+    # Authored Cat-option scene directions from active briefs (e.g. Act 4 Encore, Pidge interview).
+    scene_notes: tuple[str, ...] = ()
+    # Public world/story facts & discoveries Paws has made so far (from active `says`).
+    world_facts: tuple[str, ...] = ()
+    # Goals Paws has already accomplished in this act (`story.reached`).
+    reached_goals: tuple[str, ...] = ()
+    # Current Punland Charts standings (`story.charts`), when present.
+    charts: tuple[str, ...] = ()
+    # Compact summary of earlier visits with this person (`_past_summary(past)`).
+    past_summary: str | None = None
+    # Relationship closeness note (e.g. bartender bond tier across Acts 2-4).
+    relationship_note: str | None = None
+    # Concise canon recap of Paws's journey up to the current act.
+    story_so_far: str | None = None
 
 
 @dataclass(frozen=True)
@@ -619,6 +635,10 @@ class Prompt:
     met: bool = False
     # True when a gate/notYet refusal applies this turn (so conclude skips redundant ask swaps).
     has_not_yet: bool = False
+    # True when `converse` has `stay: true` (the character ends the chat, not the cat).
+    stay: bool = False
+    # True when active briefs carry explicit Cat-option scene directions.
+    has_scene_notes: bool = False
     # Two-brain isolation payloads (Call 1 NPC messages + Call 2 CatContext; None in compact mode).
     npc_messages: list[dict[str, Any]] | None = None
     cat_context: CatContext | None = None
@@ -921,10 +941,15 @@ def prepare(
     shows_list = () if just_fired is not None else to_show(character, facts)
     carried_tuple = tuple(told_carrying(carrying, facts))
     hide_name = stranger or (facts is not None and _has_secret_name(character, facts))
-    met = facts is not None and met_before(facts, character.id)
+    act_id = facts.act if facts is not None else None
+    is_act4 = bool(act_id and (act_id == "4" or act_id.startswith("4-")))
+    met = (facts is not None and met_before(facts, character.id)) or (
+        is_act4 and character.id == "bartender"
+    )
     has_not_yet = facts is not None and bool(
         not_yet_triggers(character, facts, just_fired=just_fired)
     )
+    scene_notes = _cat_scene_notes(character, facts)
     npc_msgs: list[dict[str, Any]] | None = None
     cat_ctx: CatContext | None = None
     if not compact:
@@ -963,6 +988,8 @@ def prepare(
             shows=shows_list,
             suggest=suggest_text,
             has_not_yet=has_not_yet,
+            scene_notes=scene_notes,
+            says=says,
         )
     return Prompt(
         reply=reply,
@@ -1009,6 +1036,8 @@ def prepare(
         hide_name=hide_name,
         met=met,
         has_not_yet=has_not_yet,
+        stay=stay,
+        has_scene_notes=bool(scene_notes),
         npc_messages=npc_msgs,
         cat_context=cat_ctx,
     )
@@ -1410,6 +1439,13 @@ def conclude(
         )
     # Never allow an option to tag a trigger that ALREADY fired on this turn.
     remaining_taggable = tuple(t for t in prompt.taggable if t not in fired)
+    # Never let a client-side `leave: true` option swallow a farewell trigger like `said-goodnight`
+    # or close a `stay: true` conversation without hitting the backend.
+    has_farewell_trigger = any(
+        t.id not in fired and (t.id == "said-goodnight" or "goodnight" in t.condition.lower())
+        for t in prompt.offered
+    )
+    forbid_leave = prompt.stay or has_farewell_trigger
     has_explicit_leave = raw_specs is not None and any(
         s is not None and s.kind == "leave" for s in raw_specs
     )
@@ -1422,24 +1458,32 @@ def conclude(
             prompt.carried,
             remaining_taggable,
             stranger,
-            allow_implicit_farewell=not has_explicit_leave,
+            allow_implicit_farewell=(not has_explicit_leave and not forbid_leave),
         )
         for i, text in enumerate(cleaned_texts)
     )
+    if forbid_leave:
+        parsed_options = tuple(replace(o, leave=False) if o.leave else o for o in parsed_options)
     # Don't force a suggested ask if a trigger/answer fired, a gate refusal just listed its
-    # conditions, or the character's line already covered the ask.
+    # conditions, a bespoke scene direction controls options, or the line already covered the ask.
     suggest = (
         None
         if (
             any(f.startswith((ANSWER_PREFIX, REFER_PREFIX, DEAL_GIVE_PREFIX)) for f in fired)
             or prompt.has_not_yet
+            or prompt.has_scene_notes
             or (prompt.suggest and line and covers(line, prompt.suggest))
         )
         else prompt.suggest
     )
     after_suggested = with_suggested_options(parsed_options, suggest)
     suggested_modified = after_suggested != parsed_options
-    offered = with_shows(after_suggested, prompt.shows)
+    # Don't overwrite bespoke scene options (Act 4 Encore, Pidge interview) with generic item shows.
+    offered = (
+        after_suggested
+        if (prompt.stay or prompt.has_scene_notes)
+        else with_shows(after_suggested, prompt.shows)
+    )
     shows_modified = offered != after_suggested
     if metrics is not None:
         metrics["asks_repaired"] = asks_repaired
@@ -2141,6 +2185,147 @@ def _remaining_trigger_ids(
     return frozenset(ids)
 
 
+_CAT_OPTION_BRIEF_HINTS = ("in his options", "so his options", "include an option")
+
+
+def _cat_scene_notes(character: Character, facts: GameFacts | None) -> tuple[str, ...]:
+    """Active character briefs that explicitly direct what the cat's options should do.
+
+    These carry scene-specific player intent (e.g. Act 4 closing-time Encore romance/farewell,
+    Pidge Hilton's Punland Tonight interview, Act 1 omelette milk ask) without leaking NPC secrets.
+    """
+    if facts is None or not character.brief:
+        return ()
+    notes: list[str] = []
+    for entry in character.brief:
+        if not all_hold(facts, entry.when):
+            continue
+        lower = entry.line.lower()
+        if any(hint in lower for hint in _CAT_OPTION_BRIEF_HINTS):
+            notes.append(entry.line)
+    return tuple(notes)
+
+
+_NPC_ONLY_SAYS_HINTS = (
+    "if he asks",
+    "unless your own notes",
+    "the musicians don't guess",
+    "never state it as fact",
+)
+
+
+def _cat_world_facts(says: tuple[Says, ...], facts: GameFacts) -> tuple[str, ...]:
+    """Public world facts and discoveries Paws has made so far (safe for Cat Brain).
+
+    Includes every `"The cat has found out: ..."` discovery Paws earned anywhere in town plus
+    public story-state lines (fame, charts, Colonel deal), excluding NPC-behavior directives.
+    """
+    if not says:
+        return ()
+    out: list[str] = []
+    for entry in says:
+        if not all_hold(facts, entry.when):
+            continue
+        text = entry.text.strip()
+        if not text:
+            continue
+        lower = text.lower()
+        if lower.startswith("money in punland is the pund"):
+            continue
+        if any(hint in lower for hint in _NPC_ONLY_SAYS_HINTS):
+            continue
+        if text.startswith("The cat has found out: "):
+            text = text.removeprefix("The cat has found out: ").strip()
+        if text and text not in out:
+            out.append(text)
+    return tuple(out)
+
+
+def _cat_relationship_note(character_id: str, facts: GameFacts) -> str | None:
+    """Shared relationship closeness with key recurring characters (never leaks secret names)."""
+    if character_id != "bartender" or not facts.act or facts.act == "1":
+        return None
+    if facts.flags.get("encore-together"):
+        return (
+            "You and Nina (the bartender) are together now after everything you've been through "
+            "from your first milk on the house to clearing your name."
+        )
+    bond = int(facts.stats.get("bond", 0))
+    if facts.act == "4" or facts.act.startswith("4-"):
+        if bond >= 4:
+            return (
+                "You and the bartender are deeply close after everything you've been through "
+                "together (your first milk on the house, climbing the charts, and her sticking by "
+                "you when you were framed). You have fallen for her and she feels the same."
+            )
+        if bond >= 2:
+            return (
+                "You and the bartender have grown genuinely close through everything in Punland "
+                "— she poured your first milk, cheered on your band, and stuck by you when you "
+                "were framed."
+            )
+        return (
+            "The bartender has been a good friend behind the bar since your first night in "
+            "Punland — she hired you, poured your milk on the house, and believed in you when "
+            "you were framed."
+        )
+    if bond >= 2:
+        return (
+            "You and the bartender have grown warm and close through working and chatting together."
+        )
+    return None
+
+
+def _cat_story_so_far(facts: GameFacts) -> str | None:
+    """Concise, spoiler-free recap of Paws's own journey up to the current act."""
+    act = facts.act
+    if not act:
+        return None
+    if act == "1":
+        return (
+            "You just arrived alone in Punland from Literal Village with a broken guitar "
+            "(missing its top string), hoping to win a slot at The Three Crows and become a star."
+        )
+    if act == "2":
+        return (
+            "You came alone to Punland from Literal Village, won over the Three Crows, played "
+            "your first show, took a bar job at The Three Crows, and are now building your band "
+            "and climbing the Punland Charts for the prime slot."
+        )
+    if act == "3":
+        if facts.flags.get("act3-cleared") or "clear-name" in facts.goals:
+            return (
+                "You cleared your name — Bark Anthony had locked the Song Master in the Holding "
+                "Pen bathroom stall and faked the scene with beetroot juice — and tonight's prime "
+                "slot downstairs is yours."
+            )
+        return (
+            "After you topped the Punland Charts, the Song Master went missing with red on his "
+            "flat floor and the beet cop blames you; you slipped back into Punland to find the "
+            "truth and clear your name."
+        )
+    if act == "4":
+        return (
+            "You came alone from Literal Village with a broken guitar, won over the Three Crows, "
+            "formed your band in Punland, topped the charts, cleared your name from Bark "
+            "Anthony's frame-up, and just played the prime slot downstairs. Now it's closing time."
+        )
+    if act == "4-star":
+        return (
+            "You arrived alone in Punland from Literal Village with only a broken guitar, won "
+            "over the Three Crows, formed your band in Punland, topped the Punland Charts, "
+            "cleared your name, and went on to become a huge star living in a penthouse — now "
+            "being interviewed on Punland Tonight."
+        )
+    if act.startswith("4-"):
+        return (
+            "You arrived alone in Punland from Literal Village with a broken guitar, won over "
+            "the Three Crows, formed your band in Punland, topped the charts, and cleared your "
+            "name — and now you're living the next chapter of your music life in Punland."
+        )
+    return None
+
+
 def _build_cat_context(
     character: Character,
     conv: Conversation,
@@ -2162,6 +2347,8 @@ def _build_cat_context(
     shows: tuple[str, ...],
     suggest: str | None,
     has_not_yet: bool,
+    scene_notes: tuple[str, ...] = (),
+    says: tuple[Says, ...] = (),
 ) -> CatContext:
     facts = facts or GameFacts(carrying=sorted(carrying))
     story = facts.story
@@ -2202,6 +2389,13 @@ def _build_cat_context(
     )
     wearing = tuple(story.wearing if story is not None else facts.wearing)
     current = tuple(entry for entry in conv.history if not entry.get("past"))
+    past = [entry for entry in conv.history if entry.get("past")]
+    past_summary = _past_summary(past, compact=False) if past else None
+    world_facts = _cat_world_facts(says, facts)
+    reached_goals = tuple(story.reached[-6:]) if story is not None and story.reached else ()
+    charts = tuple(story.charts) if story is not None and story.charts else ()
+    relationship_note = _cat_relationship_note(character.id, facts)
+    story_so_far = _cat_story_so_far(facts)
     # Deepest open objectives this character specifically helps with (never polluted by other NPCs
     # or town-wide `common: true` knowledge like `shop-strings`).
     can = answers(character, facts)
@@ -2245,6 +2439,14 @@ def _build_cat_context(
         history=current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else (),
         appearance=character.appearance,
         helps_goals=helps_goals,
+        act=facts.act,
+        scene_notes=scene_notes,
+        world_facts=world_facts,
+        reached_goals=reached_goals,
+        charts=charts,
+        past_summary=past_summary,
+        relationship_note=relationship_note,
+        story_so_far=story_so_far,
     )
 
 
@@ -2388,6 +2590,8 @@ def build_cat_options_messages(
             )
     if ctx.at:
         state_lines.append(f"- Where you are: {ctx.at}.")
+    if ctx.story_so_far:
+        state_lines.append(f"- Your story so far: {ctx.story_so_far}")
     if ctx.wearing:
         state_lines.append(f"- What you are wearing: {_listed(list(ctx.wearing), 10)}.")
     if ctx.disguised_felix:
@@ -2396,9 +2600,9 @@ def build_cat_options_messages(
             "a music reporter for the Punland Echo (stay in character as Felix unless one option "
             "deliberately drops the disguise to ask for help)."
         )
-    if ctx.carried:
+    if ctx.carried and not ctx.stay:
         state_lines.append(f"- What you carry: {_listed(list(ctx.carried), 16)}.")
-    if ctx.shows and not settled_after and not ctx.opening:
+    if ctx.shows and not settled_after and not ctx.opening and not ctx.stay and not ctx.scene_notes:
         state_lines.append(
             "- Relevant item(s) you can hold up right now: "
             f'{_listed(list(ctx.shows), 6)} — use kind:"show" + item:"<exact name>" '
@@ -2417,8 +2621,39 @@ def build_cat_options_messages(
         )
     if ctx.known_facts:
         state_lines.append(f"- Facts you already know: {_capped(' '.join(ctx.known_facts), 360)}")
+    if ctx.world_facts:
+        state_lines.append(
+            f"- What you know & have discovered in Punland so far: "
+            f"{_capped(' '.join(ctx.world_facts), 700)}"
+        )
+    if ctx.reached_goals:
+        state_lines.append(
+            f"- Things you have already accomplished: {_listed(list(ctx.reached_goals), 6)}."
+        )
+    if ctx.charts:
+        state_lines.append(f"- Punland Charts right now: {_listed(list(ctx.charts), 4)}.")
+    if ctx.relationship_note:
+        state_lines.append(f"- Your relationship with this person: {ctx.relationship_note}")
+    if ctx.past_summary:
+        state_lines.append(f"- What you and this person talked about before: {ctx.past_summary}")
 
-    if settled_after:
+    active_scene_notes = ctx.scene_notes
+    if "told-her-name" in fired_set:
+        active_scene_notes = (
+            "She JUST told you her name is Nina and agreed to be together! Do NOT ask her name "
+            "again and do NOT still ask 'will you be mine?' as if she hasn't answered. Offer 3 "
+            "warm, natural options: savoring the moment / saying her name / planning tomorrow "
+            'together, plus an option to say a sweet goodnight (kind:"talk", NEVER kind:"leave").',
+        )
+
+    if active_scene_notes:
+        state_lines.append(
+            "### SCENE DIRECTION FOR YOUR OPTIONS (CRITICAL — FOLLOW THIS OVER GENERIC GOALS!)\n"
+            "(Note: in the direction below, 'the cat'/'the star'/'he' = YOU, and 'you'/'your' = "
+            "the OTHER PERSON in front of you.)\n"
+            + "\n".join(f"- {note}" for note in active_scene_notes)
+        )
+    elif settled_after:
         state_lines.append(
             "- STATUS: Your business with this person is SETTLED now! Do NOT keep negotiating, "
             "do NOT ask for what was just given/agreed, and do NOT force unrelated goals onto "
@@ -2457,7 +2692,15 @@ def build_cat_options_messages(
                 f'"{ctx.suggest}".'
             )
 
-    if ctx.opening:
+    is_act4 = bool(ctx.act and (ctx.act == "4" or ctx.act.startswith("4-")))
+    if active_scene_notes:
+        state_lines.append(
+            "### OPTIONS TO WRITE\n"
+            "Write 3 short, distinct natural things YOU (the cat) could say right now that "
+            "directly follow the SCENE DIRECTION above (never contradict it, never invent chores "
+            "or unrelated small talk)."
+        )
+    elif ctx.opening:
         if ctx.said:
             state_lines.append(
                 "### OPTIONS TO WRITE\n"
@@ -2479,7 +2722,7 @@ def build_cat_options_messages(
                     "\n   On this first meeting, the hello introduces you: a fresh take on "
                     f'"Hi, I\'m {ctx.protagonist}, and I want to be a star!" (your name and '
                     "your dream of being a star, in new words, never word for word)."
-                    if ctx.protagonist and not ctx.met and not ctx.disguised_felix
+                    if ctx.protagonist and not ctx.met and not ctx.disguised_felix and not is_act4
                     else ""
                 )
             )
@@ -2508,7 +2751,9 @@ def build_cat_options_messages(
 
     if ctx.stay:
         state_lines.append(
-            '- STAY RULE: You cannot leave this chat early — ZERO goodbyes and NO kind:"leave".'
+            '- STAY RULE: You cannot walk away from this chat early — NEVER use kind:"leave" '
+            "on any option (if saying goodnight or wrapping up is right for this moment, use "
+            'kind:"talk" so they can answer you!).'
         )
     remaining_taggable = [(tid, cond) for tid, cond in ctx.safe_taggable if tid not in fired_set]
     if remaining_taggable and not settled_after:
@@ -2616,10 +2861,13 @@ STATE_MAX_CHARS = 4000
 
 
 def _has_secret_name(character: Character, facts: GameFacts) -> bool:
-    """Whether an active `mustNotReveal` entry forbids revealing this character's name."""
-    return any(
+    """Whether an active `mustNotReveal` entry forbids revealing this character's name, or
+    a name-reveal trigger (`told-her-name`) has not fired yet."""
+    if any(
         "your name" in p.text.lower() and all_hold(facts, p.when) for p in character.must_not_reveal
-    )
+    ):
+        return True
+    return any(t.id == "told-her-name" and all_hold(facts, t.when) for t in character.triggers)
 
 
 def npc_model(

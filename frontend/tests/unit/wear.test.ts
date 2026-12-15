@@ -1,6 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { fromSave, type GameState, type ItemId, gameFacts, isSaveGame, newGame, toSave } from '../../src/domain';
+import {
+  type CharacterId,
+  fromSave,
+  type GameState,
+  type ItemId,
+  gameFacts,
+  isSaveGame,
+  newGame,
+  toSave,
+} from '../../src/domain';
 import { allHold, apply, type Command, type GameEvent, meeting } from '../../src/rules';
 import { content, edited } from './fixtures/content';
 
@@ -96,6 +105,13 @@ describe('wearing an item', () => {
     expect(off.inventory.carried).toContain('guitar');
     const gone = meeting(content, { ...newGame(content), worn: ['guitar'] }, [{ not: { has: item('guitar') } }]);
     expect(gone.worn).toBeUndefined();
+  });
+
+  it('marks talked characters as parted so dev presets report them in facts.met', () => {
+    const bartender = 'bartender' as CharacterId;
+    const talked = meeting(content, newGame(content), [{ talked: bartender }]);
+    expect(talked.met[bartender]?.parted).toBe(true);
+    expect(gameFacts(content, talked).met).toContain(bartender);
   });
 });
 

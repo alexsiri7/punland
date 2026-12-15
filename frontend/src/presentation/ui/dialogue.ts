@@ -703,12 +703,17 @@ export function createDialoguePanel(
     release();
     // Triggers/deals the model set off (up to 3, in order, #536): the rules re-check each against the previous state.
     const fires = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
-    if (fires.length > 0 || reason !== undefined || turn.ended) released = true;
-    leave.hidden = staying();
     for (const trigger of fires) {
       const choice = turn.choices?.[trigger];
       fromPanel(() => session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) }));
     }
+    // Keep a `stay` conversation locked while this character still has an unfired trigger that
+    // reaches a visible unreached goal of the current act (e.g. Act 4 bartender after
+    // `told-her-name` before `said-goodnight` reaches `last-orders`).
+    if (reason !== undefined || turn.ended || (fires.length > 0 && !hasRemainingStayGoal(session, character))) {
+      released = true;
+    }
+    leave.hidden = staying();
     fellBackLine = false;
     if (reason && !alreadyEnded) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
@@ -1199,4 +1204,26 @@ export function createDialoguePanel(
   });
 
   return { element: panel };
+}
+
+/** True while `character` still has an unfired trigger reaching a visible unreached goal of the current act. */
+function hasRemainingStayGoal(session: Session, character: string): boolean {
+  const act = session.content.acts.find((a) => a.id === session.state.act);
+  if (!act) return false;
+  const open = new Set<string>();
+  type GoalNode = { readonly id: string; readonly hidden?: boolean; readonly goals?: readonly GoalNode[] };
+  const collect = (goals: readonly GoalNode[] | undefined) => {
+    for (const g of goals ?? []) {
+      if (!g.hidden && !session.state.goals.includes(g.id)) open.add(g.id);
+      collect(g.goals);
+    }
+  };
+  collect(act.goals);
+  if (open.size === 0) return false;
+  const triggers = session.content.characters[character]?.triggers ?? [];
+  return triggers.some(
+    (t) =>
+      !session.state.fired.includes(`${character}/${t.id}`) &&
+      t.onFire.some((r) => r.effects.some((e) => 'reachGoal' in e && open.has(e.reachGoal))),
+  );
 }
