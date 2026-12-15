@@ -172,7 +172,8 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "bartender"
+              "converse": "bartender-talk",
+              "stay": true
             }
           ]
         }
@@ -219,6 +220,10 @@
         {
           "set": "encore-sat",
           "to": true
+        },
+        {
+          "converse": "bartender-talk",
+          "stay": true
         }
       ]
     }

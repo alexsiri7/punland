@@ -2008,8 +2008,24 @@
       "goals": [
         {
           "id": "last-orders",
-          "name": "Close up the pub with the bartender",
-          "description": "It's late, and the pub is nearly empty. One last job with the bartender.",
+          "name": "Sit with the bartender at closing time",
+          "description": "The pub is shut and she's kept you a stool. Sit with her a while, then say goodnight.",
+          "goals": [
+            {
+              "id": "get-together",
+              "name": "Get together with the bartender",
+              "description": "After everything you've been through together, tonight is the night to tell her how you feel and learn her name.",
+              "hidden": true,
+              "ask": false
+            },
+            {
+              "id": "say-goodnight",
+              "name": "Say goodnight",
+              "description": "When the night is ready to end, say goodnight.",
+              "hidden": true,
+              "ask": false
+            }
+          ],
           "ask": false,
           "hints": [
             {

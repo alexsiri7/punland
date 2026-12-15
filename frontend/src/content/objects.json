@@ -21,11 +21,6 @@
       "model": "object/guitar"
     },
     {
-      "id": "guitar-fallen",
-      "name": "Guitar",
-      "model": "object/guitar-fallen"
-    },
-    {
       "id": "electric-guitar",
       "name": "Electric guitar",
       "model": "object/electric-guitar"
@@ -246,21 +241,6 @@
       "model": "object/toppled-music-stand"
     },
     {
-      "id": "sm-music-stand",
-      "name": "Music stand",
-      "model": "object/music-stand"
-    },
-    {
-      "id": "sm-table-lamp",
-      "name": "Lamp",
-      "model": "object/table-lamp"
-    },
-    {
-      "id": "sm-side-table",
-      "name": "Side table",
-      "model": "object/side-table"
-    },
-    {
       "id": "beet-print",
       "name": "Red puddle",
       "model": "object/beet-print"
@@ -286,11 +266,6 @@
       "model": "object/map-pin"
     },
     {
-      "id": "pin-co-op",
-      "name": "The Co-op",
-      "model": "object/map-pin"
-    },
-    {
       "id": "pantry",
       "name": "Pantry",
       "model": "object/pantry"
@@ -309,16 +284,6 @@
       "id": "strings-rack-full",
       "name": "String rack",
       "model": "object/strings-rack-full"
-    },
-    {
-      "id": "rare-strings-shelf",
-      "name": "Top shelf",
-      "model": "object/rare-strings-shelf"
-    },
-    {
-      "id": "stepladder",
-      "name": "Stepladder",
-      "model": "object/stepladder"
     },
     {
       "id": "pantry-closed",
@@ -401,6 +366,21 @@
       "model": "object/cheese-chain"
     },
     {
+      "id": "stepladder",
+      "name": "Stepladder",
+      "model": "object/stepladder"
+    },
+    {
+      "id": "rare-strings-shelf",
+      "name": "Top shelf",
+      "model": "object/rare-strings-shelf"
+    },
+    {
+      "id": "guitar-fallen",
+      "name": "Guitar",
+      "model": "object/guitar-fallen"
+    },
+    {
       "id": "makeup-station",
       "name": "Makeup station",
       "model": "object/makeup-station"
@@ -409,6 +389,26 @@
       "id": "hairbrush",
       "name": "Mayor's hairbrush",
       "model": "object/hairbrush"
+    },
+    {
+      "id": "pin-co-op",
+      "name": "The Co-op",
+      "model": "object/map-pin"
+    },
+    {
+      "id": "sm-music-stand",
+      "name": "Music stand",
+      "model": "object/music-stand"
+    },
+    {
+      "id": "sm-table-lamp",
+      "name": "Lamp",
+      "model": "object/table-lamp"
+    },
+    {
+      "id": "sm-side-table",
+      "name": "Side table",
+      "model": "object/side-table"
     }
   ]
 }
