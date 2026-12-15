@@ -713,7 +713,7 @@ The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and to
 - AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
 
 ### Requirement: Character AI setting
-The game's Settings menu SHALL offer a kept "Character AI" choice of which model answers the characters: the server's AI ("AI chat") by default, a model on the player's device, or "Offline", where no AI answers and characters say written chats made from their prompts. Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
+The game's Settings menu SHALL offer a kept "Character AI" choice: the server's AI ("AI chat") by default, a model on the player's device, or "Offline" (written chats, no AI). Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
 
 #### Scenario: Playing a turn with a selected device model
 - GIVEN the player selects an available device model under "Character AI" in the Settings menu
