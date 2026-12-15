@@ -2093,13 +2093,13 @@
               "after": {
                 "steps": 0
               },
-              "text": "Talk to the Colonel and tell him what I've decided."
+              "text": "The booth's behind the glass. Step in and sing his jingle, or tell the Colonel I quit."
             },
             {
               "after": {
                 "steps": 2
               },
-              "text": "The contract is still in the guitar case. Tell the Colonel I'm ready to sing, or tear up the contract and show him."
+              "text": "The contract is still in the guitar case. Click the vocal booth to sing, or tear up the contract and show the Colonel."
             }
           ]
         }
@@ -2316,17 +2316,23 @@
           "sing": "\"Co-op, Co-op, it's all in stock! Open all hours, round the clock!\""
         },
         {
-          "zoomOut": true
-        },
-        {
           "say": "Lovely, kitten. Again. Smile with your voice.",
           "by": "colonel"
+        },
+        {
+          "fade": "out"
+        },
+        {
+          "zoomOut": true
         },
         {
           "caption": "One year later."
         },
         {
           "goTo": "co-op-later"
+        },
+        {
+          "fade": "in"
         }
       ]
     },

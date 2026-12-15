@@ -724,7 +724,7 @@ class Studio:
         self.lighting()
         self.side_and_front_dressing()
         self.body.finish("studio-shell")
-        self.glass_body.finish("booth-glass")
+        glass = self.glass_body.finish("booth-glass")
 
         # Interactive hotspots matching frontend/src/content/rooms/studio.json
         self.exit_door()
@@ -732,13 +732,21 @@ class Studio:
         self.jingle_lyrics()
         self.mixing_console()
         self.client_sofa()
+        # Pointing at the booth's glass steps Paws in to sing (`hit_booth`).
+        self.room.hotspot("booth", glass)
 
     # --- 1. Dark oiled walnut floorboards & tailored petrol-teal studio rug ---
 
     def ground(self) -> None:
         room, wall, body = self.room, self.wall, self.body
         # Contract `floor` at y = 0, front edge at FRONT (0.015 <= 0.02)
-        room.floor([(WALL_LEFT, wall), (RIGHT_CORNER, wall), (RIGHT_CORNER, FRONT), (WALL_LEFT, FRONT)], "boards")
+        floor = room.floor([(WALL_LEFT, wall), (RIGHT_CORNER, wall), (RIGHT_CORNER, FRONT), (WALL_LEFT, FRONT)], "boards")
+        # The vocal booth's floor is floor too (under its own boards, through the wall), so Paws can
+        # step in to sing: the content's walkable area reaches it by a thin neck through the wall.
+        booth = room.body()
+        bl_x, br_x, bz_back = -1.36 - 0.42, 1.04 + 0.42, wall - 1.76  # vocal_booth()'s walls
+        booth.plate([(bl_x, 0.0, bz_back), (br_x, 0.0, bz_back), (br_x, 0.0, wall), (bl_x, 0.0, wall)], "boards", UP)
+        booth.finish("floor-booth-inside").parent = floor
         # Floor continuation forward toward front wall (for reverse.png)
         body.plate(
             [

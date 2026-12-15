@@ -49,13 +49,27 @@ describe('the studio in Act 4', () => {
     expect(kept?.effects).toEqual([{ talk: 'colonel' }]);
   });
 
-  it('goes to the jingle ending on "Yes, I\'m ready"', () => {
-    const sung = apply(content, inStudio(['pike-contract']), {
+  it('goes to the jingle ending on "Yes, I\'m ready", Paws stepping into the booth', () => {
+    let sung = apply(content, inStudio(['pike-contract']), {
       type: 'offer',
       character: 'colonel',
       deal: 'sing-jingle',
       action: 'give',
     }).state;
+    for (let i = 0; i < 40 && sung.act === '4-studio'; i++) sung = apply(content, sung, { type: 'tick', dtMs: 1000 }).state;
     expect(sung.act).toBe('4-jingle');
+  });
+
+  // Alex 2026-12-15: singing is a click on the vocal booth, not only a chat chip.
+  it('sings the jingle from the vocal booth when the booth is clicked', () => {
+    let state = apply(content, inStudio(['pike-contract'], false), { type: 'activate', hotspot: 'booth' }).state;
+    let inBooth = false;
+    for (let i = 0; i < 80 && state.act === '4-studio'; i++) {
+      state = apply(content, state, { type: 'tick', dtMs: 500 }).state;
+      if (state.at.y < -4) inBooth = true;
+    }
+    expect(inBooth).toBe(true);
+    expect(state.flags['signed-jingle']).toBe(true);
+    expect(state.act).toBe('4-jingle');
   });
 });
