@@ -52,7 +52,8 @@ export interface DialogueTurn {
    * character holds what you need"): `unavailable` (the model failed or gave no usable answer),
    * `turns` (the player's AI turns for the day are used up), `budget` (the day's AI budget for
    * everyone is spent), from the backend with the character's canned line; or, from the client
-   * when the backend gave no turn at all, `busy` (too many requests), `signedOut` or `offline`.
+   * when the backend gave no turn at all, `busy` (too many requests), `signedOut` or `offline`; or
+   * `scripted`: the player chose written chats over the AI (Settings, Character AI "Offline").
    */
   reason?: FallbackReason;
   /** The character's internal state this turn: sent by the backend on the dev site only, for its dev mode. */
@@ -91,7 +92,7 @@ export interface TurnDebug {
   by_model: boolean;
 }
 
-export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline'] as const;
+export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline', 'scripted'] as const;
 export type FallbackReason = (typeof FALLBACK_REASONS)[number];
 
 /**

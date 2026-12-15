@@ -178,10 +178,11 @@ describe('Character AI setting: selection & persistence', () => {
 
     const before = await ai.options();
     expect(before).toEqual([
-      { id: 'server', label: 'Server', available: true },
+      { id: 'server', label: 'AI chat', available: true },
       { id: 'chrome', label: 'Browser', available: false, reason: 'no Prompt API' },
       { id: 'webgpu', label: 'WebGPU Gemma', available: true, loadable: true, reason: 'not loaded' },
       { id: 'android', label: 'On-device', available: false, reason: 'Android app only' },
+      { id: 'offline', label: 'Offline (written chats)', available: true },
     ]);
 
     const updates: string[] = [];
@@ -508,12 +509,12 @@ describe('Settings menu Character AI selector & dialogue panel badge', () => {
 });
 
 describe('Which models each build offers', () => {
-  it('offers Server and Chrome everywhere, On-device in the app, and WebGPU Gemma only with dev tools', async () => {
+  it('offers Server, Chrome and Offline everywhere, On-device in the app, and WebGPU Gemma only with dev tools', async () => {
     const ids = async (build: { drafts: boolean; app: boolean }) =>
       (await createCharacterAi(build, { storage: memoryStorage() }).options()).map((o) => o.id);
-    expect(await ids({ drafts: false, app: false })).toEqual(['server', 'chrome']);
-    expect(await ids({ drafts: false, app: true })).toEqual(['server', 'chrome', 'android']);
-    expect(await ids({ drafts: true, app: false })).toEqual(['server', 'chrome', 'webgpu', 'android']);
+    expect(await ids({ drafts: false, app: false })).toEqual(['server', 'chrome', 'offline']);
+    expect(await ids({ drafts: false, app: true })).toEqual(['server', 'chrome', 'android', 'offline']);
+    expect(await ids({ drafts: true, app: false })).toEqual(['server', 'chrome', 'webgpu', 'android', 'offline']);
     expect(devStore(false)).toBeUndefined();
     expect(buildFlags({ CF_PAGES: '1' }).__DRAFTS__).toBe(false);
     expect(buildFlags({ PUNLAND_APP: '1' }).__DRAFTS__).toBe(false);

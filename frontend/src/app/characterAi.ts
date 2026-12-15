@@ -19,8 +19,16 @@ import { safeLocalStorage } from '../services/storage';
 /** Where the Settings menu's Character AI choice is kept in the browser (issue #702). */
 export const CHARACTER_AI_KEY = 'punland.characterAi';
 
+/** The Character AI choice of no AI at all: the characters say their written chats (app/writtenChats.ts). */
+export const OFFLINE_CHATS = 'offline';
+export type CharacterAiChoice = ProviderId | typeof OFFLINE_CHATS;
+
+/** How the Settings menu names the server's AI and the written chats (Alex 2026-12-15: "AI chat" and "Offline"). */
+export const AI_CHAT_LABEL = 'AI chat';
+export const OFFLINE_LABEL = 'Offline (written chats)';
+
 export interface CharacterAi extends CharacterAiStore {
-  selected(): ProviderId;
+  selected(): CharacterAiChoice;
   select(id: string): void;
   /** Wraps a server `BackendDialogue` in a device-first, server-fallback `DeviceDialogue`. */
   wrap(
@@ -67,9 +75,10 @@ export function createCharacterAi(
   const defaultTimeout = options.timeoutMs ?? DEVICE_TURN_TIMEOUT_MS;
 
   /** A model this build offers: a choice kept from a build that offered more falls back to Server. */
-  const offered = (id: unknown): id is ProviderId => isProviderId(id) && (id === 'server' || Boolean(providers[id]));
+  const offered = (id: unknown): id is CharacterAiChoice =>
+    id === OFFLINE_CHATS || (isProviderId(id) && (id === 'server' || Boolean(providers[id])));
 
-  const readSelected = (): ProviderId => {
+  const readSelected = (): CharacterAiChoice => {
     try {
       const raw = storage?.getItem(CHARACTER_AI_KEY);
       return offered(raw) ? raw : 'server';
@@ -78,14 +87,14 @@ export function createCharacterAi(
     }
   };
 
-  let current: ProviderId = readSelected();
+  let current: CharacterAiChoice = readSelected();
 
   const probeOptions = async (): Promise<readonly CharacterAiOption[]> => {
-    return Promise.all(
+    const models = await Promise.all(
       PROVIDER_ORDER.filter(offered).map(async (id): Promise<CharacterAiOption> => {
         const label = PROVIDER_LABELS[id];
         if (id === 'server') {
-          return { id, label, available: true };
+          return { id, label: AI_CHAT_LABEL, available: true };
         }
         const provider = providers[id];
         if (!provider) {
@@ -113,10 +122,11 @@ export function createCharacterAi(
         }
       }),
     );
+    return [...models, { id: OFFLINE_CHATS, label: OFFLINE_LABEL, available: true }];
   };
 
   return {
-    selected(): ProviderId {
+    selected(): CharacterAiChoice {
       current = storage ? readSelected() : current;
       return current;
     },
@@ -146,7 +156,11 @@ export function createCharacterAi(
         server,
         api,
         providers,
-        selected: () => (storage ? readSelected() : current),
+        // Offline turns never reach it (app/writtenChats.ts); its songs and news fall back to the server's.
+        selected: () => {
+          const choice = storage ? readSelected() : current;
+          return choice === OFFLINE_CHATS ? 'server' : choice;
+        },
         timeoutMs: wrapOptions.timeoutMs ?? defaultTimeout,
       });
     },

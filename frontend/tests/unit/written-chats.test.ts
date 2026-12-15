@@ -1,0 +1,95 @@
+// Settings > Character AI "Offline" (Alex 2026-12-15): the characters say written chats, made from
+// their prompts, instead of the AI; what moves the story on stays on the game's own buttons.
+import { describe, expect, it, vi } from 'vitest';
+import { type ActId, type DialogueTurn, type WrittenChats, chatNow, newGame } from '../../src/domain';
+import { loadContent } from '../../src/content';
+import { coveredByOffer, writtenChats } from '../../src/app/writtenChats';
+import shipped from '../../src/content/chats.json';
+import type { DialogueBackend } from '../../src/presentation/ui';
+
+const content = loadContent();
+const WRITTEN_CHATS = shipped as WrittenChats;
+
+const chats: WrittenChats = {
+  chats: {
+    cop: [
+      { id: 'base', opening: 'Evening.', topics: [{ ask: 'Who are you?', reply: 'The law, son.' }] },
+      {
+        id: 'act-2',
+        when: [{ act: '2' as ActId }],
+        opening: 'You again.',
+        topics: [{ ask: 'How is the beat?', reply: 'Beet as ever.' }],
+      },
+    ],
+  },
+};
+
+function online(): DialogueBackend & { turn: ReturnType<typeof vi.fn> } {
+  const turn = vi.fn(async (): Promise<DialogueTurn> => ({ line: 'AI line.', options: [], ended: false }));
+  return { turn, compose: vi.fn(async () => ['la']) } as never;
+}
+
+describe('Written chats', () => {
+  it('opens with the line of the stage that holds, most particular first, and offers every question once', () => {
+    const state = newGame(content);
+    expect(chatNow(chats, content, state, 'cop')).toEqual({ opening: 'Evening.', topics: [chats.chats.cop![0]!.topics[0]] });
+    const later = { ...state, act: '2' as ActId };
+    expect(chatNow(chats, content, later, 'cop')?.opening).toBe('You again.');
+    expect(chatNow(chats, content, later, 'cop')?.topics.map((t) => t.ask)).toEqual(['How is the beat?', 'Who are you?']);
+    expect(chatNow(chats, content, state, 'nobody')).toBeNull();
+  });
+
+  it('answers offline from the written chat, a question asked once, with the game buttons brought up', async () => {
+    const backend = online();
+    const session = { content, state: newGame(content), offers: () => [] };
+    const offline = writtenChats(session, backend, () => true, async () => chats);
+    const first = await offline.turn('cop', null, []);
+    expect(first).toEqual({
+      line: 'Evening.',
+      options: [{ text: 'Who are you?' }, { text: 'See you around.', leave: true }],
+      ended: false,
+      reason: 'scripted',
+    });
+    const second = await offline.turn('cop', 'Who are you?', []);
+    expect(second?.line).toBe('The law, son.');
+    expect(second?.options).toEqual([{ text: 'See you around.', leave: true }]);
+    expect(backend.turn).not.toHaveBeenCalled();
+    expect(await offline.compose!([], {} as never)).toBeNull();
+    // A new conversation offers the questions again.
+    expect((await offline.turn('cop', null, []))?.options).toHaveLength(2);
+  });
+
+  it('leaves out a question that asks for what one of the game buttons does', () => {
+    const offers = [
+      { kind: 'ask', trigger: 'milk', item: 'milk', name: 'Glass of milk' },
+      { kind: 'say', trigger: 'answer-job', text: 'Is there any work going here?' },
+    ] as const;
+    expect(coveredByOffer('Could I have a glass of milk, please?', offers)).toBe(true);
+    expect(coveredByOffer('Any work going here tonight?', offers)).toBe(true);
+    expect(coveredByOffer('Who are the crows on the perch?', offers)).toBe(false);
+  });
+
+  it('asks the AI when AI chat is chosen', async () => {
+    const backend = online();
+    const ai = writtenChats({ content, state: newGame(content), offers: () => [] }, backend, () => false, async () => chats);
+    expect((await ai.turn('cop', null, []))?.line).toBe('AI line.');
+    expect(await ai.compose!([], {} as never)).toEqual(['la']);
+  });
+
+  it('has a written chat for the characters of the game, each line said and every stage checkable', () => {
+    const state = newGame(content);
+    const ids = Object.keys(WRITTEN_CHATS.chats);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const [character, stages] of Object.entries(WRITTEN_CHATS.chats)) {
+      expect(Object.hasOwn(content.characters, character), character).toBe(true);
+      for (const stage of stages) {
+        expect(stage.opening.trim(), `${character}/${stage.id}`).not.toBe('');
+        for (const topic of stage.topics) {
+          expect(topic.ask.trim(), `${character}/${stage.id}`).not.toBe('');
+          expect(topic.reply.trim(), `${character}/${stage.id}`).not.toBe('');
+        }
+      }
+      expect(() => chatNow(WRITTEN_CHATS, content, state, character)).not.toThrow();
+    }
+  });
+});

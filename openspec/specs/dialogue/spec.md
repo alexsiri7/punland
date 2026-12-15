@@ -713,7 +713,7 @@ The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and to
 - AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
 
 ### Requirement: Character AI setting
-The game's Settings menu SHALL offer a kept "Character AI" choice of which model answers the characters: Server by default, or a model on the player's device. Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
+The game's Settings menu SHALL offer a kept "Character AI" choice: the server's AI ("AI chat") by default, a model on the player's device, or "Offline" (written chats, no AI). Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
 
 #### Scenario: Playing a turn with a selected device model
 - GIVEN the player selects an available device model under "Character AI" in the Settings menu
@@ -727,5 +727,12 @@ The game's Settings menu SHALL offer a kept "Character AI" choice of which model
 
 #### Scenario: Only the models a build can run
 - GIVEN the production web build
-- THEN the Character AI choice offers Server and Browser only, the Android app adds On-device, and only builds with dev tools add WebGPU Gemma
-- AND with Server selected no badge is shown
+- THEN the Character AI choice offers AI chat (the server), Browser and Offline only, the Android app adds On-device, and only builds with dev tools add WebGPU Gemma
+- AND with AI chat selected no badge is shown
+
+#### Scenario: Talking offline with written chats
+- GIVEN the player selects "Offline" under "Character AI" in the Settings menu
+- WHEN the player talks to a character
+- THEN no AI is asked: the character opens with its written line for where the story is (the stage whose conditions hold, most particular first), the cat's replies are the written questions, each answered by its written reply and not offered again in that conversation, and a goodbye
+- AND what moves the story on is offered as the game's own buttons (Show, Ask for, deals, answers, hints), as when the AI can't answer, without saying anything went wrong
+- AND songs, the week's news and a board's story are the game's own, as when the AI can't answer
