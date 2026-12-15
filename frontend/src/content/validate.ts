@@ -148,6 +148,7 @@ import {
   type World,
   type WorldId,
   whereaboutsNamed,
+  statsNamed,
   lineupsNamed,
   SOCKET_SHAPES,
   CABLE_COLOURS,
@@ -207,6 +208,18 @@ function checkWhereabouts(
         v,
         characters,
       );
+  }
+}
+
+/** Each `{stat:<id>}` in the strings of `value` must name a stat of the game. */
+function checkStatTexts(issues: ContentIssue[], file: string, field: string, value: unknown, stats: ReadonlySet<string>): void {
+  if (typeof value === "string") {
+    for (const id of statsNamed(value))
+      if (!stats.has(id)) issues.push({ file, field, message: `{stat:${id}} names no stat of the game` });
+  } else if (Array.isArray(value)) {
+    value.forEach((v, i) => checkStatTexts(issues, file, `${field}[${i}]`, v, stats));
+  } else if (isObject(value)) {
+    for (const [k, v] of Object.entries(value)) checkStatTexts(issues, file, field ? `${field}.${k}` : k, v, stats);
   }
 }
 
@@ -628,6 +641,9 @@ export function readContent(files: ContentFiles): ContentResult {
   // `{where:<character>}` in any text names a character of the game (#733).
   for (const [path, value] of Object.entries(files))
     checkWhereabouts(issues, path, "", value, known.character);
+  // `{stat:<id>}` in any text names a stat of the game.
+  for (const [path, value] of Object.entries(files))
+    checkStatTexts(issues, path, "", value, known.stat);
   // `{lineup:<ranking>}` in any text names a ranking of the game.
   for (const [path, value] of Object.entries(files))
     checkLineups(issues, path, "", value, known.ranking);

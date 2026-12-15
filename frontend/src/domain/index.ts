@@ -347,6 +347,7 @@ export {
 } from './geometry';
 export type { InventoryState } from './inventory';
 export type { JourneyState, Place } from './journey';
+export { STAT_PLACEHOLDER, statsNamed, withStats } from './statText';
 export { changeStatAmount, hasMusiciansStat, highestOf, MUSICIANS_STAT, statAmount, statValue, sumsOf } from './stats';
 export { type WalkSpace, walkSpace } from './walkspace';
 export {
