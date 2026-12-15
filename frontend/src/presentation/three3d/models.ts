@@ -165,7 +165,7 @@ export function instanced(model: Object3D): void {
  * section 8): a mesh under one is merged only with the meshes under the same one, and a mesh named
  * so is left as it is.
  */
-const KEPT = ['hit_', 'state_', 'worn_', 'carried_', 'leaf_', 'spawn_', 'seat_', 'place_', 'anchor_', 'face_'];
+const KEPT = ['hit_', 'state_', 'worn_', 'carried_', 'leaf_', 'spawn_', 'seat_', 'place_', 'anchor_', 'face_', 'sway_'];
 /** Nodes the game draws or picks apart from the rest: never merged. */
 const APART = ['proxy_', 'mirror_', 'floor_'];
 /** A character's face parts, which face.ts and the gaze find by material. */

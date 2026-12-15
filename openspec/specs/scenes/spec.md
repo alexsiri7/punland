@@ -743,6 +743,18 @@ A `pullBack` effect (schema 1.77) SHALL move the camera from wherever it is to o
 - WHEN a room's content pulls back to a camera its scene has no `cam_<name>` node for
 - THEN the asset check names the room's file and the field
 
+### Requirement: Singing along
+
+A `sing` with `along` (schema 1.92) SHALL have that character sing with the player from the first line, and keep singing after the lines until a `perform` of null for it or the room changes: a character placed in the room plays `sing`, and a part of the scene named after it (the stadium's crowd) bounces and sways to a beat, its far fans (`sway_crowd`) too. A `sing` with `chorus` SHALL sing only the song's last verse, as that character's lines when it is sung `along`.
+
+#### Scenario: The stadium sings along
+- WHEN the cat sings his song on the Punland Bowl's stage
+- THEN the crowd sings along from the first line, `#game`'s `data-clips` showing `crowd:sing`, sings the last verse back as the camera pulls back over the whole stadium, and only stops after the cheer
+
+#### Scenario: The stands sway from far off
+- WHEN the camera has pulled back over the Punland Bowl while the crowd sings
+- THEN the fans in the stands and on the pitch bounce and sway in a wave rolling round the ground, the farther ones the more, and a few close-up fans at a time sing out musical notes
+
 ### Requirement: Fading the view
 A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default, or `white`) and hold it there (`"out"`), or fade it back (`"in"`), over its `ms` (default 1000); the effects after it SHALL wait until it is done, as after a `wait`. A view still faded when the cutscene ends, or when the player leaves the conversation it opened, SHALL fade back in. With reduced motion asked for, the fade SHALL be a short cut instead.
 
