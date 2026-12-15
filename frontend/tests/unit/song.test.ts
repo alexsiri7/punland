@@ -287,6 +287,29 @@ describe('sing', () => {
     ]);
   });
 
+  // Requirement: singing along (schema 1.92): the stadium's crowd sings with the cat, and sings the
+  // chorus back while the camera pulls back over the whole stadium.
+  it('has the stadium crowd sing along, and sing the last verse back as the camera pulls back', () => {
+    const content = loadContent();
+    const song = { picks: ['busker'], lines: ['a', 'b', 'c', 'd'] };
+    const start = { ...newGame(content), act: '4-band', room: 'stadium', song };
+    const events = play(content, start, [activate('stage')]).events;
+    const said = events.flatMap((e) => (e.type === 'said' ? [[e.line, e.by]] : []));
+    expect(said.filter(([, by]) => by !== 'baa-no' && by !== 'bartender')).toEqual([
+      ['"a / b"', 'player'],
+      ['"c / d"', 'player'],
+      ['"c / d"', 'crowd'],
+      ['"c / d"', 'crowd'],
+    ]);
+    const crowd = events.flatMap((e) => (e.type === 'performed' && e.who === 'crowd' ? [e.perform] : []));
+    expect(crowd[0]).toBe('sing');
+    expect(crowd.at(-1)).toBeNull();
+    // The crowd sings from the first verse until after the cheer, through the pull back.
+    const order = events.map((e) => (e.type === 'performed' && e.who === 'crowd' ? `crowd:${e.perform}` : e.type));
+    expect(order.indexOf('crowd:sing')).toBeLessThan(order.indexOf('said', order.indexOf('crowd:sing')));
+    expect(order.indexOf('pulledBack')).toBeLessThan(order.lastIndexOf('crowd:null'));
+  });
+
   it('pairs lines into verses', () => {
     expect(verses(['a', 'b', 'c'])).toEqual(['"a / b"', '"c"']);
     expect(speechMs(verses(['a', 'b'])[0]!)).toBeGreaterThan(0);

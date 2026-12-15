@@ -3,7 +3,8 @@ with fans (Act 4).
 
 Built from scratch every run in glTF axes, metres, matching frontend/src/content/rooms/stadium.json
 so the floor, raised stage deck (`floor_stage`, `floor_steps`), `cam_main`, `cam_wide` and hit
-nodes (`hit_stage`, `hit_crowd`, `hit_amps`) hold without changing content.
+nodes (`hit_stage`, `hit_crowd`, `hit_amps`) hold without changing content. The fans in the stands
+and on the pitch are `sway_crowd`'s, which sway with `hit_crowd` when the crowd sings along.
 
 Seen from `cam_main`: a packed crowd of Punland fans pressing up to a dark-steel concert stage
 framed in a warm-bulb marquee proscenium (`PUNLAND BOWL`), two glowing side LED video screens
@@ -805,6 +806,9 @@ class Stadium:
         self.stage_x0 = self.lens.at(368, 474, self.stage_front).x
         self.stage_x1 = self.lens.at(912, 474, self.stage_front).x
         self.body = room.body()
+        # The fans in the stands and on the pitch, apart from the rest (`sway_crowd`): they sway with
+        # the close-up crowd when it sings along (schema 1.92), seen from `cam_wide`.
+        self.far_fans = room.body()
         # Separate transparent-only body for volumetric light beams & stage haze (zero cast shadows!)
         self.beams = room.body()
 
@@ -1664,7 +1668,7 @@ class Stadium:
                     gl_hash = (k * 13 + r * 7 + t_idx * 5) % 14
                     glow = "bulb" if gl_hash == 0 else ("screen-glow" if gl_hash == 7 else None)
                     add_distant_fan(
-                        body,
+                        self.far_fans,
                         (x, y, z),
                         (n[0], 0.0, n[1]),
                         0.54,
@@ -1816,7 +1820,7 @@ class Stadium:
                 gl_hash = (i * 11 + j * 5) % 16
                 glow = "bulb" if gl_hash == 0 else ("screen-glow" if gl_hash == 8 else None)
                 add_distant_fan(
-                    body,
+                    self.far_fans,
                     (x, 0.0, z),
                     (0.0, 0.0, 1.0),
                     0.56,
@@ -2157,6 +2161,9 @@ def main() -> None:
     bowl.body.finish("stadium")
     bowl.beams.finish("stadium-beams")
     bowl.crowd()
+    sway = bpy.data.objects.new("sway_crowd", None)
+    bpy.context.scene.collection.objects.link(sway)
+    bowl.far_fans.finish("crowd-far").parent = sway
     room.camera()
     wide_camera(WIDE_EYE, WIDE_AT, WIDE_FOV)
 

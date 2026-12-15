@@ -5093,9 +5093,17 @@ function readEffect(effect: Field, known: Known): Effect {
       const duet = effect
         .get("with")
         .optional((field) => field.id("character", known.character));
+      const along = effect
+        .get("along")
+        .optional((field) => field.id("character", known.character));
+      const chorus = effect.get("chorus").optional((field) => field.boolean());
+      if (duet !== undefined && along !== undefined)
+        effect.get("along").problem("can't go with a duet's `with`");
       return {
         sing: named(effect.get("sing").text(), known),
         ...(duet !== undefined && { with: duet }),
+        ...(along !== undefined && { along }),
+        ...(chorus === true && { chorus: true as const }),
       };
     }
     case "showRanking": {

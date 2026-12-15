@@ -118,21 +118,32 @@
               "zoom": "player"
             },
             {
-              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
-            },
-            {
-              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
-              "by": "crowd"
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\"",
+              "along": "crowd"
             },
             {
               "pullBack": "wide",
               "ms": 8000
             },
             {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
               "sound": "sfx/crowd-cheer"
             },
             {
-              "wait": 9000
+              "wait": 3000
+            },
+            {
+              "perform": null,
+              "by": "crowd"
             },
             {
               "zoomOut": true
@@ -191,21 +202,32 @@
               "zoom": "player"
             },
             {
-              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
-            },
-            {
-              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
-              "by": "crowd"
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\"",
+              "along": "crowd"
             },
             {
               "pullBack": "wide",
               "ms": 8000
             },
             {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
               "sound": "sfx/crowd-cheer"
             },
             {
-              "wait": 9000
+              "wait": 3000
+            },
+            {
+              "perform": null,
+              "by": "crowd"
             },
             {
               "zoomOut": true
@@ -260,21 +282,32 @@
               "zoom": "player"
             },
             {
-              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\""
-            },
-            {
-              "say": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
-              "by": "crowd"
+              "sing": "\"A light left on, a glass of milk, a pair of glasses I don't need...\"",
+              "along": "crowd"
             },
             {
               "pullBack": "wide",
               "ms": 8000
             },
             {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
+              "sing": "\"...a stool kept warm at the end of the bar, and a song that's only me!\"",
+              "along": "crowd",
+              "chorus": true
+            },
+            {
               "sound": "sfx/crowd-cheer"
             },
             {
-              "wait": 9000
+              "wait": 3000
+            },
+            {
+              "perform": null,
+              "by": "crowd"
             },
             {
               "zoomOut": true

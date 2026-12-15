@@ -1295,8 +1295,13 @@ export type Effect =
    * is said; in a game with no song composed (one saved before songs were), they say `sing` instead.
    * With `with` (schema 1.82) it is a duet: the player and that character (placed in the room)
    * take a line each in turn, the player first, both performing `sing` throughout.
+   * With `along` (schema 1.92) that character sings along: placed in the room it performs `sing`,
+   * and a part of the scene named after it (the stadium's crowd) sways and sings; either keeps on
+   * after the lines until a `perform` of null for it or the room changes. With `chorus` only the
+   * song's last verse is sung (`sing` when no song is composed), and with `along` too it is that
+   * character's lines: the crowd sings it back while the player sings on.
    */
-  | { sing: string; with?: CharacterId }
+  | { sing: string; with?: CharacterId; along?: CharacterId; chorus?: true }
   /** A sound plays once, and the effects after it don't wait for it: a door, a cheer, a string snapping. */
   | { sound: SoundId }
   /**

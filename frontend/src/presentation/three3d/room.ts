@@ -55,6 +55,7 @@ import {
   songPose,
   THIRDS,
 } from "./dolly";
+import { CrowdSway } from "./crowd";
 import { EXPRESSION_MS, setBlink, setTalk, showFace, talkOpen } from "./face";
 import { light } from "./look";
 import { type Mirror, makeMirrors } from "./mirror";
@@ -874,6 +875,8 @@ export class Room {
     this.disposePageMeshes();
     this.setHover(null);
     this.particles.dispose();
+    for (const crowd of this.crowds.values()) crowd.dispose();
+    this.crowds.clear();
     for (const mat of this.hoverClones) mat.dispose();
     this.hoverClones.clear();
     for (const entry of this.glowShimmers) entry.material.dispose();
@@ -1302,6 +1305,9 @@ export class Room {
     this.actors.get(who)?.play(clip);
   }
 
+  /** The parts of the scene that have sung along (a `perform` by the crowd), by hotspot. */
+  private readonly crowds = new Map<string, CrowdSway>();
+
   /** The clip each walking entity plays once it arrives, if one was asked for meanwhile. */
   private readonly arriving = new Map<string, AnimationName>();
 
@@ -1313,7 +1319,22 @@ export class Room {
    * talk, or with null stands idle again; a `move` of it stops it.
    */
   perform(hotspot: string, clip: AnimationName | null): void {
-    if (!this.actors.has(hotspot) || hotspot === "player") return;
+    if (hotspot === "player") return;
+    // A part of the scene that sings along, such as the stadium's crowd (schema 1.92).
+    const part = this.actors.has(hotspot) ? undefined : this.nodes.get(hotspot);
+    if (part) {
+      let crowd = this.crowds.get(hotspot);
+      if (!crowd && clip !== null) {
+        // With the scene's `sway_<node>`, if it has one: the fans far off, in the stands.
+        const node = part.name.replace(/^hit_/, "");
+        const far = this.scene?.getObjectByName(`sway_${node}`);
+        crowd = new CrowdSway(far ? [part, far] : [part]);
+        this.crowds.set(hotspot, crowd);
+      }
+      crowd?.sing(clip !== null);
+      return;
+    }
+    if (!this.actors.has(hotspot)) return;
     if (clip === null) this.performing.delete(hotspot);
     else this.performing.set(hotspot, clip);
     if (this.trips.has(hotspot)) return;
@@ -1369,6 +1390,7 @@ export class Room {
       const short = model.split("/").pop() ?? model;
       props[place] = state !== null ? `${short}:${state}` : short;
     }
+    for (const [who, crowd] of this.crowds) if (crowd.singing) clips[who] = "sing";
     return { clips, notes: this.particles.activeNoteCount, doors, props };
   }
 
@@ -1750,6 +1772,11 @@ export class Room {
         clip,
         origin: this.noteOrigin(actor.object, clip),
       });
+    }
+    // A crowd singing along: a few of its fans at a time sing out notes, and it sways.
+    for (const [who, crowd] of this.crowds) {
+      crowd.update(dtMs);
+      crowd.voices().forEach((origin, k) => this.performerSources.push({ id: `${who}:${k}`, clip: "sing", origin }));
     }
     this.particles.update(dtMs, this.performerSources, this.view.quaternion);
   }

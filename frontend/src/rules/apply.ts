@@ -2736,7 +2736,8 @@ function run(
     return state;
   }
   if ('perform' in effect) {
-    const who = holder(content, state, effect.by);
+    // A part of the scene that sings along (the stadium's crowd, schema 1.92) performs as well as a character.
+    const who = holder(content, state, effect.by) ?? sceneSinger(content, state, effect.by);
     if (who !== null) events.push({ type: 'performed', who, perform: effect.perform });
     return state;
   }
@@ -2867,9 +2868,20 @@ function singing(effects: readonly Effect[], state: GameState): readonly Effect[
         { perform: null, by: duet },
       ];
     }
-    const lines = latest ? verses(latest.lines) : [effect.sing];
-    // Sung, not said: the player performs `sing` through the lines (schema 1.38).
-    return [{ perform: 'sing' }, ...lines.flatMap((line): Effect[] => [{ say: line }, { wait: speechMs(line) }]), { perform: null }];
+    const all = latest ? verses(latest.lines) : [effect.sing];
+    // A chorus (schema 1.92) is the song's last verse only.
+    const lines = effect.chorus ? all.slice(-1) : all;
+    const along = effect.along;
+    // Sung along (schema 1.92): the crowd, or whoever `along` is, sings with the player, and keeps
+    // singing after the lines, until a `perform` of null for it or the room changes; a chorus it
+    // sings back, its lines its own, while the player sings on.
+    const by = along !== undefined && effect.chorus ? { by: along } : {};
+    return [
+      { perform: 'sing' },
+      ...(along === undefined ? [] : [{ perform: 'sing', by: along } as const]),
+      ...lines.flatMap((line): Effect[] => [{ say: line, ...by }, { wait: speechMs(line) }]),
+      { perform: null },
+    ];
   });
 }
 
@@ -3082,6 +3094,18 @@ function holder(content: Content, state: GameState, by: CharacterId | undefined)
   if (by === undefined) return 'player';
   const hotspot = roomOf(content, state.room).hotspots.find(
     (h) => 'entity' in h.target && h.target.entity === by && isPresent(content, state, h),
+  );
+  return hotspot?.id ?? null;
+}
+
+/**
+ * A part of the room's scene that performs as `by` does (schema 1.92): a present hotspot on the
+ * scene node named after that character, such as the stadium's crowd, which sings along.
+ */
+function sceneSinger(content: Content, state: GameState, by: CharacterId | undefined): string | null {
+  if (by === undefined) return null;
+  const hotspot = roomOf(content, state.room).hotspots.find(
+    (h) => 'node' in h.target && h.target.node === by && isPresent(content, state, h),
   );
   return hotspot?.id ?? null;
 }
