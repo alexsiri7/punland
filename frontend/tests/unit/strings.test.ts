@@ -6,7 +6,7 @@ import { type Content, type GameState, isTownClockPaused, newGame, toSave } from
 import { createStringsView, pinHeads, scatterHeads, SOLVED_MS } from '../../src/presentation/ui/strings';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
-import { pictureFiles } from './support/files';
+import { pictureFiles, readBytes } from './support/files';
 
 // The string board (`connect`, schema 1.66): photo pins the player ties red string between. A pair
 // a link names stays tied, any other snaps; once every link is tied the board is solved, and
@@ -103,8 +103,22 @@ describe("a string board's photos", () => {
   });
 
   it('are there for the case board: the new photos are drawn', () => {
-    for (const name of ['beet-it', 'cheese-song', 'charts', 'paw-print', 'old-page', 'fridge', 'notepad', 'handcuffs']) {
+    for (const name of ['beet-it', 'cheese-song', 'charts', 'paw-print', 'old-page', 'fridge', 'notepad', 'handcuffs', 'launch-flyer', 'bark-print', 'notepad-rubbing']) {
       expect(pictureFiles.has(`pictures/detectives-office/${name}.webp`)).toBe(true);
+    }
+    for (const name of ['launch-flyer', 'bark-print', 'notepad-rubbing']) {
+      const file = `public/pictures/detectives-office/${name}.webp`;
+      const bytes = readBytes(file);
+      expect(bytes, file).not.toBeNull();
+      const text = (from: number, to: number) => String.fromCharCode(...bytes!.slice(from, to));
+      expect(text(0, 4) + text(8, 12), file).toBe('RIFFWEBP');
+      expect(bytes!.length, file).toBeLessThan(600 * 1024);
+      const chunk = text(12, 16);
+      const u24 = (at: number) => bytes![at]! | (bytes![at + 1]! << 8) | (bytes![at + 2]! << 16);
+      const size = chunk === 'VP8X'
+        ? { width: u24(24) + 1, height: u24(27) + 1 }
+        : { width: (bytes![26]! | (bytes![27]! << 8)) & 0x3fff, height: (bytes![28]! | (bytes![29]! << 8)) & 0x3fff };
+      expect(size, file).toEqual({ width: 2048, height: 1536 });
     }
   });
 });
