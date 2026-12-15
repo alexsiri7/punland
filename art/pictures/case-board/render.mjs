@@ -17,7 +17,7 @@ if (!out) throw new Error('usage: node render.mjs <out dir>');
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM });
 const page = await browser.newPage({ viewport: { width: 1024, height: 768 }, deviceScaleFactor: 2 });
-for (const shot of process.argv.slice(3).length > 0 ? process.argv.slice(3) : ['beet-it', 'cheese-song', 'charts', 'backstage-pass', 'broken-glass', 'notepad']) {
+for (const shot of process.argv.slice(3).length > 0 ? process.argv.slice(3) : ['beet-it', 'cheese-song', 'charts', 'backstage-pass', 'broken-glass', 'notepad', 'launch-flyer', 'bark-print', 'notepad-rubbing']) {
   await page.goto(`${pathToFileURL(resolve(here, 'pictures.html'))}?shot=${shot}`);
   await page.waitForFunction(() => window.ready);
   await page.screenshot({ path: `${out}/${shot}.png`, clip: { x: 0, y: 0, width: 1024, height: 768 } });
