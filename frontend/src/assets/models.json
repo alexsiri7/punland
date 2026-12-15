@@ -1488,6 +1488,62 @@
         "file": "models/objects/amp-manual.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/cheese-sack",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-sack.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/floor-scale",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/floor-scale.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/sugar-doughnut",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/sugar-doughnut.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/bark-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bark-guitar.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/stall-padlock",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/stall-padlock.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/stall-key",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/stall-key.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/launch-flyer",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/launch-flyer.glb",
+        "placeholder": false
+      }
     }
   ]
 }

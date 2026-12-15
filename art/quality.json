@@ -889,6 +889,41 @@
       "status": "passed",
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/extra-parsnip"
+    },
+    "object/cheese-sack": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/cheese-sack"
+    },
+    "object/floor-scale": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/floor-scale"
+    },
+    "object/sugar-doughnut": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/sugar-doughnut"
+    },
+    "object/bark-guitar": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/bark-guitar"
+    },
+    "object/stall-padlock": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/stall-padlock"
+    },
+    "object/stall-key": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/stall-key"
+    },
+    "object/launch-flyer": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/launch-flyer"
     }
   }
 }

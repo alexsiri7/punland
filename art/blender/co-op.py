@@ -648,6 +648,8 @@ class CoOp:
             add_lathe(bak, bx, cz + 0.18, [(tray_y + 0.068, 0.050), (tray_y + 0.090, 0.026)], "cream", sides=10)
         sign_b = self.room.sign("bakery-sign", "BAKERY", "sign-gold", 0.14, (0.5 * (x0 + x1), 0.52, z_front + 0.045))
         self.room.hotspot("bakery", bak.finish("bakery"), sign_b, strict=False)
+        # Prop place on the bakery counter top (`place_bakery-counter`, #950, for object/sugar-doughnut).
+        self.room.place_node("bakery-counter", (x0 + 0.45, y_top + 0.385, z_front - 0.18), facing=0)
 
         # Manager's raised office window & 3 wooden steps up on the back-right wall (into main body)
         mx0, mx1 = 3.40, 4.95
