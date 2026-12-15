@@ -4816,6 +4816,9 @@
         {
           "set": "act3-cleared",
           "to": true
+        },
+        {
+          "reachGoal": "clear-name"
         }
       ]
     },

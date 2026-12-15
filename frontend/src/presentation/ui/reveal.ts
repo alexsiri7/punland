@@ -174,7 +174,7 @@ export function createHotspotReveal(
       if (!rect || !inScene(rect)) continue;
       entries.push({
         id: h.id,
-        name: h.name,
+        name: hotspotName(session.content, session.state, h),
         x: clamp(rect.x + rect.width / 2, PAD_X, SCENE_WIDTH - PAD_X),
         y: clamp(rect.y + rect.height / 2, PAD_Y, SCENE_HEIGHT - PAD_Y),
       });

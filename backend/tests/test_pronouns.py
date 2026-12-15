@@ -15,6 +15,7 @@ from punland_api.characters import (
     people_from_content,
 )
 from punland_api.conversation import Conversation, prepare, pronouns_brief
+from punland_api.facts import GameFacts
 
 CONTENT = {
     "characters": [
@@ -78,3 +79,27 @@ def test_every_packaged_sheet_has_pronouns() -> None:
     missing = sorted(c.id for c in characters.values() if c.pronouns is None)
     assert missing == []
     assert characters["bartender"].pronouns == "she"
+
+
+def test_strangers_do_not_leak_their_secret_name_in_pronouns_brief() -> None:
+    chef = sheet("chef", "Gordon Ram-sey", "You are the chef. Ask the bartender for milk.")
+    cast = attach_people({"chef": chef}, people_from_content(CONTENT, "characters.json"))
+    facts = GameFacts(strangers=["bartender"])
+    prompt = prepare(cast["chef"], Conversation(), None, facts=facts)
+    told = prompt.messages[0]["content"]
+    assert "the bartender: she/her" in told
+    assert "Nina" not in told
+
+
+def test_greeting_marked_leave_does_not_end_conversation() -> None:
+    from punland_api.conversation import OptionSpec, option_from_spec, option_of
+
+    assert option_of("Hello, Sheryl Caw. (leave)").leave is False
+    assert (
+        option_from_spec(
+            "Hi, I'm a cat from Literal Village aiming to be a star.",
+            OptionSpec(kind="leave"),
+        ).leave
+        is False
+    )
+    assert option_of("Hi, nice meeting you — I'll be back later! (leave)").leave is True

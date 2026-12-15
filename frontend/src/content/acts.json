@@ -264,7 +264,7 @@
                     {
                       "id": "get-approval",
                       "name": "Get the approval of a long-standing Punlander",
-                      "description": "Russell Caw only trusts the approval of a long-standing Punlander.",
+                      "description": "Find a long-standing Punlander willing to vouch for me with their official approval.",
                       "hidden": true,
                       "ask": "Who can give me the approval of a long-standing Punlander?",
                       "hints": [
@@ -480,7 +480,7 @@
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Give the dirty plate to the goat."
+                                      "text": "Try handing the dirty plate to Billy Gruff the goat — he'll lick it spotless."
                                     }
                                   ]
                                 },
@@ -662,7 +662,7 @@
                     {
                       "id": "lives-here",
                       "name": "Prove to Russell Caw I live here",
-                      "description": "Russell Caw only trusts the approval of a long-standing Punlander.",
+                      "description": "Show Russell Caw proof of a long-standing Punlander's approval so he lets me play.",
                       "hidden": true,
                       "hints": [
                         {

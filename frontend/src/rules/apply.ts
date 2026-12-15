@@ -1742,11 +1742,25 @@ export function offers(content: Content, state: GameState, character: string): O
     }
     return [];
   });
-  const hintOffers: Offer[] = unlockedHints(content, state, character).map((h) => ({
-    kind: 'hint',
-    target: h.id,
-    text: hintAskPrompt(h.label),
-  }));
+  const answeredBySaid = new Set<string>();
+  for (const offer of said) {
+    if (offer.kind !== 'say') continue;
+    const kid = offer.trigger.startsWith(ANSWER_PREFIX)
+      ? offer.trigger.slice(ANSWER_PREFIX.length)
+      : offer.trigger.startsWith(REFER_PREFIX)
+        ? offer.trigger.slice(REFER_PREFIX.length)
+        : undefined;
+    if (kid && Object.hasOwn(content.knowledge, kid)) {
+      for (const target of content.knowledge[kid]!.answers) answeredBySaid.add(target);
+    }
+  }
+  const hintOffers: Offer[] = unlockedHints(content, state, character)
+    .filter((h) => !answeredBySaid.has(h.id))
+    .map((h) => ({
+      kind: 'hint',
+      target: h.id,
+      text: hintAskPrompt(h.label),
+    }));
   return [...shown, ...asked, ...said, ...dealOffers, ...hintOffers];
 }
 

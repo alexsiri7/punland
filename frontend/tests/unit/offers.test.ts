@@ -38,7 +38,11 @@ describe('what a character still holds for the player without the AI', () => {
       { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
       { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
     ]);
-    const met = { ...before, flags: { 'talked-sheryl-caw': true } };
+    const met = {
+      ...before,
+      flags: { 'talked-sheryl-caw': true },
+      addedGoals: [...before.addedGoals, 'become-star', 'play-crows', 'convince-sheryl', 'fix-guitar'],
+    };
     expect(offers(content, met, 'bartender')).toEqual([
       { kind: 'show', item: 'broken-guitar', name: 'Broken guitar' },
       { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },

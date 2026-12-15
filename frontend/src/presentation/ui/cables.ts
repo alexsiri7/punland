@@ -213,7 +213,7 @@ export function createCables(
     }
     const badge = el('text', { x: amp.x + amp.width / 2, y: AMP_TOP + 30.4, 'text-anchor': 'middle' }, 'cables-badge');
     badge.textContent = 'PUNAMP';
-    g.append(el('rect', { x: amp.x + amp.width / 2 - 7, y: AMP_TOP + 26.6, width: 14, height: 4.6, rx: 0.5 }, 'cables-badge-plate'), badge);
+    g.append(el('rect', { x: amp.x + amp.width / 2 - 9, y: AMP_TOP + 26.6, width: 18, height: 4.6, rx: 0.5 }, 'cables-badge-plate'), badge);
     // Red light, green light.
     const red = el('circle', { cx: amp.x + amp.width - 7, cy: SOCKET_Y - 3, r: 1.1 }, 'cables-light', 'red');
     const green = el('circle', { cx: amp.x + amp.width - 7, cy: SOCKET_Y + 3, r: 1.1 }, 'cables-light', 'green');
@@ -251,7 +251,7 @@ export function createCables(
     const cable = el('path', {}, 'cables-cable');
     const plug = el('g', {}, 'cables-plug');
     const label = pin.name.toUpperCase();
-    const tapeWidth = label.length * 1.55 + 2.4;
+    const tapeWidth = label.length * 1.85 + 3.6;
     const tape = el('g', {}, 'cables-tape');
     const words = el('text', { x: 0, y: -2.7, 'text-anchor': 'middle' }, 'cables-tape-text');
     words.textContent = label;
