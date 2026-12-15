@@ -18,6 +18,38 @@
       "z": -2.6
     },
     {
+      "x": -0.06,
+      "z": -2.6
+    },
+    {
+      "x": -0.06,
+      "z": -4.6
+    },
+    {
+      "x": -0.45,
+      "z": -4.6
+    },
+    {
+      "x": -0.45,
+      "z": -5.0
+    },
+    {
+      "x": 0.3,
+      "z": -5.0
+    },
+    {
+      "x": 0.3,
+      "z": -4.6
+    },
+    {
+      "x": 0.06,
+      "z": -4.6
+    },
+    {
+      "x": 0.06,
+      "z": -2.6
+    },
+    {
       "x": 2.65,
       "z": -2.6
     },
@@ -97,6 +129,82 @@
           "effects": [
             {
               "say": "\"CO-OP, CO-OP, IT'S ALL IN STOCK.\" Written by a committee. The committee is the Colonel."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "booth",
+      "name": "Vocal booth",
+      "verb": "Sing in",
+      "target": {
+        "node": "booth"
+      },
+      "walkTo": {
+        "x": -0.2,
+        "z": -2.55
+      },
+      "interactions": [
+        {
+          "verb": "write",
+          "when": [
+            {
+              "act": "4-studio"
+            },
+            {
+              "not": {
+                "flag": "contract-handed"
+              }
+            },
+            {
+              "not": {
+                "flag": "signed-jingle"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Good kitten. Red light's on.",
+              "by": "colonel"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "fade": "out"
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "move": "player",
+              "from": {
+                "x": 0.0,
+                "z": -4.95
+              },
+              "to": {
+                "x": 0.0,
+                "z": -4.75
+              }
+            },
+            {
+              "fade": "in"
+            },
+            {
+              "set": "signed-jingle",
+              "to": true
+            },
+            {
+              "reachGoal": "studio-choice"
+            }
+          ]
+        },
+        {
+          "verb": "write",
+          "effects": [
+            {
+              "say": "The red light's off. Nobody's singing in there tonight."
             }
           ]
         }

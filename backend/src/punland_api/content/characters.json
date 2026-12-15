@@ -8383,6 +8383,36 @@
           "gives": {
             "effects": [
               {
+                "closeChat": true
+              },
+              {
+                "move": "player",
+                "to": {
+                  "x": -0.2,
+                  "z": -2.55
+                }
+              },
+              {
+                "fade": "out"
+              },
+              {
+                "sound": "sfx/door"
+              },
+              {
+                "move": "player",
+                "from": {
+                  "x": 0.0,
+                  "z": -4.95
+                },
+                "to": {
+                  "x": 0.0,
+                  "z": -4.75
+                }
+              },
+              {
+                "fade": "in"
+              },
+              {
                 "set": "signed-jingle",
                 "to": true
               },
@@ -8390,7 +8420,7 @@
                 "reachGoal": "studio-choice"
               }
             ],
-            "line": "Good kitten. Red light's on."
+            "line": "Good kitten. Red light's on. In the booth you go."
           },
           "done": "He sang the jingle.",
           "when": [
