@@ -408,3 +408,19 @@ describe('Story characters on routines (#733)', () => {
     expect(gameFacts(content, at(content, 630), [], [], { character: 'tina' }).whereabouts).toBeUndefined();
   });
 });
+
+describe('Stat values in lines', () => {
+  it('reads {stat:<id>} in a line as the stat\'s value now', () => {
+    const content = loadStory('The dial says {stat:fame}.');
+    expect(lookAtSign(content, { ...at(content, 570), stats: { fame: 14 } })).toEqual(['The dial says 14.']);
+    expect(lookAtSign(content, at(content, 570))).toEqual(['The dial says 0.']);
+  });
+
+  it('refuses a {stat:<id>} that names no stat', () => {
+    const result = readContent(storyFiles('Weighs {stat:nothing}.'));
+    expect(result.content).toBeNull();
+    expect(result.issues).toContainEqual(
+      expect.objectContaining({ file: 'content/rooms/street.json', message: '{stat:nothing} names no stat of the game' }),
+    );
+  });
+});

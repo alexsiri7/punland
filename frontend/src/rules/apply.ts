@@ -103,6 +103,7 @@ import {
   withSocketShapes,
   withSockets,
   withWhereabouts,
+  withStats,
   isNamed,
   namesIn,
   nearestFree,
@@ -4395,7 +4396,7 @@ function say(
     withSongText(
       content,
       state,
-      withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withBandName(line, state.bandName)))),
+      withSockets(content, state, withLineup(content, state, withWhereabouts(content, state, withStats(content, state, withBandName(line, state.bandName))))),
     ),
     (id) => memberMoodOf(content, state, id),
   );
