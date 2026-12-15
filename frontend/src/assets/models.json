@@ -1488,6 +1488,24 @@
         "file": "models/objects/amp-manual.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/coop-worker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/coop-worker.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/dobermann",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/dobermann.glb",
+        "placeholder": false,
+        "height": 1.84
+      }
     }
   ]
 }
