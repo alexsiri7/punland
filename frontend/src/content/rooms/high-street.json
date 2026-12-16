@@ -539,6 +539,39 @@
       },
       "interactions": [
         {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "find-suspect"
+            },
+            {
+              "not": {
+                "has": "tape-strip"
+              }
+            },
+            {
+              "not": {
+                "flag": "clue-bark-print"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "give": "tape-strip"
+            },
+            {
+              "say": "Sorry, officer. Evidence."
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
           "verb": "go",
           "when": [
             {
@@ -605,6 +638,29 @@
       "presentWhen": [
         {
           "act": "3"
+        }
+      ],
+      "names": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "find-suspect"
+            },
+            {
+              "not": {
+                "has": "tape-strip"
+              }
+            },
+            {
+              "not": {
+                "flag": "clue-bark-print"
+              }
+            }
+          ],
+          "name": "Loose police tape"
         }
       ]
     },

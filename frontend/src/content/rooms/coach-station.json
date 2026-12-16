@@ -111,7 +111,7 @@
               "say": "The keys to the Song Master's flat, on his belt. Not while he's looking at me."
             },
             {
-              "say": "Leave him to me, kid. Give me a minute.",
+              "say": "Get him talking, kid. I'll take it from there.",
               "by": "husk"
             }
           ]
@@ -775,127 +775,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "husk-with-cop",
-      "name": "Husk",
-      "verb": "Talk to",
-      "target": {
-        "entity": "husk",
-        "at": {
-          "x": 1.9,
-          "z": -1.2
-        },
-        "faces": {
-          "x": 2.62,
-          "z": -1.29
-        }
-      },
-      "walkTo": {
-        "x": 1.4,
-        "z": -0.7
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "say": "...and it was a big nose, officer. Wet. Very distinguished.",
-              "by": "husk"
-            },
-            {
-              "say": "He's busy. Very busy. The keys, then."
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "act": "3"
-        },
-        {
-          "flag": "husk-distracting"
-        },
-        {
-          "not": {
-            "has": "cop-keys"
-          }
-        }
-      ]
-    },
-    {
-      "id": "cop-distracted",
-      "name": "Beet cop",
-      "verb": "Take keys from",
-      "target": {
-        "entity": "cop",
-        "at": {
-          "x": 2.62,
-          "z": -1.29
-        },
-        "faces": {
-          "x": 1.9,
-          "z": -1.2
-        }
-      },
-      "walkTo": {
-        "x": 3.25,
-        "z": -1.2
-      },
-      "interactions": [
-        {
-          "verb": "pickup",
-          "effects": [
-            {
-              "say": "A nose. Wet. Distinguished. And when did you last see it, sir?",
-              "by": "cop"
-            },
-            {
-              "say": "Tuesday. No, Wednesday. There was a sausage involved.",
-              "by": "husk"
-            },
-            {
-              "gesture": "take"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "wait": 600
-            },
-            {
-              "say": "Oh! Found it. It was on my face all along. Sorry to bother you, officer!",
-              "by": "husk"
-            },
-            {
-              "say": "Move along, sir. Move along.",
-              "by": "cop"
-            },
-            {
-              "give": "cop-keys"
-            },
-            {
-              "reachGoal": "get-keys"
-            },
-            {
-              "say": "Got them. Now, the Song Master's flat on the High Street."
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "act": "3"
-        },
-        {
-          "flag": "husk-distracting"
-        },
-        {
-          "not": {
-            "has": "cop-keys"
-          }
-        }
-      ]
     }
   ],
   "onStart": [
@@ -1037,7 +916,7 @@
         },
         {
           "not": {
-            "flag": "husk-distracting"
+            "flag": "keys-briefed"
           }
         }
       ],
@@ -1050,30 +929,12 @@
           "by": "starchy"
         },
         {
-          "say": "Leave him to me. I'm very distracting.",
+          "say": "Get him talking, kid. I'll take it from there.",
           "by": "husk"
         },
         {
-          "move": "husk-with-me",
-          "to": {
-            "x": 1.9,
-            "z": -1.2
-          }
-        },
-        {
-          "say": "Officer! Officer! I've lost my sense of smell! Arrest the thief!",
-          "by": "husk"
-        },
-        {
-          "say": "Your what? Stand still, sir, and describe the suspect.",
-          "by": "cop"
-        },
-        {
-          "set": "husk-distracting",
+          "set": "keys-briefed",
           "to": true
-        },
-        {
-          "say": "They're deep in it."
         }
       ]
     },

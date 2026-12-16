@@ -409,6 +409,36 @@
       "id": "sm-side-table",
       "name": "Side table",
       "model": "object/side-table"
+    },
+    {
+      "id": "cheese-sack",
+      "name": "Cheese sack",
+      "model": "object/cheese-sack"
+    },
+    {
+      "id": "floor-scale",
+      "name": "Scale",
+      "model": "object/floor-scale"
+    },
+    {
+      "id": "launch-flyer",
+      "name": "Launch flyer",
+      "model": "object/launch-flyer"
+    },
+    {
+      "id": "bark-guitar",
+      "name": "Bark's guitar",
+      "model": "object/bark-guitar"
+    },
+    {
+      "id": "sugar-doughnut",
+      "name": "Sugar doughnut",
+      "model": "object/sugar-doughnut"
+    },
+    {
+      "id": "stall-padlock",
+      "name": "Padlock",
+      "model": "object/stall-padlock"
     }
   ]
 }

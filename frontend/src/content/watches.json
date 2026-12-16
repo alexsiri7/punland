@@ -954,12 +954,8 @@
           "learn": "bark-is-suspect"
         },
         {
-          "say": "I've put his flat on your map. Let's see what he keeps at home.",
+          "say": "Getting into his flat won't be easy. Nobody goes up there. Not even his band.",
           "by": "starchy"
-        },
-        {
-          "set": "bark-flat-marked",
-          "to": true
         },
         {
           "reachGoal": "find-suspect"

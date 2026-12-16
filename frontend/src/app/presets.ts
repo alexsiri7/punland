@@ -107,7 +107,7 @@ export const PRESETS: readonly Preset[] = [
     id: 'case-board',
     name: "Act 3: Starchy & Husk's case board",
     about:
-      'In the detectives’ office with every clue found, all the band interviewed and the backstage pass. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.',
+      'In the detectives’ office with every clue found, all the band interviewed, the backstage pass, the launch flyer, Bark’s lifted print and the notepad rubbing. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.',
     act: '3',
     room: 'detectives-office',
     when: when(
@@ -128,6 +128,9 @@ export const PRESETS: readonly Preset[] = [
       { shown: 'talk-case' },
       { goal: 'get-pass' },
       { has: 'backstage-pass' },
+      { has: 'launch-flyer' },
+      { flag: 'clue-bark-print' },
+      { flag: 'clue-rubbing' },
       met('starchy'),
       met('husk'),
     ),

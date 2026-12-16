@@ -709,11 +709,16 @@
       ]
     },
     {
-      "id": "last-stall",
-      "name": "Last stall",
-      "verb": "Open",
+      "id": "stall-padlock",
+      "name": "Padlock",
+      "verb": "Look at",
       "target": {
-        "node": "last-stall"
+        "entity": "stall-padlock",
+        "at": {
+          "x": 4.1,
+          "z": -2.05
+        },
+        "place": "stall-lock"
       },
       "walkTo": {
         "x": 3.6,
@@ -721,7 +726,8 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "use",
+          "item": "stall-key",
           "when": [
             {
               "act": "3"
@@ -737,6 +743,12 @@
           ],
           "effects": [
             {
+              "take": "stall-key"
+            },
+            {
+              "sound": "sfx/door-release"
+            },
+            {
               "learn": "sm-alive"
             },
             {
@@ -744,9 +756,6 @@
             },
             {
               "learn": "sm-writes-for-bark"
-            },
-            {
-              "say": "OUT OF ORDER. Not tonight it isn't."
             },
             {
               "sound": "sfx/door"
@@ -823,6 +832,236 @@
           "verb": "look",
           "when": [
             {
+              "flag": "stall-rat-talked"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A brass padlock, new. And the only key's on a dog's collar."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A shiny brass padlock on a toilet door. Somebody really wants this stall out of order."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "go-to-show"
+        },
+        {
+          "not": {
+            "flag": "sm-freed"
+          }
+        }
+      ]
+    },
+    {
+      "id": "last-stall",
+      "name": "Last stall",
+      "verb": "Open",
+      "target": {
+        "node": "last-stall"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "stall-key",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "go-to-show"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "stall-key"
+            },
+            {
+              "sound": "sfx/door-release"
+            },
+            {
+              "learn": "sm-alive"
+            },
+            {
+              "learn": "sm-in-last-stall"
+            },
+            {
+              "learn": "sm-writes-for-bark"
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "last-stall-open",
+              "to": true
+            },
+            {
+              "set": "sm-freed",
+              "to": true
+            },
+            {
+              "say": "Who's that? Another of his deliveries? I told him, no more verses till I've had a proper meal.",
+              "by": "song-master"
+            },
+            {
+              "takeOff": "incognito-glasses"
+            },
+            {
+              "say": "It's me. The cat from Literal Village. The one who stormed out."
+            },
+            {
+              "say": "The kid with the catchy songs. Of course it's you.",
+              "by": "song-master"
+            },
+            {
+              "say": "Three months he kept me chained to his radiator, writing his hits for cheese. He knows I can't say no to it. Tonight's his world premiere and I still hadn't finished the last verse — so he shoved me in here to finish it before the show. I wrote his life into it, his cousin in the lab and all. Then I put this stall in the last line, and hoped somebody was listening.",
+              "by": "song-master"
+            },
+            {
+              "say": "I was listening."
+            },
+            {
+              "say": "Sniff... Dog. Running. He's legging it out the back!",
+              "by": "husk"
+            },
+            {
+              "move": "husk",
+              "to": {
+                "x": -3.27,
+                "z": -1.52
+              }
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "set": "husk-after-bark",
+              "to": true
+            },
+            {
+              "say": "That's our object. Alive, which is better. Husk's gone after the dog. Let's get you out of here.",
+              "by": "starchy"
+            },
+            {
+              "set": "bark-on-stage",
+              "to": false
+            },
+            {
+              "reachGoal": "rescue-song-master"
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": 2.81,
+                "z": -0.69
+              }
+            }
+          ],
+          "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "go-to-show"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "not": {
+                "flag": "stall-rat-talked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "wait": 600
+            },
+            {
+              "say": "Bark? About time. Did you bring it?",
+              "by": "song-master"
+            },
+            {
+              "say": "Bring what?"
+            },
+            {
+              "say": "Cheese! Not a crumb since this morning. I can't write a line on an empty stomach.",
+              "by": "song-master"
+            },
+            {
+              "say": "Who's in there?"
+            },
+            {
+              "say": "Nobody. This stall is out of order. Can't you read?",
+              "by": "song-master"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "say": "Got cheese? Slide it under. No cheese? Go away. He's got the only key, on his collar, and he's not giving it to you.",
+              "by": "song-master"
+            },
+            {
+              "set": "stall-rat-talked",
+              "to": true
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "go-to-show"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Cheese, or go away.",
+              "by": "song-master"
+            }
+          ],
+          "clip": "knock"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "act": "1"
             },
             {
@@ -876,6 +1115,24 @@
           "not": {
             "flag": "stall-door-open"
           }
+        }
+      ],
+      "names": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "go-to-show"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "name": "Padlocked stall"
         }
       ]
     },

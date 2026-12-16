@@ -1711,7 +1711,203 @@
               "has": "incognito-glasses"
             }
           ],
-          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. Ask him, gruffly, whether he's seen a young cat from out of town, and tell him to move along."
+          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. About the case you are tight-lipped: it's an ongoing investigation, so you give short, stiff answers and no details. But nobody has ever wanted to interview YOU before, and you love talking about yourself: the moment he asks about you (your twenty years on the beat, the beet fields you grew up in, your prize radishes and that smug parsnip, the day you arrested the Mayor's carriage, your cactus Sergeant), you warm right up and chatter on, one story leading to the next. Never offer to pose for a photo yourself; if he asks for one before you've had a proper chance to talk about yourself, you don't pose for strangers on duty."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "cop-opened-up",
+          "condition": "Felix has got you talking about yourself (your beat, your family's beet fields, your radishes, the Mayor's carriage or your cactus) and you have happily told him a good long story about it",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "flag": "cop-chatty"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "cop-chatty",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down.",
+          "ask": "Tell me about yourself, officer. Readers love a local hero."
+        },
+        {
+          "id": "cop-photo",
+          "condition": "Felix has asked whether his photographer can take your picture for his article, and you have proudly agreed to pose",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "flag": "tried-sm-door"
+            },
+            {
+              "flag": "cop-chatty"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "act": "3"
+                },
+                {
+                  "not": {
+                    "goal": "clear-name"
+                  }
+                },
+                {
+                  "has": "incognito-glasses"
+                },
+                {
+                  "not": {
+                    "has": "cop-keys"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "cop-chatty"
+                  }
+                }
+              ],
+              "text": "You don't know this reporter from Adam, and you don't pose for strangers on duty."
+            },
+            {
+              "when": [
+                {
+                  "act": "3"
+                },
+                {
+                  "not": {
+                    "goal": "clear-name"
+                  }
+                },
+                {
+                  "has": "incognito-glasses"
+                },
+                {
+                  "not": {
+                    "has": "cop-keys"
+                  }
+                }
+              ],
+              "text": "You're on duty and not in the mood for photographs just now."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "closeChat": true
+                },
+                {
+                  "wait": 800
+                },
+                {
+                  "move": "starchy-with-me",
+                  "to": {
+                    "x": 1.6,
+                    "z": -0.6
+                  }
+                },
+                {
+                  "face": {
+                    "x": 1.6,
+                    "z": -0.6
+                  },
+                  "by": "cop"
+                },
+                {
+                  "say": "Chin up, officer. Think of the beets.",
+                  "by": "starchy"
+                },
+                {
+                  "move": "husk-with-me",
+                  "to": {
+                    "x": 3.35,
+                    "z": -1.7
+                  }
+                },
+                {
+                  "say": "This is my good side. They're both my good side.",
+                  "by": "cop"
+                },
+                {
+                  "sound": "sfx/camera-shutter"
+                },
+                {
+                  "gesture": "take",
+                  "by": "husk"
+                },
+                {
+                  "sound": "sfx/pickup"
+                },
+                {
+                  "say": "One more. Bigger smile.",
+                  "by": "starchy"
+                },
+                {
+                  "sound": "sfx/camera-shutter"
+                },
+                {
+                  "move": "husk-with-me",
+                  "to": {
+                    "x": 1.4,
+                    "z": -1.5
+                  }
+                },
+                {
+                  "move": "starchy-with-me",
+                  "to": {
+                    "x": 0.4,
+                    "z": -1
+                  }
+                },
+                {
+                  "give": "cop-keys"
+                },
+                {
+                  "reachGoal": "get-keys"
+                },
+                {
+                  "say": "Thank you, officer. You'll be in Thursday's Echo."
+                }
+              ]
+            }
+          ],
+          "line": "A picture? For the Echo? Well, if you insist. Get my good side.",
+          "ask": "Could my photographer take your picture for the piece?"
         }
       ],
       "pronouns": "he"
@@ -8774,6 +8970,139 @@
       ],
       "pronouns": "she",
       "stranger": "Grey fox in a violet coat"
+    },
+    {
+      "id": "coop-worker",
+      "name": "Celery Dion",
+      "model": "character/coop-worker",
+      "knows": [
+        "bark-cheese-sack"
+      ],
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "not": {
+                "known": "bark-cheese-sack"
+              }
+            }
+          ],
+          "text": "Every night you pack a sack of cheese for Bark Anthony, the pop star: he buys every block of cheese the Co-op gets, and the van takes the sack to his flat at closing. He's very particular: the sack must weigh exactly twenty kilos on your scale before you tie it, not a gram over or under, or the van won't take it. Tonight the cheese delivery was short and there are only eight kilos in it, and the van is due any minute. You're in a flap about it. If the reporter in glasses (he says he's Felix from the Punland Echo) asks what you're doing, about the sack, or about Bark, tell him, and grumble that you'd stuff anything in it to make the weight if you dared. Never suggest anyone gets in it."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "known": "bark-cheese-sack"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "text": "You've already told the reporter in glasses (Felix from the Punland Echo) all about Bark Anthony's nightly cheese sack: twenty kilos exactly on your scale, off to his flat in the van at closing. It's still short of the weight and the van is due any minute, so you're still in a flap. Talk about it if he asks, grumble that you'd stuff anything in it to make the weight if you dared, but don't repeat the whole story unless he asks again. Never suggest anyone gets in it."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-delivered"
+            }
+          ],
+          "text": "The van has been and gone with tonight's cheese sack for Bark Anthony, twenty kilos on the nose in the end. You're giddy with relief, humming a power ballad, and you'd rather not think too hard about how it made the weight."
+        },
+        {
+          "when": [
+            {
+              "any": [
+                {
+                  "not": {
+                    "act": "3"
+                  }
+                },
+                {
+                  "goal": "clear-name"
+                }
+              ]
+            }
+          ],
+          "text": "You're on the late shift at the Co-op, stacking shelves and minding the bakery counter, one job behind as always. Chat about the shop, the late shift and your old days singing in the hotel ballrooms by the sea."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "told-cheese-sack",
+          "condition": "you have told Felix that the big sack is Bark Anthony's nightly cheese, that it goes to his flat, and that it has to weigh exactly twenty kilos",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "not": {
+                "known": "bark-cheese-sack"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "learn": "bark-cheese-sack"
+                }
+              ]
+            }
+          ],
+          "line": "That? Bark Anthony's cheese. Every night, twenty kilos exactly, off to his flat in the van. Tonight I've got eight. EIGHT.",
+          "ask": "What's in the big sack?"
+        }
+      ],
+      "pronouns": "she",
+      "stranger": "Frazzled celery in a Co-op apron"
+    },
+    {
+      "id": "dobermann",
+      "name": "Mr Pinscher",
+      "model": "character/dobermann",
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "text": "Tonight is Bark Anthony's new single launch at the Holding Pen, crew and band only. You check every pass and the photo on it against the face in front of you. A pass with somebody else's photo on it is no pass. You don't care who the reporter in glasses is, or what paper he's from. You never tell anyone how to get past you."
+        }
+      ],
+      "pronouns": "he",
+      "stranger": "Dobermann with a clipboard"
     }
   ]
 }

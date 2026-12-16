@@ -3279,6 +3279,346 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "incognito-glasses",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "not": {
+                "flag": "bartender-knows"
+              }
+            },
+            {
+              "flag": "stall-rat-talked"
+            }
+          ],
+          "effects": [
+            {
+              "takeOff": "incognito-glasses"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "face": "player",
+              "by": "bartender"
+            },
+            {
+              "say": "...Kid?",
+              "by": "bartender"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "say": "Not a word. I never saw you. Some reporter, that's all.",
+              "by": "bartender",
+              "gesture": "nod"
+            },
+            {
+              "set": "bartender-knows",
+              "to": true
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "The dog's got the key to the last stall. On his collar."
+            },
+            {
+              "say": "Leave it with me.",
+              "by": "bartender",
+              "gesture": "smug"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 1.2,
+                "z": -1.2
+              }
+            },
+            {
+              "say": "BARK! BARK ANTHONY! I LOVE YOU!",
+              "by": "bartender",
+              "gesture": "wave"
+            },
+            {
+              "say": "A fan! Come up here, darling. Don't be shy.",
+              "by": "rival",
+              "gesture": "wave"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 1.4,
+                "z": -1.5
+              }
+            },
+            {
+              "say": "Can I touch the collar? Just once?",
+              "by": "bartender"
+            },
+            {
+              "say": "For you? Go on.",
+              "by": "rival",
+              "gesture": "smug"
+            },
+            {
+              "gesture": "take",
+              "by": "bartender"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "Oh! My hands are shaking. I'm such a fan.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give",
+              "by": "bartender"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "stall-key"
+            },
+            {
+              "say": "Where was I? Trapped... in the last stall...",
+              "by": "rival",
+              "gesture": "point"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 3.05,
+                "z": -0.45
+              }
+            },
+            {
+              "wait": 600
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "incognito-glasses",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "not": {
+                "flag": "bartender-knows"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "takeOff": "incognito-glasses"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "face": "player",
+              "by": "bartender"
+            },
+            {
+              "say": "...Kid?",
+              "by": "bartender"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "say": "Not a word. I never saw you. Some reporter, that's all.",
+              "by": "bartender",
+              "gesture": "nod"
+            },
+            {
+              "set": "bartender-knows",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "flag": "bartender-knows"
+            },
+            {
+              "flag": "stall-rat-talked"
+            },
+            {
+              "not": {
+                "has": "stall-key"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The dog's got the key to the last stall. On his collar."
+            },
+            {
+              "say": "Leave it with me.",
+              "by": "bartender",
+              "gesture": "smug"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 1.2,
+                "z": -1.2
+              }
+            },
+            {
+              "say": "BARK! BARK ANTHONY! I LOVE YOU!",
+              "by": "bartender",
+              "gesture": "wave"
+            },
+            {
+              "say": "A fan! Come up here, darling. Don't be shy.",
+              "by": "rival",
+              "gesture": "wave"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 1.4,
+                "z": -1.5
+              }
+            },
+            {
+              "say": "Can I touch the collar? Just once?",
+              "by": "bartender"
+            },
+            {
+              "say": "For you? Go on.",
+              "by": "rival",
+              "gesture": "smug"
+            },
+            {
+              "gesture": "take",
+              "by": "bartender"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "Oh! My hands are shaking. I'm such a fan.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give",
+              "by": "bartender"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "stall-key"
+            },
+            {
+              "say": "Where was I? Trapped... in the last stall...",
+              "by": "rival",
+              "gesture": "point"
+            },
+            {
+              "move": "bartender",
+              "to": {
+                "x": 3.05,
+                "z": -0.45
+              }
+            },
+            {
+              "wait": 600
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "flag": "bartender-knows"
+            }
+          ],
+          "effects": [
+            {
+              "say": "She hasn't told a soul. She hasn't even looked my way."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The bartender, watching the dog like she's watching a pan boil over. She doesn't know me in these glasses."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "effects": [
             {

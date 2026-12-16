@@ -38,6 +38,26 @@
         }
       ],
       "text": "Something by the radiator doesn't belong in a pop star's flat."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "clue-bark-print"
+          }
+        }
+      ],
+      "text": "Bark's guitar is polished like a mirror. Whatever touched it, you can't see it."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "clue-rubbing"
+          }
+        }
+      ],
+      "text": "The notepad's top page is blank, but somebody pressed hard on the page above it."
     }
   ],
   "start": {
@@ -293,6 +313,62 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "pencil",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "clue-rubbing"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "zoom": "notepad"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "say": "The blank top page comes up grey, and the dents come up white."
+            },
+            {
+              "say": "\"...I just want to be free. And now I am trapped in the last stall... the last stall of the...\""
+            },
+            {
+              "say": "It stops there. Somebody ran out of page. Or out of time."
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "say": "Click. Tear it off, Felix. That one's for the board.",
+              "by": "starchy"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "give": "notepad-rubbing"
+            },
+            {
+              "set": "clue-rubbing",
+              "to": true
+            },
+            {
+              "set": "notepad-found",
+              "to": true
+            },
+            {
+              "learn": "mem-notepad"
+            }
+          ],
+          "clip": "use"
+        },
+        {
           "verb": "look",
           "when": [
             {
@@ -326,9 +402,188 @@
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "clue-rubbing"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The notepad with the yellow stains. The top page is blank, but it's dented all over."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "The notepad with the yellow stains. The Song Master's words, Bark's name on top."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bark-guitar",
+      "name": "Bark's guitar",
+      "verb": "Look at",
+      "target": {
+        "entity": "bark-guitar",
+        "at": {
+          "x": 3.3,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": 2.9,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "sugar-doughnut",
+          "when": [
+            {
+              "not": {
+                "flag": "guitar-dusted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "sugar-doughnut"
+            },
+            {
+              "zoom": "bark-guitar"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "say": "There. A paw print, right on the gloss. A big one."
+            },
+            {
+              "set": "guitar-dusted",
+              "to": true
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "say": "You done with that doughnut? ...Waste not.",
+              "by": "husk"
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "tape-strip",
+          "when": [
+            {
+              "flag": "guitar-dusted"
+            },
+            {
+              "not": {
+                "flag": "clue-bark-print"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "tape-strip"
+            },
+            {
+              "zoom": "bark-guitar"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "give": "lifted-print"
+            },
+            {
+              "set": "clue-bark-print",
+              "to": true
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "say": "Click. One paw, lifted clean. That goes next to the one from the flat.",
+              "by": "starchy"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "zoomOut": true
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "tape-strip",
+          "when": [
+            {
+              "not": {
+                "flag": "guitar-dusted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Nothing to lift. It's too shiny to see a thing."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "guitar-dusted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Bark's guitar. Polished so hard I can see my glasses in it. Not a mark on it. Not one you can see."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-bark-print"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A big paw print in icing sugar. Husk keeps eyeing it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bark's guitar, still sugary. Husk has licked one string clean."
             }
           ]
         }
@@ -425,6 +680,45 @@
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "flag": "sack-delivered"
+        },
+        {
+          "not": {
+            "flag": "bark-flat-entered"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "fade": "in",
+          "ms": 1200
+        },
+        {
+          "sound": "sfx/footstep"
+        },
+        {
+          "say": "Cheddar in my ears. Worth it."
+        },
+        {
+          "sound": "sfx/door"
+        },
+        {
+          "say": "Kid! I followed the cheese all the way up the stairs.",
+          "by": "husk"
+        },
+        {
+          "say": "Glasses on. Touch nothing. Sniff everything. Well, Husk sniffs.",
+          "by": "starchy"
+        },
+        {
+          "set": "bark-flat-entered",
+          "to": true
+        }
+      ]
+    },
     {
       "when": [
         {

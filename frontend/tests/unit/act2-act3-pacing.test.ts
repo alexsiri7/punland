@@ -171,7 +171,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(lines.some((l) => /launching a brand-new song on my stage/i.test(l))).toBe(true);
   });
 
-  it('admires Bark flat rehearsal space and enforces backstage pass before Case Board', () => {
+  it('admires Bark flat rehearsal space and enforces Bark’s flyer, print and rubbing before Case Board', () => {
     const base = newGame(content);
     const atBark: GameState = {
       ...base,
@@ -185,7 +185,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     const barkLines = barkRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(barkLines.some((l) => /great rehearsal space/i.test(l))).toBe(true);
 
-    // Without backstage-pass, looking at case-board refuses and says we don't have all the pieces
+    // Without Bark's flyer, his lifted print and the notepad rubbing, the case board stays shut
     const officeNoPass: GameState = {
       ...base,
       act: '3',
@@ -197,27 +197,31 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     const noPassRes = play(officeNoPass, [{ type: 'activate', hotspot: 'case-board' }]);
     const noPassLines = noPassRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(noPassRes.state.connecting).toBeUndefined();
-    expect(noPassLines.some((l) => /don't think we have all the pieces of the puzzle/i.test(l))).toBe(true);
+    expect(noPassLines.some((l) => /paw print in the red/i.test(l))).toBe(true);
 
-    // With backstage-pass, looking at case-board opens the updated board and non-spoilery solve
+    // With the launch flyer, Bark's print and the rubbing, looking at case-board opens the board
     const officeWithPass: GameState = {
       ...officeNoPass,
-      inventory: { carried: ['incognito-glasses', 'map', 'backstage-pass'], pickedUp: ['backstage-pass'] },
+      flags: { ...officeNoPass.flags, 'clue-bark-print': true, 'clue-rubbing': true },
+      inventory: { carried: ['incognito-glasses', 'map', 'launch-flyer'], pickedUp: ['launch-flyer'] },
     };
     const openRes = play(officeWithPass, [{ type: 'activate', hotspot: 'case-board' }]);
     expect(openRes.state.connecting).toBeDefined();
     const pinNames = openRes.state.connecting!.pins.map((p) => p.name);
-    expect(pinNames).toContain('Paw print & broken glass');
-    expect(pinNames).toContain('Premiere flyer & pass');
-    expect(pinNames).toContain('Unfinished notepad');
+    expect(pinNames).toContain('Broken glass');
+    expect(pinNames).toContain('Paw print');
+    expect(pinNames).toContain("Print off Bark's guitar");
+    expect(pinNames).toContain('Launch flyer');
+    expect(pinNames).toContain('Notepad rubbing');
     expect(pinNames).toContain("Bark's #1 Hit");
-    expect(openRes.state.connecting!.cards?.find((c) => c.id === 'c3')?.text).toContain("tonight's premiere");
+    expect(openRes.state.connecting!.cards?.find((c) => c.id === 'c3')?.text).toContain("isn't finished");
 
     const solvedRes = play(openRes.state, [
       { type: 'tieString', a: 'glass', b: 'carton' },
       { type: 'tieString', a: 'cuffs', b: 'fridge' },
-      { type: 'tieString', a: 'pass', b: 'notepad' },
+      { type: 'tieString', a: 'flyer', b: 'notepad' },
       { type: 'tieString', a: 'song', b: 'page' },
+      { type: 'tieString', a: 'print', b: 'bark-print' },
       { type: 'tellStory' },
       { type: 'storyTold', lines: null },
       { type: 'closeStrings' },
@@ -236,9 +240,12 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       at: { ...content.rooms.bathroom!.start },
       goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'find-suspect', 'find-motive', 'question-band', 'talk-case', 'get-pass', 'go-to-show'],
       flags: { ...base.flags, 'bark-show-seen': true, 'out-of-order-up': true },
-      inventory: { carried: ['incognito-glasses', 'map', 'backstage-pass'], pickedUp: [] },
+      inventory: { carried: ['incognito-glasses', 'map', 'backstage-pass', 'stall-key'], pickedUp: ['stall-key'] },
     };
-    const rescueRes = play(inBathroom, [{ type: 'activate', hotspot: 'last-stall' }]);
+    const rescueRes = play(inBathroom, [
+      { type: 'select', item: 'stall-key' },
+      { type: 'activate', hotspot: 'last-stall' },
+    ]);
     const rescueLines = rescueRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(rescueLines.some((l) => /chained to his radiator/i.test(l) && /shoved me in here/i.test(l))).toBe(true);
 

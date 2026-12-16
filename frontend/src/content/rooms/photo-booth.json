@@ -227,6 +227,64 @@
           "verb": "look",
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            },
+            {
+              "not": {
+                "has": "booth-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
+              "wait": 800
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 700
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "booth-photo"
+            },
+            {
+              "say": "Felix Purrlitzer, Punland Echo. Glasses and all. Even I'd let him in."
+            }
+          ],
+          "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "act": "2"
             },
             {

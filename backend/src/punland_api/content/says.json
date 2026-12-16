@@ -383,6 +383,14 @@
         }
       ],
       "text": "The cat has found out: The Mayor is the most long-standing Punlander in town — Russell Caw would never argue with her approval."
+    },
+    {
+      "when": [
+        {
+          "known": "bark-cheese-sack"
+        }
+      ],
+      "text": "The cat has found out: Bark Anthony buys all the Co-op's cheese: every night a twenty-kilo sack of it is packed in the Co-op and taken to his flat."
     }
   ]
 }
