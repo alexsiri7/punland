@@ -1,5 +1,5 @@
 import type { BandMember } from './band';
-import type { ComputedStatAmount, Content, HighestTie, StatId, StatOffset } from './content';
+import type { ComputedStatAmount, Content, HighestTie, Stat, StatId, StatOffset } from './content';
 import type { GameState } from './state';
 
 /** The career stat whose value is derived from the current band size (#606). */
@@ -8,6 +8,7 @@ export const MUSICIANS_STAT = 'musicians';
 /** Minimal state shape needed to read a stat value or resolve `highest` ties. */
 type StatState = Pick<GameState, 'stats'> & {
   band?: readonly BandMember[] | undefined;
+  inventory?: Pick<GameState['inventory'], 'carried'> | undefined;
   stamps?: GameState['stamps'];
 };
 
@@ -18,7 +19,8 @@ export function hasMusiciansStat(content: Pick<Content, 'stats'>): boolean {
 
 /**
  * A stat's value now (progress spec, "Career stats"): a stat of its own as the state holds it, or
- * the sum of its parts for one that adds others up (`sumOf`), however deep. The `musicians` stat
+ * the sum of its parts for one that adds others up (`sumOf`), however deep; one with `plusCarried`
+ * (schema 1.93) adds the numbers of the items the player carries now. The `musicians` stat
  * always equals the current band size (#606). A stat the content doesn't have is 0, as a stat a
  * state has no value for is.
  */
@@ -26,7 +28,14 @@ export function statValue(content: Pick<Content, 'stats'>, state: StatState, id:
   const stat = content.stats.find((s) => s.id === id);
   if (stat?.sumOf) return stat.sumOf.reduce((sum, part) => sum + statValue(content, state, part), 0);
   if (id === MUSICIANS_STAT && stat && state.band !== undefined) return state.band.length;
-  return state.stats[id] ?? 0;
+  return (state.stats[id] ?? 0) + carriedAmount(stat, state);
+}
+
+/** What a stat with `plusCarried` (schema 1.93) adds for the items the player carries now. */
+function carriedAmount(stat: Stat | undefined, state: StatState): number {
+  const per = stat?.plusCarried;
+  if (!per || !state.inventory) return 0;
+  return state.inventory.carried.reduce((sum, item) => sum + (Object.hasOwn(per, item) ? per[item]! : 0), 0);
 }
 
 /** A number, or another stat's value plus its offset (schema 1.21). */

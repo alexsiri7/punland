@@ -457,10 +457,17 @@ export interface StoredStat extends StatBase {
   /** Its value in a new game. */
   start: number;
   sumOf?: undefined;
+  /**
+   * Adds, for each item the player carries now, that item's number (schema 1.93), e.g. a weight
+   * that goes up with what he has in his bag: `{ pumpkin: 4, 'milk-bottle': 2 }`. Only the stat's
+   * own value is saved and changed by effects; what is carried is added whenever it is read.
+   */
+  plusCarried?: Readonly<Record<string, number>>;
 }
 
 export interface ComputedStat extends StatBase {
   start?: undefined;
+  plusCarried?: undefined;
   /** The stats it adds up, now: never itself, directly or through another. */
   sumOf: readonly StatId[];
 }
