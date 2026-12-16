@@ -97,11 +97,30 @@ export function postSubject(
   return null;
 }
 
-/** The characters named in the first of a look's lines or captions (an ad's text) that names any. */
+/**
+ * Whether a look carries a message (worlds spec, "A message is in its post"): a post, ad, comment
+ * or headline the player reads (a `caption`), or a line someone else posted (a `say` with a `by`).
+ * Its post shows the message in the picture, and the player's own lines are said over his head.
+ */
+export function postMessage(interaction: Pick<Interaction, 'effects'>): boolean {
+  return interaction.effects.some((effect) => 'caption' in effect || ('say' in effect && effect.by !== undefined && effect.by !== 'player'));
+}
+
+/**
+ * The characters named first in a look: by the first of its lines or captions (an ad's text) that
+ * names any, or whoever posted a message in it (a `say` by them), whichever comes first.
+ */
 function namedBy(content: Pick<Content, 'characters' | 'protagonist'>, interaction: Pick<Interaction, 'effects'>): string[] {
-  const lines = playerLines(interaction.effects);
-  const captions = interaction.effects.flatMap((effect) => ('caption' in effect ? [effect.caption] : []));
-  return [...lines, ...captions].map((line) => namedIn(content, line)).find((ids) => ids.length > 0) ?? [];
+  for (const effect of interaction.effects) {
+    if ('say' in effect && effect.by !== undefined && effect.by !== 'player') {
+      if (Object.hasOwn(content.characters, effect.by) && content.characters[effect.by]!.model) return [effect.by];
+      continue;
+    }
+    const text = 'say' in effect ? effect.say : 'caption' in effect ? effect.caption : undefined;
+    const named = text === undefined ? [] : namedIn(content, text);
+    if (named.length > 0) return named;
+  }
+  return [];
 }
 
 /** The act a look's conditions hold it to, if they name one at the top. */

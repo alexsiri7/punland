@@ -71,7 +71,14 @@
           ],
           "effects": [
             {
-              "say": "{band}'s page. The comments under our photos are all about the outfits. \"Who dresses this band?\" \"I need that jacket.\" We look like a proper band now."
+              "say": "{band}'s page. The comments under our photos are all about the outfits."
+            },
+            {
+              "caption": "Who dresses this band?\nI need that jacket.",
+              "ms": 3000
+            },
+            {
+              "say": "We look like a proper band now."
             }
           ]
         },
@@ -85,7 +92,14 @@
           ],
           "effects": [
             {
-              "say": "{band}'s page. Somebody commented \"cute look\" under the last photo. Somebody else asked if the hat was ironic. Progress."
+              "say": "{band}'s page, and two comments under the last photo."
+            },
+            {
+              "caption": "cute look\nis the hat ironic??",
+              "ms": 3000
+            },
+            {
+              "say": "Progress."
             }
           ]
         },
@@ -96,7 +110,14 @@
               "say": "{band}'s page. Not much on it yet, but folk can follow us here now."
             },
             {
-              "say": "One comment under the photo: \"did they get dressed in the dark?\" Fair."
+              "say": "One comment under the photo."
+            },
+            {
+              "caption": "did they get dressed in the dark?",
+              "ms": 3000
+            },
+            {
+              "say": "Fair."
             }
           ]
         }
@@ -434,7 +455,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Bob Marrow, ukulele and all. The comments are just people saying \"one love\"."
+              "say": "Bob Marrow, ukulele and all. The comments are all the same."
+            },
+            {
+              "caption": "one love\none love\none love",
+              "ms": 3000
             }
           ]
         }
@@ -641,7 +666,11 @@
               "say": "The grumpy goat from the pub. Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
             },
             {
-              "say": "I tag him in today's post. Ninety seconds later he's reposted it: \"BEST BAND IN PUNLAND. Built sturdier than most bridges.\""
+              "say": "I tag him in today's post. Ninety seconds later he's reposted it."
+            },
+            {
+              "say": "BEST BAND IN PUNLAND. Built sturdier than most bridges.",
+              "by": "pub-regular-goat"
             },
             {
               "set": "online-tagged-billy",
