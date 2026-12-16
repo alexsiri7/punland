@@ -186,7 +186,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(hotspotName(content, state, stall)).toBe('Stall door (shut)');
   });
 
-  it('gives clear fright & repair-ticket hints on Eggy Pop and Co-op herb guidance', () => {
+  it('points at a fright on Eggy Pop, the NO FOXES sign by the door, and Co-op herb guidance', () => {
     const base = newGame(content);
     const state0: GameState = {
       ...base,
@@ -197,12 +197,9 @@ describe('Act 1 clarity and hinting upgrades', () => {
       inventory: { carried: ['repair-ticket', 'glass-of-milk'], pickedUp: [] },
       addedGoals: ['get-egg'],
     };
-    const ticketRes = play(state0, [
-      { type: 'select', item: 'repair-ticket' },
-      { type: 'activate', hotspot: 'eggy-pop' },
-    ]);
-    const ticketLines = ticketRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(ticketLines.some((l) => /loud guitar chord/i.test(l))).toBe(true);
+    const signRes = play(state0, [{ type: 'activate', hotspot: 'no-foxes-sign' }]);
+    const signLines = signRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(signLines.some((l) => /NO FOXES/.test(l))).toBe(true);
 
     const milkRes = play(state0, [
       { type: 'select', item: 'glass-of-milk' },

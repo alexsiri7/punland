@@ -15,6 +15,75 @@
   ],
   "brief": [
     {
+      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. You know nothing about anyone's hiccups or eggs unless the cat tells you. If the cat asks you to come into the Co-op with him, you love the mischief of it and you'll follow him in; don't suggest it yourself.",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "get-egg"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        },
+        {
+          "not": {
+            "flag": "fox-following"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. If you've already agreed to follow the young cat into the Co-op, you're still up for it.",
+      "when": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "shown": "get-egg"
+              }
+            },
+            {
+              "goal": "get-egg"
+            },
+            {
+              "flag": "fox-following"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door. You once strolled in behind the young musician cat, and the Co-op's security hen, who swears she's afraid of nothing, squawked so loud she laid an egg on the spot. You still find it hilarious, and you're a little offended.",
+      "when": [
+        {
+          "not": {
+            "act": "3"
+          }
+        },
+        {
+          "flag": "egg-laid"
+        }
+      ]
+    },
+    {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from The Three Crows or the news, you still know, and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
       "when": [
         {
@@ -40,6 +109,36 @@
           "goal": "clear-name"
         }
       ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "follow-to-coop",
+      "condition": "the cat has asked you to come into the Co-op with him, and you've agreed to follow him in",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "get-egg"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        },
+        {
+          "not": {
+            "flag": "fox-following"
+          }
+        }
+      ],
+      "line": "Into the Co-op? Where foxes aren't allowed? ...Go on then. Lead the way, I'm right behind you."
     }
   ],
   "knowledge": [

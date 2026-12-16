@@ -7567,9 +7567,30 @@
               "not": {
                 "goal": "get-egg"
               }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
             }
           ],
-          "text": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today and nothing will come while the hiccups last, so the Co-op has no fresh eggs. You've tried water, holding your breath and standing on your head by the tins. It's embarrassing for security. You joke that nothing short of a good fright would shift them, though you boast that nothing could startle a tough security chick like you (never suggest a guitar or music yourself)."
+          "text": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. But nothing frightens you: you're the Co-op's security guard, and you're afraid of nothing, and you say so proudly. It's embarrassing for security. Never say what might frighten you, and never suggest a fright yourself beyond joking that it's the one thing you haven't tried."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "flag": "egg-laid"
+            }
+          ],
+          "text": "A fox walked into the Co-op behind the young cat, you squawked the place down, and the fright cured your hiccups and the egg came out on the spot. It's lying on the floor for the cat to take. You're mortified: the security guard who's afraid of nothing. Insist you were only startled, not scared, and that the fox broke the rules (there's a NO FOXES sign by the door for a reason)."
         },
         {
           "when": [
@@ -8216,6 +8237,75 @@
         {
           "when": [
             {
+              "act": "1"
+            },
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            },
+            {
+              "not": {
+                "flag": "fox-following"
+              }
+            }
+          ],
+          "text": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. You know nothing about anyone's hiccups or eggs unless the cat tells you. If the cat asks you to come into the Co-op with him, you love the mischief of it and you'll follow him in; don't suggest it yourself."
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "shown": "get-egg"
+                  }
+                },
+                {
+                  "goal": "get-egg"
+                },
+                {
+                  "flag": "fox-following"
+                }
+              ]
+            }
+          ],
+          "text": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. If you've already agreed to follow the young cat into the Co-op, you're still up for it."
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "flag": "egg-laid"
+            }
+          ],
+          "text": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door. You once strolled in behind the young musician cat, and the Co-op's security hen, who swears she's afraid of nothing, squawked so loud she laid an egg on the spot. You still find it hilarious, and you're a little offended."
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -8239,6 +8329,47 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Swear, slyly, that you'd have spotted him anywhere, which isn't true."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "follow-to-coop",
+          "condition": "the cat has asked you to come into the Co-op with him, and you've agreed to follow him in",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            },
+            {
+              "not": {
+                "flag": "fox-following"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "fox-following",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Into the Co-op? Where foxes aren't allowed? ...Go on then. Lead the way, I'm right behind you.",
+          "ask": "Will you come into the Co-op with me?"
         }
       ],
       "pronouns": "he",

@@ -439,6 +439,11 @@
       "id": "stall-padlock",
       "name": "Padlock",
       "model": "object/stall-padlock"
+    },
+    {
+      "id": "no-foxes-sign",
+      "name": "Sign",
+      "model": "object/no-foxes-sign"
     }
   ]
 }

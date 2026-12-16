@@ -399,7 +399,7 @@ describe('content validation', () => {
       problem: 'an unknown item in a pickup',
       file: CO_OP,
       edit: (room) => (hotspot(room, 'lesson-flyer').interactions[0].effects[2].pickUp = 'kazoo'),
-      field: 'hotspots[20].interactions[0].effects[2].pickUp',
+      field: 'hotspots[22].interactions[0].effects[2].pickUp',
       message: /"kazoo" is not a known item/,
     },
     {
@@ -719,7 +719,7 @@ describe('content validation', () => {
       problem: 'an unknown item in a condition',
       file: CO_OP,
       edit: (room) => (hotspot(room, 'lesson-flyer').presentWhen[0].not.pickedUp = 'kazoo'),
-      field: 'hotspots[20].presentWhen[0].not.pickedUp',
+      field: 'hotspots[22].presentWhen[0].not.pickedUp',
       message: /"kazoo" is not a known item/,
     },
     {

@@ -87,7 +87,8 @@
             }
           ]
         }
-      ]
+      ],
+      "door": true
     },
     {
       "id": "supermeow",
@@ -390,146 +391,6 @@
       "interactions": [
         {
           "verb": "use",
-          "item": "broken-guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "flag": "egg-laid"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "sound": "sfx/string-snap"
-            },
-            {
-              "gesture": "panicked",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "SQUAWK!",
-              "by": "eggy-pop"
-            },
-            {
-              "sound": "sfx/plop"
-            },
-            {
-              "set": "egg-laid",
-              "to": true
-            },
-            {
-              "say": "...Oh. They've stopped. The hiccups have stopped!",
-              "by": "eggy-pop"
-            },
-            {
-              "face": "player",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "And that's your egg on the floor, love. Go on. You've earned it.",
-              "by": "eggy-pop",
-              "gesture": "point"
-            }
-          ],
-          "clip": "use"
-        },
-        {
-          "verb": "use",
-          "item": "guitar",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            },
-            {
-              "not": {
-                "has": "egg"
-              }
-            },
-            {
-              "not": {
-                "flag": "egg-laid"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "sound": "sfx/string-snap"
-            },
-            {
-              "gesture": "panicked",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "SQUAWK!",
-              "by": "eggy-pop"
-            },
-            {
-              "sound": "sfx/plop"
-            },
-            {
-              "set": "egg-laid",
-              "to": true
-            },
-            {
-              "say": "...Oh. They've stopped. The hiccups have stopped!",
-              "by": "eggy-pop"
-            },
-            {
-              "face": "player",
-              "by": "eggy-pop"
-            },
-            {
-              "say": "And that's your egg on the floor, love. Go on. You've earned it.",
-              "by": "eggy-pop",
-              "gesture": "point"
-            }
-          ],
-          "clip": "use"
-        },
-        {
-          "verb": "use",
-          "item": "repair-ticket",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "not": {
-                "goal": "get-egg"
-              }
-            },
-            {
-              "not": {
-                "flag": "egg-laid"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "A repair ticket won't startle the hiccups out of her. Now, a loud guitar chord might — if my guitar weren't sitting on the music shop bench."
-            }
-          ]
-        },
-        {
-          "verb": "use",
           "item": "glass-of-milk",
           "when": [
             {
@@ -575,8 +436,13 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Move along, nothing to s- HIC! I've tried water, holding my breath, standing on my head — everything short of a good fright! HIC!",
+              "say": "Move along, nothing to s- HIC! I've tried water, holding my breath, standing on my head. Everything short of a good fright! HIC!",
               "by": "eggy-pop"
+            },
+            {
+              "say": "Not that anything frightens me. I'm security. HIC!",
+              "by": "eggy-pop",
+              "gesture": "smug"
             }
           ]
         },
@@ -587,6 +453,63 @@
               "talk": "eggy-pop"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "no-foxes-sign",
+      "name": "Sign",
+      "verb": "Read",
+      "target": {
+        "entity": "no-foxes-sign",
+        "at": {
+          "x": -4.05,
+          "z": -2.1
+        }
+      },
+      "walkTo": {
+        "x": -3.9,
+        "z": -1.55
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "NO FOXES. A fox's face with a big red X through it. Somebody in here really doesn't like foxes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fox-in-coop",
+      "name": "Foxy Chipps",
+      "verb": "Talk to",
+      "target": {
+        "entity": "pub-regular-fox",
+        "at": {
+          "x": -3.6,
+          "z": -0.9
+        }
+      },
+      "walkTo": {
+        "x": -3,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "pub-regular-fox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "fox-in-coop"
         }
       ]
     },
@@ -2337,6 +2260,103 @@
     }
   ],
   "onStart": [
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "fox-following"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 800
+        },
+        {
+          "say": "HIC!",
+          "by": "eggy-pop"
+        },
+        {
+          "set": "fox-in-coop",
+          "to": true
+        },
+        {
+          "enter": "fox-in-coop",
+          "via": "door",
+          "to": {
+            "x": -3.6,
+            "z": -0.9
+          }
+        },
+        {
+          "say": "Afternoon, officer.",
+          "by": "pub-regular-fox",
+          "gesture": "wave"
+        },
+        {
+          "face": {
+            "x": -3.6,
+            "z": -0.9
+          },
+          "by": "eggy-pop"
+        },
+        {
+          "gesture": "panicked",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "F-F-FOX! SQUAAAWK!",
+          "by": "eggy-pop"
+        },
+        {
+          "sound": "sfx/plop"
+        },
+        {
+          "set": "egg-laid",
+          "to": true
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "say": "Charming. I know when I'm not wanted.",
+          "by": "pub-regular-fox",
+          "gesture": "shrug"
+        },
+        {
+          "exit": "fox-in-coop",
+          "via": "door"
+        },
+        {
+          "set": "fox-in-coop",
+          "to": false
+        },
+        {
+          "say": "...Oh. They've stopped. The hiccups have stopped!",
+          "by": "eggy-pop"
+        },
+        {
+          "face": "player",
+          "by": "eggy-pop"
+        },
+        {
+          "say": "And that's your egg on the floor, love. Take it. And I was startled, not scared. Security doesn't get scared.",
+          "by": "eggy-pop",
+          "gesture": "point"
+        }
+      ]
+    },
     {
       "when": [
         {

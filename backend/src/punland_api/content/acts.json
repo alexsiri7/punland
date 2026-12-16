@@ -378,14 +378,14 @@
                                         "steps": 6,
                                         "asks": 2
                                       },
-                                      "text": "Water and milk won't shift hiccups. A sudden fright will."
+                                      "text": "Water and milk won't shift hiccups. A sudden fright will, and the sign by the Co-op door says what she can't stand."
                                     },
                                     {
                                       "after": {
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Startle the hiccupping chick with a loud guitar chord — ask the shopkeeper for your broken guitar back if it's still on his bench."
+                                      "text": "Ask the fox eating chips on the High Street to follow you into the Co-op."
                                     }
                                   ]
                                 },
@@ -1626,7 +1626,7 @@
                   "after": {
                     "asks": 3
                   },
-                  "text": "The sack has to weigh exactly what the tag says. Climb in, and make up the weight from the Co-op shelves. Too heavy and they empty it."
+                  "text": "The sack has to weigh exactly what the tag says, with you and everything in your pockets inside it. The scale says what you weigh. Carry what makes up the rest from the Co-op shelves."
                 },
                 {
                   "after": {
@@ -2062,6 +2062,19 @@
       },
       "onStart": [
         {
+          "changeStat": "followers-before-act3",
+          "by": {
+            "stat": "followers"
+          }
+        },
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers",
+            "times": -1
+          }
+        },
+        {
           "wait": 400
         },
         {
@@ -2146,6 +2159,12 @@
         "room": "pub"
       },
       "onStart": [
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers-before-act3"
+          }
+        },
         {
           "fade": "out",
           "ms": 600
