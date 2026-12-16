@@ -54,16 +54,21 @@ describe("news in the online world", () => {
     expect(news(content, { ...seen(first), room: "trending" }).hotspots).toEqual([]);
   });
 
-  it("flashes a daily action that is ready again after the player did it", () => {
+  it("does not flash a daily action that is ready again: the player has seen it before", () => {
+    // Alex, 2026-12-16: "Sometimes, online blinks, but inside the online world there is nothing".
     const state = seen(online("feed"));
     expect(news(content, state).hotspots).not.toContain("superfan");
     const after = play(state, { type: "activate", hotspot: "superfan" }).state;
     expect(after.flags["online-tagged-billy"]).toBe(true);
     expect(news(content, after).hotspots).not.toContain("superfan");
-    // The next day it is ready again, and new again.
-    expect(
-      news(content, { ...after, day: (after.day ?? 0) + 1 }).hotspots,
-    ).toContain("superfan");
+    // What the tag brought (more likes, the first followers) is news until looked at.
+    let looked = after;
+    for (const id of news(content, after).hotspots) looked = play(looked, { type: "activate", hotspot: id }).state;
+    expect(news(content, looked).hotspots).toEqual([]);
+    // The next day it is ready again, but the same as before: not news, and the button stays quiet.
+    const tomorrow = { ...looked, day: (looked.day ?? 0) + 1 };
+    expect(news(content, tomorrow).hotspots).not.toContain("superfan");
+    expect(news(content, { ...tomorrow, room: "coach-station" }).worlds).toEqual([]);
   });
 
   it("flashes a thing again once it has something else to show", () => {
@@ -108,11 +113,25 @@ describe("news in the online world", () => {
 
   it("flashes the door to a room with news, and through it to the rooms beyond", () => {
     const state = seen(online("trending"));
-    // The viral lamp in trending is a daily action, two rooms away through the timeline.
-    const caught = play(state, { type: "activate", hotspot: "viral" }).state;
-    const tomorrow = { ...caught, day: (caught.day ?? 0) + 1 };
-    expect(news(content, tomorrow).hotspots).toContain("viral");
-    expect(news(content, { ...tomorrow, room: "feed" }).hotspots).toContain("to-timeline");
+    // The board of charts in trending gets a line it never had: two rooms away through the timeline.
+    const more = { ...state, stats: { ...state.stats, followers: 12 } };
+    expect(news(content, { ...more, room: "feed" }).hotspots).toContain("followers-10");
+    const looked = play({ ...more, room: "feed" }, { type: "activate", hotspot: "followers-10" }).state;
+    const far = { ...looked, room: "trending", at: content.rooms.trending!.start ?? looked.at };
+    const charted = seen(far);
+    const later = { ...charted, stats: { ...charted.stats, "online-presence": 500 } };
+    expect(news(content, { ...later, room: "feed" }).hotspots).toContain("likes");
+    expect(news(content, { ...later, room: "trending" }).hotspots).toContain("to-timeline");
+  });
+
+  it("flashes the Online world only for news the player can reach from where they come in", () => {
+    const state = seen(online("feed"));
+    const more = { ...state, stats: { ...state.stats, followers: 12 } };
+    const street = { ...more, room: "coach-station" };
+    expect(news(content, street).worlds).toEqual(["online"]);
+    // Coming back in where a room with no way to the feed was left: the news can't be reached from there.
+    const away = { ...street, journey: { ...street.journey, left: { online: { room: "feed-later", at: content.rooms["feed-later"]!.start ?? state.at } } } };
+    expect(news(content, away).worlds).toEqual([]);
   });
 
   it("flashes the Online world from the street while it holds news, and not once in it", () => {

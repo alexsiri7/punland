@@ -266,7 +266,9 @@ export function faceOf(content: Content, state: GameState, hotspot: Hotspot): nu
 /**
  * Notes, for each hotspot of a news world's room the player used in this command, or whose
  * interaction's effects are still playing out (a wait) or just did, what it offers now
- * (`checked`), so it is no longer news until it offers something else.
+ * (`checked`), added to what it offered before: it is no longer news until it offers something
+ * the player has never seen it offer. A daily action that is ready again is not news (Alex,
+ * 2026-12-16: the Online world flashed each morning for the same goat and lamp).
  */
 function checking(content: Content, before: GameState, state: GameState, events: readonly GameEvent[]): GameState {
   const room = before.room;
@@ -280,10 +282,11 @@ function checking(content: Content, before: GameState, state: GameState, events:
   for (const id of used) {
     const hotspot: Hotspot | undefined = there.hotspots.find((h) => h.id === id);
     if (!hotspot) continue;
-    const face = faceOf(content, state, hotspot);
     const key = `${room}/${hotspot.id}`;
-    if (checked[key]?.join() === face.join()) continue;
-    checked[key] = face;
+    const was = checked[key] ?? [];
+    const face = faceOf(content, state, hotspot).filter((i) => !was.includes(i));
+    if (checked[key] !== undefined && face.length === 0) continue;
+    checked[key] = [...was, ...face].sort((a, b) => a - b);
     changed = true;
   }
   return changed ? { ...state, checked } : state;

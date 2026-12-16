@@ -200,12 +200,12 @@ The game SHALL track the count of songs actually written (`songsWritten`), saved
 - THEN `songsWritten` is preserved and `{ "songs": { "atLeast": N } }` holds
 
 ### Requirement: New things flash in the online world
-In the online world, a hotspot that offers something new SHALL flash a NEW tag until the player tries it: one that came into the room by its own conditions, or one whose interaction with conditions wasn't what it offered after the player last tried it. What the player tried is saved.
+In the online world, a hotspot that offers something new SHALL flash a NEW tag until the player tries it: one that came into the room by its own conditions, or one that offers an interaction with conditions the player has never seen it offer. Something seen before that is ready again, such as a daily action, is not new. What the player has seen and tried is saved.
 
-#### Scenario: A daily action flashes until done, and again the next day
-- GIVEN the player is on the band's page in Act 2 and hasn't tagged the superfan today
-- WHEN the room is shown
-- THEN the superfan flashes, and after the player tags him it stops, until the next day
+#### Scenario: A daily action ready again does not flash
+- GIVEN the player tagged the superfan on the band's page yesterday
+- WHEN he is ready to be tagged again today
+- THEN the superfan does not flash, and nor does the Online world's button for him
 
 #### Scenario: What was always there does not flash
 - WHEN the player is in an online room
@@ -216,7 +216,7 @@ In the online world, a hotspot that offers something new SHALL flash a NEW tag u
 - THEN no hotspot in the room flashes until it is over
 
 ### Requirement: Doors to new things flash
-A door SHALL flash while the room it leads to, or any online room beyond it, holds something new; the Online world's button SHALL flash while the player is in another world and the online world holds something new.
+A door SHALL flash while the room it leads to, or any online room beyond it, holds something new; the Online world's button SHALL flash while the player is in another world and the online world holds something new that the player can reach from the room they would come into.
 
 #### Scenario: Doors and the world lead to what is new
 - GIVEN something new two rooms away in the online world
