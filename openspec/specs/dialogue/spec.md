@@ -741,4 +741,4 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - THEN no AI is asked: the character opens with its written line for where the story is (the stage whose conditions hold, most particular first), the cat's replies are the written questions, each answered by its written reply and not offered again in that conversation, and a goodbye
 - AND what moves the story on is offered as the game's own buttons (Show, Ask for, deals, answers, hints), as when the AI can't answer, without saying anything went wrong
 - AND songs, the week's news and a board's story are the game's own, as when the AI can't answer
-- AND the written chats are the game's own (`content/chats.json`, schema 1.94, kept in Annie), or the engine's when the game has none
+- AND the written chats are the engine's, with the game's own stages (`content/chats.json`, schema 1.94, the ones fixed in Annie) in place of the engine's with the same id
