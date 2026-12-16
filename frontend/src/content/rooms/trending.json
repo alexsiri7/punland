@@ -172,10 +172,15 @@
               "say": "There's a video. Bark, under a spotlight, singing his Number One hit."
             },
             {
-              "say": "'Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.'"
+              "say": "Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.",
+              "by": "rival"
             },
             {
-              "say": "And pinned right at the top, a brand-new flyer: 'WORLD PREMIERE TONIGHT AT THE HOLDING PEN — A BRAND-NEW SONG NOBODY HAS HEARD YET!'"
+              "say": "And pinned right at the top, a brand-new flyer."
+            },
+            {
+              "caption": "WORLD PREMIERE TONIGHT AT THE HOLDING PEN — A BRAND-NEW SONG NOBODY HAS HEARD YET!",
+              "ms": 4920
             },
             {
               "say": "Tonight?! He's launching a brand-new song on my stage, with my band, while I'm hiding under the covers?"
@@ -217,7 +222,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Number one trending: Bark Anthony. 'Twelve weeks at the top of the Punland Charts. Where does he get those songs?'"
+              "say": "Number one trending: Bark Anthony."
+            },
+            {
+              "caption": "Twelve weeks at the top of the Punland Charts. Where does he get those songs?",
+              "ms": 4620
             },
             {
               "say": "First I want to know what they're saying about the Song Master. The feed will have it all: the hashtag, the stories, the grazers and the thread."
@@ -251,7 +260,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Number two trending: the Song Master. 'Three months missing. His flat found empty, blood on the floor. Police: one suspect, still at large.'"
+              "say": "Number two trending: the Song Master."
+            },
+            {
+              "caption": "Three months missing. His flat found empty, blood on the floor. Police: one suspect, still at large.",
+              "ms": 6000
             }
           ]
         }
@@ -282,7 +295,14 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Number three trending: me. 'WANTED: the ginger cat who stormed out on the Song Master the night he vanished.' That's my school photo."
+              "say": "Number three trending: me."
+            },
+            {
+              "caption": "WANTED: the ginger cat who stormed out on the Song Master the night he vanished.",
+              "ms": 4800
+            },
+            {
+              "say": "That's my school photo."
             }
           ]
         }
@@ -487,7 +507,11 @@
           ],
           "effects": [
             {
-              "say": "'For verified and promoted acts only.' Ninety-five Punds buys a promoted slot past the velvet rope. If I ever have ninety-five Punds to spare."
+              "caption": "For verified and promoted acts only.",
+              "ms": 3000
+            },
+            {
+              "say": "Ninety-five Punds buys a promoted slot past the velvet rope. If I ever have ninety-five Punds to spare."
             }
           ]
         },
@@ -495,7 +519,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "'For verified only.' Real velvet. And I'm on the wrong side of it."
+              "caption": "For verified only.",
+              "ms": 3000
+            },
+            {
+              "say": "Real velvet. And I'm on the wrong side of it."
             }
           ]
         }
