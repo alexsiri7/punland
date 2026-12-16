@@ -1186,7 +1186,7 @@ With dev mode on, each stat that is not a sum of others or the band's size SHALL
 - THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out
 
 ### Requirement: Fixing a chat
-On the dev site, playing a game from Annie with dev mode on, the chat drawer SHALL offer "Edit chat", which lists every line of the chat so far, the player's and the character's each in a box to rewrite or empty, and where to keep it: one of the character's written-chat stages that hold now, most particular first, or a new stage for the act being played. "Save to Annie" SHALL keep the fixed lines in the Annie project as that stage (the character's first lines its opening, each of the player's lines a question answered by the character's lines after it, in place of the question it was asked as), and Character AI "Offline" SHALL play them from then on. When Annie refuses, the editor SHALL say why and keep nothing.
+On the dev site, playing a game from Annie with dev mode on, the chat drawer SHALL offer "Edit chat": every line of the chat so far, the player's and the character's, each in a box to rewrite or empty, and where to keep it (a written-chat stage of the character that holds now, or a new stage for the act). "Save to Annie" SHALL keep the fixed lines in Annie as that stage, which Character AI "Offline" SHALL play from then on; when Annie refuses, the editor SHALL say why.
 
 #### Scenario: Fixing a chat and keeping it in Annie
 - GIVEN the game is played from Annie with dev mode on, and the player has chatted with a character
