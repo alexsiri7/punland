@@ -92,44 +92,6 @@
       },
       "interactions": [
         {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "tried-sm-door"
-            },
-            {
-              "not": {
-                "has": "cop-keys"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "The keys to the Song Master's flat, on his belt. Not while he's looking at me."
-            },
-            {
-              "say": "Get him talking, kid. I'll take it from there.",
-              "by": "husk"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Best not chat with the beet cop. Glasses or no glasses."
-            }
-          ]
-        },
-        {
           "verb": "use",
           "item": "map",
           "when": [
