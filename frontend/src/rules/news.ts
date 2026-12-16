@@ -19,8 +19,8 @@ export const seenKey = (world: string): string => `@${world}`;
 
 /**
  * Whether a present hotspot is news, something about the player they haven't seen yet (Alex,
- * 2026-12-12): it offers an interaction with conditions (one that came with the story, such as a
- * daily action that is ready again) that it didn't offer when the player last saw or used it; or
+ * 2026-12-12): it offers an interaction with conditions (one that came with the story) that the
+ * player has never seen it offer, so a daily action ready again is not news (2026-12-16); or
  * it came into the room by its own conditions after the player first came into the world. What
  * was there when they first came in is not news.
  */
@@ -94,6 +94,8 @@ export function news(content: Content, state: GameState): News {
             : [];
         })
       : [];
+  // A world's button flashes only for news the player can reach from where they would come in
+  // (where they left it, else its start): never for a room with no way to it from there.
   const away = content.worlds
     .filter(
       (w) =>
@@ -101,11 +103,10 @@ export function news(content: Content, state: GameState): News {
         w.id !== here?.world &&
         isUnlocked(content, state, w),
     )
-    .filter((w) =>
-      Object.entries(content.rooms).some(
-        ([id, r]) => r.world === w.id && holds(id, new Set()),
-      ),
-    )
+    .filter((w) => {
+      const arrival = state.journey.left[w.id]?.room ?? w.start;
+      return content.rooms[arrival]?.world === w.id && holds(arrival, new Set());
+    })
     .map((w) => w.id);
   return { hotspots, worlds: away };
 }
