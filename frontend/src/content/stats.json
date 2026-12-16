@@ -113,6 +113,26 @@
       "name": "Cheese sack weight",
       "start": 0,
       "hidden": true
+    },
+    {
+      "id": "weight",
+      "name": "Weight",
+      "start": 7,
+      "hidden": true,
+      "plusCarried": {
+        "sardine-tin": 1,
+        "milk-bottle": 2,
+        "pumpkin": 4
+      }
+    },
+    {
+      "id": "sack-with-cat",
+      "name": "Cheese sack with the cat in it",
+      "sumOf": [
+        "sack-weight",
+        "weight"
+      ],
+      "hidden": true
     }
   ]
 }

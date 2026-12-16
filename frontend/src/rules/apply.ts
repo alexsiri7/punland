@@ -1075,7 +1075,7 @@ function devBand(content: Content, state: GameState, character: string, instrume
 function devStat(content: Content, state: GameState, stat: string, value: number, events: GameEvent[]): GameState {
   const own = content.stats.find((s) => s.id === stat);
   if (!own || own.sumOf || (stat === MUSICIANS_STAT && hasMusiciansStat(content)) || !Number.isFinite(value)) return state;
-  const by = Math.round(value) - (state.stats[stat] ?? 0);
+  const by = Math.round(value) - statValue(content, state, stat);
   if (by === 0) return state;
   return settle(content, state, changeStat(content, state, stat, by, events), events, roomOf(content, state.room));
 }
@@ -3468,7 +3468,8 @@ function changeStat(content: Content, state: GameState, stat: string, by: number
   if (stat === MUSICIANS_STAT && hasMusiciansStat(content)) return syncMusicians(content, state, events);
   const value = (state.stats[stat] ?? 0) + by;
   let next: GameState = { ...state, stats: { ...state.stats, [stat]: value } };
-  events.push({ type: 'statChanged', stat, value });
+  // A stat with `plusCarried` (schema 1.93) reads as its own value plus what is carried.
+  events.push({ type: 'statChanged', stat, value: statValue(content, next, stat) });
   const sums = sumsOf(content, stat);
   for (const sum of sums) events.push({ type: 'statChanged', stat: sum, value: statValue(content, next, sum) });
   if (by > 0) {

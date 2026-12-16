@@ -46,6 +46,17 @@ A stat MAY be the sum of other stats (`sumOf`, schema 1.20) instead of having a 
 - WHEN a stat is part of its own sum, or two sums add each other up
 - THEN the content is refused, naming the file and field
 
+### Requirement: Stats that add what is carried
+A stat with a start of its own MAY add, for each item the player carries now, a number given per item (`plusCarried`, schema 1.93), such as the item's weight. Its value SHALL be its own value plus those numbers, wherever it is read: lines, conditions and the sums it is part of. Only its own value SHALL be saved, and effects SHALL change only that. An unknown item, an amount that is not a number, or `plusCarried` on a sum SHALL be refused.
+
+#### Scenario: Weighing the cat with his shopping
+- WHEN the player steps on the Co-op's scale carrying a pumpkin
+- THEN the scale says his own weight plus the pumpkin's
+
+#### Scenario: A carried item the content doesn't know
+- WHEN a stat's `plusCarried` names an item the game doesn't have
+- THEN the content is refused, naming the file and field
+
 ### Requirement: Fame that turns heads
 One stat MAY have `notice: { from, full, when? }` (schema 1.85). Below `from` no character SHALL turn to look at the player walking by; at `full` every character SHALL; in between, a share that grows with the stat, each character keeping its seeded place for the game. While `when` does not hold, none SHALL. Without such a stat, every character SHALL look.
 
