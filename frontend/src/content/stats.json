@@ -113,6 +113,12 @@
       "name": "Cheese sack weight",
       "start": 0,
       "hidden": true
+    },
+    {
+      "id": "followers-before-act3",
+      "name": "Followers before Act 3",
+      "start": 0,
+      "hidden": true
     }
   ]
 }
