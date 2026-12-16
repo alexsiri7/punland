@@ -739,8 +739,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown world to use an item in',
       file: ITEMS,
-      edit: (file) => (file.items.map.onUse[1].when[0].world = 'moon'),
-      field: 'items.map.onUse[1].when[0].world',
+      edit: (file) => (file.items.map.onUse[3].when[0].world = 'moon'),
+      field: 'items.map.onUse[3].when[0].world',
       message: /"moon" is not a known world/,
     },
     {
