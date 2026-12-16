@@ -85,18 +85,21 @@ describe("close-ups", () => {
     expect(closeUps()).toEqual(["bartender", null]);
   });
 
-  it("keeps the room's view for a character whose sheet says closeUp: false, the two turned to each other", async () => {
+  it("keeps the room's view for a closeUp: false character's chat it didn't open by clicking it, the two turned to each other", async () => {
     // Owner 2026-12-12: Starchy's many chats in Act 3 zoomed in each time and broke the flow.
-    const wide: Content = {
-      ...content,
-      characters: {
-        ...content.characters,
-        bartender: { ...content.characters.bartender!, closeUp: false },
-      },
+    const wide = editedRoom("pub", (room) =>
+      room.hotspots
+        .find((h: { id: string }) => h.id === "bar")
+        .interactions.unshift({ verb: "look", effects: [{ talk: "bartender" }] }),
+    );
+    wide.characters = {
+      ...wide.characters,
+      bartender: { ...wide.characters.bartender!, closeUp: false },
     };
     await start({ ...newGame(wide), room: "pub" }, wide);
-    game.dispatch({ type: "activate", hotspot: "bartender" });
+    game.dispatch({ type: "activate", hotspot: "bar" });
     await walk();
+    expect(game.state.talking).toBe("bartender");
     expect(closeUps().filter((h) => h !== null)).toEqual([]);
     expect(renderer.calls).toContainEqual({
       method: "face",
@@ -108,6 +111,23 @@ describe("close-ups", () => {
       hotspot: "player",
       toward: "bartender",
     });
+  });
+
+  it("is close up on a closeUp: false character when the player opens the chat", async () => {
+    // Owner 2026-12-16: "We seem to have removed the chat-zoom for Starchy altogether, please allow it back."
+    const wide: Content = {
+      ...content,
+      characters: {
+        ...content.characters,
+        bartender: { ...content.characters.bartender!, closeUp: false },
+      },
+    };
+    await start({ ...newGame(wide), room: "pub" }, wide);
+    game.dispatch({ type: "activate", hotspot: "bartender" });
+    await walk();
+    expect(closeUps()).toEqual(["bartender"]);
+    container.querySelector<HTMLButtonElement>(".dialogue-leave")!.click();
+    expect(closeUps()).toEqual(["bartender", null]);
   });
 
   it("keeps the room's view while the player and the character sit side by side (schema 1.76)", async () => {

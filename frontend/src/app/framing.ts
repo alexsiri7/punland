@@ -7,8 +7,10 @@ import type { GameSession } from "./session";
  * "Close-up"), from the session's events; `closeUp` gets the hotspot of that character, or null
  * for the room's own view, each time it changes.
  *
- * - A character whose sheet says `closeUp: false` is never drawn close up: the two turn to each
- *   other in the room's own view. Nor is one sitting while the player sits too (side by side on a
+ * - A character whose sheet says `closeUp: false` (a companion who goes everywhere with the player)
+ *   is drawn close up only in a chat the player opens, by clicking it or showing it something: its
+ *   lines in passing, in cutscenes, and chats a cutscene or another hotspot leads into keep the
+ *   room's own view, the two turned to each other. Nor is one sitting while the player sits too (side by side on a
  *   sofa, schema 1.76): the room's view frames them, and they turn to each other as they sit.
  * - In a conversation, the close-up is on the character talked to, from its start until the
  *   player walks, the room changes or the player leaves it (`conversationLeft`).
@@ -31,6 +33,10 @@ export function frameShots(
 ): { conversationLeft(): void; frame(): void } {
   /** The hotspot of the character the player is in a conversation with. */
   let talker: string | null = null;
+  /** Whether the player opened that conversation (a click or a show), not a cutscene. */
+  let opened = false;
+  /** The character the player's last click or show went on to talk with, until its chat starts. */
+  let asked: string | null = null;
   /** The hotspot of the character the lines being said are between the player and. */
   let partner: string | null = null;
   let lineUp = false;
@@ -44,7 +50,8 @@ export function frameShots(
 
   const update = () => {
     let next = talker ?? partner;
-    if (next !== null && (!closesUp(next) || sideBySide(next))) {
+    const chosen = next !== null && next === talker && opened;
+    if (next !== null && ((!chosen && !closesUp(next)) || sideBySide(next))) {
       // A character that keeps the room's view (`closeUp: false`): the two just turn to each other.
       face?.(next, "player");
       face?.("player", next);
@@ -73,6 +80,15 @@ export function frameShots(
       (h) => h.id === hotspot,
     )?.target;
     return !!target && "entity" in target && target.seat !== undefined;
+  };
+  /** The character placed at `hotspot` in the room, if any. */
+  const characterAt = (hotspot: string): string | null => {
+    const target = session.content.rooms[session.state.room]?.hotspots.find(
+      (h) => h.id === hotspot,
+    )?.target;
+    return target && "entity" in target && target.entity in session.content.characters
+      ? target.entity
+      : null;
   };
   const hotspotOf = (character: string) =>
     session.content.rooms[session.state.room]?.hotspots.find(
@@ -148,12 +164,25 @@ export function frameShots(
       case "skipped":
         lines.skip();
         return;
+      case "interacted":
+        // Only a click on the character itself: a prop that leads into its chat is a remark in passing.
+        asked =
+          event.talks !== undefined && characterAt(event.hotspot) === event.talks
+            ? event.talks
+            : null;
+        return;
+      case "used":
+        asked = characterAt(event.hotspot);
+        return;
       case "conversationStarted":
       case "chatStarted":
         talker = hotspotOf(event.character);
+        opened = asked === event.character;
+        asked = null;
         break;
       case "chatEnded":
         talker = null;
+        opened = false;
         break;
       case "moved":
         // A cutscene's chat stays close up while the player steps about in it.
@@ -163,6 +192,7 @@ export function frameShots(
         break;
       case "roomChanged":
         talker = null;
+        asked = null;
         partner = null;
         sitting.clear();
         turnedAway.clear();
