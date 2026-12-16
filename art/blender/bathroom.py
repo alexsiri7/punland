@@ -2467,6 +2467,8 @@ class Bathroom:
 
         shut_obj = shut.finish("last-stall-shut")
         self.room.hotspot("last-stall", shut_obj, strict=False)
+        # Prop place on the last stall's door at handle height (`place_stall-lock`, #950, for object/stall-padlock).
+        self.room.place_node("stall-lock", (dx1 - 0.095, 0.72, z_front + 0.010), facing=0)
         sign_obj = sign.finish("last-stall-sign")
         self.room.hotspot("out-of-order", sign_obj, sign_out, sign_order, strict=False)
 
