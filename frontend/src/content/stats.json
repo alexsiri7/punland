@@ -107,6 +107,12 @@
       "name": "Busks today",
       "start": 0,
       "hidden": true
+    },
+    {
+      "id": "sack-weight",
+      "name": "Cheese sack weight",
+      "start": 0,
+      "hidden": true
     }
   ]
 }

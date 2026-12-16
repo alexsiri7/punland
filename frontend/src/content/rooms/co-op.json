@@ -1137,12 +1137,140 @@
       },
       "interactions": [
         {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "not": {
+                "has": "pumpkin"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "pumpkin"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "has": "pumpkin"
+            }
+          ],
+          "effects": [
+            {
+              "say": "One pumpkin is plenty. They don't say much, but they're heavy."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "effects": [
             {
               "say": "'Fresh produce: please ask the produce.' The shelf's empty. Not even a herb. Half this town is vegetables, so fair enough."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "sugar-doughnut",
+      "name": "Sugar doughnut",
+      "verb": "Pick up",
+      "target": {
+        "entity": "sugar-doughnut",
+        "at": {
+          "x": 3.75,
+          "z": -1.45
+        },
+        "place": "bakery-counter"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "not": {
+                "pickedUp": "sugar-doughnut"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "pickUp": "sugar-doughnut"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "FREE SAMPLES. More icing sugar than doughnut."
+            }
+          ],
+          "clip": "pickup"
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "not": {
+            "pickedUp": "sugar-doughnut"
+          }
         }
       ]
     },
@@ -1246,6 +1374,70 @@
       },
       "interactions": [
         {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "not": {
+                "has": "milk-bottle"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "milk-bottle"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "has": "milk-bottle"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I've got one. Any more and I'd drink it."
+            }
+          ]
+        },
+        {
           "verb": "look",
           "effects": [
             {
@@ -1270,6 +1462,70 @@
         "z": -1.7
       },
       "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "not": {
+                "has": "sardine-tin"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "sardine-tin"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "has": "sardine-tin"
+            }
+          ],
+          "effects": [
+            {
+              "say": "One tin at a time. I'm a cat, not a forklift."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -1579,6 +1835,511 @@
         {
           "not": {
             "flag": "bark-show-seen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cheese-sack",
+      "name": "Cheese sack",
+      "verb": "Climb into",
+      "target": {
+        "entity": "cheese-sack",
+        "at": {
+          "x": 5.6,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 5.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "sack-seen"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "zoom": "cheese-sack"
+            },
+            {
+              "say": "A sack of cheese. The tag says: B. ANTHONY. 20 KILOS EXACTLY. DELIVER TO FLAT."
+            },
+            {
+              "wait": 2000
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "learn": "bark-cheese-sack"
+            },
+            {
+              "set": "sack-seen",
+              "to": true
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": 8
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "sardine-tin",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "sardine-tin"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": 1
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "milk-bottle",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "milk-bottle"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": 2
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "use",
+          "item": "pumpkin",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "pumpkin"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": 4
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "stat": "sack-weight",
+              "atLeast": 13
+            },
+            {
+              "not": {
+                "stat": "sack-weight",
+                "atLeast": 14
+              }
+            }
+          ],
+          "effects": [
+            {
+              "hide": "player"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "move": "coop-worker",
+              "to": {
+                "x": 5.9,
+                "z": -1.3
+              }
+            },
+            {
+              "say": "Right, on the scale with you...",
+              "by": "coop-worker"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "say": "Twenty! Twenty on the nose! Finally! The bag's full!",
+              "by": "coop-worker",
+              "gesture": "clap"
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "fade": "out",
+              "ms": 1200
+            },
+            {
+              "set": "sack-delivered",
+              "to": true
+            },
+            {
+              "set": "bark-flat-marked",
+              "to": true
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "show": "player",
+              "at": {
+                "x": 5.2,
+                "z": -1.2
+              }
+            },
+            {
+              "goTo": "bark-flat",
+              "at": {
+                "x": 0.6,
+                "z": -1
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "stat": "sack-weight",
+              "atLeast": 14
+            }
+          ],
+          "effects": [
+            {
+              "hide": "player"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "move": "coop-worker",
+              "to": {
+                "x": 5.9,
+                "z": -1.3
+              }
+            },
+            {
+              "say": "Right, on the scale with you... OVER? Who's been stuffing my sack?!",
+              "by": "coop-worker"
+            },
+            {
+              "show": "player",
+              "at": {
+                "x": 5.2,
+                "z": -1.2
+              }
+            },
+            {
+              "say": "Out, the lot of it. Back on the shelves.",
+              "by": "coop-worker",
+              "gesture": "point"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": {
+                "stat": "sack-weight",
+                "times": -1,
+                "plus": 8
+              }
+            },
+            {
+              "move": "coop-worker",
+              "to": {
+                "x": 7.6,
+                "z": -1.3
+              }
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "sack-seen"
+            }
+          ],
+          "effects": [
+            {
+              "hide": "player"
+            },
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "move": "coop-worker",
+              "to": {
+                "x": 5.9,
+                "z": -1.3
+              }
+            },
+            {
+              "say": "Right, on the scale with you... Light. STILL light!",
+              "by": "coop-worker"
+            },
+            {
+              "move": "coop-worker",
+              "to": {
+                "x": 7.6,
+                "z": -1.3
+              }
+            },
+            {
+              "show": "player",
+              "at": {
+                "x": 5.2,
+                "z": -1.2
+              }
+            },
+            {
+              "say": "Not heavy enough. Me plus that lot."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "B. ANTHONY. 20 KILOS EXACTLY."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "not": {
+            "flag": "sack-delivered"
+          }
+        }
+      ]
+    },
+    {
+      "id": "floor-scale",
+      "name": "Scale",
+      "verb": "Step on",
+      "target": {
+        "entity": "floor-scale",
+        "at": {
+          "x": 6.3,
+          "z": -1.95
+        }
+      },
+      "walkTo": {
+        "x": 6.3,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "sack-seen"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The sack's on it. The needle says {stat:sack-weight} kilos."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/footstep"
+            },
+            {
+              "say": "Seven kilos. Seven kilos of pure musician."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "coop-worker",
+      "name": "Celery Dion",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-worker",
+        "at": {
+          "x": 7.6,
+          "z": -1.3
+        },
+        "faces": {
+          "x": 5.6,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 7.6,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-worker"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "launch-flyer",
+      "name": "Flyer",
+      "verb": "Pick up",
+      "target": {
+        "entity": "launch-flyer",
+        "at": {
+          "x": -7.6,
+          "z": -2.05
+        },
+        "place": "noticeboard"
+      },
+      "walkTo": {
+        "x": -6.8,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "pickUp": "launch-flyer"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Bark Anthony. Brand-new single. Launch party tonight."
+            }
+          ],
+          "clip": "pickup"
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "pickedUp": "launch-flyer"
           }
         }
       ]

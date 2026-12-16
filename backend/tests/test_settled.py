@@ -351,8 +351,9 @@ def test_after_its_objective_a_character_no_longer_asks(
     for trigger in character.triggers:
         if f"{character.id}/{trigger.id}" in (case.after.spent or []):
             assert trigger.condition in text
-    # What it told the cat is done, as a trigger it set off is (docs/CONVERSATIONS.md).
-    if character.triggers:
+    # What it told the cat is done, as a trigger it set off is (docs/CONVERSATIONS.md). A
+    # character whose only triggers are for a later act (the beet cop's Act 3 photo) has none spent.
+    if any(f"{character.id}/{t.id}" in (case.after.spent or []) for t in character.triggers):
         assert "never ask the cat for it again" in text
     else:
         assert "already told the cat" in text

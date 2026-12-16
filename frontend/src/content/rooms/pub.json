@@ -1078,7 +1078,113 @@
               "say": "A rope across the steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. CREW AND BAND ONLY."
             },
             {
-              "say": "No pass, no show."
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Crew and band.",
+              "by": "dobermann"
+            },
+            {
+              "say": "You're neither.",
+              "by": "dobermann",
+              "gesture": "headshake"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Pass.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "This is a pea.",
+              "by": "dobermann"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "You're a cat.",
+              "by": "dobermann",
+              "gesture": "headshake"
+            },
+            {
+              "set": "pass-checked",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "flag": "pass-photo"
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Pass.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Felix. Sound crew.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "nod",
+              "by": "dobermann"
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
             }
           ]
         },
@@ -1170,6 +1276,46 @@
               "say": "Down there is for the acts the crows have said yes to. All three of them. Not me. Not yet."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "dobermann",
+      "name": "Mr Pinscher",
+      "verb": "Talk to",
+      "target": {
+        "entity": "dobermann",
+        "at": {
+          "x": 7.1,
+          "z": -1.95
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 6.7,
+        "z": -1.55
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "dobermann"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-on-stage"
+        },
+        {
+          "not": {
+            "flag": "bark-show-seen"
+          }
         }
       ]
     },

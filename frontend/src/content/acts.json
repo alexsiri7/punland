@@ -1570,7 +1570,13 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "Husk can keep the beet cop talking. Take the keys off his belt while he's busy."
+                  "text": "The beet cop loves talking about himself. A reporter from the Punland Echo could interview him."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Interview the beet cop, then ask him for a photo for the article. While Starchy lines up the shot, Husk can lift the keys off his belt."
                 }
               ]
             },
@@ -1608,13 +1614,25 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark Anthony's flat is marked on the cat's map now."
+                  "text": "Nobody gets into Bark's flat, not even his band. But something goes up there every single night."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "In Bark Anthony's flat, look in the fridge, and at the notepad on the table."
+                  "text": "The Co-op packs a sack of cheese for Bark every night, and somebody carries it all the way up."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The sack has to weigh exactly what the tag says. Climb in, and make up the weight from the Co-op shelves. Too heavy and they empty it."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "In Bark Anthony's flat, look in the fridge, at the notepad on the table and at the radiator."
                 }
               ]
             },
@@ -1709,7 +1727,19 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Once Bark's flat is searched, his band are asked, and you have a way into tonight's show, it all goes on the board at Starchy and Husk's office on Gutter Lane."
+                  "text": "The board at Starchy and Husk's office needs more: something about Bark's new song, a print of his own paw, and what the Song Master was writing last."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Bark's launch party flyer is up on a noticeboard in town. His guitar shows his paw if you dust it, and police tape lifts a print. A pencil brings up what was pressed into a notepad."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The flyer is on the Co-op noticeboard. Dust Bark's guitar with the sugar doughnut from the Co-op bakery, lift the print with the loose police tape on the High Street, and rub Starchy's pencil over Bark's notepad."
                 }
               ]
             },
@@ -1761,7 +1791,19 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "With the backstage pass, go down the steps outside The Three Crows to the Holding Pen."
+                  "text": "With the backstage pass, go down the steps inside The Three Crows. The doorman checks the photo on every pass."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The pass shows somebody else's face. The photo place online takes a new picture: Felix, glasses and all."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Use the camera at the photo place online, then stick the new photo on the backstage pass and show it at the stairs."
                 }
               ]
             },
@@ -1770,7 +1812,33 @@
               "name": "Rescue the Song Master",
               "description": "The Song Master is counting on me now.",
               "hidden": true,
-              "ask": false
+              "ask": "How do I get into the last stall?",
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark sang it himself: the last stall of the bathroom of the Holding Pen. Knock on it."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "The last stall is padlocked, and the only key hangs on Bark's collar. Somebody down here would get close to him for a fan's sake."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "The bartender would help, if she knew who was behind those glasses."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Use the glasses on the bartender, then use the little brass key on the last stall."
+                }
+              ]
             }
           ],
           "opens": [

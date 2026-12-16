@@ -421,8 +421,35 @@
     },
     "backstage-pass": {
       "name": "Backstage pass",
-      "noUse": "SOUND CREW, ACCESS ALL AREAS. The music-shop pea's face on it. Close enough, with my glasses on.",
-      "model": "object/repair-ticket"
+      "noUse": "SOUND CREW, ACCESS ALL AREAS. And a little photo in the corner.",
+      "model": "object/repair-ticket",
+      "uses": [
+        {
+          "item": "booth-photo",
+          "when": [
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "booth-photo"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "set": "pass-photo",
+              "to": true
+            },
+            {
+              "say": "SOUND CREW: FELIX PURRLITZER. A spot of spit. It'll hold for a night."
+            }
+          ]
+        }
+      ]
     },
     "ingredient-money": {
       "name": "Twenty Punds",
@@ -476,6 +503,61 @@
     "empty-glass": {
       "name": "Empty glass",
       "noUse": "Licked clean. It goes back over the bar before I go."
+    },
+    "pencil": {
+      "name": "Pencil",
+      "noUse": "A reporter's pencil. Sharp. Unlike the reporter.",
+      "model": "object/placeholder"
+    },
+    "sardine-tin": {
+      "name": "Tin of sardines",
+      "noUse": "One kilo of sardines, in oil. I am being very brave about this.",
+      "model": "object/coop-goods"
+    },
+    "milk-bottle": {
+      "name": "Big bottle of milk",
+      "noUse": "Two kilos of milk. Two kilos of willpower.",
+      "model": "object/glass-of-milk"
+    },
+    "pumpkin": {
+      "name": "Pumpkin",
+      "noUse": "Four kilos of pumpkin. It hasn't said a word, which in this town is suspicious.",
+      "model": "object/coop-apples"
+    },
+    "sugar-doughnut": {
+      "name": "Sugar doughnut",
+      "noUse": "A free sample. More icing sugar than doughnut.",
+      "model": "object/sugar-doughnut"
+    },
+    "tape-strip": {
+      "name": "Strip of police tape",
+      "noUse": "POLICE LINE. DO NOT CROSS. I crossed.",
+      "model": "object/police-tape"
+    },
+    "lifted-print": {
+      "name": "Bark's paw print",
+      "noUse": "A dog's paw print in icing sugar, stuck to a strip of police tape.",
+      "model": "object/police-tape"
+    },
+    "notepad-rubbing": {
+      "name": "Pencil rubbing",
+      "noUse": "The Song Master's handwriting, shaded up out of the dents. The chorus stops halfway.",
+      "model": "object/cheese-notepad"
+    },
+    "launch-flyer": {
+      "name": "Launch flyer",
+      "noUse": "BARK ANTHONY. BRAND-NEW SINGLE. LAUNCH PARTY TONIGHT, THE HOLDING PEN.",
+      "model": "object/launch-flyer"
+    },
+    "booth-photo": {
+      "name": "Photo of Felix",
+      "noUse": "Felix Purrlitzer, glasses and all. My good side. Both sides.",
+      "model": "object/placeholder"
+    },
+    "stall-key": {
+      "name": "Little brass key",
+      "noUse": "A little brass key, still warm from a dog's collar.",
+      "model": "object/stall-key"
     }
   }
 }

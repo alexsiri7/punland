@@ -123,7 +123,7 @@
       ]
     },
     {
-      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo, writing a piece on Bark Anthony: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. Ask him, gruffly, whether he's seen a young cat from out of town, and tell him to move along.",
+      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. About the case you are tight-lipped: it's an ongoing investigation, so you give short, stiff answers and no details. But nobody has ever wanted to interview YOU before, and you love talking about yourself: the moment he asks about you (your twenty years on the beat, the beet fields you grew up in, your prize radishes and that smug parsnip, the day you arrested the Mayor's carriage, your cactus Sergeant), you warm right up and chatter on, one story leading to the next. Never offer to pose for a photo yourself; if he asks for one before you've had a proper chance to talk about yourself, you don't pose for strangers on duty.",
       "when": [
         {
           "act": "3"
@@ -161,6 +161,109 @@
     }
   ],
   "player_objective": "find his way around Punland",
+  "triggers": [
+    {
+      "id": "cop-opened-up",
+      "condition": "Felix has got you talking about yourself (your beat, your family's beet fields, your radishes, the Mayor's carriage or your cactus) and you have happily told him a good long story about it",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "not": {
+            "flag": "cop-chatty"
+          }
+        }
+      ],
+      "line": "Me? Well. Twenty years on this beat, son. Did I ever tell anyone about the Mayor's carriage? No? Sit down."
+    },
+    {
+      "id": "cop-photo",
+      "condition": "Felix has asked whether his photographer can take your picture for his article, and you have proudly agreed to pose",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "flag": "tried-sm-door"
+        },
+        {
+          "flag": "cop-chatty"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ],
+      "notYet": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            },
+            {
+              "not": {
+                "flag": "cop-chatty"
+              }
+            }
+          ],
+          "text": "You don't know this reporter from Adam, and you don't pose for strangers on duty."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            }
+          ],
+          "text": "You're on duty and not in the mood for photographs just now."
+        }
+      ],
+      "line": "A picture? For the Echo? Well, if you insist. Get my good side."
+    }
+  ],
   "goals": [
     {
       "line": "Keep the coach station in order, and look important doing it."
