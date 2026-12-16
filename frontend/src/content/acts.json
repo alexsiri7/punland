@@ -2062,6 +2062,19 @@
       },
       "onStart": [
         {
+          "changeStat": "followers-before-act3",
+          "by": {
+            "stat": "followers"
+          }
+        },
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers",
+            "times": -1
+          }
+        },
+        {
           "wait": 400
         },
         {
@@ -2146,6 +2159,12 @@
         "room": "pub"
       },
       "onStart": [
+        {
+          "changeStat": "followers",
+          "by": {
+            "stat": "followers-before-act3"
+          }
+        },
         {
           "fade": "out",
           "ms": 600
