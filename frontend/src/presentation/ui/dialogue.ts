@@ -76,6 +76,13 @@ export interface DialoguePanel {
   readonly element: HTMLElement;
 }
 
+/** A line of a chat as it was said in the drawer: by the player, the character, or someone else there. */
+export interface ChatLine {
+  /** 'player', or the id of the character who said it. */
+  readonly by: string;
+  readonly text: string;
+}
+
 /**
  * The reaction returned explicitly by `showItem` after dispatching `{ type: 'show', ... }`: the
  * item shown, every matching trigger/answer/deal fired in order, and their joined offline line.
@@ -156,6 +163,13 @@ export function createDialoguePanel(
     spoke?(character: string, preview: DialogueLinePreview): void;
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
     hold?(): () => void;
+    /**
+     * Dev mode (on the dev site, playing from Annie): the drawer's "Edit chat" opens this with the
+     * chat so far, to fix its lines and keep them as the character's written chat.
+     */
+    editChat?(character: string, lines: readonly ChatLine[]): void;
+    /** Whether "Edit chat" is offered now (dev mode is on). */
+    canEditChat?(): boolean;
   },
   sound?: Pick<SoundPlayer, 'blip'>,
 ): DialoguePanel {
@@ -218,7 +232,14 @@ export function createDialoguePanel(
   sourceBadge.className = 'dialogue-source';
   sourceBadge.setAttribute('role', 'status');
   sourceBadge.hidden = true;
-  actions.append(leave, showButton, sourceBadge);
+  // Dev mode: the chat so far, to edit and keep (on.editChat).
+  const editButton = doc.createElement('button');
+  editButton.type = 'button';
+  editButton.className = 'dialogue-edit';
+  editButton.textContent = 'Edit chat';
+  editButton.hidden = true;
+  editButton.addEventListener('click', () => on.editChat?.(character, transcript()));
+  actions.append(leave, showButton, editButton, sourceBadge);
   const showTray = doc.createElement('div');
   showTray.className = 'dialogue-show-tray';
   showTray.id = 'dialogue-show-tray';
@@ -424,8 +445,41 @@ export function createDialoguePanel(
       entry.className = mine ? 'dialogue-log-mine' : 'dialogue-log-theirs';
       entry.textContent = words;
       entry.style.color = text.style.color;
+      const spoken = lineOf(text, mine);
+      entry.dataset.by = spoken.by;
+      entry.dataset.text = spoken.text;
       log.append(entry);
     }
+    for (const text of [said, line]) {
+      delete text.dataset.by;
+      delete text.dataset.text;
+    }
+  };
+  /**
+   * Who said what is up in a slot: the one sayInDrawer named (whose line carries their name
+   * before it), else the player or the character the drawer is with.
+   */
+  const lineOf = (slot: HTMLElement, mine: boolean): ChatLine => {
+    const words = slot.textContent ?? '';
+    const { by, text } = slot.dataset;
+    if (by !== undefined && text !== undefined && words.endsWith(text)) return { by, text };
+    return { by: mine ? 'player' : character, text: words };
+  };
+  /** The chat so far, in order: the log, then what is up now. */
+  const transcript = (): ChatLine[] => {
+    const lines: ChatLine[] = [...log.querySelectorAll<HTMLElement>('li')].map((entry) => ({
+      by: entry.dataset.by ?? (entry.classList.contains('dialogue-log-mine') ? 'player' : character),
+      text: entry.dataset.text ?? entry.textContent ?? '',
+    }));
+    for (const [slot, mine] of [
+      [said, true],
+      [line, false],
+    ] as const) {
+      if (slot.hidden || (!mine && slot.classList.contains('thinking'))) continue;
+      const now = lineOf(slot, mine);
+      if (now.text && now.text !== '…') lines.push(now);
+    }
+    return lines;
   };
   /**
    * A line said while the drawer is up (a cutscene's chat, the lines leading into a chat, what a
@@ -446,6 +500,8 @@ export function createDialoguePanel(
     const slot = mine ? said : line;
     const other = !mine && by !== character && Object.hasOwn(session.content.characters, by);
     slot.textContent = other ? `${nameOf(session.content, session.state, by)}: ${text}` : text;
+    slot.dataset.by = by;
+    slot.dataset.text = text;
     slot.style.color = mine ? PLAYER_COLOUR : speakerColour(session.content, by);
     slot.hidden = false;
     (mine ? line : said).hidden = true;
@@ -659,6 +715,8 @@ export function createDialoguePanel(
     // No turn at all is the backend out of reach.
     const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
+    // Dev mode may have gone on since the chat opened.
+    editButton.hidden = scripted || !(on.editChat && on.canEditChat?.());
     if (turn.source) {
       sourceBadge.textContent = turn.source.fallback
         ? `${turn.source.model} (fallback: ${turn.source.fallback})`
@@ -1073,6 +1131,7 @@ export function createDialoguePanel(
     released = false;
     leave.hidden = staying();
     updateShowButton();
+    editButton.hidden = !(on.editChat && on.canEditChat?.());
     if (mine !== undefined && item === undefined && openingLine === undefined) void reply(mine);
     else void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
@@ -1081,6 +1140,7 @@ export function createDialoguePanel(
     if (carried) carryOn();
     else close();
     scripted = true;
+    editButton.hidden = true;
     character = id;
     const title = nameOf(session.content, session.state, id);
     name.textContent = title;

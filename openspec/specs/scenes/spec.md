@@ -1185,6 +1185,14 @@ With dev mode on, each stat that is not a sum of others or the band's size SHALL
 - WHEN dev mode is on and the player sets the followers to a number and ticks a musician on an instrument
 - THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out
 
+### Requirement: Fixing a chat
+On the dev site, playing a game from Annie with dev mode on, the chat drawer SHALL offer "Edit chat", which lists every line of the chat so far, the player's and the character's each in a box to rewrite or empty, and where to keep it: one of the character's written-chat stages that hold now, most particular first, or a new stage for the act being played. "Save to Annie" SHALL keep the fixed lines in the Annie project as that stage (the character's first lines its opening, each of the player's lines a question answered by the character's lines after it, in place of the question it was asked as), and Character AI "Offline" SHALL play them from then on. When Annie refuses, the editor SHALL say why and keep nothing.
+
+#### Scenario: Fixing a chat and keeping it in Annie
+- GIVEN the game is played from Annie with dev mode on, and the player has chatted with a character
+- WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
+- THEN the stage with the rewritten line is sent to Annie with the browser's token, and the editor says it is saved
+
 ### Requirement: A room sets its own lighting
 A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream or screen), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
 

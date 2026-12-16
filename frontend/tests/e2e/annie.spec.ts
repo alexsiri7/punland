@@ -96,3 +96,41 @@ test('Connecting to Annie', async ({ page, problems }) => {
   const expected = problems.findIndex((p) => p.includes('status of 401'));
   if (expected >= 0) problems.splice(expected, 1);
 });
+
+test('Fixing a chat in dev mode', async ({ page }) => {
+  // Requirement: Fixing a chat (scenes spec, "Dev mode"). Playing from Annie with dev mode on, the
+  // chat drawer's "Edit chat" lists the chat's lines to fix; "Save to Annie" keeps them as the
+  // character's written chat, the lines Character AI "Offline" plays.
+  await annie(page);
+  await page.addInitScript(() => localStorage.setItem('punland.devMode', 'on'));
+  await stubDialogue(page, (body) =>
+    body.reply === null
+      ? { line: 'What can I get you?', options: [{ text: 'A milk, please.' }], ended: false }
+      : { line: 'Coming right up.', options: [], ended: false },
+  );
+  const saved: Json[] = [];
+  await page.route('https://annie.interstellarai.net/api/projects/p1/game/chats/bartender', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    saved.push({ auth: route.request().headers().authorization, body: route.request().postDataJSON() });
+    return route.fulfill({ headers, json: { ok: true } });
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await conversation(page).getByRole('button', { name: /A milk, please/ }).click();
+  await expect(conversation(page)).toContainText('Coming right up.');
+  await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
+  const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
+  const boxes = editor.getByRole('textbox');
+  await expect(boxes).toHaveCount(3);
+  await expect(boxes.nth(0)).toHaveValue('What can I get you?');
+  await boxes.nth(2).fill('Coming right up, love.');
+  await page.screenshot({ path: '/tmp/punland-chat-editor.png' });
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
+  expect(saved).toHaveLength(1);
+  expect(saved[0]!.auth).toBe('Bearer annie_pat_ok');
+  expect(saved[0]!.body.stage).toMatchObject({
+    opening: 'What can I get you?',
+    topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.' }]),
+  });
+});

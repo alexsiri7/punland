@@ -21,7 +21,7 @@ import { type Callouts, createCallouts } from './callout';
 import { createCreditsView } from './credits';
 import { createDevTools, type DevStore, type PlayLog } from './dev';
 import type { CharacterAiStore } from './characterAi';
-import { createDialoguePanel, type DialogueBackend } from './dialogue';
+import { type ChatLine, createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
 import { createCaption } from './caption';
 import { createFullscreenToggle } from './fullscreen';
@@ -46,7 +46,8 @@ import { createUiBar } from './uiBar';
 import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
-export type { DialogueBackend } from './dialogue';
+export type { ChatLine, DialogueBackend } from './dialogue';
+export { type ChatEditTarget, type EditedLine, keptAsIs, openChatEditor } from './chatEditor';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
 export type { FeedbackOutcome, FeedbackSender } from './feedback';
@@ -95,7 +96,15 @@ export function mountUi(
     | 'inspect'
     | 'photo'
   >,
-  on: { hover(name: string): void; left(): void; ended?(): void; picture?(file: string): void; turn?(character: string, turn: DialogueTurn): void },
+  on: {
+    hover(name: string): void;
+    left(): void;
+    ended?(): void;
+    picture?(file: string): void;
+    turn?(character: string, turn: DialogueTurn): void;
+    /** Dev mode's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
+    editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement): void;
+  },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
   picturesOf: (scene: ModelId, node: string) => readonly string[] = () => [],
@@ -144,12 +153,13 @@ export function mountUi(
     (by) => (drawer !== null && !drawer.hidden) || post.takes(by),
   );
   const dev = devStore ? createDevTools(doc, session, devStore, playLog) : null;
+  const { editChat, ...events } = on;
   const conversation = createDialoguePanel(
     doc,
     session,
     dialogue,
     {
-      ...on,
+      ...events,
       turn: (character, turn, alreadySpoke, playerSaid) => {
         dev?.turn(character, turn);
         const fired = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : undefined;
@@ -177,6 +187,10 @@ export function mountUi(
         });
       },
       hold: () => progress.hold(),
+      ...(editChat && {
+        editChat: (character: string, lines: readonly ChatLine[]) => editChat(character, lines, overlay.root),
+        canEditChat: () => devStore?.on() ?? false,
+      }),
     },
     sound,
   );

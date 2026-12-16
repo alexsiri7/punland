@@ -137,8 +137,10 @@ export interface Manifest {
  * And 91 the `closeChat` effect: the chat drawer closes mid-cutscene, and the rest plays in the room.
  * And 92 `sing`'s `along` and `chorus`: the crowd sings along with the player, and sings the last
  * verse back; a `perform` by a character the scene has a part for (the crowd) moves that part.
+ * And 93 `content/chats.json`: the characters' written chats, which Character AI "Offline" plays,
+ * kept in the game (Annie) instead of only in the engine.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 92 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 93 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

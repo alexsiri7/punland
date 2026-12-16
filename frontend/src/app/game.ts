@@ -1,5 +1,6 @@
 import { picturesOf } from '../assets/pictures';
 import { writtenChats } from './writtenChats';
+import { type AnnieRef, chatEditing } from './chatEdits';
 import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
 import {
@@ -20,7 +21,7 @@ import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
-import { type CharacterAiStore, type DevStore, type DialogueBackend, type FeedbackSender, mountUi, type PlayLog } from '../presentation/ui';
+import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, type PlayLog } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -168,6 +169,8 @@ export async function playGame(
   feedback?: FeedbackSender,
   /** Playtest log observer & exporter (app/telemetry.ts). */
   playLog?: PlayLog,
+  /** The Annie project the game is played from on the dev site, where dev mode's chat editor keeps fixed chats. */
+  annie?: AnnieRef,
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
@@ -292,6 +295,18 @@ export async function playGame(
     animation.conversationLeft();
     shots.conversationLeft();
   };
+  // Settings > Character AI "Offline": the characters' written chats instead of the AI.
+  const chats = writtenChats(session, dialogue, () => characterAi?.selected() === OFFLINE_CHATS);
+  // Dev mode, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat.
+  const editChat =
+    annie && devStore
+      ? chatEditing(
+          () => ({ content: session.content, state: session.state, chats: chats.current }),
+          annie,
+          chats.rewrite,
+          (host, options) => openChatEditor(host.ownerDocument, host, options),
+        )
+      : undefined;
   const ui = mountUi(
     container,
     session,
@@ -307,9 +322,9 @@ export async function playGame(
       picture: (file) => {
         container.dataset.picture = file;
       },
+      ...(editChat && { editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement) => void editChat(character, lines, host) }),
     },
-    // Settings > Character AI "Offline": the characters' written chats instead of the AI.
-    writtenChats(session, dialogue, () => characterAi?.selected() === OFFLINE_CHATS),
+    chats,
     picturesOf,
     devStore,
     sound,
