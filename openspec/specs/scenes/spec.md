@@ -928,7 +928,11 @@ Once every photo is strung the player SHALL be able to ask for the story, which 
 - THEN the teller tells it, the board says "That's it!", and once the player goes on the board closes solved
 
 ### Requirement: A deduction board shows what's missing
-A deduction board's photo MAY give `when` (schema 1.95): it SHALL be pinned up only if those conditions hold as the board opens. Otherwise it is missing: the board SHALL show an empty slot in its place with its `missing` question pencilled in, no string SHALL run to it, the goal its `hunt` names SHALL be added, and no story SHALL be told until the board opens with no photo missing. The content check SHALL refuse `when`, `missing` or `hunt` on a board without cards, `missing` or `hunt` without `when`, and a `hunt` that is no goal.
+A deduction board's photo MAY give `when` (schema 1.95): it SHALL be pinned up only if those conditions hold as the board opens. Otherwise the board SHALL show an empty slot with its `missing` question pencilled in, no string SHALL run to it, its `hunt` goal SHALL be added, and no story SHALL be told until the board opens with no photo missing.
+
+#### Scenario: Missing photos only on a deduction board
+- WHEN a pin gives `when`, `missing` or `hunt` on a board without cards, or `missing` or `hunt` without `when`, or a `hunt` that is no goal
+- THEN the content check names the file and the field, and the game does not start
 
 #### Scenario: Putting the case up shows the gaps
 - WHEN a deduction board opens with a photo whose conditions don't hold
