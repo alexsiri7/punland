@@ -929,6 +929,8 @@ function photoGroups(pins: readonly { id: string }[], strung: readonly [string, 
 function tellStory(content: Content, state: GameState, events: GameEvent[]): GameState {
   const board = state.connecting;
   if (!board?.cards || !board.story || board.solved || (board.telling && !board.telling.lines)) return state;
+  // A photo still missing (schema 1.95): there is no story to tell yet.
+  if ((board.missing?.length ?? 0) > 0) return state;
   const strung = board.strung ?? [];
   if (!board.pins.every((pin) => strung.some((pair) => pair.includes(pin.id)))) return state;
   const photosOf = (card: string) => board.links.flatMap(([x, y]) => (x === card ? [y] : y === card ? [x] : []));
@@ -2613,8 +2615,16 @@ function runEffects(
     }
     if ('connect' in effect) {
       // The string board opens, nothing tied, and the rest waits until it closes.
+      // A deduction board's pins whose `when` doesn't hold are missing (schema 1.95): empty
+      // slots, and each adds its hunt goal.
+      const absent = effect.cards ? effect.connect.filter((pin) => pin.when && !allHold(content, next, pin.when)) : [];
+      for (const pin of absent) if (pin.hunt) next = addGoal(content, next, pin.hunt, events);
+      const present = effect.connect.filter((pin) => !absent.includes(pin));
       const connecting = {
-        pins: withSocketShapes(effect.connect, effect.shuffle === true, next.weekSeed),
+        pins: withSocketShapes(present, effect.shuffle === true, next.weekSeed),
+        ...(absent.length > 0 && {
+          missing: absent.map(({ id, name, missing }) => ({ id, name, ...(missing !== undefined && { missing }) })),
+        }),
         links: effect.links,
         tied: [],
         ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),

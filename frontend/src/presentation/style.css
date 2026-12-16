@@ -4009,6 +4009,48 @@ body {
   display: none;
 }
 
+/*
+ * A photo not found yet (schema 1.95): an empty slot pinned up among the others, a dashed outline
+ * with a question mark and what to hunt for pencilled under it. No string runs to it.
+ */
+.strings-board.deduction .strings-missing {
+  background: transparent;
+  border: calc(2px * var(--s)) dashed var(--ui-text);
+  box-shadow: none;
+  cursor: default;
+  margin: 0;
+}
+
+.strings-missing:hover {
+  box-shadow: none;
+}
+
+.strings-missing-mark {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  font: 400 calc(56px * var(--s)) / 1 var(--font-sign);
+  color: var(--ui-text);
+  opacity: 0.85;
+}
+
+.strings-board.deduction .strings-missing .strings-label {
+  color: var(--ui-text);
+  font: italic 500 calc(13px * var(--s)) / 1.2 var(--font-ui);
+}
+
+.strings-wanting {
+  margin: 0;
+  padding: calc(9px * var(--s)) calc(18px * var(--s));
+  font: 500 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.strings-wanting[hidden] {
+  display: none;
+}
+
 /* The story, told over the bottom of the board, in the teller's voice. */
 .strings-story {
   position: absolute;

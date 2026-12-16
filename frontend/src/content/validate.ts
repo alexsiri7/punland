@@ -4479,7 +4479,19 @@ function readConnect(effect: Field, known: Known): Effect {
   const pins = pinsField.list((pin): StringPin => {
     pin.object();
     for (const key of Object.keys(isObject(pin.value) ? pin.value : {})) {
-      if (!["id", "name", "picture", "socket", "cable", "says"].includes(key))
+      if (
+        ![
+          "id",
+          "name",
+          "picture",
+          "socket",
+          "cable",
+          "says",
+          "when",
+          "missing",
+          "hunt",
+        ].includes(key)
+      )
         pin.get(key).problem("is not part of a pin");
     }
     const id = pin.get("id").text();
@@ -4522,6 +4534,23 @@ function readConnect(effect: Field, known: Known): Effect {
     const says = pin.get("says").optional((field) => field.text());
     if (says !== undefined && says.length > PIN_SAYS_MAX)
       pin.get("says").problem(`must be at most ${PIN_SAYS_MAX} characters`);
+    // Up only while its conditions hold, else an empty slot with its hunt (schema 1.95).
+    const when = pin.get("when").optional((field) => conditions(field, known));
+    const missing = pin.get("missing").optional((field) => named(field.text(), known));
+    if (missing !== undefined && missing.length > PIN_SAYS_MAX)
+      pin.get("missing").problem(`must be at most ${PIN_SAYS_MAX} characters`);
+    const hunt = pin.get("hunt").optional((field) => field.id("goal", known.goal));
+    for (const [name, value] of [
+      ["when", when],
+      ["missing", missing],
+      ["hunt", hunt],
+    ] as const) {
+      if (value === undefined) continue;
+      if (effect.get("cards").value === undefined)
+        pin.get(name).problem("needs cards: only a deduction board has missing photos");
+      else if (name !== "when" && when === undefined)
+        pin.get(name).problem('needs "when": the conditions the photo is up under');
+    }
     return {
       id,
       name,
@@ -4529,6 +4558,9 @@ function readConnect(effect: Field, known: Known): Effect {
       ...(socket !== undefined && { socket }),
       ...(cable !== undefined && { cable }),
       ...(says !== undefined && { says }),
+      ...(when !== undefined && { when }),
+      ...(missing !== undefined && { missing }),
+      ...(hunt !== undefined && { hunt }),
     };
   });
   if (Array.isArray(pinsField.value) && pins.length < 2)

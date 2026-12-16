@@ -317,15 +317,6 @@
               "goal": "find-motive"
             },
             {
-              "has": "launch-flyer"
-            },
-            {
-              "flag": "clue-bark-print"
-            },
-            {
-              "flag": "clue-rubbing"
-            },
-            {
               "not": {
                 "goal": "talk-case"
               }
@@ -354,7 +345,14 @@
                   "id": "bark-print",
                   "name": "Print off Bark's guitar",
                   "picture": "pictures/detectives-office/bark-print.webp",
-                  "says": "The print we lifted off Bark's guitar. Icing sugar and police tape."
+                  "says": "The print we lifted off Bark's guitar. Icing sugar and police tape.",
+                  "when": [
+                    {
+                      "flag": "clue-bark-print"
+                    }
+                  ],
+                  "missing": "Whose paw is it? We need Bark's own to match.",
+                  "hunt": "hunt-bark-print"
                 },
                 {
                   "id": "carton",
@@ -378,13 +376,27 @@
                   "id": "flyer",
                   "name": "Launch flyer",
                   "picture": "pictures/detectives-office/launch-flyer.webp",
-                  "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight."
+                  "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight.",
+                  "when": [
+                    {
+                      "pickedUp": "launch-flyer"
+                    }
+                  ],
+                  "missing": "Bark's got something on tonight. What is it?",
+                  "hunt": "hunt-flyer"
                 },
                 {
                   "id": "notepad",
                   "name": "Notepad rubbing",
                   "picture": "pictures/detectives-office/notepad-rubbing.webp",
-                  "says": "The rubbing off Bark's notepad. A chorus that stops halfway."
+                  "says": "The rubbing off Bark's notepad. A chorus that stops halfway.",
+                  "when": [
+                    {
+                      "flag": "clue-rubbing"
+                    }
+                  ],
+                  "missing": "Something's pressed into Bark's notepad. What did it say?",
+                  "hunt": "hunt-rubbing"
                 },
                 {
                   "id": "song",
@@ -1272,15 +1284,6 @@
           "goal": "find-motive"
         },
         {
-          "has": "launch-flyer"
-        },
-        {
-          "flag": "clue-bark-print"
-        },
-        {
-          "flag": "clue-rubbing"
-        },
-        {
           "not": {
             "flag": "act3-dreamed"
           }
@@ -1335,7 +1338,14 @@
               "id": "bark-print",
               "name": "Print off Bark's guitar",
               "picture": "pictures/detectives-office/bark-print.webp",
-              "says": "The print we lifted off Bark's guitar. Icing sugar and police tape."
+              "says": "The print we lifted off Bark's guitar. Icing sugar and police tape.",
+              "when": [
+                {
+                  "flag": "clue-bark-print"
+                }
+              ],
+              "missing": "Whose paw is it? We need Bark's own to match.",
+              "hunt": "hunt-bark-print"
             },
             {
               "id": "carton",
@@ -1359,13 +1369,27 @@
               "id": "flyer",
               "name": "Launch flyer",
               "picture": "pictures/detectives-office/launch-flyer.webp",
-              "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight."
+              "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight.",
+              "when": [
+                {
+                  "pickedUp": "launch-flyer"
+                }
+              ],
+              "missing": "Bark's got something on tonight. What is it?",
+              "hunt": "hunt-flyer"
             },
             {
               "id": "notepad",
               "name": "Notepad rubbing",
               "picture": "pictures/detectives-office/notepad-rubbing.webp",
-              "says": "The rubbing off Bark's notepad. A chorus that stops halfway."
+              "says": "The rubbing off Bark's notepad. A chorus that stops halfway.",
+              "when": [
+                {
+                  "flag": "clue-rubbing"
+                }
+              ],
+              "missing": "Something's pressed into Bark's notepad. What did it say?",
+              "hunt": "hunt-rubbing"
             },
             {
               "id": "song",

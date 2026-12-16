@@ -1483,6 +1483,17 @@ export interface StringPin {
    * story teller, else the player. A plain description, "A broken glass on the floor."
    */
   says?: string;
+  /**
+   * On a deduction board (schema 1.95): the pin is up only while these hold, as the board opens.
+   * Otherwise it is missing: an empty slot with `missing` pencilled in it, no string runs to it,
+   * and the story can't be told until it is found, so putting the case on the board shows the
+   * player what to hunt for (Alex 2026-12-16).
+   */
+  when?: Condition[];
+  /** What is pencilled in the empty slot while the pin is missing (schema 1.95): "Whose paw?". */
+  missing?: string;
+  /** The goal the board adds while the pin is missing (schema 1.95): the hunt for it. */
+  hunt?: GoalId;
 }
 
 /** The colours a patch bay's lead may be (schema 1.79), each a palette colour (theme.ts). */

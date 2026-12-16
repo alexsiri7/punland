@@ -1293,6 +1293,63 @@
           "to": false
         }
       ]
+    },
+    {
+      "id": "found-hunt-bark-print",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "hunt-bark-print"
+        },
+        {
+          "flag": "clue-bark-print"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "hunt-bark-print"
+        }
+      ]
+    },
+    {
+      "id": "found-hunt-flyer",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "hunt-flyer"
+        },
+        {
+          "pickedUp": "launch-flyer"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "hunt-flyer"
+        }
+      ]
+    },
+    {
+      "id": "found-hunt-rubbing",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "hunt-rubbing"
+        },
+        {
+          "flag": "clue-rubbing"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "hunt-rubbing"
+        }
+      ]
     }
   ]
 }
