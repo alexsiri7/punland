@@ -75,6 +75,20 @@
         {
           "flag": "dream-open"
         }
+      ],
+      "press": [
+        {
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "No time to write a song. I need to clear my name."
+            }
+          ]
+        }
       ]
     }
   ]

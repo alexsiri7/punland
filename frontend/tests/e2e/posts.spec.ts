@@ -3,7 +3,8 @@ import { expect, test } from './fixtures';
 import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
 
 // Acceptance test for openspec/specs/worlds/spec.md, "Checking things online": what the player
-// looks at in the online world comes up as a post, a photo of it with the line as its caption.
+// looks at in the online world comes up as a post, a photo of it with the line as its caption; and
+// "A message is in its post": a message read online is written in the picture.
 
 const post = (page: Page) => page.getByRole('figure');
 
@@ -43,7 +44,7 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
 });
 
 test('A post about two characters shows both', async ({ page }) => {
-  // Requirement: A post's photo; and An ad's text is its post's label (An ad's text is the label on its photo).
+  // Requirement: A post's photo; and A message is in its post (An ad's text is written in its photo).
   test.slow();
   await seedSave(page, {
     room: 'timeline',
@@ -59,9 +60,10 @@ test('A post about two characters shows both', async ({ page }) => {
 
   await clickHotspot(page, 'Suggested for you');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
-  // The ad's own text is the post's label, on one group photo of Starchy & Husk's portraits, not
-  // the renderer's photo of the signpost and the floor round it, and no title card over the view.
-  await expect(post(page).locator('figcaption')).toHaveText(/STARCHY & HUSK, PRIVATE DETECTIVES/);
+  // The ad's own text is written in the picture, on one group photo of Starchy & Husk's portraits,
+  // not the renderer's photo of the signpost and the floor round it, and no title card over the view.
+  await expect(post(page).locator('.post-message')).toHaveText(/STARCHY & HUSK, PRIVATE DETECTIVES/);
+  await expect(post(page).locator('figcaption')).toBeHidden();
   await expect(page.locator('.caption')).toBeHidden();
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
@@ -69,8 +71,8 @@ test('A post about two characters shows both', async ({ page }) => {
   await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
 });
 
-test('A message shows who it is from', async ({ page }) => {
-  // Requirement: A post's photo.
+test('A message someone sent is in the picture, not said aloud', async ({ page }) => {
+  // Requirement: A post's photo; and A message is in its post.
   test.slow();
   await seedSave(page, {
     room: 'inbox',
@@ -85,8 +87,11 @@ test('A message shows who it is from', async ({ page }) => {
   await skipLines(page);
 
   await clickHotspot(page, 'Pigeonholes');
-  await expect(post(page)).toBeVisible({ timeout: 15_000 });
-  await expect(post(page).locator('figcaption')).toHaveText(/bartender/i);
+  // The player's line about it is his own, over his head; then the bartender's message comes up,
+  // written in the picture, and nobody says it.
+  await expect(post(page)).toBeVisible({ timeout: 30_000 });
+  await expect(post(page).locator('.post-message')).toHaveText(/Your milk's waiting/);
+  await expect(page.locator('.speech')).not.toContainText(/Your milk's waiting/);
   // The bartender's portrait, not the renderer's photo of the pigeonholes.
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });

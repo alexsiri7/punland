@@ -1,4 +1,4 @@
-import { namedIn, type ModelId, type PostSubject, type Speaker } from '../../domain';
+import { namedIn, speechMs, type ModelId, type PostSubject, type Speaker } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createLineQueue } from './speech';
@@ -14,6 +14,8 @@ const GROUP_W = 1024;
 const GROUP_H = GROUP_W / POST_ASPECT;
 /** The most faces a group photo holds. */
 const GROUP_MAX = 6;
+/** How long a post with a message stays up after its last line or message is due to end, in ms: so the next does not close and reopen it. */
+const MESSAGE_GRACE_MS = 600;
 
 /**
  * Portraits side by side in one photo, overlapping a little as a group does, on a clear ground; the
@@ -55,7 +57,10 @@ async function group(doc: Document, portraits: readonly string[]): Promise<strin
 
 export interface PostView {
   readonly element: HTMLElement;
-  /** Whether a line the speaker says now is the post's caption, not a line over their head. */
+  /**
+   * Whether a line the speaker says now is the post's, not a line over their head: the player's
+   * line as its caption, or, on a look with a message, someone else's line as the message.
+   */
   takes(by: Speaker): boolean;
   /** Whether a title card (a `caption` effect) shown now is the post's label, not a card over the view. */
   labels(): boolean;
@@ -72,6 +77,12 @@ export interface PostView {
  * caption in turn, for as long as a line over a head would be up; skipping a line skips a
  * caption, and the post goes with the last one, on `hushed`, or when the room changes. Lines
  * others say meanwhile, and lines after a look's `wait`, are said as ever.
+ *
+ * A look with a message (worlds spec, "A message is in its post"; the `interacted` event's
+ * `message`) is read, not narrated: the message (a `caption`, or a line someone else says, which
+ * is them posting it) is written in the picture, over the photo, with whoever posted it as the
+ * photo; the player's own lines, before and after, are said over his head, as his reaction, and the
+ * post stays up while he says them. Its caption under the photo is left empty.
  */
 export function createPostView(
   doc: Document,
@@ -85,17 +96,33 @@ export function createPostView(
   element.hidden = true;
   const header = doc.createElement('p');
   header.className = 'post-name';
+  const frame = doc.createElement('div');
+  frame.className = 'post-frame';
   const photo = doc.createElement('img');
   photo.className = 'post-photo';
   photo.alt = '';
   photo.decoding = 'async';
+  /** A message, written in the picture. */
+  const message = doc.createElement('p');
+  message.className = 'post-message';
+  message.setAttribute('aria-live', 'polite');
+  message.hidden = true;
+  frame.append(photo, message);
   const caption = doc.createElement('figcaption');
   caption.className = 'post-caption';
   caption.setAttribute('aria-live', 'polite');
-  element.append(header, photo, caption);
+  element.append(header, frame, caption);
 
   /** The hotspot a look is on, in the online world, until its lines are said (or it had none). */
-  let armed: { hotspot: string; name: string; subject: PostSubject | undefined; onNode: boolean; labelled?: boolean } | null = null;
+  let armed: {
+    hotspot: string;
+    name: string;
+    subject: PostSubject | undefined;
+    onNode: boolean;
+    /** The look carries a message: it goes in the picture, and the player's lines over his head. */
+    message: boolean;
+    labelled?: boolean;
+  } | null = null;
 
   /** What the post shows now (domain/post.ts), by key, so the same subject is not drawn twice. */
   let shown: string | null = null;
@@ -105,10 +132,28 @@ export function createPostView(
   /** While a post shows a `caption` effect as its label: until the label's time is up. */
   let label: ReturnType<typeof setTimeout> | undefined;
 
+  /** Keeps the post up for `ms` more (and a little grace), and no longer: a message's, or the player's reaction to it. */
+  const hold = (ms: number) => {
+    clearTimeout(label);
+    label = setTimeout(close, ms + MESSAGE_GRACE_MS);
+  };
+
+  /** Writes `text` in the picture, as the post's message; the caption under it stays empty. */
+  const write = (text: string) => {
+    message.textContent = text;
+    message.hidden = false;
+    caption.textContent = '';
+    caption.hidden = true;
+  };
+
   const close = () => {
     clearTimeout(label);
     label = undefined;
     element.hidden = true;
+    message.hidden = true;
+    message.textContent = '';
+    caption.hidden = false;
+    caption.textContent = '';
     shown = null;
     asked += 1;
     photo.classList.remove('post-portrait');
@@ -231,23 +276,35 @@ export function createPostView(
       clearTimeout(label);
       label = undefined;
       queue.hush();
-      armed = { hotspot: hotspot.id, name: hotspot.name, subject: event.post, onNode: 'node' in hotspot.target };
-      // A look that says nothing leaves nothing armed for whatever is said next.
+      armed = { hotspot: hotspot.id, name: hotspot.name, subject: event.post, onNode: 'node' in hotspot.target, message: event.message === true };
+      // A look that says nothing leaves nothing armed for whatever is said next. One with a message
+      // stays armed while the player says his lines before it, over his head, until the message.
       queueMicrotask(() => {
-        if (element.hidden) armed = null;
+        if (element.hidden && !armed?.message) armed = null;
       });
     } else if (event.type === 'captioned' && armed) {
-      // An ad's text (a `caption` effect) is the post's label, for the caption's time; the
-      // player's lines after it are said over his head, as his reaction to it.
+      // An ad's text, a headline or a comment (a `caption` effect) is the post's message, written
+      // in the picture for the caption's time; the player's lines are said over his head.
       if (element.hidden) open(armed.hotspot, armed.name, armed.subject);
-      clearTimeout(label);
-      label = setTimeout(close, event.ms);
+      hold(event.ms);
       queue.hush();
-      caption.textContent = event.text;
+      write(event.text);
       const named = namedIn(session.content, event.text);
       if (named.length > 0 && armed.onNode) show({ characters: named }, armed.hotspot);
       armed = { ...armed, labelled: true };
-    } else if (event.type === 'said' && armed && !armed.labelled && event.by === 'player') {
+    } else if (event.type === 'said' && armed?.message && event.by !== 'player') {
+      // Someone else's line in a look is them posting it: their message, in the picture, with them as the photo.
+      const poster = Object.hasOwn(session.content.characters, event.by) && session.content.characters[event.by]!.model ? event.by : null;
+      if (element.hidden) open(armed.hotspot, armed.name, poster ? { characters: [poster] } : armed.subject);
+      else if (poster) show({ characters: [poster] }, armed.hotspot);
+      hold(speechMs(event.line));
+      queue.hush();
+      write(event.line);
+      armed = { ...armed, labelled: true };
+    } else if (event.type === 'said' && armed && event.by === 'player' && (armed.message || armed.labelled)) {
+      // The player's reaction to the message, said over his head: the post stays up while he says it.
+      if (!element.hidden) hold(speechMs(event.line));
+    } else if (event.type === 'said' && armed && event.by === 'player') {
       if (element.hidden) open(armed.hotspot, armed.name, armed.subject);
       queue.say(event.line, event.by);
     } else if (event.type === 'hushed' || event.type === 'roomChanged' || event.type === 'chatStarted') {
@@ -260,7 +317,8 @@ export function createPostView(
 
   return {
     element,
-    takes: (by) => armed !== null && !armed.labelled && by === 'player',
+    takes: (by) =>
+      armed !== null && (armed.message ? by !== 'player' : !armed.labelled && by === 'player'),
     labels: () => armed !== null,
   };
 }

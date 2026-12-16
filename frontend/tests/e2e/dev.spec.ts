@@ -115,7 +115,7 @@ test("Seeing the band's state", async ({ page }) => {
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const band = page.getByRole('region', { name: 'Dev: band' });
-  await expect(band.getByRole('spinbutton', { name: 'Followers' })).toHaveValue('42');
+  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('42');
   await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
   await expect(band).toContainText('has been ignored too long');
   await band.locator('.dev-band-members').scrollIntoViewIfNeeded();
@@ -143,10 +143,10 @@ test('Editing the band and its numbers', async ({ page }) => {
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const band = page.getByRole('region', { name: 'Dev: band' });
-  const followers = band.getByRole('spinbutton', { name: 'Followers' });
+  const followers = band.getByRole('spinbutton', { name: 'Followers', exact: true });
   await followers.fill('250');
   await followers.press('Enter');
-  await expect(band.getByRole('spinbutton', { name: 'Followers' })).toHaveValue('250');
+  await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('250');
   await band.getByRole('combobox', { name: "Bob Marrow's instrument" }).selectOption({ label: 'Vocals' });
   await band.getByRole('checkbox', { name: 'Bob Marrow' }).check();
   await expect(band.locator('.dev-band-members')).toContainText(/Bob Marrow \(Vocals\)/);

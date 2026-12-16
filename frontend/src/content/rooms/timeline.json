@@ -152,7 +152,11 @@
               "say": "The grazers have stopped grazing. They're all chewing over one post."
             },
             {
-              "say": "'Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.' Three months of replies under it."
+              "caption": "Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.",
+              "ms": 5760
+            },
+            {
+              "say": "Three months of replies under it."
             },
             {
               "say": "That was me. We were shouting about songs. Only songs!"
@@ -187,7 +191,11 @@
               "say": "The grazers have stopped grazing. They're all chewing over one post."
             },
             {
-              "say": "'Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.' Three months of replies under it."
+              "caption": "Neighbours heard the Song Master rowing with somebody that night. A young cat. From out of town.",
+              "ms": 5760
+            },
+            {
+              "say": "Three months of replies under it."
             },
             {
               "say": "That was me. We were shouting about songs. Only songs!"
@@ -242,7 +250,11 @@
               "say": "Heads down in the trough, grazing on posts. A few of them have stopped on ours."
             },
             {
-              "say": "I answer every comment. Even \"first!\". Even \"is that a cat?\" Yes. It is a cat."
+              "caption": "first!\nis that a cat?",
+              "ms": 3000
+            },
+            {
+              "say": "I answer every comment. Even those. Yes. It is a cat."
             },
             {
               "set": "online-replied",
@@ -328,7 +340,8 @@
               "say": "The thread unravels all the way down to a post from the beet cop, still pinned to the top."
             },
             {
-              "say": "'WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.'"
+              "say": "WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.",
+              "by": "cop"
             },
             {
               "say": "That's me. My whole life in one sentence, and it makes me sound dangerous."
@@ -363,7 +376,8 @@
               "say": "The thread unravels all the way down to a post from the beet cop, still pinned to the top."
             },
             {
-              "say": "'WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.'"
+              "say": "WANTED for questioning: a young cat from Literal Village. Plays guitar. Do not approach.",
+              "by": "cop"
             },
             {
               "say": "That's me. My whole life in one sentence, and it makes me sound dangerous."
@@ -386,7 +400,11 @@
           ],
           "effects": [
             {
-              "say": "The beet cop's appeal is still pinned to the top of the thread. 'Do not approach.'"
+              "say": "The beet cop's appeal is still pinned to the top of the thread."
+            },
+            {
+              "say": "Do not approach.",
+              "by": "cop"
             }
           ]
         },
@@ -440,7 +458,14 @@
           ],
           "effects": [
             {
-              "say": "The hashtag on the floor isn't noughts and crosses any more. It spells #FindTheSongMaster, three months on, and everybody's still playing it."
+              "say": "The hashtag on the floor isn't noughts and crosses any more."
+            },
+            {
+              "caption": "#FindTheSongMaster",
+              "ms": 3000
+            },
+            {
+              "say": "Three months on, and everybody's still playing it."
             },
             {
               "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
@@ -472,7 +497,14 @@
           ],
           "effects": [
             {
-              "say": "The hashtag on the floor isn't noughts and crosses any more. It spells #FindTheSongMaster, three months on, and everybody's still playing it."
+              "say": "The hashtag on the floor isn't noughts and crosses any more."
+            },
+            {
+              "caption": "#FindTheSongMaster",
+              "ms": 3000
+            },
+            {
+              "say": "Three months on, and everybody's still playing it."
             },
             {
               "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
@@ -495,7 +527,11 @@
           ],
           "effects": [
             {
-              "say": "Still #FindTheSongMaster. Still nobody's found him."
+              "caption": "#FindTheSongMaster",
+              "ms": 3000
+            },
+            {
+              "say": "Still nobody's found him."
             }
           ]
         },
@@ -549,10 +585,11 @@
           ],
           "effects": [
             {
-              "say": "The oldest story on the rack, shared a million times: the Song Master's flat, door wide open, nobody home."
+              "say": "The oldest story on the rack, shared a million times."
             },
             {
-              "say": "And on the floor, a dark red stain. Blood, they're saying. 'Missing, presumed dead.'"
+              "caption": "The Song Master's flat: door wide open, nobody home. On the floor, a dark red stain. Blood?\nMISSING, PRESUMED DEAD.",
+              "ms": 6900
             },
             {
               "expression": "surprised"
@@ -590,10 +627,11 @@
           ],
           "effects": [
             {
-              "say": "The oldest story on the rack, shared a million times: the Song Master's flat, door wide open, nobody home."
+              "say": "The oldest story on the rack, shared a million times."
             },
             {
-              "say": "And on the floor, a dark red stain. Blood, they're saying. 'Missing, presumed dead.'"
+              "caption": "The Song Master's flat: door wide open, nobody home. On the floor, a dark red stain. Blood?\nMISSING, PRESUMED DEAD.",
+              "ms": 6900
             },
             {
               "expression": "surprised"
@@ -642,7 +680,11 @@
               "say": "Stories, spinning round. Three months of them, and the newest are all about the same dog."
             },
             {
-              "say": "CHARTS: Bark Anthony, Number One, twelve weeks running. 'From bins to ballads,' says a goose with a lot of followers."
+              "caption": "CHARTS: Bark Anthony, Number One, twelve weeks running.\nFrom bins to ballads!",
+              "ms": 4620
+            },
+            {
+              "say": "Says a goose with a lot of followers."
             },
             {
               "say": "And a photo of his new band. My band. Grinning behind him in matching collars."
@@ -651,10 +693,15 @@
               "say": "There's a video. Bark, under a spotlight, singing his Number One hit."
             },
             {
-              "say": "'Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.'"
+              "say": "Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.",
+              "by": "rival"
             },
             {
-              "say": "And right at the top, a brand-new flyer: 'WORLD PREMIERE TONIGHT AT THE HOLDING PEN — A BRAND-NEW SONG NOBODY HAS HEARD YET!'"
+              "say": "And right at the top, a brand-new flyer."
+            },
+            {
+              "caption": "WORLD PREMIERE TONIGHT AT THE HOLDING PEN — A BRAND-NEW SONG NOBODY HAS HEARD YET!",
+              "ms": 4920
             },
             {
               "say": "Tonight?! He's launching a brand-new song on my stage, with my band, while I'm hiding under the covers?"
@@ -727,7 +774,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Bob Marrow has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Bob Marrow has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-bob-marrow",
@@ -755,7 +806,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Jimi Hen-dricks has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Jimi Hen-dricks has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-jimi-hendricks",
@@ -783,7 +838,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Ozzy Owlsbourne has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Ozzy Owlsbourne has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-ozzy-owlsbourne",
@@ -811,7 +870,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Elvis Parsley has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Elvis Parsley has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-elvis-parsley",
@@ -839,7 +902,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Kurt Cobb-ain has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Kurt Cobb-ain has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-kurt-cobbain",
@@ -867,7 +934,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Frank Sinatrout has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Frank Sinatrout has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-frank-sinatrout",
@@ -895,7 +966,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Mariah Carrot has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Mariah Carrot has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-mariah-carrot",
@@ -923,7 +998,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "NEW IN TOWN: Hare Styles has joined a band. Ours! The comments are all hearts and drum emojis."
+              "caption": "NEW IN TOWN: Hare Styles has joined a band.",
+              "ms": 3000
+            },
+            {
+              "say": "Ours! The comments are all hearts and drum emojis."
             },
             {
               "set": "news-join-hare-styles",
@@ -956,7 +1035,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Bob Marrow has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Bob Marrow has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-bob-marrow",
@@ -989,7 +1072,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Jimi Hen-dricks has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Jimi Hen-dricks has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-jimi-hendricks",
@@ -1022,7 +1109,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Ozzy Owlsbourne has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Ozzy Owlsbourne has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-ozzy-owlsbourne",
@@ -1055,7 +1146,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Elvis Parsley has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Elvis Parsley has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-elvis-parsley",
@@ -1088,7 +1183,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Kurt Cobb-ain has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Kurt Cobb-ain has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-kurt-cobbain",
@@ -1121,7 +1220,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Frank Sinatrout has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Frank Sinatrout has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-frank-sinatrout",
@@ -1154,7 +1257,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Mariah Carrot has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Mariah Carrot has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-mariah-carrot",
@@ -1187,7 +1294,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "BAND NEWS: Hare Styles has walked out on us. Two hundred comments already, and not one of them is kind."
+              "caption": "BAND NEWS: Hare Styles has walked out.",
+              "ms": 3000
+            },
+            {
+              "say": "On us. Two hundred comments already, and not one of them is kind."
             },
             {
               "set": "news-left-hare-styles",
@@ -1217,7 +1328,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "CHARTS: The cat from Literal Village and the band are in the top five. 'Who ARE these people?' asks a goose with a lot of followers."
+              "caption": "CHARTS: The cat from Literal Village and the band are in the top five.\nWho ARE these people?",
+              "ms": 5520
+            },
+            {
+              "say": "Asks a goose with a lot of followers."
             },
             {
               "set": "news-chart-top5",
@@ -1247,7 +1362,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "CHARTS: Top three! The band's climbing faster than anybody this season, and folk are starting to hum along."
+              "caption": "CHARTS: Top three! The band's climbing faster than anybody this season.",
+              "ms": 4260
+            },
+            {
+              "say": "And folk are starting to hum along."
             },
             {
               "set": "news-chart-top3",
@@ -1277,7 +1396,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "CHARTS: Number two in Punland. Only one act left above us now."
+              "caption": "CHARTS: Number two in Punland.",
+              "ms": 3000
+            },
+            {
+              "say": "Only one act left above us now."
             },
             {
               "set": "news-chart-2",
@@ -1307,7 +1430,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "CHARTS: Bark Anthony storms up the charts again. New gear, new outfits, new songs. Where does a dog get that kind of money?"
+              "caption": "CHARTS: Bark Anthony storms up the charts again. New gear, new outfits, new songs.",
+              "ms": 4920
+            },
+            {
+              "say": "Where does a dog get that kind of money?"
             },
             {
               "set": "news-bark-climb",
@@ -1344,7 +1471,11 @@
               "say": "Stories, spinning round. One of them's new."
             },
             {
-              "say": "CHARTS: Bark Anthony is right at the top end now, barking at everybody's heels. Ours included."
+              "caption": "CHARTS: Bark Anthony is right at the top end now, barking at everybody's heels.",
+              "ms": 4740
+            },
+            {
+              "say": "Ours included."
             },
             {
               "set": "news-bark-2",
@@ -1492,7 +1623,11 @@
           "verb": "look",
           "effects": [
             {
-              "say": "'Suggested for you.' The arrows point every way at once. Very helpful."
+              "caption": "Suggested for you",
+              "ms": 3000
+            },
+            {
+              "say": "The arrows point every way at once. Very helpful."
             }
           ]
         }

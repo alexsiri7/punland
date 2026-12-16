@@ -142,13 +142,23 @@ describe('the post view', () => {
   });
 });
 
-describe("a post's label", () => {
-  it('shows an ad\'s caption on the post, and lets the lines after it be said over the head', async () => {
+describe('a message in its post', () => {
+  // worlds spec, "A message is in its post".
+  function online() {
     const listeners: ((event: GameEvent) => void)[] = [];
     const session = {
       content: {
         ...content,
-        rooms: { timeline: { world: 'online', model: 'scene/timeline', hotspots: [{ id: 'suggested', name: 'Suggested for you', target: { node: 'suggested' } }] } },
+        rooms: {
+          timeline: {
+            world: 'online',
+            model: 'scene/timeline',
+            hotspots: [
+              { id: 'suggested', name: 'Suggested for you', target: { node: 'suggested' } },
+              { id: 'pigeonholes', name: 'Pigeonholes', target: { node: 'pigeonholes' } },
+            ],
+          },
+        },
       },
       state: { room: 'timeline', band: [] } as unknown as GameState,
       dispatch: () => [],
@@ -161,14 +171,41 @@ describe("a post's label", () => {
     } as unknown as Session;
     const send = (event: GameEvent) => listeners.forEach((l) => l(event));
     const view = createPostView(document, session, { photo: (h) => `data:prop/${h}`, thumbnail: async (m) => `data:portrait/${m}` });
-    send({ type: 'interacted', hotspot: 'suggested', verb: 'look', post: { characters: ['starchy', 'husk'] } });
+    const written = () => view.element.querySelector<HTMLElement>('.post-message')!;
+    return { view, send, written };
+  }
+
+  it("writes an ad's text in the picture, leaves the caption empty, and lets the player's lines be said over his head", async () => {
+    const { view, send, written } = online();
+    send({ type: 'interacted', hotspot: 'suggested', verb: 'look', post: { characters: ['starchy', 'husk'] }, message: true });
     send({ type: 'captioned', text: 'STARCHY & HUSK, PRIVATE DETECTIVES.', ms: 50 });
     expect(view.element.hidden).toBe(false);
     expect(view.labels()).toBe(true);
-    expect(view.element.querySelector('figcaption')!.textContent).toBe('STARCHY & HUSK, PRIVATE DETECTIVES.');
-    // The player's reaction is his own line, not the post's.
+    expect(written().hidden).toBe(false);
+    expect(written().textContent).toBe('STARCHY & HUSK, PRIVATE DETECTIVES.');
+    expect(view.element.querySelector('figcaption')!.textContent).toBe('');
+    // The player's reaction is his own line, not the post's; the post stays up while he says it.
     expect(view.takes('player')).toBe(false);
+    send({ type: 'said', line: 'They might as well have put my face on it.', by: 'player' });
     await new Promise((r) => setTimeout(r, 80));
+    expect(view.element.hidden).toBe(false);
+    send({ type: 'hushed' });
     expect(view.element.hidden).toBe(true);
+  });
+
+  it("shows a message someone sent with them as the photo, not said aloud; the player's lines before it are his own", async () => {
+    const { view, send, written } = online();
+    send({ type: 'interacted', hotspot: 'pigeonholes', verb: 'look', post: { characters: ['bartender'] }, message: true });
+    expect(view.takes('player')).toBe(false);
+    send({ type: 'said', line: 'A message in my pigeonhole.', by: 'player' });
+    await Promise.resolve();
+    // Nothing yet: the player says his line over his head first.
+    expect(view.element.hidden).toBe(true);
+    expect(view.takes('bartender')).toBe(true);
+    send({ type: 'said', line: "Kid. Your milk's waiting.", by: 'bartender' });
+    expect(view.element.hidden).toBe(false);
+    expect(written().textContent).toBe("Kid. Your milk's waiting.");
+    await new Promise((r) => setTimeout(r, 0));
+    expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:portrait/character/bartender');
   });
 });

@@ -782,7 +782,11 @@
           ],
           "effects": [
             {
-              "say": "The fox in the red scarf, from the pub, filming card tricks under the ring light. Online he's @FoxyTheFantastic. \"The comeback tour,\" he calls it."
+              "say": "The fox in the red scarf, from the pub, filming card tricks under the ring light. Online he's @FoxyTheFantastic."
+            },
+            {
+              "say": "The comeback tour!",
+              "by": "pub-regular-fox"
             },
             {
               "say": "We film a collab: he makes my plectrum vanish, I play him off with a big finish. He finds the plectrum in my ear."

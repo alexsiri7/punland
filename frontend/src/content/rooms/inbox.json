@@ -310,7 +310,8 @@
               "say": "A message in my pigeonhole, three months old. From the bartender at The Three Crows."
             },
             {
-              "say": "'Kid. I don't believe a word of it, and nor does anyone who heard you sing. Your milk's waiting when you're back.'"
+              "say": "Kid. I don't believe a word of it, and nor does anyone who heard you sing. Your milk's waiting when you're back.",
+              "by": "bartender"
             }
           ]
         },
@@ -339,7 +340,11 @@
           ],
           "effects": [
             {
-              "say": "There's a pigeon in our pigeonhole! Fan mail, from @RubyRadish: \"saw u on the High Street!! u were SO good!!\""
+              "say": "There's a pigeon in our pigeonhole! Fan mail, from @RubyRadish."
+            },
+            {
+              "say": "saw u on the High Street!! u were SO good!!",
+              "by": "coop-shopper-radish"
             },
             {
               "say": "I write back a proper thank-you and send the pigeon home with it."
@@ -456,7 +461,8 @@
               "say": "Unread: forty-two. The band chat. Three months of messages I never opened."
             },
             {
-              "say": "'Sorry, mate. Can't be in a band with a wanted cat.' 'Same.' 'Same, man.'"
+              "caption": "Sorry, mate. Can't be in a band with a wanted cat.\nSame.\nSame, man.",
+              "ms": 4020
             },
             {
               "say": "Every one of them walked out. And they've all joined... Bark Anthony. Of course they have."

@@ -229,7 +229,11 @@ export type GameEvent =
    * `post`: on a look, what a post of it shows, should the look come up as one (worlds spec, "A
    * post's photo", domain/post.ts).
    */
-  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject }
+  /**
+   * `post`, a look's subject; `message`, when the look carries a message (a `caption`, or a line
+   * someone else posted), which an online post shows in its picture (worlds spec).
+   */
+  | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject; message?: true }
   /**
    * A line said; `thought` when the cat only thinks it (a `think`); `to`, the character the cat
    * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it.

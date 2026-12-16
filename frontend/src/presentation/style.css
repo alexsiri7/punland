@@ -1013,6 +1013,11 @@ body {
   color: var(--cast-shadow);
 }
 
+/* The photo, and a message written in it. */
+.post-frame {
+  position: relative;
+}
+
 .post-photo {
   display: block;
   width: 100%;
@@ -1031,6 +1036,35 @@ body {
   margin: calc(10px * var(--s)) calc(2px * var(--s)) 0;
   font: 500 calc(17px * var(--s)) / 1.35 var(--font-ui);
   color: var(--ui-ground);
+}
+
+.post-caption[hidden] {
+  display: none;
+}
+
+/*
+ * A message (worlds spec, "A message is in its post"): what was posted, written in the picture
+ * itself, a card of flyer paper over the foot of the photo, as a post's text is.
+ */
+.post-message {
+  position: absolute;
+  left: calc(10px * var(--s));
+  right: calc(10px * var(--s));
+  bottom: calc(10px * var(--s));
+  max-height: calc(100% - 20px * var(--s));
+  overflow: hidden;
+  margin: 0;
+  padding: calc(9px * var(--s)) calc(12px * var(--s));
+  border-radius: calc(5px * var(--s));
+  background: var(--ui-text);
+  box-shadow: calc(4px * var(--s)) calc(5px * var(--s)) 0 rgb(20 18 24 / 0.35);
+  font: 600 calc(17px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--ui-ground);
+  white-space: pre-line;
+}
+
+.post-message[hidden] {
+  display: none;
 }
 
 /* The UI bar under the scene (ui/uiBar.ts; STYLE.md, UI bar): location label, action line, hint. */
@@ -3282,6 +3316,15 @@ body {
 .ui.phone .post-caption {
   margin-top: 6px;
   font-size: 13px;
+}
+
+.ui.phone .post-message {
+  left: 6px;
+  right: 6px;
+  bottom: 6px;
+  max-height: calc(100% - 12px);
+  padding: 6px 8px;
+  font-size: 12px;
 }
 
 /* A phone held sideways: the picture view covers the scene only, at sizes in CSS pixels. */
