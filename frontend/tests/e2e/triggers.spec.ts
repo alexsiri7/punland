@@ -555,11 +555,12 @@ test('Milk without the AI', async ({ page }) => {
   await conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' }).click();
   await expect(game(page)).toHaveAttribute('data-say', /one milk/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /glass of milk/i)).toBeAttached();
-  // A repeat order: no second glass.
+  // A repeat order: no second glass. (She may still have the job to offer, so the talk can go on.)
   await skipLines(page);
   await talkToBartender(page);
-  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page)).toContainText(/busy night, kid/i);
   await expect(conversation(page).getByRole('button', { name: /Ask for/ })).toHaveCount(0);
+  await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(1);
 });
 
 test('Show mid-chat fires Sheryl saw-working-guitar without the AI judging it', async ({ page }) => {
