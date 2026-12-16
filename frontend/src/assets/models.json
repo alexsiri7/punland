@@ -1490,6 +1490,24 @@
       }
     },
     {
+      "id": "character/coop-worker",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/coop-worker.glb",
+        "placeholder": false,
+        "height": 1.56
+      }
+    },
+    {
+      "id": "character/dobermann",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/dobermann.glb",
+        "placeholder": false,
+        "height": 1.84
+      }
+    },
+    {
       "id": "object/cheese-sack",
       "kind": "object",
       "model3d": {

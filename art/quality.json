@@ -890,6 +890,16 @@
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/extra-parsnip"
     },
+    "character/coop-worker": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/coop-worker"
+    },
+    "character/dobermann": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/dobermann"
+    },
     "object/cheese-sack": {
       "status": "passed",
       "date": "2026-12-15",
