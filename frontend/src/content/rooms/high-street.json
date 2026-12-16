@@ -1031,8 +1031,8 @@
     },
     {
       "id": "passer-fox",
-      "name": "Passer-by",
-      "verb": "Look at",
+      "name": "Foxy Chipps",
+      "verb": "Talk to",
       "target": {
         "entity": "pub-regular-fox",
         "at": {
@@ -1045,6 +1045,14 @@
         "z": -0.4
       },
       "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "pub-regular-fox"
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [

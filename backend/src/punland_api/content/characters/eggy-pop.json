@@ -5,7 +5,7 @@
   "canned": "Eggy Pop shines her torch in your face: move along. Nothing to see. Probably.",
   "brief": [
     {
-      "line": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today and nothing will come while the hiccups last, so the Co-op has no fresh eggs. You've tried water, holding your breath and standing on your head by the tins. It's embarrassing for security. You joke that nothing short of a good fright would shift them, though you boast that nothing could startle a tough security chick like you (never suggest a guitar or music yourself).",
+      "line": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. But nothing frightens you: you're the Co-op's security guard, and you're afraid of nothing, and you say so proudly. It's embarrassing for security. Never say what might frighten you, and never suggest a fright yourself beyond joking that it's the one thing you haven't tried.",
       "when": [
         {
           "act": "1"
@@ -14,6 +14,27 @@
           "not": {
             "goal": "get-egg"
           }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    },
+    {
+      "line": "A fox walked into the Co-op behind the young cat, you squawked the place down, and the fright cured your hiccups and the egg came out on the spot. It's lying on the floor for the cat to take. You're mortified: the security guard who's afraid of nothing. Insist you were only startled, not scared, and that the fox broke the rules (there's a NO FOXES sign by the door for a reason).",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "goal": "get-egg"
+          }
+        },
+        {
+          "flag": "egg-laid"
         }
       ]
     },
