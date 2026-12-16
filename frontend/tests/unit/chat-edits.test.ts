@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type WrittenChats, newGame } from '../../src/domain';
 import { loadContent, readContent } from '../../src/content';
 import { chatEditing, editTargets, fixedChat, NEW_STAGE, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
-import { writtenChats } from '../../src/app/writtenChats';
+import { overlayChats, writtenChats } from '../../src/app/writtenChats';
 import { keptAsIs } from '../../src/presentation/ui';
 import shipped from '../../src/content/chats.json';
 
@@ -19,6 +19,14 @@ const chats: WrittenChats = {
 };
 
 describe('Fixing a chat', () => {
+  it('plays the chats fixed in Annie over the shipped ones, stage by stage, keeping every other character’s', () => {
+    const fixed = { id: 'base', opening: 'Evening, son.', topics: [] };
+    const added = { id: 'fixed-1', when: [{ act: '2' as ActId }], opening: 'Hm.', topics: [] };
+    const both = overlayChats({ chats: { ...chats.chats, bartender: [fixed] } }, { cop: [fixed, added] });
+    expect(both.chats.cop).toEqual([fixed, chats.chats.cop![1], added]);
+    expect(both.chats.bartender).toEqual([fixed]);
+  });
+
   it('reads the chat as a written chat: their first lines open it, each of the cat’s lines asks and theirs after it reply', () => {
     const chat = fixedChat(
       [

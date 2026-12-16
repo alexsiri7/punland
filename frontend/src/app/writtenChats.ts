@@ -34,11 +34,25 @@ export function coveredByOffer(ask: string, offers: readonly Offer[]): boolean {
 }
 
 /**
- * The written chats to play: the game's own (content/chats.json, schema 1.94, which a game from
- * Annie brings), else the ones the engine ships.
+ * Written chats laid over others: each stage of `over` takes the place of the stage with its id in
+ * `base`, and the rest of `over` comes after a character's own.
+ */
+export function overlayChats(base: WrittenChats, over: WrittenChats['chats']): WrittenChats {
+  const chats: Record<string, readonly ChatStage[]> = { ...base.chats };
+  for (const [character, stages] of Object.entries(over)) {
+    const own = chats[character] ?? [];
+    const byId = new Map(stages.map((stage) => [stage.id, stage]));
+    chats[character] = [...own.map((stage) => byId.get(stage.id) ?? stage), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
+  }
+  return { chats };
+}
+
+/**
+ * The written chats to play: the ones the engine ships, with the game's own (content/chats.json,
+ * schema 1.94, which a game from Annie brings: the chats fixed in dev mode) laid over them by stage.
  */
 export const gameChats = (content: GameSession['content']): (() => Promise<WrittenChats>) =>
-  content.chats ? () => Promise.resolve({ chats: content.chats! }) : loadWrittenChats;
+  content.chats ? () => loadWrittenChats().then((shipped) => overlayChats(shipped, content.chats!)) : loadWrittenChats;
 
 /** The dialogue with written chats when offline, which dev mode's chat editor reads and rewrites. */
 export interface WrittenChatsBackend extends DialogueBackend {
