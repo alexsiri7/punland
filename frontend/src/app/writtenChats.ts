@@ -1,5 +1,6 @@
 import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
+import { triggerOf } from '../rules';
 import type { GameSession } from './session';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
@@ -39,13 +40,31 @@ export function writtenChats(
   load: () => Promise<WrittenChats> = loadWrittenChats,
 ): DialogueBackend {
   let loaded: Promise<WrittenChats> | null = null;
-  /** The questions asked so far in each character's conversation, which aren't offered again. */
+  /** The questions asked and triggers set off so far in each character's conversation, which aren't offered again. */
   const asked = new Map<string, Set<string>>();
+  const done = (character: string) => {
+    if (!asked.has(character)) asked.set(character, new Set());
+    return asked.get(character)!;
+  };
+  /**
+   * What the cat can say that sets one of the character's triggers off (an answer, or a trigger
+   * with `ask`) and the line it says for it: asked in the chat, like the AI's triggers, so the
+   * conversation goes on after it (Alex 2026-12-16: an answer's button ended the talk).
+   */
+  const sayings = (character: string) =>
+    session.offers(character).flatMap((offer) => {
+      if (offer.kind !== 'say' || done(character).has(offer.trigger)) return [];
+      const line = triggerOf(session.content, session.state, character, offer.trigger)?.line;
+      return line ? [{ text: offer.text, trigger: offer.trigger, line }] : [];
+    });
   const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
-    const done = asked.get(character) ?? new Set<string>();
     const buttons = session.offers(character);
-    const left = topics.filter((t) => !done.has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
-    return [...left.map((t) => ({ text: t.ask })), ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }])];
+    const left = topics.filter((t) => !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
+    return [
+      ...sayings(character).map((s) => ({ text: s.text })),
+      ...left.map((t) => ({ text: t.ask })),
+      ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
+    ];
   };
   const scripted = (line: string, options: DialogueTurn['options'], ended = false): DialogueTurn => ({
     line,
@@ -57,15 +76,19 @@ export function writtenChats(
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();
-      const now = chatNow(await loaded, session.content, session.state, character);
+      const now = chatNow(await loaded, session.content, session.state, character) ?? { opening: '', topics: [] };
       const opening = reply === null && showing === undefined && fired === undefined;
       if (opening) asked.set(character, new Set());
-      if (!now) return scripted('', stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]);
       if (opening) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
       // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
       if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
+      const saying = sayings(character).find((s) => s.text === reply);
+      if (saying) {
+        done(character).add(saying.trigger);
+        return { ...scripted(saying.line, optionsOf(character, now.topics, stay === true)), fired: [saying.trigger] };
+      }
       const topic = now.topics.find((t) => t.ask === reply);
-      if (topic) asked.get(character)?.add(topic.ask) ?? asked.set(character, new Set([topic.ask]));
+      if (topic) done(character).add(topic.ask);
       return scripted(topic?.reply ?? '', optionsOf(character, now.topics, stay === true));
     },
   };

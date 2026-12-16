@@ -28,6 +28,7 @@ export {
   seenBefore,
   MAX_WATCH_ROUNDS,
   offers,
+  triggerOf,
   type Placed,
   BOARD_SIZE,
   rankOf,

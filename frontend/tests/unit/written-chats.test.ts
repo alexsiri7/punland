@@ -7,6 +7,12 @@ import { coveredByOffer, writtenChats } from '../../src/app/writtenChats';
 import shipped from '../../src/content/chats.json';
 import type { DialogueBackend } from '../../src/presentation/ui';
 
+vi.mock('../../src/rules', async (original) => ({
+  ...(await original<typeof import('../../src/rules')>()),
+  triggerOf: (_c: unknown, _s: unknown, character: string, id: string) =>
+    character === 'cop' && id === 'answer-crows' ? { id, condition: '', onFire: [], line: 'The Three Crows, up the road.' } : undefined,
+}));
+
 const content = loadContent();
 const WRITTEN_CHATS = shipped as WrittenChats;
 
@@ -67,6 +73,17 @@ describe('Written chats', () => {
     expect(coveredByOffer('Could I have a glass of milk, please?', offers)).toBe(true);
     expect(coveredByOffer('Any work going here tonight?', offers)).toBe(true);
     expect(coveredByOffer('Who are the crows on the perch?', offers)).toBe(false);
+  });
+
+  it('asks what sets a trigger off among the replies, so the talk goes on after it', async () => {
+    const say = { kind: 'say', trigger: 'answer-crows', text: 'Where do the musicians play?' } as const;
+    const session = { content, state: newGame(content), offers: () => [say] };
+    const offline = writtenChats(session, online(), () => true, async () => chats);
+    const first = await offline.turn('cop', null, []);
+    expect(first?.options[0]).toEqual({ text: 'Where do the musicians play?' });
+    const answered = await offline.turn('cop', 'Where do the musicians play?', []);
+    expect(answered).toMatchObject({ line: 'The Three Crows, up the road.', fired: ['answer-crows'], ended: false });
+    expect(answered?.options.map((o) => o.text)).toEqual(['Who are you?', 'See you around.']);
   });
 
   it('asks the AI when AI chat is chosen', async () => {
