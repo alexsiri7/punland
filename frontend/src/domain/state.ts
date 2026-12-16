@@ -125,6 +125,11 @@ export interface GameState {
     onRight?: string;
     /** A patch bay's hook-up chart pinned beside the sockets (schema 1.79). */
     chart?: true;
+    /**
+     * A deduction board's pins missing as it opened (schema 1.95): their `when` didn't hold. Each
+     * shows as an empty slot with what is pencilled in it; while any is missing no story is told.
+     */
+    missing?: { id: string; name: string; missing?: string }[];
     telling?: { right: boolean; by: string; lines?: string[] };
     solved?: true;
     onSolved: Effect[];

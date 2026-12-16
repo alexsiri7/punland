@@ -117,6 +117,11 @@ export function createStringsView(
   tell.className = 'strings-tell';
   tell.textContent = 'Tell the story';
   tell.hidden = true;
+  // While a photo is missing (schema 1.95), what stands in for Tell the story.
+  const wanting = doc.createElement('p');
+  wanting.className = 'strings-wanting';
+  wanting.textContent = "There are gaps on the board. The story won't hold till they're filled.";
+  wanting.hidden = true;
   // The story, told on the board: its teller, the lines, and Go on or Try again.
   const story = doc.createElement('div');
   story.className = 'strings-story';
@@ -141,7 +146,7 @@ export function createStringsView(
   dragLayer.setAttribute('aria-hidden', 'true');
   const dragLine = doc.createElementNS('http://www.w3.org/2000/svg', 'line');
   dragLayer.append(dragLine);
-  element.append(board, status, tell, story, said, leave, dragLayer);
+  element.append(board, status, tell, wanting, story, said, leave, dragLayer);
 
   let heads = new Map<string, Head>();
   let buttons = new Map<string, Element & { focus(): void }>();
@@ -282,8 +287,11 @@ export function createStringsView(
   const showTell = () => {
     const connecting = session.state.connecting;
     const strung = connecting?.strung ?? [];
+    const gaps = (connecting?.missing?.length ?? 0) > 0;
+    wanting.hidden = !connecting?.cards || !gaps || connecting.solved === true || !story.hidden;
     tell.hidden =
       !connecting?.cards ||
+      gaps ||
       connecting.solved === true ||
       !story.hidden ||
       !connecting.pins.every((pin) => strung.some((pair) => pair.includes(pin.id)));
@@ -326,6 +334,7 @@ export function createStringsView(
       board.classList.remove('deduction', 'solved');
       story.hidden = true;
       tell.hidden = true;
+      wanting.hidden = true;
       element.setAttribute('aria-label', 'Amp leads');
       element.hidden = false;
       const lead = connecting.pins.find((pin) => !pin.socket);
@@ -334,17 +343,29 @@ export function createStringsView(
     }
     element.setAttribute('aria-label', 'Case board');
     // A deduction board's photos are shuffled and scattered afresh each time it opens.
-    const scattered = cards.length > 0 ? scatterHeads(connecting.pins.length, connecting.middle !== undefined, random) : undefined;
-    const at = scattered?.at ?? pinHeads(connecting.pins.length);
+    // Missing photos (schema 1.95) take spots of their own among the others, as empty slots.
+    const missing = cards.length > 0 ? (connecting.missing ?? []) : [];
+    const count = connecting.pins.length + missing.length;
+    const scattered = cards.length > 0 ? scatterHeads(count, connecting.middle !== undefined, random) : undefined;
+    const at = scattered?.at ?? pinHeads(count);
     heads = new Map(connecting.pins.map((pin, i) => [pin.id, at[i]!] as const));
     buttons = new Map(connecting.pins.map((pin, i) => [pin.id, card(pin, at[i]!, i, scattered?.tilts[i])] as const));
+    const gaps = missing.map((pin, j) => {
+      const i = connecting.pins.length + j;
+      return { head: at[i]!, slot: gap(pin, at[i]!, scattered?.tilts[i]) };
+    });
     // In the page (and so the order Tab takes them in), the photos run top to bottom, left to right.
     const order = [...buttons.entries()].sort(([a], [b]) => {
       const [ha, hb] = [heads.get(a)!, heads.get(b)!];
       return scattered ? Math.round(ha.y / 20) - Math.round(hb.y / 20) || ha.x - hb.x : 0;
     });
+    const all: { head: Head; el: Element }[] = [
+      ...order.map(([id, button]) => ({ head: heads.get(id)!, el: button })),
+      ...gaps.map(({ head, slot }) => ({ head, el: slot })),
+    ];
+    if (scattered) all.sort((a, b) => Math.round(a.head.y / 20) - Math.round(b.head.y / 20) || a.head.x - b.head.x);
     pins.replaceChildren(
-      ...order.map(([, button]) => button),
+      ...all.map(({ el }) => el),
       ...(connecting.middle && cards.length > 0 ? [centre(connecting.middle)] : []),
     );
     svg.replaceChildren();
@@ -394,6 +415,29 @@ export function createStringsView(
     const tack = doc.createElement('span');
     tack.className = 'strings-tack';
     figure.append(tack, photo, label);
+    return figure;
+  };
+  /**
+   * A photo not found yet (schema 1.95): an empty slot, a dashed outline with a question mark and
+   * what is pencilled in it. No string runs to it.
+   */
+  const gap = (pin: { id: string; name: string; missing?: string }, head: Head, tilt?: number): HTMLElement => {
+    const figure = doc.createElement('figure');
+    figure.className = 'strings-pin strings-missing';
+    figure.dataset.missing = pin.id;
+    figure.style.left = `${head.x}%`;
+    figure.style.top = `${head.y}%`;
+    if (tilt !== undefined) figure.style.setProperty('--tilt', `${tilt}deg`);
+    const mark = doc.createElement('span');
+    mark.className = 'strings-missing-mark';
+    mark.textContent = '?';
+    mark.setAttribute('aria-hidden', 'true');
+    const label = doc.createElement('figcaption');
+    label.className = 'strings-label';
+    label.textContent = pin.missing ?? 'Missing';
+    const tack = doc.createElement('span');
+    tack.className = 'strings-tack';
+    figure.append(tack, mark, label);
     return figure;
   };
   const card = (pin: StringPin, head: Head, i: number, tilt?: number): HTMLButtonElement => {
@@ -485,6 +529,7 @@ export function createStringsView(
       said.hidden = true;
       story.hidden = true;
       tell.hidden = true;
+      wanting.hidden = true;
       picked = null;
     }
   });

@@ -141,8 +141,10 @@ export interface Manifest {
  * it, e.g. his weight on a scale with everything in his bag.
  * And 94 `content/chats.json`: the characters' written chats, which Character AI "Offline" plays,
  * kept in the game (Annie) instead of only in the engine.
+ * And 95 a deduction board pin's `when`, `missing` and `hunt`: a photo not found yet is an empty
+ * slot with a question pencilled in it, and adds the goal to hunt for it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 94 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 95 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

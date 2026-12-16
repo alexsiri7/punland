@@ -927,6 +927,17 @@ Once every photo is strung the player SHALL be able to ask for the story, which 
 - WHEN every photo is strung into groups that are each exactly the photos of one card, and the player asks for the story
 - THEN the teller tells it, the board says "That's it!", and once the player goes on the board closes solved
 
+### Requirement: A deduction board shows what's missing
+A deduction board's photo MAY give `when` (schema 1.95): it SHALL be pinned up only if those conditions hold as the board opens. Otherwise it is missing: the board SHALL show an empty slot in its place with its `missing` question pencilled in, no string SHALL run to it, the goal its `hunt` names SHALL be added, and no story SHALL be told until the board opens with no photo missing. The content check SHALL refuse `when`, `missing` or `hunt` on a board without cards, `missing` or `hunt` without `when`, and a `hunt` that is no goal.
+
+#### Scenario: Putting the case up shows the gaps
+- WHEN a deduction board opens with a photo whose conditions don't hold
+- THEN that photo's slot is empty with its question in it, its hunt goal is added, and once the other photos are strung the board says there are gaps instead of offering the story
+
+#### Scenario: Found, it goes up
+- WHEN the board opens again once that photo's conditions hold
+- THEN the photo is pinned up with the others, no hunt is added, and the story can be told
+
 ### Requirement: A look over an ending
 An act MAY give a `filter`, `glitter` or `sepia`, that SHALL lie over the scene for as long as that act is played, and only then: `sepia` SHALL turn the scene into an old photograph, and `glitter` SHALL brighten it and let sparkles drift over it (still, with reduced motion asked for). The UI over the scene SHALL stay as it is. The `#game` mirror SHALL say the current act's filter as `data-filter`.
 
