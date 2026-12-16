@@ -2059,6 +2059,8 @@ body {
 .dialogue-own button,
 .dialogue-leave,
 .dialogue-show,
+.dialogue-edit,
+.chat-editor-buttons button,
 .dialogue-show-items button {
   font: 500 calc(15px * var(--s)) / 1.25 var(--font-ui);
   border: 1px solid var(--slot-edge);
@@ -2108,7 +2110,9 @@ body {
 
 .dialogue-own button,
 .dialogue-leave,
-.dialogue-show {
+.dialogue-show,
+.dialogue-edit,
+.chat-editor-buttons button {
   padding: calc(7px * var(--s)) calc(14px * var(--s));
   cursor: pointer;
 }
@@ -2151,6 +2155,109 @@ body {
 
 .dialogue-source[hidden] {
   display: none;
+}
+
+.dialogue-edit {
+  color: var(--sign-gold);
+}
+
+.dialogue-edit[hidden] {
+  display: none;
+}
+
+/* Dev mode's chat editor (ui/chatEditor.ts): the chat just had, a box per line, over the scene left of the drawer. */
+.chat-editor {
+  position: absolute;
+  top: calc(16px * var(--s));
+  left: calc(16px * var(--s));
+  width: calc(780px * var(--s));
+  max-height: calc((var(--scene-height) + var(--ui-bar-height) - 32px) * var(--s));
+  overflow: auto;
+  padding: calc(14px * var(--s)) calc(16px * var(--s));
+  display: flex;
+  flex-direction: column;
+  gap: calc(8px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: var(--ui-ground);
+  color: var(--ui-text);
+  font: 400 calc(14px * var(--s)) / 1.4 var(--font-ui);
+  pointer-events: auto;
+  z-index: 5;
+}
+
+.chat-editor h2 {
+  margin: 0;
+  font: 400 calc(26px * var(--s)) / 1 var(--font-sign);
+  color: var(--sign-gold);
+}
+
+.chat-editor-hint,
+.chat-editor-status {
+  margin: 0;
+  color: var(--muted-text);
+}
+
+.chat-editor-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
+}
+
+.chat-editor-lines li {
+  display: grid;
+  grid-template-columns: calc(110px * var(--s)) 1fr;
+  gap: calc(8px * var(--s));
+  align-items: start;
+}
+
+.chat-editor-who {
+  color: var(--label-text);
+  padding-top: calc(4px * var(--s));
+}
+
+.chat-editor-mine .chat-editor-who {
+  color: var(--spray-teal);
+}
+
+.chat-editor textarea,
+.chat-editor select {
+  width: 100%;
+  padding: calc(4px * var(--s)) calc(6px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.chat-editor select {
+  width: auto;
+  max-width: 100%;
+}
+
+.chat-editor-fixed {
+  margin: 0;
+  color: var(--muted-text);
+  font-style: italic;
+}
+
+.chat-editor-buttons {
+  display: flex;
+  gap: calc(8px * var(--s));
+}
+
+.chat-editor-buttons .chat-editor-save {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.chat-editor-buttons .chat-editor-save:disabled {
+  opacity: 0.6;
 }
 
 /* Carried-item picker opened by Show in the conversation panel (dialogue spec, "Showing a character an item"). */
@@ -3105,6 +3212,7 @@ body {
 .ui.phone .dialogue-own button,
 .ui.phone .dialogue-leave,
 .ui.phone .dialogue-show,
+.ui.phone .dialogue-edit,
 .ui.phone .dialogue-show-items button {
   min-height: 44px;
   font-size: 14px;

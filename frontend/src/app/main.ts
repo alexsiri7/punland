@@ -1,6 +1,7 @@
 import type { Registry } from '../assets/registry';
 import '../presentation/fonts';
 import '../presentation/style.css';
+import type { AnnieRef } from './chatEdits';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { accountSaveKey, type Session } from '../services/auth';
@@ -99,7 +100,7 @@ const NO_SAVES: SaveStore = { load: async () => null, save: async () => {}, clea
  * Plays `game` from `start`, past the title screen and with no saves (a Play from Annie), or
  * refuses it when the start is not in the game.
  */
-async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
+async function playFrom(game: Game, start: DraftStart, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef): Promise<void> {
   destroyTitleBackdrop();
   const state = startState(game.content, start);
   if ('problem' in state) return refuseGame(document, [state.problem]);
@@ -109,14 +110,14 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   const session = new GameSession(game.content, state.state, NO_SAVES);
   // Track Annie / draft playtests on dev too so the playtest log is recorded and exportable.
   const tracker = trackPlay(session, new Telemetry(game.id), 'draft');
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log);
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log, annie);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
 /** Who is playing: set by boot once the player has signed in, before anything is offered. */
 let player: Session | null = null;
 
-async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend): Promise<void> {
+async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef): Promise<void> {
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
@@ -135,9 +136,9 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       // What the player does, for finding where players get stuck, and Settings' Send feedback.
       const tracker = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log);
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log, annie);
     },
-    ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue) }),
+    ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue, annie) }),
   });
 }
 
@@ -145,7 +146,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
  * Dev mode's playtest presets for `game` (scenes spec, "Playtest presets"): each starts a game set
  * up where it says, with no saves, so the player's own game is never touched.
  */
-function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBackend) {
+function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef) {
   return PRESETS.map((preset) => {
     const result = presetState(game.content, preset);
     return {
@@ -159,7 +160,7 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
         const tracker = trackPlay(session, new Telemetry(game.id), 'preset');
-        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log);
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log, annie);
       },
     };
   });
@@ -219,12 +220,12 @@ async function playFromAnnie(
   const dialogue = createDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
   if (link.start) {
     newGameButton.hidden = true;
-    return playFrom(loaded.game, link.start, container, dialogue);
+    return playFrom(loaded.game, link.start, container, dialogue, { project: link.project, token });
   }
   newGameButton.disabled = false;
   document.title = `${loaded.game.name} (from Annie)`;
   showLiveFromAnnie();
-  await offer(loaded.game, container, dialogue);
+  await offer(loaded.game, container, dialogue, { project: link.project, token });
 }
 
 /** A note on the title screen that this is the game as it stands in Annie now. */

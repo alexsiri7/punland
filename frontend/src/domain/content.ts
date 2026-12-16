@@ -1,4 +1,5 @@
 import type { FloorPoint, FloorUnits } from "./geometry";
+import type { ChatStage } from "./chats";
 import type { WeeksConfig } from "./weeks";
 
 /**
@@ -86,6 +87,11 @@ export interface Content {
   weeks?: WeeksConfig;
   /** Daily NPC routines by character id (content/routines.json, schema 1.61, #684); none without one. */
   routines?: Readonly<Record<string, Routine>>;
+  /**
+   * The characters' written chats by character id (content/chats.json, schema 1.94): what they say
+   * without the AI, in the Settings menu's Character AI "Offline"; none without one.
+   */
+  chats?: Readonly<Record<string, readonly ChatStage[]>>;
 }
 
 /**

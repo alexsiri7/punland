@@ -1,4 +1,4 @@
-import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
+import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
 import { triggerOf } from '../rules';
 import type { GameSession } from './session';
@@ -33,12 +33,27 @@ export function coveredByOffer(ask: string, offers: readonly Offer[]): boolean {
   });
 }
 
+/**
+ * The written chats to play: the game's own (content/chats.json, schema 1.94, which a game from
+ * Annie brings), else the ones the engine ships.
+ */
+export const gameChats = (content: GameSession['content']): (() => Promise<WrittenChats>) =>
+  content.chats ? () => Promise.resolve({ chats: content.chats! }) : loadWrittenChats;
+
+/** The dialogue with written chats when offline, which dev mode's chat editor reads and rewrites. */
+export interface WrittenChatsBackend extends DialogueBackend {
+  /** The written chats as they stand, with any stage fixed this visit. */
+  current(): Promise<WrittenChats>;
+  /** A stage edited in dev mode and saved to Annie (app/chatEdits.ts) plays from now on, without a reload. */
+  rewrite(character: string, stage: ChatStage): void;
+}
+
 export function writtenChats(
   session: Pick<GameSession, 'content' | 'state' | 'offers'>,
   online: DialogueBackend,
   offline: () => boolean,
-  load: () => Promise<WrittenChats> = loadWrittenChats,
-): DialogueBackend {
+  load: () => Promise<WrittenChats> = gameChats(session.content),
+): WrittenChatsBackend {
   let loaded: Promise<WrittenChats> | null = null;
   /** The questions asked and triggers set off so far in each character's conversation, which aren't offered again. */
   const asked = new Map<string, Set<string>>();
@@ -72,7 +87,17 @@ export function writtenChats(
     ended,
     reason: 'scripted',
   });
-  const wrapped: DialogueBackend = {
+  const wrapped: WrittenChatsBackend = {
+    current: () => (loaded ??= load()),
+    rewrite(character, stage) {
+      const before = loaded ?? load();
+      loaded = before.then(({ chats }) => {
+        const stages = Object.hasOwn(chats, character) ? chats[character]! : [];
+        const at = stages.findIndex((s) => s.id === stage.id);
+        const next = at >= 0 ? stages.map((s, i) => (i === at ? stage : s)) : [...stages, stage];
+        return { chats: { ...chats, [character]: next } };
+      });
+    },
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();

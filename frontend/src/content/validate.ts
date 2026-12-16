@@ -9,6 +9,8 @@ import {
   type AnnounceTarget,
   type Brief,
   type Character,
+  type ChatStage,
+  type ChatTopic,
   type CharacterId,
   type CharacterPersonality,
   CHOICE_TOKEN,
@@ -317,6 +319,8 @@ const SAYS_FILE = "content/says.json";
 const WEEKS_FILE = "content/weeks.json";
 /** Daily NPC routines across rooms (scenes spec, "Town clock and daily routines", schema 1.61); a game may have none. */
 const ROUTINES_FILE = "content/routines.json";
+/** The characters' written chats, for Character AI "Offline" (schema 1.94); a game may have none. */
+const CHATS_FILE = "content/chats.json";
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -620,6 +624,10 @@ export function readContent(files: ContentFiles): ContentResult {
           rooms,
         )
       : undefined;
+  const chats =
+    files[CHATS_FILE] !== undefined
+      ? readChats(new Field(issues, CHATS_FILE, "", files[CHATS_FILE], warnings), known)
+      : undefined;
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start)
@@ -677,6 +685,7 @@ export function readContent(files: ContentFiles): ContentResult {
         says,
         ...(weeks !== undefined && { weeks }),
         ...(routines !== undefined && { routines }),
+        ...(chats !== undefined && { chats }),
       }),
     ),
     issues: [],
@@ -1709,6 +1718,41 @@ function readRoutines(
     return { character, slots };
   });
   return Object.fromEntries(routines.map((r) => [r.character, r]));
+}
+
+/**
+ * content/chats.json (schema 1.94): each character's written chats, by character id, as stages
+ * (domain/chats.ts): an id, the `when` it holds in, the note it was written from, the line it
+ * opens with, and the topics the cat can pick, each a question and the character's reply.
+ */
+function readChats(file: Field, known: Known): Record<string, ChatStage[]> | undefined {
+  if (!file.object()) return undefined;
+  const chats = file.get("chats").record((stages): ChatStage[] => {
+    if (!known.character.has(stages.path.split(".").pop() ?? "")) stages.problem("is not a known character");
+    const seen = new Set<string>();
+    return stages.list((stage): ChatStage => {
+      if (!stage.object()) return { id: "", opening: "", topics: [] };
+      const idField = stage.get("id");
+      const id = idField.text();
+      if (seen.has(id)) idField.problem("is used by another stage");
+      seen.add(id);
+      const when = stage.get("when").optional((f) => conditions(f, known));
+      const note = stage.get("note").optional((f) => f.string());
+      const opening = stage.get("opening").string();
+      const topics = stage.get("topics").list((topic): ChatTopic => {
+        if (!topic.object()) return { ask: "", reply: "" };
+        return { ask: topic.get("ask").text(), reply: topic.get("reply").text() };
+      });
+      return {
+        id,
+        ...(when !== undefined && { when }),
+        ...(note !== undefined && { note }),
+        opening,
+        topics,
+      };
+    });
+  });
+  return chats;
 }
 
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */

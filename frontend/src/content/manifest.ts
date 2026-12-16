@@ -139,8 +139,10 @@ export interface Manifest {
  * verse back; a `perform` by a character the scene has a part for (the crowd) moves that part.
  * And 93 a stat's `plusCarried`: a number per item that the stat adds while the player carries
  * it, e.g. his weight on a scale with everything in his bag.
+ * And 94 `content/chats.json`: the characters' written chats, which Character AI "Offline" plays,
+ * kept in the game (Annie) instead of only in the engine.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 93 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 94 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
