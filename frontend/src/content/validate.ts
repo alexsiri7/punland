@@ -319,7 +319,7 @@ const SAYS_FILE = "content/says.json";
 const WEEKS_FILE = "content/weeks.json";
 /** Daily NPC routines across rooms (scenes spec, "Town clock and daily routines", schema 1.61); a game may have none. */
 const ROUTINES_FILE = "content/routines.json";
-/** The characters' written chats, for Character AI "Offline" (schema 1.93); a game may have none. */
+/** The characters' written chats, for Character AI "Offline" (schema 1.94); a game may have none. */
 const CHATS_FILE = "content/chats.json";
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
@@ -1721,7 +1721,7 @@ function readRoutines(
 }
 
 /**
- * content/chats.json (schema 1.93): each character's written chats, by character id, as stages
+ * content/chats.json (schema 1.94): each character's written chats, by character id, as stages
  * (domain/chats.ts): an id, the `when` it holds in, the note it was written from, the line it
  * opens with, and the topics the cat can pick, each a question and the character's reply.
  */
@@ -2214,7 +2214,8 @@ function members(field: Field): number {
 
 /**
  * The stats: each with a `start` of its own, or the sum of other stats (`sumOf`, schema 1.20) and no
- * start, never part of its own sum however deep; either may be `hidden` (schema 1.19).
+ * start, never part of its own sum however deep; either may be `hidden` (schema 1.19). One with a
+ * start may add what the player carries (`plusCarried`, schema 1.93).
  */
 function readStats(file: Field, knownIds: Known): Stat[] {
   const seen = new Set<string>();
@@ -2250,9 +2251,22 @@ function readStats(file: Field, knownIds: Known): Stat[] {
       ...(notice !== undefined && { notice }),
     };
     const sumOf = stat.get("sumOf");
+    const plusCarried = stat
+      .get("plusCarried")
+      .optional((field) => readPlusCarried(field, knownIds));
     if (!sumOf.present) {
-      return { ...base, start: stat.get("start").number() };
+      return {
+        ...base,
+        start: stat.get("start").number(),
+        ...(plusCarried !== undefined && { plusCarried }),
+      };
     }
+    if (plusCarried !== undefined)
+      stat
+        .get("plusCarried")
+        .problem(
+          "is left out of a stat that is the sum of other stats: give it to one of its parts",
+        );
     if (stat.get("start").present)
       stat
         .get("start")
@@ -2294,6 +2308,19 @@ function readStats(file: Field, knownIds: Known): Stat[] {
     }
   });
   return stats;
+}
+
+/**
+ * A stat's `plusCarried` (schema 1.93): items by id, each with the number it adds to the stat
+ * while the player carries it, e.g. its weight in kilos.
+ */
+function readPlusCarried(field: Field, known: Known): Record<string, number> {
+  const per = field.record((amount) => amount.number());
+  for (const item of Object.keys(per)) {
+    if (!known.item.has(item))
+      field.get(item).problem(`"${item}" is not a known item`);
+  }
+  return per;
 }
 
 /**

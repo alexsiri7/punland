@@ -5,7 +5,7 @@ import { ANNIE_ORIGIN } from './annie';
 /**
  * Fixing a chat in dev mode (scenes spec, "Dev mode", "Fixing a chat", Alex 2026-12-16): on the dev
  * site, playing a game from Annie, the chat drawer's "Edit chat" lists the chat just had; the lines
- * as fixed are kept in Annie as the character's written chat (content/chats.json, schema 1.93) for
+ * as fixed are kept in Annie as the character's written chat (content/chats.json, schema 1.94) for
  * where the story is now, which Character AI "Offline" then plays word for word.
  */
 

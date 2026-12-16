@@ -1207,6 +1207,40 @@
               "say": "'Fresh produce: please ask the produce.' The shelf's empty. Not even a herb. Half this town is vegetables, so fair enough."
             }
           ]
+        },
+        {
+          "verb": "use",
+          "item": "pumpkin",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "pumpkin"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Back you go."
+            }
+          ],
+          "clip": "use"
         }
       ]
     },
@@ -1447,6 +1481,40 @@
               "say": "The dairy fridges. Milk, yoghurt, butter... and a gap where the cheese should be."
             }
           ]
+        },
+        {
+          "verb": "use",
+          "item": "milk-bottle",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "milk-bottle"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Back in the fridge."
+            }
+          ],
+          "clip": "use"
         }
       ]
     },
@@ -1536,6 +1604,40 @@
               "say": "...Salmon in jelly. Focus. I'm here to be a musician."
             }
           ]
+        },
+        {
+          "verb": "use",
+          "item": "sardine-tin",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "sack-seen"
+            },
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "sardine-tin"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Back on the shelf."
+            }
+          ],
+          "clip": "use"
         }
       ]
     },
@@ -1891,121 +1993,16 @@
           ]
         },
         {
-          "verb": "use",
-          "item": "sardine-tin",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "flag": "sack-seen"
-            },
-            {
-              "not": {
-                "flag": "sack-delivered"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "take": "sardine-tin"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "changeStat": "sack-weight",
-              "by": 1
-            }
-          ],
-          "clip": "use"
-        },
-        {
-          "verb": "use",
-          "item": "milk-bottle",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "flag": "sack-seen"
-            },
-            {
-              "not": {
-                "flag": "sack-delivered"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "take": "milk-bottle"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "changeStat": "sack-weight",
-              "by": 2
-            }
-          ],
-          "clip": "use"
-        },
-        {
-          "verb": "use",
-          "item": "pumpkin",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            },
-            {
-              "flag": "sack-seen"
-            },
-            {
-              "not": {
-                "flag": "sack-delivered"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "take": "pumpkin"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "changeStat": "sack-weight",
-              "by": 4
-            }
-          ],
-          "clip": "use"
-        },
-        {
           "verb": "go",
           "when": [
             {
-              "stat": "sack-weight",
-              "atLeast": 13
+              "stat": "sack-with-cat",
+              "atLeast": 20
             },
             {
               "not": {
-                "stat": "sack-weight",
-                "atLeast": 14
+                "stat": "sack-with-cat",
+                "atLeast": 21
               }
             }
           ],
@@ -2027,7 +2024,7 @@
               }
             },
             {
-              "say": "Right, on the scale with you...",
+              "say": "Right, on the scale with you... {stat:sack-with-cat}...",
               "by": "coop-worker"
             },
             {
@@ -2076,8 +2073,8 @@
           "verb": "go",
           "when": [
             {
-              "stat": "sack-weight",
-              "atLeast": 14
+              "stat": "sack-with-cat",
+              "atLeast": 21
             }
           ],
           "effects": [
@@ -2098,7 +2095,7 @@
               }
             },
             {
-              "say": "Right, on the scale with you... OVER? Who's been stuffing my sack?!",
+              "say": "Right, on the scale with you... {stat:sack-with-cat}?! OVER! Twenty, I said. Twenty!",
               "by": "coop-worker"
             },
             {
@@ -2106,22 +2103,6 @@
               "at": {
                 "x": 5.2,
                 "z": -1.2
-              }
-            },
-            {
-              "say": "Out, the lot of it. Back on the shelves.",
-              "by": "coop-worker",
-              "gesture": "point"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "changeStat": "sack-weight",
-              "by": {
-                "stat": "sack-weight",
-                "times": -1,
-                "plus": 8
               }
             },
             {
@@ -2158,7 +2139,7 @@
               }
             },
             {
-              "say": "Right, on the scale with you... Light. STILL light!",
+              "say": "Right, on the scale with you... {stat:sack-with-cat}. Light. STILL light!",
               "by": "coop-worker"
             },
             {
@@ -2174,9 +2155,6 @@
                 "x": 5.2,
                 "z": -1.2
               }
-            },
-            {
-              "say": "Not heavy enough. Me plus that lot."
             }
           ]
         },
@@ -2225,15 +2203,21 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "go",
           "when": [
             {
-              "flag": "sack-seen"
+              "not": {
+                "stat": "weight",
+                "atLeast": 8
+              }
             }
           ],
           "effects": [
             {
-              "say": "The sack's on it. The needle says {stat:sack-weight} kilos."
+              "sound": "sfx/footstep"
+            },
+            {
+              "say": "Seven kilos. Seven kilos of pure musician."
             }
           ]
         },
@@ -2244,7 +2228,7 @@
               "sound": "sfx/footstep"
             },
             {
-              "say": "Seven kilos. Seven kilos of pure musician."
+              "say": "{stat:weight} kilos. Seven of them pure musician."
             }
           ]
         }

@@ -34,7 +34,7 @@ export function coveredByOffer(ask: string, offers: readonly Offer[]): boolean {
 }
 
 /**
- * The written chats to play: the game's own (content/chats.json, schema 1.93, which a game from
+ * The written chats to play: the game's own (content/chats.json, schema 1.94, which a game from
  * Annie brings), else the ones the engine ships.
  */
 export const gameChats = (content: GameSession['content']): (() => Promise<WrittenChats>) =>
