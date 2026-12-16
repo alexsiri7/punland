@@ -1562,6 +1562,14 @@
         "file": "models/objects/launch-flyer.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/no-foxes-sign",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/no-foxes-sign.glb",
+        "placeholder": false
+      }
     }
   ]
 }
