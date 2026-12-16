@@ -934,6 +934,11 @@
       "status": "passed",
       "date": "2026-12-15",
       "previews": "docs/screenshots/blender/launch-flyer"
+    },
+    "object/no-foxes-sign": {
+      "status": "passed",
+      "date": "2026-12-16",
+      "previews": "docs/screenshots/blender/no-foxes-sign"
     }
   }
 }
