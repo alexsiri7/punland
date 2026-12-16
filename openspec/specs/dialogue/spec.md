@@ -310,8 +310,13 @@ While the player is in a conversation, and while lines go between the player and
 
 #### Scenario: A companion keeps the room's view
 - GIVEN a character whose sheet says `closeUp: false`, such as a companion who goes everywhere with the player
-- WHEN the player talks with it, or lines go between the two
+- WHEN lines go between the two in passing or in a cutscene, or a cutscene starts a chat with it
 - THEN the room stays in its own view and the two turn to face each other
+
+#### Scenario: Chatting with a companion
+- GIVEN a character whose sheet says `closeUp: false`
+- WHEN the player opens a chat with it, by clicking it or showing it something
+- THEN the view moves in behind the player's head, facing the character, as for any conversation
 
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers

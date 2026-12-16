@@ -200,12 +200,20 @@ test('Talking offline with written chats', async ({ page }) => {
   await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
 
   // A question picked is answered by its written reply, and isn't offered again.
-  const first = panel.locator('.dialogue-options button').first();
-  const asked = ((await first.textContent()) ?? '').replace(/^\d+\.?\s*/, '').trim();
-  const topic = written.flatMap((stage) => stage.topics).find((t) => asked.endsWith(t.ask));
-  expect(topic, asked).toBeDefined();
+  const asks = written.flatMap((stage) => stage.topics);
+  const texts = (await panel.locator('.dialogue-options button').allTextContents()).map((t) => t.replace(/^\d+\.?\s*/, '').trim());
+  const at = texts.findIndex((text) => asks.some((t) => text.endsWith(t.ask)));
+  expect(at, texts.join(' | ')).toBeGreaterThanOrEqual(0);
+  const first = panel.locator('.dialogue-options button').nth(at);
+  const topic = asks.find((t) => texts[at]!.endsWith(t.ask));
   await first.click();
   await expect(panel).toContainText(topic!.reply);
+
+  // What sets a trigger off (here, asking for work) is asked among the replies, and the talk goes on.
+  const work = panel.getByRole('button', { name: /Is there any work going here\?/ });
+  await work.click();
+  await expect(panel.locator('.dialogue-options button').first()).toBeVisible();
+  await expect(panel).not.toContainText('The conversation is over.');
   await page.screenshot({ path: '/tmp/punland-offline-chat.png' });
   expect(serverCalls).toBe(0);
 });

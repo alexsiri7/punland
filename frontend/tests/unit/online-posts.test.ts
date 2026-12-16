@@ -57,3 +57,25 @@ describe('online posts', () => {
     expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['starchy', 'husk'] });
   });
 });
+
+// worlds spec, "A message is in its post": a message the player reads online (a post, a comment, an
+// ad, a headline) is written in the post's picture, a `caption` or a line by whoever posted it, never
+// quoted in the player's own line, which would put it in his mouth instead of the picture.
+describe('online messages', () => {
+  const quoting = /(^|[\s:])['"“‘]|[.!?,]['"”’]/u;
+  const allLooks = Object.entries(content.rooms)
+    .filter(([, room]) => room.world === POST_WORLD)
+    .flatMap(([roomId, room]) =>
+      room.hotspots.flatMap((hotspot) =>
+        hotspot.interactions
+          .filter((interaction) => interaction.verb === 'look')
+          .flatMap((interaction) =>
+            interaction.effects.flatMap((e) => ('say' in e && e.by === undefined ? [[`${roomId} ${hotspot.id}`, e.say] as const] : [])),
+          ),
+      ),
+    );
+
+  it.each(allLooks)('%s: the player quotes no message', (_, line) => {
+    expect(line).not.toMatch(quoting);
+  });
+});

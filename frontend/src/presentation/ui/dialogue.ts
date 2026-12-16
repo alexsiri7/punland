@@ -742,7 +742,8 @@ export function createDialoguePanel(
     }
     // Without the AI, what the character still holds for the player stays in reach (dialogue spec,
     // "Never silent while a character holds what you need"): the conversation stays open with it.
-    const offered = !alreadyEnded && reason ? (session.offers?.(character) ?? []) : [];
+    // Written chats (`scripted`) ask a trigger by its words among the replies, so the talk goes on: not as a button too.
+    const offered = !alreadyEnded && reason ? (session.offers?.(character) ?? []).filter((o) => reason !== 'scripted' || o.kind !== 'say' || !turn.options.some((option) => option.text === o.text)) : [];
     const over = alreadyEnded || (turn.ended && offered.length === 0);
     isOver = over;
     const scriptedOver = keptScripted && !fellBackLine && !showingItem && over;

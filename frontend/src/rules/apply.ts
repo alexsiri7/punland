@@ -175,6 +175,7 @@ import {
   MUSICIANS_STAT,
   statValue,
   sumsOf,
+  postMessage,
   postSubject,
   type PostSubject,
   thoughtOf,
@@ -1140,11 +1141,12 @@ function travelTownClock(state: GameState, movedRoom: boolean): GameState {
 
 /** A cutscene's effects, each line followed by a wait while it is up, so no click can hush the rest. */
 /**
- * A click's effects: with two lines or more they are an exchange, a cutscene paced like a room's,
- * each line held while it is up, so the player's clicks wait (a single line may be clicked away).
+ * A click's effects: with two lines or more (a title card counts, as an online post's message) they
+ * are an exchange, a cutscene paced like a room's, each line held while it is up, so the player's
+ * clicks wait and a line before a message is read before it (a single line may be clicked away).
  */
 function exchange(effects: readonly Effect[]): readonly Effect[] {
-  return effects.filter((effect) => 'say' in effect).length > 1 ? paced(effects) : effects;
+  return effects.filter((effect) => 'say' in effect || 'caption' in effect).length > 1 ? paced(effects) : effects;
 }
 
 function paced(effects: readonly Effect[]): Effect[] {
@@ -1556,10 +1558,10 @@ function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boole
  * item whose conditions hold, or with `item`, its first `use` of that item whose conditions
  * hold, else the item's refusal.
  */
-/** A look's post subject, as the `interacted` event's `post`, when it has one. */
-function lookSubject(content: Content, hotspot: Hotspot, interaction: Interaction): { post?: PostSubject } {
+/** A look's post subject, as the `interacted` event's `post`, when it has one, and whether it carries a message. */
+function lookSubject(content: Content, hotspot: Hotspot, interaction: Interaction): { post?: PostSubject; message?: true } {
   const post = postSubject(content, hotspot, interaction);
-  return post ? { post } : {};
+  return { ...(post && { post }), ...(postMessage(interaction) && { message: true as const }) };
 }
 
 function interact(

@@ -32,6 +32,35 @@
         {
           "when": [
             {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "leave-home"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map of Punland, in Literal Village. Here a map is a drawing of a field. I'll take the coach when it's time."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "act": "4-home"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A map of Punland. It can stay in the bag till Saturday's coach."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
               "not": {
                 "world": "street"
               }
@@ -46,26 +75,6 @@
             },
             {
               "goTo": "map"
-            }
-          ]
-        },
-        {
-          "when": [
-            {
-              "world": "street"
-            },
-            {
-              "flag": "went-home"
-            },
-            {
-              "not": {
-                "goal": "leave-home"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "A map of Punland, in Literal Village. Here a map is a drawing of a field. I'll take the coach when it's time."
             }
           ]
         },

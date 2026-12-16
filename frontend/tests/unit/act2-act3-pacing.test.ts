@@ -165,7 +165,8 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       },
     };
     const { state, events } = play(inTimeline, [{ type: 'activate', hotspot: 'stories' }]);
-    const lines = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    // The flyer is a post's message (a caption), the player's reaction a line.
+    const lines = events.flatMap((e) => (e.type === 'said' || e.type === 'captioned' ? [e.type === 'said' ? e.line : e.text] : []));
     expect(state.goals).toContain('find-out');
     expect(lines.some((l) => /WORLD PREMIERE TONIGHT/i.test(l))).toBe(true);
     expect(lines.some((l) => /launching a brand-new song on my stage/i.test(l))).toBe(true);
