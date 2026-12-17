@@ -1720,26 +1720,86 @@
             {
               "id": "talk-case",
               "name": "Put the case on the board",
-              "description": "I've got clues all over the place. Time to pin them up and see what they say.",
+              "description": "I've got clues all over the place. Time to pin them up and see what's missing.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "The board at Starchy and Husk's office needs more: something about Bark's new song, a print of his own paw, and what the Song Master was writing last."
+                  "text": "Starchy and Husk's board is at their office. Pin up what you've got and the gaps show what's still out there."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "Bark's launch party flyer is up on a noticeboard in town. His guitar shows his paw if you dust it, and police tape lifts a print. A pencil brings up what was pressed into a notepad."
+                  "text": "Once every gap on the board is filled, tie together the photos that say the same thing, and Starchy tells the story they make."
+                }
+              ]
+            },
+            {
+              "id": "hunt-bark-print",
+              "name": "Match the print to Bark's paw",
+              "description": "There's a dog's print in the red at the Song Master's. I need Bark's own paw print to hold up next to it.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Bark's paws are all over his own things. Something in his flat he handles every day."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "His guitar shows his paw if you dust it, and something sticky lifts a print. The Co-op bakery and the High Street might help."
                 },
                 {
                   "after": {
                     "asks": 3
                   },
-                  "text": "The flyer is on the Co-op noticeboard. Dust Bark's guitar with the sugar doughnut from the Co-op bakery, lift the print with the loose police tape on the High Street, and rub Starchy's pencil over Bark's notepad."
+                  "text": "Dust Bark's guitar with the sugar doughnut from the Co-op bakery, then lift the print with the loose police tape on the High Street."
+                }
+              ]
+            },
+            {
+              "id": "hunt-flyer",
+              "name": "Find out what Bark's up to tonight",
+              "description": "Bark's launching something tonight. Folk round town must have seen it advertised.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "A launch gets advertised. Look at the noticeboards in town."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Bark's launch party flyer is on the Co-op noticeboard."
+                }
+              ]
+            },
+            {
+              "id": "hunt-rubbing",
+              "name": "Read what was on Bark's notepad",
+              "description": "The top sheet's torn off Bark's notepad, but whatever was written on it pressed through.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "What's pressed into a page comes up if you shade over it."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Rub Starchy's pencil over Bark's notepad."
                 }
               ]
             },
