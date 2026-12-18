@@ -24,11 +24,17 @@ export interface DialogueOption {
   show?: string;
 }
 
+/** Persistent per-NPC relational attitude toward Paws across turns and return visits. */
+export const ATTITUDES = ['cold', 'annoyed', 'guarded', 'neutral', 'warm', 'impressed', 'fond'] as const;
+export type Attitude = (typeof ATTITUDES)[number];
+
 /** Partial NPC line streamed while Call 1 / Call 2 are running (`streaming: true` for live token deltas). */
 export interface DialogueLinePreview {
   readonly line: string;
   readonly mood?: Mood | null;
   readonly gesture?: Gesture | null;
+  readonly attitude?: Attitude | null;
+  readonly attitude_changed?: boolean;
   readonly streaming?: boolean;
 }
 
@@ -64,6 +70,9 @@ export interface DialogueTurn {
    */
   mood?: Mood | null;
   gesture?: Gesture | null;
+  /** Persistent relational attitude toward the cat, and whether it shifted on this turn. */
+  attitude?: Attitude | null;
+  attitude_changed?: boolean;
   /**
    * Dev-only provenance for which model answered this turn (issue #702).
    * Omitted in production builds and default server play; shown as a small dev-only badge on the

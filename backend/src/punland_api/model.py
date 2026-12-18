@@ -45,6 +45,8 @@ def effort_variants(effort: str) -> list[dict[str, Any]]:
 # feel"): the game plays them on its body and face. Anything else is dropped.
 MOODS = ("neutral", "bored", "curious", "smug", "panicked", "surprised")
 GESTURES = ("nod", "headshake", "shrug", "point", "wave", "clap", "look")
+# Persistent per-NPC relational attitude toward Paws across turns and return visits.
+ATTITUDES = ("cold", "annoyed", "guarded", "neutral", "warm", "impressed", "fond")
 OPTION_KINDS = ("talk", "leave", "name", "show", "trigger")
 
 OPTION_ITEM_SCHEMA: dict[str, Any] = {
@@ -125,6 +127,21 @@ ANSWER_SCHEMA: dict[str, Any] = {
         "gesture": {
             "anyOf": [{"type": "string", "enum": list(GESTURES)}, {"type": "null"}],
         },
+        "attitude": {
+            "anyOf": [{"type": "string", "enum": list(ATTITUDES)}, {"type": "null"}],
+            "description": (
+                "Your ongoing attitude toward the cat after this exchange (cold, annoyed, "
+                "guarded, neutral, warm, impressed, or fond)."
+            ),
+        },
+        "remember": {
+            "anyOf": [{"type": "string"}, {"type": "null"}],
+            "description": (
+                "Optional short 1-sentence memory (<=120 chars) ONLY if something memorable "
+                "happened this turn (promise, insult, compliment, apology, joke, or personal "
+                "detail); null on routine turns."
+            ),
+        },
         "option_check": {
             "type": "string",
             "description": (
@@ -187,6 +204,21 @@ def _static_anthropic_npc_schema(*, include_triggers: bool) -> dict[str, Any]:
         },
         "mood": {"anyOf": [{"type": "string", "enum": list(MOODS)}, {"type": "null"}]},
         "gesture": {"anyOf": [{"type": "string", "enum": list(GESTURES)}, {"type": "null"}]},
+        "attitude": {
+            "anyOf": [{"type": "string", "enum": list(ATTITUDES)}, {"type": "null"}],
+            "description": (
+                "Your ongoing attitude toward the cat after this exchange (cold, annoyed, "
+                "guarded, neutral, warm, impressed, or fond)."
+            ),
+        },
+        "remember": {
+            "anyOf": [{"type": "string"}, {"type": "null"}],
+            "description": (
+                "Optional short 1-sentence memory (<=120 chars) ONLY if something memorable "
+                "happened this turn (promise, insult, compliment, apology, joke, or personal "
+                "detail); null on routine turns."
+            ),
+        },
     }
     if include_triggers:
         return {

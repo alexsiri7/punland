@@ -1,5 +1,6 @@
 import {
   ANSWER_PREFIX,
+  type Attitude,
   characterDealNotYet,
   DEAL_GIVE_PREFIX,
   DEAL_REVEAL_PREFIX,
@@ -180,6 +181,52 @@ export function createDialoguePanel(
   panel.hidden = true;
   const name = doc.createElement('h2');
   name.className = 'dialogue-name';
+  // Evolving per-NPC attitude pill shown when the character has a non-neutral feeling toward Paws.
+  const attitudeBadge = doc.createElement('span');
+  attitudeBadge.className = 'dialogue-attitude';
+  attitudeBadge.setAttribute('role', 'status');
+  attitudeBadge.hidden = true;
+  const ATTITUDE_LABELS: Partial<Record<Attitude, string>> = {
+    cold: 'Cold',
+    annoyed: 'Annoyed',
+    guarded: 'Guarded',
+    warm: 'Warm',
+    impressed: 'Impressed',
+    fond: 'Fond',
+  };
+  let attitudeShiftTimer: ReturnType<typeof setTimeout> | null = null;
+  const clearAttitude = () => {
+    if (attitudeShiftTimer !== null) {
+      clearTimeout(attitudeShiftTimer);
+      attitudeShiftTimer = null;
+    }
+    attitudeBadge.hidden = true;
+    attitudeBadge.textContent = '';
+    attitudeBadge.classList.remove('shifted');
+    delete attitudeBadge.dataset.attitude;
+  };
+  const showAttitude = (attitude?: Attitude | null, shifted = false) => {
+    const label = attitude ? ATTITUDE_LABELS[attitude] : undefined;
+    if (!attitude || !label) {
+      clearAttitude();
+      return;
+    }
+    const changed = shifted || (attitudeBadge.dataset.attitude !== undefined && attitudeBadge.dataset.attitude !== attitude);
+    attitudeBadge.dataset.attitude = attitude;
+    attitudeBadge.textContent = label;
+    attitudeBadge.hidden = false;
+    if (changed) {
+      attitudeBadge.classList.remove('shifted');
+      if (attitudeShiftTimer !== null) clearTimeout(attitudeShiftTimer);
+      // Re-trigger animation cleanly across turns.
+      void attitudeBadge.offsetWidth;
+      attitudeBadge.classList.add('shifted');
+      attitudeShiftTimer = setTimeout(() => {
+        attitudeBadge.classList.remove('shifted');
+        attitudeShiftTimer = null;
+      }, 900);
+    }
+  };
   const said = doc.createElement('p');
   said.className = 'dialogue-said';
   const line = doc.createElement('p');
@@ -261,7 +308,7 @@ export function createDialoguePanel(
   talk.append(log, said, line, note);
   const head = doc.createElement('header');
   head.className = 'dialogue-head';
-  head.append(name, actions);
+  head.append(name, attitudeBadge, actions);
   panel.append(head, talk, options, ownReply, showTray);
   /** Keeps the newest line in sight at the foot of the talk. */
   const toFoot = () => {
@@ -636,6 +683,7 @@ export function createDialoguePanel(
     panel.classList.remove('over');
     closeTray();
     clearSource();
+    clearAttitude();
     voice.stop();
     log.replaceChildren();
     // A show's own effects may close the drawer, which then opens again for its reaction.
@@ -743,6 +791,9 @@ export function createDialoguePanel(
             : `${who} seems lost in thought for a moment.`
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
+    if (turn.attitude !== undefined) {
+      showAttitude(turn.attitude, Boolean(turn.attitude_changed) && !alreadySpoke);
+    }
     on.turn?.(character, turn, alreadySpoke, said.hidden ? undefined : said.textContent || undefined);
     if (streamedAny && finalLine && !keptScripted && reason === undefined) {
       feedStream(finalLine, true);
@@ -942,6 +993,7 @@ export function createDialoguePanel(
       showOptionsLoading();
       if (!isDelta) {
         streamedLine = spoken;
+        if (preview.attitude !== undefined) showAttitude(preview.attitude, Boolean(preview.attitude_changed));
         if (streamBlips === 0) voice.speak(character, spoken);
         on.spoke?.(character, { ...preview, line: spoken });
         if (namesIn(session.content, session.state, spoken).length > 0) {
@@ -1098,6 +1150,7 @@ export function createDialoguePanel(
     line.classList.remove('thinking', 'streaming');
     closeTray();
     clearSource();
+    clearAttitude();
     voice.stop();
     panel.classList.remove('over');
     note.hidden = true;

@@ -41,12 +41,14 @@ from .characters import (
     collect_hints,
 )
 from .facts import DealFact, GameFacts, LatestSong, Objective, all_hold
-from .model import GESTURES, MOODS, OPTION_KINDS, Reply, ToolCall
+from .model import ATTITUDES, GESTURES, MOODS, OPTION_KINDS, Reply, ToolCall
 
 # Up to MAX_FIRES triggers/deals may fire in one reply, in order (#536).
 MAX_FIRES = 3
 DEAL_REVEAL_PREFIX = "reveal:"
 DEAL_GIVE_PREFIX = "give:"
+MAX_MEMORIES = 6
+MEMORY_MAX_CHARS = 140
 
 HISTORY_LIMIT = 40
 # Each model call is sent only the last HISTORY_SENT exchanges (a reply and its answer), so a long
@@ -139,6 +141,7 @@ ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"triggers"?: [{"id": "<id>", "instrument"?: "<choice>"}], "line": "<speech>", '
     f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}", '
+    f'"attitude"?: "{"|".join(ATTITUDES)}", "remember"?: "<short 1-sentence memory or null>", '
     '"option_check": "<max 20 words: spoken-only facts + what line just answered>", '
     '"options": [{"text": "<reply>", "kind": "talk|leave|name|show|trigger", '
     '"item"?: "<item>", "trigger"?: "<id>"}]}. '
@@ -454,6 +457,31 @@ def option_from_spec(
     )
 
 
+_TRIVIAL_MEMORIES = frozenset({"none", "null", "n/a", "nothing", "nothing new", "-"})
+
+
+def sanitize_memory(raw: Any, *, secret_name: str | None = None) -> str | None:
+    """Clean a candidate 1-line NPC memory, rejecting trivial notes or secret-name leaks."""
+    if not isinstance(raw, str):
+        return None
+    text = " ".join(plain(raw).split()).strip(" \"'•-")
+    if len(text) < 6 or text.lower().rstrip(".!") in _TRIVIAL_MEMORIES:
+        return None
+    if secret_name and says_name(secret_name, text):
+        return None
+    return _capped(text, MEMORY_MAX_CHARS)
+
+
+def merge_memories(existing: tuple[str, ...], new_memory: str | None) -> tuple[str, ...]:
+    """Append a non-duplicate memory, keeping the most recent MAX_MEMORIES entries."""
+    items = list(existing)
+    if new_memory:
+        low = new_memory.lower().rstrip(".!")
+        if not any(m.lower().rstrip(".!") == low or low in m.lower() for m in items):
+            items.append(new_memory)
+    return tuple(items[-MAX_MEMORIES:])
+
+
 @dataclass(frozen=True)
 class Conversation:
     # Each entry a speaker and text; one from before what is settled last changed has "past": True.
@@ -463,6 +491,10 @@ class Conversation:
     # The options offered last turn that set something off when picked, as worked out when they
     # were made: each its text, and "fires" (a trigger id) and/or "names".
     options: tuple[dict[str, Any], ...] = ()
+    # Persistent relational attitude toward the cat (one of ATTITUDES).
+    attitude: str | None = None
+    # Short memorable moments from earlier chats with the cat (capped at MAX_MEMORIES).
+    memories: tuple[str, ...] = ()
 
     def to_state(self) -> dict[str, Any]:
         state: dict[str, Any] = {
@@ -472,11 +504,26 @@ class Conversation:
             state["settled"] = list(self.settled)
         if self.options:
             state["options"] = [dict(o) for o in self.options]
+        if self.attitude is not None:
+            state["attitude"] = self.attitude
+        if self.memories:
+            state["memories"] = list(self.memories)
         return state
 
     @classmethod
     def from_state(cls, state: dict[str, Any]) -> "Conversation":
         settled = state.get("settled")
+        raw_att = state.get("attitude")
+        attitude = raw_att if isinstance(raw_att, str) and raw_att in ATTITUDES else None
+        raw_mem = state.get("memories")
+        memories: tuple[str, ...] = ()
+        if isinstance(raw_mem, list):
+            cleaned: list[str] = []
+            for item in raw_mem:
+                m = sanitize_memory(item)
+                if m is not None:
+                    cleaned.append(m)
+            memories = tuple(cleaned[-MAX_MEMORIES:])
         return cls(
             history=tuple(
                 {
@@ -497,6 +544,8 @@ class Conversation:
                 for o in state.get("options", ())
                 if isinstance(o, dict) and isinstance(o.get("text"), str)
             ),
+            attitude=attitude,
+            memories=memories,
         )
 
     def picked(self, reply: str | None) -> dict[str, Any] | None:
@@ -581,6 +630,9 @@ class CatContext:
     relationship_note: str | None = None
     # Concise canon recap of Paws's journey up to the current act.
     story_so_far: str | None = None
+    # Stored per-NPC evolving attitude & memorable moments from earlier visits.
+    attitude: str | None = None
+    memories: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -639,6 +691,8 @@ class Prompt:
     stay: bool = False
     # True when active briefs carry explicit Cat-option scene directions.
     has_scene_notes: bool = False
+    # Stored per-NPC attitude before this turn (used to detect shifts on Call 1).
+    previous_attitude: str | None = None
     # Two-brain isolation payloads (Call 1 NPC messages + Call 2 CatContext; None in compact mode).
     npc_messages: list[dict[str, Any]] | None = None
     cat_context: CatContext | None = None
@@ -656,6 +710,8 @@ class NpcAnswer:
     line: str
     mood: str | None = None
     gesture: str | None = None
+    attitude: str | None = None
+    remember: str | None = None
 
 
 @dataclass(frozen=True)
@@ -673,6 +729,9 @@ class Answer:
     # How the character shows what it feels as it says the line: one of MOODS and GESTURES, or None.
     mood: str | None = None
     gesture: str | None = None
+    # Persistent relational attitude and optional 1-sentence memory emitted by Call 1.
+    attitude: str | None = None
+    remember: str | None = None
     # Structured metadata per option when parsed from structured option objects (None for legacy).
     option_specs: tuple[OptionSpec | None, OptionSpec | None, OptionSpec | None] | None = None
 
@@ -698,6 +757,9 @@ class Outcome:
     # How the character shows what it feels as it says its line (MOODS, GESTURES), if it said.
     mood: str | None = None
     gesture: str | None = None
+    # Persistent attitude toward the cat and whether it shifted on this turn.
+    attitude: str | None = None
+    attitude_changed: bool = False
 
 
 def canned(
@@ -1038,6 +1100,7 @@ def prepare(
         has_not_yet=has_not_yet,
         stay=stay,
         has_scene_notes=bool(scene_notes),
+        previous_attitude=conv.attitude,
         npc_messages=npc_msgs,
         cat_context=cat_ctx,
     )
@@ -1490,7 +1553,29 @@ def conclude(
         metrics["name_prepended"] = name_prepended
         metrics["suggested_modified"] = suggested_modified
         metrics["shows_modified"] = shows_modified
-    after = replace(conv, history=tuple(history[-HISTORY_LIMIT:]), options=option_tags(offered))
+    if cat_entry is not None:
+        raw_attitude = getattr(answer, "attitude", None)
+        next_attitude = raw_attitude or conv.attitude
+        attitude_changed = bool(
+            next_attitude
+            and next_attitude != conv.attitude
+            and not (conv.attitude is None and next_attitude == "neutral")
+        )
+        secret_name = prompt.character_name if hide_name else None
+        cleaned_memory = sanitize_memory(getattr(answer, "remember", None), secret_name=secret_name)
+        next_memories = merge_memories(conv.memories, cleaned_memory)
+    else:
+        next_attitude = conv.attitude
+        attitude_changed = False
+        next_memories = conv.memories
+
+    after = replace(
+        conv,
+        history=tuple(history[-HISTORY_LIMIT:]),
+        options=option_tags(offered),
+        attitude=next_attitude,
+        memories=next_memories,
+    )
     return after, Outcome(
         line=line,
         options=offered,
@@ -1499,6 +1584,8 @@ def conclude(
         choices=choices or None,
         mood=answer.mood if line else None,
         gesture=answer.gesture if line else None,
+        attitude=next_attitude,
+        attitude_changed=attitude_changed,
     )
 
 
@@ -1807,7 +1894,14 @@ def build_messages(
     system.append("### OUTPUT CONTRACT")
     system.append(LENGTH)
     system.append(PUNS)
+    if not compact:
+        system.append(NPC_ATTITUDE_RULE)
     system.append(COMPACT_ANSWER_FORMAT if compact else ANSWER_FORMAT)
+    if not compact:
+        mem_lines = _npc_memory_lines(conv)
+        if mem_lines:
+            system.append("### YOUR MEMORY & ATTITUDE TOWARD THE CAT")
+            system.extend(mem_lines)
     if stay:
         system.append(STAY)
     if taggable:
@@ -1909,9 +2003,45 @@ NPC_ONLY_PUNS = (
 NPC_ONLY_ANSWER_FORMAT = (
     "Answer only with JSON: "
     '{"triggers"?: [{"id": "<id>", "instrument"?: "<choice>"}], "line": "<speech>", '
-    f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}"}}. '
+    f'"mood": "{"|".join(MOODS)}", "gesture"?: "{"|".join(GESTURES)}", '
+    f'"attitude"?: "{"|".join(ATTITUDES)}", "remember"?: "<short 1-sentence memory or null>"}}. '
     "Plain spoken words only: no markdown, asterisks, stage directions, or lists."
 )
+NPC_ATTITUDE_RULE = (
+    "EVOLVING ATTITUDE, MEMORY & REACTIONS: "
+    "(1) Show real reactions to what the cat says: pick an expressive 'mood' "
+    f"({'|'.join(MOODS)}) and 'gesture' ({'|'.join(GESTURES)}) whenever your reply has feeling "
+    "(don't default everything to neutral with no gesture). "
+    "(2) Set 'attitude' to how you feel about the cat AFTER this exchange "
+    f"({'|'.join(ATTITUDES)}); shift gradually when earned (rudeness/pushiness -> annoyed/cold; "
+    "apology, charm, kindness, or wit -> thaw toward guarded/neutral/warm/impressed/fond). "
+    "(3) Set 'remember' ONLY when something genuinely memorable happens this turn (a promise, "
+    "insult, compliment, apology, inside joke, or personal detail — 1 short sentence, <=120 "
+    "chars, never including any secret name you haven't told him); leave 'remember' null on "
+    "routine turns. "
+    "(4) HARD RULE: Your attitude colors your tone and banter, NEVER blocks required game "
+    "triggers, deals, or puzzle answers — still fire them when their conditions are met."
+)
+
+
+def _npc_memory_lines(conv: Conversation) -> list[str]:
+    """Current relational attitude and remembered moments from earlier chats with the cat."""
+    lines: list[str] = []
+    if conv.attitude and conv.attitude != "neutral":
+        lines.append(
+            f"- Your current attitude toward the cat from earlier chats: {conv.attitude} "
+            "(let this color your tone and greeting; shift naturally if he wins you over or "
+            "pushes you)."
+        )
+    if conv.memories:
+        lines.append(
+            "- Specific things you remember about your chats with the cat: "
+            + "; ".join(conv.memories[-MAX_MEMORIES:])
+            + "."
+        )
+    return lines
+
+
 NPC_UNKNOWN_RULE = (
     "CRITICAL: If the cat asks where someone is, how to reach someone, or how to solve a goal "
     "that your notes, knowledge, or triggers above do NOT explicitly answer, NEVER invent any "
@@ -2050,7 +2180,12 @@ def build_npc_messages(
     system.append("### OUTPUT CONTRACT")
     system.append(LENGTH)
     system.append(NPC_ONLY_PUNS)
+    system.append(NPC_ATTITUDE_RULE)
     system.append(NPC_ONLY_ANSWER_FORMAT)
+    mem_lines = _npc_memory_lines(conv)
+    if mem_lines:
+        system.append("### YOUR MEMORY & ATTITUDE TOWARD THE CAT")
+        system.extend(mem_lines)
 
     priority: list[str] = []
     priority.extend(
@@ -2447,6 +2582,8 @@ def _build_cat_context(
         past_summary=past_summary,
         relationship_note=relationship_note,
         story_so_far=story_so_far,
+        attitude=conv.attitude,
+        memories=conv.memories,
     )
 
 
@@ -2524,10 +2661,23 @@ CAT_BRAIN_SYSTEM = (
 )
 
 
+_ATTITUDE_CAT_HINTS: dict[str, str] = {
+    "cold": "they're frosty toward you — break the ice, apologize, or stay businesslike",
+    "annoyed": "they're visibly irritated with you — smooth things over, apologize, or tease back",
+    "guarded": "they're cautious around you — earn their trust or keep it respectful",
+    "warm": "they've warmed up to you — friendly banter lands well",
+    "impressed": "they're genuinely impressed by you — lean into the confidence or thank them",
+    "fond": "they're really fond of you — warm, genuine options fit best",
+}
+
+
 def build_cat_options_messages(
     prompt: Prompt,
     npc_line: str = "",
     fired_ids: tuple[str, ...] = (),
+    *,
+    npc_attitude: str | None = None,
+    new_memory: str | None = None,
 ) -> list[dict[str, Any]]:
     """Call 2 (Cat Brain) prompt: ONLY Cat state + labeled spoken transcript (ZERO NPC sheet).
 
@@ -2634,6 +2784,21 @@ def build_cat_options_messages(
         state_lines.append(f"- Punland Charts right now: {_listed(list(ctx.charts), 4)}.")
     if ctx.relationship_note:
         state_lines.append(f"- Your relationship with this person: {ctx.relationship_note}")
+    current_attitude = npc_attitude or ctx.attitude
+    if current_attitude and current_attitude in _ATTITUDE_CAT_HINTS:
+        state_lines.append(
+            f"- How they seem to feel about you right now: {current_attitude} "
+            f"({_ATTITUDE_CAT_HINTS[current_attitude]})."
+        )
+    safe_new_mem = sanitize_memory(
+        new_memory,
+        secret_name=ctx.character_name if (ctx.hide_name and not cat_knows_npc_name) else None,
+    )
+    all_memories = merge_memories(ctx.memories, safe_new_mem)
+    if all_memories:
+        state_lines.append(
+            f"- Memorable moments from your chats with them: {_listed(list(all_memories[-4:]), 4)}."
+        )
     if ctx.past_summary:
         state_lines.append(f"- What you and this person talked about before: {ctx.past_summary}")
 
@@ -3857,10 +4022,14 @@ def parse_npc_answer(text: str, *, allow_long: bool = False) -> NpcAnswer | None
     if not isinstance(line, str) or not line.strip():
         return None
     mood, gesture = data.get("mood"), data.get("gesture")
+    attitude = data.get("attitude")
+    remember = sanitize_memory(data.get("remember"))
     return NpcAnswer(
         line=trim_line(plain(line), soft=not allow_long),
         mood=mood if mood in MOODS else None,
         gesture=gesture if gesture in GESTURES else None,
+        attitude=attitude if attitude in ATTITUDES else None,
+        remember=remember,
     )
 
 
@@ -3914,11 +4083,15 @@ def parse_answer(text: str, opening: bool = False, *, allow_long: bool = False) 
     specs = tuple(item[1] for item in parsed_items if item is not None)
     option_specs = (specs[0], specs[1], specs[2]) if any(s is not None for s in specs) else None
     mood, gesture = data.get("mood"), data.get("gesture")
+    attitude = data.get("attitude")
+    remember = sanitize_memory(data.get("remember"))
     return Answer(
         line=trim_line(plain(line), soft=not allow_long),
         options=(texts[0], texts[1], texts[2]),
         mood=mood if mood in MOODS else None,
         gesture=gesture if gesture in GESTURES else None,
+        attitude=attitude if attitude in ATTITUDES else None,
+        remember=remember,
         option_specs=option_specs,
     )
 

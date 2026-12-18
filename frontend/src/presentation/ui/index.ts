@@ -184,6 +184,8 @@ export function mountUi(
           ended: false,
           ...(preview.mood !== undefined && { mood: preview.mood }),
           ...(preview.gesture !== undefined && { gesture: preview.gesture }),
+          ...(preview.attitude !== undefined && { attitude: preview.attitude }),
+          ...(preview.attitude_changed && { attitude_changed: true }),
         });
       },
       hold: () => progress.hold(),

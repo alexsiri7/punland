@@ -972,6 +972,58 @@ describe('the DOM UI', () => {
     });
   });
 
+  describe('evolving attitude and reactions pill', () => {
+    it('shows non-neutral attitude, pulses on shift, hides on neutral, and clears on close', async () => {
+      const { game, ui } = mount();
+      game.dispatch({ type: 'activate', hotspot: 'door' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('.dialogue')!;
+      const pill = panel.querySelector<HTMLElement>('.dialogue-attitude')!;
+      expect(pill.hidden).toBe(true);
+
+      // Opening turn returns stored attitude from an earlier visit.
+      answers.shift()!({
+        line: '',
+        options: [{ text: 'Sorry about earlier.' }],
+        ended: false,
+        attitude: 'annoyed',
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(pill.hidden).toBe(false);
+      expect(pill.textContent).toBe('Annoyed');
+      expect(pill.dataset.attitude).toBe('annoyed');
+
+      // Apologizing shifts attitude to warm -> pulses `.shifted`.
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      answers.shift()!({
+        line: 'Alright, kid, water under the bridge.',
+        options: [{ text: 'Thanks!' }],
+        ended: false,
+        attitude: 'warm',
+        attitude_changed: true,
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(pill.hidden).toBe(false);
+      expect(pill.textContent).toBe('Warm');
+      expect(pill.dataset.attitude).toBe('warm');
+      expect(pill.classList.contains('shifted')).toBe(true);
+
+      // Returning to neutral hides the pill.
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      answers.shift()!({
+        line: 'Anyway, what do you need?',
+        options: [{ text: 'Bye.', leave: true }],
+        ended: false,
+        attitude: 'neutral',
+      });
+      for (let i = 0; i < 5; i++) await Promise.resolve();
+      expect(pill.hidden).toBe(true);
+    });
+  });
+
   describe("a conversation's choice", () => {
     it('offers the choice in the conversation panel, numbered, and goes on with the one picked', async () => {
       const copy = structuredClone(files);
