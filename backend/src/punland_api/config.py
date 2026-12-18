@@ -17,7 +17,7 @@ DEFAULT_ORIGINS = (
     "https://dev.punland.app",
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
-DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"
+DEFAULT_DIALOGUE_MODEL = "mistral/mistral-medium-latest"
 DAILY_MODEL_CALLS = 1000
 CLIENT_MODEL_CALLS = 300
 MAX_SAVES = 10_000
