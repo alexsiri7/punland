@@ -162,6 +162,10 @@ class TurnAnswer(BaseModel):
     # they feel"): one of the moods and gestures the game plays, else left out.
     mood: str | None = None
     gesture: str | None = None
+    # Evolving relational attitude toward the cat (cold/annoyed/guarded/neutral/warm/impressed/fond)
+    # and whether it shifted on this turn.
+    attitude: str | None = None
+    attitude_changed: bool | None = None
 
     @classmethod
     def of(
@@ -185,6 +189,8 @@ class TurnAnswer(BaseModel):
             reason=reason,
             mood=outcome.mood,
             gesture=outcome.gesture,
+            attitude=outcome.attitude,
+            attitude_changed=True if outcome.attitude_changed else None,
         )
 
 
@@ -344,18 +350,34 @@ async def _ask_split(
     if prompt.asked_name and visible_line and not says_name(prompt.asked_name, visible_line):
         visible_line = f"I'm {prompt.asked_name}. {visible_line}"
 
+    next_attitude = npc_ans.attitude or prompt.previous_attitude
+    attitude_changed = bool(
+        next_attitude
+        and next_attitude != prompt.previous_attitude
+        and not (prompt.previous_attitude is None and next_attitude == "neutral")
+    )
     if on_npc_line is not None and visible_line:
         preview: dict[str, Any] = {"line": visible_line}
         if npc_ans.mood is not None:
             preview["mood"] = npc_ans.mood
         if npc_ans.gesture is not None:
             preview["gesture"] = npc_ans.gesture
+        if next_attitude is not None:
+            preview["attitude"] = next_attitude
+        if attitude_changed:
+            preview["attitude_changed"] = True
         on_npc_line(preview)
 
     cat_ans = None
     try:
         bump_calls()
-        cat_msgs = build_cat_options_messages(prompt, npc_line=visible_line, fired_ids=fired_ids)
+        cat_msgs = build_cat_options_messages(
+            prompt,
+            npc_line=visible_line,
+            fired_ids=fired_ids,
+            npc_attitude=next_attitude,
+            new_memory=npc_ans.remember,
+        )
         raw_cat = await _call_model(model, cat_msgs, schema_kind="cat_options")
         cat_text = raw_cat.text if isinstance(raw_cat, Reply) else str(raw_cat or "")
         cat_ans = parse_cat_options(cat_text) if cat_text else None
@@ -373,6 +395,8 @@ async def _ask_split(
                 options=AFTER_FIRING,
                 mood=npc_ans.mood,
                 gesture=npc_ans.gesture,
+                attitude=npc_ans.attitude,
+                remember=npc_ans.remember,
             ),
             fired_ids,
             choices,
@@ -383,6 +407,8 @@ async def _ask_split(
             options=cat_ans.options,
             mood=npc_ans.mood,
             gesture=npc_ans.gesture,
+            attitude=npc_ans.attitude,
+            remember=npc_ans.remember,
             option_specs=cat_ans.option_specs,
         ),
         fired_ids,

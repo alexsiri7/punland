@@ -1,4 +1,4 @@
-import { type Expression, type Gesture, type Mood, speechMs } from '../domain';
+import { type Attitude, type Expression, type Gesture, type Mood, speechMs } from '../domain';
 import type { AnimationName } from '../presentation/renderer';
 import { createLineQueue } from '../presentation/ui/speech';
 import type { GameSession } from './session';
@@ -32,6 +32,24 @@ const TALKS = ['talk', 'talk_b', 'talk_c'] as const;
 
 /** The clip a mood plays once with the upper body as the line starts (#499); `surprised` is the face's. */
 const MOOD_CLIPS: Partial<Record<Mood, AnimationName>> = { bored: 'bored', curious: 'curious', smug: 'smug', panicked: 'panicked' };
+/** Subtle fallback upper-body reaction for a character's ongoing attitude when no mood/gesture was set. */
+const ATTITUDE_CLIPS: Partial<Record<Attitude, AnimationName>> = {
+  cold: 'bored',
+  annoyed: 'headshake',
+  guarded: 'look',
+  warm: 'nod',
+  impressed: 'clap',
+  fond: 'wave',
+};
+/** Subtle reaction played when returning to talk to a character who remembers an attitude toward Paws. */
+const ATTITUDE_OPENING_CLIPS: Partial<Record<Attitude, AnimationName>> = {
+  cold: 'bored',
+  annoyed: 'bored',
+  guarded: 'look',
+  warm: 'wave',
+  impressed: 'nod',
+  fond: 'wave',
+};
 
 /** A stable hash of a line (FNV-1a), for choices that vary from line to line and play the same each time. */
 export function lineHash(text: string): number {
@@ -80,7 +98,7 @@ export function animate(
   conversationLeft(): void;
   once(): Once | null;
   /** A line the character says in an improvised chat (the AI's turn), with how it feels: said for as long as a line is up. */
-  spoke(character: string, line: string, mood?: Mood | null, gesture?: Gesture | null): void;
+  spoke(character: string, line: string, mood?: Mood | null, gesture?: Gesture | null, attitude?: Attitude | null): void;
 } {
   let walking = false;
   let once: { clip: AnimationName; until: number } | null = null;
@@ -165,11 +183,17 @@ export function animate(
   };
   /** Who shows a mood on its face now, to show it no more once its line is done. */
   const faces = new Set<string>();
-  /** A character's line starts: it talks, and shows what it does and how it feels (a gesture, a mood's clip, else a beat). */
-  const startLine = (who: string, line: string, mood?: Mood | null, gesture?: Gesture | null) => {
+  /** A character's line starts: it talks, and shows what it does and how it feels (a gesture, a mood's clip, a beat, or its attitude). */
+  const startLine = (
+    who: string,
+    line: string,
+    mood?: Mood | null,
+    gesture?: Gesture | null,
+    attitude?: Attitude | null,
+  ) => {
     play(who, talkFor(who, line));
     acting.talking?.(who, true);
-    const clip = gesture ?? (mood ? MOOD_CLIPS[mood] : undefined) ?? beatOf(line);
+    const clip = gesture ?? (mood ? MOOD_CLIPS[mood] : undefined) ?? beatOf(line) ?? (attitude ? ATTITUDE_CLIPS[attitude] : undefined);
     if (clip) acting.gesture?.(who, clip);
     if (mood === 'surprised') {
       faces.add(who);
@@ -303,14 +327,19 @@ export function animate(
       stopTalker();
     },
     once: () => (once && once.until > Date.now() ? lastOnce : null),
-    spoke(character, line, mood, gesture) {
+    spoke(character, line, mood, gesture, attitude) {
       const who = hotspotOf(character);
       clearTimeout(chatTimer);
       if (chatting !== null && chatting !== who) endLine(chatting);
       chatting = null;
-      if (who === null || line === '') return;
+      if (who === null) return;
+      if (line === '') {
+        const openingClip = attitude ? ATTITUDE_OPENING_CLIPS[attitude] : undefined;
+        if (openingClip) acting.gesture?.(who, openingClip);
+        return;
+      }
       chatting = who;
-      startLine(who, line, mood, gesture);
+      startLine(who, line, mood, gesture, attitude);
       chatTimer = setTimeout(() => {
         chatting = null;
         if (who !== speaker) endLine(who);

@@ -4,6 +4,8 @@
 // in ./auth.ts) and the game being played; the backend reads every game's character sheets itself, so none is ever sent.
 
 import {
+  ATTITUDES,
+  type Attitude,
   type DialogueLinePreview,
   type DialogueTurn,
   FALLBACK_REASONS,
@@ -70,9 +72,19 @@ function isDialogueTurn(value: unknown): value is DialogueTurn {
 }
 
 function normalizeTurn(turn: DialogueTurn): DialogueTurn {
-  // A mood or gesture the game doesn't play is left out (the backend drops them too).
+  // A mood, gesture, or attitude the game doesn't play is left out (the backend drops them too).
   // Legacy `goal_reached` / `reaches_goal` compatibility shims are optional on the wire and dropped here.
-  const { mood, gesture, goal_reached: _, options, ...rest } = turn as DialogueTurn & { goal_reached?: boolean };
+  const {
+    mood,
+    gesture,
+    attitude,
+    attitude_changed,
+    goal_reached: _,
+    options,
+    ...rest
+  } = turn as DialogueTurn & { goal_reached?: boolean };
+  const validAttitude =
+    typeof attitude === 'string' && (ATTITUDES as readonly string[]).includes(attitude) ? (attitude as Attitude) : undefined;
   return {
     ...rest,
     options: options.map(({ text, leave, show }) => ({
@@ -82,6 +94,8 @@ function normalizeTurn(turn: DialogueTurn): DialogueTurn {
     })),
     ...(typeof mood === 'string' && (MOODS as readonly string[]).includes(mood) && { mood }),
     ...(typeof gesture === 'string' && (GESTURES as readonly string[]).includes(gesture) && { gesture }),
+    ...(validAttitude !== undefined && { attitude: validAttitude }),
+    ...(attitude_changed === true && validAttitude !== undefined && { attitude_changed: true }),
   };
 }
 
@@ -93,10 +107,17 @@ function parseLinePreview(value: unknown): DialogueLinePreview | null {
   const gesture = typeof value.gesture === 'string' && (GESTURES as readonly string[]).includes(value.gesture)
     ? (value.gesture as DialogueLinePreview['gesture'])
     : undefined;
+  const attitude =
+    typeof value.attitude === 'string' && (ATTITUDES as readonly string[]).includes(value.attitude)
+      ? (value.attitude as Attitude)
+      : undefined;
+  const attitudeChanged = value.attitude_changed === true && attitude !== undefined;
   return {
     line: value.line,
     ...(mood !== undefined && { mood }),
     ...(gesture !== undefined && { gesture }),
+    ...(attitude !== undefined && { attitude }),
+    ...(attitudeChanged && { attitude_changed: true }),
   };
 }
 

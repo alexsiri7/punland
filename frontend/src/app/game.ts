@@ -316,8 +316,8 @@ export async function playGame(
       hover: mirror.hover,
       left,
       ended: shots.conversationLeft,
-      // The character says its improvised line with its body (#499): a talk loop, its mood and gesture.
-      turn: (character, turn) => animation.spoke(character, turn.line, turn.mood, turn.gesture),
+      // The character says its improvised line with its body (#499): a talk loop, its mood, gesture, and attitude.
+      turn: (character, turn) => animation.spoke(character, turn.line, turn.mood, turn.gesture, turn.attitude),
       // data-picture: the picture the picture view shows, for tests to wait on.
       picture: (file) => {
         container.dataset.picture = file;

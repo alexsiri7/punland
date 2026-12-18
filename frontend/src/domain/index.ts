@@ -61,6 +61,8 @@ export {
   unlockedHints,
 } from './hints';
 export {
+  ATTITUDES,
+  type Attitude,
   type DialogueLinePreview,
   type DialogueTurn,
   FALLBACK_REASONS,

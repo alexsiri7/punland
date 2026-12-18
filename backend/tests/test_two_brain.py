@@ -984,3 +984,133 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
     assert "Punland Charts right now: 1. Bark Anthony; 2. The Alley Cats." in cat_user
     assert "What you and this person talked about before:" in cat_user
     assert "Jam with me first" in cat_user
+
+
+def test_evolving_attitude_and_memories_persist_and_feed_both_brains() -> None:
+    from punland_api.conversation import MAX_MEMORIES, Answer, conclude, parse_npc_answer
+
+    # Backward compatibility: old stored states without attitude/memories load cleanly.
+    legacy = Conversation.from_state({"history": [{"speaker": "cat", "text": "Hi"}]})
+    assert legacy.attitude is None
+    assert legacy.memories == ()
+
+    # Round-trip serialization caps at MAX_MEMORIES and keeps valid attitude.
+    many = tuple(f"Memorable event number {i}." for i in range(MAX_MEMORIES + 3))
+    stored = Conversation(attitude="impressed", memories=many).to_state()
+    restored = Conversation.from_state(stored)
+    assert restored.attitude == "impressed"
+    assert len(restored.memories) == MAX_MEMORIES
+    assert restored.memories[-1] == f"Memorable event number {MAX_MEMORIES + 2}."
+
+    # Parse Call 1 JSON with attitude + remember.
+    npc = parse_npc_answer(
+        json.dumps(
+            {
+                "line": "Touch my scarf again and you're singing to an empty room.",
+                "mood": "smug",
+                "gesture": "headshake",
+                "attitude": "annoyed",
+                "remember": "Paws insulted my scarf.",
+            }
+        )
+    )
+    assert npc is not None
+    assert npc.attitude == "annoyed"
+    assert npc.remember == "Paws insulted my scarf."
+
+    chars = load_characters()
+    edgar = chars["second-crow"]
+    facts = GameFacts(act="1", met=["second-crow"])
+    p1 = prepare(edgar, Conversation(), "Your scarf looks ridiculous.", facts=facts)
+    ans1 = Answer(
+        line=npc.line,
+        options=("Sorry about the scarf.", "It's a bold look.", "Bye."),
+        mood=npc.mood,
+        gesture=npc.gesture,
+        attitude=npc.attitude,
+        remember=npc.remember,
+    )
+    conv1, out1 = conclude(Conversation(), p1, ans1)
+    assert conv1.attitude == "annoyed"
+    assert conv1.memories == ("Paws insulted my scarf.",)
+    assert out1.attitude == "annoyed"
+    assert out1.attitude_changed is True
+
+    # Return visit: opening returns remembered attitude and feeds attitude & memory to Cat Brain.
+    p_open = prepare(edgar, conv1, None, facts=facts)
+    cat_open = build_cat_options_messages(p_open)[1]["content"]
+    assert "How they seem to feel about you right now: annoyed" in cat_open
+    assert "Paws insulted my scarf." in cat_open
+    _, out_open = conclude(conv1, p_open, Answer(line="", options=("Sorry!", "Hi.", "Bye.")))
+    assert out_open.attitude == "annoyed"
+    assert out_open.attitude_changed is False
+
+    # Next spoken turn: Call 1 NPC Brain sees stored attitude and remembered moment.
+    p2 = prepare(edgar, conv1, "Hey, I'm really sorry about your scarf.", facts=facts)
+    assert p2.npc_messages is not None
+    npc_sys = p2.npc_messages[0]["content"]
+    assert "YOUR MEMORY & ATTITUDE TOWARD THE CAT" in npc_sys
+    assert "Your current attitude toward the cat from earlier chats: annoyed" in npc_sys
+    assert "Paws insulted my scarf." in npc_sys
+
+    # SSE endpoint emits attitude + attitude_changed on both `event: line` and `event: done`.
+    model = SplitMockModel(
+        [
+            json.dumps(
+                {
+                    "triggers": [],
+                    "line": "Well... that's decent of you, kid.",
+                    "mood": "curious",
+                    "gesture": "nod",
+                    "attitude": "warm",
+                    "remember": "Paws apologized sincerely for teasing my scarf.",
+                }
+            ),
+            json.dumps(
+                {
+                    "option_check": "accepted apology",
+                    "options": [
+                        {"text": "Glad we're cool.", "kind": "talk"},
+                        {"text": "Can I play here?", "kind": "talk"},
+                        {"text": "See you around.", "kind": "leave"},
+                    ],
+                }
+            ),
+        ]
+    )
+    client = TestClient(create_app(settings(), model=model, rules=[]))
+    headers = {**signed_in("44444444-4444-4444-4444-444444444444"), "Accept": "text/event-stream"}
+    res = client.post(
+        "/dialogue/turn",
+        headers=headers,
+        json={"character": "second-crow", "reply": "Sorry about earlier.", "carrying": []},
+    )
+    assert res.status_code == 200
+    events = _parse_sse(res.text)
+    line_ev = next(payload for name, payload in events if name == "line")
+    done_ev = next(payload for name, payload in events if name == "done")
+    assert line_ev["attitude"] == "warm"
+    assert line_ev["attitude_changed"] is True
+    assert done_ev["attitude"] == "warm"
+    assert done_ev["attitude_changed"] is True
+
+
+def test_memory_sanitization_blocks_secret_name_leak() -> None:
+    from punland_api.conversation import Answer, conclude
+
+    chars = load_characters()
+    bart = chars["bartender"]
+    facts = GameFacts(act="1", strangers=["bartender"])
+    p = prepare(bart, Conversation(), "What's your name?", facts=facts)
+    assert p.hide_name is True
+    ans = Answer(
+        line="Nice try, kid — buy a milk first.",
+        options=("Fair enough.", "One milk please.", "See ya."),
+        mood="smug",
+        attitude="warm",
+        remember="The cat tried to guess my secret name Nina.",
+    )
+    conv_after, out = conclude(Conversation(), p, ans)
+    assert conv_after.attitude == "warm"
+    assert conv_after.memories == ()
+    assert out.attitude == "warm"
