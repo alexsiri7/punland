@@ -515,6 +515,107 @@ def test_requesty_model_streams_npc_line_deltas() -> None:
     assert json.loads(str(full))["line"] == "Evening, kid!"
 
 
+def test_requesty_model_streams_chat_completions_npc_deltas_for_mistral() -> None:
+    chunks = [
+        {"choices": [{"delta": {"content": '{"triggers": [], "line": "Evening, '}}]},
+        {"choices": [{"delta": {"content": 'kid!", "mood": "curious"}'}, "finish_reason": "stop"}]},
+    ]
+    sse = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+    seen_bodies: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path.endswith("/chat/completions")
+        seen_bodies.append(json.loads(request.content.decode()))
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream; charset=utf-8"},
+            content=sse.encode("utf-8"),
+        )
+
+    deltas: list[str] = []
+
+    async def _run() -> Any:
+        model = RequestyModel(
+            api_key="test-key",
+            model="mistral/mistral-medium-latest",
+            transport=httpx.MockTransport(handler),
+            effort="off",
+        )
+        return await model(
+            [{"role": "user", "content": "Hi"}],
+            schema_kind="npc",
+            on_line_delta=deltas.append,
+        )
+
+    full = asyncio.run(_run())
+    assert len(seen_bodies) == 1
+    assert seen_bodies[0].get("stream") is True
+    assert "reasoning_effort" not in seen_bodies[0]
+    assert deltas == ["Evening, ", "kid!"]
+    assert json.loads(str(full))["line"] == "Evening, kid!"
+
+
+def test_requesty_model_chat_completions_stream_aborts_deltas_on_tool_call() -> None:
+    chunks = [
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [
+                            {
+                                "index": 0,
+                                "id": "call_1",
+                                "function": {"name": "fire_trigger", "arguments": '{"trigger":'},
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        {
+            "choices": [
+                {
+                    "delta": {
+                        "tool_calls": [{"index": 0, "function": {"arguments": ' "give-key"}'}}]
+                    },
+                    "finish_reason": "tool_calls",
+                }
+            ]
+        },
+    ]
+    sse = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            200,
+            headers={"content-type": "text/event-stream; charset=utf-8"},
+            content=sse.encode("utf-8"),
+        )
+
+    deltas: list[str] = []
+
+    async def _run() -> Any:
+        model = RequestyModel(
+            api_key="test-key",
+            model="mistral/mistral-medium-latest",
+            transport=httpx.MockTransport(handler),
+            effort="off",
+        )
+        return await model(
+            [{"role": "user", "content": "Key please"}],
+            tools=[{"type": "function", "function": {"name": "fire_trigger"}}],
+            schema_kind="npc",
+            on_line_delta=deltas.append,
+        )
+
+    reply = asyncio.run(_run())
+    assert deltas == []
+    assert len(reply.tool_calls) == 1
+    assert reply.tool_calls[0].id == "call_1"
+    assert reply.tool_calls[0].name == "fire_trigger"
+    assert json.loads(reply.tool_calls[0].arguments) == {"trigger": "give-key"}
+
+
 def test_dialogue_turn_sse_emits_delta_then_line_then_done() -> None:
     class StreamingMockModel(SplitMockModel):
         supports_line_streaming: bool = True

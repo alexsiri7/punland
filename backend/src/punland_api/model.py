@@ -284,7 +284,14 @@ _PRIORITY_MARKER = "\n### PRIORITY RULES FOR THIS TURN"
 
 
 # Non-reasoning chat models where sending `reasoning_effort` either errors or forces thinking ON.
-_NON_REASONING_HINTS = ("non-reasoning", "flash-lite", "gpt-4.1", "deepseek-chat")
+_NON_REASONING_HINTS = (
+    "non-reasoning",
+    "flash-lite",
+    "gpt-4.1",
+    "deepseek-chat",
+    "mistral-medium",
+    "mistral-small",
+)
 
 
 def _chat_effort_variants(model: str, effort: str) -> list[dict[str, Any]]:
@@ -663,6 +670,13 @@ class RequestyModel:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = tool_choice
+        if on_line_delta is not None and schema_kind == "npc":
+            return await self._post_stream(
+                body,
+                lower_effort=max_tokens is None,
+                tools=tools,
+                on_line_delta=on_line_delta,
+            )
         # A chat line asks for less thinking; a caller with its own cap (a song) keeps the default.
         data = await self._post(body, lower_effort=max_tokens is None)
         choices = data.get("choices") if isinstance(data, dict) else None
@@ -876,6 +890,121 @@ class RequestyModel:
             )
             for b in ordered
             if b.get("type") == "tool_use" and isinstance(b.get("name"), str)
+        )
+        return Reply(text=text or None, tool_calls=calls)
+
+    async def _post_stream(
+        self,
+        body: dict[str, Any],
+        *,
+        lower_effort: bool,
+        tools: list[dict[str, Any]] | None,
+        on_line_delta: Callable[[str], None],
+    ) -> str | Reply:
+        """Stream an OpenAI-compatible /v1/chat/completions call, emitting `"line"` deltas live."""
+        extra = self._variants[0] if lower_effort else {}
+        started = time.monotonic()
+
+        async def _run_stream(
+            payload: dict[str, Any],
+        ) -> tuple[int, str, str, list[dict[str, Any]], str | None, Any]:
+            extractor = _LineDeltaExtractor()
+            parts: list[str] = []
+            tool_map: dict[int, dict[str, Any]] = {}
+            finish: str | None = None
+            usage: Any = None
+            async with self._http().stream(
+                "POST",
+                f"{self._base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {self._key()}"},
+                json={**payload, "stream": True},
+            ) as res:
+                if res.status_code >= 400:
+                    err = (await res.aread()).decode("utf-8", errors="replace")
+                    return res.status_code, err, "", [], None, None
+                async for raw in res.aiter_lines():
+                    if not raw.startswith("data:"):
+                        continue
+                    chunk = raw[5:].strip()
+                    if not chunk or chunk == "[DONE]":
+                        continue
+                    try:
+                        ev = json.loads(chunk)
+                    except ValueError:
+                        continue
+                    if not isinstance(ev, dict):
+                        continue
+                    if ev.get("error"):
+                        raise ModelUnusable(f"stream error: {str(ev.get('error'))[:200]}")
+                    if ev.get("usage") is not None:
+                        usage = ev["usage"]
+                    choices = ev.get("choices")
+                    if not isinstance(choices, list) or not choices:
+                        continue
+                    choice = choices[0]
+                    if not isinstance(choice, dict):
+                        continue
+                    if choice.get("finish_reason"):
+                        finish = str(choice["finish_reason"])
+                    delta = choice.get("delta")
+                    if not isinstance(delta, dict):
+                        continue
+                    content = delta.get("content")
+                    if isinstance(content, str) and content:
+                        parts.append(content)
+                        delta_line = extractor.feed(content)
+                        if delta_line:
+                            on_line_delta(delta_line)
+                    tcalls = delta.get("tool_calls")
+                    if isinstance(tcalls, list) and tcalls:
+                        extractor.abort()
+                        for tc in tcalls:
+                            if not isinstance(tc, dict):
+                                continue
+                            idx = int(tc.get("index", len(tool_map)))
+                            entry = tool_map.setdefault(
+                                idx, {"id": "", "name": "", "arguments": ""}
+                            )
+                            if tc.get("id"):
+                                entry["id"] = str(tc["id"])
+                            fn = tc.get("function")
+                            if isinstance(fn, dict):
+                                if fn.get("name"):
+                                    entry["name"] = f"{entry['name']}{fn['name']}"
+                                if fn.get("arguments"):
+                                    entry["arguments"] = f"{entry['arguments']}{fn['arguments']}"
+            ordered_tools = [tool_map[i] for i in sorted(tool_map)]
+            return 200, "", "".join(parts), ordered_tools, finish, usage
+
+        status, err, text, ordered_tools, finish, usage = await _run_stream({**body, **extra})
+        if status == 400 and extra:
+            status2, err2, text, ordered_tools, finish, usage = await _run_stream(body)
+            if status2 != 400:
+                log.warning("model refused %s (stream), now dropped: %s", list(extra), err[:300])
+                if self._variants and self._variants[0] is extra:
+                    self._variants.pop(0)
+            status, err = status2, err2
+        if status >= 400:
+            req = httpx.Request("POST", f"{self._base_url}/chat/completions")
+            resp = httpx.Response(status, text=err, request=req)
+            resp.raise_for_status()
+        seconds = time.monotonic() - started
+        if seconds >= SLOW_CALL_SECONDS:
+            log.warning(
+                "slow model call: %.1f s, effort %s (stream), usage %s", seconds, extra, usage
+            )
+        if not tools:
+            if not text:
+                raise ModelUnusable(f"no content (finish_reason: {finish})")
+            return text
+        calls = tuple(
+            ToolCall(
+                id=str(tc["id"]),
+                name=str(tc["name"]),
+                arguments=str(tc["arguments"] or "{}"),
+            )
+            for tc in ordered_tools
+            if tc.get("name")
         )
         return Reply(text=text or None, tool_calls=calls)
 
