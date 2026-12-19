@@ -769,7 +769,7 @@
               "to": true
             },
             {
-              "say": "Who's that? Another of his deliveries? I told him, no more verses till I've had a proper meal.",
+              "say": "...Cheese? Tell me that's cheese.",
               "by": "song-master"
             },
             {
@@ -832,12 +832,12 @@
           "verb": "look",
           "when": [
             {
-              "flag": "stall-rat-talked"
+              "flag": "bark-key-seen"
             }
           ],
           "effects": [
             {
-              "say": "A brass padlock, new. And the only key's on a dog's collar."
+              "say": "A brass padlock, new. Its key's swinging round Bark's neck."
             }
           ]
         },
@@ -920,7 +920,7 @@
               "to": true
             },
             {
-              "say": "Who's that? Another of his deliveries? I told him, no more verses till I've had a proper meal.",
+              "say": "...Cheese? Tell me that's cheese.",
               "by": "song-master"
             },
             {
@@ -1001,36 +1001,18 @@
           ],
           "effects": [
             {
-              "wait": 600
+              "wait": 1200
             },
             {
-              "say": "Bark? About time. Did you bring it?",
-              "by": "song-master"
-            },
-            {
-              "say": "Bring what?"
-            },
-            {
-              "say": "Cheese! Not a crumb since this morning. I can't write a line on an empty stomach.",
-              "by": "song-master"
-            },
-            {
-              "say": "Who's in there?"
-            },
-            {
-              "say": "Nobody. This stall is out of order. Can't you read?",
-              "by": "song-master"
-            },
-            {
-              "wait": 800
-            },
-            {
-              "say": "Got cheese? Slide it under. No cheese? Go away. He's got the only key, on his collar, and he's not giving it to you.",
-              "by": "song-master"
+              "say": "...Cheese? Is that cheese?",
+              "by": "stall-voice"
             },
             {
               "set": "stall-rat-talked",
               "to": true
+            },
+            {
+              "talk": "stall-voice"
             }
           ],
           "clip": "knock"
@@ -1052,8 +1034,10 @@
           ],
           "effects": [
             {
-              "say": "Cheese, or go away.",
-              "by": "song-master"
+              "wait": 800
+            },
+            {
+              "talk": "stall-voice"
             }
           ],
           "clip": "knock"
@@ -1572,6 +1556,72 @@
         {
           "announce": "Now you can dream!",
           "at": "dream"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-show-seen"
+        },
+        {
+          "not": {
+            "flag": "sm-freed"
+          }
+        },
+        {
+          "not": {
+            "flag": "stall-lock-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "move": "starchy",
+          "to": {
+            "x": -1.9,
+            "z": -1.3
+          },
+          "from": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "move": "husk",
+          "to": {
+            "x": -0.9,
+            "z": -1
+          },
+          "from": {
+            "x": -3.27,
+            "z": -1.52
+          }
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "zoom": "stall-padlock"
+        },
+        {
+          "wait": 800
+        },
+        {
+          "say": "Who padlocks a toilet?"
+        },
+        {
+          "wait": 1200
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "set": "stall-lock-seen",
+          "to": true
         }
       ]
     },
