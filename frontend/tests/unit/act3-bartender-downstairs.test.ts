@@ -1,0 +1,127 @@
+// @vitest-environment node
+import { describe, expect, it } from "vitest";
+import { loadContent } from "../../src/content";
+import {
+  type Command,
+  type GameEvent,
+  type GameState,
+  newGame,
+} from "../../src/domain";
+import { startState } from "../../src/app/draft";
+import { apply, isPresent } from "../../src/rules";
+
+const content = loadContent();
+
+function play(
+  state: GameState,
+  commands: readonly Command[],
+): { state: GameState; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  for (const command of commands) {
+    let step = apply(content, state, command);
+    events.push(...step.events);
+    let guard = 0;
+    while ((step.state.walk || step.state.cue) && guard < 4000) {
+      step = apply(content, step.state, { type: "tick", dtMs: 100 });
+      events.push(...step.events);
+      guard++;
+    }
+    state = step.state;
+  }
+  return { state, events };
+}
+
+/** Act 3, Bark's show seen, the rat in the last stall talked to, Felix's glasses on. */
+function afterTheShow(
+  room: "pub" | "holding-pen",
+  flags: Record<string, boolean> = {},
+): GameState {
+  const base = newGame(content);
+  return {
+    ...base,
+    act: "3",
+    room,
+    at: { ...content.rooms[room]!.start },
+    goals: ["find-out", "meet-detectives", "leave-home", "meet-at-station"],
+    addedGoals: ["clear-name", "rescue-song-master"],
+    flags: {
+      ...base.flags,
+      "crows-agreed": true,
+      "back-in-punland": true,
+      "bark-on-stage": true,
+      "bark-show-seen": true,
+      "stall-rat-talked": true,
+      "bartender-upstairs": true,
+      ...flags,
+    },
+    inventory: {
+      carried: ["incognito-glasses", "backstage-pass"],
+      pickedUp: ["incognito-glasses"],
+    },
+    worn: ["incognito-glasses"],
+  };
+}
+
+const hotspot = (room: string, id: string) =>
+  content.rooms[room]!.hotspots.find((h) => h.id === id)!;
+
+describe("Act 3: the bartender stays upstairs until she knows Paws", () => {
+  it("Act 3 begins with her up behind the bar", () => {
+    const start = startState(content, { act: "3" });
+    if ("problem" in start) throw new Error(start.problem);
+    expect(start.state.flags["bartender-upstairs"]).toBe(true);
+    expect(content.acts.find((a) => a.id === "3")!.onStart).toContainEqual({
+      set: "bartender-upstairs",
+      to: true,
+    });
+  });
+
+  it("she is not at Bark’s show while Felix is a stranger to her", () => {
+    expect(
+      isPresent(
+        content,
+        afterTheShow("holding-pen"),
+        hotspot("holding-pen", "bartender"),
+      ),
+    ).toBe(false);
+    expect(
+      isPresent(content, afterTheShow("pub"), hotspot("pub", "bartender")),
+    ).toBe(true);
+  });
+
+  it("glasses off for her at the bar: she knows him, and goes down to the show", () => {
+    let { state } = play(afterTheShow("pub"), [
+      { type: "select", item: "incognito-glasses" },
+    ]);
+    ({ state } = play(state, [{ type: "activate", hotspot: "bartender" }]));
+    expect(state.flags["bartender-knows"]).toBe(true);
+    expect(state.worn).toContain("incognito-glasses");
+    expect(isPresent(content, state, hotspot("pub", "bartender"))).toBe(false);
+    expect(
+      isPresent(
+        content,
+        { ...state, room: "holding-pen" },
+        hotspot("holding-pen", "bartender"),
+      ),
+    ).toBe(true);
+  });
+
+  it("at the show she plays the mad fan and gets the stall key off Bark’s collar", () => {
+    const { state } = play(
+      afterTheShow("holding-pen", {
+        "bartender-knows": true,
+        "bartender-upstairs": false,
+      }),
+      [{ type: "activate", hotspot: "bartender" }],
+    );
+    expect(state.inventory.carried).toContain("stall-key");
+  });
+
+  it("once the Song Master is rescued she is back behind the bar too", () => {
+    const state = {
+      ...afterTheShow("pub", { "bartender-knows": true }),
+      goals: ["rescue-song-master"],
+    };
+    expect(isPresent(content, state, hotspot("pub", "bartender"))).toBe(true);
+  });
+});
