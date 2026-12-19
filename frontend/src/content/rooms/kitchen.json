@@ -429,7 +429,7 @@
               "to": true
             },
             {
-              "say": "Tins, flour, onions, a butter dish — and an empty space on the top shelf where Gordon's cheese used to be."
+              "say": "Tins, flour, onions, a butter dish — and an empty glass bell on the top shelf where Gordon's cheese used to be."
             }
           ],
           "clip": "use"
@@ -686,6 +686,40 @@
             }
           ],
           "name": "Unchained cheese"
+        }
+      ]
+    },
+    {
+      "id": "cheese-bell-empty",
+      "name": "Empty glass bell",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-bell-empty",
+        "at": {
+          "x": 4.35,
+          "z": -2.54
+        }
+      },
+      "walkTo": {
+        "x": 4,
+        "z": -2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "An empty glass bell, a RESERVED tag, and a few stray crumbs. I took the whole thing."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "pantry-open"
+        },
+        {
+          "flag": "cheese-taken"
         }
       ]
     },
