@@ -178,6 +178,11 @@ function sceneIssues(
     if (nodes.has(`seat_${seat}`)) continue;
     issues.push({ file: `content/rooms/${id}.json`, field, message: `"${seat}" is not a seat of ${file}: it has no node "seat_${seat}"` });
   }
+  // The seat slept on each night (schema 1.96, weeks.day.sleep.lie).
+  const sleep = content.weeks?.day?.sleep;
+  if (sleep?.room === id && sleep.lie !== undefined && !nodes.has(`seat_${sleep.lie}`)) {
+    issues.push({ file: 'content/weeks.json', field: 'day.sleep.lie', message: `"${sleep.lie}" is not a seat of ${file}: it has no node "seat_${sleep.lie}"` });
+  }
   // Shots (schema 1.77): every scene camera a `pullBack` pulls back to.
   for (const { shot, field } of shotsOf(room)) {
     if (nodes.has(`cam_${shot}`)) continue;
