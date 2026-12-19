@@ -3,6 +3,7 @@ import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { validateContent } from '../../src/content';
 import { newGame } from '../../src/domain';
+import type { SceneEntity } from '../../src/presentation/renderer';
 import { FakeRenderer } from './fakes/renderer';
 import { edited, files } from './fixtures/content';
 
@@ -38,9 +39,10 @@ describe('what a character has on', () => {
 
     const shown = renderer.calls.find((c) => c.method === 'show');
     const busker = shown?.method === 'show' ? shown.view.entities.find((e) => e.hotspot === 'busker') : undefined;
-    expect(busker && 'model' in busker ? busker.wears : null).toEqual(['flyer']);
+    const wears = (entity: SceneEntity | undefined) => (entity && entity.model !== undefined ? entity.wears : null);
+    expect(wears(busker)).toEqual(['flyer']);
     const bartender = shown?.method === 'show' ? shown.view.entities.find((e) => e.hotspot === 'bartender') : undefined;
-    expect(bartender && 'model' in bartender ? bartender.wears : 'none').toBeUndefined();
+    expect(wears(bartender)).toBeUndefined();
 
     container.querySelector<HTMLButtonElement>('[aria-label="Hotspots"] button[aria-label="Busker"]')!.click();
     while (game.state.walk || game.state.cue) {
