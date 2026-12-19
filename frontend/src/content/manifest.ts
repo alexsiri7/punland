@@ -143,6 +143,8 @@ export interface Manifest {
  * kept in the game (Annie) instead of only in the engine.
  * And 95 a deduction board pin's `when`, `missing` and `hunt`: a photo not found yet is an empty
  * slot with a question pencilled in it, and adds the goal to hunt for it.
+ * And 96 `weeks.day.sleep`'s `lie`: the seat slept on, so each morning fades in on the player
+ * lying there, and they get up.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 96 } as const;
 

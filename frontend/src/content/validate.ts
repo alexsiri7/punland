@@ -2003,7 +2003,7 @@ function readWeekDay(
   const sleep = file
     .get("sleep")
     .optional((f): WeekDaySleep | undefined =>
-      f.object() ? readRoomPoint(f, known, rooms) : undefined,
+      f.object() ? readSleep(f, known, rooms) : undefined,
     );
   const eve = file.get("eve").optional((f): WeekDayEve | undefined => {
     if (!f.object()) return undefined;
@@ -2062,6 +2062,19 @@ function readRoomPoint(
     return point ?? NOWHERE;
   });
   return { room, ...(at !== undefined && { at }) };
+}
+
+/** `weeks.day.sleep`: a room point, and the seat `lie` (schema 1.96) slept on there. */
+function readSleep(
+  f: Field,
+  known: Known,
+  rooms: Readonly<Record<string, Room>>,
+): WeekDaySleep {
+  const lie = f.get("lie").optional((field) => readSeat(field));
+  return {
+    ...readRoomPoint(f, known, rooms),
+    ...(lie !== undefined && { lie }),
+  };
 }
 
 function readWeekDirector(

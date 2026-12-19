@@ -49,6 +49,15 @@ describe('playtest presets', () => {
     for (const memory of ['mem-time-out', 'mem-glasses', 'mem-stormed-out', 'mem-lost-him']) expect(candidates).toContain(memory);
   });
 
+  it('Act 3 presets start with no guitar on his back: he left it behind in Act 2', () => {
+    for (const preset of PRESETS.filter((p) => p.act === '3' || p.after?.includes('3'))) {
+      const result = presetState(content, preset);
+      if ('problem' in result) throw new Error(`${preset.id}: ${result.problem}`);
+      expect(result.state.inventory.carried, preset.id).not.toContain('guitar');
+      expect(result.state.inventory.carried, preset.id).not.toContain('broken-guitar');
+    }
+  });
+
   it('the top-spot preset plays the moment the band hits Number One', () => {
     const result = presetState(content, PRESETS.find((p) => p.id === 'top-spot')!);
     if ('problem' in result) throw new Error(result.problem);
