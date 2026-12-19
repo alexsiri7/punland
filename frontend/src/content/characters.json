@@ -8722,7 +8722,7 @@
     {
       "id": "colonel",
       "name": "Colonel Tom Pike",
-      "model": "character/pike-turner",
+      "model": "character/colonel",
       "deals": [
         {
           "id": "sing-jingle",
