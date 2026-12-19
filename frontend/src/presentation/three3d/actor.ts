@@ -48,6 +48,8 @@ const ONCE: ReadonlySet<string> = new Set<AnimationName>([
 ]);
 /** Seconds sitting down or standing up takes for a model without the clip: a slow cross-fade instead. */
 const FADE_SEAT_S = 0.45;
+/** The blend from lying into `stand_up` as it gets up (s). */
+const FADE_UP_S = 0.6;
 
 /** A clip's tracks split in two by the bones they move: the upper body's (`upper`) and the rest (`lower`). */
 export interface SplitClip {
@@ -185,7 +187,9 @@ export class Actor {
     if (seated === resting && this.rest !== 'lie') return 0;
     const wasLying = this.rest === 'lie';
     this.rest = seated ? 'sit' : undefined;
-    const clip = wasLying ? null : this.find(seated ? 'sit_down' : 'stand_up');
+    // Up from lying (schema 1.96, waking in bed): rolled up into `stand_up` over a slow blend, so it
+    // is seen getting up; lying down to sit stays a cut.
+    const clip = wasLying && seated ? null : this.find(seated ? 'sit_down' : 'stand_up');
     if (!clip) {
       this.moving = null;
       this.afterMoving = null;
@@ -193,7 +197,7 @@ export class Actor {
       return 0;
     }
     this.moving = null;
-    this.playWith(clip.name as AnimationName, FADE_S);
+    this.playWith(clip.name as AnimationName, wasLying ? FADE_UP_S : FADE_S);
     this.moving = clip;
     this.afterMoving = null;
     return clip.duration * 1000;

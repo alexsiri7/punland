@@ -107,7 +107,14 @@
           ],
           "effects": [
             {
+              "lie": "bed"
+            },
+            {
               "say": "Maybe a song finds me. Maybe I just sleep."
+            },
+            {
+              "fade": "out",
+              "ms": 900
             },
             {
               "goTo": "dream"
