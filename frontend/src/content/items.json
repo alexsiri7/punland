@@ -431,7 +431,7 @@
     "backstage-pass": {
       "name": "Backstage pass",
       "noUse": "SOUND CREW, ACCESS ALL AREAS. And a little photo in the corner.",
-      "model": "object/repair-ticket",
+      "model": "object/backstage-pass",
       "uses": [
         {
           "item": "booth-photo",
@@ -463,7 +463,7 @@
     "ingredient-money": {
       "name": "Twenty Punds",
       "noUse": "Gordon's twenty Punds for omelette ingredients — though if I can get the ingredients for free, nobody's counting whose twenty this is.",
-      "model": "object/repair-ticket"
+      "model": "object/ingredient-money"
     },
     "dirty-plate": {
       "name": "Dirty plate",
@@ -497,7 +497,7 @@
     "found-phone": {
       "name": "Phone",
       "noUse": "That's not what a phone's for.",
-      "model": "object/placeholder"
+      "model": "object/found-phone"
     },
     "torn-contract": {
       "name": "Broken contract",
@@ -507,7 +507,7 @@
     "interview-notes": {
       "name": "Interview notes",
       "noUse": "My notes for the interview: 'Be humble. Mention Mum. Do not mention the beetroot.'",
-      "model": "object/placeholder"
+      "model": "object/interview-notes"
     },
     "empty-glass": {
       "name": "Empty glass",
@@ -516,7 +516,7 @@
     "pencil": {
       "name": "Pencil",
       "noUse": "A reporter's pencil. Sharp. Unlike the reporter.",
-      "model": "object/placeholder"
+      "model": "object/pencil"
     },
     "sardine-tin": {
       "name": "Tin of sardines",
@@ -561,7 +561,7 @@
     "booth-photo": {
       "name": "Photo of Felix",
       "noUse": "Felix Purrlitzer, glasses and all. My good side. Both sides.",
-      "model": "object/placeholder"
+      "model": "object/booth-photo"
     },
     "stall-key": {
       "name": "Little brass key",
