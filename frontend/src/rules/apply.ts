@@ -4067,6 +4067,9 @@ function buildEveSequence(day: WeekDayConfig, eve: WeekDayEve, onArrive: readonl
   ];
 }
 
+/** How long the protagonist lies in bed after the view fades in on a morning, before getting up (schema 1.96). */
+export const WAKE_MS = 1500;
+
 function buildDaySequence(
   day: WeekDayConfig,
   beforeSleepEffects: readonly Effect[],
@@ -4078,12 +4081,19 @@ function buildDaySequence(
     ...beforeSleepEffects,
   ];
   const fadeOpts = day.fadeMs !== undefined ? { ms: day.fadeMs } : {};
+  // Asleep on the seat `lie` (schema 1.96): the view fades in on the protagonist lying there, and they get up.
+  const lie = day.sleep?.lie;
   const sleep: Effect[] = [
     { fade: 'out', ...fadeOpts },
     ...(day.sleep !== undefined ? [{ goTo: day.sleep.room, ...(day.sleep.at !== undefined && { at: day.sleep.at }) }] : []),
+    ...(lie !== undefined ? [{ lie }] : []),
     { fade: 'in', ...fadeOpts },
   ];
   const morning: Effect[] = [
+    // Up out of bed, and a step off it to where the day starts (the sleep spot's `at`).
+    ...(lie !== undefined
+      ? [{ wait: WAKE_MS }, { stand: true as const }, ...(day.sleep?.at !== undefined ? [{ show: 'player' as const, at: day.sleep.at }] : [])]
+      : []),
     ...(day.morningLine !== undefined ? [{ say: day.morningLine }] : []),
     ...onMorningEffects,
   ];

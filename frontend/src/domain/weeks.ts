@@ -30,6 +30,11 @@ export type WeekUnit = (typeof WEEK_UNITS)[number];
 export interface WeekDaySleep {
   room: RoomId;
   at?: FloorPoint;
+  /**
+   * A seat of the room (its scene's `seat_<lie>`) the protagonist sleeps on (schema 1.96): the view
+   * fades in on them lying there, and they get up before the morning's lines.
+   */
+  lie?: string;
 }
 
 /**
