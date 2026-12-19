@@ -1016,6 +1016,17 @@ Of the player's `worn_<item>` nodes, only those for an item the player wears (a 
 - WHEN the cat puts on an item his model has no `worn_<item>` node for
 - THEN nothing more is drawn on him, and the game goes on
 
+### Requirement: What a character has on
+A hotspot that places a character MAY say what it `wears` (schema 1.97): items, each with optional conditions. Of the character's `worn_<item>` nodes, only those for an item whose conditions hold now SHALL be drawn, following the story as it changes while the room is shown; a character's `worn_` nodes no entry names SHALL never be drawn. Only a hotspot that places a character MAY have `wears`, and each item SHALL be one the game has.
+
+#### Scenario: The key round the dog's neck
+- WHEN Bark Anthony sings in the Holding Pen in Act 3, wearing the stall key until the player has it
+- THEN the brass key hangs round his neck, and it is gone from there the moment the key is the player's
+
+#### Scenario: Not in other acts
+- WHEN Bark is placed in a room whose hotspot says nothing of `wears`
+- THEN no key is drawn on him
+
 ### Requirement: Raised floors
 A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a stage and the steps up to it. In a room in metres, the player and each placed entity SHALL stand on the topmost floor under them, and a click on a raised floor SHALL walk to the point it shows.
 

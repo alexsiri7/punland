@@ -3232,10 +3232,24 @@ function readTarget(target: Field, known: Known): HotspotTarget {
         "is what a customer orders: only a hotspot that places a character has one",
       );
   }
+  // What a character has on (schema 1.97): its `worn_<item>` nodes, each while its `when` holds.
+  const wearsField = target.get("wears");
+  const wears = wearsField.optional((f) =>
+    f.list((worn) => {
+      const item = worn.get("item").id("item", known.item);
+      const when = worn.get("when").optional((w) => conditions(w, known));
+      return { item, ...(when !== undefined && { when }) };
+    }),
+  );
+  if (wears !== undefined && !known.character.has(id))
+    wearsField.problem(
+      "is what a character has on: only a hotspot that places a character has one",
+    );
   return {
     entity: id as CharacterId | ObjectId,
     at,
     ...(patrol !== undefined && { patrol }),
+    ...(wears !== undefined && { wears }),
     ...(serves !== undefined && { serves }),
     ...(seat !== undefined && { seat }),
     ...(seats !== undefined && { seats }),

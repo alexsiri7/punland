@@ -145,8 +145,10 @@ export interface Manifest {
  * slot with a question pencilled in it, and adds the goal to hunt for it.
  * And 96 `weeks.day.sleep`'s `lie`: the seat slept on, so each morning fades in on the player
  * lying there, and they get up.
+ * And 97 a hotspot's `wears`: what the character it places has on, each item's `worn_<item>` node
+ * drawn while its conditions hold, e.g. the stall key round Bark's neck in Act 3.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 96 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 97 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
