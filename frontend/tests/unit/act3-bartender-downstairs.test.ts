@@ -51,6 +51,7 @@ function afterTheShow(
       "bark-on-stage": true,
       "bark-show-seen": true,
       "stall-rat-talked": true,
+      "bark-key-seen": true,
       "bartender-upstairs": true,
       ...flags,
     },
@@ -106,7 +107,7 @@ describe("Act 3: the bartender stays upstairs until she knows Paws", () => {
     ).toBe(true);
   });
 
-  it("at the show she plays the mad fan and gets the stall key off Bark’s collar", () => {
+  it("at the show she plays the mad fan and gets the stall key from round Bark’s neck", () => {
     const { state } = play(
       afterTheShow("holding-pen", {
         "bartender-knows": true,
