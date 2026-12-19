@@ -1570,6 +1570,15 @@
         "file": "models/objects/no-foxes-sign.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/colonel",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/colonel.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
     }
   ]
 }
