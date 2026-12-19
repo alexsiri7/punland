@@ -1570,6 +1570,62 @@
         "file": "models/objects/no-foxes-sign.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/cheese-bell-empty",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-bell-empty.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/dirty-plate",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/dirty-plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/herb-omelette",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/herb-omelette.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/lifted-print",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/lifted-print.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/milk-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/milk-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pumpkin",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pumpkin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/sardine-tin",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/sardine-tin.glb",
+        "placeholder": false
+      }
     }
   ]
 }

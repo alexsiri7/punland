@@ -939,6 +939,41 @@
       "status": "passed",
       "date": "2026-12-16",
       "previews": "docs/screenshots/blender/no-foxes-sign"
+    },
+    "object/cheese-bell-empty": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/cheese-bell-empty"
+    },
+    "object/dirty-plate": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/dirty-plate"
+    },
+    "object/herb-omelette": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/herb-omelette"
+    },
+    "object/lifted-print": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/lifted-print"
+    },
+    "object/milk-bottle": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/milk-bottle"
+    },
+    "object/pumpkin": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/pumpkin"
+    },
+    "object/sardine-tin": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/sardine-tin"
     }
   }
 }
