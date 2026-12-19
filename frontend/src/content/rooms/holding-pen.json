@@ -502,7 +502,27 @@
         "at": {
           "x": 1.76,
           "z": -1.65
-        }
+        },
+        "wears": [
+          {
+            "item": "stall-key",
+            "when": [
+              {
+                "act": "3"
+              },
+              {
+                "not": {
+                  "has": "stall-key"
+                }
+              },
+              {
+                "not": {
+                  "flag": "sm-freed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "walkTo": {
         "x": 1,
@@ -3299,7 +3319,7 @@
               }
             },
             {
-              "flag": "stall-rat-talked"
+              "flag": "bark-key-seen"
             }
           ],
           "effects": [
@@ -3336,7 +3356,7 @@
               "wait": 600
             },
             {
-              "say": "The dog's got the key to the last stall. On his collar."
+              "say": "The dog's got the key to the last stall. Round his neck."
             },
             {
               "say": "Leave it with me.",
@@ -3368,7 +3388,7 @@
               }
             },
             {
-              "say": "Can I touch the collar? Just once?",
+              "say": "Can I touch the chain? Just once?",
               "by": "bartender"
             },
             {
@@ -3485,7 +3505,7 @@
               "flag": "bartender-knows"
             },
             {
-              "flag": "stall-rat-talked"
+              "flag": "bark-key-seen"
             },
             {
               "not": {
@@ -3495,7 +3515,7 @@
           ],
           "effects": [
             {
-              "say": "The dog's got the key to the last stall. On his collar."
+              "say": "The dog's got the key to the last stall. Round his neck."
             },
             {
               "say": "Leave it with me.",
@@ -3527,7 +3547,7 @@
               }
             },
             {
-              "say": "Can I touch the collar? Just once?",
+              "say": "Can I touch the chain? Just once?",
               "by": "bartender"
             },
             {
@@ -5159,6 +5179,58 @@
         },
         {
           "reachGoal": "clear-name"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "bark-show-seen"
+        },
+        {
+          "flag": "stall-lock-seen"
+        },
+        {
+          "not": {
+            "flag": "bark-key-seen"
+          }
+        },
+        {
+          "not": {
+            "flag": "sm-freed"
+          }
+        },
+        {
+          "not": {
+            "has": "stall-key"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 1000
+        },
+        {
+          "zoom": "rival"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "say": "Brass. Same as that padlock."
+        },
+        {
+          "wait": 1000
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "set": "bark-key-seen",
+          "to": true
         }
       ]
     },
