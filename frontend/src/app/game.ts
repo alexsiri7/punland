@@ -4,8 +4,12 @@ import { type AnnieRef, chatEditing } from './chatEdits';
 import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
 import {
+  allHold,
   type CharacterId,
+  type Content,
   DOOR_MS,
+  type GameState,
+  type Hotspot,
   type Expression,
   type FloorPoint,
   isTownClockPaused,
@@ -107,6 +111,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         ...(faces && seat === undefined && { faces }),
         ...(place !== undefined && { place }),
         ...(isObject && target.state !== undefined && { state: target.state }),
+        ...(!isObject && target.wears !== undefined && { wears: wornBy(content, state, h) }),
       };
     }),
     player: {
@@ -119,6 +124,16 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     ...(state.bandName !== undefined && { bandName: state.bandName }),
     page: bandPage(session),
   };
+}
+
+/**
+ * What the character a hotspot places has on now (its `wears`, schema 1.96): the items whose
+ * `when` holds; none for a hotspot that says nothing of it.
+ */
+export function wornBy(content: Content, state: GameState, hotspot: Hotspot): string[] {
+  const { target } = hotspot;
+  if (!('entity' in target) || target.wears === undefined) return [];
+  return target.wears.filter((worn) => allHold(content, state, worn.when)).map((worn) => worn.item);
 }
 
 /** The feed scene's photo frames: four (art/blender/feed.py). */
@@ -284,6 +299,26 @@ export async function playGame(
     else if (event.type === 'bandNamed') {
       renderer.setBandName?.(event.name);
     }
+    // What the room's characters have on follows the story (schema 1.96): the key gone from round his neck.
+    if (event.type !== 'roomChanged') updateWorn();
+  });
+  /** What each character with `wears` had on when last told to the renderer, by hotspot. */
+  let worn = new Map<string, string>();
+  const updateWorn = () => {
+    const room = session.content.rooms[session.state.room];
+    const now = new Map<string, string>();
+    for (const h of room?.hotspots ?? []) {
+      if (!('entity' in h.target) || h.target.wears === undefined) continue;
+      const items = wornBy(session.content, session.state, h);
+      const key = items.join(',');
+      now.set(h.id, key);
+      if (worn.get(h.id) !== key) renderer.setWornBy?.(h.id, items);
+    }
+    worn = now;
+  };
+  session.subscribe((event) => {
+    // A room is drawn with what its characters have on then.
+    if (event.type === 'roomChanged') worn = new Map();
   });
   // The room's music and ambience, and the effects' sounds; a bundle's ids play from the built-in registry.
   const sound = createWebAudio(container.ownerDocument, sounds);

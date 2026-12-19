@@ -205,6 +205,7 @@ export {
   heldOf,
   type PlaceId,
   type PropState,
+  type Worn,
   type PropStateChange,
   type RoomProp,
   type SeatId,

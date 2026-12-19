@@ -144,7 +144,7 @@ export interface Manifest {
  * And 95 a deduction board pin's `when`, `missing` and `hunt`: a photo not found yet is an empty
  * slot with a question pencilled in it, and adds the goal to hunt for it.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 95 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 96 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
