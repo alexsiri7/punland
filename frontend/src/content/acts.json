@@ -2030,6 +2030,11 @@
           }
         },
         {
+          "not": {
+            "has": "broken-guitar"
+          }
+        },
+        {
           "has": "gutter-lane-key"
         },
         {
