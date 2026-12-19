@@ -44,12 +44,16 @@ export function createWeekResultsView(
   const list = doc.createElement('ul');
   list.className = 'week-results-news';
 
+  const body = doc.createElement('div');
+  body.className = 'week-results-body';
+  body.append(recap, list);
+
   const close = doc.createElement('button');
   close.type = 'button';
   close.className = 'week-results-close';
   close.textContent = 'Continue';
 
-  sheet.append(title, status, recap, list, close);
+  sheet.append(title, status, body, close);
   element.append(sheet);
 
   const dismiss = () => {

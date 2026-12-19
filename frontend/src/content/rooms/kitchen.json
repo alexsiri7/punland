@@ -418,6 +418,27 @@
           "when": [
             {
               "flag": "job-offered"
+            },
+            {
+              "flag": "cheese-taken"
+            }
+          ],
+          "effects": [
+            {
+              "set": "pantry-open",
+              "to": true
+            },
+            {
+              "say": "Tins, flour, onions, a butter dish — and an empty space on the top shelf where Gordon's cheese used to be."
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "job-offered"
             }
           ],
           "effects": [
@@ -490,7 +511,7 @@
     {
       "id": "butter-dish",
       "name": "Butter dish",
-      "verb": "Take",
+      "verb": "Look at",
       "target": {
         "entity": "butter-dish",
         "at": {
@@ -503,6 +524,19 @@
         "z": -1.95
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Gordon's butter dish. Nothing I need in here."
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -623,23 +657,20 @@
               "to": true
             },
             {
-              "say": "Yoink."
+              "say": "Yoink. The whole thing."
             }
           ],
           "clip": "reach_high"
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "The cheese under its glass bell, a wedge lighter. If anyone asks, it was the mice. In a pub with a cat on staff."
-            }
-          ]
         }
       ],
       "presentWhen": [
         {
           "flag": "pantry-open"
+        },
+        {
+          "not": {
+            "flag": "cheese-taken"
+          }
         }
       ],
       "names": [
