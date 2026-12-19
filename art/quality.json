@@ -939,6 +939,36 @@
       "status": "passed",
       "date": "2026-12-16",
       "previews": "docs/screenshots/blender/no-foxes-sign"
+    },
+    "object/found-phone": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/found-phone"
+    },
+    "object/interview-notes": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/interview-notes"
+    },
+    "object/pencil": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/pencil"
+    },
+    "object/booth-photo": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/booth-photo"
+    },
+    "object/backstage-pass": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/backstage-pass"
+    },
+    "object/ingredient-money": {
+      "status": "passed",
+      "date": "2026-12-19",
+      "previews": "docs/screenshots/blender/ingredient-money"
     }
   }
 }

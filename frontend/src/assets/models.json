@@ -1570,6 +1570,54 @@
         "file": "models/objects/no-foxes-sign.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/found-phone",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/found-phone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/interview-notes",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/interview-notes.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pencil",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pencil.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/booth-photo",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/booth-photo.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/backstage-pass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/backstage-pass.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ingredient-money",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ingredient-money.glb",
+        "placeholder": false
+      }
     }
   ]
 }
