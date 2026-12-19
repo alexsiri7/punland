@@ -436,6 +436,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.setWorn(items);
   }
 
+  setWornBy(hotspot: string, items: readonly string[]): void {
+    this.changed();
+    this.room?.setWornBy(hotspot, items);
+  }
+
   setBandName(name: string | null): void {
     this.bandName = name;
     this.changed();
