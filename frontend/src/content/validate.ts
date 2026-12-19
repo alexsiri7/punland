@@ -3232,7 +3232,7 @@ function readTarget(target: Field, known: Known): HotspotTarget {
         "is what a customer orders: only a hotspot that places a character has one",
       );
   }
-  // What a character has on (schema 1.96): its `worn_<item>` nodes, each while its `when` holds.
+  // What a character has on (schema 1.97): its `worn_<item>` nodes, each while its `when` holds.
   const wearsField = target.get("wears");
   const wears = wearsField.optional((f) =>
     f.list((worn) => {

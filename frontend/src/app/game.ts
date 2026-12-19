@@ -127,7 +127,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
 }
 
 /**
- * What the character a hotspot places has on now (its `wears`, schema 1.96): the items whose
+ * What the character a hotspot places has on now (its `wears`, schema 1.97): the items whose
  * `when` holds; none for a hotspot that says nothing of it.
  */
 export function wornBy(content: Content, state: GameState, hotspot: Hotspot): string[] {
@@ -299,7 +299,7 @@ export async function playGame(
     else if (event.type === 'bandNamed') {
       renderer.setBandName?.(event.name);
     }
-    // What the room's characters have on follows the story (schema 1.96): the key gone from round his neck.
+    // What the room's characters have on follows the story (schema 1.97): the key gone from round his neck.
     if (event.type !== 'roomChanged') updateWorn();
   });
   /** What each character with `wears` had on when last told to the renderer, by hotspot. */

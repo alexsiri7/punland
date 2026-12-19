@@ -1017,7 +1017,7 @@ Of the player's `worn_<item>` nodes, only those for an item the player wears (a 
 - THEN nothing more is drawn on him, and the game goes on
 
 ### Requirement: What a character has on
-A hotspot that places a character MAY say what it `wears` (schema 1.96): items, each with optional conditions. Of the character's `worn_<item>` nodes, only those for an item whose conditions hold now SHALL be drawn, following the story as it changes while the room is shown; a character's `worn_` nodes no entry names SHALL never be drawn. Only a hotspot that places a character MAY have `wears`, and each item SHALL be one the game has.
+A hotspot that places a character MAY say what it `wears` (schema 1.97): items, each with optional conditions. Of the character's `worn_<item>` nodes, only those for an item whose conditions hold now SHALL be drawn, following the story as it changes while the room is shown; a character's `worn_` nodes no entry names SHALL never be drawn. Only a hotspot that places a character MAY have `wears`, and each item SHALL be one the game has.
 
 #### Scenario: The key round the dog's neck
 - WHEN Bark Anthony sings in the Holding Pen in Act 3, wearing the stall key until the player has it

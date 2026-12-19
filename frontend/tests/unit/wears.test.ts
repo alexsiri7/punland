@@ -7,7 +7,7 @@ import type { SceneEntity } from '../../src/presentation/renderer';
 import { FakeRenderer } from './fakes/renderer';
 import { edited, files } from './fixtures/content';
 
-// Scenes spec, "What a character has on" (schema 1.96): a hotspot that places a character may say
+// Scenes spec, "What a character has on" (schema 1.97): a hotspot that places a character may say
 // what it `wears`, its model's `worn_<item>` nodes, each while its conditions hold (a key round a
 // dog's neck until the player has it).
 

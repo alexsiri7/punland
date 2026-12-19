@@ -811,7 +811,7 @@ export class Room {
       );
       if (entity.model.startsWith("character/")) {
         room.characters.add(entity.hotspot);
-        // Only what it has on now (schema 1.96): a key round its neck, say.
+        // Only what it has on now (schema 1.97): a key round its neck, say.
         room.setWornBy(entity.hotspot, entity.wears ?? []);
         room.blinks.set(entity.hotspot, {
           elapsed: 0,
@@ -2775,7 +2775,7 @@ export class Room {
   }
 
   /**
-   * What the character of `hotspot` has on now (a hotspot's `wears`, schema 1.96): each of its
+   * What the character of `hotspot` has on now (a hotspot's `wears`, schema 1.97): each of its
    * `worn_<item>` nodes is drawn only while its item is one of `items`.
    */
   setWornBy(hotspot: string, items: readonly string[]): void {

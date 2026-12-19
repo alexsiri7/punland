@@ -85,7 +85,7 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
       seat?: string;
       place?: string;
       state?: string;
-      /** `wears`: the items whose `worn_<item>` nodes a character has on now (schema 1.96); none when left out. */
+      /** `wears`: the items whose `worn_<item>` nodes a character has on now (schema 1.97); none when left out. */
       wears?: readonly string[];
     }
   | { model?: undefined; node: string }
@@ -359,7 +359,7 @@ export interface Renderer {
    */
   setWorn(items: readonly string[]): void;
   /**
-   * What the character of `hotspot` has on now (a hotspot's `wears`, schema 1.96): each of its
+   * What the character of `hotspot` has on now (a hotspot's `wears`, schema 1.97): each of its
    * model's `worn_<item>` nodes is drawn only while its item is one of `items`.
    */
   setWornBy?(hotspot: string, items: readonly string[]): void;

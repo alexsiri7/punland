@@ -1563,7 +1563,7 @@ export type PlaceId = string;
  */
 export type PropState = string;
 
-/** One thing a placed character has on (`wears`, schema 1.96): its `worn_<item>` node, while `when` holds. */
+/** One thing a placed character has on (`wears`, schema 1.97): its `worn_<item>` node, while `when` holds. */
 export interface Worn {
   item: ItemId;
   when?: Condition[];
@@ -1747,7 +1747,7 @@ export type HotspotTarget =
        */
       state?: PropState;
       /**
-       * What a character has on (schema 1.96): its model's `worn_<item>` nodes are drawn only while
+       * What a character has on (schema 1.97): its model's `worn_<item>` nodes are drawn only while
        * the `when` of the entry naming that item holds (always, without one), so a key can hang
        * round a dog's neck in one act and be gone once it is taken. A character's `worn_` nodes no
        * entry names are never drawn. Only on a character.
