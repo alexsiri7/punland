@@ -18,8 +18,8 @@ DEFAULT_ORIGINS = (
 )
 DEFAULT_ORIGIN_REGEX = r"https://[a-z0-9-]+\.punland\.pages\.dev"
 DEFAULT_DIALOGUE_MODEL = "anthropic/claude-haiku-5-5"
-DAILY_MODEL_CALLS = 1000
-CLIENT_MODEL_CALLS = 300
+DAILY_MODEL_CALLS = 5000
+CLIENT_MODEL_CALLS = 1200
 MAX_SAVES = 10_000
 MAX_STORAGE_MB = 50
 # The dev site and dev Android app: sign-in there is for Annie's collaborators only (auth.py).
@@ -29,16 +29,16 @@ DEV_ORIGINS = (
 )
 # Per Google account (auth.py): AI dialogue turns a day, save writes (a burst, then a minute),
 # the largest save, and save slots.
-ACCOUNT_TURNS_PER_DAY = 100
+ACCOUNT_TURNS_PER_DAY = 500
 # Model calls a day per Google account: a turn may call the model more than once (a trigger's
 # follow-up, a retry after a quick failure), so turns alone don't bound what one account spends.
-ACCOUNT_MODEL_CALLS = 200
+ACCOUNT_MODEL_CALLS = 1000
 # The dev site (playtesting, Annie's collaborators only) has its own day's turns and model calls,
 # this many times the live site's, so playtesting neither runs out early nor spends the players'.
 DEV_LIMIT_FACTOR = 10
 ACCOUNT_SAVE_BURST = 10
 ACCOUNT_SAVES_PER_MINUTE = 20
-MAX_SAVE_KB = 64
+MAX_SAVE_KB = 512
 SAVE_SLOTS = 1
 SESSION_HOURS = 168
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")

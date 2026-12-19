@@ -23,7 +23,7 @@ from . import saves
 from .conversation import Conversation
 from .limits import DEV_SITE
 
-TURNS_PER_DAY = 100
+TURNS_PER_DAY = 500
 # Conversations kept in memory while the database can't take them, and players whose turns
 # today are counted: the least recently used go first past these.
 MAX_IN_MEMORY = 2_000

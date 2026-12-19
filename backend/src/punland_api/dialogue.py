@@ -50,7 +50,7 @@ from .conversation import (
     with_picked,
 )
 from .dialogue_store import DialogueStore, TurnAllowance
-from .facts import GameFacts, with_names
+from .facts import MANY, GameFacts, Id, Name, with_names
 from .limits import BudgetSpent
 from .model import Model, Reply, ToolCall
 
@@ -85,16 +85,14 @@ class TurnRequest(BaseModel):
     character: str = Field(max_length=40)
     reply: str | None = Field(default=None, max_length=REPLY_MAX)
     # The item ids the cat carries, for the character's must_say lines.
-    carrying: list[Annotated[str, Field(max_length=40)]] = Field(
-        default_factory=list, max_length=20
-    )
+    carrying: list[Id] = Field(default_factory=list, max_length=MANY)
     # What the game says about the player's game, for lines that hold only under conditions;
     # a game that sends none has only `carrying`.
     state: GameFacts | None = None
     # The name of the item the cat shows the character on this turn (opening or mid-chat).
-    showing: str | None = Field(default=None, max_length=80)
+    showing: Name | None = None
     # Trigger or deal id the engine already fired deterministically on this turn (e.g. from Show).
-    fired: str | None = Field(default=None, max_length=80)
+    fired: str | None = Field(default=None, max_length=130)
     # A game played straight from Annie: its sheets come from that project's export.
     annie: AnnieRef | None = None
     # On an opening, the line the character has just said out loud leading into the talk (a
@@ -618,7 +616,9 @@ class PromptRequest(TurnRequest):
     """Turn request plus the stateless conversation so far, for dev-only prompt & evaluation."""
 
     history: list[HistoryEntry] = Field(default_factory=list, max_length=HISTORY_LIMIT)
-    settled: list[Annotated[str, Field(max_length=80)]] | None = Field(default=None, max_length=100)
+    settled: list[Annotated[str, Field(max_length=130)]] | None = Field(
+        default=None, max_length=MANY
+    )
     # When True, read the stored conversation from DialogueStore instead of `history`/`settled`.
     use_store: bool = False
     # Slim on-device prompt mode for 4,096-token models (Gemini Nano, WebGPU Gemma).

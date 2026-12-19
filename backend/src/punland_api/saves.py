@@ -32,7 +32,7 @@ from .limits import DailyCounter, RateLimiter, current_client
 
 logger = logging.getLogger(__name__)
 
-MAX_SAVE_BYTES = 64 * 1024
+MAX_SAVE_BYTES = 512 * 1024
 
 # Must match what migrations/versions build (tests/test_progress.py checks it). Unqualified, so
 # it lives in the schema the role's search path names (punland / punland_staging).
