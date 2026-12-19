@@ -303,6 +303,76 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "incognito-glasses",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            },
+            {
+              "not": {
+                "flag": "bartender-knows"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "takeOff": "incognito-glasses"
+            },
+            {
+              "wait": 800
+            },
+            {
+              "face": "player",
+              "by": "bartender"
+            },
+            {
+              "say": "...Kid?",
+              "by": "bartender"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "say": "Not a word. I never saw you. Some reporter, that's all.",
+              "by": "bartender",
+              "gesture": "nod"
+            },
+            {
+              "say": "Whatever you're up to down there, I'm coming to watch.",
+              "by": "bartender",
+              "gesture": "smug"
+            },
+            {
+              "fade": "out",
+              "ms": 600
+            },
+            {
+              "set": "bartender-knows",
+              "to": true
+            },
+            {
+              "set": "bartender-upstairs",
+              "to": false
+            },
+            {
+              "fade": "in",
+              "ms": 600
+            }
+          ]
+        },
+        {
           "verb": "talk",
           "when": [
             {
@@ -573,6 +643,25 @@
           "effects": [
             {
               "talk": "bartender"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "3"
+              }
+            },
+            {
+              "not": {
+                "flag": "bartender-knows"
+              }
+            },
+            {
+              "goal": "rescue-song-master"
             }
           ]
         }
