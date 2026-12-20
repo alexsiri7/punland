@@ -497,6 +497,63 @@ body {
   right: calc(148px * var(--s));
 }
 
+/*
+ * The Skip button (ui/skip.ts): in the scene's bottom right corner while a cutscene plays, left of
+ * the conversation drawer when that is open. It takes clicks while the rest of the game waits.
+ */
+.skip-cutscene {
+  position: absolute;
+  top: calc((var(--scene-height) - 56px) * var(--s));
+  right: calc(16px * var(--s));
+  height: calc(36px * var(--s));
+  padding: 0 calc(14px * var(--s));
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(6px * var(--s));
+  background: rgb(28 29 34 / 0.72);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: calc(15px * var(--s));
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  /* Not for a beat's pause or a door: it comes up once a cutscene has gone on a moment. */
+  animation: skip-cutscene-in 200ms ease-out 600ms both;
+}
+
+@keyframes skip-cutscene-in {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+  to {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+.skip-cutscene::after {
+  content: '\25B8\25B8';
+  letter-spacing: -0.1em;
+}
+
+.skip-cutscene[data-beside='drawer'] {
+  right: calc(446px * var(--s));
+}
+
+.game.busy .skip-cutscene {
+  cursor: pointer !important;
+}
+
+.skip-cutscene:hover,
+.skip-cutscene:focus-visible {
+  border-color: var(--muted-text);
+  background: rgb(28 29 34 / 0.9);
+}
+
 .fullscreen-toggle svg,
 .mute-toggle svg,
 .audio-settings-toggle svg,
@@ -2843,6 +2900,16 @@ body {
   height: 44px;
   padding: 10px;
   border-radius: 8px;
+}
+
+.ui.phone .skip-cutscene,
+.ui.phone .skip-cutscene[data-beside='drawer'] {
+  /* Bottom left of the scene, clear of the goals, the drawer down the right and the bar below. */
+  top: calc(var(--canvas-height) - var(--phone-bar) - 52px);
+  left: 8px;
+  right: auto;
+  height: 44px;
+  font-size: 15px;
 }
 
 .ui.phone .mute-toggle {

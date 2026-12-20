@@ -8,7 +8,8 @@ export const CAPTION_EASE_MS = 400;
  * A title card (a `caption` effect, schema 1.62), such as "Three months later.": large letters in
  * the middle of the view, over a `fade` and under the lines said. It comes up, stays, and is gone
  * by the effect's `ms`, when the effects after it run. Dark letters over a fade to white, light
- * ones otherwise. It takes no clicks, and is hidden while there is none. A caption that is an
+ * ones otherwise. It takes no clicks, and is hidden while there is none, or once a cutscene's wait
+ * is skipped. A caption that is an
  * online post's label (`elsewhere`) is shown on the post instead.
  */
 export function createCaption(doc: Document, session: Session, elsewhere: () => boolean = () => false): HTMLElement {
@@ -22,6 +23,16 @@ export function createCaption(doc: Document, session: Session, elsewhere: () => 
   session.subscribe((event) => {
     if (event.type === 'faded') {
       element.dataset.over = event.fade === 'out' ? event.colour : 'scene';
+      return;
+    }
+    if (event.type === 'skipped' && event.hurried) {
+      // A cutscene's wait skipped: the card is gone at once.
+      clearTimeout(going);
+      clearTimeout(gone);
+      element.style.transitionDuration = '0ms';
+      element.style.opacity = '0';
+      element.hidden = true;
+      element.textContent = '';
       return;
     }
     // An online post's label (ui/post.ts) is not a card over the view.

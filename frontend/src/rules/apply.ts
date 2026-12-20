@@ -708,9 +708,17 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'think':
       return think(content, state, command.n, events);
     case 'skip': {
-      events.push({ type: 'skipped' });
-      // In a cutscene, the wait that holds a line up ends now, and the cutscene goes on.
-      return state.cue?.line ? countDown(content, state, state.cue, state.cue.ms, events) : state;
+      // In a cutscene, the wait under way ends now, and the cutscene goes on: one that holds a
+      // line up, or one that waits for something to play out (a walk, a door, a fade, a title
+      // card, a pause), which the renderer then finishes at once (`hurried`).
+      if (!state.cue || state.cue.line) {
+        events.push({ type: 'skipped' });
+        return state.cue ? countDown(content, state, state.cue, state.cue.ms, events) : state;
+      }
+      events.push({ type: 'skipped', hurried: true });
+      // The cat's own walk in a cutscene (a `move` of the player): he is there now.
+      const hurried = state.walk ? finishWalk(content, state, state.walk, { ...state.walk.target }, events) : state;
+      return hurried.cue ? countDown(content, hurried, hurried.cue, hurried.cue.ms, events) : hurried;
     }
     case 'trigger': {
       // Only the character being talked to, with a trigger or deal of its own that may fire now: the model is never taken on trust.

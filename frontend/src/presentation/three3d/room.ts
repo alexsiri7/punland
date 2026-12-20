@@ -396,6 +396,9 @@ const SEAT_LOWER_MAX = 0.06;
 const TWIST_CHEST = 0.4;
 const TWIST_MS = 220;
 
+/** How many times over `hurry` ends the trips under way and those they lead on to (a walk on from a door). */
+const HURRY_ROUNDS = 4;
+
 /** An entity on its way somewhere (a `move`): the points of its way, how far along it each is, and its time on it. */
 interface Trip {
   points: Vector3[];
@@ -1698,6 +1701,41 @@ export class Room {
     }
   }
 
+  /**
+   * Every trip `dtMs` further on (Infinity: to its end); those at their end done, and what waited
+   * for them (a walk on from a door, a way out through one) started.
+   */
+  private advanceTrips(dtMs: number): void {
+    const done: string[] = [];
+    for (const [hotspot, trip] of this.trips) {
+      const object = this.objectOf(hotspot);
+      trip.elapsed += dtMs;
+      const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
+      if (object) this.alongTrip(object, trip, t);
+      if (t >= 1) {
+        this.trips.delete(hotspot);
+        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? "idle");
+        this.arriving.delete(hotspot);
+        if (trip.door === "out") this.wentOut(hotspot);
+        done.push(hotspot);
+      }
+    }
+    for (const hotspot of done) {
+      const after = this.afterTrip.get(hotspot);
+      this.afterTrip.delete(hotspot);
+      after?.();
+    }
+  }
+
+  /**
+   * Every walk, glide and way through a door under way is over at once (Renderer.hurry: a skipped
+   * cutscene wait): each is where its way ends, and what waited for it goes and is over too.
+   */
+  hurry(): void {
+    for (let i = 0; i < HURRY_ROUNDS && this.trips.size > 0; i++)
+      this.advanceTrips(Number.POSITIVE_INFINITY);
+  }
+
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
@@ -1713,26 +1751,7 @@ export class Room {
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     this.standAll(dtMs);
     this.twistAll(dtMs);
-    const done: string[] = [];
-    for (const [hotspot, trip] of this.trips) {
-      const object = this.objectOf(hotspot);
-      trip.elapsed += dtMs;
-      const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
-      if (object) this.alongTrip(object, trip, t);
-      if (t >= 1) {
-        this.trips.delete(hotspot);
-        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? "idle");
-        this.arriving.delete(hotspot);
-        if (trip.door === "out") this.wentOut(hotspot);
-        done.push(hotspot);
-      }
-    }
-    // What waited for a trip to end (a walk on from a door, a way out through one).
-    for (const hotspot of done) {
-      const after = this.afterTrip.get(hotspot);
-      this.afterTrip.delete(hotspot);
-      after?.();
-    }
+    this.advanceTrips(dtMs);
     this.swingDoors(dtMs);
     this.turnAll(dtMs);
     this.pace(dtMs);
