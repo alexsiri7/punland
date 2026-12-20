@@ -111,11 +111,6 @@
       "model": "object/tray"
     },
     {
-      "id": "glass-tray",
-      "name": "Tray of empty glasses",
-      "model": "object/glass-tray"
-    },
-    {
       "id": "glass-of-milk",
       "name": "Glass of milk",
       "model": "object/glass-of-milk"
@@ -449,6 +444,11 @@
       "id": "no-foxes-sign",
       "name": "Sign",
       "model": "object/no-foxes-sign"
+    },
+    {
+      "id": "glass-tray",
+      "name": "Tray of empty glasses",
+      "model": "object/glass-tray"
     },
     {
       "id": "browser-cookie",

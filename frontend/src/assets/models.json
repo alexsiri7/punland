@@ -546,15 +546,6 @@
       }
     },
     {
-      "id": "character/bunny-taylor",
-      "kind": "character",
-      "model3d": {
-        "file": "models/characters/bunny-taylor.glb",
-        "placeholder": false,
-        "height": 1.72
-      }
-    },
-    {
       "id": "scene/co-op",
       "kind": "scene",
       "model3d": {
@@ -1603,6 +1594,15 @@
         "file": "models/characters/cookie-badger.glb",
         "placeholder": false,
         "height": 1.54
+      }
+    },
+    {
+      "id": "character/bunny-taylor",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bunny-taylor.glb",
+        "placeholder": false,
+        "height": 1.72
       }
     },
     {
