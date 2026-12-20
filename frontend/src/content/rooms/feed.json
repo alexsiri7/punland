@@ -773,12 +773,12 @@
       "target": {
         "entity": "kurt-cobbain",
         "at": {
-          "x": 1.0,
+          "x": 1,
           "z": -1.85
         }
       },
       "walkTo": {
-        "x": 1.0,
+        "x": 1,
         "z": -0.45
       },
       "interactions": [
