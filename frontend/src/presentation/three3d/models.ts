@@ -175,7 +175,7 @@ const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth'
  * (the feed's band banner, follower line, like counter, inbox unread counter, and doomscroll belt
  * chevrons): merged, hiding or moving the node would break them.
  */
-const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count', 'unread-count', 'belt_chevrons', 'sky_day']);
+const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count', 'unread-count', 'belt_chevrons', 'sky_day', 'seen_pupils']);
 
 /**
  * Draws each part of a model that is in one flat toon colour together with its neighbours, in
