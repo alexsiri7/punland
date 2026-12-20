@@ -123,7 +123,39 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     },
     ...(state.bandName !== undefined && { bandName: state.bandName }),
     page: bandPage(session),
+    ...(current.model === 'scene/inbox' && { unreadCount: inboxUnreadCount(state) }),
+    ...(state.room === 'timeline' && { doomSpeed: doomScrollSpeed(state) }),
   };
+}
+
+/** Live unread count shown on the inbox's split-flap counter (42 in Act 3 until read, else 0). */
+export function inboxUnreadCount(state: GameState): number {
+  return state.act === '3' && state.flags['band-quit-msgs'] && !state.flags['band-quit-read'] ? 42 : 0;
+}
+
+/**
+ * Kinetic Doomscroll belt speed multiplier: brisk steady scroll normally, accelerating as Act 3's
+ * clues pile up until Paws breaks into a run!
+ */
+export function doomScrollSpeed(state: GameState): number {
+  if (state.room !== 'timeline') return 1;
+  if (state.act !== '3') return 1;
+  const clues =
+    (state.flags['news-missing'] ? 1 : 0) +
+    (state.flags['news-blood'] ? 1 : 0) +
+    (state.flags['news-row'] ? 1 : 0) +
+    (state.flags['news-wanted'] ? 1 : 0);
+  return 1.15 + clues * 0.32;
+}
+
+/** Active Photo Studio live screen filter name, or empty string outside the Photo Studio / when unfiltered. */
+export function studioFilterOf(state: GameState): string {
+  if (state.room !== 'photo-booth' && state.room !== 'photo-booth-later') return '';
+  if (state.flags['studio-filter-teal']) return 'teal';
+  if (state.flags['studio-filter-violet']) return 'violet';
+  if (state.flags['studio-filter-sepia']) return 'sepia';
+  if (state.flags['studio-filter-coffee']) return 'coffee';
+  return '';
 }
 
 /**
@@ -255,12 +287,32 @@ export async function playGame(
   };
   // The band's page follows the followers, the songs and who is in the band (#608).
   let page = JSON.stringify(bandPage(session));
+  let unread = inboxUnreadCount(session.state);
+  let doom = doomScrollSpeed(session.state);
+  const syncStudioFilter = () => {
+    const filter = studioFilterOf(session.state);
+    if (filter) container.dataset.studioFilter = filter;
+    else delete container.dataset.studioFilter;
+  };
+  syncStudioFilter();
   session.subscribe(() => {
     const now = bandPage(session);
     const key = JSON.stringify(now);
-    if (key === page) return;
-    page = key;
-    renderer.setPage?.(now);
+    if (key !== page) {
+      page = key;
+      renderer.setPage?.(now);
+    }
+    const nextUnread = inboxUnreadCount(session.state);
+    if (nextUnread !== unread) {
+      unread = nextUnread;
+      renderer.setUnreadCount?.(nextUnread);
+    }
+    const nextDoom = doomScrollSpeed(session.state);
+    if (nextDoom !== doom) {
+      doom = nextDoom;
+      renderer.setDoomSpeed?.(nextDoom);
+    }
+    syncStudioFilter();
   });
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);

@@ -546,6 +546,15 @@
       }
     },
     {
+      "id": "character/bunny-taylor",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bunny-taylor.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
+    },
+    {
       "id": "scene/co-op",
       "kind": "scene",
       "model3d": {
@@ -1568,6 +1577,47 @@
       "kind": "object",
       "model3d": {
         "file": "models/objects/no-foxes-sign.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/phone-map",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/phone-map.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "scene/cookie-bridge",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/cookie-bridge.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "character/cookie-badger",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/cookie-badger.glb",
+        "placeholder": false,
+        "height": 1.54
+      }
+    },
+    {
+      "id": "object/browser-cookie",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/browser-cookie.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/balloon-guitar",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/balloon-guitar.glb",
         "placeholder": false
       }
     }

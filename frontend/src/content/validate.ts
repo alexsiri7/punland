@@ -640,6 +640,18 @@ export function readContent(files: ContentFiles): ContentResult {
         .get("start")
         .problem("is a room in another world");
     }
+    if (world.map !== undefined) {
+      const mapRoom = Object.hasOwn(rooms, world.map)
+        ? rooms[world.map]
+        : undefined;
+      if (mapRoom && known.world.has(mapRoom.world) && mapRoom.world !== world.id) {
+        worldsFile
+          .get("worlds")
+          .get(i)
+          .get("map")
+          .problem("is a room in another world");
+      }
+    }
   }
   // A new game starts where the first world does.
   const startRoom = worlds[0]?.start;
@@ -784,6 +796,9 @@ function readWorlds(file: Field, known: Known): World[] {
       .optional((field) => conditions(field, known));
     if (unlockWhen !== undefined && locked === undefined)
       world.get("unlockWhen").problem("goes only with locked");
+    const map = world
+      .get("map")
+      .optional((field) => field.id("room", known.room));
     const press = world
       .get("press")
       .optional((field) =>
@@ -795,6 +810,7 @@ function readWorlds(file: Field, known: Known): World[] {
       id: id as WorldId,
       name: world.get("name").text(),
       start: world.get("start").id("room", known.room),
+      ...(map !== undefined && { map }),
       ...(locked !== undefined && { locked }),
       ...(unlockWhen !== undefined && { unlockWhen }),
       ...(press !== undefined && { press }),

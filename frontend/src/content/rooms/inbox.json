@@ -7,19 +7,19 @@
     "verb": "In",
     "name": "The inbox"
   },
-  "hint": "A wall of pigeonholes. Ours is empty.",
+  "hint": "A quiet late-night chat lounge, humming with unread receipts.",
   "start": {
-    "x": -2.05,
+    "x": -2.15,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,46 +32,20 @@
   ],
   "hotspots": [
     {
-      "id": "pidge-hilton",
-      "name": "Pidge Hilton",
-      "verb": "Talk to",
-      "target": {
-        "entity": "pidge-hilton",
-        "at": {
-          "x": 0.6,
-          "z": -0.66
-        },
-        "seat": "stool"
-      },
-      "walkTo": {
-        "x": 0.2,
-        "z": -0.35
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "talk": "pidge-hilton"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "starchy",
       "name": "Starchy",
-      "verb": "Talk to",
+      "verb": "Chat with",
       "target": {
         "entity": "starchy",
         "at": {
-          "x": -0.3,
-          "z": -0.7
-        }
+          "x": 1.24,
+          "z": -1.25
+        },
+        "seat": "sofa_right_1"
       },
       "walkTo": {
-        "x": -0.4,
-        "z": -0.35
+        "x": -1.15,
+        "z": -0.55
       },
       "interactions": [
         {
@@ -85,7 +59,10 @@
           ],
           "effects": [
             {
-              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just like it and scroll on.",
+              "sit": "sofa_left"
+            },
+            {
+              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just leave us on two blue ticks and scroll on.",
               "by": "starchy"
             },
             {
@@ -101,7 +78,7 @@
               "by": "husk"
             },
             {
-              "say": "The most wanted cat in Punland, in our pigeonhole. Normally I'd log off. But my partner's your biggest fan, and he'd never let me hear the end of it.",
+              "say": "The most wanted cat in Punland, sitting right across our coffee table. Normally I'd block and mute. But my partner's your biggest fan, and he'd never let me hear the end of it.",
               "by": "starchy"
             },
             {
@@ -112,11 +89,14 @@
               "by": "starchy"
             },
             {
-              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've put us on your map.",
+              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've dropped a pin on your map.",
               "by": "starchy"
             },
             {
               "say": "Back to Punland. After three months. Past every WANTED poster with my face on it."
+            },
+            {
+              "stand": true
             },
             {
               "set": "office-marked",
@@ -131,8 +111,14 @@
           "verb": "talk",
           "effects": [
             {
-              "say": "Office. Gutter Lane. We don't do business over the pigeons, kid.",
+              "sit": "sofa_left"
+            },
+            {
+              "say": "Office. Gutter Lane. We don't solve cases over group chat, kid.",
               "by": "starchy"
+            },
+            {
+              "stand": true
             }
           ]
         },
@@ -140,7 +126,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The detectives, live from their pigeonhole. The potato looks like the last case never ended."
+              "say": "The potato detective, slumped on the opposite sofa like the last case never ended."
             }
           ]
         }
@@ -162,17 +148,18 @@
     {
       "id": "husk",
       "name": "Husk",
-      "verb": "Talk to",
+      "verb": "Chat with",
       "target": {
         "entity": "husk",
         "at": {
-          "x": 1.6,
-          "z": -0.7
-        }
+          "x": 1.74,
+          "z": -1.2
+        },
+        "seat": "sofa_right_2"
       },
       "walkTo": {
-        "x": 1.5,
-        "z": -0.35
+        "x": -1.15,
+        "z": -0.55
       },
       "interactions": [
         {
@@ -186,7 +173,10 @@
           ],
           "effects": [
             {
-              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just like it and scroll on.",
+              "sit": "sofa_left"
+            },
+            {
+              "say": "Starchy & Husk, investigations. You answered the ad. Most folk just leave us on two blue ticks and scroll on.",
               "by": "starchy"
             },
             {
@@ -202,7 +192,7 @@
               "by": "husk"
             },
             {
-              "say": "The most wanted cat in Punland, in our pigeonhole. Normally I'd log off. But my partner's your biggest fan, and he'd never let me hear the end of it.",
+              "say": "The most wanted cat in Punland, sitting right across our coffee table. Normally I'd block and mute. But my partner's your biggest fan, and he'd never let me hear the end of it.",
               "by": "starchy"
             },
             {
@@ -213,11 +203,14 @@
               "by": "starchy"
             },
             {
-              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've put us on your map.",
+              "say": "Get back to Punland, kid, and come to the office. Gutter Lane. I've dropped a pin on your map.",
               "by": "starchy"
             },
             {
               "say": "Back to Punland. After three months. Past every WANTED poster with my face on it."
+            },
+            {
+              "stand": true
             },
             {
               "set": "office-marked",
@@ -232,8 +225,14 @@
           "verb": "talk",
           "effects": [
             {
-              "say": "Office. Gutter Lane. We don't do business over the pigeons, kid.",
+              "sit": "sofa_left"
+            },
+            {
+              "say": "Office. Gutter Lane. We don't solve cases over group chat, kid.",
               "by": "starchy"
+            },
+            {
+              "stand": true
             }
           ]
         },
@@ -241,7 +240,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The bigger detective, the husky, waving at me through the pigeonhole."
+              "say": "The bigger detective, the husky, grinning over his mug from the opposite sofa."
             }
           ]
         }
@@ -261,32 +260,6 @@
       ]
     },
     {
-      "id": "to-feed",
-      "name": "The bird place",
-      "verb": "Go to",
-      "target": {
-        "node": "feed"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "feed",
-              "at": {
-                "x": 0.05,
-                "z": -0.4
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "pigeonholes",
       "name": "Pigeonholes",
       "verb": "Check",
@@ -294,8 +267,8 @@
         "node": "pigeonholes"
       },
       "walkTo": {
-        "x": -0.1,
-        "z": -0.6
+        "x": -2.55,
+        "z": -0.55
       },
       "interactions": [
         {
@@ -307,7 +280,7 @@
           ],
           "effects": [
             {
-              "say": "A message in my pigeonhole, three months old. From the bartender at The Three Crows."
+              "say": "One message tucked safely in the cubby, three months old. From the bartender at The Three Crows."
             },
             {
               "say": "Kid. I don't believe a word of it, and nor does anyone who heard you sing. Your milk's waiting when you're back.",
@@ -317,96 +290,9 @@
         },
         {
           "verb": "look",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "online-fanmail"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "online-fanmail"
-                  },
-                  "steps": 1,
-                  "of": "day"
-                }
-              ]
-            }
-          ],
           "effects": [
             {
-              "say": "There's a pigeon in our pigeonhole! Fan mail, from @RubyRadish."
-            },
-            {
-              "say": "saw u on the High Street!! u were SO good!!",
-              "by": "coop-shopper-radish"
-            },
-            {
-              "say": "I write back a proper thank-you and send the pigeon home with it."
-            },
-            {
-              "set": "online-fanmail",
-              "to": true
-            },
-            {
-              "changeStat": "online-presence",
-              "by": 1
-            },
-            {
-              "changeStat": "followers",
-              "by": 5
-            },
-            {
-              "say": "She's posted my reply for the whole Co-op to see. Half the veg aisle follows us now."
-            }
-          ],
-          "clip": "reach_mid"
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "2"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Everything's answered for today. The pigeons look relieved."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Pigeonholes, and a pigeon in every one. Direct messages. Mine's empty."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "spam",
-      "name": "Spam",
-      "verb": "Look at",
-      "target": {
-        "node": "spam"
-      },
-      "walkTo": {
-        "x": -2.8,
-        "z": -0.6
-      },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "A heap of Spam tins. Nobody ordered them. They just keep arriving."
+              "say": "A neat mahogany message cubby. Nothing new in it right now."
             }
           ]
         }
@@ -420,15 +306,15 @@
         "node": "typing"
       },
       "walkTo": {
-        "x": -2.3,
-        "z": -0.6
+        "x": 2.45,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "A pigeon frozen mid-word, three dots over its head. It's been typing for ages."
+              "say": "A nervous pigeon frozen mid-word under three pulsing dots. It's been typing a reply for three months, deleting it, and starting again."
             }
           ]
         }
@@ -442,8 +328,8 @@
         "node": "unread"
       },
       "walkTo": {
-        "x": 2.15,
-        "z": -0.6
+        "x": 0,
+        "z": -0.5
       },
       "interactions": [
         {
@@ -458,14 +344,18 @@
           ],
           "effects": [
             {
-              "say": "Unread: forty-two. The band chat. Three months of messages I never opened."
+              "say": "Unread: forty-two. The band group chat. Three months of messages I never opened."
             },
             {
               "caption": "Sorry, mate. Can't be in a band with a wanted cat.\nSame.\nSame, man.",
               "ms": 4020
             },
             {
-              "say": "Every one of them walked out. And they've all joined... Bark Anthony. Of course they have."
+              "say": "Every one of them left the group. And they've all joined... Bark Anthony. Of course they have."
+            },
+            {
+              "set": "band-quit-read",
+              "to": true
             }
           ]
         },
@@ -473,7 +363,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Zero unread. One day that'll be a huge number, and I'll miss this."
+              "say": "Zero unread. Everything's out in the open now."
             }
           ]
         }
@@ -487,81 +377,20 @@
         "node": "seen"
       },
       "walkTo": {
-        "x": 2.5,
-        "z": -0.6
+        "x": -2.1,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "SEEN, and two eyes watching. Somebody read it and said nothing."
+              "say": "SEEN, and two half-lidded eyes judging me silently from the glass. Somebody read my message three months ago and never replied."
             }
           ]
         }
       ]
     }
   ],
-  "onStart": [
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "flag": "charts-top-news"
-        },
-        {
-          "not": {
-            "goal": "prime-slot"
-          }
-        },
-        {
-          "bandSize": {
-            "atLeast": 1
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "There it is, at the top of everything. The Punland Charts, and the name at Number One is ours."
-        },
-        {
-          "showRanking": "charts"
-        },
-        {
-          "set": "prime-slot-booked",
-          "to": true
-        },
-        {
-          "reachGoal": "recruit-one"
-        },
-        {
-          "reachGoal": "make-page"
-        },
-        {
-          "reachGoal": "name-band"
-        },
-        {
-          "reachGoal": "write-song"
-        },
-        {
-          "reachGoal": "top-charts"
-        },
-        {
-          "set": "bartender-upstairs",
-          "to": false
-        },
-        {
-          "say": "Number One. Above the dog and all! That means the prime slot is ours."
-        },
-        {
-          "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
-        }
-      ]
-    }
-  ]
+  "onStart": []
 }

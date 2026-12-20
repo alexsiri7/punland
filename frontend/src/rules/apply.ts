@@ -614,7 +614,7 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'begin', 'openBandName']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName']);
 
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
@@ -689,6 +689,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'enterWorld':
       return enterWorld(content, state, command.world, events);
+    case 'openWorldMap':
+      return openWorldMap(content, state, events);
     case 'tick':
       return tick(content, state, command.dtMs, events, command.others);
     case 'visit':
@@ -2828,7 +2830,11 @@ function run(
     return gone;
   }
   if ('goBack' in effect) {
-    return go(content, state, state.back ?? { room: worldOf(content, state.room).start }, events);
+    const world = worldOf(content, state.room);
+    if ((!state.back || state.back.room === state.room) && world.map === state.room && world.id !== 'street') {
+      return intoWorld(content, state, 'street', events);
+    }
+    return go(content, state, state.back ?? { room: world.start }, events);
   }
   // The content validators keep `pickUp` in hotspots' interactions.
   if ('pickUp' in effect) return hotspot ? pickUp(state, effect.pickUp, hotspot, events) : state;
@@ -3344,10 +3350,52 @@ function intoWorld(content: Content, state: GameState, id: string, events: GameE
 }
 
 /**
+ * Opens (or closes when already on it) the current world's map/home screen (e.g. the Phone screen
+ * when Online), respecting story locks such as the Cookie-Bridge and Act 3 doomscrolling.
+ */
+function openWorldMap(content: Content, state: GameState, events: GameEvent[]): GameState {
+  const world = worldOf(content, state.room);
+  if (!world.map) return state;
+  const cleared = hush(select(state, null, events), events);
+  if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+    return say(
+      content,
+      cleared,
+      "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
+      'cookie-badger',
+      events,
+    );
+  }
+  if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
+    return say(content, cleared, 'I should read some more.', 'player', events);
+  }
+  if (state.room === world.map) {
+    return runEffects(content, cleared, [{ goBack: true }], null, events);
+  }
+  return runEffects(content, cleared, [{ goTo: world.map }], null, events);
+}
+
+/**
  * The world switcher's button: its first `press` reaction that holds runs instead (schema 1.63),
  * else into the world, whose room then plays its cutscene.
  */
 function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
+  if (id !== worldOf(content, state.room).id) {
+    if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+      const cleared = hush(select(state, null, events), events);
+      return say(
+        content,
+        cleared,
+        "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
+        'cookie-badger',
+        events,
+      );
+    }
+    if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
+      const cleared = hush(select(state, null, events), events);
+      return say(content, cleared, 'I should read some more.', 'player', events);
+    }
+  }
   const world = content.worlds.find((w) => w.id === id);
   const press = world && isUnlocked(content, state, world) ? world.press?.find((r) => allHold(content, state, r.when)) : undefined;
   if (press) return runEffects(content, hush(select(state, null, events), events), exchange(press.effects), null, events, 0, 0, state);
@@ -3364,7 +3412,8 @@ function enterWorld(content: Content, state: GameState, id: string, events: Game
  * map pin) that goes to it. Arriving with no `at`, the player stands by it, next to where they are.
  */
 function pinOf(content: Content, room: string, from: string): Hotspot | undefined {
-  return content.rooms[room]?.hotspots.find((h) => isPin(h) && goesTo(h, from));
+  const isWorldMap = worldOf(content, room).map === room;
+  return content.rooms[room]?.hotspots.find((h) => (isPin(h) || isWorldMap) && goesTo(h, from));
 }
 
 /** Whether a hotspot is a pin on a map: it places an entity, and going to it takes the player to another room. */

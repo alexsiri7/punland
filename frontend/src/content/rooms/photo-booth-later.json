@@ -2,24 +2,24 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/photo-booth",
-  "label": "THE PHOTO PLACE",
+  "label": "THE PHOTO STUDIO",
   "place": {
     "verb": "In",
-    "name": "The photo place"
+    "name": "The photo studio"
   },
-  "hint": "One last photo shoot with the band.",
+  "hint": "One last fake-glam photo shoot with the whole band.",
   "start": {
-    "x": -2.55,
+    "x": -2.35,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,48 +32,166 @@
   ],
   "hotspots": [
     {
-      "id": "to-feed",
-      "name": "The bird place",
-      "verb": "Go to",
-      "target": {
-        "node": "feed"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "feed-later",
-              "at": {
-                "x": 2.55,
-                "z": -0.4
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "backdrop",
-      "name": "Backdrop",
+      "name": "Private Jet cutout",
       "verb": "Look at",
       "target": {
         "node": "backdrop"
       },
       "walkTo": {
-        "x": -0.1,
-        "z": -0.6
+        "x": -0.2,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "The painted Punland skyline, with the Punland Bowl added on. Somebody painted our name on it."
+              "say": "The cardboard Private Jet cutout, with {band} freshly painted down the fuselage. Still propped up by two sandbags."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "filters",
+      "name": "Filters",
+      "verb": "Try",
+      "target": {
+        "node": "filters"
+      },
+      "walkTo": {
+        "x": -2.15,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "prompt": "Pick a filter for the final shoot?",
+              "options": [
+                {
+                  "text": "Teal Gel (Indie Dusk)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Teal gel on. Classic indie."
+                    }
+                  ]
+                },
+                {
+                  "text": "Violet Glam (Viral Glow)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Violet glam. Pure star power."
+                    }
+                  ]
+                },
+                {
+                  "text": "Warm Sepia (Vintage Legend)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Warm sepia. Instant history."
+                    }
+                  ]
+                },
+                {
+                  "text": "Literal Pour-Over Coffee Filter",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": true
+                    },
+                    {
+                      "say": "Pour-over coffee filter. Smells like victory and dark roast."
+                    }
+                  ]
+                },
+                {
+                  "text": "No Filter (#NoFilter)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "No filter. Just us."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }

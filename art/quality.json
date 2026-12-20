@@ -51,6 +51,16 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/cluck-berry"
     },
+    "character/cookie-badger": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/cookie-badger"
+    },
+    "character/coop-worker": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/coop-worker"
+    },
     "character/cop": {
       "status": "passed",
       "date": "2026-12-13",
@@ -60,6 +70,11 @@
       "status": "passed",
       "date": "2026-12-13",
       "previews": "docs/screenshots/blender/crow"
+    },
+    "character/dobermann": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/dobermann"
     },
     "character/dolly-partridge": {
       "status": "passed",
@@ -91,6 +106,16 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/extra-badger"
     },
+    "character/extra-black-goat": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-black-goat"
+    },
+    "character/extra-celery": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-celery"
+    },
     "character/extra-fox": {
       "status": "passed",
       "date": "2026-12-08",
@@ -100,6 +125,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/extra-goat"
+    },
+    "character/extra-grey-fox": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-grey-fox"
     },
     "character/extra-leek": {
       "status": "passed",
@@ -111,10 +141,25 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/extra-onion"
     },
+    "character/extra-parsnip": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-parsnip"
+    },
     "character/extra-radish": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/extra-radish"
+    },
+    "character/extra-red-onion": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-red-onion"
+    },
+    "character/extra-teal-badger": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/extra-teal-badger"
     },
     "character/frank-sinatrout": {
       "status": "passed",
@@ -251,20 +296,40 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/tina-turnip"
     },
+    "character/bunny-taylor": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/bunny-taylor"
+    },
     "character/tuna-turner": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/tuna-turner"
+    },
+    "object/amp-manual": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/amp-manual"
     },
     "object/amps": {
       "status": "passed",
       "date": "2026-12-09",
       "previews": "docs/screenshots/blender/amps"
     },
+    "object/balloon-guitar": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/balloon-guitar"
+    },
     "object/bar-cloth": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/bar-cloth"
+    },
+    "object/bark-guitar": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/bark-guitar"
     },
     "object/basket": {
       "status": "passed",
@@ -290,6 +355,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/broken-guitar"
+    },
+    "object/browser-cookie": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/browser-cookie"
     },
     "object/busking-pitch": {
       "status": "passed",
@@ -335,6 +405,11 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/cheese-notepad"
+    },
+    "object/cheese-sack": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/cheese-sack"
     },
     "object/clothes-rail": {
       "status": "passed",
@@ -401,15 +476,15 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/fallen-frame"
     },
+    "object/floor-scale": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/floor-scale"
+    },
     "object/flyer": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/flyer"
-    },
-    "object/amp-manual": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/amp-manual"
     },
     "object/followers-10": {
       "status": "passed",
@@ -441,6 +516,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/guitar"
     },
+    "object/guitar-fallen": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/guitar-fallen"
+    },
     "object/guitar-stand": {
       "status": "passed",
       "date": "2026-12-08",
@@ -450,6 +530,11 @@
       "status": "passed",
       "date": "2026-12-09",
       "previews": "docs/screenshots/blender/gutter-lane-key"
+    },
+    "object/hairbrush": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/hairbrush"
     },
     "object/hand-drums": {
       "status": "passed",
@@ -476,10 +561,25 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/keyboard-stand"
     },
+    "object/launch-flyer": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/launch-flyer"
+    },
     "object/leather-jacket": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/leather-jacket"
+    },
+    "object/lost-and-found": {
+      "status": "passed",
+      "date": "2026-12-12",
+      "previews": "docs/screenshots/blender/lost-and-found"
+    },
+    "object/makeup-station": {
+      "status": "passed",
+      "date": "2026-12-14",
+      "previews": "docs/screenshots/blender/makeup-station"
     },
     "object/mane-string": {
       "status": "passed",
@@ -516,15 +616,20 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/microphone"
     },
+    "object/mop": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/mop"
+    },
     "object/music-stand": {
       "status": "passed",
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/music-stand"
     },
-    "object/mop": {
+    "object/no-foxes-sign": {
       "status": "passed",
-      "date": "2026-12-08",
-      "previews": "docs/screenshots/blender/mop"
+      "date": "2026-12-16",
+      "previews": "docs/screenshots/blender/no-foxes-sign"
     },
     "object/online-tab": {
       "status": "passed",
@@ -591,6 +696,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/ranking-board"
     },
+    "object/rare-strings-shelf": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/rare-strings-shelf"
+    },
     "object/repair-ticket": {
       "status": "passed",
       "date": "2026-12-08",
@@ -605,16 +715,6 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/sequin-scarf"
-    },
-    "object/woolly-scarf": {
-      "status": "passed",
-      "date": "2026-12-12",
-      "previews": "docs/screenshots/blender/woolly-scarf"
-    },
-    "object/lost-and-found": {
-      "status": "passed",
-      "date": "2026-12-12",
-      "previews": "docs/screenshots/blender/lost-and-found"
     },
     "object/side-table": {
       "status": "passed",
@@ -631,30 +731,50 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/soulful-song"
     },
+    "object/stall-key": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/stall-key"
+    },
+    "object/stall-padlock": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/stall-padlock"
+    },
     "object/star-shades": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/star-shades"
+    },
+    "object/stepladder": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/stepladder"
     },
     "object/strings-rack-full": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/strings-rack-full"
     },
+    "object/sugar-doughnut": {
+      "status": "passed",
+      "date": "2026-12-15",
+      "previews": "docs/screenshots/blender/sugar-doughnut"
+    },
     "object/supermeow": {
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/supermeow"
     },
-    "object/tambourine": {
-      "status": "passed",
-      "date": "2026-12-08",
-      "previews": "docs/screenshots/blender/tambourine"
-    },
     "object/table-lamp": {
       "status": "passed",
       "date": "2026-12-14",
       "previews": "docs/screenshots/blender/table-lamp"
+    },
+    "object/tambourine": {
+      "status": "passed",
+      "date": "2026-12-08",
+      "previews": "docs/screenshots/blender/tambourine"
     },
     "object/toppled-music-stand": {
       "status": "passed",
@@ -686,6 +806,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/wine-glass"
     },
+    "object/woolly-scarf": {
+      "status": "passed",
+      "date": "2026-12-12",
+      "previews": "docs/screenshots/blender/woolly-scarf"
+    },
     "scene/alley": {
       "status": "pending",
       "issue": 705
@@ -699,11 +824,6 @@
       "status": "passed",
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/bark-flat"
-    },
-    "scene/star-flat": {
-      "status": "passed",
-      "date": "2026-12-13",
-      "previews": "docs/screenshots/blender/star-flat"
     },
     "scene/bathroom": {
       "status": "passed",
@@ -725,6 +845,11 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/coach-station"
     },
+    "scene/cookie-bridge": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/cookie-bridge"
+    },
     "scene/detectives-office": {
       "status": "passed",
       "date": "2026-12-08",
@@ -737,7 +862,7 @@
     },
     "scene/feed": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/feed"
     },
     "scene/flat": {
@@ -757,7 +882,7 @@
     },
     "scene/inbox": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/inbox"
     },
     "scene/kitchen": {
@@ -795,9 +920,14 @@
       "date": "2026-12-08",
       "previews": "docs/screenshots/blender/paws-room"
     },
+    "scene/phone-map": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/phone-map"
+    },
     "scene/photo-booth": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/photo-booth"
     },
     "scene/pub": {
@@ -820,6 +950,11 @@
       "date": "2026-12-13",
       "previews": "docs/screenshots/blender/stadium"
     },
+    "scene/star-flat": {
+      "status": "passed",
+      "date": "2026-12-13",
+      "previews": "docs/screenshots/blender/star-flat"
+    },
     "scene/studio": {
       "status": "passed",
       "date": "2026-12-13",
@@ -827,118 +962,13 @@
     },
     "scene/timeline": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/timeline"
     },
     "scene/trending": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/trending"
-    },
-    "object/guitar-fallen": {
-      "status": "passed",
-      "date": "2026-12-13",
-      "previews": "docs/screenshots/blender/guitar-fallen"
-    },
-    "object/rare-strings-shelf": {
-      "status": "passed",
-      "date": "2026-12-13",
-      "previews": "docs/screenshots/blender/rare-strings-shelf"
-    },
-    "object/stepladder": {
-      "status": "passed",
-      "date": "2026-12-13",
-      "previews": "docs/screenshots/blender/stepladder"
-    },
-    "object/makeup-station": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/makeup-station"
-    },
-    "object/hairbrush": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/hairbrush"
-    },
-    "character/extra-grey-fox": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-grey-fox"
-    },
-    "character/extra-teal-badger": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-teal-badger"
-    },
-    "character/extra-black-goat": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-black-goat"
-    },
-    "character/extra-celery": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-celery"
-    },
-    "character/extra-red-onion": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-red-onion"
-    },
-    "character/extra-parsnip": {
-      "status": "passed",
-      "date": "2026-12-14",
-      "previews": "docs/screenshots/blender/extra-parsnip"
-    },
-    "character/coop-worker": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/coop-worker"
-    },
-    "character/dobermann": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/dobermann"
-    },
-    "object/cheese-sack": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/cheese-sack"
-    },
-    "object/floor-scale": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/floor-scale"
-    },
-    "object/sugar-doughnut": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/sugar-doughnut"
-    },
-    "object/bark-guitar": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/bark-guitar"
-    },
-    "object/stall-padlock": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/stall-padlock"
-    },
-    "object/stall-key": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/stall-key"
-    },
-    "object/launch-flyer": {
-      "status": "passed",
-      "date": "2026-12-15",
-      "previews": "docs/screenshots/blender/launch-flyer"
-    },
-    "object/no-foxes-sign": {
-      "status": "passed",
-      "date": "2026-12-16",
-      "previews": "docs/screenshots/blender/no-foxes-sign"
     }
   }
 }

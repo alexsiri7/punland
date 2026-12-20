@@ -5986,3 +5986,24 @@ body {
   border-color: var(--sign-gold);
   color: var(--sign-gold);
 }
+
+/* Live Photo Studio lens & coffee filters (photo-booth / photo-booth-later) applied directly to the scene canvas. */
+#game[data-studio-filter] canvas {
+  transition: filter 260ms ease-out;
+}
+
+#game[data-studio-filter='teal'] canvas {
+  filter: hue-rotate(-14deg) saturate(1.22) contrast(1.06) brightness(1.02);
+}
+
+#game[data-studio-filter='violet'] canvas {
+  filter: hue-rotate(36deg) saturate(1.28) contrast(1.07);
+}
+
+#game[data-studio-filter='sepia'] canvas {
+  filter: sepia(0.58) saturate(1.18) contrast(1.06) brightness(1.03);
+}
+
+#game[data-studio-filter='coffee'] canvas {
+  filter: sepia(0.82) hue-rotate(-18deg) saturate(0.95) contrast(1.16) brightness(0.92);
+}

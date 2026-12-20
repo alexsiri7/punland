@@ -8,7 +8,8 @@
     {
       "id": "online",
       "name": "Online",
-      "start": "feed",
+      "start": "phone-map",
+      "map": "phone-map",
       "locked": "I'm not online. Not yet.",
       "unlockWhen": [
         {

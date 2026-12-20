@@ -7,19 +7,19 @@
     "verb": "Scrolling",
     "name": "The bird place"
   },
-  "hint": "No posts yet. A few followers, though.",
+  "hint": "A conservatory full of loud opinions, and one fenced corner that's yours.",
   "start": {
-    "x": -2.05,
+    "x": -0.55,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,6 +32,89 @@
   ],
   "hotspots": [
     {
+      "id": "speakers-corner",
+      "name": "Speakers' Corner",
+      "verb": "Look at",
+      "target": {
+        "node": "speakers-corner"
+      },
+      "walkTo": {
+        "x": -0.65,
+        "z": -0.42
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A wooden crate and a brass megaphone. Half of Punland's queued up to yell their theories about the Song Master."
+            },
+            {
+              "say": "Nobody's listening to anyone else. So, business as usual."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Speakers' Corner: one crate, one megaphone, and forty birds convinced the whole square needs to hear what they had for lunch."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "noticeboard",
+      "name": "Chirp board",
+      "verb": "Look at",
+      "target": {
+        "node": "noticeboard"
+      },
+      "walkTo": {
+        "x": -1.95,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Sticky notes pinned three deep. Every second one is a grainy sketch of a ginger cat."
+            },
+            {
+              "say": "They didn't even get my whiskers right."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A cork board covered in furious 140-character sticky notes."
+            },
+            {
+              "caption": "HOT TAKE: guitars have too many strings.\nREPLY: ratio.",
+              "ms": 3200
+            },
+            {
+              "say": "Truly, the town square of our age."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "page",
       "name": "Band page",
       "verb": "Look at",
@@ -39,8 +122,8 @@
         "node": "page"
       },
       "walkTo": {
-        "x": 0,
-        "z": -0.42
+        "x": 1.55,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -54,10 +137,10 @@
           ],
           "effects": [
             {
-              "say": "My page. Not much on it yet, but folk can follow me here now."
+              "say": "My corner of The Bird Place. Not much on the fence yet, but folk can follow us here now."
             },
             {
-              "say": "And that banner across the top still just says [BAND NAME]. I should click it and give us a proper name."
+              "say": "And that banner across the top still just says THE BAND. I should click it and give us a proper name."
             }
           ]
         },
@@ -131,8 +214,8 @@
         "node": "likes"
       },
       "walkTo": {
-        "x": 2.17,
-        "z": -0.42
+        "x": 2.65,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -188,78 +271,70 @@
       ]
     },
     {
-      "id": "to-timeline",
-      "name": "The feed",
-      "verb": "Go to",
+      "id": "troll",
+      "name": "Comment troll",
+      "verb": "Look at",
       "target": {
-        "node": "timeline"
+        "node": "troll"
       },
       "walkTo": {
-        "x": -2.55,
-        "z": -0.3
+        "x": 1.65,
+        "z": -0.35
       },
       "interactions": [
         {
-          "verb": "go",
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
           "effects": [
             {
-              "goTo": "timeline",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
-              }
+              "say": "A tiny green troll peeking out from under my fence posts, waving a cardboard placard."
+            },
+            {
+              "caption": "KNEW IT ALL ALONG",
+              "ms": 2800
+            },
+            {
+              "say": "Rule one of the internet: never feed the comment section."
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "to-inbox",
-      "name": "The inbox",
-      "verb": "Go to",
-      "target": {
-        "node": "inbox"
-      },
-      "walkTo": {
-        "x": 0.05,
-        "z": -0.3
-      },
-      "interactions": [
+        },
         {
-          "verb": "go",
+          "verb": "look",
+          "when": [
+            {
+              "stat": "online-presence",
+              "atLeast": 200
+            }
+          ],
           "effects": [
             {
-              "goTo": "inbox",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
-              }
+              "say": "The little troll under the fence is furiously scribbling a comment."
+            },
+            {
+              "caption": "I LIKED THEIR OLD STUFF BETTER",
+              "ms": 3000
+            },
+            {
+              "say": "We've only existed for a week. That's how you know we're making it."
             }
           ]
-        }
-      ]
-    },
-    {
-      "id": "to-photo-booth",
-      "name": "The photo place",
-      "verb": "Go to",
-      "target": {
-        "node": "photo-booth"
-      },
-      "walkTo": {
-        "x": 2.55,
-        "z": -0.3
-      },
-      "interactions": [
+        },
         {
-          "verb": "go",
+          "verb": "look",
           "effects": [
             {
-              "goTo": "photo-booth",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
-              }
+              "say": "A grumpy green troll squatting right underneath my posts, refreshing the page like his life depends on it."
+            },
+            {
+              "caption": "FIRST!! OVERRATED!!",
+              "ms": 2800
+            },
+            {
+              "say": "I'll leave him to it. Never feed the trolls."
             }
           ]
         }
@@ -272,13 +347,13 @@
       "target": {
         "entity": "followers-10",
         "at": {
-          "x": -1.4,
-          "z": -1.7
+          "x": 1.55,
+          "z": -1.65
         }
       },
       "walkTo": {
-        "x": -1.4,
-        "z": -0.6
+        "x": 1.55,
+        "z": -0.5
       },
       "interactions": [
         {
@@ -310,13 +385,13 @@
       "target": {
         "entity": "followers-100",
         "at": {
-          "x": -1.4,
-          "z": -1.7
+          "x": 1.55,
+          "z": -1.65
         }
       },
       "walkTo": {
-        "x": -1.4,
-        "z": -0.6
+        "x": 1.55,
+        "z": -0.5
       },
       "interactions": [
         {
@@ -348,13 +423,13 @@
       "target": {
         "entity": "followers-1000",
         "at": {
-          "x": -1.4,
-          "z": -1.7
+          "x": 1.55,
+          "z": -1.65
         }
       },
       "walkTo": {
-        "x": -1.4,
-        "z": -0.6
+        "x": 1.55,
+        "z": -0.5
       },
       "interactions": [
         {
@@ -380,13 +455,13 @@
       "target": {
         "entity": "elvis-parsley",
         "at": {
-          "x": -2.55,
-          "z": -1.6
+          "x": 0.8,
+          "z": -1.52
         }
       },
       "walkTo": {
-        "x": -2.55,
-        "z": -0.42
+        "x": 0.9,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -411,13 +486,13 @@
       "target": {
         "entity": "frank-sinatrout",
         "at": {
-          "x": -1.85,
-          "z": -1.6
+          "x": 1.25,
+          "z": -1.52
         }
       },
       "walkTo": {
-        "x": -1.85,
-        "z": -0.42
+        "x": 1.25,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -442,13 +517,13 @@
       "target": {
         "entity": "bob-marrow",
         "at": {
-          "x": -1.15,
-          "z": -1.6
+          "x": 1.7,
+          "z": -1.52
         }
       },
       "walkTo": {
-        "x": -1.15,
-        "z": -0.42
+        "x": 1.7,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -477,13 +552,13 @@
       "target": {
         "entity": "hare-styles",
         "at": {
-          "x": -0.45,
-          "z": -1.6
+          "x": 2.15,
+          "z": -1.52
         }
       },
       "walkTo": {
-        "x": -0.45,
-        "z": -0.42
+        "x": 2.15,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -508,13 +583,13 @@
       "target": {
         "entity": "mariah-carrot",
         "at": {
-          "x": 0.45,
-          "z": -1.6
+          "x": 2.55,
+          "z": -1.52
         }
       },
       "walkTo": {
-        "x": 0.45,
-        "z": -0.42
+        "x": 2.45,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -539,13 +614,13 @@
       "target": {
         "entity": "kurt-cobbain",
         "at": {
-          "x": 1.15,
-          "z": -1.6
+          "x": 1.0,
+          "z": -1.85
         }
       },
       "walkTo": {
-        "x": 1.15,
-        "z": -0.42
+        "x": 1.0,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -570,13 +645,13 @@
       "target": {
         "entity": "jimi-hendricks",
         "at": {
-          "x": 1.85,
-          "z": -1.6
+          "x": 1.55,
+          "z": -1.85
         }
       },
       "walkTo": {
-        "x": 1.85,
-        "z": -0.42
+        "x": 1.55,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -601,13 +676,13 @@
       "target": {
         "entity": "ozzy-owlsbourne",
         "at": {
-          "x": 2.55,
-          "z": -1.6
+          "x": 2.25,
+          "z": -1.85
         }
       },
       "walkTo": {
-        "x": 2.55,
-        "z": -0.42
+        "x": 2.25,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -632,13 +707,13 @@
       "target": {
         "entity": "pub-regular-goat",
         "at": {
-          "x": 1.35,
-          "z": -0.72
+          "x": -0.1,
+          "z": -0.76
         }
       },
       "walkTo": {
-        "x": 0.75,
-        "z": -0.4
+        "x": -0.65,
+        "z": -0.42
       },
       "interactions": [
         {
@@ -724,7 +799,7 @@
           "wait": 400
         },
         {
-          "say": "So this is online. And this is my page."
+          "say": "So this is The Bird Place. And over there in the corner — my own little fenced-off band page."
         },
         {
           "say": "{protagonist}. Musician. From Literal Village. Not much, but it's mine."
@@ -747,7 +822,7 @@
           "reachGoal": "make-page"
         },
         {
-          "say": "And a banner across the top that just says [BAND NAME]. One day I'll click it and think of something."
+          "say": "And a banner across the top that just says THE BAND. One day I'll click it and think of something."
         },
         {
           "wait": 5000
@@ -825,29 +900,6 @@
         },
         {
           "say": "Before I play it, there's somebody who has to hear it from me. The Song Master. My old teacher. I'm going straight round there."
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "3"
-        },
-        {
-          "not": {
-            "goal": "find-out"
-          }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "say": "Our page is full of comments. 'Is it true?' 'Where is he?' 'I always knew that cat was trouble.'"
-        },
-        {
-          "say": "Never mind my page. The news will be all over the feed."
         }
       ]
     }

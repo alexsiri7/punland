@@ -1,0 +1,125 @@
+// @vitest-environment node
+import { describe, expect, it } from 'vitest';
+import { doomScrollSpeed, inboxUnreadCount, studioFilterOf } from '../../src/app/game';
+import { loadContent } from '../../src/content';
+import { type GameState, newGame } from '../../src/domain';
+import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
+
+const content = loadContent();
+const tick = (dtMs = 100): Command => ({ type: 'tick', dtMs });
+
+function play(state: GameState, command: Command): { state: GameState; events: GameEvent[] } {
+  let step = apply(content, state, command);
+  const events = [...step.events];
+  for (
+    let i = 0;
+    i < 2000 && (step.state.walk !== null || step.state.cue !== null || step.state.saying !== null);
+    i++
+  ) {
+    step = apply(content, step.state, tick(200));
+    events.push(...step.events);
+  }
+  return { state: step.state, events };
+}
+
+function act2Online(room: string, more: Partial<GameState> = {}): GameState {
+  return {
+    ...newGame(content),
+    act: '2',
+    flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
+    room,
+    at: content.rooms[room]!.start ?? newGame(content).at,
+    visited: ['coach-station', room],
+    ...more,
+  };
+}
+
+describe('Online World Redesign', () => {
+  it('starts Online on phone-map and wires world.map to phone-map', () => {
+    const online = content.worlds.find((w) => w.id === 'online');
+    expect(online?.start).toBe('phone-map');
+    expect(online?.map).toBe('phone-map');
+  });
+
+  it('keeps Inbox hidden on phone-map in Act 2 and reveals it in Act 3', () => {
+    const phone = content.rooms['phone-map']!;
+    const inboxHotspot = phone.hotspots.find((h) => h.id === 'inbox')!;
+    expect(isPresent(content, act2Online('phone-map'), inboxHotspot)).toBe(false);
+    expect(isPresent(content, act2Online('phone-map', { act: '3' }), inboxHotspot)).toBe(true);
+  });
+
+  it('toggles phone-map via openWorldMap from online rooms', () => {
+    const start = act2Online('trending');
+    const opened = play(start, { type: 'openWorldMap' }).state;
+    expect(opened.room).toBe('phone-map');
+    const closed = play(opened, { type: 'openWorldMap' }).state;
+    expect(closed.room).toBe('trending');
+  });
+
+  it('blocks leaving cookie-bridge and escalates Reject endlessly until Accept drops deadpan browser-cookie', () => {
+    const first = {
+      ...newGame(content),
+      act: '2',
+      flags: { 'online-open': true },
+      room: 'phone-map',
+      at: content.rooms['phone-map']!.start!,
+      visited: ['coach-station', 'phone-map'],
+    };
+    let s = play(first, { type: 'activate', hotspot: 'bird-place' }).state;
+    expect(s.room).toBe('cookie-bridge');
+    expect(s.prompting?.options.length).toBe(2);
+
+    // Reject 5 times in a row: prompt escalates and NEVER lets the player leave
+    for (let i = 0; i < 5; i++) {
+      s = play(s, { type: 'answer', option: 1 }).state;
+      expect(s.room).toBe('cookie-bridge');
+      expect(s.prompting).toBeDefined();
+      expect(s.flags['cookies-accepted']).not.toBe(true);
+    }
+
+    // Accepting gives deadpan browser-cookie and crosses into The Bird Place (feed)
+    const accepted = play(s, { type: 'answer', option: 0 }).state;
+    expect(accepted.flags['cookies-accepted']).toBe(true);
+    expect(accepted.inventory.carried).toContain('browser-cookie');
+    expect(accepted.room).toBe('feed');
+  });
+
+  it('locks Paws on the Doomscroll timeline in Act 3 until find-out, accelerating as clues pile up', () => {
+    const t0 = act2Online('timeline', { act: '3', goals: [] });
+    const blocked = play(t0, { type: 'openWorldMap' });
+    expect(blocked.state.room).toBe('timeline');
+    expect(blocked.events).toContainEqual(expect.objectContaining({ type: 'said', line: 'I should read some more.' }));
+
+    const s0 = doomScrollSpeed(t0);
+    const s3 = doomScrollSpeed({
+      ...t0,
+      flags: { ...t0.flags, 'news-missing': true, 'news-row': true, 'news-wanted': true },
+    });
+    expect(s3).toBeGreaterThan(s0);
+    expect(s3).toBeGreaterThanOrEqual(1.5);
+
+    const unlocked = play({ ...t0, goals: ['find-out'] }, { type: 'openWorldMap' }).state;
+    expect(unlocked.room).toBe('phone-map');
+  });
+
+  it('tracks live 42 UNREAD in Act 3 inbox and clears to 0 once read', () => {
+    const inbox = act2Online('inbox', {
+      act: '3',
+      flags: { 'online-open': true, 'cookies-accepted': true, 'band-quit-msgs': true },
+    });
+    expect(inboxUnreadCount(inbox)).toBe(42);
+    const after = play(inbox, { type: 'activate', hotspot: 'unread' }).state;
+    expect(after.flags['band-quit-read']).toBe(true);
+    expect(inboxUnreadCount(after)).toBe(0);
+  });
+
+  it('applies live screen filters in Photo Studio and clears them outside', () => {
+    const studio = act2Online('photo-booth');
+    expect(studioFilterOf(studio)).toBe('');
+    const prompted = play(studio, { type: 'activate', hotspot: 'filters' }).state;
+    expect(prompted.prompting?.options.length).toBe(5);
+    const coffee = play(prompted, { type: 'answer', option: 3 }).state;
+    expect(studioFilterOf(coffee)).toBe('coffee');
+    expect(studioFilterOf({ ...coffee, room: 'feed' })).toBe('');
+  });
+});

@@ -1,0 +1,228 @@
+{
+  "id": "cookie-badger-talk",
+  "character": "cookie-badger",
+  "entry": "round-1",
+  "play": "room",
+  "nodes": [
+    {
+      "id": "round-1",
+      "type": "action",
+      "effects": [
+        {
+          "say": "Halt there, bright-eyed browser! Before you cross into The Bird Place, you simply MUST accept our fresh-baked cookies!",
+          "by": "cookie-badger",
+          "gesture": "wave"
+        },
+        {
+          "say": "We've got Choc-Chip, Oatmeal, and Raisin! You can't browse on an empty stomach!",
+          "by": "cookie-badger"
+        },
+        {
+          "prompt": "We value your appetite. Accept All Cookies?",
+          "options": [
+            {
+              "text": "Accept All Cookies",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "accepted"
+                }
+              ]
+            },
+            {
+              "text": "Reject All",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "round-2"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "round-2",
+      "type": "action",
+      "effects": [
+        {
+          "say": "Oh! Reject? How refreshing! Of course you have full control over your preferences!",
+          "by": "cookie-badger",
+          "gesture": "nod"
+        },
+        {
+          "say": "Just untick our 47 Trusted Baking Partners one by one — starting with Barnaby's Biscuit Syndicate — or save yourself six hours and take ONE warm cookie!",
+          "by": "cookie-badger"
+        },
+        {
+          "prompt": "Manage Preferences (1 of 47 Baking Partners: Barnaby's Biscuit Syndicate)",
+          "options": [
+            {
+              "text": "Fine — Accept All Cookies",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "accepted"
+                }
+              ]
+            },
+            {
+              "text": "No thanks, keep rejecting",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "round-3"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "round-3",
+      "type": "action",
+      "effects": [
+        {
+          "say": "Wait — you clicked Reject on Barnaby's?! That only opted out of Marketing Crumbs! You haven't even touched Legitimate Interest Snickerdoodles!",
+          "by": "cookie-badger",
+          "gesture": "point"
+        },
+        {
+          "say": "Legitimate Interest means we legitimately find it interesting to watch you eat a Snickerdoodle. Also, the bridge planks are technically held together by Strictly Necessary Shortbread.",
+          "by": "cookie-badger"
+        },
+        {
+          "prompt": "Confirm You Definitely Do Not Not Want To Decline Rejecting Cookies?",
+          "options": [
+            {
+              "text": "Just give me the cookie!",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "accepted"
+                }
+              ]
+            },
+            {
+              "text": "Refuse Legitimate Interest Snickerdoodles",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "round-4"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "round-4",
+      "type": "action",
+      "effects": [
+        {
+          "say": "A stubborn one! I admire that! Our Compliance Oven actually rewards stubbornness with a complimentary DOUBLE-CHECK CAPTCHA!",
+          "by": "cookie-badger",
+          "gesture": "clap"
+        },
+        {
+          "say": "Simply prove you aren't a toaster by naming all 47 Baking Partners in alphabetical order, OR — tiny suggestion — take one single free biscuit and cross the bridge.",
+          "by": "cookie-badger"
+        },
+        {
+          "prompt": "Your Privacy Matters So Much We Won't Let You Leave Until You Take A Cookie",
+          "options": [
+            {
+              "text": "Accept All Cookies (end this)",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "accepted"
+                }
+              ]
+            },
+            {
+              "text": "Reject harder",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "round-5"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "round-5",
+      "type": "action",
+      "effects": [
+        {
+          "say": "Oops! Because you clicked Reject in the last thirty seconds, our Preferences Page just refreshed itself and re-ticked all 47 Baking Partners! Plus two new ones from Yorkshire!",
+          "by": "cookie-badger",
+          "gesture": "shrug"
+        },
+        {
+          "say": "I have all day, sunshine. This trolley has four hundred trays and my scout badge is on the line!",
+          "by": "cookie-badger"
+        },
+        {
+          "prompt": "49 Baking Partners Now Pre-Selected For Your Convenience",
+          "options": [
+            {
+              "text": "ACCEPT ALL COOKIES!",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "accepted"
+                }
+              ]
+            },
+            {
+              "text": "Reject ALL 49 partners again",
+              "effects": [
+                {
+                  "converse": "cookie-badger-talk",
+                  "at": "round-4"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "accepted",
+      "type": "action",
+      "effects": [
+        {
+          "set": "cookies-accepted",
+          "to": true
+        },
+        {
+          "sound": "sfx/pickup"
+        },
+        {
+          "give": "browser-cookie"
+        },
+        {
+          "say": "SPLENDID! One warm, oven-fresh cookie, straight to your pocket! Welcome to The Bird Place!",
+          "by": "cookie-badger",
+          "gesture": "give"
+        },
+        {
+          "goTo": "feed"
+        }
+      ],
+      "next": null
+    }
+  ]
+}

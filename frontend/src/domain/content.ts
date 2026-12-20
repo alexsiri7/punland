@@ -715,6 +715,8 @@ export interface World {
   name: string;
   /** The room the player arrives in the first time they enter the world. */
   start: RoomId;
+  /** Optional map/home-screen room opened by the Phone/Map shortcut while in this world (e.g. `phone-map` in Online). */
+  map?: RoomId;
   /** Why the world can't be entered yet; an unlocked world leaves it out. */
   locked?: string;
   /** With `locked`, the world opens once all of these hold; without them a locked world stays locked. */

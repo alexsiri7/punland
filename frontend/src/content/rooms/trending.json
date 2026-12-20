@@ -2,24 +2,24 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/trending",
-  "label": "THE BIRD PLACE · TRENDING",
+  "label": "TRENDING · THE ARENA",
   "place": {
     "verb": "On",
-    "name": "The bird place"
+    "name": "Trending"
   },
-  "hint": "Run to stay on top. Stop, and you're old news.",
+  "hint": "Run to stay on top. Stop, and you slide straight into Old News.",
   "start": {
-    "x": -2.05,
+    "x": -2.5,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,117 +32,18 @@
   ],
   "hotspots": [
     {
-      "id": "kale-ie-jenner",
-      "name": "Kale-ie Jenner",
-      "verb": "Talk to",
-      "target": {
-        "entity": "kale-ie-jenner",
-        "at": {
-          "x": -0.1,
-          "z": -0.72
-        }
-      },
-      "walkTo": {
-        "x": -0.4,
-        "z": -0.35
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "talk": "kale-ie-jenner"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "not": {
-            "act": "3"
-          }
-        }
-      ]
-    },
-    {
-      "id": "pew-die-pie",
-      "name": "Pew-Die-Pie",
-      "verb": "Talk to",
-      "target": {
-        "entity": "pew-die-pie",
-        "at": {
-          "x": 0.85,
-          "z": -0.75
-        }
-      },
-      "walkTo": {
-        "x": 0.7,
-        "z": -0.35
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "talk": "pew-die-pie"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "not": {
-            "act": "3"
-          }
-        }
-      ]
-    },
-    {
-      "id": "kim-kar-dachshund",
-      "name": "Kim Kar-dachshund",
-      "verb": "Talk to",
-      "target": {
-        "entity": "kim-kar-dachshund",
-        "at": {
-          "x": 1.9,
-          "z": -0.7
-        }
-      },
-      "walkTo": {
-        "x": 1.8,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "talk": "kim-kar-dachshund"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "not": {
-            "act": "3"
-          }
-        }
-      ]
-    },
-    {
       "id": "trend-bark",
       "name": "#1 trending: Bark Anthony",
       "verb": "Look at",
       "target": {
         "entity": "rival",
         "at": {
-          "x": -0.1,
-          "z": -0.72
+          "x": -0.45,
+          "z": -0.76
         }
       },
       "walkTo": {
-        "x": -0.4,
+        "x": -0.55,
         "z": -0.35
       },
       "interactions": [
@@ -229,7 +130,7 @@
               "ms": 4620
             },
             {
-              "say": "First I want to know what they're saying about the Song Master. The feed will have it all: the hashtag, the stories, the grazers and the thread."
+              "say": "First I want to know what they're saying about the Song Master. The Feed will have it all."
             }
           ]
         }
@@ -247,12 +148,12 @@
       "target": {
         "entity": "song-master",
         "at": {
-          "x": 0.85,
-          "z": -0.75
+          "x": 0.55,
+          "z": -0.76
         }
       },
       "walkTo": {
-        "x": 0.7,
+        "x": 0.5,
         "z": -0.35
       },
       "interactions": [
@@ -282,13 +183,13 @@
       "target": {
         "entity": "paws-trending",
         "at": {
-          "x": 1.9,
-          "z": -0.7
+          "x": 1.55,
+          "z": -0.76
         }
       },
       "walkTo": {
-        "x": 1.8,
-        "z": -0.3
+        "x": 1.5,
+        "z": -0.35
       },
       "interactions": [
         {
@@ -320,13 +221,13 @@
       "target": {
         "entity": "ranking-board",
         "at": {
-          "x": -1.4,
-          "z": -0.8
+          "x": -2.15,
+          "z": -0.82
         }
       },
       "walkTo": {
-        "x": -1.4,
-        "z": -0.4
+        "x": -2.05,
+        "z": -0.38
       },
       "interactions": [
         {
@@ -342,48 +243,22 @@
       "size": 10
     },
     {
-      "id": "to-timeline",
-      "name": "The feed",
-      "verb": "Go to",
-      "target": {
-        "node": "timeline"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "timeline",
-              "at": {
-                "x": 2.55,
-                "z": -0.4
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "treadmill",
-      "name": "Treadmill",
+      "name": "Trending treadmill",
       "verb": "Look at",
       "target": {
         "node": "treadmill"
       },
       "walkTo": {
-        "x": -0.1,
-        "z": -0.6
+        "x": 0.4,
+        "z": -0.5
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "Trending: everyone running flat out just to stay on top. Stop, and you slide off the back."
+              "say": "Three lanes running flat out just to stay on top. Blink for a second and the belt drops you straight down the Old News chute."
             }
           ]
         }
@@ -391,21 +266,21 @@
     },
     {
       "id": "rosettes",
-      "name": "Rosettes",
+      "name": "Blue-tick rosettes",
       "verb": "Look at",
       "target": {
         "node": "rosettes"
       },
       "walkTo": {
-        "x": -0.1,
-        "z": -0.6
+        "x": 0.5,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "Blue-tick rosettes, like at a county show. Verified prize-winners only."
+              "say": "Blue-tick rosettes, like prize marrows at a county show. Verified sensations only."
             }
           ]
         }
@@ -419,8 +294,8 @@
         "node": "velvet-rope"
       },
       "walkTo": {
-        "x": -2.65,
-        "z": -0.6
+        "x": -1.55,
+        "z": -0.5
       },
       "interactions": [
         {
@@ -530,83 +405,29 @@
       ]
     },
     {
-      "id": "viral",
-      "name": "Viral",
-      "verb": "Catch",
+      "id": "old-news",
+      "name": "Old News chute",
+      "verb": "Look at",
       "target": {
-        "node": "viral"
+        "node": "old-news"
       },
       "walkTo": {
-        "x": 2.85,
-        "z": -0.6
+        "x": 2.45,
+        "z": -0.48
       },
       "interactions": [
         {
           "verb": "look",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "any": [
-                {
-                  "not": {
-                    "flag": "online-trend"
-                  }
-                },
-                {
-                  "ago": {
-                    "flag": "online-trend"
-                  },
-                  "steps": 1,
-                  "of": "day"
-                }
-              ]
-            }
-          ],
           "effects": [
             {
-              "say": "The viral lamp. Today's trend: play your chorus while it sneezes on you, and don't stop."
+              "say": "A trapdoor chute at the end of the treadmill, stuffed with yesterday's viral sensations."
             },
             {
-              "say": "Strum, strum... ATCHOO. Strum... ATCHOO. I keep going. Professional."
+              "caption": "DOWN HERE: a skateboarding duck from Tuesday, three dance crazes, and somebody's sourdough starter.",
+              "ms": 3600
             },
             {
-              "set": "online-trend",
-              "to": true
-            },
-            {
-              "changeStat": "online-presence",
-              "by": 1
-            },
-            {
-              "changeStat": "followers",
-              "by": 8
-            },
-            {
-              "say": "It's caught. Strangers are duetting us with their own lamps. I feel slightly unwell, but famous."
-            }
-          ],
-          "clip": "reach_mid"
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "2"
-            }
-          ],
-          "effects": [
-            {
-              "say": "I've caught today's trend already. Do it twice and you're a meme for the wrong reasons."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "A lamp that won't stop sneezing. Viral. Nobody wants to stand too close."
+              "say": "Merciless."
             }
           ]
         }

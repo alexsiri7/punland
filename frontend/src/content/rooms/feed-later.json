@@ -7,19 +7,19 @@
     "verb": "Scrolling",
     "name": "The bird place"
   },
-  "hint": "Every post in Punland is about the band.",
+  "hint": "Every post in Punland is about the band. Open the phone to meet them at the Photo Studio.",
   "start": {
-    "x": -2.05,
+    "x": -0.55,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,62 +32,15 @@
   ],
   "hotspots": [
     {
-      "id": "page",
-      "name": "Band page",
+      "id": "speakers-corner",
+      "name": "Speakers' Corner",
       "verb": "Look at",
       "target": {
-        "node": "page"
+        "node": "speakers-corner"
       },
       "walkTo": {
-        "x": 0,
+        "x": -0.65,
         "z": -0.42
-      },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "{band}'s page. Every post is the song from the Holding Pen: covers, dances, a goat crying at a wedding."
-            },
-            {
-              "say": "Somebody's made a video of a cow lip-syncing the chorus. It has more views than Punland has people."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "likes",
-      "name": "Likes",
-      "verb": "Look at",
-      "target": {
-        "node": "likes"
-      },
-      "walkTo": {
-        "x": 2.17,
-        "z": -0.42
-      },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "The likes stopped being a number a while ago. Now it's just a little firework that never goes out."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "to-timeline",
-      "name": "The feed",
-      "verb": "Look at",
-      "target": {
-        "node": "timeline"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
       },
       "interactions": [
         {
@@ -105,15 +58,15 @@
       ]
     },
     {
-      "id": "to-inbox",
-      "name": "The inbox",
+      "id": "noticeboard",
+      "name": "Chirp board",
       "verb": "Look at",
       "target": {
-        "node": "inbox"
+        "node": "noticeboard"
       },
       "walkTo": {
-        "x": 0.05,
-        "z": -0.3
+        "x": -1.95,
+        "z": -0.45
       },
       "interactions": [
         {
@@ -126,7 +79,7 @@
           ],
           "effects": [
             {
-              "say": "Four thousand messages. One from Mum."
+              "say": "Four thousand notes pinned up. One from Mum."
             },
             {
               "caption": "Saw you on the big screen at the Co-op! Eat something!",
@@ -151,7 +104,7 @@
           ],
           "effects": [
             {
-              "say": "Four thousand messages. One from Mum."
+              "say": "Four thousand notes pinned up. One from Mum."
             },
             {
               "caption": "Saw you on the big screen at the Co-op! Eat something!",
@@ -170,7 +123,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Four thousand messages. One from Mum."
+              "say": "Four thousand notes pinned up. One from Mum."
             },
             {
               "caption": "Saw you on the big screen at the Co-op! Eat something!",
@@ -188,26 +141,69 @@
       ]
     },
     {
-      "id": "to-photo-booth",
-      "name": "The photo place",
-      "verb": "Go to",
+      "id": "page",
+      "name": "Band page",
+      "verb": "Look at",
       "target": {
-        "node": "photo-booth"
+        "node": "page"
       },
       "walkTo": {
-        "x": 2.55,
-        "z": -0.3
+        "x": 1.55,
+        "z": -0.45
       },
       "interactions": [
         {
-          "verb": "go",
+          "verb": "look",
           "effects": [
             {
-              "goTo": "photo-booth-later",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
-              }
+              "say": "{band}'s page. Every post is the song from the Holding Pen: covers, dances, a goat crying at a wedding."
+            },
+            {
+              "say": "Somebody's made a video of a cow lip-syncing the chorus. It has more views than Punland has people."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "likes",
+      "name": "Likes",
+      "verb": "Look at",
+      "target": {
+        "node": "likes"
+      },
+      "walkTo": {
+        "x": 2.65,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The likes stopped being a number a while ago. Now it's just a little firework that never goes out."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "troll",
+      "name": "Comment troll",
+      "verb": "Look at",
+      "target": {
+        "node": "troll"
+      },
+      "walkTo": {
+        "x": 1.65,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Even the little green troll under the fence is humming our chorus. He looks furious about it."
             }
           ]
         }
@@ -234,7 +230,7 @@
           "say": "The whole of Punland is posting about us. The song, the band, the night in the Holding Pen."
         },
         {
-          "say": "One more thing to do: the band's waiting at the photo place. One last shoot, all of us."
+          "say": "One more thing to do: tap the phone and meet the band at the Photo Studio. One last shoot, all of us."
         },
         {
           "set": "ending-intro",
