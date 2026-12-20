@@ -113,6 +113,10 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Do
   await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
   await page.waitForTimeout(500);
   await page.screenshot({ path: 'test-results/online-inbox-act3.png' });
+  // Walk to the right side of the lounge so the SEEN CRT eyes visibly track Paws across the room
+  await clickHotspot(page, 'Typing');
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: 'test-results/online-inbox-eyes-right.png' });
 
   // 6. Clean Trending arena
   await seedSave(page, {

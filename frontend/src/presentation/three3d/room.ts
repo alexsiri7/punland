@@ -598,6 +598,15 @@ export class Room {
     }[];
   } | null = null;
   private doomSpeed = 1;
+  /** The Inbox Lounge's suspicious `SEEN` CRT pupils (`inbox.py`), tracking Paws as Paws moves. */
+  private seenEyes: {
+    node: Object3D;
+    basePos: Vector3;
+    centerWorld: Vector3;
+    curX: number;
+    curY: number;
+    initialized: boolean;
+  } | null = null;
   private playerWantedClip: AnimationName = "idle";
   private ambientTimeS = 0;
   /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
@@ -761,6 +770,7 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initDoomBelt(model);
+      this.initSeenEyes(model);
       this.initDayMode(model);
       this.initBandSign(model);
       this.initPage(model);
@@ -1793,6 +1803,7 @@ export class Room {
     this.ambientTimeS += dtMs / 1000;
     this.shimmerGlows();
     this.animateDoomBelt(dtMs);
+    this.animateSeenEyes(dtMs);
     this.animateTazBuild(dtMs);
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
@@ -2463,8 +2474,8 @@ export class Room {
     belt.chevronPhase = (belt.chevronPhase + beltMps * dtS) % 0.5;
     belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
 
-    const minX = -2.82;
-    const maxX = 4.18;
+    const minX = -3.15;
+    const maxX = 4.35;
     const span = maxX - minX;
     const stationStep = beltMps * hoverSlow * dtS;
     for (const st of belt.stations) {
@@ -2475,12 +2486,12 @@ export class Room {
         st.offsetX += span;
         curX += span;
       }
-      // Shrink cleanly as the DOOM doors eat the exhibit, and pop smoothly back in at the far right.
+      // Shrink cleanly as the DOOM doorway eats the exhibit right off the conveyor, and pop smoothly back in at the far right.
       let s = 1;
-      if (curX < -2.28) {
-        s = MathUtils.clamp((curX - minX) / (-2.28 - minX), 0.06, 1);
-      } else if (curX > 3.62) {
-        s = MathUtils.clamp((maxX - curX) / (maxX - 3.62), 0.06, 1);
+      if (curX < -2.52) {
+        s = MathUtils.clamp((curX - minX) / (-2.52 - minX), 0.04, 1);
+      } else if (curX > 3.78) {
+        s = MathUtils.clamp((maxX - curX) / (maxX - 3.78), 0.06, 1);
       }
       st.scale = s;
       if (this.storiesRack && st.node === this.storiesRack.node) {
@@ -2514,6 +2525,45 @@ export class Room {
       playerActor.setPace(Math.max(0.85, beltMps * 1.45));
       this.turn(this.player, Math.PI / 2);
     }
+  }
+
+  /** Finds the `SEEN` CRT's separate `seen_pupils` mesh in `inbox` so the eyes can follow Paws. */
+  private initSeenEyes(model: Object3D): void {
+    const node = model.getObjectByName("seen_pupils");
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    this.seenEyes = {
+      node,
+      basePos: node.position.clone(),
+      centerWorld: box.getCenter(new Vector3()),
+      curX: 0,
+      curY: 0,
+      initialized: false,
+    };
+  }
+
+  /** Smoothly slides the `SEEN` CRT's pupils inside the eyes to stare directly at Paws wherever Paws walks or sits. */
+  private animateSeenEyes(dtMs: number): void {
+    const eyes = this.seenEyes;
+    if (!eyes || !this.player || !this.player.visible) return;
+    const targetX = MathUtils.clamp((this.player.position.x - eyes.centerWorld.x) / 3.4, -1, 1) * 0.066;
+    const targetY = MathUtils.clamp((this.player.position.y + 1.15 - eyes.centerWorld.y) / 2.8, -1, 1) * 0.020;
+    if (!eyes.initialized || dtMs <= 0) {
+      eyes.curX = targetX;
+      eyes.curY = targetY;
+      eyes.initialized = true;
+    } else {
+      const k = 1 - Math.exp(-Math.min(dtMs / 1000, 0.1) * 12);
+      eyes.curX += (targetX - eyes.curX) * k;
+      eyes.curY += (targetY - eyes.curY) * k;
+    }
+    eyes.node.position.set(
+      eyes.basePos.x + eyes.curX,
+      eyes.basePos.y + eyes.curY,
+      eyes.basePos.z,
+    );
   }
 
   /** Drives subtle continuous prop motion (e.g., slowing the spinning story rack slightly while hovered). */

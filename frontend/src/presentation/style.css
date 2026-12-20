@@ -6055,10 +6055,15 @@ body {
 }
 
 /*
- * Online World signature look: vividly colorful, luminous, subtly dreamlike & neony so stepping
- * through your Phone feels unmistakably distinct from Reality without dulling the art.
+ * Online World signature look: sleek landscape mobile-phone bezel around the viewport plus a
+ * vividly colorful, luminous, subtly dreamlike & neony overlay so stepping through your Phone
+ * feels unmistakably distinct from Reality without dulling the art.
  * Photo Studio lens filters and Act sepia/glitter filters still take precedence on the canvas.
  */
+.game[data-world='online'] canvas {
+  border-radius: 28px;
+}
+
 .game[data-world='online']:not([data-studio-filter]):not([data-filter]) canvas {
   filter: saturate(1.24) contrast(1.06) brightness(1.06);
   transition: filter 320ms ease-out;
@@ -6069,8 +6074,55 @@ body {
   filter: saturate(1.30) contrast(1.05) brightness(1.22);
 }
 
+.game[data-world='online'] .grain {
+  box-sizing: border-box;
+  border-style: solid;
+  border-color: #151822;
+  border-width: 11px 22px 11px 28px;
+  border-radius: 26px;
+  box-shadow:
+    0 0 0 1.5px rgb(160 185 215 / 0.28),
+    0 0 0 32px var(--ui-ground),
+    inset 0 0 0 1.5px rgb(120 228 248 / 0.34),
+    inset 0 0 42px rgb(92 225 245 / 0.14),
+    inset 0 0 84px rgb(190 78 240 / 0.10);
+}
+
+/* Left phone bezel: landscape earpiece slot + selfie camera lens dot */
+.game[data-world='online'] .grain::before {
+  content: '';
+  position: absolute;
+  left: -19px;
+  top: 50%;
+  width: 8px;
+  height: 76px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background:
+    radial-gradient(circle at 50% 18%, #2c6d8c 0 2.2px, #0b0d14 2.8px 4px, transparent 4.5px),
+    linear-gradient(180deg, transparent 0 34%, #252b3b 34% 88%, transparent 88%);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+/* Right phone bezel: landscape home / gesture indicator pill */
+.game[data-world='online'] .grain::after {
+  content: '';
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  width: 5px;
+  height: 68px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: rgb(220 236 248 / 0.38);
+  box-shadow: 0 0 8px rgb(96 225 245 / 0.25);
+}
+
 .game[data-world='online'][data-online-day='true'] .grain {
   box-shadow:
+    0 0 0 1.5px rgb(255 232 140 / 0.36),
+    0 0 0 32px var(--ui-ground),
+    inset 0 0 0 1.5px rgb(255 232 140 / 0.48),
     inset 0 0 48px rgb(255 232 130 / 0.24),
     inset 0 0 96px rgb(110 215 255 / 0.16);
 }
@@ -6098,9 +6150,6 @@ body {
     220px 240px,
     100% 4px,
     auto;
-  box-shadow:
-    inset 0 0 42px rgb(92 225 245 / 0.14),
-    inset 0 0 84px rgb(190 78 240 / 0.10);
   animation: online-drift 18s linear infinite;
 }
 
