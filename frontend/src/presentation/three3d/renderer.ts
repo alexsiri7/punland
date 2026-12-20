@@ -89,6 +89,7 @@ export class Three3dRenderer implements Renderer {
   private page: BandPage | null = null;
   private unreadCount = 0;
   private doomSpeed = 1;
+  private dayMode = false;
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
@@ -264,6 +265,7 @@ export class Three3dRenderer implements Renderer {
     room.setBandName(this.bandName);
     room.setUnreadCount(this.unreadCount);
     room.setDoomSpeed(this.doomSpeed);
+    room.setDayMode(this.dayMode);
     const seated = this.takeSeatAsked();
     if (seated) room.sit('player', seated.seat, seated.lying);
     this.room = room;
@@ -488,6 +490,17 @@ export class Three3dRenderer implements Renderer {
     this.doomSpeed = speed;
     this.changed();
     this.room?.setDoomSpeed(speed);
+  }
+
+  playPageBuild(): void {
+    this.room?.playTazBuild();
+    this.changed();
+  }
+
+  setDayMode(day: boolean): void {
+    this.dayMode = day;
+    this.room?.setDayMode(day);
+    this.changed();
   }
 
   /** The band's page on the room's feed, its faces rendered as portraits first (#608). */

@@ -21,18 +21,45 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Do
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/online-phone-map.png' });
 
-  // 2. Cookie-Bridge: Reject escalates without letting you leave; Accept gives deadpan Cookie and crosses to Bird Place
+  // 2. Cookie-Bridge: runs in the chat drawer (not a modal), Reject escalates without Leave, Accept gives deadpan Cookie and crosses to Bird Place
   await clickHotspot(page, 'The Bird Place');
   await expect(game(page)).toHaveAttribute('data-scene', 'cookie-bridge', { timeout: 15_000 });
-  const prompt1 = page.getByRole('dialog');
-  await expect(prompt1).toBeVisible({ timeout: 15_000 });
+  const chat = page.locator('.dialogue');
+  await expect(chat).toBeVisible({ timeout: 15_000 });
+  await expect(chat.getByRole('button', { name: 'Leave' })).toBeHidden();
+  await expect(chat.getByRole('button', { name: /Reject all/i })).toBeVisible({ timeout: 20_000 });
   await page.screenshot({ path: 'test-results/online-cookie-bridge.png' });
-  await prompt1.getByRole('button', { name: /Reject/i }).click();
-  await expect(page.getByRole('dialog')).toContainText(/47 Baking Partners/i, { timeout: 15_000 });
-  await page.getByRole('dialog').getByRole('button', { name: /Accept All Cookies/i }).click();
-  await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 20_000 });
+  await chat.getByRole('button', { name: /Reject all/i }).click();
+  await expect(chat.getByRole('button', { name: /give me the cookie/i })).toBeVisible({ timeout: 25_000 });
+  await expect(chat).toContainText(/47 Trusted Baking Partners/i);
+  await chat.getByRole('button', { name: /give me the cookie/i }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 25_000 });
+  await skipLines(page);
+  await expect(page.locator('[data-hotspot="create-page"]')).toBeAttached();
+  await expect(page.locator('[data-hotspot="page"]')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/online-bird-place-before.png' });
+
+  // Create Band Page -> Taz Devil whirlwind builds the corner!
+  await clickHotspot(page, 'Empty plot');
+  await expect(page.locator('[data-hotspot="page"]')).toBeAttached({ timeout: 20_000 });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: 'test-results/online-bird-place-taz.png' });
+  await skipLines(page);
+  await page.waitForTimeout(1600);
   await skipLines(page);
   await page.screenshot({ path: 'test-results/online-bird-place.png' });
+
+  // Click Moon in upper-right sky -> transforms into Sun & bright Day Mode; click Sun -> back to Moon & Night!
+  await clickHotspot(page, 'Moon');
+  await expect(game(page)).toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
+  await expect(page.locator('[data-hotspot="sun"]')).toBeAttached();
+  await expect(page.locator('[data-hotspot="moon"]')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/online-bird-place-day.png' });
+  await skipLines(page);
+  await clickHotspot(page, 'Sun');
+  await expect(game(page)).not.toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
+  await expect(page.locator('[data-hotspot="moon"]')).toBeAttached();
 
   // 3. Doomscroll Feed corridor
   await seedSave(page, {

@@ -1,5 +1,6 @@
 {
   "music": "music/online-world",
+  "lighting": "street",
   "world": "online",
   "model": "scene/feed",
   "label": "THE BIRD PLACE · THE BAND'S PAGE",
@@ -115,6 +116,149 @@
       ]
     },
     {
+      "id": "moon",
+      "name": "Moon",
+      "verb": "Turn on the sun",
+      "target": {
+        "node": "moon"
+      },
+      "walkTo": {
+        "x": 2.75,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "set": "bird-day-mode",
+              "to": true
+            }
+          ],
+          "clip": "point"
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "bird-day-mode"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "verb": "Switch to night",
+      "target": {
+        "node": "sun"
+      },
+      "walkTo": {
+        "x": 2.75,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "set": "bird-day-mode",
+              "to": false
+            }
+          ],
+          "clip": "point"
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bird-day-mode"
+        }
+      ]
+    },
+    {
+      "id": "create-page",
+      "name": "Empty plot",
+      "verb": "Create band page at",
+      "target": {
+        "node": "create-page"
+      },
+      "walkTo": {
+        "x": 1.55,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "set": "page-made",
+              "to": true
+            },
+            {
+              "wait": 1600
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "{protagonist}. Musician. From Literal Village. Not much, but it's mine."
+            },
+            {
+              "say": "Ping! A follower already. Hare Styles, like he promised."
+            },
+            {
+              "changeStat": "followers",
+              "by": 1
+            },
+            {
+              "learn": "mem-first-follower"
+            },
+            {
+              "changeStat": "online-presence",
+              "by": 15
+            },
+            {
+              "reachGoal": "make-page"
+            },
+            {
+              "say": "And a banner across the top that just says THE BAND. I can click it whenever I think of a proper name."
+            },
+            {
+              "wait": 3500
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "announce": "Hare Styles posted a video of your first show!",
+              "at": "online"
+            },
+            {
+              "changeStat": "followers",
+              "by": 49
+            },
+            {
+              "say": "Hare filmed my first show and shared it with all his fans! Fifty followers now. Fifty!"
+            }
+          ],
+          "clip": "use"
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "page-made"
+          }
+        }
+      ]
+    },
+    {
       "id": "page",
       "name": "Band page",
       "verb": "Look at",
@@ -204,6 +348,11 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "flag": "page-made"
+        }
       ]
     },
     {
@@ -267,6 +416,11 @@
               "say": "Zero likes. Even my mum hasn't found me yet."
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "page-made"
         }
       ]
     },
@@ -337,6 +491,11 @@
               "say": "I'll leave him to it. Never feed the trolls."
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "page-made"
         }
       ]
     },
@@ -777,6 +936,9 @@
       "presentWhen": [
         {
           "act": "2"
+        },
+        {
+          "flag": "page-made"
         }
       ]
     }
@@ -792,54 +954,10 @@
       ],
       "effects": [
         {
-          "set": "page-made",
-          "to": true
-        },
-        {
           "wait": 400
         },
         {
-          "say": "So this is The Bird Place. And over there in the corner — my own little fenced-off band page."
-        },
-        {
-          "say": "{protagonist}. Musician. From Literal Village. Not much, but it's mine."
-        },
-        {
-          "say": "Ping! A follower already. Hare Styles, like he promised."
-        },
-        {
-          "changeStat": "followers",
-          "by": 1
-        },
-        {
-          "learn": "mem-first-follower"
-        },
-        {
-          "changeStat": "online-presence",
-          "by": 15
-        },
-        {
-          "reachGoal": "make-page"
-        },
-        {
-          "say": "And a banner across the top that just says THE BAND. One day I'll click it and think of something."
-        },
-        {
-          "wait": 5000
-        },
-        {
-          "sound": "sfx/ui-click"
-        },
-        {
-          "announce": "Hare Styles posted a video of your first show!",
-          "at": "online"
-        },
-        {
-          "changeStat": "followers",
-          "by": 49
-        },
-        {
-          "say": "Hare filmed my first show and shared it with all his fans! Fifty followers now. Fifty!"
+          "say": "So this is The Bird Place. Half of Punland's shouting from that crate — and there's an empty plot in the corner where I can build our own band page."
         }
       ]
     },

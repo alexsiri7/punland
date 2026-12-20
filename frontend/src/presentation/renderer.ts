@@ -405,6 +405,10 @@ export interface Renderer {
   setUnreadCount?(count: number): void;
   /** Kinetic Doomscroll travelator speed multiplier on the feed corridor (`timeline`). */
   setDoomSpeed?(speed: number): void;
+  /** Plays the cartoon Taz-Devil whirlwind animation when Paws builds his Band Page in `feed`. */
+  playPageBuild?(): void;
+  /** Switches The Bird Place between cozy Dark Mode (night) and sunny Light Mode (day, sun on). */
+  setDayMode?(day: boolean): void;
   /**
    * Projected bounds of the feed scene's `band-name` banner in scene pixels, or null when the
    * current room has no `band-name` sign (schema 1.50, #602).

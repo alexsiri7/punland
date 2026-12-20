@@ -36,7 +36,7 @@ function play(
 const online = (room: string, more: Partial<GameState> = {}): GameState => ({
   ...newGame(content),
   act: "2",
-  flags: { "online-open": true },
+  flags: { "online-open": true, "page-made": true },
   room,
   at: content.rooms[room]!.start ?? newGame(content).at,
   visited: ["coach-station", room],

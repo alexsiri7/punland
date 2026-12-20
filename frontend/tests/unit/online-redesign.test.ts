@@ -56,7 +56,7 @@ describe('Online World Redesign', () => {
     expect(closed.room).toBe('trending');
   });
 
-  it('blocks leaving cookie-bridge and escalates Reject endlessly until Accept drops deadpan browser-cookie', () => {
+  it('blocks leaving cookie-bridge and escalates Reject endlessly in chat until Accept drops deadpan browser-cookie', () => {
     const first = {
       ...newGame(content),
       act: '2',
@@ -67,21 +67,56 @@ describe('Online World Redesign', () => {
     };
     let s = play(first, { type: 'activate', hotspot: 'bird-place' }).state;
     expect(s.room).toBe('cookie-bridge');
-    expect(s.prompting?.options.length).toBe(2);
+    expect(s.chat).toBe('cookie-badger');
+    expect(s.prompting).toBeUndefined();
+    expect(s.choosing?.node).toBe('choice-1');
 
-    // Reject 5 times in a row: prompt escalates and NEVER lets the player leave
+    // Reject 5 times in a row in the chat drawer: escalates and NEVER lets the player leave
     for (let i = 0; i < 5; i++) {
-      s = play(s, { type: 'answer', option: 1 }).state;
+      s = play(s, { type: 'choose', option: 1 }).state;
       expect(s.room).toBe('cookie-bridge');
-      expect(s.prompting).toBeDefined();
+      expect(s.chat).toBe('cookie-badger');
+      expect(s.prompting).toBeUndefined();
+      expect(s.choosing).toBeDefined();
       expect(s.flags['cookies-accepted']).not.toBe(true);
     }
 
-    // Accepting gives deadpan browser-cookie and crosses into The Bird Place (feed)
-    const accepted = play(s, { type: 'answer', option: 0 }).state;
+    // Accepting gives deadpan browser-cookie and crosses into The Bird Place (feed) with unclaimed plot
+    const accepted = play(s, { type: 'choose', option: 0 }).state;
     expect(accepted.flags['cookies-accepted']).toBe(true);
     expect(accepted.inventory.carried).toContain('browser-cookie');
     expect(accepted.room).toBe('feed');
+    expect(accepted.flags['page-made']).not.toBe(true);
+
+    const feedRoom = content.rooms['feed']!;
+    const createPlot = feedRoom.hotspots.find((h) => h.id === 'create-page')!;
+    const bandPage = feedRoom.hotspots.find((h) => h.id === 'page')!;
+    const likes = feedRoom.hotspots.find((h) => h.id === 'likes')!;
+    expect(isPresent(content, accepted, createPlot)).toBe(true);
+    expect(isPresent(content, accepted, bandPage)).toBe(false);
+    expect(isPresent(content, accepted, likes)).toBe(false);
+
+    // Claiming the plot creates the band page and swaps the empty plot for the finished Band Page
+    const built = play(accepted, { type: 'activate', hotspot: 'create-page' }).state;
+    expect(built.flags['page-made']).toBe(true);
+    expect(built.goals).toContain('make-page');
+    expect(isPresent(content, built, createPlot)).toBe(false);
+    expect(isPresent(content, built, bandPage)).toBe(true);
+    expect(isPresent(content, built, likes)).toBe(true);
+
+    // Clicking the Moon in the sky transforms it to the Sun (Day Mode), and clicking the Sun brings back Night!
+    const moon = feedRoom.hotspots.find((h) => h.id === 'moon')!;
+    const sun = feedRoom.hotspots.find((h) => h.id === 'sun')!;
+    expect(isPresent(content, built, moon)).toBe(true);
+    expect(isPresent(content, built, sun)).toBe(false);
+    const day = play(built, { type: 'activate', hotspot: 'moon' }).state;
+    expect(day.flags['bird-day-mode']).toBe(true);
+    expect(isPresent(content, day, moon)).toBe(false);
+    expect(isPresent(content, day, sun)).toBe(true);
+    const night = play(day, { type: 'activate', hotspot: 'sun' }).state;
+    expect(night.flags['bird-day-mode']).toBe(false);
+    expect(isPresent(content, night, moon)).toBe(true);
+    expect(isPresent(content, night, sun)).toBe(false);
   });
 
   it('locks Paws on the Doomscroll timeline in Act 3 until find-out, accelerating as clues pile up', () => {

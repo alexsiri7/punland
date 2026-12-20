@@ -1,10 +1,15 @@
 import {
+  AmbientLight,
   Box3,
+  BoxGeometry,
+  CylinderGeometry,
   DirectionalLight,
   CanvasTexture,
   Color,
   DoubleSide,
   Euler,
+  Group,
+  HemisphereLight,
   Light,
   LinearFilter,
   MathUtils,
@@ -22,6 +27,7 @@ import {
   SRGBColorSpace,
   Scene,
   SkinnedMesh,
+  TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
@@ -669,6 +675,26 @@ export class Room {
     texture: CanvasTexture | null;
   } | null = null;
   private unreadCountText = "";
+  /** Active cartoon Taz-Devil whirlwind building the Band Page in `feed`. */
+  private tazBuild: {
+    group: Group;
+    cones: { mesh: Mesh; speed: number; baseY: number }[];
+    rings: { mesh: Mesh; speed: number; tilt: number }[];
+    debris: { mesh: Mesh; radius: number; height: number; phase: number; speed: number }[];
+    geometries: { dispose(): void }[];
+    materials: { dispose(): void }[];
+    targets: { node: Object3D; basePos: Vector3 }[];
+    playerOrigin: Vector3 | null;
+    playerRotY: number;
+    elapsedS: number;
+    durationS: number;
+  } | null = null;
+  /** Optional Light/Dark mode sun & sky nodes in `feed` plus baseline light intensities. */
+  private dayModeNodes: {
+    sun: Object3D | null;
+    sky: Object3D | null;
+    baseLights: { light: Light; intensity: number; color: Color }[];
+  } | null = null;
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -735,6 +761,7 @@ export class Room {
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
       this.initDoomBelt(model);
+      this.initDayMode(model);
       this.initBandSign(model);
       this.initPage(model);
       this.initUnreadSign(model);
@@ -912,6 +939,7 @@ export class Room {
     this.disposeBandSignMesh();
     this.disposePageMeshes();
     this.disposeUnreadSignMesh();
+    this.disposeTazBuild();
     this.setHover(null);
     this.particles.dispose();
     for (const crowd of this.crowds.values()) crowd.dispose();
@@ -1765,6 +1793,7 @@ export class Room {
     this.ambientTimeS += dtMs / 1000;
     this.shimmerGlows();
     this.animateDoomBelt(dtMs);
+    this.animateTazBuild(dtMs);
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
@@ -2158,9 +2187,221 @@ export class Room {
     };
   }
 
-  /** Whether this room runs continuous world animation (such as the Doomscroll travelator belt). */
+  /** Whether this room runs continuous world animation (such as Doomscroll belt or Taz build whirlwind). */
   get hasContinuousMotion(): boolean {
-    return this.doomBelt !== null;
+    return this.doomBelt !== null || this.tazBuild !== null;
+  }
+
+  /** Finds optional Day/Night (`sky_day`) backdrop node in `feed` for Moon ↔ Sun toggling. */
+  private initDayMode(model: Object3D): void {
+    const sky = model.getObjectByName("sky_day") ?? null;
+    if (!sky) return;
+    sky.visible = false;
+    const baseLights: { light: Light; intensity: number; color: Color }[] = [];
+    this.scene.traverse((obj) => {
+      if (obj instanceof DirectionalLight || obj instanceof AmbientLight || obj instanceof HemisphereLight) {
+        baseLights.push({ light: obj, intensity: obj.intensity, color: obj.color.clone() });
+      }
+    });
+    this.dayModeNodes = { sun: null, sky, baseLights };
+  }
+
+  /** Flips The Bird Place between cozy Dark Mode (dusk/night) and bright Light Mode (sun on!). */
+  setDayMode(day: boolean): void {
+    const dm = this.dayModeNodes;
+    if (!dm) return;
+    if (dm.sun) dm.sun.visible = day;
+    if (dm.sky) dm.sky.visible = day;
+    for (const entry of dm.baseLights) {
+      if (day) {
+        entry.light.intensity = entry.intensity * 1.48;
+        entry.light.color.copy(entry.color).lerp(new Color(0xfff5d6), 0.55);
+      } else {
+        entry.light.intensity = entry.intensity;
+        entry.light.color.copy(entry.color);
+      }
+    }
+  }
+
+  /** Spawns a cartoon Taz-Devil dust whirlwind over the Bird Place Band Page corner as Paws builds it. */
+  playTazBuild(): void {
+    this.disposeTazBuild();
+    const group = new Group();
+    group.name = "taz-build-whirlwind";
+    const originX = 1.66;
+    const originZ = -1.25;
+    group.position.set(originX, 0, originZ);
+
+    const geometries: { dispose(): void }[] = [];
+    const materials: { dispose(): void }[] = [];
+    const cones: { mesh: Mesh; speed: number; baseY: number }[] = [];
+    const rings: { mesh: Mesh; speed: number; tilt: number }[] = [];
+    const debris: { mesh: Mesh; radius: number; height: number; phase: number; speed: number }[] = [];
+
+    const funnelSpecs = [
+      { top: 0.42, bottom: 0.14, h: 0.65, y: 0.34, color: 0xe6dac4, opacity: 0.86, speed: 22 },
+      { top: 0.72, bottom: 0.36, h: 0.85, y: 1.02, color: 0xd9cbb2, opacity: 0.78, speed: -26 },
+      { top: 1.04, bottom: 0.62, h: 0.85, y: 1.76, color: 0xc9dbe3, opacity: 0.66, speed: 20 },
+    ];
+    for (const spec of funnelSpecs) {
+      const geo = new CylinderGeometry(spec.top, spec.bottom, spec.h, 14, 1, true);
+      const mat = new MeshBasicMaterial({
+        color: spec.color,
+        transparent: true,
+        opacity: spec.opacity,
+        side: DoubleSide,
+        depthWrite: false,
+      });
+      geometries.push(geo);
+      materials.push(mat);
+      const mesh = new Mesh(geo, mat);
+      mesh.position.y = spec.y;
+      group.add(mesh);
+      cones.push({ mesh, speed: spec.speed, baseY: spec.y });
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const r = 0.28 + i * 0.18;
+      const geo = new TorusGeometry(r, 0.036, 6, 20);
+      const mat = new MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xf5ecd9 : 0x6fd8e6,
+        transparent: true,
+        opacity: 0.85,
+      });
+      geometries.push(geo);
+      materials.push(mat);
+      const mesh = new Mesh(geo, mat);
+      mesh.position.y = 0.26 + i * 0.42;
+      const tilt = (i % 2 === 0 ? 1 : -1) * 0.24;
+      mesh.rotation.x = Math.PI / 2 + tilt;
+      group.add(mesh);
+      rings.push({ mesh, speed: (i % 2 === 0 ? 1 : -1) * (18 + i * 3), tilt });
+    }
+
+    const plankGeo = new BoxGeometry(0.32, 0.06, 0.04);
+    const sparkGeo = new BoxGeometry(0.08, 0.08, 0.08);
+    const featherGeo = new BoxGeometry(0.14, 0.05, 0.02);
+    geometries.push(plankGeo, sparkGeo, featherGeo);
+    const plankMat = new MeshBasicMaterial({ color: 0x8d5b36 });
+    const sparkMat = new MeshBasicMaterial({ color: 0xf4cf6b });
+    const featherMat = new MeshBasicMaterial({ color: 0x4f91cc });
+    materials.push(plankMat, sparkMat, featherMat);
+
+    for (let i = 0; i < 14; i++) {
+      const kind = i % 3;
+      const geo = kind === 0 ? plankGeo : kind === 1 ? sparkGeo : featherGeo;
+      const mat = kind === 0 ? plankMat : kind === 1 ? sparkMat : featherMat;
+      const mesh = new Mesh(geo, mat);
+      const radius = 0.48 + (i % 5) * 0.19;
+      const height = 0.32 + (i / 14) * 1.85;
+      const phase = (i * Math.PI * 2) / 14;
+      const speed = (i % 2 === 0 ? 1 : -1) * (11 + (i % 4) * 3.5);
+      group.add(mesh);
+      debris.push({ mesh, radius, height, phase, speed });
+    }
+
+    const targets: { node: Object3D; basePos: Vector3 }[] = [];
+    for (const id of ["page", "likes", "troll"]) {
+      const node = this.hotspots.get(id);
+      if (node) {
+        targets.push({ node, basePos: node.position.clone() });
+        node.scale.setScalar(0.001);
+      }
+    }
+
+    this.scene.add(group);
+    this.tazBuild = {
+      group,
+      cones,
+      rings,
+      debris,
+      geometries,
+      materials,
+      targets,
+      playerOrigin: this.player ? this.player.position.clone() : null,
+      playerRotY: this.player ? this.player.rotation.y : 0,
+      elapsedS: 0,
+      durationS: 1.5,
+    };
+  }
+
+  private disposeTazBuild(): void {
+    const taz = this.tazBuild;
+    if (!taz) return;
+    for (const { node, basePos } of taz.targets) {
+      node.scale.set(1, 1, 1);
+      node.position.copy(basePos);
+    }
+    if (this.player && taz.playerOrigin) {
+      this.player.position.copy(taz.playerOrigin);
+      this.player.rotation.y = taz.playerRotY;
+    }
+    taz.group.removeFromParent();
+    for (const g of taz.geometries) g.dispose();
+    for (const m of taz.materials) m.dispose();
+    this.tazBuild = null;
+  }
+
+  private animateTazBuild(dtMs: number): void {
+    const taz = this.tazBuild;
+    if (!taz || dtMs <= 0) return;
+    const dtS = Math.min(dtMs / 1000, 0.1);
+    taz.elapsedS += dtS;
+    const t = Math.min(1, taz.elapsedS / taz.durationS);
+    if (t >= 1) {
+      this.disposeTazBuild();
+      return;
+    }
+
+    const envelope = t < 0.15 ? t / 0.15 : t > 0.78 ? Math.max(0, (1 - t) / 0.22) : 1;
+    const sweepX = 1.66 + Math.sin(taz.elapsedS * 14.5) * 0.62 * envelope;
+    const sweepZ = -1.25 + Math.cos(taz.elapsedS * 11.0) * 0.22 * envelope;
+    taz.group.position.set(sweepX, 0, sweepZ);
+    const scaleXZ = Math.max(0.05, envelope * (0.94 + 0.14 * Math.sin(taz.elapsedS * 28)));
+    const scaleY = Math.max(0.05, envelope * (1.02 + 0.10 * Math.cos(taz.elapsedS * 22)));
+    taz.group.scale.set(scaleXZ, scaleY, scaleXZ);
+
+    for (const c of taz.cones) {
+      c.mesh.rotation.y += c.speed * dtS;
+      c.mesh.position.x = Math.sin(taz.elapsedS * 20 + c.baseY * 3) * 0.08;
+    }
+    for (const r of taz.rings) {
+      r.mesh.rotation.z += r.speed * dtS;
+      r.mesh.rotation.x = Math.PI / 2 + r.tilt * Math.cos(taz.elapsedS * 16);
+    }
+    for (const d of taz.debris) {
+      const a = d.phase + taz.elapsedS * d.speed;
+      const expand = t > 0.72 ? 1 + ((t - 0.72) / 0.28) * 0.9 : 1;
+      d.mesh.position.set(
+        Math.cos(a) * d.radius * expand,
+        d.height + Math.sin(a * 1.7) * 0.14,
+        Math.sin(a) * d.radius * expand,
+      );
+      d.mesh.rotation.x += 12 * dtS;
+      d.mesh.rotation.y += 16 * dtS;
+    }
+
+    if (this.player && taz.playerOrigin) {
+      if (t < 0.76) {
+        this.player.position.set(sweepX, 0, Math.min(-0.32, sweepZ + 0.35));
+        this.player.rotation.y += 24 * dtS;
+      } else {
+        const settle = Math.min(1, (t - 0.76) / 0.20);
+        this.player.position.lerpVectors(this.player.position, taz.playerOrigin, settle);
+        this.player.rotation.y = MathUtils.lerp(this.player.rotation.y, taz.playerRotY, settle);
+      }
+    }
+
+    if (t >= 0.42) {
+      const p = Math.min(1, (t - 0.42) / 0.38);
+      const bounce = p >= 1 ? 1 : 1 - Math.pow(2, -9 * p) * Math.cos(p * Math.PI * 2.4);
+      const sx = Math.max(0.01, 1 + (1 - bounce) * 0.22);
+      const sy = Math.max(0.01, bounce);
+      for (const { node, basePos } of taz.targets) {
+        node.scale.set(sx, sy, sx);
+        node.position.copy(basePos);
+      }
+    }
   }
 
   /** Sets the Doomscroll travelator speed multiplier (1.0 normal, faster in Act 3 climax). */
@@ -4216,6 +4457,7 @@ export class Room {
       height: number,
       center: Vector3,
       name: string,
+      parent: Object3D = this.scene,
     ) => {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -4228,10 +4470,12 @@ export class Room {
       });
       const mesh = new Mesh(new PlaneGeometry(width, height), material);
       mesh.name = name;
-      mesh.position.copy(center);
-      this.scene.add(mesh);
+      parent.updateMatrixWorld(true);
+      mesh.position.copy(parent.worldToLocal(center.clone()));
+      parent.add(mesh);
       at.meshes.push(mesh);
     };
+    const pageParent = at.node.parent ?? this.scene;
     const line = document.createElement("canvas");
     line.width = 1024;
     line.height = 96;
@@ -4248,9 +4492,11 @@ export class Room {
         (at.width * line.height) / line.width,
         new Vector3(at.center.x, at.center.y, at.z),
         "follower-text",
+        pageParent,
       );
     }
     if (at.likes) {
+      const likesParent = at.likes.node.parent ?? this.scene;
       const tally = document.createElement("canvas");
       tally.width = 256;
       tally.height = 128;
@@ -4267,6 +4513,7 @@ export class Room {
           (at.likes.width * tally.height) / tally.width,
           new Vector3(at.likes.center.x, at.likes.center.y, at.likes.z),
           "like-count-text",
+          likesParent,
         );
       }
     }
@@ -4296,6 +4543,7 @@ export class Room {
           PAGE_FACE_SIZE,
           center,
           `page-face-${slot}`,
+          pageParent,
         );
       }
     });
