@@ -729,6 +729,19 @@ export interface World {
   press?: Reaction[];
 }
 
+/**
+ * The map/home-screen room for a world (e.g. `phone-map` in Online): returns explicit `world.map`
+ * when present, or falls back to `world.start` when a non-street world starts on `phone-map` so
+ * live Annie exports work before Annie's world schema carries `map`.
+ */
+export function worldMapOf(content: Content, world: World): RoomId | undefined {
+  if (world.map !== undefined) return world.map;
+  if (world.id !== 'street' && world.start === 'phone-map' && Object.hasOwn(content.rooms, 'phone-map')) {
+    return world.start;
+  }
+  return undefined;
+}
+
 /** A reusable thing a room can place (content/characters.json, content/objects.json). */
 export interface Entity {
   /** Accessible name. */
