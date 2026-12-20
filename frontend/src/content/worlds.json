@@ -19,6 +19,23 @@
         {
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'll try this when she's not looking."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {

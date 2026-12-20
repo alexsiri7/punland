@@ -36,12 +36,17 @@ A cutscene's chat that a talk with the same character follows SHALL stay in the 
 - THEN the drawer closes and the cat's line shows over him
 
 ### Requirement: A cutscene may close the chat
-A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing.
+A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in and close its drawer at that point of the cutscene, so what follows (characters moving, close-ups) is seen in the room and its lines show over the speakers. Where no chat is up it SHALL do nothing. An interaction that goes on to talk or chat but has a `closeChat` before it SHALL NOT lead into that chat: what comes before the talk plays in the room, and the drawer opens with the talk.
 
 #### Scenario: A cutscene that closes the chat
 - GIVEN a trigger whose cutscene has the character say a line, wait a second, close the chat and then say another (Gordon's munchies, then "CHEESE!!")
 - WHEN the character's answer sets it off
 - THEN the first line shows in the drawer, the drawer then closes and the conversation ends, and the next line shows over the character
+
+#### Scenario: An interaction that closes the chat before its talk
+- GIVEN an interaction that closes the chat, has the cat carry the glasses back to the bar with lines on the way, and then talks with the bartender
+- WHEN the player sets it off
+- THEN no drawer opens as it starts: the lines show over the speakers and the walk is seen in the room, and the drawer opens when the talk comes
 
 ### Requirement: The prompt from the NPC model
 An improvising character SHALL be told its holding goals, open questions it can or can't answer, and what the cat knows (docs/CONVERSATIONS.md). The browser SHALL name questions and knowledge only by id; their words come from the sheet. A character's situation, what it knows and what it must not reveal MAY each carry conditions; only the parts whose conditions hold SHALL be in its prompt. Common knowledge MAY be limited to acts.

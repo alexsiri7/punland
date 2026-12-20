@@ -3171,10 +3171,14 @@ function fadeIn(state: GameState, events: GameEvent[]): GameState {
 /**
  * The character an interaction's effects go on to talk or chat with (a `talk`, a `chat`, or a
  * `converse` of a conversation played in the panel), if any: the lines before it lead into that
- * chat, so the UI shows them in its drawer rather than over the speakers.
+ * chat, so the UI shows them in its drawer rather than over the speakers. One that closes the chat
+ * on the way (a `closeChat` before the talk) leads into none: what comes before the talk plays in
+ * the room, where the drawer would hide it, and the chat opens when the talk comes (the cat
+ * carrying the glasses back to the bar before the bartender's chat).
  */
 function talksTo(content: Content, effects: readonly Effect[]): CharacterId | undefined {
   for (const effect of effects) {
+    if ('closeChat' in effect) return undefined;
     if ('talk' in effect) return effect.talk;
     if ('chat' in effect) return effect.chat;
     if ('converse' in effect) {
