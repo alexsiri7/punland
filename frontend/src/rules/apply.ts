@@ -104,6 +104,7 @@ import {
   withSockets,
   withWhereabouts,
   withStats,
+  worldMapOf,
   isNamed,
   namesIn,
   nearestFree,
@@ -2831,7 +2832,7 @@ function run(
   }
   if ('goBack' in effect) {
     const world = worldOf(content, state.room);
-    if ((!state.back || state.back.room === state.room) && world.map === state.room && world.id !== 'street') {
+    if ((!state.back || state.back.room === state.room) && worldMapOf(content, world) === state.room && world.id !== 'street') {
       return intoWorld(content, state, 'street', events);
     }
     return go(content, state, state.back ?? { room: world.start }, events);
@@ -3359,7 +3360,8 @@ function intoWorld(content: Content, state: GameState, id: string, events: GameE
  */
 function openWorldMap(content: Content, state: GameState, events: GameEvent[]): GameState {
   const world = worldOf(content, state.room);
-  if (!world.map) return state;
+  const mapRoom = worldMapOf(content, world);
+  if (!mapRoom) return state;
   const cleared = hush(select(state, null, events), events);
   if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
     return say(
@@ -3373,10 +3375,10 @@ function openWorldMap(content: Content, state: GameState, events: GameEvent[]): 
   if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
     return say(content, cleared, 'I should read some more.', 'player', events);
   }
-  if (state.room === world.map) {
+  if (state.room === mapRoom) {
     return runEffects(content, cleared, [{ goBack: true }], null, events);
   }
-  return runEffects(content, cleared, [{ goTo: world.map }], null, events);
+  return runEffects(content, cleared, [{ goTo: mapRoom }], null, events);
 }
 
 /**
@@ -3416,7 +3418,7 @@ function enterWorld(content: Content, state: GameState, id: string, events: Game
  * map pin) that goes to it. Arriving with no `at`, the player stands by it, next to where they are.
  */
 function pinOf(content: Content, room: string, from: string): Hotspot | undefined {
-  const isWorldMap = worldOf(content, room).map === room;
+  const isWorldMap = worldMapOf(content, worldOf(content, room)) === room;
   return content.rooms[room]?.hotspots.find((h) => (isPin(h) || isWorldMap) && goesTo(h, from));
 }
 

@@ -1,4 +1,4 @@
-import type { ModelId } from '../../domain';
+import { type ModelId, worldMapOf } from '../../domain';
 import type { Session } from '../session';
 
 /** Pixel dimension of the cached square 3D item thumbnail, shared by the panel tile and held chip. */
@@ -129,9 +129,9 @@ export function createInventoryBar(
 
   const hasWorldMap = () => {
     const room = session.content.rooms[session.state.room];
-    return room !== undefined && session.content.worlds.some((w) => w.id === room.world && w.map !== undefined);
+    return room !== undefined && session.content.worlds.some((w) => w.id === room.world && worldMapOf(session.content, w) !== undefined);
   };
-  const anyWorldMap = session.content.worlds.some((w) => w.map !== undefined);
+  const anyWorldMap = session.content.worlds.some((w) => worldMapOf(session.content, w) !== undefined);
   const mapItem =
     Object.entries(session.content.items).find(([, def]) =>
       (def.onUse ?? []).some((reaction) => reaction.effects.some((effect) => 'goTo' in effect)),

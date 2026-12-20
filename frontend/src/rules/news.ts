@@ -1,4 +1,4 @@
-import type { Content, GameState, Hotspot } from "../domain";
+import { type Content, type GameState, type Hotspot, worldMapOf } from "../domain";
 import { faceOf, isPresent, isUnlocked, NEWS_WORLDS } from "./apply";
 
 /**
@@ -87,7 +87,8 @@ export function news(content: Content, state: GameState): News {
     if (room === "cookie-bridge" && !past.has("feed") && holds("feed", past)) {
       return true;
     }
-    const worldMap = content.worlds.find((w) => w.id === roomWorldId)?.map;
+    const roomWorld = content.worlds.find((w) => w.id === roomWorldId);
+    const worldMap = roomWorld ? worldMapOf(content, roomWorld) : undefined;
     if (
       worldMap !== undefined &&
       worldMap !== room &&

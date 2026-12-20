@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { doomScrollSpeed, inboxUnreadCount, studioFilterOf } from '../../src/app/game';
 import { loadContent } from '../../src/content';
-import { type GameState, newGame } from '../../src/domain';
+import { type GameState, newGame, worldMapOf } from '../../src/domain';
 import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
 
 const content = loadContent();
@@ -121,5 +121,20 @@ describe('Online World Redesign', () => {
     const coffee = play(prompted, { type: 'answer', option: 3 }).state;
     expect(studioFilterOf(coffee)).toBe('coffee');
     expect(studioFilterOf({ ...coffee, room: 'feed' })).toBe('');
+  });
+
+  it('falls back to phone-map as Online world map when Annie omits world.map', () => {
+    const annieLike = {
+      ...content,
+      worlds: content.worlds.map((w) => {
+        if (w.id !== 'online') return w;
+        const { map: _omitted, ...rest } = w;
+        return rest;
+      }),
+    };
+    const online = annieLike.worlds.find((w) => w.id === 'online')!;
+    expect(worldMapOf(annieLike, online)).toBe('phone-map');
+    const step = apply(annieLike, act2Online('trending'), { type: 'openWorldMap' });
+    expect(step.state.room).toBe('phone-map');
   });
 });
