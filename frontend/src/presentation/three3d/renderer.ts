@@ -291,6 +291,11 @@ export class Three3dRenderer implements Renderer {
     this.room?.moveEntity(hotspot, from, to, ms, via, run);
   }
 
+  hurry(): void {
+    this.changed();
+    this.room?.hurry();
+  }
+
   play(who: string, clip: AnimationName): void {
     if (who === 'player') this.playerClip = clip;
     this.changed();

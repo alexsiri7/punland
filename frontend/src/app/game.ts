@@ -461,6 +461,9 @@ export async function playGame(
     } else if (event.type === 'turned') {
       // Arrived at what he came to deal with, the cat faces it before he picks it up, looks, uses or talks.
       renderer.face('player', event.hotspot);
+    } else if (event.type === 'skipped' && event.hurried) {
+      // A cutscene's wait skipped: whoever was on their way there is there now.
+      renderer.hurry?.();
     } else if (event.type === 'entityMoved') {
       // Where a `move` leaves it, it faces the way it walked, not its `faces`.
       renderer.setFacing(event.hotspot, null);

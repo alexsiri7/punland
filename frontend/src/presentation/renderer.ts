@@ -270,6 +270,11 @@ export interface Renderer {
    */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[], run?: boolean): void;
   /**
+   * Every `moveEntity` and `through` under way is over at once: each entity, and the player, is
+   * where its way ends (a cutscene's wait skipped, `skipped` with `hurried`).
+   */
+  hurry?(): void;
+  /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").
    * The setting carries over into the next room drawn.

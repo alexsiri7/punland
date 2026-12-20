@@ -369,6 +369,21 @@ describe('walking round characters and props', () => {
     const { seen } = trail(given, state);
     for (const at of seen) expect(insideObstacle(at, footprint({ x: 600, y: 550 }))).toBe(false);
   });
+
+  it("puts the player where a cutscene's walk ends, and goes on, when it is skipped", () => {
+    // Requirement: Skipping a line (scenes spec): "." cuts a cutscene's walk short.
+    const given = pubWith({ x: 600, y: 550 }, (room) => {
+      room.onStart = [{ effects: [{ move: 'player', to: { x: 900, y: 550 } }, { set: 'there', to: true }] }];
+    });
+    const { state } = apply(given, inPub(given), { type: 'begin' });
+    const skipped = apply(given, state, { type: 'skip' });
+    expect(skipped.events.slice(0, 3)).toEqual([
+      { type: 'skipped', hurried: true },
+      { type: 'moved', at: state.walk!.target },
+      { type: 'arrived' },
+    ]);
+    expect(skipped.state).toMatchObject({ at: state.walk!.target, walk: null, cue: null, flags: { there: true } });
+  });
 });
 
 describe('activate', () => {
@@ -682,14 +697,30 @@ describe('cutscenes', () => {
     expect(() => play(newGame(looping), [activate('door')], looping)).not.toThrow();
   });
 
-  it('skips the line up with "." and goes on at once, but not a plain wait', () => {
+  it('skips the line up with "." and goes on at once', () => {
     let step = apply(given, newGame(given), begin);
-    expect(apply(given, step.state, { type: 'skip' })).toEqual({ state: step.state, events: [{ type: 'skipped' }] });
     step = apply(given, step.state, tick(500));
     expect(step.state.cue?.line).toBe(true);
     step = apply(given, step.state, { type: 'skip' });
     expect(step.events[0]).toEqual({ type: 'skipped' });
     expect(step.events).toContainEqual({ type: 'said', line: 'Gone.', by: 'player' });
+  });
+
+  it('skips a plain wait with "." too, hurried, and with nothing waiting only says it skipped', () => {
+    // Requirement: Skipping a line (scenes spec): "." also cuts short what a cutscene waits for.
+    const step = apply(given, newGame(given), begin);
+    const skipped = apply(given, step.state, { type: 'skip' });
+    expect(skipped.events[0]).toEqual({ type: 'skipped', hurried: true });
+    expect(skipped.events).toContainEqual({ type: 'said', line: 'Hear that?', by: 'player' });
+    expect(skipped.state.cue).toMatchObject({ line: true });
+    expect(apply(given, newGame(given), { type: 'skip' }).events).toEqual([{ type: 'skipped' }]);
+  });
+
+  it('skips a whole cutscene, one wait after another, to where the player has a say again', () => {
+    // Requirement: Skipping a cutscene (scenes spec).
+    let state = apply(given, newGame(given), begin).state;
+    for (let i = 0; i < 10 && state.cue; i++) state = apply(given, state, { type: 'skip' }).state;
+    expect(state).toMatchObject({ cue: null, flags: { echo: true, met: true } });
   });
 
   it('runs the rest of the effects once each wait is over, each line waiting while it is up', () => {
@@ -1324,6 +1355,10 @@ describe('moves', () => {
     expect(state.placed).toEqual({ 'street/flyer': { x: 200, y: 520 } });
     expect(state.cue).toEqual({ ms, effects: [{ set: 'there', to: true }], hotspot: null });
     expect(apply(given, state, tick(ms)).state.flags).toEqual({ there: true });
+    // Skipped, it is there at once (the renderer is told to hurry it) and what waited for it goes on.
+    const skipped = apply(given, state, { type: 'skip' });
+    expect(skipped.events[0]).toEqual({ type: 'skipped', hurried: true });
+    expect(skipped.state).toMatchObject({ cue: null, flags: { there: true }, placed: { 'street/flyer': { x: 200, y: 520 } } });
   });
 
   it('moves on from where the last move left it, off-screen too', () => {

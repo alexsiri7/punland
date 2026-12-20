@@ -51,6 +51,15 @@ describe('the title card', () => {
     expect(card.hidden).toBe(true);
   });
 
+  it('is gone at once when the cutscene skips it', () => {
+    const { session, send } = fakeSession();
+    const card = createCaption(document, session);
+    send({ type: 'captioned', text: 'Three months later.', ms: 2500 });
+    send({ type: 'skipped', hurried: true });
+    expect(card.hidden).toBe(true);
+    expect(card.textContent).toBe('');
+  });
+
   it('reads dark over a fade to white, and light over a fade to black', () => {
     const { session, send } = fakeSession();
     const card = createCaption(document, session);

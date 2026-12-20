@@ -101,11 +101,22 @@ The player character SHALL NOT walk through a character or prop that a present h
 - THEN the room's floor has a dent round it, and the character walks round both the dent and whoever stands in front of it
 
 ### Requirement: Skipping a line
-Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else.
+Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. In a cutscene it SHALL also cut short whatever the cutscene waits for to play out (someone walking, going through a door, a fade, a title card, a pause): that is over at once, everyone where it would have left them, and the cutscene goes on. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else.
 
 #### Scenario: Skipping
 - WHEN a line is up and the player presses "."
 - THEN the next line, or what comes after, follows at once
+
+#### Scenario: Skipping a walk in a cutscene
+- WHEN a cutscene waits while someone walks, and the player presses "."
+- THEN they are where the walk ends at once, and the cutscene goes on
+
+### Requirement: Skipping a cutscene
+While a cutscene plays, a Skip button SHALL show over the scene, beside the conversation drawer when that is open. Pressing it SHALL skip every line and wait of the cutscene, one after another, until the cutscene is over or hands over to the player (a conversation, a choice, a panel), with everything it did done as if it had played.
+
+#### Scenario: Skipping a cutscene
+- WHEN a cutscene plays and the player presses Skip
+- THEN the cutscene is over at once, its effects done, and the player can play
 
 #### Scenario: Skipping with a tap
 - WHEN a line is up, also in a cutscene, and the player taps the room on a touch screen
