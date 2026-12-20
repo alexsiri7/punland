@@ -449,6 +449,16 @@
       "id": "no-foxes-sign",
       "name": "Sign",
       "model": "object/no-foxes-sign"
+    },
+    {
+      "id": "browser-cookie",
+      "name": "Cookie",
+      "model": "object/browser-cookie"
+    },
+    {
+      "id": "balloon-guitar",
+      "name": "Balloon guitar",
+      "model": "object/balloon-guitar"
     }
   ]
 }

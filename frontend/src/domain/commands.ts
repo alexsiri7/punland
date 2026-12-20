@@ -54,6 +54,8 @@ export type Command =
   /** A carried item used on its own: its `onUse`, or with none that holds, it is selected. */
   | { type: 'useItem'; item: string }
   | { type: 'enterWorld'; world: string }
+  /** Opens (or closes when already on it) the current world's map/home screen (e.g. the Phone screen when Online). */
+  | { type: 'openWorldMap' }
   /** Once the room is first shown in a play: the room's `onStart` cutscene, if one holds. */
   /**
    * Runs the room's cutscene: the first onStart reaction whose conditions hold, or the one

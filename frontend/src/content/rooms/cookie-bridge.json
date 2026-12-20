@@ -1,0 +1,162 @@
+{
+  "music": "music/online-world",
+  "world": "online",
+  "model": "scene/cookie-bridge",
+  "label": "ONLINE · COOKIE BRIDGE",
+  "place": {
+    "verb": "At",
+    "name": "The cookie bridge"
+  },
+  "hint": "Before you proceed, our 47 baking partners would love a quick word.",
+  "start": {
+    "x": -2.35,
+    "z": -0.45
+  },
+  "walkable": [
+    {
+      "x": -3.13,
+      "z": -0.82
+    },
+    {
+      "x": 3.16,
+      "z": -0.82
+    },
+    {
+      "x": 2.99,
+      "z": 0
+    },
+    {
+      "x": -2.99,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "cookie-badger",
+      "name": "Cookie Scout",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cookie-badger",
+        "at": {
+          "x": 0.25,
+          "z": -0.58
+        }
+      },
+      "walkTo": {
+        "x": -0.65,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "cookies-accepted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "converse": "cookie-badger-talk"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "All consented up! Go right through the gate — and don't forget to review our updated crumb policy next Tuesday!",
+              "by": "cookie-badger",
+              "gesture": "wave"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A badger in a scout sash, smiling like someone who has read every clause of a 900-page terms-of-service agreement and enjoyed it."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trolley",
+      "name": "Cookie trolley",
+      "verb": "Look at",
+      "target": {
+        "node": "trolley"
+      },
+      "walkTo": {
+        "x": -0.5,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Four tiers of biscuits, sorted into Strictly Necessary Choc-Chip, Analytics Oatmeal, Targeting Raisin, and 47 Trusted Baking Partners."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "name": "The Bird Place",
+      "verb": "Go to",
+      "target": {
+        "node": "gate"
+      },
+      "walkTo": {
+        "x": 2.45,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "flag": "cookies-accepted"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "feed"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "converse": "cookie-badger-talk"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "not": {
+            "flag": "cookies-accepted"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 350
+        },
+        {
+          "converse": "cookie-badger-talk"
+        }
+      ]
+    }
+  ]
+}

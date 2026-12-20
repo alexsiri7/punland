@@ -2,24 +2,24 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/photo-booth",
-  "label": "THE PHOTO PLACE",
+  "label": "THE PHOTO STUDIO",
   "place": {
     "verb": "In",
-    "name": "The photo place"
+    "name": "The photo studio"
   },
-  "hint": "Where everyone looks their best. On purpose.",
+  "hint": "Pure glamour from the front. Cardboard struts, coffee filters, and balloon guitars up close.",
   "start": {
-    "x": -2.55,
+    "x": -2.35,
     "z": -0.42
   },
   "walkable": [
     {
       "x": -3.13,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
@@ -32,48 +32,25 @@
   ],
   "hotspots": [
     {
-      "id": "to-feed",
-      "name": "The bird place",
-      "verb": "Go to",
-      "target": {
-        "node": "feed"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goTo": "feed",
-              "at": {
-                "x": 2.55,
-                "z": -0.4
-              }
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "backdrop",
-      "name": "Backdrop",
+      "name": "Private Jet cutout",
       "verb": "Look at",
       "target": {
         "node": "backdrop"
       },
       "walkTo": {
-        "x": -0.1,
-        "z": -0.6
+        "x": -0.2,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "A painted Punland skyline. Cleaner than the real one. Not a single bin."
+              "say": "A painted PRIVATE JET and spotless skyline, held upright by two timber struts, masking tape, and a sandbag."
+            },
+            {
+              "say": "From the front it screams world tour. From three inches to the left it screams attic."
             }
           ]
         }
@@ -192,20 +169,142 @@
     {
       "id": "filters",
       "name": "Filters",
-      "verb": "Look at",
+      "verb": "Try",
       "target": {
         "node": "filters"
       },
       "walkTo": {
-        "x": -2.3,
-        "z": -0.6
+        "x": -2.15,
+        "z": -0.55
       },
       "interactions": [
         {
           "verb": "look",
           "effects": [
             {
-              "say": "Filters: panes of coloured glass, and one coffee filter. Somebody took that too literally."
+              "prompt": "Slap a filter over the studio lens?",
+              "options": [
+                {
+                  "text": "Teal Gel (Indie Dusk)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Teal gel on. Instantly moody, instantly indie. Nobody will guess this is a cardboard jet."
+                    }
+                  ]
+                },
+                {
+                  "text": "Violet Glam (Viral Glow)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Violet glam. Everything looks twenty percent more famous and forty percent less real."
+                    }
+                  ]
+                },
+                {
+                  "text": "Warm Sepia (Vintage Legend)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": true
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Sepia. Makes us look like we've been a legendary band since 1974."
+                    }
+                  ]
+                },
+                {
+                  "text": "Literal Pour-Over Coffee Filter",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": true
+                    },
+                    {
+                      "say": "Somebody actually mounted a pour-over coffee filter on the lens. Dark roast, slight grounds, smells great."
+                    }
+                  ]
+                },
+                {
+                  "text": "No Filter (#NoFilter)",
+                  "effects": [
+                    {
+                      "set": "studio-filter-teal",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-violet",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-sepia",
+                      "to": false
+                    },
+                    {
+                      "set": "studio-filter-coffee",
+                      "to": false
+                    },
+                    {
+                      "say": "Filter off. Raw, unfiltered, brutally honest cardboard."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         }
@@ -348,14 +447,14 @@
                       }
                     },
                     {
-                      "hold": "guitar"
+                      "hold": "balloon-guitar"
                     },
                     {
                       "fade": "in",
                       "ms": 500
                     },
                     {
-                      "say": "Right, {band}: squeeze in. Instruments on show."
+                      "say": "Right, {band}: squeeze in front of the cardboard jet! Grab the balloon guitars and don't let anyone pop them!"
                     },
                     {
                       "perform": "strum"
@@ -562,7 +661,7 @@
                       "to": true
                     },
                     {
-                      "say": "That last one. Posted. A whole day's shoot for one good picture."
+                      "say": "That last one. Posted. Nobody online can tell the private jet is cardboard or my guitar is full of helium."
                     },
                     {
                       "putAway": true

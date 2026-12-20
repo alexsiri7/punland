@@ -10612,6 +10612,75 @@
      }
     ]
    }
+  ],
+  "bunny-taylor": [
+   {
+    "id": "base",
+    "when": [],
+    "note": "",
+    "opening": "Turn around, bright ears! Don't tell me — another dreamer hitting the High Street with a song in their chest?",
+    "topics": [
+     {
+      "ask": "Who are you? I love the jacket.",
+      "reply": "Bunny Taylor, love — queen of the Punland power ballad. You might've heard my chart classic, Total Eclipse of the Hutch!"
+     },
+     {
+      "ask": "Any advice for making it as a musician in Punland?",
+      "reply": "Belt it like the wind machine is set to eleven, darling. Half the town's holding out for a hare-o — give 'em something to howl at!"
+     },
+     {
+      "ask": "Why do you hang out on the High Street?",
+      "reply": "Best acoustics between the bakery and the music shop, love. And the dusk breeze does wonders for my fringe."
+     }
+    ]
+   },
+   {
+    "id": "brief-1",
+    "when": [
+     {
+      "act": "3"
+     },
+     {
+      "not": {
+       "goal": "clear-name"
+      }
+     },
+     {
+      "has": "incognito-glasses"
+     }
+    ],
+    "note": "Act 3 disguise",
+    "opening": "Well hello there, Felix from the Punland Echo! Doing a story on the charts? Pull up a paving stone — I'm all ears.",
+    "topics": [
+     {
+      "ask": "What do you make of Bark Anthony topping the charts?",
+      "reply": "Call me old-fashioned, Felix, but a dog who used to sing about bins suddenly dropping soulful ballads? It's a heartache, and it smells fishy to me."
+     },
+     {
+      "ask": "Did you know the cat on the wanted posters?",
+      "reply": "Saw him strumming down this very street, poor kid. Didn't look like a villain to me — looked like someone who needed a good chorus."
+     }
+    ]
+   },
+   {
+    "id": "brief-2",
+    "when": [
+     {
+      "act": "3"
+     },
+     {
+      "goal": "clear-name"
+     }
+    ],
+    "note": "Act 3 cleared",
+    "opening": "Turn around, bright ears — it WAS you behind those glasses! Talk about a total eclipse of the dog!",
+    "topics": [
+     {
+      "ask": "Coming to the Holding Pen tonight?",
+      "reply": "Wouldn't miss it for all the carrots in Punland, darling! Go knock the roof off that basement!"
+     }
+    ]
+   }
   ]
  }
 }

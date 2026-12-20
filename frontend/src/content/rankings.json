@@ -199,6 +199,16 @@
           ]
         },
         {
+          "id": "bunny-taylor",
+          "name": "Bunny Taylor",
+          "character": "bunny-taylor",
+          "score": [
+            {
+              "value": 525
+            }
+          ]
+        },
+        {
           "id": "moo-fighters",
           "name": "Moo Fighters",
           "score": [

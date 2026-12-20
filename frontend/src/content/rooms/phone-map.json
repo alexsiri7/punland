@@ -1,0 +1,252 @@
+{
+  "music": "music/online-world",
+  "world": "online",
+  "model": "scene/phone-map",
+  "label": "ONLINE · PHONE",
+  "place": {
+    "verb": "On",
+    "name": "The phone"
+  },
+  "hint": "Every place online, packed into one glowing rectangle.",
+  "start": {
+    "x": -1.6,
+    "z": -1.55
+  },
+  "walkable": [
+    {
+      "x": -4.2,
+      "z": -3.0
+    },
+    {
+      "x": 4.2,
+      "z": -3.0
+    },
+    {
+      "x": 4.2,
+      "z": -0.1
+    },
+    {
+      "x": -4.2,
+      "z": -0.1
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "bird-place",
+      "name": "The Bird Place",
+      "verb": "Open",
+      "target": {
+        "node": "bird-place"
+      },
+      "walkTo": {
+        "x": -2.7,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "feed-later"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "cookies-accepted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "cookie-bridge"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "feed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "timeline",
+      "name": "The Feed",
+      "verb": "Open",
+      "target": {
+        "node": "timeline"
+      },
+      "walkTo": {
+        "x": -0.55,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "timeline"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "photo-booth",
+      "name": "Photo Studio",
+      "verb": "Open",
+      "target": {
+        "node": "photo-booth"
+      },
+      "walkTo": {
+        "x": -2.7,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "photo-booth-later"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "photo-booth"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            },
+            {
+              "act": "4-online"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trending",
+      "name": "Trending",
+      "verb": "Open",
+      "target": {
+        "node": "trending"
+      },
+      "walkTo": {
+        "x": 1.6,
+        "z": -1.45
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "trending"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inbox",
+      "name": "Inbox",
+      "verb": "Open",
+      "target": {
+        "node": "inbox"
+      },
+      "walkTo": {
+        "x": 0.95,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "inbox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "close",
+      "name": "Put phone away",
+      "verb": "Click",
+      "target": {
+        "node": "close"
+      },
+      "walkTo": {
+        "x": 3.35,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goBack": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

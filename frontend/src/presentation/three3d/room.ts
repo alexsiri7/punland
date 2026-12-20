@@ -67,10 +67,10 @@ import {
   RoomParticles,
 } from "./particles";
 
-/** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
-const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
-const PAGE_FRAME_Y = 1.39;
-const PAGE_FACE_SIZE = 0.42;
+/** The feed's four photo frames on the right-hand Band Page corner (art/blender/feed.py): their centres across and up, and a face's size. */
+const PAGE_FRAME_XS = [0.76, 1.36, 1.96, 2.56] as const;
+const PAGE_FRAME_Y = 1.28;
+const PAGE_FACE_SIZE = 0.34;
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -571,7 +571,25 @@ export class Room {
     angle: number;
     baseQuat: Quaternion;
     basePos: Vector3;
+    scrollX: number;
+    scrollScale: number;
   } | null = null;
+  /** Kinetic Doomscroll corridor travelator (`timeline.py`): belt chevrons + scrolling feed stations. */
+  private doomBelt: {
+    chevrons: Object3D;
+    chevronBaseX: number;
+    chevronPhase: number;
+    stations: {
+      id: string;
+      node: Object3D;
+      basePos: Vector3;
+      pivot: Vector3;
+      offsetX: number;
+      scale: number;
+    }[];
+  } | null = null;
+  private doomSpeed = 1;
+  private playerWantedClip: AnimationName = "idle";
   private ambientTimeS = 0;
   /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
@@ -637,6 +655,17 @@ export class Room {
   } | null = null;
   private pageKey = "";
   private likeCountText = "0";
+  /** Dynamic unread counter on the inbox's `unread-count` split-flap sign (`art/blender/inbox.py`). */
+  private unreadSign: {
+    node: Object3D;
+    center: Vector3;
+    planeWidth: number;
+    planeHeight: number;
+    z: number;
+    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
+    texture: CanvasTexture | null;
+  } | null = null;
+  private unreadCountText = "";
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -702,8 +731,10 @@ export class Room {
       this.mirrors = makeMirrors(model, this.scene, compact);
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
+      this.initDoomBelt(model);
       this.initBandSign(model);
       this.initPage(model);
+      this.initUnreadSign(model);
     }
     this.scene.updateMatrixWorld(true);
     this.key = light(this.scene, this.camera, lit, {
@@ -850,6 +881,8 @@ export class Room {
       );
     }
     room.setBandName(view.bandName ?? null);
+    room.setUnreadCount(view.unreadCount ?? 0);
+    room.setDoomSpeed(view.doomSpeed ?? 1);
     if (room.page) {
       room.page.node.visible = false;
       room.followerSubText = formatBandSub(
@@ -875,6 +908,7 @@ export class Room {
     this.disposed = true;
     this.disposeBandSignMesh();
     this.disposePageMeshes();
+    this.disposeUnreadSignMesh();
     this.setHover(null);
     this.particles.dispose();
     for (const crowd of this.crowds.values()) crowd.dispose();
@@ -1282,6 +1316,7 @@ export class Room {
   }
 
   play(who: string, clip: AnimationName): void {
+    if (who === "player") this.playerWantedClip = clip;
     const facing = this.seated.get(who);
     const object = this.entities.get(who);
     if (
@@ -1710,6 +1745,7 @@ export class Room {
     this.pulseWalkRing(dtMs);
     this.ambientTimeS += dtMs / 1000;
     this.shimmerGlows();
+    this.animateDoomBelt(dtMs);
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
@@ -2098,7 +2134,126 @@ export class Room {
       angle: 0,
       baseQuat: stories.quaternion.clone(),
       basePos: stories.position.clone(),
+      scrollX: 0,
+      scrollScale: 1,
     };
+  }
+
+  /** Whether this room runs continuous world animation (such as the Doomscroll travelator belt). */
+  get hasContinuousMotion(): boolean {
+    return this.doomBelt !== null;
+  }
+
+  /** Sets the Doomscroll travelator speed multiplier (1.0 normal, faster in Act 3 climax). */
+  setDoomSpeed(speed: number): void {
+    this.doomSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+  }
+
+  /** Finds the Doomscroll corridor's moving walkway chevrons and cycling feed stations (`art/blender/timeline.py`). */
+  private initDoomBelt(model: Object3D): void {
+    const chevrons = model.getObjectByName("belt_chevrons");
+    if (!chevrons) return;
+    model.updateMatrixWorld(true);
+    const stationIds = ["grazers", "thread", "hashtag", "stories", "suggested"];
+    const stations: NonNullable<typeof this.doomBelt>["stations"] = [];
+    for (const id of stationIds) {
+      const node = model.getObjectByName(`hit_${id}`);
+      if (!node) continue;
+      const box = new Box3().setFromObject(node);
+      if (box.isEmpty()) continue;
+      const center = box.getCenter(new Vector3());
+      const pivot = new Vector3(center.x, box.min.y, center.z);
+      if (node.parent) node.parent.worldToLocal(pivot);
+      stations.push({
+        id,
+        node,
+        basePos: node.position.clone(),
+        pivot,
+        offsetX: 0,
+        scale: 1,
+      });
+    }
+    this.doomBelt = {
+      chevrons,
+      chevronBaseX: chevrons.position.x,
+      chevronPhase: 0,
+      stations,
+    };
+  }
+
+  /**
+   * Drives the kinetic Doomscroll corridor (`timeline`):
+   * - Belt chevrons scroll leftward toward the crimson DOOM doors.
+   * - Feed exhibits glide leftward along the corridor, shrink as DOOM swallows them, and loop back from the right.
+   * - Paws continuously walks (or runs when `doomSpeed >= 1.5`) rightward against the belt while idle.
+   */
+  private animateDoomBelt(dtMs: number): void {
+    const belt = this.doomBelt;
+    if (!belt || dtMs <= 0) return;
+    const dtS = Math.min(dtMs / 1000, 0.1);
+    const speed = this.doomSpeed;
+    // Slow the passing exhibits gently while the player points at one or views a close-up so clicking stays effortless.
+    const hoverSlow =
+      this.hoveredOn !== null && belt.stations.some((s) => s.id === this.hoveredOn)
+        ? 0.14
+        : this.closeUpOn !== null || this.zoomOn !== null
+          ? 0.25
+          : 1;
+    const beltMps = 0.56 * speed;
+    belt.chevronPhase = (belt.chevronPhase + beltMps * dtS) % 0.5;
+    belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
+
+    const minX = -2.82;
+    const maxX = 4.18;
+    const span = maxX - minX;
+    const stationStep = beltMps * hoverSlow * dtS;
+    for (const st of belt.stations) {
+      if (!st.node.visible) continue;
+      st.offsetX -= stationStep;
+      let curX = st.pivot.x + st.offsetX;
+      while (curX < minX) {
+        st.offsetX += span;
+        curX += span;
+      }
+      // Shrink cleanly as the DOOM doors eat the exhibit, and pop smoothly back in at the far right.
+      let s = 1;
+      if (curX < -2.28) {
+        s = MathUtils.clamp((curX - minX) / (-2.28 - minX), 0.06, 1);
+      } else if (curX > 3.62) {
+        s = MathUtils.clamp((maxX - curX) / (maxX - 3.62), 0.06, 1);
+      }
+      st.scale = s;
+      if (this.storiesRack && st.node === this.storiesRack.node) {
+        this.storiesRack.scrollX = st.offsetX;
+        this.storiesRack.scrollScale = s;
+      } else {
+        st.node.scale.setScalar(s);
+        st.node.position.set(
+          st.basePos.x + (1 - s) * st.pivot.x + st.offsetX,
+          st.basePos.y,
+          st.basePos.z + (1 - s) * st.pivot.z,
+        );
+      }
+    }
+
+    // Keep Paws perpetually walking (or running as the feed speeds up in Act 3!) rightward against the travelator.
+    const playerActor = this.actors.get("player");
+    if (
+      this.player &&
+      playerActor &&
+      this.player.visible &&
+      this.playerWantedClip === "idle" &&
+      !this.trips.has("player") &&
+      !this.sitting.has("player") &&
+      !this.lags.has(this.player) &&
+      this.closeUpOn === null &&
+      this.zoomOn === null
+    ) {
+      const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
+      if (playerActor.clip !== treadClip) playerActor.play(treadClip);
+      playerActor.setPace(Math.max(0.85, beltMps * 1.45));
+      this.turn(this.player, Math.PI / 2);
+    }
   }
 
   /** Drives subtle continuous prop motion (e.g., slowing the spinning story rack slightly while hovered). */
@@ -2111,12 +2266,16 @@ export class Room {
         : STORIES_SPIN_RAD_S;
     rack.angle = (rack.angle + speed * (dtMs / 1000)) % (Math.PI * 2);
     const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
+    const s = rack.scrollScale;
+    rack.node.scale.setScalar(s);
     rack.node.quaternion.copy(q).multiply(rack.baseQuat);
     rack.node.position
       .copy(rack.basePos)
       .sub(rack.pivot)
+      .multiplyScalar(s)
       .applyQuaternion(q)
       .add(rack.pivot);
+    rack.node.position.x += rack.scrollX;
   }
 
   /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk, with a concentric double-ring pulse when running. */
@@ -2254,9 +2413,9 @@ export class Room {
     }
   }
 
-  /** Whether the view moved in the last frame: a following camera, or a close-up, zoom, dolly or cut. */
+  /** Whether the view (or scrolling hotspots on a Doomscroll belt) moved in the last frame so DOM buttons stay aligned. */
   get panned(): boolean {
-    return this.moved;
+    return this.moved || this.doomBelt !== null;
   }
 
   /** Whether a wide room with a following camera still extends off-screen to the left or right. */
@@ -3743,10 +3902,10 @@ export class Room {
     if (box.isEmpty()) return;
     const center = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
-    const planeWidth = Math.max(size.x * 1.44, 3.46);
-    const planeHeight = Math.max(size.y * 1.2, 0.44);
-    const hitWidth = Math.max(planeWidth, 3.6);
-    const hitHeight = Math.max(planeHeight, 0.54);
+    const planeWidth = Math.min(2.04, Math.max(size.x * 1.32, 1.92));
+    const planeHeight = Math.max(size.y * 1.15, 0.36);
+    const hitWidth = Math.max(planeWidth, 2.15);
+    const hitHeight = Math.max(planeHeight, 0.50);
     const hitBox = new Box3(
       new Vector3(
         center.x - hitWidth / 2,
@@ -3908,13 +4067,106 @@ export class Room {
     this.page = {
       node,
       center: box.getCenter(new Vector3()),
-      width: Math.max(size.x * 1.3, 2.4),
+      width: Math.min(2.02, Math.max(size.x * 1.18, 1.85)),
       height: Math.max(size.y * 1.6, 0.22),
       z: box.max.z + 0.006,
       frames,
       meshes: [],
       likes,
     };
+  }
+
+  /** Finds the inbox scene's `unread-count` split-flap sign (`art/blender/inbox.py`). */
+  private initUnreadSign(model: Object3D): void {
+    const node = model.getObjectByName("unread-count");
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new Vector3());
+    this.unreadSign = {
+      node,
+      center: box.getCenter(new Vector3()),
+      planeWidth: Math.max(size.x * 1.18, 1.68),
+      planeHeight: Math.max(size.y * 1.45, 0.34),
+      z: box.max.z + 0.008,
+      mesh: null,
+      texture: null,
+    };
+  }
+
+  private disposeUnreadSignMesh(): void {
+    if (!this.unreadSign?.mesh) return;
+    this.unreadSign.mesh.removeFromParent();
+    this.unreadSign.mesh.geometry.dispose();
+    this.unreadSign.mesh.material.dispose();
+    this.unreadSign.texture?.dispose();
+    this.unreadSign.mesh = null;
+    this.unreadSign.texture = null;
+  }
+
+  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox split-flap counter. */
+  setUnreadCount(count: number): void {
+    const clean = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+    const label = `${clean} UNREAD`;
+    this.unreadCountText = label;
+    const sign = this.unreadSign;
+    if (!sign) return;
+    sign.node.visible = false;
+    if (typeof document === "undefined") return;
+    const renderCanvas = (): HTMLCanvasElement | null => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '400 92px "Bebas Neue", sans-serif';
+      ctx.fillStyle = palette.uiText;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4, canvas.width - 28);
+      return canvas;
+    };
+    const applyTexture = (canvas: HTMLCanvasElement) => {
+      if (this.disposed || this.unreadCountText !== label || !this.unreadSign) return;
+      this.disposeUnreadSignMesh();
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
+      const material = new MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        toneMapped: false,
+      });
+      const mesh = new Mesh(geometry, material);
+      mesh.name = "unread-count-text";
+      const parent = sign.node.parent ?? this.scene;
+      parent.updateMatrixWorld(true);
+      mesh.position.copy(parent.worldToLocal(new Vector3(sign.center.x, sign.center.y, sign.z)));
+      parent.add(mesh);
+      sign.mesh = mesh;
+      sign.texture = texture;
+    };
+    const canvas = renderCanvas();
+    if (canvas) {
+      applyTexture(canvas);
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (this.disposed || this.unreadCountText !== label) return;
+          const refreshed = renderCanvas();
+          if (refreshed) applyTexture(refreshed);
+        });
+      }
+    }
+  }
+
+  /** What the inbox's unread split-flap counter currently displays (for tests), or null outside inbox. */
+  get unreadCount(): string | null {
+    return this.unreadSign ? this.unreadCountText : null;
   }
 
   /**

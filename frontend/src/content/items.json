@@ -567,6 +567,11 @@
       "name": "Little brass key",
       "noUse": "A little brass key, still warm from a dog's collar.",
       "model": "object/stall-key"
+    },
+    "browser-cookie": {
+      "name": "Cookie",
+      "noUse": "Not right now.",
+      "model": "object/browser-cookie"
     }
   }
 }
