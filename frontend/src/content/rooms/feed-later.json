@@ -1,5 +1,6 @@
 {
   "music": "music/online-world",
+  "lighting": "street",
   "world": "online",
   "model": "scene/feed",
   "label": "THE BIRD PLACE · THE BAND'S PAGE",
@@ -137,6 +138,101 @@
               "by": "bartender"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "moon",
+      "name": "Moon",
+      "verb": "Turn on the sun",
+      "target": {
+        "node": "moon"
+      },
+      "walkTo": {
+        "x": 2.75,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "set": "bird-day-mode",
+              "to": true
+            }
+          ],
+          "clip": "point"
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "bird-day-mode"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "verb": "Switch to night",
+      "target": {
+        "node": "sun"
+      },
+      "walkTo": {
+        "x": 2.75,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "set": "bird-day-mode",
+              "to": false
+            }
+          ],
+          "clip": "point"
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "bird-day-mode"
+        }
+      ]
+    },
+    {
+      "id": "create-page",
+      "name": "Empty plot",
+      "verb": "Look at",
+      "target": {
+        "node": "create-page"
+      },
+      "walkTo": {
+        "x": 1.55,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Already built."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "page-made"
+          }
         }
       ]
     },

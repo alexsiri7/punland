@@ -287,6 +287,7 @@ export async function playGame(
   };
   // The band's page follows the followers, the songs and who is in the band (#608).
   let page = JSON.stringify(bandPage(session));
+  let pageMade = Boolean(session.state.flags['page-made']);
   let unread = inboxUnreadCount(session.state);
   let doom = doomScrollSpeed(session.state);
   const syncStudioFilter = () => {
@@ -294,8 +295,34 @@ export async function playGame(
     if (filter) container.dataset.studioFilter = filter;
     else delete container.dataset.studioFilter;
   };
+  let dayMode = Boolean(session.state.flags['bird-day-mode']);
+  const syncDayMode = () => {
+    const nextDay =
+      (session.state.room === 'feed' || session.state.room === 'feed-later') &&
+      Boolean(session.state.flags['bird-day-mode']);
+    if (nextDay) container.dataset.onlineDay = 'true';
+    else delete container.dataset.onlineDay;
+    if (nextDay !== dayMode) {
+      dayMode = nextDay;
+      renderer.setDayMode?.(nextDay);
+    }
+  };
   syncStudioFilter();
-  session.subscribe(() => {
+  syncDayMode();
+  renderer.setDayMode?.(dayMode);
+  session.subscribe((event) => {
+    if (event.type === 'roomChanged') {
+      pageMade = Boolean(session.state.flags['page-made']);
+      dayMode = !dayMode;
+      syncDayMode();
+    } else {
+      const nowMade = Boolean(session.state.flags['page-made']);
+      if (!pageMade && nowMade && session.state.room === 'feed') {
+        renderer.playPageBuild?.();
+      }
+      pageMade = nowMade;
+      syncDayMode();
+    }
     const now = bandPage(session);
     const key = JSON.stringify(now);
     if (key !== page) {
