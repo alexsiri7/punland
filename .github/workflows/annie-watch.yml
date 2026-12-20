@@ -1,0 +1,97 @@
+name: Watch Annie for story changes
+
+# Starts the Claude story sync ("Sync Annie's story into punland", a Claude Code scheduled task)
+# only when Annie's game has changed, so no Claude tokens are spent on a sync with nothing to sync.
+#
+# Every hour it reads Annie's GET /api/projects/<id>/game/version (a hash of the game's objects;
+# no export, no AI), and looks for that version in this workflow's Actions cache. A version it has
+# already handed to the sync is a cache hit: nothing happens. A new version fires the scheduled
+# task's API trigger, and only once that call succeeds is the version cached as seen.
+#
+# Secrets:
+#   ANNIE_API_TOKEN            Annie API token (the snapshots token annie-snapshots.yml uses reads the version).
+#   ANNIE_PROJECT_ID           Annie GAME project id.
+#   CLAUDE_STORY_SYNC_TOKEN    The scheduled task's API trigger token (claude.ai/code/routines: the task's
+#                              Edit dialog, Trigger +, API, Generate token). Unset: the change is only reported.
+
+on:
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: annie-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: watch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ANNIE_URL: https://annie.interstellarai.net
+      ANNIE_API_TOKEN: ${{ secrets.ANNIE_API_TOKEN }}
+      ANNIE_PROJECT_ID: ${{ secrets.ANNIE_PROJECT_ID }}
+      FIRE_URL: https://api.anthropic.com/v1/claude_code/routines/trig_01LAnCYV2aXJxeyfL4q3YSru/fire
+      FIRE_TOKEN: ${{ secrets.CLAUDE_STORY_SYNC_TOKEN }}
+    steps:
+      - name: Read Annie's game version
+        id: annie
+        run: |
+          if [ -z "$ANNIE_API_TOKEN" ] || [ -z "$ANNIE_PROJECT_ID" ]; then
+            echo "::error::ANNIE_API_TOKEN or ANNIE_PROJECT_ID is not set"
+            exit 1
+          fi
+          body=$(curl -sS --fail-with-body --max-time 60 \
+            -H "Authorization: Bearer $ANNIE_API_TOKEN" \
+            "$ANNIE_URL/api/projects/$ANNIE_PROJECT_ID/game/version")
+          version=$(jq -r '.version // empty' <<< "$body")
+          if ! [[ "$version" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Annie answered without a version: $body"
+            exit 1
+          fi
+          mkdir -p .annie-version
+          echo "$body" > .annie-version/version.json
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "summary=$(jq -r '"\(.objects) objects, last changed \(.updatedAt)"' <<< "$body")" >> "$GITHUB_OUTPUT"
+          echo "Annie game version $version ($(jq -r '"\(.objects) objects, last changed \(.updatedAt)"' <<< "$body"))"
+
+      - name: Look for it among the versions already synced
+        id: seen
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .annie-version
+          key: annie-game-${{ steps.annie.outputs.version }}
+
+      - name: Start the Claude story sync
+        id: fire
+        if: steps.seen.outputs.cache-hit != 'true'
+        env:
+          VERSION: ${{ steps.annie.outputs.version }}
+          SUMMARY: ${{ steps.annie.outputs.summary }}
+        run: |
+          if [ -z "$FIRE_TOKEN" ]; then
+            echo "::warning::Annie's game changed ($SUMMARY), but CLAUDE_STORY_SYNC_TOKEN is not set: the sync was not started"
+            echo "fired=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          payload=$(jq -n --arg v "$VERSION" --arg s "$SUMMARY" '{text: "Annie game version \($v) (\($s))."}')
+          curl -sS --fail-with-body --max-time 60 -X POST "$FIRE_URL" \
+            -H "Authorization: Bearer $FIRE_TOKEN" \
+            -H "anthropic-beta: experimental-cc-routine-2026-04-01" \
+            -H "anthropic-version: 2023-06-01" \
+            -H "Content-Type: application/json" \
+            -d "$payload"
+          echo
+          echo "fired=true" >> "$GITHUB_OUTPUT"
+          echo "Annie's game changed ($SUMMARY): story sync started"
+
+      - name: Remember the version as synced
+        if: steps.fire.outputs.fired == 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .annie-version
+          key: annie-game-${{ steps.annie.outputs.version }}

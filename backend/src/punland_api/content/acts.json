@@ -1884,19 +1884,19 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "The last stall is padlocked, and the only key hangs on Bark's collar. Somebody down here would get close to him for a fan's sake."
+                  "text": "The last stall is padlocked, and the only key hangs on Bark's collar. Somebody playing the mad fan could get close enough to it."
                 },
                 {
                   "after": {
                     "asks": 3
                   },
-                  "text": "The bartender would help, if she knew who was behind those glasses."
+                  "text": "The bartender would help, if she knew who was behind those glasses. She's up at the bar: she won't come down for Bark."
                 },
                 {
                   "after": {
                     "asks": 4
                   },
-                  "text": "Use the glasses on the bartender, then use the little brass key on the last stall."
+                  "text": "Use the glasses on the bartender up at the bar, then find her at the show. Use the little brass key on the last stall."
                 }
               ]
             }
@@ -2030,6 +2030,11 @@
           }
         },
         {
+          "not": {
+            "has": "broken-guitar"
+          }
+        },
+        {
           "has": "gutter-lane-key"
         },
         {
@@ -2115,6 +2120,9 @@
         },
         {
           "flag": "out-of-order-up"
+        },
+        {
+          "flag": "bartender-upstairs"
         }
       ],
       "start": {
@@ -2133,6 +2141,10 @@
             "stat": "followers",
             "times": -1
           }
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": true
         },
         {
           "wait": 400

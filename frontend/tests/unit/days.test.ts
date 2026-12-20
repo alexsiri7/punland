@@ -429,6 +429,41 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
     ]);
   });
 
+  // Requirement: a night slept on a seat (`weeks.day.sleep.lie`, schema 1.96) wakes lying on it, then gets up.
+  it('a day slept on a bed fades in on the cat lying in it, and he gets up before the morning line', () => {
+    const content = loadContent(
+      dayFiles((j) => {
+        j['content/weeks.json'].day.sleep.lie = 'bed';
+      }),
+    );
+    expect(content.weeks?.day?.sleep?.lie).toBe('bed');
+    let state: GameState = { ...newGame(content, 42), day: 1, weekStartDay: 1 };
+    const res = play(content, state, { type: 'activate', hotspot: 'practice' });
+    state = res.state;
+    expect(state.room).toBe('bedroom');
+    expect(state.seated).toBeUndefined();
+    const types = res.events
+      .map((e) => {
+        if (e.type === 'said') return `said:${e.line}`;
+        if (e.type === 'faded') return `fade:${e.fade}`;
+        if (e.type === 'roomChanged') return `room:${e.room}`;
+        if (e.type === 'sat') return `sat:${e.seat}${e.lying ? ' lying' : ''}`;
+        if (e.type === 'stood') return 'stood';
+        return null;
+      })
+      .filter((x): x is string => x !== null);
+    expect(types.slice(-6)).toEqual(['fade:out', 'room:bedroom', 'sat:bed lying', 'fade:in', 'stood', 'said:A brand new morning.']);
+  });
+
+  it('refuses a sleep seat that is not a seat id', () => {
+    const problems = validateContent(
+      dayFiles((j) => {
+        j['content/weeks.json'].day.sleep.lie = 'not a seat!';
+      }),
+    );
+    expect(problems.some((p) => p.file === 'content/weeks.json' && p.field.includes('lie'))).toBe(true);
+  });
+
   it('unit: days — 6 endDay actions make the show due while wandering, looking, and chatting do not', () => {
     const content = loadContent(
       dayFiles((j) => {

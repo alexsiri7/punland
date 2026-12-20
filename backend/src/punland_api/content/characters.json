@@ -9234,6 +9234,23 @@
       ],
       "pronouns": "he",
       "stranger": "Dobermann with a clipboard"
+    },
+    {
+      "id": "stall-voice",
+      "name": "Voice in the stall",
+      "model": "character/song-master",
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "3"
+            }
+          ],
+          "text": "Somebody is knocking on your stall door. You give away almost nothing: no name, not who you are or what you do, not who shut you in, not why, not how long. If they ask any of that, you dodge, go quiet, or just ask whether they've got cheese. If they have none, you tell them, tiredly, to go away. Never ask them to fetch anyone and never say how the door could be opened. If they say they want to get you out, you don't believe it, but a tiny hope slips through."
+        }
+      ],
+      "closeUp": false,
+      "pronouns": "he"
     }
   ]
 }

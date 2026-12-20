@@ -537,6 +537,11 @@ An `endDay` effect SHALL run after its reaction (or open conversation) finishes,
 - AND WHEN the week's days are used up so the show is due
 - THEN `endDay` actions are unavailable and `endDay` does nothing until the show closes the week
 
+#### Scenario: Waking in bed
+- GIVEN `weeks.day.sleep` names a seat of its room to sleep on (`lie`, schema 1.96)
+- WHEN a day ends, or the first sleep begins day 1
+- THEN the view fades in on the player lying on that seat, and they get up and step off it to the sleep spot before the morning reactions play
+
 ### Requirement: The eve before show night
 When `weeks.day.eve` names a room (schema 1.72), the day whose end brings show night SHALL end there, not in sleep: after `endLine` the view fades to the eve's room and its `onArrive` reactions run, with `day` unchanged and `{ dayOver: true }` holding, until a `{ sleep: true }` effect lets the day end as any other does, without `endLine` again. Elsewhere `sleep` SHALL do nothing. The eve SHALL survive save and load.
 

@@ -162,6 +162,9 @@
           ],
           "effects": [
             {
+              "lie": "lounge-2"
+            },
+            {
               "say": "No song tonight. Just sleep, the deep kind with no dreams in it."
             },
             {

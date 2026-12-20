@@ -55,6 +55,14 @@ COLOURS = {
     "shoe-sole": "#2A1C1A",     # STYLE.md Ink: dark stacked Cuban heel & welt sole
 }
 
+# The Act 3 stall key round his neck, `worn_stall-key`: the same brass as object/stall-key
+# (art/blender/stall-key.py), so the key on the chain is plainly the one for the padlock.
+STALL_KEY = {
+    "brass": "#E3C58A",       # STYLE.md Sign gold: bright brass bow and chain highlight
+    "brass-warm": "#C99A54",  # STYLE.md Lamp amber: blade and chain
+    "brass-deep": "#9A6E38",  # tarnished brass: collar and bit
+}
+
 #: Metres, to the top of the quiff; the registry's `height` for character/rival.
 HEIGHT = 1.6
 
@@ -1668,6 +1676,52 @@ def build_mouth_open(rig, materials: dict[str, bpy.types.Material]) -> bpy.types
     return obj
 
 
+def _box(body: Body, centre: Point, half: Point, part: str, skin: Skin | None) -> None:
+    """An axis-aligned box part, `half` its half sizes."""
+    cx, cy, cz = centre
+    hx, hy, hz = half
+    body.hull(
+        [(cx + sx * hx, cy + sy * hy, cz + sz * hz) for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)],
+        part,
+        skin,
+    )
+
+
+def stall_key(body: Body) -> None:
+    """The padlock's key on a brass chain round his neck (`worn_stall-key`, Act 3): the chain runs
+    over the shirt's crewneck and down into the open V of the jacket, where the key hangs bow up on
+    the cream shirt, big enough to read from across the Holding Pen and in a zoom on him."""
+    skin = blend((0.0, "chest"), (1.24, "neck"), soft=0.03)
+    front = 0.138  # just proud of the shirt and the jacket's chest, so nothing pokes through
+    bow_y = 1.122
+    # The chain: from the back of the neck round both sides and down to the bow's ring.
+    for side in (-1, 1):
+        chain = [
+            (0.0, 1.256, -0.070),
+            (side * 0.050, 1.254, -0.058),
+            (side * 0.074, 1.248, -0.012),
+            (side * 0.070, 1.240, 0.042),
+            (side * 0.048, 1.205, 0.098),
+            (side * 0.024, 1.165, 0.128),
+            (side * 0.008, bow_y + 0.026, front),
+        ]
+        add_curved_tube(body, chain, [0.0055] * len(chain), "brass-warm", skin, sides=5, smooth=True)
+    # The bow: a fat ring facing out, the chain through its top.
+    ring = [
+        (0.024 * math.sin(a), bow_y + 0.024 * math.cos(a), front)
+        for a in (2 * math.pi * i / 12 for i in range(13))
+    ]
+    add_curved_tube(
+        body, ring, [(0.0075, 0.0050)] * len(ring), "brass", "chest", sides=6, cap_start=False, cap_end=False,
+        up_hint=(0.0, 0.0, 1.0),
+    )
+    # Collar, blade and the bit's teeth, hanging straight down.
+    _box(body, (0.0, bow_y - 0.031, front), (0.0105, 0.0050, 0.0050), "brass-deep", "chest")
+    _box(body, (0.0, bow_y - 0.072, front), (0.0058, 0.0380, 0.0040), "brass", "chest")
+    _box(body, (0.0120, bow_y - 0.094, front), (0.0070, 0.0060, 0.0036), "brass-warm", "chest")
+    _box(body, (0.0100, bow_y - 0.1135, front), (0.0050, 0.0055, 0.0036), "brass-warm", "chest")
+
+
 def talk_preview(rig, mouth_open: bpy.types.Object, folder: str) -> None:
     """Renders `talk.png`: face close-up side by side, mouth shut (hidden) and open (1.6x scale)
     from `cam_main`'s front-slightly-above angle."""
@@ -1722,6 +1776,11 @@ def main() -> None:
     build_body(body)
     body.finish("rival-body", rig.object)
     mouth_open = build_mouth_open(rig, materials)
+    # The Act 3 stall key round his neck: drawn only where a hotspot says he wears it (schema 1.96).
+    worn = Body({part: material(part, hex_colour) for part, hex_colour in STALL_KEY.items()})
+    stall_key(worn)
+    worn = worn.finish("worn_stall-key", rig.object)
+    worn.hide_render = True
     anchors(rig, BIPED)
     style = Style(stride=1.1, knee=0.9, head=(-6, 12, 0))
     clips(rig, BIPED, style)
@@ -1741,6 +1800,16 @@ def main() -> None:
             entity="rival",
         )
         talk_preview(rig, mouth_open, os.path.abspath(args.previews))
+        # Act 3: the stall key round his neck, a turnaround and a talk.
+        from lib.preview import frames, turnaround
+
+        worn.hide_render = False
+        folder = os.path.join(os.path.abspath(args.previews), "stall-key")
+        os.makedirs(folder, exist_ok=True)
+        rig.play(bpy.data.actions["idle"], 0)
+        turnaround(rig.object, folder, HEIGHT)
+        frames(rig, folder, HEIGHT, "talk")
+        worn.hide_render = True
 
 
 main()

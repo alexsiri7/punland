@@ -33,6 +33,7 @@ export type RendererCall =
   | { method: 'setPropState'; at: string; state: string }
   | { method: 'setCarried'; items: readonly string[] }
   | { method: 'setWorn'; items: readonly string[] }
+  | { method: 'setWornBy'; hotspot: string; items: readonly string[] }
   | { method: 'setBandName'; name: string | null }
   | { method: 'setPage'; page: { followers: number; posts: number; faces: readonly string[] } };
 
@@ -177,6 +178,10 @@ export class FakeRenderer implements Renderer {
   setWorn(items: readonly string[]): void {
     this.calls.push({ method: 'setWorn', items: [...items] });
   }
+  setWornBy(hotspot: string, items: readonly string[]): void {
+    this.calls.push({ method: 'setWornBy', hotspot, items: [...items] });
+  }
+
 
   setCarried(items: readonly string[]): void {
     this.calls.push({ method: 'setCarried', items: [...items] });

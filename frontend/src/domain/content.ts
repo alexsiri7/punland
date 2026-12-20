@@ -1563,6 +1563,12 @@ export type PlaceId = string;
  */
 export type PropState = string;
 
+/** One thing a placed character has on (`wears`, schema 1.97): its `worn_<item>` node, while `when` holds. */
+export interface Worn {
+  item: ItemId;
+  when?: Condition[];
+}
+
 /**
  * A prop placed on a `place_<at>` node of a room's scene (schema 1.45, #581): either when the room
  * is entered (`Room.props`) or left there by a patrol stop (`PatrolStop.putDown`). Presentation
@@ -1740,6 +1746,13 @@ export type HotspotTarget =
        * pint, say. Left out, its first. Only on an object.
        */
       state?: PropState;
+      /**
+       * What a character has on (schema 1.97): its model's `worn_<item>` nodes are drawn only while
+       * the `when` of the entry naming that item holds (always, without one), so a key can hang
+       * round a dog's neck in one act and be gone once it is taken. A character's `worn_` nodes no
+       * entry names are never drawn. Only on a character.
+       */
+      wears?: readonly Worn[];
       /**
        * Objects this customer orders once seated or leaning at the bar (schema 1.59, #582), e.g.
        * `["pint", "plate-of-chips"]`.

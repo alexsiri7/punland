@@ -811,6 +811,8 @@ export class Room {
       );
       if (entity.model.startsWith("character/")) {
         room.characters.add(entity.hotspot);
+        // Only what it has on now (schema 1.97): a key round its neck, say.
+        room.setWornBy(entity.hotspot, entity.wears ?? []);
         room.blinks.set(entity.hotspot, {
           elapsed: 0,
           waitMs: BLINK_MIN_MS + seed * BLINK_SPAN_MS,
@@ -2769,6 +2771,18 @@ export class Room {
     this.player?.traverse((node) => {
       if (isNamedNode(node, WORN))
         node.visible = this.wears.has(node.name.slice(WORN.length));
+    });
+  }
+
+  /**
+   * What the character of `hotspot` has on now (a hotspot's `wears`, schema 1.97): each of its
+   * `worn_<item>` nodes is drawn only while its item is one of `items`.
+   */
+  setWornBy(hotspot: string, items: readonly string[]): void {
+    const on = new Set(items);
+    this.entities.get(hotspot)?.traverse((node) => {
+      if (isNamedNode(node, WORN))
+        node.visible = on.has(node.name.slice(WORN.length));
     });
   }
 

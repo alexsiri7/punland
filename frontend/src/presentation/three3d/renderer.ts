@@ -223,6 +223,16 @@ export class Three3dRenderer implements Renderer {
     };
   }
 
+  /** The seat the player was put on while the room was loading, put on it once the room is drawn. */
+  private seatAsked: { seat: string; lying: boolean } | null = null;
+
+  /** The seat sit() asked for while the room loaded, and forgets it. */
+  private takeSeatAsked(): { seat: string; lying: boolean } | null {
+    const asked = this.seatAsked;
+    this.seatAsked = null;
+    return asked;
+  }
+
   async show(view: SceneView): Promise<void> {
     this.engine();
     this.view = view;
@@ -233,6 +243,7 @@ export class Three3dRenderer implements Renderer {
     this.page = view.page ?? null;
     this.room?.dispose();
     this.room = null;
+    this.seatAsked = null;
     this.placeAsked.clear();
     this.changed();
     const compact = holds(this.container?.ownerDocument.defaultView ?? null, PHONE_LANDSCAPE);
@@ -247,6 +258,8 @@ export class Three3dRenderer implements Renderer {
     room.setAside(this.aside);
     room.setCloseUp(this.closeUp);
     room.setBandName(this.bandName);
+    const seated = this.takeSeatAsked();
+    if (seated) room.sit('player', seated.seat, seated.lying);
     this.room = room;
     this.drawPage();
     this.undrawnMs = 0;
@@ -309,6 +322,8 @@ export class Three3dRenderer implements Renderer {
 
   sit(who: string, seat: string | null, lying?: boolean): void {
     this.changed(1000);
+    // Put on a seat of a room still loading (lying down to sleep as the view fades into it): seated once it is drawn.
+    if (!this.room && this.view && who === 'player') this.seatAsked = seat === null ? null : { seat, lying: lying === true };
     this.room?.sit(who, seat, lying);
   }
 
@@ -434,6 +449,11 @@ export class Three3dRenderer implements Renderer {
     this.wears = items;
     this.changed();
     this.room?.setWorn(items);
+  }
+
+  setWornBy(hotspot: string, items: readonly string[]): void {
+    this.changed();
+    this.room?.setWornBy(hotspot, items);
   }
 
   setBandName(name: string | null): void {
