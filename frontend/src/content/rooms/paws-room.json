@@ -221,6 +221,94 @@
           ]
         }
       ]
+    },
+    {
+      "id": "poster-red",
+      "name": "Purrl Jam poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-red"
+      },
+      "walkTo": {
+        "x": -2.9,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Purrl Jam, live at the Scratching Post. I've had it since I was a kitten. The corners went soft from being looked at."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poster-teal",
+      "name": "Mewsicians poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-teal"
+      },
+      "walkTo": {
+        "x": -2.5,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Mewsicians, World Tour. The world was four towns and a ferry, but still."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poster-violet",
+      "name": "Fleetwood Mac and Cheese poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-violet"
+      },
+      "walkTo": {
+        "x": -2.3,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Fleetwood Mac and Cheese. Mum said they were a phase. Then they split up, so maybe she had a point."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gig-poster",
+      "name": "Gig poster",
+      "verb": "Look at",
+      "target": {
+        "node": "gig-poster"
+      },
+      "walkTo": {
+        "x": 2.8,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "LIVE, it says. No band, no venue, no date. Whoever printed it had a lot of confidence."
+            }
+          ]
+        }
+      ]
     }
   ]
 }
