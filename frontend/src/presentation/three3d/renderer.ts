@@ -492,6 +492,15 @@ export class Three3dRenderer implements Renderer {
     this.room?.setDoomSpeed(speed);
   }
 
+  movingHotspotAt(hotspot: string): FloorPoint | null {
+    return this.room?.movingHotspotAt(hotspot) ?? null;
+  }
+
+  setDoomFocus(hotspot: string | null): void {
+    this.room?.setDoomFocus(hotspot);
+    this.changed();
+  }
+
   playPageBuild(): void {
     this.room?.playTazBuild();
     this.changed();

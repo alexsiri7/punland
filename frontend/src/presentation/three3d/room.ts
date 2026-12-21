@@ -598,6 +598,8 @@ export class Room {
     }[];
   } | null = null;
   private doomSpeed = 1;
+  /** Scrolling Doomscroll station currently being walked to or inspected (`timeline.py`). */
+  private doomFocus: string | null = null;
   /** The Inbox Lounge's suspicious `SEEN` CRT pupils (`inbox.py`), tracking Paws as Paws moves. */
   private seenEyes: {
     node: Object3D;
@@ -2420,6 +2422,19 @@ export class Room {
     this.doomSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
   }
 
+  /** Returns a live floor point right beside a scrolling Doomscroll station, or null for static hotspots. */
+  movingHotspotAt(hotspot: string): FloorPoint | null {
+    const st = this.doomBelt?.stations.find((s) => s.id === hotspot && s.node.visible);
+    if (!st) return null;
+    const curX = MathUtils.clamp(st.pivot.x + st.offsetX, -2.65, 2.95);
+    return { x: curX, y: -0.52 };
+  }
+
+  /** Pauses the scrolling Doomscroll stations briefly while Paws walks to and inspects `hotspot`. */
+  setDoomFocus(hotspot: string | null): void {
+    this.doomFocus = hotspot;
+  }
+
   /** Finds the Doomscroll corridor's moving walkway chevrons and cycling feed stations (`art/blender/timeline.py`). */
   private initDoomBelt(model: Object3D): void {
     const chevrons = model.getObjectByName("belt_chevrons");
@@ -2463,21 +2478,28 @@ export class Room {
     if (!belt || dtMs <= 0) return;
     const dtS = Math.min(dtMs / 1000, 0.1);
     const speed = this.doomSpeed;
-    // Slow the passing exhibits gently while the player points at one or views a close-up so clicking stays effortless.
-    const hoverSlow =
-      this.hoveredOn !== null && belt.stations.some((s) => s.id === this.hoveredOn)
-        ? 0.14
+    const focused =
+      this.doomFocus !== null
+        ? (belt.stations.find((s) => s.id === this.doomFocus && s.node.visible) ?? null)
+        : null;
+    const hoveringStation =
+      this.hoveredOn !== null && belt.stations.some((s) => s.id === this.hoveredOn);
+    // Hold the stations steady while hovered (so clicking never slips off) or while Paws walks over and inspects one.
+    const stationSlow =
+      focused || hoveringStation
+        ? 0
         : this.closeUpOn !== null || this.zoomOn !== null
           ? 0.25
           : 1;
     const beltMps = 0.56 * speed;
-    belt.chevronPhase = (belt.chevronPhase + beltMps * dtS) % 0.5;
+    const chevronRate = focused ? 0.12 : hoveringStation ? 0.25 : 1;
+    belt.chevronPhase = (belt.chevronPhase + beltMps * chevronRate * dtS) % 0.5;
     belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
 
     const minX = -3.15;
     const maxX = 4.35;
     const span = maxX - minX;
-    const stationStep = beltMps * hoverSlow * dtS;
+    const stationStep = beltMps * stationSlow * dtS;
     for (const st of belt.stations) {
       if (!st.node.visible) continue;
       st.offsetX -= stationStep;
@@ -2507,7 +2529,7 @@ export class Room {
       }
     }
 
-    // Keep Paws perpetually walking (or running as the feed speeds up in Act 3!) rightward against the travelator.
+    // While inspecting a focused station, Paws stands right beside it and faces it; otherwise keep walking against the belt.
     const playerActor = this.actors.get("player");
     if (
       this.player &&
@@ -2520,10 +2542,19 @@ export class Room {
       this.closeUpOn === null &&
       this.zoomOn === null
     ) {
-      const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
-      if (playerActor.clip !== treadClip) playerActor.play(treadClip);
-      playerActor.setPace(Math.max(0.85, beltMps * 1.45));
-      this.turn(this.player, Math.PI / 2);
+      if (focused) {
+        if (playerActor.clip !== "idle") playerActor.play("idle");
+        const targetX = focused.pivot.x + focused.offsetX;
+        const targetZ = focused.pivot.z;
+        const dx = targetX - this.player.position.x;
+        const dz = targetZ - this.player.position.z;
+        if (Math.hypot(dx, dz) > 1e-4) this.turn(this.player, Math.atan2(dx, dz));
+      } else {
+        const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
+        if (playerActor.clip !== treadClip) playerActor.play(treadClip);
+        playerActor.setPace(Math.max(0.85, beltMps * 1.45));
+        this.turn(this.player, Math.PI / 2);
+      }
     }
   }
 

@@ -405,6 +405,10 @@ export interface Renderer {
   setUnreadCount?(count: number): void;
   /** Kinetic Doomscroll travelator speed multiplier on the feed corridor (`timeline`). */
   setDoomSpeed?(speed: number): void;
+  /** Live floor spot right beside a moving scene prop (e.g. a scrolling Doomscroll station), or null. */
+  movingHotspotAt?(hotspot: string): FloorPoint | null;
+  /** Holds a scrolling Doomscroll station steady while Paws walks over to inspect it, or null to resume. */
+  setDoomFocus?(hotspot: string | null): void;
   /** Plays the cartoon Taz-Devil whirlwind animation when Paws builds his Band Page in `feed`. */
   playPageBuild?(): void;
   /** Switches The Bird Place between cozy Dark Mode (night) and sunny Light Mode (day, sun on). */

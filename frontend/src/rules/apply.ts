@@ -667,9 +667,16 @@ function step(content: Content, state: GameState, command: Command, events: Game
           Boolean(hotspot.target.serves) ||
           isVisitingHotspot(roomOf(content, state.room), hotspot));
       const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
-      const to = isCharacter
-        ? talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders)
-        : clearOfCharacters(content, state, hotspot.walkTo);
+      let to: FloorPoint;
+      if (isCharacter) {
+        to = talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders);
+      } else if (command.near !== undefined) {
+        const { floor, space } = walkingIn(content, state.room);
+        const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+        to = clearOfCharacters(content, state, space.from(nearestFree(space.to(command.near), floor, around)));
+      } else {
+        to = clearOfCharacters(content, state, hotspot.walkTo);
+      }
       // Small on a map, the player runs to a pin.
       const run = command.run || (item === null && isPin(hotspot));
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, run || undefined);

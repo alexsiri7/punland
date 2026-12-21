@@ -158,6 +158,30 @@ describe('Online World Redesign', () => {
     expect(studioFilterOf({ ...coffee, room: 'feed' })).toBe('');
   });
 
+  it('walks right next to a scrolling Doomscroll station when given its live near spot', () => {
+    const feed = act2Online('timeline');
+    // Thread's static walkTo is x = -2.5, but if it is currently passing at x = 1.9 on the belt,
+    // activating it with `near` sends Paws to x = 1.9 right beside it instead of x = -2.5.
+    const stepped = apply(content, feed, {
+      type: 'activate',
+      hotspot: 'thread',
+      near: { x: 1.9, y: -0.52 },
+    });
+    expect(stepped.state.walk).not.toBeNull();
+    expect(stepped.state.walk!.target.x).toBeCloseTo(1.9, 1);
+    expect(stepped.state.walk!.target.y).toBeCloseTo(-0.52, 1);
+
+    // A live position past the right edge of the walkable belt clamps cleanly inside the walkway.
+    const clamped = apply(content, feed, {
+      type: 'activate',
+      hotspot: 'suggested',
+      near: { x: 4.1, y: -0.52 },
+    });
+    expect(clamped.state.walk).not.toBeNull();
+    expect(clamped.state.walk!.target.x).toBeLessThanOrEqual(3.16);
+    expect(clamped.state.walk!.target.x).toBeGreaterThan(2.8);
+  });
+
   it('falls back to phone-map as Online world map when Annie omits world.map', () => {
     const annieLike = {
       ...content,
