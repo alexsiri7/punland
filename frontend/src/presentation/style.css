@@ -1032,6 +1032,128 @@ body {
  * the line as its caption, on a card of flyer paper over the middle of the scene. It takes no
  * clicks: a click goes on to the room, as it would with a line over a head.
  */
+/*
+ * An instant photo (schema 1.98): the print out of Starchy's camera, over a dimmed room, sliding
+ * up and developing from a pale blank. Paper-white frame, thick at the foot where its name is
+ * written; light from the upper left, a hard flat shadow (STYLE.md).
+ */
+.instant-print {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18px * var(--s));
+  background: rgb(20 18 24 / 0.6);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.instant-print[hidden] {
+  display: none;
+}
+
+.game.busy .instant-print,
+.game.busy .instant-print * {
+  cursor: pointer !important;
+}
+
+.instant-card {
+  width: calc(460px * var(--s));
+  margin: 0;
+  padding: calc(16px * var(--s)) calc(16px * var(--s)) 0;
+  transform: rotate(-2deg);
+  border-radius: calc(4px * var(--s));
+  background: var(--ui-text);
+  box-shadow: calc(10px * var(--s)) calc(12px * var(--s)) 0 var(--cast-shadow);
+}
+
+.instant-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--cast-shadow);
+}
+
+.instant-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The milky blank a print comes out as, which clears as it develops. */
+.instant-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--muted-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.instant-print.developing .instant-veil {
+  opacity: 1;
+}
+
+.instant-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(84px * var(--s));
+  padding: 0 calc(8px * var(--s));
+  font: calc(30px * var(--s)) / 1.05 var(--font-sign);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--cast-shadow);
+}
+
+.instant-keep {
+  padding: calc(9px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(8px * var(--s));
+  background: var(--sign-gold);
+  font: 600 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-ground);
+  cursor: pointer;
+}
+
+.instant-keep:hover,
+.instant-keep:focus-visible {
+  background: var(--sign-gold-hover);
+  outline: none;
+}
+
+.ui.phone .instant-print {
+  bottom: auto;
+  height: var(--canvas-height);
+  gap: 10px;
+}
+
+.ui.phone .instant-card {
+  width: calc(var(--canvas-height) * 0.8);
+  padding: 8px 8px 0;
+}
+
+.ui.phone .instant-caption {
+  min-height: 44px;
+  font-size: max(18px, calc(30px * var(--s)));
+}
+
+.ui.phone .instant-keep {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+/* An inventory item that is an instant photo shows its picture in a little white frame. */
+.inventory-thumb-photo {
+  box-sizing: border-box;
+  padding: 3px 3px 9px;
+  border-radius: 2px;
+  background: var(--ui-text);
+  object-fit: cover;
+}
+
 .post {
   position: absolute;
   left: 50%;

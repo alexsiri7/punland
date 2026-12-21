@@ -36,6 +36,7 @@ import { createBoardView } from './board';
 import { createPromptView } from './prompt';
 import { createStringsView } from './strings';
 import { createPictureView } from './picture';
+import { createInstantPrint } from './instant';
 import { createPostView } from './post';
 import { createProgress, type Progress } from './progress';
 import { createHotspotReveal } from './reveal';
@@ -102,6 +103,8 @@ export function mountUi(
     left(): void;
     ended?(): void;
     picture?(file: string): void;
+    /** The instant photo showing (its picture's path), '' once it is put away. */
+    photo?(file: string): void;
     turn?(character: string, turn: DialogueTurn): void;
     /** Dev mode's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
     editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement): void;
@@ -127,13 +130,16 @@ export function mountUi(
   const bar = createUiBar(doc, session, on);
   const thumbnail = renderer.thumbnail ? (model: ModelId, size: number) => renderer.thumbnail!(model, size) : undefined;
   const inspector = createItemInspector(doc, session, renderer, { click: uiClick });
+  const instant = createInstantPrint(doc, session, { click: uiClick, ...(on.photo && { photo: on.photo }) });
   const inventory = createInventoryBar(
     doc,
     session,
     {
       hover: (id) => bar.hoverItem(id),
       click: uiClick,
-      inspect: (id) => inspector.show(id, inventory.bag),
+      // An instant photo is looked at as the print; anything else turns on the 3D inspector.
+      inspect: (id) =>
+        session.content.items[id]?.photo ? instant.show(id, inventory.bag) : inspector.show(id, inventory.bag),
     },
     thumbnail,
   );
@@ -288,6 +294,8 @@ export function mountUi(
     // Over the fade, under the lines said.
     createCaption(doc, session, () => post.labels()),
     post.element,
+    // An instant photo coming out of the camera: under the lines said, which show over it.
+    instant.element,
     speech.element,
     conversation.element,
     callouts.element,
@@ -385,6 +393,7 @@ export function mountUi(
     session.state.talking !== undefined ||
     session.state.chat !== undefined ||
     picture.open() ||
+    instant.open() ||
     board.open() ||
     prompt.open() ||
     strings.open() ||
