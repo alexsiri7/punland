@@ -1935,12 +1935,22 @@ body {
   background: var(--ui-ground);
   border-left: calc(1px * var(--s)) solid var(--divider);
   pointer-events: auto;
+  /* When the replies and the reply box leave the talk too little room, the drawer scrolls as a whole. */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--divider) transparent;
 }
 
 .dialogue-head {
   display: flex;
   align-items: center;
   gap: calc(8px * var(--s));
+  /* Leave and Show stay in reach while the drawer scrolls. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--ui-ground);
 }
 
 .dialogue-name {
@@ -2026,8 +2036,10 @@ body {
 
 /* The talk so far: the log of earlier exchanges, then this one, kept at the foot (ui/dialogue.ts toFoot). */
 .dialogue-talk {
-  flex: 1;
-  min-height: 0;
+  flex: 1 0 auto;
+  /* The talk keeps a good share of the drawer however many replies there are (Alex 2026-12-21). */
+  height: 0;
+  min-height: 40%;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -3408,6 +3420,7 @@ body {
 
 .ui.phone .dialogue-talk {
   gap: 6px;
+  min-height: 28%;
 }
 
 .ui.phone .dialogue-log {

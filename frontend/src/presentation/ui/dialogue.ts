@@ -124,6 +124,30 @@ export const OVER_NOTE = 'The conversation is over.';
 export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, asking for one, or taking a deal's offline face. */
+/** The most replies offered at once (Alex 2026-12-21): more is a wall of chips to read. */
+export const MAX_SUGGESTIONS = 4;
+
+type Suggestion = readonly [string, () => void, string?];
+
+/**
+ * The replies and buttons to offer, at most MAX_SUGGESTIONS, in their order. What moves the talk
+ * on keeps its place first: what the character holds or a deal's face (`shows`), then a reply that
+ * shows an item, then a goodbye (every turn offers one), then plain replies in the order given.
+ */
+export function suggested(replies: readonly Suggestion[], shows: readonly Suggestion[]): readonly Suggestion[] {
+  const all = [...replies, ...shows];
+  if (all.length <= MAX_SUGGESTIONS) return all;
+  const rank = (s: Suggestion, i: number) => (i >= replies.length ? 0 : s[2]?.startsWith('Show:') ? 1 : s[2] === 'Leave' ? 2 : 3);
+  const kept = new Set(
+    all
+      .map((s, i) => ({ i, r: rank(s, i) }))
+      .sort((a, b) => a.r - b.r || a.i - b.i)
+      .slice(0, MAX_SUGGESTIONS)
+      .map(({ i }) => i),
+  );
+  return all.filter((_, i) => kept.has(i));
+}
+
 export function offerText(offer: Offer): string {
   if (offer.kind === 'deal') return offer.endsDay ? `${offer.text} (ends day)` : offer.text;
   if (offer.kind === 'say' || offer.kind === 'hint') return offer.text;
@@ -315,6 +339,8 @@ export function createDialoguePanel(
   /** Keeps the newest line in sight at the foot of the talk. */
   const toFoot = () => {
     talk.scrollTop = talk.scrollHeight;
+    // A drawer too short for all of it (a phone) scrolls as a whole: keep the replies in view.
+    if (panel.scrollHeight > panel.clientHeight) panel.scrollTop = panel.scrollHeight;
   };
   const view = doc.defaultView;
   const prefersReducedMotion = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
@@ -901,7 +927,7 @@ export function createDialoguePanel(
       ...offered.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pick(offer)]),
       ...faces.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pickFace(offer)]),
     ];
-    options.replaceChildren(...[...replies, ...shows].map(([text, onClick, mark], i) => button(text, onClick, i, mark)));
+    options.replaceChildren(...suggested(replies, shows).map(([text, onClick, mark], i) => button(text, onClick, i, mark)));
     field.disabled = false;
     send.disabled = false;
     showButton.disabled = false;
