@@ -1230,12 +1230,17 @@ With dev mode on, each stat that is not a sum of others or the band's size SHALL
 - THEN the followers are that number, and the musician is in the band on that instrument, and unticking them takes them out
 
 ### Requirement: Fixing a chat
-On the dev site, playing a game from Annie with dev mode on, the chat drawer SHALL offer "Edit chat": every line of the chat so far, the player's and the character's, each in a box to rewrite or empty, and where to keep it (a written-chat stage of the character that holds now, or a new stage for the act). "Save to Annie" SHALL keep the fixed lines in Annie as that stage, which Character AI "Offline" SHALL play from then on; when Annie refuses, the editor SHALL say why.
+On the dev site, playing a game from Annie, dev mode on or off, the chat drawer SHALL offer "Edit chat": every line so far in a box to rewrite. In a chat, it SHALL keep the fixed lines in Annie as a written-chat stage that holds now, or a new one for the act. In a cutscene's exchange, which stays up once over, it SHALL send each changed line to Annie to fix where the game stores it. When Annie refuses, the editor SHALL say why.
 
 #### Scenario: Fixing a chat and keeping it in Annie
-- GIVEN the game is played from Annie with dev mode on, and the player has chatted with a character
+- GIVEN the game is played from Annie, and the player has chatted with a character
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the stage with the rewritten line is sent to Annie with the browser's token, and the editor says it is saved
+
+#### Scenario: Fixing a cutscene's line
+- GIVEN the game is played from Annie, and a cutscene's exchange has played in the drawer
+- WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
+- THEN the line as it was and as fixed is sent to Annie, and the editor says it is saved
 
 ### Requirement: Reporting from the dev site
 On the dev site, playing a game from Annie with dev mode on, the dev column SHALL offer "Report", which SHALL take a screenshot of the game as it is, the chat drawer included, and then ask what is wrong. Sending SHALL keep the report in Annie with the browser's token: the words, the screenshot unless left out, and where the player is (room, act, the chat open with its lines, the dev log's tail, a save), never the token. When Annie refuses, the box SHALL say why.

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { bundleProblem, conversation, game, stubDialogue, tuneStoryBundle } from './play';
+import { bundleProblem, conversation, game, stubDialogue, talkTo, tuneStoryBundle } from './play';
 
 // Acceptance tests for "Playing from Annie" in openspec/specs/bundle-loading/spec.md: the dev
 // site reads a game straight from Annie's export, with the token the author connected it with.
@@ -98,11 +98,11 @@ test('Connecting to Annie', async ({ page, problems }) => {
 });
 
 test('Fixing a chat in dev mode', async ({ page }) => {
-  // Requirement: Fixing a chat (scenes spec, "Dev mode"). Playing from Annie with dev mode on, the
+  // Requirement: Fixing a chat (scenes spec, "Dev mode"). Playing from Annie on the dev site, the
   // chat drawer's "Edit chat" lists the chat's lines to fix; "Save to Annie" keeps them as the
   // character's written chat, the lines Character AI "Offline" plays.
+  // Offered on the dev site whether dev mode is on or not (Alex 2026-12-21).
   await annie(page);
-  await page.addInitScript(() => localStorage.setItem('punland.devMode', 'on'));
   await stubDialogue(page, (body) =>
     body.reply === null
       ? { line: 'What can I get you?', options: [{ text: 'A milk, please.' }], ended: false }
@@ -133,4 +133,33 @@ test('Fixing a chat in dev mode', async ({ page }) => {
     opening: 'What can I get you?',
     topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.' }]),
   });
+});
+
+test('Fixing a cutscene line in dev mode', async ({ page }) => {
+  // Requirement: Fixing a chat (scenes spec, "Dev mode"). In a cutscene's exchange, "Edit chat"
+  // lists its lines too; "Save to Annie" fixes each changed line where the game stores it.
+  await annie(page, (files) => {
+    const bartender = files['content/rooms/pub.json'].hotspots.find((h: Json) => h.id === 'bartender');
+    bartender.interactions.unshift({ verb: 'talk', effects: [{ chat: 'bartender' }, { say: 'Evening, kid. Busy night.', by: 'bartender' }] });
+  });
+  const fixed: Json[] = [];
+  await page.route('https://annie.interstellarai.net/api/projects/p1/game/lines', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    fixed.push(route.request().postDataJSON());
+    return route.fulfill({ headers, json: { ok: true, changed: 1 } });
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub');
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub');
+  await talkTo(page, /^Bartender$/);
+  await expect(conversation(page)).toContainText('Evening, kid. Busy night.');
+  await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
+  const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
+  await expect(editor.getByRole('combobox')).toBeHidden();
+  const box = editor.getByRole('textbox').last();
+  await expect(box).toHaveValue('Evening, kid. Busy night.');
+  await box.fill('Evening, kid. Quiet night.');
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
+  expect(fixed).toEqual([{ was: 'Evening, kid. Busy night.', text: 'Evening, kid. Quiet night.' }]);
 });
