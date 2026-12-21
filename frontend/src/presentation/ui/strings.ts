@@ -48,8 +48,8 @@ export function pinHeads(count: number): Head[] {
  */
 export function scatterHeads(count: number, middle: boolean, random: () => number): { at: Head[]; tilts: number[] } {
   const spots: Head[] = [];
-  for (const y of [4, 36]) for (const x of middle ? [9, 27, 73, 91] : [10, 30, 50, 70, 90]) spots.push({ x, y });
-  for (const x of [12, 31, 50, 69, 88]) spots.push({ x, y: 66 });
+  for (const y of [3, 35]) for (const x of middle ? [8.5, 27.5, 72.5, 91.5] : [10, 30, 50, 70, 90]) spots.push({ x, y });
+  for (const x of [10, 30, 50, 70, 90]) spots.push({ x, y: 67 });
   // More photos than spots: the rest go in rows, as on any board.
   const rest = pinHeads(Math.max(count - spots.length, 0));
   for (let i = spots.length - 1; i > 0; i--) {
@@ -59,9 +59,9 @@ export function scatterHeads(count: number, middle: boolean, random: () => numbe
   const jitter = (spread: number) => (random() * 2 - 1) * spread;
   const at = Array.from({ length: count }, (_, i) => {
     const spot = spots[i] ?? rest[i - spots.length]!;
-    return { x: spot.x + jitter(3), y: Math.max(1, spot.y + jitter(4)) };
+    return { x: spot.x + jitter(1.5), y: Math.max(1, spot.y + jitter(2)) };
   });
-  return { at, tilts: at.map(() => Math.round(jitter(7) * 10) / 10) };
+  return { at, tilts: at.map(() => Math.round(jitter(5) * 10) / 10) };
 }
 
 /**
@@ -189,7 +189,10 @@ export function createStringsView(
       const name = doc.createElement('span');
       name.className = 'strings-said-by';
       name.textContent = who;
-      said.replaceChildren(name, doc.createTextNode(line));
+      const sep = doc.createElement('span');
+      sep.className = 'strings-said-sep';
+      sep.textContent = ': ';
+      said.replaceChildren(name, sep, doc.createTextNode(line));
     } else said.textContent = line;
     said.hidden = false;
     const mine = ++saying;

@@ -270,11 +270,39 @@ def test_talking_needs_a_signed_in_player() -> None:
     assert model.calls == []
 
 
+def test_hiccups_cure_matches_frontend_knowledge_without_guitar_chord() -> None:
+    knowledge_json = Path(__file__).parents[2] / "frontend/src/content/knowledge.json"
+    items = json.loads(knowledge_json.read_text())["knowledge"]
+    hiccups = next(item for item in items if item["id"] == "hiccups-cure")
+    assert "guitar chord" not in hiccups["fact"].lower()
+    assert "guitar chord" not in hiccups["line"].lower()
+
+    characters = load_characters()
+    expected_holders = set(hiccups["spread"]["among"])
+    actual_holders: set[str] = set()
+    for character in characters.values():
+        for entry in character.knowledge:
+            if entry.id == "hiccups-cure":
+                actual_holders.add(character.id)
+                assert entry.fact == hiccups["fact"], character.id
+                assert entry.line == hiccups["line"], character.id
+                assert "guitar chord" not in entry.fact.lower(), character.id
+                assert "guitar chord" not in entry.line.lower(), character.id
+    assert actual_holders == expected_holders
+
+
 def test_carrying_is_limited() -> None:
     client = TestClient(create_app(settings(), model=ScriptedModel(answer())))
     headers = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
-    too_many = {"character": "cop", "carrying": [f"item-{i}" for i in range(21)]}
-    too_long = {"character": "cop", "carrying": ["x" * 41]}
+    # Late multi-act saves legitimately carry >20 items; carrying aligns with GameFacts.carrying.
+    late_game = {
+        "character": "cop",
+        "carrying": [f"item-{i}" for i in range(25)],
+        "state": {"carrying": [f"item-{i}" for i in range(25)]},
+    }
+    assert client.post("/dialogue/turn", headers=headers, json=late_game).status_code == 200
+    too_many = {"character": "cop", "carrying": [f"item-{i}" for i in range(201)]}
+    too_long = {"character": "cop", "carrying": ["x" * 65]}
     assert client.post("/dialogue/turn", headers=headers, json=too_many).status_code == 422
     assert client.post("/dialogue/turn", headers=headers, json=too_long).status_code == 422
 

@@ -84,6 +84,13 @@ def test_save_must_be_a_json_object(client: TestClient) -> None:
     assert client.get("/saves", headers=PLAYER).status_code == 204
 
 
+def test_multi_act_save_succeeds(client: TestClient) -> None:
+    # Multi-act saves with stamps, songs, and week results exceed the old 64 KiB cap (~150-300 KiB).
+    realistic = {**SAVE, "padding": "x" * (200 * 1024)}
+    assert client.put("/saves", headers=PLAYER, json=realistic).status_code == 204
+    assert client.get("/saves", headers=PLAYER).json() == realistic
+
+
 def test_oversized_save_is_413(client: TestClient) -> None:
     big = {**SAVE, "padding": "x" * MAX_SAVE_BYTES}
     assert client.put("/saves", headers=PLAYER, json=big).status_code == 413

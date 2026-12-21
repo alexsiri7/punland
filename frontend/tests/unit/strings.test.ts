@@ -599,7 +599,7 @@ describe('a deduction board on screen', () => {
     strings.element.querySelector<HTMLButtonElement>('[data-pin="carton"]')!.click();
     expect(said.hidden).toBe(false);
     expect(said.querySelector('.strings-said-by')?.textContent).toBe('Bartender');
-    expect(said.textContent).toBe('BartenderA carton of Beet It!, half drunk.');
+    expect(said.textContent).toBe('Bartender: A carton of Beet It!, half drunk.');
   });
 
   it('has the teller answer a right pair as it is tied, and say nothing to a wrong one (schema 1.81)', () => {
@@ -621,7 +621,7 @@ describe('a deduction board on screen', () => {
     expect(said.hidden).toBe(true);
     tie('stain', 'carton');
     expect(said.hidden).toBe(false);
-    expect(said.textContent).toBe('BartenderJuice and a carton. No blood, then.');
+    expect(said.textContent).toBe('Bartender: Juice and a carton. No blood, then.');
   });
 
   it('never pins up the cards, and shows Tell the story only once every photo is strung', () => {

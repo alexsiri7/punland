@@ -346,7 +346,7 @@
     "herb-omelette": {
       "name": "Herb omelette",
       "noUse": "Hot, fluffy and for Gordon Ram-sey. Not for that.",
-      "model": "object/plate"
+      "model": "object/herb-omelette"
     },
     "gutter-lane-key": {
       "name": "Key to Gutter Lane",
@@ -431,7 +431,7 @@
     "backstage-pass": {
       "name": "Backstage pass",
       "noUse": "SOUND CREW, ACCESS ALL AREAS. And a little photo in the corner.",
-      "model": "object/repair-ticket",
+      "model": "object/backstage-pass",
       "uses": [
         {
           "item": "booth-photo",
@@ -463,12 +463,12 @@
     "ingredient-money": {
       "name": "Twenty Punds",
       "noUse": "Gordon's twenty Punds for omelette ingredients — though if I can get the ingredients for free, nobody's counting whose twenty this is.",
-      "model": "object/repair-ticket"
+      "model": "object/ingredient-money"
     },
     "dirty-plate": {
       "name": "Dirty plate",
       "noUse": "Last night's gravy, set like concrete. I'm a cat: water and I are not on speaking terms.",
-      "model": "object/plate"
+      "model": "object/dirty-plate"
     },
     "amp-manual": {
       "name": "Amp manual",
@@ -497,7 +497,7 @@
     "found-phone": {
       "name": "Phone",
       "noUse": "That's not what a phone's for.",
-      "model": "object/placeholder"
+      "model": "object/found-phone"
     },
     "torn-contract": {
       "name": "Broken contract",
@@ -507,7 +507,7 @@
     "interview-notes": {
       "name": "Interview notes",
       "noUse": "My notes for the interview: 'Be humble. Mention Mum. Do not mention the beetroot.'",
-      "model": "object/placeholder"
+      "model": "object/interview-notes"
     },
     "empty-glass": {
       "name": "Empty glass",
@@ -516,22 +516,22 @@
     "pencil": {
       "name": "Pencil",
       "noUse": "A reporter's pencil. Sharp. Unlike the reporter.",
-      "model": "object/placeholder"
+      "model": "object/pencil"
     },
     "sardine-tin": {
       "name": "Tin of sardines",
       "noUse": "One kilo of sardines, in oil. I am being very brave about this.",
-      "model": "object/coop-goods"
+      "model": "object/sardine-tin"
     },
     "milk-bottle": {
       "name": "Big bottle of milk",
       "noUse": "Two kilos of milk. Two kilos of willpower.",
-      "model": "object/glass-of-milk"
+      "model": "object/milk-bottle"
     },
     "pumpkin": {
       "name": "Pumpkin",
       "noUse": "Four kilos of pumpkin. It hasn't said a word, which in this town is suspicious.",
-      "model": "object/coop-apples"
+      "model": "object/pumpkin"
     },
     "sugar-doughnut": {
       "name": "Sugar doughnut",
@@ -546,7 +546,7 @@
     "lifted-print": {
       "name": "Bark's paw print",
       "noUse": "A dog's paw print in icing sugar, stuck to a strip of police tape.",
-      "model": "object/police-tape"
+      "model": "object/lifted-print"
     },
     "notepad-rubbing": {
       "name": "Pencil rubbing",
@@ -561,7 +561,7 @@
     "booth-photo": {
       "name": "Photo of Felix",
       "noUse": "Felix Purrlitzer, glasses and all. My good side. Both sides.",
-      "model": "object/placeholder"
+      "model": "object/booth-photo"
     },
     "stall-key": {
       "name": "Little brass key",
