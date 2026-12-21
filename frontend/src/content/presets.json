@@ -1,0 +1,697 @@
+{
+  "presets": [
+    {
+      "id": "amps",
+      "name": "Act 1: the amps puzzle",
+      "about": "In the Holding Pen with the amp manual. The bartender has offered the trial chores. Look at the amps.",
+      "act": "1",
+      "room": "holding-pen",
+      "when": [
+        {
+          "flag": "arrived"
+        },
+        {
+          "has": "map"
+        },
+        {
+          "flag": "crows-marked"
+        },
+        {
+          "flag": "crows-explained"
+        },
+        {
+          "flag": "talked-sheryl-caw"
+        },
+        {
+          "flag": "talked-second-crow"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "flag": "job-offered"
+        },
+        {
+          "goal": "arrival"
+        },
+        {
+          "goal": "go-crows"
+        },
+        {
+          "goal": "meet-crows"
+        },
+        {
+          "shown": "connect-amps"
+        },
+        {
+          "shown": "clean-bathroom"
+        },
+        {
+          "shown": "cook-for-chef"
+        },
+        {
+          "visited": "pub"
+        },
+        {
+          "visited": "music-shop"
+        },
+        {
+          "has": "amp-manual"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ]
+    },
+    {
+      "id": "crows-and-job",
+      "name": "Act 1: the crows and the job, all asked",
+      "about": "In The Three Crows with every task given: all three crows have said what they want (a mended guitar, a song of his own, proof he lives here and a Punlander’s approval) and the bartender has offered the trial chores (the amps, the bathroom, the chef’s omelette).",
+      "act": "1",
+      "room": "pub",
+      "when": [
+        {
+          "flag": "arrived"
+        },
+        {
+          "has": "map"
+        },
+        {
+          "flag": "crows-marked"
+        },
+        {
+          "flag": "crows-explained"
+        },
+        {
+          "known": "mem-crows"
+        },
+        {
+          "flag": "talked-sheryl-caw"
+        },
+        {
+          "flag": "talked-second-crow"
+        },
+        {
+          "flag": "talked-third-crow"
+        },
+        {
+          "talked": "sheryl-caw"
+        },
+        {
+          "named": "sheryl-caw"
+        },
+        {
+          "talked": "second-crow"
+        },
+        {
+          "named": "second-crow"
+        },
+        {
+          "talked": "third-crow"
+        },
+        {
+          "named": "third-crow"
+        },
+        {
+          "goal": "arrival"
+        },
+        {
+          "goal": "go-crows"
+        },
+        {
+          "goal": "meet-crows"
+        },
+        {
+          "shown": "fix-guitar"
+        },
+        {
+          "shown": "own-song"
+        },
+        {
+          "shown": "lives-here"
+        },
+        {
+          "shown": "get-approval"
+        },
+        {
+          "flag": "job-offered"
+        },
+        {
+          "shown": "get-job"
+        },
+        {
+          "shown": "do-chores"
+        },
+        {
+          "shown": "connect-amps"
+        },
+        {
+          "shown": "clean-bathroom"
+        },
+        {
+          "shown": "cook-for-chef"
+        },
+        {
+          "visited": "pub"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ]
+    },
+    {
+      "id": "after-sm-flat",
+      "name": "Act 3: after the Song Master's flat",
+      "about": "In the Song Master’s flat with Starchy and Husk, the crime scene just investigated: the cop’s keys, the dog’s print in the blood and the old songs found, Bark Anthony the suspect. Next: his house and the band.",
+      "act": "3",
+      "room": "flat",
+      "when": [
+        {
+          "wearing": "incognito-glasses"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "known": "mem-time-out"
+        },
+        {
+          "known": "mem-stormed-out"
+        },
+        {
+          "known": "mem-lost-him"
+        },
+        {
+          "known": "mem-glasses"
+        },
+        {
+          "known": "mem-detectives"
+        },
+        {
+          "known": "mem-paw-print"
+        },
+        {
+          "known": "mem-old-songs"
+        },
+        {
+          "flag": "met-detectives"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "goal": "find-out"
+        },
+        {
+          "goal": "meet-detectives"
+        },
+        {
+          "goal": "leave-home"
+        },
+        {
+          "goal": "meet-at-station"
+        },
+        {
+          "flag": "tried-sm-door"
+        },
+        {
+          "known": "cop-has-keys"
+        },
+        {
+          "flag": "cop-chatty"
+        },
+        {
+          "goal": "get-keys"
+        },
+        {
+          "has": "cop-keys"
+        },
+        {
+          "flag": "crime-scene-entered"
+        },
+        {
+          "flag": "clue-print"
+        },
+        {
+          "flag": "clue-old-songs"
+        },
+        {
+          "known": "bark-is-suspect"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "talked": "starchy"
+        },
+        {
+          "named": "starchy"
+        },
+        {
+          "talked": "husk"
+        },
+        {
+          "named": "husk"
+        }
+      ]
+    },
+    {
+      "id": "case-board",
+      "name": "Act 3: Starchy & Husk's case board",
+      "about": "In the detectives’ office with every clue found, all the band interviewed, the backstage pass, the launch flyer, Bark’s lifted print and the notepad rubbing. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.",
+      "act": "3",
+      "room": "detectives-office",
+      "when": [
+        {
+          "wearing": "incognito-glasses"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "known": "mem-time-out"
+        },
+        {
+          "known": "mem-stormed-out"
+        },
+        {
+          "known": "mem-lost-him"
+        },
+        {
+          "known": "mem-glasses"
+        },
+        {
+          "known": "mem-detectives"
+        },
+        {
+          "known": "mem-paw-print"
+        },
+        {
+          "known": "mem-old-songs"
+        },
+        {
+          "known": "mem-cheese-fridge"
+        },
+        {
+          "known": "mem-chewed-cuffs"
+        },
+        {
+          "known": "mem-notepad"
+        },
+        {
+          "flag": "met-detectives"
+        },
+        {
+          "flag": "back-in-punland"
+        },
+        {
+          "goal": "find-out"
+        },
+        {
+          "goal": "meet-detectives"
+        },
+        {
+          "goal": "leave-home"
+        },
+        {
+          "goal": "meet-at-station"
+        },
+        {
+          "goal": "get-keys"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "goal": "interview-bob-marrow"
+        },
+        {
+          "goal": "interview-mariah-carrot"
+        },
+        {
+          "goal": "interview-hare-styles"
+        },
+        {
+          "goal": "interview-kurt-cobbain"
+        },
+        {
+          "goal": "interview-jimi-hendricks"
+        },
+        {
+          "goal": "interview-elvis-parsley"
+        },
+        {
+          "goal": "interview-frank-sinatrout"
+        },
+        {
+          "goal": "interview-ozzy-owlsbourne"
+        },
+        {
+          "goal": "question-band"
+        },
+        {
+          "shown": "talk-case"
+        },
+        {
+          "goal": "get-pass"
+        },
+        {
+          "has": "backstage-pass"
+        },
+        {
+          "has": "launch-flyer"
+        },
+        {
+          "flag": "clue-bark-print"
+        },
+        {
+          "flag": "clue-rubbing"
+        },
+        {
+          "talked": "starchy"
+        },
+        {
+          "named": "starchy"
+        },
+        {
+          "talked": "husk"
+        },
+        {
+          "named": "husk"
+        }
+      ]
+    },
+    {
+      "id": "top-spot",
+      "name": "Act 2: the top spot",
+      "about": "The end of Act 2, the moment the band hits Number One on the Punland Charts: the feed shows it, then on to the Song Master.",
+      "act": "2",
+      "room": "feed",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "bandNamed": true
+        },
+        {
+          "flag": "wrote-act2-song"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        },
+        {
+          "stat": "music-quality",
+          "atLeast": 300
+        },
+        {
+          "stat": "looks",
+          "atLeast": 250
+        },
+        {
+          "stat": "online-presence",
+          "atLeast": 300
+        },
+        {
+          "stat": "lyrics",
+          "atLeast": 200
+        },
+        {
+          "stat": "followers",
+          "atLeast": 1200
+        },
+        {
+          "stat": "posts",
+          "atLeast": 6
+        },
+        {
+          "rank": "charts",
+          "entry": "paws",
+          "atMost": 1
+        },
+        {
+          "flag": "charts-top-news"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ]
+    },
+    {
+      "id": "act4-bond",
+      "name": "Act 4: the Encore, the bartender's heart won",
+      "about": "Act 4 from its start with the bond with the bartender full (5 of 5), so she tells you her name.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-friends",
+      "name": "Act 4: the Encore, just friends",
+      "about": "Act 4 from its start with no bond with the bartender at all, to compare.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "not": {
+            "stat": "bond",
+            "atLeast": 1
+          }
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-studio",
+      "name": "Act 4: the studio ending",
+      "about": "The Encore with the bartender's heart won (bond 5 of 5), then the Colonel's studio: say yes for the jingle ending, break the contract to go home. Lower Bond in dev mode before saying goodnight for the other tiers.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "flag": "sold-out"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-star",
+      "name": "Act 4: the star ending",
+      "about": "The Encore with the bartender's heart won (bond 5 of 5), then the star's flat and Pidge Hilton's interview. Lower Bond in dev mode before saying goodnight for the other tiers.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "flag": "ending-looks"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-online",
+      "name": "Act 4: the online ending",
+      "about": "The Encore with the bartender's heart won (bond 5 of 5), then the feed and the photo booth. Lower Bond in dev mode before saying goodnight for the other tiers.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "flag": "ending-online"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-songwriter",
+      "name": "Act 4: the songwriter ending",
+      "about": "The Encore with the bartender's heart won (bond 5 of 5), then the High Street and the dream with the Song Master. Lower Bond in dev mode before saying goodnight for the other tiers.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "flag": "ending-lyrics"
+        },
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act4-band",
+      "name": "Act 4: the band ending",
+      "about": "The Encore with the bartender's heart won (bond 5 of 5), then backstage and the stadium. Lower Bond in dev mode before saying goodnight for the other tiers.",
+      "act": "4",
+      "after": [
+        "3"
+      ],
+      "when": [
+        {
+          "stat": "bond",
+          "atLeast": 5
+        },
+        {
+          "inBand": "jimi-hendricks"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "named": "bartender"
+        }
+      ],
+      "opening": true
+    },
+    {
+      "id": "act2",
+      "name": "Act 2: opening night",
+      "about": "Act 2 from its start, everything from Act 1 done.",
+      "act": "2",
+      "when": [],
+      "opening": true
+    },
+    {
+      "id": "act3",
+      "name": "Act 3: framed",
+      "about": "Act 3 from its start, the morning after the Song Master went missing.",
+      "act": "3",
+      "when": [],
+      "opening": true
+    }
+  ]
+}

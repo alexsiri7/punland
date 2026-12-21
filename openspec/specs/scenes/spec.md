@@ -1170,7 +1170,7 @@ The skeleton SHALL work with placeholder art, and replacing a room's art MUST NO
 - THEN the room shows the new art and its hotspots and exits still work
 
 ### Requirement: Dev mode
-On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
+On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, everything dev mode shows SHALL be in a column of the page beside the game, outside the scene, so that none of it covers the room. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
 
 #### Scenario: Carrying anything
 - WHEN dev mode is on and the player ticks an item they don't carry
@@ -1186,6 +1186,13 @@ On the dev site, and in local builds, the title screen SHALL offer playtest pres
 #### Scenario: Starting from a playtest preset
 - WHEN the player on the dev site opens the presets on the title screen and starts the case board one
 - THEN the game starts in the detectives' office with the case board open, and the saved game is unchanged
+
+### Requirement: Presets are the game's own
+The presets SHALL be the game's own content (`content/presets.json`), edited in Annie and exported with the rest of the game, so a game offers the presets its bundle holds and none without the file.
+
+#### Scenario: Presets come with the game
+- WHEN the game's content has a presets file
+- THEN the title screen offers exactly the presets it lists, in its order
 
 ### Requirement: Presets the game can't start
 A playtest preset that the game being played can't start, because it names an act, room, item, goal or character the game no longer has, SHALL be offered disabled, saying why.

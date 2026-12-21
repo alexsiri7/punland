@@ -70,6 +70,8 @@ export interface Ui {
   paused(): boolean;
   /** Whether something over the room holds the player's input: a conversation, a picture, a chart, the inspector, a prompt or the credits. */
   locked?(): boolean;
+  /** Adds a control to dev mode's column beside the game (ui/dev.ts `addTool`); none where there is no dev mode. */
+  devTool?(tool: HTMLElement): void;
 }
 
 /**
@@ -316,6 +318,11 @@ export function mountUi(
     credits.element,
     ...(dev ? [dev.element] : []),
   );
+  if (dev) {
+    // Dev mode's column lies beside the game, in the page, not over the scene: one per page.
+    container.parentElement?.querySelector(':scope > .dev-column')?.remove();
+    container.after(dev.column);
+  }
   followNews(session, progress, inventory, reveal.button, callouts, overlay.root);
   // Over the whole game, not only the canvas, which is a thin band on a phone held upright.
   const turn = createTurnPrompt(doc);
@@ -423,6 +430,7 @@ export function mountUi(
   });
 
   return {
+    ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool) }),
     shown() {
       const current = session.content.rooms[session.state.room];
       if (!current) throw new Error(`room "${session.state.room}" is not in the content`);

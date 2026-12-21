@@ -72,7 +72,7 @@ frontend/
                         location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
                         a room in metres is walked in domain/walkspace.ts (the rooms' camera's scene pixels, #233)
-  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), rankings.json (charts the player climbs, optional), instruments.json (what band members can play, optional), watches.json (what happens by itself once its conditions come to hold, optional), chats.json (the characters' written chats, which Character AI "Offline" plays, schema 1.94, optional), items.json, worlds.json, characters.json (with each character's `stays` and `onQuit`, a band member's terms, each character's
+  src/content/          content data: rooms/<room>.json, conversations/<id>.json (conversations as graphs, docs/CONVERSATIONS.md), knowledge.json (the player's questions and what characters know, optional), rankings.json (charts the player climbs, optional), instruments.json (what band members can play, optional), watches.json (what happens by itself once its conditions come to hold, optional), chats.json (the characters' written chats, which Character AI "Offline" plays, schema 1.94, optional), presets.json (dev mode's playtest presets, schema 1.99, optional), items.json, worlds.json, characters.json (with each character's `stays` and `onQuit`, a band member's terms, each character's
                         `deals`, and `plays`: what they play in the band), objects.json, stats.json
                         (career stats), acts.json (acts, their goals, what reaching each does (`onReach`) and which act comes next), protagonist.ts;
                         validate.ts checks the files ({file, field, message} problems, branded ids); manifest.ts
@@ -141,7 +141,8 @@ frontend/
                         sound.ts (soundtrack: the room's music and ambience, the `music` and `sound` effects, to the SoundPlayer),
                         dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
                         presets.ts (dev mode's playtest presets on the title screen: ready-made games, e.g. a puzzle
-                        ready to play, built like a Play from Annie of an act plus conditions made to hold; no saves),
+                        ready to play, built like a Play from Annie of an act plus conditions made to hold; no saves;
+                        the presets themselves are content, content/presets.json, edited in Annie, schema 1.99),
                         chatEdits.ts (dev mode's "Edit chat" on the dev site: the chat just had, fixed, kept in Annie as a written-chat stage),
                         characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in
                         services/deviceDialogue.ts with the server as fallback),

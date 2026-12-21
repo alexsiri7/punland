@@ -28,6 +28,13 @@ test('Carrying anything', async ({ page }) => {
   await expect(dev).toHaveAttribute('aria-pressed', 'false');
   await dev.click();
   await expect(dev).toHaveAttribute('aria-pressed', 'true');
+  // Its lists are in a column of the page beside the game, not over the scene.
+  const column = page.getByRole('complementary', { name: 'Dev tools' });
+  await expect(column).toBeVisible();
+  await expect(async () => {
+    const [side, scene] = await Promise.all([column.boundingBox(), page.locator('#game canvas').boundingBox()]);
+    expect(side!.x).toBeGreaterThanOrEqual(scene!.x + scene!.width - 1);
+  }).toPass();
   const items = page.getByRole('region', { name: 'Dev: items' });
   const box = items.getByRole('checkbox', { name: 'Glass of milk' });
   await expect(box).not.toBeChecked();
