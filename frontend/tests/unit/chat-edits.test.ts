@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type WrittenChats, newGame } from '../../src/domain';
 import { loadContent, readContent } from '../../src/content';
-import { chatEditing, editTargets, fixedChat, NEW_STAGE, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
+import { chatEditing, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
 import { overlayChats, writtenChats } from '../../src/app/writtenChats';
 import { keptAsIs } from '../../src/presentation/ui';
 import shipped from '../../src/content/chats.json';
@@ -88,6 +88,31 @@ describe('Fixing a chat', () => {
     expect(await saveToAnnie({ project: 'p1', token: 't' }, 'cop', stage, refused as never)).toMatch(/connect it again/i);
     const wrong = vi.fn(async () => new Response(JSON.stringify({ error: 'cop is not a character' }), { status: 400 }));
     expect(await saveToAnnie({ project: 'p1', token: 't' }, 'cop', stage, wrong as never)).toBe('Not saved: cop is not a character.');
+  });
+
+  it('keeps a cutscene’s fixed lines where the game stores them, one post per line changed', async () => {
+    const fetch = vi.fn(async () => new Response('{"ok":true,"changed":1}', { status: 200 }));
+    const lines = [
+      { by: 'cop', text: 'Move along, kid.', was: 'Move along.' },
+      { by: 'player', text: 'Fine.', was: 'Fine.' },
+      { by: 'cop', text: '', was: 'Dropped.' },
+    ];
+    expect(await saveLinesToAnnie({ project: 'p1', token: 't' }, lines, fetch as never)).toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith('https://annie.interstellarai.net/api/projects/p1/game/lines', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer t', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ was: 'Move along.', text: 'Move along, kid.' }),
+    });
+    expect(await saveLinesToAnnie({ project: 'p1', token: 't' }, [lines[1]!], fetch as never)).toMatch(/no line was changed/);
+    const missing = vi.fn(async () => new Response(JSON.stringify({ error: 'No stored line says that word for word' }), { status: 404 }));
+    expect(await saveLinesToAnnie({ project: 'p1', token: 't' }, lines, missing as never)).toMatch(/Move along\.”: Not saved: No stored line/);
+  });
+
+  it('lets every speaker’s line in a cutscene be fixed, but never a stage direction', () => {
+    expect(keptAsIs({ by: 'bartender', text: 'Hi.' }, 'cop', true)).toBe(false);
+    expect(keptAsIs({ by: 'bartender', text: 'Hi.' }, 'cop')).toBe(true);
+    expect(keptAsIs({ by: 'cop', text: '(Shows: Guitar)' }, 'cop', true)).toBe(true);
   });
 
   it('plays the fixed stage offline straight away, once Annie has kept it', async () => {

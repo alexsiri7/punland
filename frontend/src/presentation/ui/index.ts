@@ -106,8 +106,8 @@ export function mountUi(
     /** The instant photo showing (its picture's path), '' once it is put away. */
     photo?(file: string): void;
     turn?(character: string, turn: DialogueTurn): void;
-    /** Dev mode's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
-    editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement): void;
+    /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
+    editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
   },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
@@ -197,8 +197,9 @@ export function mountUi(
       },
       hold: () => progress.hold(),
       ...(editChat && {
-        editChat: (character: string, lines: readonly ChatLine[]) => editChat(character, lines, overlay.root),
-        canEditChat: () => devStore?.on() ?? false,
+        editChat: (character: string, lines: readonly ChatLine[], cutscene: boolean) => editChat(character, lines, overlay.root, cutscene),
+        // Always, on the dev site playing from Annie (Alex 2026-12-21), with dev mode on or off.
+        canEditChat: () => true,
       }),
     },
     sound,

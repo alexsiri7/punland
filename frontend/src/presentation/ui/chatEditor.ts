@@ -19,8 +19,10 @@ export interface ChatEditorOptions {
   /** A speaker's name, for the label of each line. */
   name(by: string): string;
   readonly lines: readonly ChatLine[];
-  /** Where it can be kept, the first one picked. */
+  /** Where it can be kept, the first one picked; none for a cutscene. */
   readonly targets: readonly ChatEditTarget[];
+  /** A cutscene's exchange: every speaker's lines are stored lines, each fixed where it is kept. */
+  readonly cutscene?: boolean;
   /** Keeps the lines; answers null when kept, or what went wrong. */
   save(lines: readonly EditedLine[], target: string): Promise<string | null>;
 }
@@ -29,8 +31,8 @@ export interface ChatEditorOptions {
  * A line nobody edits: someone else's in the drawer (only the player's and the character's make a
  * written chat), or a stage direction such as "(Shows: Guitar)".
  */
-export const keptAsIs = (line: ChatLine, character: string): boolean =>
-  (line.by !== 'player' && line.by !== character) || /^\(.*\)$/.test(line.text.trim());
+export const keptAsIs = (line: ChatLine, character: string, cutscene = false): boolean =>
+  (!cutscene && line.by !== 'player' && line.by !== character) || /^\(.*\)$/.test(line.text.trim());
 
 /**
  * Dev mode's chat editor (scenes spec, "Dev mode", "Fixing a chat"): every line of the chat just
@@ -46,7 +48,9 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
   heading.textContent = `Edit chat with ${options.title}`;
   const hint = doc.createElement('p');
   hint.className = 'chat-editor-hint';
-  hint.textContent = 'Fix any line, or empty it to drop it. Saved lines become the written chat Offline plays.';
+  hint.textContent = options.cutscene
+    ? 'Fix any line. Each one fixed is saved where the game keeps it, and plays from the next load.'
+    : 'Fix any line, or empty it to drop it. Saved lines become the written chat Offline plays.';
 
   const targetLabel = doc.createElement('label');
   targetLabel.className = 'chat-editor-target';
@@ -59,6 +63,7 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
     target.append(option);
   }
   targetLabel.append(target);
+  targetLabel.hidden = options.targets.length === 0;
 
   const list = doc.createElement('ol');
   list.className = 'chat-editor-lines';
@@ -69,7 +74,7 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
     who.className = 'chat-editor-who';
     who.textContent = options.name(line.by);
     entry.append(who);
-    if (keptAsIs(line, options.character)) {
+    if (keptAsIs(line, options.character, options.cutscene)) {
       const text = doc.createElement('p');
       text.className = 'chat-editor-fixed';
       text.textContent = line.text;

@@ -166,11 +166,12 @@ export function createDialoguePanel(
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
     hold?(): () => void;
     /**
-     * Dev mode (on the dev site, playing from Annie): the drawer's "Edit chat" opens this with the
-     * chat so far, to fix its lines and keep them as the character's written chat.
+     * On the dev site, playing from Annie: the drawer's "Edit chat" opens this with the chat so far,
+     * to fix its lines and keep them as the character's written chat, or, in a cutscene's exchange
+     * (`cutscene`), as the stored lines it played.
      */
-    editChat?(character: string, lines: readonly ChatLine[]): void;
-    /** Whether "Edit chat" is offered now (dev mode is on). */
+    editChat?(character: string, lines: readonly ChatLine[], cutscene: boolean): void;
+    /** Whether "Edit chat" is offered now. */
     canEditChat?(): boolean;
   },
   sound?: Pick<SoundPlayer, 'blip'>,
@@ -280,13 +281,13 @@ export function createDialoguePanel(
   sourceBadge.className = 'dialogue-source';
   sourceBadge.setAttribute('role', 'status');
   sourceBadge.hidden = true;
-  // Dev mode: the chat so far, to edit and keep (on.editChat).
+  // On the dev site, playing from Annie: the chat or cutscene so far, to edit and keep (on.editChat).
   const editButton = doc.createElement('button');
   editButton.type = 'button';
   editButton.className = 'dialogue-edit';
   editButton.textContent = 'Edit chat';
   editButton.hidden = true;
-  editButton.addEventListener('click', () => on.editChat?.(character, transcript()));
+  editButton.addEventListener('click', () => on.editChat?.(character, transcript(), scripted));
   actions.append(leave, showButton, editButton, sourceBadge);
   const showTray = doc.createElement('div');
   showTray.className = 'dialogue-show-tray';
@@ -765,7 +766,7 @@ export function createDialoguePanel(
     const turn: DialogueTurn = answer ?? { line: '', options: [], ended: true, reason: 'offline' };
     const reason = turn.reason ?? undefined;
     // Dev mode may have gone on since the chat opened.
-    editButton.hidden = scripted || !(on.editChat && on.canEditChat?.());
+    editButton.hidden = !(on.editChat && on.canEditChat?.());
     if (turn.source) {
       sourceBadge.textContent = turn.source.fallback
         ? `${turn.source.model} (fallback: ${turn.source.fallback})`
@@ -1195,7 +1196,7 @@ export function createDialoguePanel(
     if (carried) carryOn();
     else close();
     scripted = true;
-    editButton.hidden = true;
+    editButton.hidden = !(on.editChat && on.canEditChat?.());
     character = id;
     const title = nameOf(session.content, session.state, id);
     name.textContent = title;
@@ -1269,7 +1270,14 @@ export function createDialoguePanel(
         // Closed once the command's events are in, unless a chat with the same character follows.
         ending = true;
         queueMicrotask(() => {
-          if (ending) close();
+          if (!ending) return;
+          if (on.editChat && on.canEditChat?.()) {
+            // The dev site keeps the exchange up, over, to fix with "Edit chat", until the player
+            // leaves it or does something else (Alex 2026-12-21).
+            ending = false;
+            panel.classList.add('over');
+            leave.hidden = false;
+          } else close();
         });
       }
     } else if (event.type === 'said') {
