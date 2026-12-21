@@ -232,6 +232,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       ...newGame(content),
       act: '2',
       room: 'pub',
+      goals: ['help-close'],
       inventory: { carried: ['map', 'browser-cookie'], pickedUp: ['browser-cookie'] },
       stats: { ...newGame(content).stats, score: 50 },
     };
