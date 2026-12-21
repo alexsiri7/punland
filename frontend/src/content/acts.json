@@ -1586,8 +1586,7 @@
               "description": "If I want to know what happened, I have to see the scene for myself.",
               "hidden": true,
               "opens": [
-                "find-motive",
-                "question-band"
+                "find-motive"
               ],
               "hints": [
                 {
@@ -1609,6 +1608,9 @@
               "name": "Follow the cheese",
               "description": "The Song Master was dragged out clutching his cheese. Somebody in town is still buying every block.",
               "hidden": true,
+              "opens": [
+                "question-band"
+              ],
               "hints": [
                 {
                   "after": {

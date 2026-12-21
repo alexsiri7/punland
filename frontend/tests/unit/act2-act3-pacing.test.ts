@@ -82,7 +82,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       act: '3',
       room: 'pub',
       at: { ...content.rooms.pub!.start },
-      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect'],
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect', 'find-motive'],
       addedGoals: [
         'find-out',
         'clear-name',
@@ -91,6 +91,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
         'meet-at-station',
         'get-keys',
         'find-suspect',
+        'find-motive',
         'question-band',
         'interview-elvis-parsley',
         'interview-frank-sinatrout',
@@ -127,6 +128,29 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(after2.goals).toContain('question-band');
   });
 
+  it("holds the band interviews until Bark's flat has been searched", () => {
+    const base = newGame(content);
+    const state0: GameState = {
+      ...base,
+      act: '3',
+      room: 'pub',
+      at: { ...content.rooms.pub!.start },
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys'],
+      addedGoals: ['find-out', 'clear-name', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect'],
+      flags: { ...base.flags, 'bark-took-elvis-parsley': true },
+      inventory: { carried: ['incognito-glasses', 'map'], pickedUp: [] },
+    };
+    // The crime scene is done: following the cheese opens, the band does not yet.
+    const afterScene = play(state0, [{ type: 'devGoal', goal: 'find-suspect', reached: true }]).state;
+    expect(afterScene.addedGoals).toContain('find-motive');
+    expect(afterScene.addedGoals).not.toContain('question-band');
+    expect(afterScene.addedGoals).not.toContain('interview-elvis-parsley');
+    // Bark's flat searched: now the band is worth asking.
+    const afterFlat = play(afterScene, [{ type: 'devGoal', goal: 'find-motive', reached: true }]).state;
+    expect(afterFlat.addedGoals).toContain('question-band');
+    expect(afterFlat.addedGoals).toContain('interview-elvis-parsley');
+  });
+
   it('still completes question-band after 1 interview when only 1 band member was poached', () => {
     const base = newGame(content);
     const state0: GameState = {
@@ -134,8 +158,8 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       act: '3',
       room: 'pub',
       at: { ...content.rooms.pub!.start },
-      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect'],
-      addedGoals: ['find-out', 'clear-name', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect', 'question-band', 'interview-elvis-parsley'],
+      goals: ['find-out', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect', 'find-motive'],
+      addedGoals: ['find-out', 'clear-name', 'meet-detectives', 'leave-home', 'meet-at-station', 'get-keys', 'find-suspect', 'find-motive', 'question-band', 'interview-elvis-parsley'],
       flags: { ...base.flags, 'bark-took-elvis-parsley': true },
       inventory: { carried: ['incognito-glasses', 'map'], pickedUp: [] },
     };

@@ -622,7 +622,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -742,7 +742,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -766,7 +766,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -790,7 +790,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -814,7 +814,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -838,7 +838,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -862,7 +862,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -886,7 +886,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -910,7 +910,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
@@ -1147,7 +1147,7 @@
           "act": "3"
         },
         {
-          "goal": "find-suspect"
+          "goal": "find-motive"
         },
         {
           "not": {
