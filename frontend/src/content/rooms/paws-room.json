@@ -12,6 +12,56 @@
     {
       "when": [
         {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "cctv-installed"
+          }
+        },
+        {
+          "not": {
+            "has": "cctv-monitor"
+          }
+        }
+      ],
+      "text": "There's a blinking CCTV camera bolted in the corner. If Rent-chie's got a security room in this building, I bet there's a monitor showing my room."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "has": "cctv-monitor"
+        },
+        {
+          "not": {
+            "flag": "cctv-installed"
+          }
+        }
+      ],
+      "text": "I've got the stolen CCTV monitor. Time to plug it into the corner camera."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "not": {
+            "flag": "rehearsal-video-recorded"
+          }
+        }
+      ],
+      "text": "Live CCTV of my own room! Time to rehearse in front of the monitor and watch myself back."
+    },
+    {
+      "when": [
+        {
           "act": "3"
         },
         {
@@ -26,6 +76,27 @@
         }
       ],
       "text": "Lionel Rent-chie turned my room into a true-crime tourist trap. Better talk my way past him without blowing my cover."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "rentchie-let-in"
+        },
+        {
+          "not": {
+            "flag": "clue-alibi"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "My old room on Gutter Lane, velvet rope and all. Wait — is that my old CCTV rehearsal loop still playing in the corner?"
     },
     {
       "when": [
@@ -86,7 +157,7 @@
               "sound": "sfx/door"
             },
             {
-              "goTo": "map"
+              "goTo": "gutter-lobby"
             }
           ]
         }
@@ -788,6 +859,379 @@
               "say": "LIVE, it says. No band, no venue, no date. Whoever printed it had a lot of confidence."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "cctv-camera",
+      "name": "CCTV camera",
+      "verb": "Look at",
+      "target": {
+        "entity": "cctv-camera",
+        "at": {
+          "x": 3.1,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 2.5,
+        "z": -1.4
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "cctv-monitor",
+          "when": [
+            {
+              "not": {
+                "flag": "cctv-installed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "cctv-monitor"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "set": "cctv-installed",
+              "to": true
+            },
+            {
+              "say": "Coaxial cable plugged right in — and boom! Live CCTV of my own room! Now I can rehearse in front of the camera and watch myself back."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — strictly no tampering with Building Security!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "cctv-installed"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Rent-chie's dodgy corner CCTV camera, blinking red and feeding straight into my stolen monitor."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Wait — is that a CCTV camera bolted in the corner?! Blinking red and everything. If Rent-chie's got a security room in this building, I bet there's a monitor showing my room right now."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cctv-monitor-act1",
+      "name": "CCTV monitor",
+      "verb": "Look at",
+      "target": {
+        "entity": "cctv-monitor",
+        "state": "live",
+        "at": {
+          "x": 2.75,
+          "z": -1.65
+        }
+      },
+      "walkTo": {
+        "x": 2.15,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Live CCTV of my own room! Once I've played my first show and started building my act, this'll be great for rehearsing in front of the camera."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "cctv-installed"
+        }
+      ]
+    },
+    {
+      "id": "cctv-monitor-live",
+      "name": "CCTV monitor",
+      "verb": "Rehearse on",
+      "target": {
+        "entity": "cctv-monitor",
+        "state": "live",
+        "at": {
+          "x": 2.75,
+          "z": -1.65
+        }
+      },
+      "walkTo": {
+        "x": 2.15,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Testing, testing — angle's actually pretty flattering under the kebab neon."
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "say": "Let's run the whole set and watch it back on the loop..."
+            },
+            {
+              "perform": null
+            },
+            {
+              "say": "Whoa — fixing my posture makes a HUGE difference! Better leave this rehearsal looping on the tape.",
+              "gesture": "nod"
+            },
+            {
+              "changeStat": "looks",
+              "by": 35
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 25
+            },
+            {
+              "set": "rehearsal-video-recorded",
+              "to": true
+            },
+            {
+              "reachGoal": "record-rehearsal"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "not": {
+            "flag": "rehearsal-video-recorded"
+          }
+        }
+      ]
+    },
+    {
+      "id": "cctv-monitor-loop-act2",
+      "name": "Rehearsal CCTV loop",
+      "verb": "Rehearse on",
+      "target": {
+        "entity": "cctv-monitor",
+        "state": "loop",
+        "at": {
+          "x": 2.75,
+          "z": -1.65
+        }
+      },
+      "walkTo": {
+        "x": 2.15,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "showNight": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "No rehearsing now — it's show night at the Holding Pen!"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "dayOver": true
+            }
+          ],
+          "effects": [
+            {
+              "say": "Done rehearsing for today. First the bar, then bed."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "perform": "strum"
+            },
+            {
+              "say": "Watching myself back on Rent-chie's stolen CCTV is weirdly effective. Every pose lands tighter, every chord cleaner."
+            },
+            {
+              "perform": null
+            },
+            {
+              "changeStat": "looks",
+              "by": 20
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 15
+            },
+            {
+              "endDay": true
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "flag": "rehearsal-video-recorded"
+        }
+      ]
+    },
+    {
+      "id": "cctv-monitor-act3",
+      "name": "Looping CCTV monitor",
+      "verb": "Watch",
+      "target": {
+        "entity": "cctv-monitor",
+        "state": "loop",
+        "at": {
+          "x": 2.75,
+          "z": -1.65
+        }
+      },
+      "walkTo": {
+        "x": 2.15,
+        "z": -1.25
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Exhibit A — 'Chilling Footage of the Fugitive' — is strictly for paying guests or accredited press!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "has": "alibi-tape"
+              }
+            },
+            {
+              "not": {
+                "flag": "clue-alibi"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "zoom": "cctv-monitor-act3"
+            },
+            {
+              "say": "There I am on loop, strumming in front of the kebab neon… wait a second! Look at the timestamp in the corner: 14:32! All afternoon!"
+            },
+            {
+              "say": "Rent-chie's been charging fifty Punds to watch my ironclad alibi! I couldn't have touched the Song Master — I was right here on his own CCTV!"
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "alibi-tape"
+            },
+            {
+              "set": "clue-alibi",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Static on the monitor now that I pulled my alibi tape. Sorry, Lionel — Exhibit A is going on the case board."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
         }
       ]
     }

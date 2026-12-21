@@ -167,6 +167,21 @@
           "not": {
             "goal": "talk-case"
           }
+        },
+        {
+          "not": {
+            "flag": "clue-alibi"
+          }
+        }
+      ],
+      "text": "The cop still thinks I did it. My old room on Gutter Lane had a CCTV camera rolling — maybe that's my alibi."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "talk-case"
+          }
         }
       ],
       "text": "Every clue goes on Starchy's board. Time to put it all together."
@@ -433,6 +448,19 @@
                   "name": "Old page",
                   "picture": "pictures/detectives-office/old-page.webp",
                   "says": "An old page from the Song Master's flat. Bark's Number One on it."
+                },
+                {
+                  "id": "alibi",
+                  "name": "CCTV rehearsal loop",
+                  "picture": "pictures/detectives-office/cctv-alibi.webp",
+                  "says": "Timestamped CCTV from Gutter Lane. Rehearsing at home all afternoon.",
+                  "when": [
+                    {
+                      "flag": "clue-alibi"
+                    }
+                  ],
+                  "missing": "The cop thinks YOU did it. We need your alibi.",
+                  "hunt": "hunt-alibi"
                 }
               ],
               "links": [
@@ -474,6 +502,10 @@
                 ],
                 [
                   "bark-print",
+                  "c5"
+                ],
+                [
+                  "alibi",
                   "c5"
                 ]
               ],
@@ -525,15 +557,15 @@
                 },
                 {
                   "id": "c5",
-                  "text": "Bark was in the Song Master's flat.",
-                  "says": "Same pads, same claws. That's one paw, kid."
+                  "text": "It wasn't me in the Song Master's flat — I was on CCTV at home, and the paw print is Bark's.",
+                  "says": "Bark's paw in the flat, and you on CCTV at home all afternoon. Ironclad alibi, kid."
                 }
               ],
               "story": {
                 "by": "starchy",
                 "right": [
                   "That puddle's no blood. Broken wine glass and Beet It! \u2014 his evening tipple, all over the floor.",
-                  "And the paw in it matches the paw on Bark's guitar. Bark was there.",
+                  "And the paw in it matches the paw on Bark's guitar \u2014 while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
                   "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
                   "Half a chorus on that notepad, and a new single launched tonight. He's still writing.",
                   "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."
@@ -575,6 +607,9 @@
             },
             {
               "say": "The handcuffs on his radiator, one cuff chewed half through."
+            },
+            {
+              "say": "And Rent-chie's timestamped CCTV rehearsal loop, proving I was in my own room all afternoon."
             },
             {
               "zoomOut": true
@@ -1429,6 +1464,19 @@
               "name": "Old page",
               "picture": "pictures/detectives-office/old-page.webp",
               "says": "An old page from the Song Master's flat. Bark's Number One on it."
+            },
+            {
+              "id": "alibi",
+              "name": "CCTV rehearsal loop",
+              "picture": "pictures/detectives-office/cctv-alibi.webp",
+              "says": "Timestamped CCTV from Gutter Lane. Rehearsing at home all afternoon.",
+              "when": [
+                {
+                  "flag": "clue-alibi"
+                }
+              ],
+              "missing": "The cop thinks YOU did it. We need your alibi.",
+              "hunt": "hunt-alibi"
             }
           ],
           "links": [
@@ -1470,6 +1518,10 @@
             ],
             [
               "bark-print",
+              "c5"
+            ],
+            [
+              "alibi",
               "c5"
             ]
           ],
@@ -1521,15 +1573,15 @@
             },
             {
               "id": "c5",
-              "text": "Bark was in the Song Master's flat.",
-              "says": "Same pads, same claws. That's one paw, kid."
+              "text": "It wasn't me in the Song Master's flat — I was on CCTV at home, and the paw print is Bark's.",
+              "says": "Bark's paw in the flat, and you on CCTV at home all afternoon. Ironclad alibi, kid."
             }
           ],
           "story": {
             "by": "starchy",
             "right": [
               "That puddle's no blood. Broken wine glass and Beet It! \u2014 his evening tipple, all over the floor.",
-              "And the paw in it matches the paw on Bark's guitar. Bark was there.",
+              "And the paw in it matches the paw on Bark's guitar \u2014 while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
               "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
               "Half a chorus on that notepad, and a new single launched tonight. He's still writing.",
               "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."

@@ -1055,6 +1055,31 @@
       "status": "passed",
       "date": "2026-12-21",
       "previews": "docs/screenshots/blender/baa-nksy"
+    },
+    "scene/gutter-lobby": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/gutter-lobby"
+    },
+    "scene/security-room": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/security-room"
+    },
+    "object/cctv-camera": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/cctv-camera"
+    },
+    "object/cctv-monitor": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/cctv-monitor"
+    },
+    "object/alibi-tape": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/alibi-tape"
     }
   }
 }

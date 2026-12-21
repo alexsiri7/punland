@@ -308,4 +308,54 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(forged.state.goals).toContain('get-pass');
     expect(forged.state.inventory.carried).not.toContain('booth-photo');
   });
+
+  it('Act 2 & 3: Rent-chie Security Room back-door heist -> CCTV rehearsal loop -> Act 3 looping CCTV alibi', () => {
+    const start: GameState = {
+      ...newGame(content),
+      act: '2',
+      room: 'paws-room',
+      addedGoals: ['star-act2', 'prime-slot', 'record-rehearsal'],
+      flags: { 'room-rented': true },
+    };
+    const looks0 = start.stats.looks ?? 0;
+
+    // Step out into Rent-chie's building lobby: fortress front door blocks, plain back door walks straight in!
+    const inSec = play(start, [
+      { type: 'activate', hotspot: 'door' },
+      { type: 'activate', hotspot: 'security-front' },
+      { type: 'activate', hotspot: 'security-back' },
+    ]);
+    expect(inSec.state.room).toBe('security-room');
+    expect(inSec.state.flags['security-room-entered']).toBe(true);
+    expect(inSec.events.some((e) => e.type === 'said' && /not even locked/i.test(e.line))).toBe(true);
+
+    // Steal Flat 4's CCTV monitor, return to paws-room, plug into corner CCTV camera, rehearse on video!
+    const rehearsed = play(inSec.state, [
+      { type: 'activate', hotspot: 'paws-monitor' },
+      { type: 'activate', hotspot: 'door' },
+      { type: 'activate', hotspot: 'paws-door' },
+      { type: 'select', item: 'cctv-monitor' },
+      { type: 'activate', hotspot: 'cctv-camera' },
+      { type: 'activate', hotspot: 'cctv-monitor-live' },
+    ]);
+    expect(rehearsed.state.room).toBe('paws-room');
+    expect(rehearsed.state.flags['cctv-installed']).toBe(true);
+    expect(rehearsed.state.flags['rehearsal-video-recorded']).toBe(true);
+    expect(rehearsed.state.goals).toContain('record-rehearsal');
+    expect((rehearsed.state.stats.looks ?? 0)).toBeGreaterThan(looks0);
+
+    // Act 3: once Rent-chie lets Felix past the rope, watching the looping CCTV monitor yields alibi-tape!
+    const act3Flat: GameState = {
+      ...rehearsed.state,
+      act: '3',
+      room: 'paws-room',
+      inventory: { carried: ['incognito-glasses', 'map'], pickedUp: ['incognito-glasses'] },
+      worn: ['incognito-glasses'],
+      flags: { ...rehearsed.state.flags, 'rentchie-tour-seen': true, 'rentchie-let-in': true },
+    };
+    const alibi = play(act3Flat, [{ type: 'activate', hotspot: 'cctv-monitor-act3' }]);
+    expect(alibi.state.inventory.carried).toContain('alibi-tape');
+    expect(alibi.state.flags['clue-alibi']).toBe(true);
+    expect(alibi.events.some((e) => e.type === 'said' && /14:32/.test(e.line))).toBe(true);
+  });
 });

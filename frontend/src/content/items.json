@@ -617,6 +617,17 @@
       "name": "Spray can",
       "noUse": "Teal spray paint. Better save it for something worth defacing.",
       "model": "object/spray-can"
+    },
+    "cctv-monitor": {
+      "name": "CCTV monitor",
+      "noUse": "Rent-chie's stolen security monitor, still warm from watching Flat 4. Needs a corner CCTV camera to plug into.",
+      "model": "object/cctv-monitor"
+    },
+    "alibi-tape": {
+      "name": "Alibi CCTV tape",
+      "noUse": "Timestamped 14:32 \u2014 me strumming under the pink kebab neon all afternoon. Ironclad alibi for Starchy's case board.",
+      "model": "object/alibi-tape",
+      "photo": "pictures/detectives-office/cctv-alibi.webp"
     }
   }
 }

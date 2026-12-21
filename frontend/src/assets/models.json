@@ -1759,6 +1759,51 @@
         "height": 1.52
       },
       "status": "final"
+    },
+    {
+      "id": "scene/gutter-lobby",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/gutter-lobby.glb",
+        "placeholder": false
+      },
+      "status": "final"
+    },
+    {
+      "id": "scene/security-room",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/security-room.glb",
+        "placeholder": false
+      },
+      "status": "final"
+    },
+    {
+      "id": "object/cctv-camera",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cctv-camera.glb",
+        "placeholder": false
+      },
+      "status": "final"
+    },
+    {
+      "id": "object/cctv-monitor",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cctv-monitor.glb",
+        "placeholder": false
+      },
+      "status": "final"
+    },
+    {
+      "id": "object/alibi-tape",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/alibi-tape.glb",
+        "placeholder": false
+      },
+      "status": "final"
     }
   ]
 }

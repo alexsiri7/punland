@@ -474,6 +474,21 @@
       "id": "cheese-smudge",
       "name": "Cheese smudge",
       "model": "object/cheese-smudge"
+    },
+    {
+      "id": "cctv-camera",
+      "name": "CCTV camera",
+      "model": "object/cctv-camera"
+    },
+    {
+      "id": "cctv-monitor",
+      "name": "CCTV monitor",
+      "model": "object/cctv-monitor"
+    },
+    {
+      "id": "alibi-tape",
+      "name": "Alibi CCTV tape",
+      "model": "object/alibi-tape"
     }
   ]
 }

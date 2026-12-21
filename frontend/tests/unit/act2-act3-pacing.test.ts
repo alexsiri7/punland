@@ -223,16 +223,16 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     const noPassRes = play(officeNoPass, [{ type: 'activate', hotspot: 'case-board' }]);
     const noPassLines = noPassRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(noPassLines).toEqual([]);
-    expect(noPassRes.state.connecting?.missing?.map((p) => p.id)).toEqual(['bark-print', 'flyer', 'notepad']);
+    expect(noPassRes.state.connecting?.missing?.map((p) => p.id)).toEqual(['bark-print', 'flyer', 'notepad', 'alibi']);
     expect(noPassRes.state.connecting?.pins.map((p) => p.id)).not.toContain('flyer');
-    for (const hunt of ['hunt-bark-print', 'hunt-flyer', 'hunt-rubbing'])
+    for (const hunt of ['hunt-bark-print', 'hunt-flyer', 'hunt-rubbing', 'hunt-alibi'])
       expect(noPassRes.events).toContainEqual({ type: 'goalAdded', goal: hunt });
 
-    // With the launch flyer, Bark's print and the rubbing, looking at case-board opens the board
+    // With the launch flyer, Bark's print, the rubbing, and the CCTV alibi, looking at case-board opens the board
     const officeWithPass: GameState = {
       ...officeNoPass,
-      flags: { ...officeNoPass.flags, 'clue-bark-print': true, 'clue-rubbing': true },
-      inventory: { carried: ['incognito-glasses', 'map', 'launch-flyer'], pickedUp: ['launch-flyer'] },
+      flags: { ...officeNoPass.flags, 'clue-bark-print': true, 'clue-rubbing': true, 'clue-alibi': true },
+      inventory: { carried: ['incognito-glasses', 'map', 'launch-flyer', 'alibi-tape'], pickedUp: ['launch-flyer', 'alibi-tape'] },
     };
     const openRes = play(officeWithPass, [{ type: 'activate', hotspot: 'case-board' }]);
     expect(openRes.state.connecting).toBeDefined();
@@ -243,6 +243,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(pinNames).toContain('Launch flyer');
     expect(pinNames).toContain('Notepad rubbing');
     expect(pinNames).toContain("Bark's #1 Hit");
+    expect(pinNames).toContain('CCTV rehearsal loop');
     expect(openRes.state.connecting!.cards?.find((c) => c.id === 'c3')?.text).toContain("isn't finished");
 
     const solvedRes = play(openRes.state, [
@@ -251,6 +252,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       { type: 'tieString', a: 'flyer', b: 'notepad' },
       { type: 'tieString', a: 'song', b: 'page' },
       { type: 'tieString', a: 'print', b: 'bark-print' },
+      { type: 'tieString', a: 'bark-print', b: 'alibi' },
       { type: 'tellStory' },
       { type: 'storyTold', lines: null },
       { type: 'closeStrings' },
