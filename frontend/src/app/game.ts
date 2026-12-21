@@ -474,9 +474,8 @@ export async function playGame(
   );
   await renderer.mount(container);
   // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
-  const devTool = (ui as { devTool?(tool: HTMLElement): void }).devTool;
-  if (annie && devTool)
-    devTool(
+  if (annie)
+    ui.devTool?.(
       reportButton(container.ownerDocument, {
         annie,
         renderer,
