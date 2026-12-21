@@ -59,6 +59,13 @@ export function createInventoryBar(
   const thumbnails = new Map<ModelId, string | null>();
   /** Whether the story gives the item a use of its own, such as the map's. */
   const usable = (id: string) => (itemOf(id)?.onUse?.length ?? 0) > 0;
+  /** Whether the item can be used on any room hotspot or combined with another item. */
+  const targetable = (id: string) =>
+    (itemOf(id)?.uses?.length ?? 0) > 0 ||
+    Object.values(session.content.items).some((it) => it.uses?.some((use) => use.item === id)) ||
+    Object.values(session.content.rooms).some((room) =>
+      room.hotspots.some((h) => h.interactions.some((inter) => inter.verb === 'use' && inter.item === id)),
+    );
   /** Whether either item has a use for the other. */
   const together = (a: string, b: string) =>
     !!itemOf(a)?.uses?.some((use) => use.item === b) || !!itemOf(b)?.uses?.some((use) => use.item === a);
@@ -288,7 +295,7 @@ export function createInventoryBar(
         button.addEventListener('click', () => select(id), { signal });
         const slot = doc.createElement('li');
         slot.append(button);
-        if (usable(id)) {
+        if (usable(id) || targetable(id)) {
           const useOn = doc.createElement('button');
           useOn.type = 'button';
           useOn.className = 'inventory-use-on';

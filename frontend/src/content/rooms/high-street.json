@@ -665,6 +665,177 @@
       ]
     },
     {
+      "id": "alley",
+      "name": "Back alley",
+      "verb": "Go down",
+      "target": {
+        "node": "alley"
+      },
+      "walkTo": {
+        "x": 5.5,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "alley"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "no-foxes-outside-clean",
+      "name": "Sign",
+      "verb": "Read",
+      "target": {
+        "entity": "no-foxes-sign",
+        "at": {
+          "x": 9.05,
+          "z": -2.02
+        },
+        "state": "clean"
+      },
+      "walkTo": {
+        "x": 9.05,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "effects": [
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "set": "sign-graffitied",
+              "to": true
+            },
+            {
+              "say": "Pssht! A quick fish right over the fox, an L over the F... 'NO LOXES'. Nobody's banning foxes now."
+            }
+          ],
+          "clip": "use"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "NO FOXES. Same sign as inside — a fox's face with a big red X through it, planted right outside the Co-op door."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "sign-graffitied"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-foxes-outside-graffiti",
+      "name": "No Loxes sign",
+      "verb": "Read",
+      "target": {
+        "entity": "no-foxes-sign",
+        "at": {
+          "x": 9.05,
+          "z": -2.02
+        },
+        "state": "graffiti"
+      },
+      "walkTo": {
+        "x": 9.05,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "effects": [
+            {
+              "say": "Don't overwork a masterpiece."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "NO LOXES, with a very simple fish sprayed right on top of the fox. My finest work."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "sign-graffitied"
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "no-foxes-outside-shielded",
+      "name": "Armoured sign",
+      "verb": "Read",
+      "target": {
+        "entity": "no-foxes-sign",
+        "at": {
+          "x": 9.05,
+          "z": -2.02
+        },
+        "state": "shielded"
+      },
+      "walkTo": {
+        "x": 9.05,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "BEEP! ANTI-GRAFFITI DEFENCE ACTIVE. A clear shield hums to life and pushes my paw back — the paint won't even stick. She had that fitted in three minutes flat."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Spotless NO FOXES again, wrapped in chrome and humming anti-graffiti tech. Step too close and the little red sensor glares at me."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "egg-laid"
+        }
+      ]
+    },
+    {
       "id": "co-op-door",
       "name": "The Co-op",
       "verb": "Go in",
@@ -1036,15 +1207,25 @@
       "target": {
         "entity": "pub-regular-fox",
         "at": {
-          "x": -4.7,
-          "z": -0.15
+          "x": 6.2,
+          "z": -0.55
         }
       },
       "walkTo": {
-        "x": -1.6,
-        "z": -0.4
+        "x": 5.3,
+        "z": -0.6
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "effects": [
+            {
+              "say": "Oi! Easy with the paint, friend — I'm russet by birth, not teal.",
+              "by": "pub-regular-fox"
+            }
+          ]
+        },
         {
           "verb": "talk",
           "effects": [
@@ -1057,7 +1238,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A fox on his lunch break, by the look of the chips."
+              "say": "A fox outside the Co-op eating dry chips."
             }
           ]
         }

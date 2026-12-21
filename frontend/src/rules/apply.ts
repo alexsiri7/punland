@@ -862,13 +862,23 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'closeStrings': {
       if (!state.connecting) return state;
       const { connecting, ...rest } = state;
+      const key = `${state.room}/${connecting.hotspot ?? ''}`;
+      let savedStrings = rest.savedStrings;
+      if (connecting.cards && !connecting.solved && (connecting.strung?.length ?? 0) > 0) {
+        savedStrings = { ...savedStrings, [key]: connecting.strung! };
+      } else if (savedStrings && Object.hasOwn(savedStrings, key)) {
+        const nextSaved = { ...savedStrings };
+        delete nextSaved[key];
+        savedStrings = Object.keys(nextSaved).length > 0 ? nextSaved : undefined;
+      }
+      const cleaned: GameState = savedStrings ? { ...rest, savedStrings } : (({ savedStrings: _, ...s }) => s)(rest);
       events.push({ type: 'stringsClosed', solved: connecting.solved === true });
       const on =
         connecting.hotspot === null
           ? null
           : (roomOf(content, state.room).hotspots.find((h) => h.id === connecting.hotspot) ?? null);
       const after = [...(connecting.solved ? connecting.onSolved : []), ...connecting.effects];
-      return after.length > 0 ? runEffects(content, rest, after, on, events) : rest;
+      return after.length > 0 ? runEffects(content, cleaned, after, on, events) : cleaned;
     }
     default:
       return command satisfies never;
@@ -1739,6 +1749,7 @@ export function offers(content: Content, state: GameState, character: string): O
       return [{ kind: 'deal', deal: deal.id, action: 'ask', text: JOIN_QUESTION, joins: true }];
     }
     if (ds !== 'ready') return [];
+    const endsDay = hasEndDay(content, deal.gives.effects) ? (true as const) : undefined;
     if (deal.choose?.from === 'plays') {
       const current = state.band.find((m) => m.character === character);
       const plays = (Object.hasOwn(content.characters, character) ? (content.characters[character]!.plays ?? []) : [])
@@ -1748,7 +1759,7 @@ export function offers(content: Content, state: GameState, character: string): O
         const text = current
           ? `Ask to switch: to ${label.toLowerCase()}`
           : `Ask to join: on ${label.toLowerCase()}`;
-        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text, joins: true };
+        return { kind: 'deal', deal: deal.id, action: 'give', choice: instrument, text, joins: true, ...(endsDay && { endsDay }) };
       });
     }
     if (joins) {
@@ -1763,14 +1774,15 @@ export function offers(content: Content, state: GameState, character: string): O
           action: 'give',
           text: label ? `Ask to join: on ${label.toLowerCase()}` : deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}`,
           joins: true,
+          ...(endsDay && { endsDay }),
         },
       ];
     }
     if (deal.judge === 'model' && deal.say !== undefined) {
-      return [{ kind: 'deal', deal: deal.id, action: 'give', text: `Say: ${deal.say}` }];
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: `Say: ${deal.say}`, ...(endsDay && { endsDay }) }];
     }
     if (deal.judge === 'engine' && !deal.show?.length) {
-      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}` }];
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}`, ...(endsDay && { endsDay }) }];
     }
     return [];
   });
@@ -2644,6 +2656,12 @@ function runEffects(
       const absent = effect.cards ? effect.connect.filter((pin) => pin.when && !allHold(content, next, pin.when)) : [];
       for (const pin of absent) if (pin.hunt) next = addGoal(content, next, pin.hunt, events);
       const present = effect.connect.filter((pin) => !absent.includes(pin));
+      const presentIds = new Set(present.map((p) => p.id));
+      const savedKey = `${next.room}/${hotspot?.id ?? ''}`;
+      const restored =
+        effect.cards && next.savedStrings && Object.hasOwn(next.savedStrings, savedKey)
+          ? next.savedStrings[savedKey]!.filter(([a, b]) => presentIds.has(a) && presentIds.has(b))
+          : [];
       const connecting = {
         pins: withSocketShapes(present, effect.shuffle === true, next.weekSeed),
         ...(absent.length > 0 && {
@@ -2652,7 +2670,7 @@ function runEffects(
         links: effect.links,
         tied: [],
         ...(effect.check === 'end' && { check: 'end' as const, strung: [] }),
-        ...(effect.cards && { cards: effect.cards, strung: [] }),
+        ...(effect.cards && { cards: effect.cards, strung: restored }),
         ...(effect.story && { story: effect.story }),
         ...(effect.middle && { middle: effect.middle }),
         ...(effect.look && { look: effect.look }),

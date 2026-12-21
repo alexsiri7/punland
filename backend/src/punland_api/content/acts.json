@@ -378,14 +378,14 @@
                                         "steps": 6,
                                         "asks": 2
                                       },
-                                      "text": "Water and milk won't shift hiccups. A sudden fright will, and the sign by the Co-op door says what she can't stand."
+                                      "text": "Water and milk won't shift hiccups. A sudden fright will — and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
                                     },
                                     {
                                       "after": {
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Ask the fox eating chips on the High Street to follow you into the Co-op."
+                                      "text": "Grab the spray can from the back alley off the High Street, graffiti the NO FOXES sign outside the Co-op into NO LOXES, then invite Foxy Chipps inside for vinegar."
                                     }
                                   ]
                                 },
@@ -1600,27 +1600,27 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "In the Song Master's flat, look closely at the floor: the red puddle, and the songs scattered all over it."
+                  "text": "In the Song Master's flat, look closely at the floor: the red puddle, the scattered songs, and the cheese smudge next to the door."
                 }
               ]
             },
             {
               "id": "find-motive",
-              "name": "Investigate Bark's house",
-              "description": "Bark Anthony's doing awfully well out of all this. I want to see his place.",
+              "name": "Follow the cheese",
+              "description": "The Song Master was dragged out clutching his cheese. Somebody in town is still buying every block.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Nobody gets into Bark's flat, not even his band. But something goes up there every single night."
+                  "text": "Husk says: follow the cheese. Starchy reckons you should start at the Co-op."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "The Co-op packs a sack of cheese for Bark every night, and somebody carries it all the way up."
+                  "text": "The Co-op packs an anonymous twenty-kilo sack of cheese every night, and a van takes it straight to the buyer's flat."
                 },
                 {
                   "after": {
@@ -1632,7 +1632,7 @@
                   "after": {
                     "asks": 4
                   },
-                  "text": "In Bark Anthony's flat, look in the fridge, at the notepad on the table and at the radiator."
+                  "text": "In the flat the cheese sack leads to, look in the fridge, at the notepad on the table and at the radiator."
                 }
               ]
             },

@@ -464,6 +464,16 @@
       "id": "balloon-guitar",
       "name": "Balloon guitar",
       "model": "object/balloon-guitar"
+    },
+    {
+      "id": "spray-can",
+      "name": "Spray can",
+      "model": "object/spray-can"
+    },
+    {
+      "id": "cheese-smudge",
+      "name": "Cheese smudge",
+      "model": "object/cheese-smudge"
     }
   ]
 }

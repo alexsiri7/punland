@@ -125,7 +125,8 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 
 /** An offer's button text: showing an item, asking for one, or taking a deal's offline face. */
 export function offerText(offer: Offer): string {
-  if (offer.kind === 'say' || offer.kind === 'deal' || offer.kind === 'hint') return offer.text;
+  if (offer.kind === 'deal') return offer.endsDay ? `${offer.text} (ends day)` : offer.text;
+  if (offer.kind === 'say' || offer.kind === 'hint') return offer.text;
   return offer.kind === 'show' ? `Show: ${offer.name}` : `Ask for: ${offer.name}`;
 }
 

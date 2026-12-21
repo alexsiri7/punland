@@ -2629,6 +2629,32 @@ class HighStreet:
                 self._alley_lamp(alley, across + side * 0.28, -11.4)
 
             alley.finish(f"{label}-side-street")
+            if side > 0:
+                # Clickable alley entrance between the Song Master's building and The Co-op (`hit_alley`).
+                entry = room.body()
+                ax0, ax1 = corner + 0.15, face - 0.15
+                entry.plate(
+                    [(ax0, 0.01, wall - 0.15), (ax1, 0.01, wall - 0.15), (ax1, 0.01, wall - 3.6), (ax0, 0.01, wall - 3.6)],
+                    "road",
+                    UP,
+                )
+                # Iron alley bollards framing the mouth & a small enamel ALLEY sign on the Co-op corner
+                for bx in (ax0 + 0.25, ax1 - 0.25):
+                    add_lathe(
+                        entry,
+                        bx,
+                        wall - 0.25,
+                        [(0.0, 0.085), (0.04, 0.09), (0.68, 0.06), (0.74, 0.075), (0.80, 0.0)],
+                        "iron",
+                        sides=8,
+                        smooth=False,
+                    )
+                entry.hull(
+                    box((ax1 - 0.04, 2.05, wall - 0.55), (ax1 + 0.08, 2.38, wall - 0.05)),
+                    "shopfront-deep",
+                )
+                entry_obj = entry.finish("alley-entry")
+                self.room.hotspot("alley", entry_obj, strict=False)
 
             # Receding Victorian terrace blocks with pitched rooflines in the STYLE.md depth ramp!
             front_z = -18.0

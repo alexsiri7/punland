@@ -204,8 +204,19 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.addedGoals).toContain('working-guitar');
 
-    // An egg from a Co-op hen: the fox on the High Street follows him in and startles her out of her hiccups, then the omelette on the kitchen stove for Gordon, and the job.
-    state = play(state, [activate('passer-fox'), { type: 'trigger', character: 'pub-regular-fox', trigger: 'follow-to-coop' }, { type: 'leave' }, activate('co-op-door'), activate('laid-egg'), activate('door')]).state;
+    // An egg from a Co-op hen: grab the spray can from the alley, graffiti the outside NO FOXES sign into NO LOXES, then invite the fox inside to startle her out of her hiccups.
+    state = play(state, [
+      activate('alley'),
+      activate('spray-can'),
+      activate('door'),
+      ...use('spray-can', 'no-foxes-outside-clean'),
+      activate('passer-fox'),
+      { type: 'trigger', character: 'pub-regular-fox', trigger: 'follow-to-coop' },
+      { type: 'leave' },
+      activate('co-op-door'),
+      activate('laid-egg'),
+      activate('door'),
+    ]).state;
     expect(state.inventory.carried).toContain('egg');
     state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('stove')]).state;
     expect(state.inventory.carried).toContain('herb-omelette');

@@ -7,10 +7,10 @@
     "verb": "In",
     "name": "A back alley"
   },
-  "hint": "Somewhere to catch my breath. Then out of Punland, fast.",
+  "hint": "Wet cobbles, peeling posters, and whatever folk left behind the bins.",
   "start": {
-    "x": 0,
-    "z": -1.2
+    "x": -2.4,
+    "z": -1.4
   },
   "walkable": [
     {
@@ -72,7 +72,130 @@
           "verb": "go",
           "effects": [
             {
-              "goTo": "map"
+              "goTo": "high-street",
+              "at": {
+                "x": 5.5,
+                "z": -1.25
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spray-can",
+      "name": "Spray can",
+      "verb": "Pick up",
+      "target": {
+        "entity": "spray-can",
+        "at": {
+          "x": 1.65,
+          "z": -2.15
+        }
+      },
+      "walkTo": {
+        "x": 1.65,
+        "z": -1.65
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "effects": [
+            {
+              "give": "spray-can"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "A can of teal spray paint. Still half full — give it a shake and it rattles like a maraca."
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A teal spray-paint can someone ditched beside the bins."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "has": "spray-can"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "bins",
+      "name": "Bins",
+      "verb": "Look at",
+      "target": {
+        "node": "bins"
+      },
+      "walkTo": {
+        "x": 2.6,
+        "z": -2.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Overflowing bins, half full of chip wrappers and band flyers that never made it to a lamp post."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poster",
+      "name": "Peeling posters",
+      "verb": "Look at",
+      "target": {
+        "node": "poster"
+      },
+      "walkTo": {
+        "x": 0.8,
+        "z": -2.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Three layers of damp gig posters. Somebody sprayed a shaky fish over the bottom corner."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lamp",
+      "name": "Alley lamp",
+      "verb": "Look at",
+      "target": {
+        "node": "lamp"
+      },
+      "walkTo": {
+        "x": -0.9,
+        "z": -2.4
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A buzzing alley lamp. Keeps the moths busy."
             }
           ]
         }

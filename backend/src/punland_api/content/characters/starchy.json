@@ -48,7 +48,7 @@
       ]
     },
     {
-      "line": "The crime scene gave you a suspect: a dog's paw print in the Song Master's flat, and an old chart page with Bark Anthony at number one. Bark Anthony is your suspect.",
+      "line": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door — the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is — never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\"",
       "when": [
         {
           "act": "3"
@@ -58,19 +58,24 @@
         },
         {
           "not": {
+            "flag": "bark-flat-entered"
+          }
+        },
+        {
+          "not": {
             "goal": "clear-name"
           }
         }
       ]
     },
     {
-      "line": "Bark Anthony's flat gave you the motive: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board.",
+      "line": "Following the anonymous cheese sack dropped you straight into Bark Anthony's flat — what a surprise! Now Bark Anthony is your prime suspect: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board.",
       "when": [
         {
           "act": "3"
         },
         {
-          "goal": "find-motive"
+          "flag": "bark-flat-entered"
         },
         {
           "not": {

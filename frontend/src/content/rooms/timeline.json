@@ -572,6 +572,15 @@
               "say": "Tonight?! He's launching a brand-new song on my stage, with my band, while I'm hiding under the covers?"
             },
             {
+              "give": "launch-flyer"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "I'll keep this for motivation."
+            },
+            {
               "set": "news-blood",
               "to": true
             },
