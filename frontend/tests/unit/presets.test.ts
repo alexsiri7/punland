@@ -35,6 +35,24 @@ describe('playtest presets', () => {
     expect(look?.effects.some((e) => 'connect' in e)).toBe(true);
   });
 
+  it('the crows-and-job preset starts in the pub with every crow task and trial chore given, none done', () => {
+    const state = started('crows-and-job');
+    expect(state.room).toBe('pub');
+    expect(state.inventory.carried).toContain('broken-guitar');
+    for (const goal of ['fix-guitar', 'own-song', 'lives-here', 'get-approval', 'connect-amps', 'clean-bathroom', 'cook-for-chef']) {
+      expect(allHold(content, state, [{ shown: goal } as unknown as Condition]), goal).toBe(true);
+      expect(allHold(content, state, [{ goal } as unknown as Condition]), goal).toBe(false);
+    }
+  });
+
+  it("the after-sm-flat preset stands in the Song Master's flat with the scene investigated and Bark the suspect", () => {
+    const state = started('after-sm-flat');
+    expect(state.room).toBe('flat');
+    expect(allHold(content, state, [{ goal: 'find-suspect' } as unknown as Condition])).toBe(true);
+    expect(allHold(content, state, [{ goal: 'find-motive' } as unknown as Condition])).toBe(false);
+    expect(state.inventory.carried).toContain('cop-keys');
+  });
+
   it('the case-board preset opens the board on arrival', () => {
     expect(started('case-board').connecting).toBeDefined();
   });
