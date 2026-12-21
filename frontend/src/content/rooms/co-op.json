@@ -463,13 +463,13 @@
       "target": {
         "entity": "no-foxes-sign",
         "at": {
-          "x": -4.05,
-          "z": -2.1
+          "x": -1.47,
+          "z": -4.18
         }
       },
       "walkTo": {
-        "x": -3.9,
-        "z": -1.55
+        "x": -1.5,
+        "z": -1.3
       },
       "interactions": [
         {
@@ -1261,7 +1261,7 @@
         "node": "noticeboard"
       },
       "walkTo": {
-        "x": -8,
+        "x": -5.61,
         "z": -1.7
       },
       "interactions": [
@@ -1282,13 +1282,13 @@
       "target": {
         "entity": "lesson-flyer",
         "at": {
-          "x": -7.31,
+          "x": -4.92,
           "z": -2.05
         },
         "place": "noticeboard"
       },
       "walkTo": {
-        "x": -6.8,
+        "x": -4.9,
         "z": -1.75
       },
       "interactions": [
@@ -2214,13 +2214,13 @@
       "target": {
         "entity": "launch-flyer",
         "at": {
-          "x": -7.6,
+          "x": -5.21,
           "z": -2.05
         },
         "place": "noticeboard"
       },
       "walkTo": {
-        "x": -6.8,
+        "x": -4.9,
         "z": -1.75
       },
       "interactions": [

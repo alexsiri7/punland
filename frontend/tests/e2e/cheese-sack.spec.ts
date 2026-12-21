@@ -84,7 +84,7 @@ const inTheCoop = {
     'sack-seen': true,
   },
   inventory: {
-    items: ['map', 'gutter-lane-key', 'sardine-tin', 'pumpkin'],
+    items: ['map', 'gutter-lane-key', 'sardine-tin', 'pumpkin', 'sugar-doughnut'],
     pickedUp: ['map', 'gutter-lane-key'],
   },
   stats: { 'sack-weight': 8, weight: 7 },

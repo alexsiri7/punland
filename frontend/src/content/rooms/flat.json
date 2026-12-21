@@ -332,7 +332,10 @@
               "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' Bark's number one! Written here, years before Bark ever sang it."
             },
             {
-              "sound": "sfx/ui-click"
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-old-page"
             },
             {
               "say": "Hold that page up, kid. Click. One for the board.",
@@ -462,7 +465,10 @@
               "gesture": "point"
             },
             {
-              "sound": "sfx/ui-click"
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-paw-print"
             },
             {
               "say": "Hold still, puddle. Click. Paw print, close up. That's going on the board.",

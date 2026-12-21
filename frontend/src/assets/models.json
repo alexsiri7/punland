@@ -1572,6 +1572,119 @@
       }
     },
     {
+      "id": "character/colonel",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/colonel.glb",
+        "placeholder": false,
+        "height": 1.72
+      }
+    },
+    {
+      "id": "object/found-phone",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/found-phone.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/interview-notes",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/interview-notes.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pencil",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pencil.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/booth-photo",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/booth-photo.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/backstage-pass",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/backstage-pass.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/ingredient-money",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/ingredient-money.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cheese-bell-empty",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-bell-empty.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/dirty-plate",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/dirty-plate.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/herb-omelette",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/herb-omelette.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/lifted-print",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/lifted-print.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/milk-bottle",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/milk-bottle.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/pumpkin",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/pumpkin.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/sardine-tin",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/sardine-tin.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "scene/phone-map",
       "kind": "scene",
       "model3d": {

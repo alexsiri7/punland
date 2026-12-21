@@ -43,9 +43,10 @@ export type Command =
   | { type: 'walkToward'; toward: FloorPoint; run?: boolean }
   /**
    * Walks to the hotspot, then runs its interaction, or uses the selected item on it. `near`: where
-   * the character of a moving hotspot (patrol, visit, or server) is now, or will meet the player
-   * (room units). `bystanders`: live positions (room units) of other moving characters in the room
-   * so the player picks a clear sightline without anyone standing in the way.
+   * a moving hotspot (a patrolling/visiting/serving character, or a scrolling scene prop on a belt)
+   * is now, or will meet the player (room units). `bystanders`: live positions (room units) of
+   * other moving characters in the room so the player picks a clear sightline without anyone
+   * standing in the way.
    */
   | { type: 'activate'; hotspot: string; run?: boolean; near?: FloorPoint; bystanders?: readonly FloorPoint[] }
   | { type: 'select'; item: string | null }

@@ -964,6 +964,12 @@ export interface Item {
    * the inventory tries `object/<id>` and falls back to `public/items/<id>.svg`.
    */
   model?: ModelId;
+  /**
+   * The item is an instant photo (schema 1.98): the picture on it, a `.webp` under pictures/, e.g.
+   * pictures/detectives-office/paw-print.webp. When it goes into the bag the print is shown over
+   * the game, developing, and the bag shows it, and its inspector, in place of a 3D model.
+   */
+  photo?: string;
   /** What using other items on this one does. */
   uses?: ItemUse[];
   /**

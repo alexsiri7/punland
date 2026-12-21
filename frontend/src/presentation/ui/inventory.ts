@@ -223,8 +223,16 @@ export function createInventoryBar(
     session.dispatch({ type: 'select', item: id });
     close();
   };
-  /** Starts with the SVG icon and upgrades to the cached 3D thumbnail when available. */
+  /** Starts with the SVG icon and upgrades to the cached 3D thumbnail when available; an instant photo shows its picture. */
   const applyPicture = (img: HTMLImageElement, id: string, signal: AbortSignal) => {
+    // An instant photo (schema 1.98) shows its picture, as a little print.
+    const photo = itemOf(id)?.photo;
+    img.classList.toggle('inventory-thumb-photo', photo !== undefined);
+    if (photo !== undefined) {
+      img.classList.remove('inventory-thumb-3d');
+      img.src = `/${photo}`;
+      return;
+    }
     const model = itemModel(id);
     if (thumbnails.has(model)) {
       const cached = thumbnails.get(model);

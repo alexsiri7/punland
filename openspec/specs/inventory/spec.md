@@ -113,6 +113,20 @@ A `wear` effect SHALL put on an item the player carries (schema 1.36), and do no
 - WHEN content wears, takes off or asks about wearing an item the game lacks
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: Instant photos
+An item MAY be an instant photo of a picture (its `photo`, a `.webp` under `pictures/`, schema 1.98). When one goes into the bag the game SHALL show it over the room as an instant print, developing, until the player puts it in the bag; the bag SHALL show its picture, and inspecting it SHALL show the print again.
+
+#### Scenario: Starchy's photo of the paw print comes out as an instant print and goes into the bag
+- GIVEN Act 3, in the Song Master's flat with Starchy
+- WHEN the cat looks at the red puddle and Starchy's camera clicks
+- THEN the print of the paw print is shown over the room
+- AND WHEN the player puts it in the bag
+- THEN the bag holds the photo, showing its picture
+
+#### Scenario: A photo that isn't there
+- WHEN an item's `photo` is not a `.webp` under `pictures/`, or no such file is under `public/`
+- THEN the content check names the file and the field
+
 ### Requirement: Starting inventory
 A new game SHALL start with the broken guitar in the inventory.
 

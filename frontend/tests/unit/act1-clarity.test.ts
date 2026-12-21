@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type Command, type GameEvent, type GameState, type Goal, hotspotName, newGame } from '../../src/domain';
-import { apply, openQuestions } from '../../src/rules';
+import { apply, isPresent, openQuestions } from '../../src/rules';
 
 const content = loadContent();
 
@@ -153,6 +153,42 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const serveDish = findGoal(act1.goals, 'serve-dish')!;
     const lines = serveDish.onReach![0]!.effects.filter((e) => 'say' in e).map((e) => e.say);
     expect(lines.some((l) => /chain hanging loose/i.test(l))).toBe(true);
+
+    // Taking the unchained cheese swaps cheese-bell for cheese-bell-empty (no Act 1 or Act 3 red herring).
+    const cheeseBellEmpty = content.rooms.kitchen!.hotspots.find((h) => h.id === 'cheese-bell-empty')!;
+    expect(isPresent(content, unchainedState, cheeseBellEmpty)).toBe(false);
+    const afterTake = play(
+      { ...unchainedState, at: { ...content.rooms.kitchen!.start } },
+      [{ type: 'activate', hotspot: 'cheese-bell' }],
+    );
+    expect(afterTake.state.flags['cheese-taken']).toBe(true);
+    expect(afterTake.state.inventory.carried).toContain('cheese');
+    expect(isPresent(content, afterTake.state, cheeseBell)).toBe(false);
+    expect(isPresent(content, afterTake.state, cheeseBellEmpty)).toBe(true);
+
+    // In Act 3, opening the pantry shows the empty glass bell and butter-dish doesn't mislead.
+    const act3Kitchen: GameState = {
+      ...base,
+      act: '3',
+      room: 'kitchen',
+      at: { ...content.rooms.kitchen!.start },
+      flags: { ...base.flags, 'job-offered': true, 'cheese-taken': true },
+      pastGoals: ['get-butter'],
+    };
+    const opened = play(act3Kitchen, [{ type: 'activate', hotspot: 'pantry-closed' }]);
+    const openLines = opened.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(openLines.some((l) => /empty glass bell/i.test(l))).toBe(true);
+    expect(isPresent(content, opened.state, cheeseBell)).toBe(false);
+    expect(isPresent(content, opened.state, cheeseBellEmpty)).toBe(true);
+    const lookedEmpty = play(opened.state, [{ type: 'activate', hotspot: 'cheese-bell-empty' }]);
+    const emptyLines = lookedEmpty.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(emptyLines.some((l) => /whole thing/i.test(l))).toBe(true);
+
+    const butterDish = content.rooms.kitchen!.hotspots.find((h) => h.id === 'butter-dish')!;
+    expect(butterDish.verb).toBe('Look at');
+    const lookedButter = play(opened.state, [{ type: 'activate', hotspot: 'butter-dish' }]);
+    const butterLines = lookedButter.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(butterLines.some((l) => /got my butter/i.test(l))).toBe(false);
   });
 
   it('renames bathroom.last-stall-open to prompt shutting the door and mentions it after flushing', () => {

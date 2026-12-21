@@ -222,7 +222,27 @@ export async function playGame(
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
   const rounds = patrols(session, renderer);
-  session.locate = (hotspot) => rounds.meet(hotspot);
+  let doomFocusHotspot: string | null = null;
+  const syncDoomFocus = () => {
+    if (!doomFocusHotspot) return;
+    const walkingToIt = session.state.walk?.then?.hotspot === doomFocusHotspot;
+    const busy = session.state.cue !== null;
+    if (session.state.room !== 'timeline' || (!walkingToIt && !busy)) {
+      doomFocusHotspot = null;
+      renderer.setDoomFocus?.(null);
+    }
+  };
+  session.watchCommands(syncDoomFocus);
+  session.locate = (hotspot) => {
+    const met = rounds.meet(hotspot);
+    if (met) return met;
+    const moving = renderer.movingHotspotAt?.(hotspot) ?? null;
+    if (moving) {
+      doomFocusHotspot = hotspot;
+      renderer.setDoomFocus?.(hotspot);
+    }
+    return moving;
+  };
   session.bystanders = (except) => rounds.bystanders(except);
   // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
   const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -339,6 +359,7 @@ export async function playGame(
       doom = nextDoom;
       renderer.setDoomSpeed?.(nextDoom);
     }
+    syncDoomFocus();
     syncStudioFilter();
   });
   session.subscribe((event) => {
@@ -435,6 +456,10 @@ export async function playGame(
       // data-picture: the picture the picture view shows, for tests to wait on.
       picture: (file) => {
         container.dataset.picture = file;
+      },
+      // data-photo: the instant photo showing, for tests to wait on.
+      photo: (file) => {
+        container.dataset.photo = file;
       },
       ...(editChat && { editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement) => void editChat(character, lines, host) }),
     },

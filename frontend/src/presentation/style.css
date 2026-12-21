@@ -1032,6 +1032,128 @@ body {
  * the line as its caption, on a card of flyer paper over the middle of the scene. It takes no
  * clicks: a click goes on to the room, as it would with a line over a head.
  */
+/*
+ * An instant photo (schema 1.98): the print out of Starchy's camera, over a dimmed room, sliding
+ * up and developing from a pale blank. Paper-white frame, thick at the foot where its name is
+ * written; light from the upper left, a hard flat shadow (STYLE.md).
+ */
+.instant-print {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(18px * var(--s));
+  background: rgb(20 18 24 / 0.6);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.instant-print[hidden] {
+  display: none;
+}
+
+.game.busy .instant-print,
+.game.busy .instant-print * {
+  cursor: pointer !important;
+}
+
+.instant-card {
+  width: calc(460px * var(--s));
+  margin: 0;
+  padding: calc(16px * var(--s)) calc(16px * var(--s)) 0;
+  transform: rotate(-2deg);
+  border-radius: calc(4px * var(--s));
+  background: var(--ui-text);
+  box-shadow: calc(10px * var(--s)) calc(12px * var(--s)) 0 var(--cast-shadow);
+}
+
+.instant-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--cast-shadow);
+}
+
+.instant-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The milky blank a print comes out as, which clears as it develops. */
+.instant-veil {
+  position: absolute;
+  inset: 0;
+  background: var(--muted-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.instant-print.developing .instant-veil {
+  opacity: 1;
+}
+
+.instant-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(84px * var(--s));
+  padding: 0 calc(8px * var(--s));
+  font: calc(30px * var(--s)) / 1.05 var(--font-sign);
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--cast-shadow);
+}
+
+.instant-keep {
+  padding: calc(9px * var(--s)) calc(18px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(8px * var(--s));
+  background: var(--sign-gold);
+  font: 600 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ui-ground);
+  cursor: pointer;
+}
+
+.instant-keep:hover,
+.instant-keep:focus-visible {
+  background: var(--sign-gold-hover);
+  outline: none;
+}
+
+.ui.phone .instant-print {
+  bottom: auto;
+  height: var(--canvas-height);
+  gap: 10px;
+}
+
+.ui.phone .instant-card {
+  width: calc(var(--canvas-height) * 0.8);
+  padding: 8px 8px 0;
+}
+
+.ui.phone .instant-caption {
+  min-height: 44px;
+  font-size: max(18px, calc(30px * var(--s)));
+}
+
+.ui.phone .instant-keep {
+  min-height: 44px;
+  font-size: 15px;
+}
+
+/* An inventory item that is an instant photo shows its picture in a little white frame. */
+.inventory-thumb-photo {
+  box-sizing: border-box;
+  padding: 3px 3px 9px;
+  border-radius: 2px;
+  background: var(--ui-text);
+  object-fit: cover;
+}
+
 .post {
   position: absolute;
   left: 50%;
@@ -4164,15 +4286,15 @@ body {
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  font: 400 calc(56px * var(--s)) / 1 var(--font-sign);
+  aspect-ratio: 3 / 1;
+  font: 400 calc(36px * var(--s)) / 1 var(--font-sign);
   color: var(--ui-text);
   opacity: 0.85;
 }
 
 .strings-board.deduction .strings-missing .strings-label {
   color: var(--ui-text);
-  font: italic 500 calc(13px * var(--s)) / 1.2 var(--font-ui);
+  font: italic 500 calc(12px * var(--s)) / 1.15 var(--font-ui);
 }
 
 .strings-wanting {
@@ -4600,11 +4722,11 @@ body {
 .week-results-sheet {
   display: flex;
   flex-direction: column;
-  gap: calc(14px * var(--s));
-  width: calc(520px * var(--s));
+  gap: calc(12px * var(--s));
+  width: calc(580px * var(--s));
   max-width: 90%;
-  max-height: 86%;
-  padding: calc(24px * var(--s)) calc(28px * var(--s));
+  max-height: 90%;
+  padding: calc(20px * var(--s)) calc(24px * var(--s));
   border: 1px solid var(--slot-edge);
   border-radius: calc(10px * var(--s));
   background: var(--ui-ground);
@@ -4612,25 +4734,38 @@ body {
 }
 
 .week-results-title {
+  flex-shrink: 0;
   margin: 0;
-  font: 400 calc(44px * var(--s)) / 1 var(--font-sign);
+  font: 400 calc(38px * var(--s)) / 1 var(--font-sign);
   letter-spacing: 0.04em;
   color: var(--sign-gold);
 }
 
 .week-results-status {
+  flex-shrink: 0;
   margin: 0;
   font: 500 calc(16px * var(--s)) / 1.4 var(--font-ui);
   font-style: italic;
   color: var(--muted-text);
 }
 
-.week-results-recap {
+.week-results-body {
   display: flex;
   flex-direction: column;
-  gap: calc(8px * var(--s));
+  gap: calc(10px * var(--s));
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: calc(4px * var(--s));
+}
+
+.week-results-recap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
   margin: 0;
-  padding: 0 0 calc(10px * var(--s));
+  padding: 0 0 calc(8px * var(--s));
   border-bottom: 1px solid var(--divider);
   list-style: none;
 }
@@ -4640,34 +4775,35 @@ body {
 }
 
 .week-results-recap-item {
-  padding: calc(8px * var(--s)) calc(12px * var(--s));
+  padding: calc(7px * var(--s)) calc(11px * var(--s));
   border-left: calc(3px * var(--s)) solid #6fe39c;
   border-radius: calc(4px * var(--s));
   background: rgb(111 227 156 / 0.08);
-  font: 500 calc(15px * var(--s)) / 1.35 var(--font-ui);
+  font: 500 calc(14px * var(--s)) / 1.3 var(--font-ui);
   color: var(--ui-text);
 }
 
 .week-results-news {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: calc(10px * var(--s));
+  gap: calc(8px * var(--s));
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
 .week-results-item {
-  padding: calc(10px * var(--s)) calc(12px * var(--s));
+  padding: calc(8px * var(--s)) calc(11px * var(--s));
   border-left: calc(3px * var(--s)) solid var(--sign-gold);
   border-radius: calc(4px * var(--s));
   background: var(--slot);
-  font: 500 calc(16px * var(--s)) / 1.35 var(--font-ui);
+  font: 500 calc(15px * var(--s)) / 1.3 var(--font-ui);
   color: var(--ui-text);
 }
 
 .week-results-close {
+  flex-shrink: 0;
   align-self: flex-end;
   padding: calc(10px * var(--s)) calc(20px * var(--s));
   border: 1px solid var(--slot-edge);
@@ -5984,6 +6120,16 @@ body {
   font: 400 calc(18px * var(--s)) / 1.1 var(--font-sign);
   letter-spacing: 0.04em;
   color: var(--sign-gold);
+}
+
+/* Visually hidden colon separating speaker name and line for screen readers and text output. */
+.strings-said-sep {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* A string or lead dragged from a pin to another (Alex 2026-12-13): drawn under the pointer. */

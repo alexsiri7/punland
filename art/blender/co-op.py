@@ -780,9 +780,13 @@ class CoOp:
         sign_a = self.room.sign("aisle-sign", "TINS · JARS · CAT FOOD", "cream", 0.11, (sx, 2.68, -2.265), spacing=1.1)
         self.room.hotspot("aisle", ai.finish("aisle"), sign_a, strict=False)
 
-        # --- By the door: a trolley bay and the community noticeboard. ---
+        # --- By the door: a trolley bay and, on the wall over it, the community noticeboard. ---
+        # The board hangs in the bay between the pilasters at x -6.8 and -4.42 (dx along from the
+        # bay to its left, where it hung first), above the trolleys; the gumball machine stands in
+        # that left bay now.
         nb = self.room.body()
-        x0, x1 = -8.9, -7.1
+        dx = 2.39
+        x0, x1 = -8.9 + dx, -7.1 + dx
         z = BACK_Z + 0.02
         add_box(nb, (x0 - 0.08, 1.05, z), (x1 + 0.08, 2.35, z + 0.07), "wood-dark")
         add_box(nb, (x0, 1.12, z + 0.05), (x1, 2.28, z + 0.09), "cereal-amber")
@@ -795,12 +799,13 @@ class CoOp:
             (-7.55, 1.30, 0.32, 0.30, "tin-violet"),
         )
         for cx, cy, cw, chh, col in cards:
+            cx += dx
             add_box(nb, (cx, cy, z + 0.09), (cx + cw, cy + chh, z + 0.10), col)
             add_box(nb, (cx + cw * 0.45, cy + chh - 0.05, z + 0.10), (cx + cw * 0.55, cy + chh - 0.01, z + 0.11), "poster-red")
         self.room.hotspot("noticeboard", nb.finish("noticeboard"), sign_n, strict=False)
         # Prop place on the board's face, in the gap between the violet and teal cards, where the
         # Song Master's flyer is pinned (`place_noticeboard`, object/flyer, printed side out).
-        self.room.place_node("noticeboard", (-7.31, 1.64, z + 0.112), facing=3)
+        self.room.place_node("noticeboard", (-7.31 + dx, 1.64, z + 0.112), facing=3)
         # Trolleys nested in a bay: wire baskets on wheels, in the shop's green.
         for k in range(3):
             tx = -6.55 + k * 0.22
@@ -814,8 +819,8 @@ class CoOp:
                     add_cyl_y(body, cx, 0.06, 0.88, cz, 0.01, "coop-teal", sides=5)
                     add_ellipsoid(body, (cx, 0.05, cz), (0.035, 0.05, 0.02), "cord", segs=6, rings=3)
             add_box(body, (tx + 0.30, 0.98, tz - 0.25), (tx + 0.34, 1.02, tz + 0.25), "poster-red")
-        # A gumball machine beside the trolleys.
-        gx, gz = -5.55, BACK_Z + 0.45
+        # A gumball machine in the bay left of the trolleys, clear of the noticeboard.
+        gx, gz = -8.0, BACK_Z + 0.45
         add_cyl_y(body, gx, 0.0, 0.75, gz, 0.05, "poster-red", sides=8)
         add_box(body, (gx - 0.14, 0.75, gz - 0.14), (gx + 0.14, 0.92, gz + 0.14), "poster-red")
         add_ellipsoid(body, (gx, 1.08, gz), (0.17, 0.17, 0.17), "glass", segs=12, rings=6)

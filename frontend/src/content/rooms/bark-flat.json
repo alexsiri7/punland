@@ -154,7 +154,10 @@
               "say": "And right at the back, a carton of BEET IT! 'Family squeezed since for ever.' A dog who drinks beetroot juice?"
             },
             {
-              "sound": "sfx/ui-click"
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-fridge"
             },
             {
               "say": "Don't shut it. Click. A dog with a fridge full of cheese, for the board.",
@@ -253,7 +256,10 @@
               "say": "Handcuffs. One cuff is locked round the radiator pipe. The other hangs open, smeared yellow, and covered in teeth marks."
             },
             {
-              "sound": "sfx/ui-click"
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-cuffs"
             },
             {
               "say": "Click. Cuffs in a pop star's flat, chewed half through. That goes on the board.",
@@ -385,7 +391,10 @@
               "say": "There it is, in ink: 'a house you build yourself.' Brand-new lines, the ink barely dry."
             },
             {
-              "sound": "sfx/ui-click"
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-notepad"
             },
             {
               "say": "Open it at that page. Click. And the notepad.",
@@ -519,6 +528,9 @@
             },
             {
               "sound": "sfx/camera-shutter"
+            },
+            {
+              "give": "photo-bark-print"
             },
             {
               "say": "Click. One paw, lifted clean. That goes next to the one from the flat.",

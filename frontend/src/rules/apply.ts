@@ -667,9 +667,16 @@ function step(content: Content, state: GameState, command: Command, events: Game
           Boolean(hotspot.target.serves) ||
           isVisitingHotspot(roomOf(content, state.room), hotspot));
       const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
-      const to = isCharacter
-        ? talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders)
-        : clearOfCharacters(content, state, hotspot.walkTo);
+      let to: FloorPoint;
+      if (isCharacter) {
+        to = talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders);
+      } else if (command.near !== undefined) {
+        const { floor, space } = walkingIn(content, state.room);
+        const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
+        to = clearOfCharacters(content, state, space.from(nearestFree(space.to(command.near), floor, around)));
+      } else {
+        to = clearOfCharacters(content, state, hotspot.walkTo);
+      }
       // Small on a map, the player runs to a pin.
       const run = command.run || (item === null && isPin(hotspot));
       return walkTo(select(state, null, events), to, { hotspot: hotspot.id, item }, events, run || undefined);
@@ -1652,7 +1659,8 @@ function interact(
  * silent while a character holds what you need"), the same as without a conversation: show it each
  * carried item it reacts to now with more than words (a present hotspot of it with a `use` of the
  * item whose conditions hold and that does more than `say`, or a trigger of its that may fire with the item as its `useItem`), and ask for the item a
- * trigger of its gives, when that trigger has no `useItem` and may fire now.
+ * trigger of its gives, when that trigger has no `useItem` or `ask` and may fire now (a trigger
+ * with `ask` is offered in those words).
  */
 /** The player's question to a musician with a band deal (choose: plays), while it is not ready to give (#608). */
 export const JOIN_QUESTION = 'Ask: will you join my band?';
@@ -1683,6 +1691,11 @@ export function offers(content: Content, state: GameState, character: string): O
     // Triggers with `useItem` are offered via `shown` while the player carries `useItem`,
     // and fall back to `asked` when the trigger is still valid without carrying `useItem`
     // (e.g., paying 20 Punds in wages instead of Gordon's ingredient money).
+    // A trigger with the player's own words (`ask`, schema 1.90) is offered as those words (`said`
+    // below), never as "Ask for: <item>": the item may not be what the player asks for at all (the
+    // beet cop's keys come from posing for a photo, so "Ask for: the beet cop's keys" played the
+    // photo shoot as his answer to being asked for his keys).
+    if (t.ask !== undefined) return [];
     if ((t.useItem !== undefined && state.inventory.carried.includes(t.useItem)) || !triggerOf(content, state, character, t.id)) return [];
     const fired = { ...state, fired: [...state.fired, firedKey(character, t.id)] };
     const reaction = t.onFire.find(({ when }) => allHold(content, fired, when));

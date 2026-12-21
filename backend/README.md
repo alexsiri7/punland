@@ -73,7 +73,7 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   sessions signed in on the dev site (`PUNLAND_DEV_ORIGINS`) go out on it, so -dev's spend shows
   apart from the live game's. Unset, the dev site uses `REQUESTY_API_KEY` too. Agents' evals and
   scripts use a third key of their own, never either of these.
-- Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) model-backed turns per UTC day,
+- Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (500) model-backed turns per UTC day,
   shared across every character and both sites and counted in memory (a restart resets them).
   Past that, characters answer without the model until the day turns over.
 - Conversations are kept per player and character in the `conversations` table (a bundle
@@ -97,18 +97,18 @@ it is the socket address. IPv6 addresses count per /64.
 
 - Requests: `POST /dialogue/turn` 20 at once then 20 a minute; `PUT`/`DELETE /saves` and
   `GET /saves` 30 at once then 30 a minute each. Past that, 429.
-- Model calls per UTC day: `PUNLAND_DAILY_MODEL_CALLS` (1000) for everyone together and
-  `PUNLAND_CLIENT_MODEL_CALLS` (300) per address. Each call counts, so a turn that calls the
+- Model calls per UTC day: `PUNLAND_DAILY_MODEL_CALLS` (5000) for everyone together and
+  `PUNLAND_CLIENT_MODEL_CALLS` (1200) per address. Each call counts, so a turn that calls the
   model twice counts twice. Past either, the character says its canned line, as when the model
   is unavailable.
 - Storage: at most `PUNLAND_MAX_SAVES` (10000) saves and `PUNLAND_MAX_STORAGE_MB` (50) MB in
   the `saves` and `conversations` tables together. Past either, a new player's save answers 507
   and stays in the browser, and a new conversation is kept in memory; players already stored keep
   saving. One address starts at most 20 new players' saves a day (429 past that).
-- Per Google account, whatever the address: `PUNLAND_ACCOUNT_TURNS_PER_DAY` (100) chat turns a
+- Per Google account, whatever the address: `PUNLAND_ACCOUNT_TURNS_PER_DAY` (500) chat turns a
   day (above), save writes `PUNLAND_ACCOUNT_SAVE_BURST` (10) at once then
   `PUNLAND_ACCOUNT_SAVES_PER_MINUTE` (20) a minute (429 past that), saves of at most
-  `PUNLAND_MAX_SAVE_KB` (64) KiB (413), and `PUNLAND_SAVE_SLOTS` (1) save slots (422 for others).
+  `PUNLAND_MAX_SAVE_KB` (512) KiB (413), and `PUNLAND_SAVE_SLOTS` (1) save slots (422 for others).
   `POST /auth/google` is limited to 10 a minute per address and `POST /saves/import` to 5.
 - Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
 - Improv chat lengths (read at startup): a typed reply is at most `PUNLAND_REPLY_MAX_CHARS` (300)
