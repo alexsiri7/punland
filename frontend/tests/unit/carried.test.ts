@@ -114,7 +114,7 @@ describe('climbing into the cheese sack', () => {
       events.push(...step.events);
     }
     state = step.state;
-    return { lines: said(events), room: state.room };
+    return { lines: said(events), room: state.room, state, events };
   }
 
   it('the scale says what the cat weighs with everything he carries', () => {
@@ -130,5 +130,29 @@ describe('climbing into the cheese sack', () => {
     const right = climb(['sardine-tin', 'pumpkin']);
     expect(right.lines).toContain('Right, on the scale with you... 20...');
     expect(right.room).toBe('bark-flat');
+  });
+
+  // Alex 2026-12-21: the ride is heard in the dark, and a click gets the cat out of the sack,
+  // which lies on the floor in the middle of Bark's flat.
+  it('rides in the dark to Bark\'s flat, and the cat climbs out when the player says so', () => {
+    const ride = climb(['sardine-tin', 'pumpkin']);
+    expect(ride.room).toBe('bark-flat');
+    expect(ride.lines.slice(-4)).toEqual(['Ouch!', "What's that?", 'Nothing.', "I think I'm safe. I can get out."]);
+    expect(ride.state.fade).toBe('black');
+    expect(ride.state.prompting?.options.map((o) => o.text)).toEqual(['Climb out of the sack']);
+    expect(ride.events.filter((e) => e.type === 'faded').map((e) => (e as { fade: string }).fade)).toEqual(['out']);
+
+    let step = apply(content, ride.state, { type: 'answer', option: 0 });
+    const events = [...step.events];
+    for (let i = 0; i < 2000 && (step.state.walk || step.state.cue); i++) {
+      step = apply(content, step.state, { type: 'tick', dtMs: 100 });
+      events.push(...step.events);
+    }
+    expect(events.find((e) => e.type === 'faded')).toMatchObject({ fade: 'in' });
+    expect(step.state.fade).toBeUndefined();
+    expect(said(events)[0]).toBe('Cheddar in my ears. Worth it.');
+    const bag = content.rooms['bark-flat']!.hotspots.find((h) => h.id === 'cheese-sack')!;
+    expect(bag.presentWhen).toEqual([{ flag: 'sack-delivered' }]);
+    expect(step.state.flags['sack-delivered']).toBe(true);
   });
 });

@@ -677,6 +677,37 @@
           ]
         }
       ]
+    },
+    {
+      "id": "cheese-sack",
+      "name": "Cheese sack",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-sack",
+        "at": {
+          "x": 0,
+          "z": -0.85
+        }
+      },
+      "walkTo": {
+        "x": 0.6,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "My ride. I will smell of cheddar for a week."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "sack-delivered"
+        }
+      ]
     }
   ],
   "onStart": [
@@ -693,11 +724,55 @@
       ],
       "effects": [
         {
-          "fade": "in",
-          "ms": 1200
+          "wait": 1000
         },
         {
           "sound": "sfx/footstep"
+        },
+        {
+          "sound": "sfx/door"
+        },
+        {
+          "say": "Ouch!",
+          "by": "rival"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "say": "What's that?",
+          "by": "rival"
+        },
+        {
+          "say": "Nothing."
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "sound": "sfx/footstep"
+        },
+        {
+          "sound": "sfx/door"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "say": "I think I'm safe. I can get out."
+        },
+        {
+          "prompt": "In the dark, in the cheese.",
+          "options": [
+            {
+              "text": "Climb out of the sack",
+              "effects": []
+            }
+          ]
+        },
+        {
+          "fade": "in",
+          "ms": 1200
         },
         {
           "say": "Cheddar in my ears. Worth it."
