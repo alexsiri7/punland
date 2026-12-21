@@ -132,13 +132,12 @@ type Suggestion = readonly [string, () => void, string?];
 /**
  * The replies and buttons to offer, at most MAX_SUGGESTIONS, in their order. What moves the talk
  * on keeps its place first: what the character holds or a deal's face (`shows`), then a reply that
- * shows an item, then plain replies in the order given; a reply that leaves goes first, since
- * Leave is at the head anyway.
+ * shows an item, then a goodbye (every turn offers one), then plain replies in the order given.
  */
 export function suggested(replies: readonly Suggestion[], shows: readonly Suggestion[]): readonly Suggestion[] {
   const all = [...replies, ...shows];
   if (all.length <= MAX_SUGGESTIONS) return all;
-  const rank = (s: Suggestion, i: number) => (i >= replies.length ? 0 : s[2]?.startsWith('Show:') ? 1 : s[2] === 'Leave' ? 3 : 2);
+  const rank = (s: Suggestion, i: number) => (i >= replies.length ? 0 : s[2]?.startsWith('Show:') ? 1 : s[2] === 'Leave' ? 2 : 3);
   const kept = new Set(
     all
       .map((s, i) => ({ i, r: rank(s, i) }))

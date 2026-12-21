@@ -10,10 +10,10 @@ describe('suggested replies (Alex 2026-12-21: at most four)', () => {
     expect(texts(suggested([reply('a'), reply('b'), reply('c')], [reply('Ask for: key')]))).toEqual(['a', 'b', 'c', 'Ask for: key']);
   });
 
-  it('cuts to four, keeping what the character holds, then shows, then the earliest replies, a goodbye last', () => {
+  it('cuts to four, keeping what the character holds, then shows, then a goodbye, then the earliest replies', () => {
     const replies = [reply('a'), reply('Bye.', 'Leave'), reply('b'), reply('Look!', 'Show: guitar'), reply('c')];
     const shows = [reply('Ask for: key')];
     expect(MAX_SUGGESTIONS).toBe(4);
-    expect(texts(suggested(replies, shows))).toEqual(['a', 'b', 'Look!', 'Ask for: key']);
+    expect(texts(suggested(replies, shows))).toEqual(['a', 'Bye.', 'Look!', 'Ask for: key']);
   });
 });
