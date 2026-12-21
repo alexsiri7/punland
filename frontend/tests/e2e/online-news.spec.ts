@@ -11,7 +11,8 @@ import {
 // What is new in the online world flashes, and so do the doors that lead to it and the Online
 // world's button while the player is on the street (Alex, 2026-12-10; rules `news`). Only what is
 // new about the player since they first came in flashes, not everything on the first visit
-// (Alex, 2026-12-12).
+// (Alex, 2026-12-12). In another online room, the Phone button flashes while it leads to news
+// (Alex, 2026-12-21).
 
 // A morning of Act 2: Online opens the morning after the phone is found.
 const act2Online = {
@@ -44,6 +45,18 @@ test("Only what comes after the first visit flashes, until it is looked at, and 
   const followers = page.locator('[data-hotspot="followers-10"]');
   await expect(followers).toHaveAttribute("data-new", "");
   await expect(page.locator('[data-hotspot="superfan"]')).not.toHaveAttribute("data-new", "");
+  // The news is in this room: the phone has nothing else to show.
+  const phone = page.getByRole("button", { name: "Phone" });
+  await expect(phone).not.toHaveAttribute("data-new", "");
+
+  // In another online room, the phone flashes while the feed's news is unseen (Alex, 2026-12-21).
+  await phone.click();
+  await expect(game(page)).toHaveAttribute("data-scene", "phone-map");
+  await clickHotspot(page, "Trending");
+  await expect(game(page)).toHaveAttribute("data-scene", "trending");
+  await skipLines(page);
+  await expect(page.getByRole("button", { name: "Phone" })).toHaveAttribute("data-new", "");
+  await page.screenshot({ path: "/tmp/punland-news-phone.png" });
 
   // From the street, the Online world flashes while that is unseen.
   await worlds(page).getByRole("button", { name: "Reality" }).click();

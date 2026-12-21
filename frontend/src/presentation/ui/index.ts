@@ -621,6 +621,8 @@ function createRoomControls(
     const now = session.news?.();
     hotspots.mark(new Set(now?.hotspots ?? []));
     switcher?.mark(new Set(now?.worlds ?? []));
+    // The Phone button (the world's map, in the inventory bar) flashes for news elsewhere online.
+    inventory.querySelector('.inventory-map')?.toggleAttribute('data-new', now?.phone === true);
   };
   showWorlds();
 
