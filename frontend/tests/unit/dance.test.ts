@@ -5,7 +5,7 @@ import { Actor } from '../../src/presentation/three3d/actor';
 import { DANCE_S, DANCES, danceClip } from '../../src/presentation/three3d/dance';
 import { modelFiles } from './support/files';
 
-// Scenes spec, "Leaning and playing in place": any biped dances (schema 1.100) without a clip of its own.
+// Scenes spec, "Dancing": any biped dances (schema 1.100) without a clip of its own.
 
 async function model(id: string): Promise<Object3D> {
   const gltf = await new GLTFLoader().parseAsync(modelFiles[`models/characters/${id}.glb`]!.slice().buffer, '');

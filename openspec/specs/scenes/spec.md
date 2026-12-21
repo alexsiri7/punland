@@ -638,15 +638,16 @@ The content check SHALL name the file and field of a `seat` (a placement's, a st
 ### Requirement: Leaning and playing in place
 A character placed with the pose `lean` (schema 1.38) SHALL rest with its forearms on a counter in front of it, and one placed with a stage loop (`strum`, `sing`, `drum`, `keys`, `trumpet`, `bass`, `tambourine` or `bongos`) SHALL play it wherever it would stand idle, in the band or not.
 
+#### Scenario: A regular leaning on the bar
+- WHEN a room places a character with `pose: lean` facing the bar
+- THEN it leans on the bar where it would stand idle, and stands to talk
+
+### Requirement: Dancing
 A character placed with a dance as its pose (`dance`, `disco` or `twist`, schema 1.100) SHALL dance wherever it would stand idle, its feet kept to the floor, and a `perform` MAY have the player or a character dance. Any biped SHALL dance without its model having a clip for it, and everyone dancing in a room SHALL keep the same beat, whenever each started.
 
 #### Scenario: Everyone dancing
 - WHEN a room places its characters with dances for their poses, and a cutscene has the player `perform: dance`
 - THEN they all dance, on the same beat, until the player's `perform` of null
-
-#### Scenario: A regular leaning on the bar
-- WHEN a room places a character with `pose: lean` facing the bar
-- THEN it leans on the bar where it would stand idle, and stands to talk
 
 ### Requirement: Playing on stage
 A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip.

@@ -79,7 +79,7 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
 });
 
 test('The party carries on upstairs after the first show, and then the pub is closed', async ({ page }) => {
-  // Requirement: Leaning and playing in place, "Everyone dancing"; a room lit for a party (Alex 2026-12-21).
+  // Requirement: Dancing, "Everyone dancing"; a room lit for a party (Alex 2026-12-21).
   test.slow();
   const flags = { 'pub-closed': false, 'closing-started': false, 'took-scarf': false, 'lost-box-out': false };
   await seedSave(page, { ...closingUp({ flags }), room: 'pub-party' } as never);
