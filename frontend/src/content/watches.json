@@ -1350,6 +1350,37 @@
           "reachGoal": "hunt-rubbing"
         }
       ]
+    },
+    {
+      "id": "online-next-morning",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "not": {
+            "flag": "online-announced"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "online-announced",
+          "to": true
+        },
+        {
+          "announce": "Now you can go online!",
+          "at": "online"
+        }
+      ]
     }
   ]
 }

@@ -1,9 +1,20 @@
 import { expect, test } from './fixtures';
-import { continueGame, conversation, game, hotspot, seedSave, stubDialogue, useItemOn, worlds } from './play';
+import {
+  continueGame,
+  conversation,
+  game,
+  hotspot,
+  seedSave,
+  skipLines,
+  stubDialogue,
+  useItemOn,
+  worlds,
+} from './play';
 
 // Acceptance tests for the Act 2 opening night in the pub (Alex 2026-12-20): the cat carries the
 // glasses back to the bar before the bartender's chat opens (dialogue spec, "An interaction that
-// closes the chat before its talk"), and he won't go online in front of her.
+// closes the chat before its talk"); Online opens only the next morning, and he
+// can't leave the pub that night.
 
 /** Closing up after the first show: every glass cleared, the scarf in the cat's bag. */
 const closingUp = (more: { flags?: Record<string, boolean>; items?: string[] } = {}) => ({
@@ -50,12 +61,19 @@ test('The glasses go back on the bar before the bartender chat opens', async ({ 
   await expect(conversation(page)).toBeVisible({ timeout: 60_000 });
 });
 
-test("The cat won't go online in front of the bartender", async ({ page }) => {
-  // Requirement: a world's button may run a reaction instead of going in (worlds spec, schema 1.63).
-  await seedSave(page, closingUp({ flags: { 'scarf-boxed': true, 'online-open': true }, items: ['found-phone'] }) as never);
+test("Online opens the morning after the phone, and the cat can't leave the pub that night", async ({ page }) => {
+  // Requirement: worlds open when their conditions hold (Alex 2026-12-21: not until the morning after
+  // he finds the phone); nothing takes him out of the pub before the glasses are in.
+  test.slow();
+  await seedSave(page, closingUp({ flags: { 'cleared-closing-pint-long': false, 'scarf-boxed': true, 'online-open': true, 'dream-open': true }, items: ['found-phone'] }) as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
-  await worlds(page).getByRole('button', { name: /online/i }).click();
-  await expect(game(page)).toHaveAttribute('data-say', "I'll try this when she's not looking.");
+  await expect(worlds(page).getByRole('button', { name: /online/i })).toBeDisabled();
+  // Not out by the map, nor off into a dream (the stairs and kitchen: tests/unit/act2-opening-night.test.ts).
+  await page.getByRole('button', { name: /^map$/i }).click();
+  await expect(game(page)).toHaveAttribute('data-say', /bring her the glasses/, { timeout: 20_000 });
+  await skipLines(page);
+  await worlds(page).getByRole('button', { name: /dream/i }).click();
+  await expect(game(page)).toHaveAttribute('data-say', /bring her the glasses/, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });

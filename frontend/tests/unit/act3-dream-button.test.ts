@@ -33,7 +33,10 @@ describe("the Dream button in Act 3", () => {
   });
 
   it("still goes into the dream in Act 2", () => {
-    const { state } = apply(content, inOffice("2"), {
+    // After the opening night: the glasses are in and the bartender's talk is done.
+    const act2 = inOffice("2");
+    const after = { ...act2, goals: [...act2.goals, "help-close"], flags: { ...act2.flags, "band-name-asked": true } };
+    const { state } = apply(content, after, {
       type: "enterWorld",
       world: "dream",
     });

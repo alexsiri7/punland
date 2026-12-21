@@ -1118,6 +1118,45 @@
       "interactions": [
         {
           "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "sound": "sfx/door"
@@ -1147,6 +1186,45 @@
         "z": -3.1
       },
       "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+            }
+          ]
+        },
         {
           "verb": "go",
           "when": [
