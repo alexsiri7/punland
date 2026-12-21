@@ -2499,6 +2499,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-pint-long",
               "to": true
             },
@@ -2506,7 +2509,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -2519,11 +2522,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -2620,6 +2633,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-chips",
               "to": true
             },
@@ -2627,7 +2643,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -2640,11 +2656,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -2741,6 +2767,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-pint-round",
               "to": true
             },
@@ -2748,7 +2777,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -2761,11 +2790,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -2862,6 +2901,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-wine",
               "to": true
             },
@@ -2869,7 +2911,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -2882,11 +2924,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -2983,6 +3035,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-pint-high",
               "to": true
             },
@@ -2990,7 +3045,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -3003,11 +3058,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -3103,6 +3168,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-milk",
               "to": true
             },
@@ -3110,7 +3178,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -3123,11 +3191,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -3224,6 +3302,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "set": "cleared-closing-pint-booth",
               "to": true
             },
@@ -3231,7 +3312,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -3244,11 +3325,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -3420,6 +3511,9 @@
           ],
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "take": "woolly-scarf"
             },
             {
@@ -3452,7 +3546,7 @@
               "to": true
             },
             {
-              "hold": "tray"
+              "hold": "glass-tray"
             },
             {
               "say": "That's the lot. Not a glass left in the place. Not one."
@@ -3465,11 +3559,21 @@
               }
             },
             {
+              "say": "Lovely. Put them there, I'll wash.",
+              "by": "bartender"
+            },
+            {
+              "gesture": "give"
+            },
+            {
               "putAway": true
             },
             {
-              "say": "Lovely. Put them there, I'll wash.",
-              "by": "bartender"
+              "set": "glasses-on-bar",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
             },
             {
               "say": "Not bad, kid. And that song of yours... I can't get it out of my head.",
@@ -3559,6 +3663,46 @@
               "goal": "help-close"
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "glasses-on-bar",
+      "name": "Empty glasses",
+      "verb": "Look at",
+      "target": {
+        "entity": "glass-tray",
+        "at": {
+          "x": 2.16,
+          "z": -2.55
+        },
+        "place": "bar-stool-3"
+      },
+      "walkTo": {
+        "x": 2.16,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Every last one. The good ones, too."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "glasses-on-bar"
+        },
+        {
+          "not": {
+            "flag": "band-name-asked"
+          }
         }
       ]
     },

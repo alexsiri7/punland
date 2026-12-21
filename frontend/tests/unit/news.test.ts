@@ -36,7 +36,7 @@ function play(
 const online = (room: string, more: Partial<GameState> = {}): GameState => ({
   ...newGame(content),
   act: "2",
-  flags: { "online-open": true },
+  flags: { "online-open": true, "page-made": true },
   room,
   at: content.rooms[room]!.start ?? newGame(content).at,
   visited: ["coach-station", room],
@@ -98,7 +98,7 @@ describe("news in the online world", () => {
     expect(news(content, state).hotspots).not.toContain("likes");
     expect(news(content, { ...state, room: "timeline" }).hotspots).not.toContain("thread");
     expect(news(content, { ...state, room: "trending" }).hotspots).not.toContain(
-      "kale-ie-jenner",
+      "treadmill",
     );
   });
 
@@ -111,9 +111,8 @@ describe("news in the online world", () => {
     expect(news(content, cutscene).hotspots).toEqual([]);
   });
 
-  it("flashes the door to a room with news, and through it to the rooms beyond", () => {
+  it("flashes the app tile on the phone map leading to a room with news", () => {
     const state = seen(online("trending"));
-    // The board of charts in trending gets a line it never had: two rooms away through the timeline.
     const more = { ...state, stats: { ...state.stats, followers: 12 } };
     expect(news(content, { ...more, room: "feed" }).hotspots).toContain("followers-10");
     const looked = play({ ...more, room: "feed" }, { type: "activate", hotspot: "followers-10" }).state;
@@ -121,7 +120,7 @@ describe("news in the online world", () => {
     const charted = seen(far);
     const later = { ...charted, stats: { ...charted.stats, "online-presence": 500 } };
     expect(news(content, { ...later, room: "feed" }).hotspots).toContain("likes");
-    expect(news(content, { ...later, room: "trending" }).hotspots).toContain("to-timeline");
+    expect(news(content, { ...later, room: "phone-map" }).hotspots).toContain("bird-place");
   });
 
   it("flashes the Online world only for news the player can reach from where they come in", () => {

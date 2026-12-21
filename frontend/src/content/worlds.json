@@ -8,7 +8,8 @@
     {
       "id": "online",
       "name": "Online",
-      "start": "feed",
+      "start": "phone-map",
+      "map": "phone-map",
       "locked": "I'm not online. Not yet.",
       "unlockWhen": [
         {
@@ -16,6 +17,23 @@
         }
       ],
       "press": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'll try this when she's not looking."
+            }
+          ]
+        },
         {
           "when": [
             {

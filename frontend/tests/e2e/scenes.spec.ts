@@ -103,6 +103,37 @@ test('Clicking during the Arrival', async ({ page }) => {
   expect(await playerPosition(page)).toEqual(ARRIVAL_END);
 });
 
+test('Skipping a cutscene', async ({ page }) => {
+  // Requirement: Skipping a cutscene. While the Arrival plays, Skip is up; a press of it ends the
+  // Arrival at once, the player where its moves leave him, with control back.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
+  const skip = page.getByRole('button', { name: 'Skip the cutscene' });
+  await expect(skip).toBeVisible();
+  await page.screenshot({ path: '/tmp/punland-skip.png' });
+  await skip.click();
+  await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 2_000 });
+  await expect(skip).toBeHidden();
+  expect(await playerPosition(page)).toEqual(ARRIVAL_END);
+});
+
+test('Skipping a walk in a cutscene', async ({ page }) => {
+  // Requirement: Skipping a line. "." also cuts short a cutscene's walk: the Arrival's walks and
+  // pauses go by at once, a press each, far quicker than they play.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
+  const started = Date.now();
+  for (let i = 0; i < 60 && (await game(page).getAttribute('data-cue')) === 'on'; i++) {
+    await page.keyboard.press('.');
+    await page.waitForTimeout(50);
+  }
+  await expect(game(page)).toHaveAttribute('data-cue', 'off');
+  expect(Date.now() - started).toBeLessThan(10_000);
+  expect(await playerPosition(page)).toEqual(ARRIVAL_END);
+});
+
 test('The coach station', async ({ page }) => {
   // Requirement: The coach station. Its hint, and the cop, the map stand, the departures board
   // and the way out.

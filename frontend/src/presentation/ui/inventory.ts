@@ -1,4 +1,4 @@
-import type { ModelId } from '../../domain';
+import { type ModelId, worldMapOf } from '../../domain';
 import type { Session } from '../session';
 
 /** Pixel dimension of the cached square 3D item thumbnail, shared by the panel tile and held chip. */
@@ -23,6 +23,8 @@ const BAG = 'M5 9h14l-1 11H6L5 9zM9 9V7a3 3 0 0 1 6 0v2M5 9l2 4h10l2-4';
 const CROSS = 'M7 7l10 10M17 7L7 17';
 /** A map folded in three, on a 24 unit grid. */
 const MAP = 'M3 6.5l6-2.5 6 2.5 6-2.5v13.5l-6 2.5-6-2.5-6 2.5V6.5zM9 4v13.5M15 6.5V20';
+/** A smartphone outline with a home dot, shown in place of the Map button when Online. */
+const PHONE = 'M7 3h10a1.5 1.5 0 0 1 1.5 1.5v15a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19.5v-15A1.5 1.5 0 0 1 7 3zM10.5 18.2h3';
 /** A magnifying glass for inspecting an item up close, on a 24 unit grid. */
 const LOUPE = 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4.2-4.2';
 
@@ -125,23 +127,30 @@ export function createInventoryBar(
   empty.textContent = 'Nothing in the bag.';
   panel.append(head, list, empty);
 
+  const hasWorldMap = () => {
+    const room = session.content.rooms[session.state.room];
+    return room !== undefined && session.content.worlds.some((w) => w.id === room.world && worldMapOf(session.content, w) !== undefined);
+  };
+  const anyWorldMap = session.content.worlds.some((w) => worldMapOf(session.content, w) !== undefined);
   const mapItem =
     Object.entries(session.content.items).find(([, def]) =>
       (def.onUse ?? []).some((reaction) => reaction.effects.some((effect) => 'goTo' in effect)),
     )?.[0] ?? null;
   let map: HTMLButtonElement | null = null;
-  if (mapItem !== null) {
+  let mapIconPath: SVGPathElement | null = null;
+  if (mapItem !== null || anyWorldMap) {
     map = doc.createElement('button');
     map.type = 'button';
     map.className = 'inventory-map';
-    map.setAttribute('aria-label', itemName(mapItem));
-    map.title = `${itemName(mapItem)} (M)`;
+    const svg = icon(doc, MAP);
+    mapIconPath = svg.querySelector('path');
+    map.append(svg);
     map.setAttribute('aria-keyshortcuts', 'M');
-    map.append(icon(doc, MAP));
     map.addEventListener('click', () => {
       on.click?.();
       close();
-      session.dispatch({ type: 'useItem', item: mapItem });
+      if (hasWorldMap()) session.dispatch({ type: 'openWorldMap' });
+      else if (mapItem !== null) session.dispatch({ type: 'useItem', item: mapItem });
     });
   }
 
@@ -310,8 +319,13 @@ export function createInventoryBar(
     bag.title = 'Inventory';
     held.hidden = selected === null;
     if (map) {
-      map.hidden = mapItem === null || !carried.includes(mapItem);
+      const phoneMode = hasWorldMap();
+      map.hidden = !phoneMode && (mapItem === null || !carried.includes(mapItem));
       element.classList.toggle('inventory-has-map', !map.hidden);
+      const label = phoneMode ? 'Phone' : mapItem !== null ? itemName(mapItem) : 'Map';
+      map.setAttribute('aria-label', label);
+      map.title = `${label} (M)`;
+      if (mapIconPath) mapIconPath.setAttribute('d', phoneMode ? PHONE : MAP);
     }
     if (selected !== null) {
       applyPicture(heldIcon, selected, signal);
@@ -334,7 +348,10 @@ export function createInventoryBar(
   }
   render();
   session.subscribe((event) => {
-    if (event.type === 'roomChanged') close();
+    if (event.type === 'roomChanged') {
+      close();
+      render();
+    }
     if (event.type === 'pickedUp' || event.type === 'itemAdded') flash(event.item);
     if (
       event.type === 'pickedUp' ||

@@ -171,11 +171,11 @@ const APART = ['proxy_', 'mirror_', 'floor_'];
 /** A character's face parts, which face.ts and the gaze find by material. */
 const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth']);
 /**
- * Placeholder lettering the room hides and writes over at run time (the feed's `[BAND NAME]`
- * banner, its follower line and the like counter's number, room.ts): merged, hiding the node would
- * leave its letters drawn.
+ * Placeholder lettering or animated meshes the room hides, writes over, or translates at run time
+ * (the feed's band banner, follower line, like counter, inbox unread counter, and doomscroll belt
+ * chevrons): merged, hiding or moving the node would break them.
  */
-const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count']);
+const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count', 'unread-count', 'belt_chevrons', 'sky_day', 'seen_pupils']);
 
 /**
  * Draws each part of a model that is in one flat toon colour together with its neighbours, in
@@ -201,7 +201,7 @@ export function merged(model: Object3D): void {
     if (REDRAWN.has(object.name)) return;
     let holder: Object3D = model;
     for (let o: Object3D | null = object.parent; o && o !== model; o = o.parent) {
-      if (APART.some((p) => o!.name.startsWith(p)) || o.name === 'floor') return;
+      if (APART.some((p) => o!.name.startsWith(p)) || o.name === 'floor' || REDRAWN.has(o.name)) return;
       // A bone moves what hangs from it, such as a hat on the head: those merge only with each other.
       if (holder === model && ((o as Bone).isBone || KEPT.some((p) => o!.name.startsWith(p)))) holder = o;
     }

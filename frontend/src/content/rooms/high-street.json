@@ -2023,6 +2023,40 @@
           }
         }
       ]
+    },
+    {
+      "id": "bunny-taylor",
+      "name": "Bunny Taylor",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bunny-taylor",
+        "at": {
+          "x": -6.8,
+          "z": -1.35
+        }
+      },
+      "walkTo": {
+        "x": -6.35,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bunny-taylor"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A rabbit in a studded 80s rock jacket and hair big enough to have its own postcode. She looks like she's waiting for a wind machine."
+            }
+          ]
+        }
+      ]
     }
   ],
   "onStart": [

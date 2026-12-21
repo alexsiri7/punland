@@ -1,0 +1,149 @@
+import { expect, test } from './fixtures';
+import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
+
+test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Doomscroll, Studio Filters, Act 3 Inbox, Trending & Bunny Taylor', async ({
+  page,
+}) => {
+  test.slow();
+
+  // 1. Phone Home Screen & Phone icon button
+  await seedSave(page, {
+    room: 'phone-map',
+    act: '2',
+    goals: [],
+    flags: { 'online-open': true },
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
+  await expect(page.getByRole('button', { name: 'Phone', exact: true })).toBeVisible();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/online-phone-map.png' });
+
+  // 2. Cookie-Bridge: runs in the chat drawer (not a modal), Reject escalates without Leave, Accept gives deadpan Cookie and crosses to Bird Place
+  await clickHotspot(page, 'The Bird Place');
+  await expect(game(page)).toHaveAttribute('data-scene', 'cookie-bridge', { timeout: 15_000 });
+  const chat = page.locator('.dialogue');
+  await expect(chat).toBeVisible({ timeout: 15_000 });
+  await expect(chat.getByRole('button', { name: 'Leave' })).toBeHidden();
+  await expect(chat.getByRole('button', { name: /Reject all/i })).toBeVisible({ timeout: 20_000 });
+  await page.screenshot({ path: 'test-results/online-cookie-bridge.png' });
+  await chat.getByRole('button', { name: /Reject all/i }).click();
+  await expect(chat.getByRole('button', { name: /give me the cookie/i })).toBeVisible({ timeout: 25_000 });
+  await expect(chat).toContainText(/47 Trusted Baking Partners/i);
+  await chat.getByRole('button', { name: /give me the cookie/i }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 25_000 });
+  await skipLines(page);
+  await expect(page.locator('[data-hotspot="create-page"]')).toBeAttached();
+  await expect(page.locator('[data-hotspot="page"]')).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/online-bird-place-before.png' });
+
+  // Create Band Page -> Taz Devil whirlwind builds the corner!
+  await clickHotspot(page, 'Empty plot');
+  await expect(page.locator('[data-hotspot="page"]')).toBeAttached({ timeout: 20_000 });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: 'test-results/online-bird-place-taz.png' });
+  await skipLines(page);
+  await page.waitForTimeout(1600);
+  await skipLines(page);
+  await page.screenshot({ path: 'test-results/online-bird-place.png' });
+
+  // Click Moon in upper-right sky -> transforms into Sun & bright Day Mode; click Sun -> back to Moon & Night!
+  await clickHotspot(page, 'Moon');
+  await expect(game(page)).toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
+  await expect(page.locator('[data-hotspot="sun"]')).toBeAttached();
+  await expect(page.locator('[data-hotspot="moon"]')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'test-results/online-bird-place-day.png' });
+  await skipLines(page);
+  await clickHotspot(page, 'Sun');
+  await expect(game(page)).not.toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
+  await expect(page.locator('[data-hotspot="moon"]')).toBeAttached();
+
+  // 3. Doomscroll Feed corridor
+  await seedSave(page, {
+    room: 'timeline',
+    act: '2',
+    goals: [],
+    flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
+    stats: { followers: 50, musicians: 1, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'test-results/online-doomscroll.png' });
+
+  // 4. Photo Studio live filter
+  await seedSave(page, {
+    room: 'photo-booth',
+    act: '2',
+    goals: [],
+    flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
+    stats: { followers: 50, musicians: 1, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'photo-booth');
+  await clickHotspot(page, 'Filters');
+  const filterDialog = page.getByRole('dialog', { name: /filter/i });
+  await expect(filterDialog).toBeVisible({ timeout: 15_000 });
+  await filterDialog.getByRole('button', { name: /Coffee/i }).click();
+  await expect(game(page)).toHaveAttribute('data-studio-filter', 'coffee', { timeout: 10_000 });
+  await page.waitForTimeout(350);
+  await page.screenshot({ path: 'test-results/online-photo-studio-coffee.png' });
+
+  // 5. Act 3 WhatsApp Inbox lounge with Starchy & Husk + 42 UNREAD
+  await seedSave(page, {
+    room: 'inbox',
+    act: '3',
+    goals: ['find-out'],
+    flags: {
+      'online-open': true,
+      'cookies-accepted': true,
+      'page-made': true,
+      'band-quit-msgs': true,
+      'detectives-ad': true,
+    },
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/online-inbox-act3.png' });
+  // Walk to the right side of the lounge so the SEEN CRT eyes visibly track Paws across the room
+  await clickHotspot(page, 'Typing');
+  await page.waitForTimeout(1400);
+  await page.screenshot({ path: 'test-results/online-inbox-eyes-right.png' });
+
+  // 6. Clean Trending arena
+  await seedSave(page, {
+    room: 'trending',
+    act: '2',
+    goals: [],
+    flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
+    stats: { followers: 120, musicians: 2, practice: 1, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'trending');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/online-trending.png' });
+
+  // 7. Bunny Taylor on the High Street
+  await seedSave(page, {
+    room: 'high-street',
+    at: { x: -6.2, z: -0.75 },
+    act: '1',
+    goals: [],
+    flags: {},
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'high-street');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: 'test-results/bunny-taylor-street.png' });
+});

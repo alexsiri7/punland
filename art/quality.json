@@ -743,7 +743,7 @@
     },
     "scene/feed": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/feed"
     },
     "scene/flat": {
@@ -763,7 +763,7 @@
     },
     "scene/inbox": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/inbox"
     },
     "scene/kitchen": {
@@ -803,7 +803,7 @@
     },
     "scene/photo-booth": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/photo-booth"
     },
     "scene/pub": {
@@ -833,12 +833,12 @@
     },
     "scene/timeline": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/timeline"
     },
     "scene/trending": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-20",
       "previews": "docs/screenshots/blender/trending"
     },
     "object/guitar-fallen": {
@@ -1010,6 +1010,36 @@
       "status": "passed",
       "date": "2026-12-19",
       "previews": "docs/screenshots/blender/sardine-tin"
+    },
+    "character/cookie-badger": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/cookie-badger"
+    },
+    "character/bunny-taylor": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/bunny-taylor"
+    },
+    "object/balloon-guitar": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/balloon-guitar"
+    },
+    "object/browser-cookie": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/browser-cookie"
+    },
+    "scene/cookie-bridge": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/cookie-bridge"
+    },
+    "scene/phone-map": {
+      "status": "passed",
+      "date": "2026-12-20",
+      "previews": "docs/screenshots/blender/phone-map"
     }
   }
 }

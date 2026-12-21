@@ -715,6 +715,8 @@ export interface World {
   name: string;
   /** The room the player arrives in the first time they enter the world. */
   start: RoomId;
+  /** Optional map/home-screen room opened by the Phone/Map shortcut while in this world (e.g. `phone-map` in Online). */
+  map?: RoomId;
   /** Why the world can't be entered yet; an unlocked world leaves it out. */
   locked?: string;
   /** With `locked`, the world opens once all of these hold; without them a locked world stays locked. */
@@ -725,6 +727,19 @@ export interface World {
    * says first, a flag that lets the next press in). With none holding, the button goes in.
    */
   press?: Reaction[];
+}
+
+/**
+ * The map/home-screen room for a world (e.g. `phone-map` in Online): returns explicit `world.map`
+ * when present, or falls back to `world.start` when a non-street world starts on `phone-map` so
+ * live Annie exports work before Annie's world schema carries `map`.
+ */
+export function worldMapOf(content: Content, world: World): RoomId | undefined {
+  if (world.map !== undefined) return world.map;
+  if (world.id !== 'street' && world.start === 'phone-map' && Object.hasOwn(content.rooms, 'phone-map')) {
+    return world.start;
+  }
+  return undefined;
 }
 
 /** A reusable thing a room can place (content/characters.json, content/objects.json). */

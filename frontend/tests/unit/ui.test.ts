@@ -1130,6 +1130,25 @@ describe('the DOM UI', () => {
         expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Two things, kid.');
       });
 
+      it('an interaction that closes the chat before its talk plays in the room until the talk (dialogue spec, "An interaction that closes the chat before its talk")', () => {
+        const { game, panel, speech, talkTo } = pub([
+          { closeChat: true },
+          { say: "That's the lot." },
+          // The cat carries the glasses back to the bar: seen in the room, no drawer over it.
+          { move: 'player', to: { x: 600, y: 550 } },
+          { say: "Lovely. Put them there, I'll wash.", by: 'bartender' },
+        ]);
+        talkTo();
+        while (game.state.cue && speech.hidden) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(speech.hidden).toBe(false);
+        expect(speech.textContent).toContain("That's the lot.");
+        expect(panel.hidden).toBe(true);
+        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+        expect(game.state.at).toEqual({ x: 600, y: 550 });
+        expect(game.state.talking).toBe('bartender');
+        expect(panel.hidden).toBe(false);
+      });
+
       it("the player has just said a line to the character: it is his first line in the chat, and the character answers it", async () => {
         const { game, panel, log, talkTo } = pub([{ say: "Hi, I'm the cat, and I want to be a star!", to: 'bartender' }]);
         talkTo();

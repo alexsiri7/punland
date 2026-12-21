@@ -54,6 +54,8 @@ export type Command =
   /** A carried item used on its own: its `onUse`, or with none that holds, it is selected. */
   | { type: 'useItem'; item: string }
   | { type: 'enterWorld'; world: string }
+  /** Opens (or closes when already on it) the current world's map/home screen (e.g. the Phone screen when Online). */
+  | { type: 'openWorldMap' }
   /** Once the room is first shown in a play: the room's `onStart` cutscene, if one holds. */
   /**
    * Runs the room's cutscene: the first onStart reaction whose conditions hold, or the one
@@ -156,7 +158,8 @@ export type Command =
   | { type: 'songComposed'; lines: string[] | null; score?: number | null; reason?: string | null }
   /**
    * Skips the line up ("."): the line's own time in a cutscene is cut short, and every queue
-   * showing lines moves on to the next (`skipped`).
+   * showing lines moves on to the next (`skipped`). Any other wait of a cutscene (a walk, a door,
+   * a fade, a title card, a pause) is cut short too, and what it waited for is over at once.
    */
   | { type: 'skip' }
   /**
@@ -240,8 +243,12 @@ export type GameEvent =
    */
   | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId }
   | { type: 'hushed' }
-  /** The line up was skipped: show the next one now. */
-  | { type: 'skipped' }
+  /**
+   * The line up was skipped: show the next one now. `hurried`: a cutscene's wait for something
+   * playing out was cut short, so every walk, way through a door, fade and title card under way
+   * is over at once.
+   */
+  | { type: 'skipped'; hurried?: true }
   | { type: 'pickedUp'; item: string; hotspot: string }
   /** The selected item was used on the hotspot: one of its `use` interactions took it. */
   | { type: 'used'; item: string; hotspot: string }

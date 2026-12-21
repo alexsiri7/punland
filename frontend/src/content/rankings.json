@@ -126,6 +126,16 @@
           ]
         },
         {
+          "id": "bunny-taylor",
+          "name": "Bunny Taylor",
+          "character": "bunny-taylor",
+          "score": [
+            {
+              "value": 525
+            }
+          ]
+        },
+        {
           "id": "bob-marrow",
           "name": "Bob Marrow",
           "character": "bob-marrow",

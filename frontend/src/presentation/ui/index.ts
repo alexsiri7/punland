@@ -24,6 +24,7 @@ import type { CharacterAiStore } from './characterAi';
 import { type ChatLine, createDialoguePanel, type DialogueBackend } from './dialogue';
 import { createFade } from './fade';
 import { createCaption } from './caption';
+import { createSkipButton } from './skip';
 import { createFullscreenToggle } from './fullscreen';
 import { createHotspotLayer } from './hotspots';
 import { createItemInspector } from './inspector';
@@ -266,6 +267,9 @@ export function mountUi(
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
+  const skip = createSkipButton(doc, session);
+  // A cutscene starts and ends between frames as well as on the session's events.
+  renderer.frame(() => skip.update());
   overlay.root.append(
     progress.goals,
     progress.news,
@@ -287,6 +291,8 @@ export function mountUi(
     speech.element,
     conversation.element,
     callouts.element,
+    // Over the drawer and the lines said, under the views that take every click while open.
+    skip.element,
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,

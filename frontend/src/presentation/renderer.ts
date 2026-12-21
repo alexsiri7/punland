@@ -47,6 +47,10 @@ export interface SceneView {
   bandName?: string;
   /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */
   page?: BandPage;
+  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign. */
+  unreadCount?: number;
+  /** Kinetic Doomscroll travelator speed multiplier (1.0 normal, faster in Act 3 climax). */
+  doomSpeed?: number;
 }
 
 /**
@@ -266,6 +270,11 @@ export interface Renderer {
    */
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[], run?: boolean): void;
   /**
+   * Every `moveEntity` and `through` under way is over at once: each entity, and the player, is
+   * where its way ends (a cutscene's wait skipped, `skipped` with `hurried`).
+   */
+  hurry?(): void;
+  /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").
    * The setting carries over into the next room drawn.
@@ -392,6 +401,14 @@ export interface Renderer {
   setBandName?(name: string | null): void;
   /** The feed scene's band page: follower count, posts and the band's faces in its photo frames (#608). */
   setPage?(page: BandPage): void;
+  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign. */
+  setUnreadCount?(count: number): void;
+  /** Kinetic Doomscroll travelator speed multiplier on the feed corridor (`timeline`). */
+  setDoomSpeed?(speed: number): void;
+  /** Plays the cartoon Taz-Devil whirlwind animation when Paws builds his Band Page in `feed`. */
+  playPageBuild?(): void;
+  /** Switches The Bird Place between cozy Dark Mode (night) and sunny Light Mode (day, sun on). */
+  setDayMode?(day: boolean): void;
   /**
    * Projected bounds of the feed scene's `band-name` banner in scene pixels, or null when the
    * current room has no `band-name` sign (schema 1.50, #602).

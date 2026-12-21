@@ -1,10 +1,15 @@
 import {
+  AmbientLight,
   Box3,
+  BoxGeometry,
+  CylinderGeometry,
   DirectionalLight,
   CanvasTexture,
   Color,
   DoubleSide,
   Euler,
+  Group,
+  HemisphereLight,
   Light,
   LinearFilter,
   MathUtils,
@@ -22,6 +27,7 @@ import {
   SRGBColorSpace,
   Scene,
   SkinnedMesh,
+  TorusGeometry,
   Vector2,
   Vector3,
 } from "three";
@@ -67,10 +73,10 @@ import {
   RoomParticles,
 } from "./particles";
 
-/** The feed's four photo frames on the fence (art/blender/feed.py): their centres across and up, and a face's size. */
-const PAGE_FRAME_XS = [-1.675, -0.625, 0.425, 1.475] as const;
-const PAGE_FRAME_Y = 1.39;
-const PAGE_FACE_SIZE = 0.42;
+/** The feed's four photo frames on the right-hand Band Page corner (art/blender/feed.py): their centres across and up, and a face's size. */
+const PAGE_FRAME_XS = [0.76, 1.36, 1.96, 2.56] as const;
+const PAGE_FRAME_Y = 1.28;
+const PAGE_FACE_SIZE = 0.34;
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -396,6 +402,9 @@ const SEAT_LOWER_MAX = 0.06;
 const TWIST_CHEST = 0.4;
 const TWIST_MS = 220;
 
+/** How many times over `hurry` ends the trips under way and those they lead on to (a walk on from a door). */
+const HURRY_ROUNDS = 4;
+
 /** An entity on its way somewhere (a `move`): the points of its way, how far along it each is, and its time on it. */
 interface Trip {
   points: Vector3[];
@@ -571,7 +580,34 @@ export class Room {
     angle: number;
     baseQuat: Quaternion;
     basePos: Vector3;
+    scrollX: number;
+    scrollScale: number;
   } | null = null;
+  /** Kinetic Doomscroll corridor travelator (`timeline.py`): belt chevrons + scrolling feed stations. */
+  private doomBelt: {
+    chevrons: Object3D;
+    chevronBaseX: number;
+    chevronPhase: number;
+    stations: {
+      id: string;
+      node: Object3D;
+      basePos: Vector3;
+      pivot: Vector3;
+      offsetX: number;
+      scale: number;
+    }[];
+  } | null = null;
+  private doomSpeed = 1;
+  /** The Inbox Lounge's suspicious `SEEN` CRT pupils (`inbox.py`), tracking Paws as Paws moves. */
+  private seenEyes: {
+    node: Object3D;
+    basePos: Vector3;
+    centerWorld: Vector3;
+    curX: number;
+    curY: number;
+    initialized: boolean;
+  } | null = null;
+  private playerWantedClip: AnimationName = "idle";
   private ambientTimeS = 0;
   /** Brief floor ring pulsing where the player clicked/tapped to walk (with a second outer ring when running). */
   private walkRing: Mesh<RingGeometry, MeshBasicMaterial> | null = null;
@@ -637,6 +673,37 @@ export class Room {
   } | null = null;
   private pageKey = "";
   private likeCountText = "0";
+  /** Dynamic unread counter on the inbox's `unread-count` split-flap sign (`art/blender/inbox.py`). */
+  private unreadSign: {
+    node: Object3D;
+    center: Vector3;
+    planeWidth: number;
+    planeHeight: number;
+    z: number;
+    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
+    texture: CanvasTexture | null;
+  } | null = null;
+  private unreadCountText = "";
+  /** Active cartoon Taz-Devil whirlwind building the Band Page in `feed`. */
+  private tazBuild: {
+    group: Group;
+    cones: { mesh: Mesh; speed: number; baseY: number }[];
+    rings: { mesh: Mesh; speed: number; tilt: number }[];
+    debris: { mesh: Mesh; radius: number; height: number; phase: number; speed: number }[];
+    geometries: { dispose(): void }[];
+    materials: { dispose(): void }[];
+    targets: { node: Object3D; basePos: Vector3 }[];
+    playerOrigin: Vector3 | null;
+    playerRotY: number;
+    elapsedS: number;
+    durationS: number;
+  } | null = null;
+  /** Optional Light/Dark mode sun & sky nodes in `feed` plus baseline light intensities. */
+  private dayModeNodes: {
+    sun: Object3D | null;
+    sky: Object3D | null;
+    baseLights: { light: Light; intensity: number; color: Color }[];
+  } | null = null;
   private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
@@ -702,8 +769,12 @@ export class Room {
       this.mirrors = makeMirrors(model, this.scene, compact);
       this.initGlowShimmers(model);
       this.initAmbientProps(model);
+      this.initDoomBelt(model);
+      this.initSeenEyes(model);
+      this.initDayMode(model);
       this.initBandSign(model);
       this.initPage(model);
+      this.initUnreadSign(model);
     }
     this.scene.updateMatrixWorld(true);
     this.key = light(this.scene, this.camera, lit, {
@@ -850,6 +921,8 @@ export class Room {
       );
     }
     room.setBandName(view.bandName ?? null);
+    room.setUnreadCount(view.unreadCount ?? 0);
+    room.setDoomSpeed(view.doomSpeed ?? 1);
     if (room.page) {
       room.page.node.visible = false;
       room.followerSubText = formatBandSub(
@@ -875,6 +948,8 @@ export class Room {
     this.disposed = true;
     this.disposeBandSignMesh();
     this.disposePageMeshes();
+    this.disposeUnreadSignMesh();
+    this.disposeTazBuild();
     this.setHover(null);
     this.particles.dispose();
     for (const crowd of this.crowds.values()) crowd.dispose();
@@ -1282,6 +1357,7 @@ export class Room {
   }
 
   play(who: string, clip: AnimationName): void {
+    if (who === "player") this.playerWantedClip = clip;
     const facing = this.seated.get(who);
     const object = this.entities.get(who);
     if (
@@ -1663,6 +1739,41 @@ export class Room {
     }
   }
 
+  /**
+   * Every trip `dtMs` further on (Infinity: to its end); those at their end done, and what waited
+   * for them (a walk on from a door, a way out through one) started.
+   */
+  private advanceTrips(dtMs: number): void {
+    const done: string[] = [];
+    for (const [hotspot, trip] of this.trips) {
+      const object = this.objectOf(hotspot);
+      trip.elapsed += dtMs;
+      const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
+      if (object) this.alongTrip(object, trip, t);
+      if (t >= 1) {
+        this.trips.delete(hotspot);
+        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? "idle");
+        this.arriving.delete(hotspot);
+        if (trip.door === "out") this.wentOut(hotspot);
+        done.push(hotspot);
+      }
+    }
+    for (const hotspot of done) {
+      const after = this.afterTrip.get(hotspot);
+      this.afterTrip.delete(hotspot);
+      after?.();
+    }
+  }
+
+  /**
+   * Every walk, glide and way through a door under way is over at once (Renderer.hurry: a skipped
+   * cutscene wait): each is where its way ends, and what waited for it goes and is over too.
+   */
+  hurry(): void {
+    for (let i = 0; i < HURRY_ROUNDS && this.trips.size > 0; i++)
+      this.advanceTrips(Number.POSITIVE_INFINITY);
+  }
+
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
   animate(dtMs: number): void {
     // Undo the previous frame's additive gaze before animation mixers update bones so unkeyed rigs never accumulate.
@@ -1678,26 +1789,7 @@ export class Room {
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     this.standAll(dtMs);
     this.twistAll(dtMs);
-    const done: string[] = [];
-    for (const [hotspot, trip] of this.trips) {
-      const object = this.objectOf(hotspot);
-      trip.elapsed += dtMs;
-      const t = Math.min(1, Math.max(0, trip.elapsed / trip.ms));
-      if (object) this.alongTrip(object, trip, t);
-      if (t >= 1) {
-        this.trips.delete(hotspot);
-        this.actors.get(hotspot)?.play(this.arriving.get(hotspot) ?? "idle");
-        this.arriving.delete(hotspot);
-        if (trip.door === "out") this.wentOut(hotspot);
-        done.push(hotspot);
-      }
-    }
-    // What waited for a trip to end (a walk on from a door, a way out through one).
-    for (const hotspot of done) {
-      const after = this.afterTrip.get(hotspot);
-      this.afterTrip.delete(hotspot);
-      after?.();
-    }
+    this.advanceTrips(dtMs);
     this.swingDoors(dtMs);
     this.turnAll(dtMs);
     this.pace(dtMs);
@@ -1710,6 +1802,9 @@ export class Room {
     this.pulseWalkRing(dtMs);
     this.ambientTimeS += dtMs / 1000;
     this.shimmerGlows();
+    this.animateDoomBelt(dtMs);
+    this.animateSeenEyes(dtMs);
+    this.animateTazBuild(dtMs);
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
     this.aimView(dtMs);
@@ -2098,7 +2193,377 @@ export class Room {
       angle: 0,
       baseQuat: stories.quaternion.clone(),
       basePos: stories.position.clone(),
+      scrollX: 0,
+      scrollScale: 1,
     };
+  }
+
+  /** Whether this room runs continuous world animation (such as Doomscroll belt or Taz build whirlwind). */
+  get hasContinuousMotion(): boolean {
+    return this.doomBelt !== null || this.tazBuild !== null;
+  }
+
+  /** Finds optional Day/Night (`sky_day`) backdrop node in `feed` for Moon ↔ Sun toggling. */
+  private initDayMode(model: Object3D): void {
+    const sky = model.getObjectByName("sky_day") ?? null;
+    if (!sky) return;
+    sky.visible = false;
+    const baseLights: { light: Light; intensity: number; color: Color }[] = [];
+    this.scene.traverse((obj) => {
+      if (obj instanceof DirectionalLight || obj instanceof AmbientLight || obj instanceof HemisphereLight) {
+        baseLights.push({ light: obj, intensity: obj.intensity, color: obj.color.clone() });
+      }
+    });
+    this.dayModeNodes = { sun: null, sky, baseLights };
+  }
+
+  /** Flips The Bird Place between cozy Dark Mode (dusk/night) and bright Light Mode (sun on!). */
+  setDayMode(day: boolean): void {
+    const dm = this.dayModeNodes;
+    if (!dm) return;
+    if (dm.sun) dm.sun.visible = day;
+    if (dm.sky) dm.sky.visible = day;
+    for (const entry of dm.baseLights) {
+      if (day) {
+        entry.light.intensity = entry.intensity * 1.48;
+        entry.light.color.copy(entry.color).lerp(new Color(0xfff5d6), 0.55);
+      } else {
+        entry.light.intensity = entry.intensity;
+        entry.light.color.copy(entry.color);
+      }
+    }
+  }
+
+  /** Spawns a cartoon Taz-Devil dust whirlwind over the Bird Place Band Page corner as Paws builds it. */
+  playTazBuild(): void {
+    this.disposeTazBuild();
+    const group = new Group();
+    group.name = "taz-build-whirlwind";
+    const originX = 1.66;
+    const originZ = -1.25;
+    group.position.set(originX, 0, originZ);
+
+    const geometries: { dispose(): void }[] = [];
+    const materials: { dispose(): void }[] = [];
+    const cones: { mesh: Mesh; speed: number; baseY: number }[] = [];
+    const rings: { mesh: Mesh; speed: number; tilt: number }[] = [];
+    const debris: { mesh: Mesh; radius: number; height: number; phase: number; speed: number }[] = [];
+
+    const funnelSpecs = [
+      { top: 0.42, bottom: 0.14, h: 0.65, y: 0.34, color: 0xe6dac4, opacity: 0.86, speed: 22 },
+      { top: 0.72, bottom: 0.36, h: 0.85, y: 1.02, color: 0xd9cbb2, opacity: 0.78, speed: -26 },
+      { top: 1.04, bottom: 0.62, h: 0.85, y: 1.76, color: 0xc9dbe3, opacity: 0.66, speed: 20 },
+    ];
+    for (const spec of funnelSpecs) {
+      const geo = new CylinderGeometry(spec.top, spec.bottom, spec.h, 14, 1, true);
+      const mat = new MeshBasicMaterial({
+        color: spec.color,
+        transparent: true,
+        opacity: spec.opacity,
+        side: DoubleSide,
+        depthWrite: false,
+      });
+      geometries.push(geo);
+      materials.push(mat);
+      const mesh = new Mesh(geo, mat);
+      mesh.position.y = spec.y;
+      group.add(mesh);
+      cones.push({ mesh, speed: spec.speed, baseY: spec.y });
+    }
+
+    for (let i = 0; i < 5; i++) {
+      const r = 0.28 + i * 0.18;
+      const geo = new TorusGeometry(r, 0.036, 6, 20);
+      const mat = new MeshBasicMaterial({
+        color: i % 2 === 0 ? 0xf5ecd9 : 0x6fd8e6,
+        transparent: true,
+        opacity: 0.85,
+      });
+      geometries.push(geo);
+      materials.push(mat);
+      const mesh = new Mesh(geo, mat);
+      mesh.position.y = 0.26 + i * 0.42;
+      const tilt = (i % 2 === 0 ? 1 : -1) * 0.24;
+      mesh.rotation.x = Math.PI / 2 + tilt;
+      group.add(mesh);
+      rings.push({ mesh, speed: (i % 2 === 0 ? 1 : -1) * (18 + i * 3), tilt });
+    }
+
+    const plankGeo = new BoxGeometry(0.32, 0.06, 0.04);
+    const sparkGeo = new BoxGeometry(0.08, 0.08, 0.08);
+    const featherGeo = new BoxGeometry(0.14, 0.05, 0.02);
+    geometries.push(plankGeo, sparkGeo, featherGeo);
+    const plankMat = new MeshBasicMaterial({ color: 0x8d5b36 });
+    const sparkMat = new MeshBasicMaterial({ color: 0xf4cf6b });
+    const featherMat = new MeshBasicMaterial({ color: 0x4f91cc });
+    materials.push(plankMat, sparkMat, featherMat);
+
+    for (let i = 0; i < 14; i++) {
+      const kind = i % 3;
+      const geo = kind === 0 ? plankGeo : kind === 1 ? sparkGeo : featherGeo;
+      const mat = kind === 0 ? plankMat : kind === 1 ? sparkMat : featherMat;
+      const mesh = new Mesh(geo, mat);
+      const radius = 0.48 + (i % 5) * 0.19;
+      const height = 0.32 + (i / 14) * 1.85;
+      const phase = (i * Math.PI * 2) / 14;
+      const speed = (i % 2 === 0 ? 1 : -1) * (11 + (i % 4) * 3.5);
+      group.add(mesh);
+      debris.push({ mesh, radius, height, phase, speed });
+    }
+
+    const targets: { node: Object3D; basePos: Vector3 }[] = [];
+    for (const id of ["page", "likes", "troll"]) {
+      const node = this.hotspots.get(id);
+      if (node) {
+        targets.push({ node, basePos: node.position.clone() });
+        node.scale.setScalar(0.001);
+      }
+    }
+
+    this.scene.add(group);
+    this.tazBuild = {
+      group,
+      cones,
+      rings,
+      debris,
+      geometries,
+      materials,
+      targets,
+      playerOrigin: this.player ? this.player.position.clone() : null,
+      playerRotY: this.player ? this.player.rotation.y : 0,
+      elapsedS: 0,
+      durationS: 1.5,
+    };
+  }
+
+  private disposeTazBuild(): void {
+    const taz = this.tazBuild;
+    if (!taz) return;
+    for (const { node, basePos } of taz.targets) {
+      node.scale.set(1, 1, 1);
+      node.position.copy(basePos);
+    }
+    if (this.player && taz.playerOrigin) {
+      this.player.position.copy(taz.playerOrigin);
+      this.player.rotation.y = taz.playerRotY;
+    }
+    taz.group.removeFromParent();
+    for (const g of taz.geometries) g.dispose();
+    for (const m of taz.materials) m.dispose();
+    this.tazBuild = null;
+  }
+
+  private animateTazBuild(dtMs: number): void {
+    const taz = this.tazBuild;
+    if (!taz || dtMs <= 0) return;
+    const dtS = Math.min(dtMs / 1000, 0.1);
+    taz.elapsedS += dtS;
+    const t = Math.min(1, taz.elapsedS / taz.durationS);
+    if (t >= 1) {
+      this.disposeTazBuild();
+      return;
+    }
+
+    const envelope = t < 0.15 ? t / 0.15 : t > 0.78 ? Math.max(0, (1 - t) / 0.22) : 1;
+    const sweepX = 1.66 + Math.sin(taz.elapsedS * 14.5) * 0.62 * envelope;
+    const sweepZ = -1.25 + Math.cos(taz.elapsedS * 11.0) * 0.22 * envelope;
+    taz.group.position.set(sweepX, 0, sweepZ);
+    const scaleXZ = Math.max(0.05, envelope * (0.94 + 0.14 * Math.sin(taz.elapsedS * 28)));
+    const scaleY = Math.max(0.05, envelope * (1.02 + 0.10 * Math.cos(taz.elapsedS * 22)));
+    taz.group.scale.set(scaleXZ, scaleY, scaleXZ);
+
+    for (const c of taz.cones) {
+      c.mesh.rotation.y += c.speed * dtS;
+      c.mesh.position.x = Math.sin(taz.elapsedS * 20 + c.baseY * 3) * 0.08;
+    }
+    for (const r of taz.rings) {
+      r.mesh.rotation.z += r.speed * dtS;
+      r.mesh.rotation.x = Math.PI / 2 + r.tilt * Math.cos(taz.elapsedS * 16);
+    }
+    for (const d of taz.debris) {
+      const a = d.phase + taz.elapsedS * d.speed;
+      const expand = t > 0.72 ? 1 + ((t - 0.72) / 0.28) * 0.9 : 1;
+      d.mesh.position.set(
+        Math.cos(a) * d.radius * expand,
+        d.height + Math.sin(a * 1.7) * 0.14,
+        Math.sin(a) * d.radius * expand,
+      );
+      d.mesh.rotation.x += 12 * dtS;
+      d.mesh.rotation.y += 16 * dtS;
+    }
+
+    if (this.player && taz.playerOrigin) {
+      if (t < 0.76) {
+        this.player.position.set(sweepX, 0, Math.min(-0.32, sweepZ + 0.35));
+        this.player.rotation.y += 24 * dtS;
+      } else {
+        const settle = Math.min(1, (t - 0.76) / 0.20);
+        this.player.position.lerpVectors(this.player.position, taz.playerOrigin, settle);
+        this.player.rotation.y = MathUtils.lerp(this.player.rotation.y, taz.playerRotY, settle);
+      }
+    }
+
+    if (t >= 0.42) {
+      const p = Math.min(1, (t - 0.42) / 0.38);
+      const bounce = p >= 1 ? 1 : 1 - Math.pow(2, -9 * p) * Math.cos(p * Math.PI * 2.4);
+      const sx = Math.max(0.01, 1 + (1 - bounce) * 0.22);
+      const sy = Math.max(0.01, bounce);
+      for (const { node, basePos } of taz.targets) {
+        node.scale.set(sx, sy, sx);
+        node.position.copy(basePos);
+      }
+    }
+  }
+
+  /** Sets the Doomscroll travelator speed multiplier (1.0 normal, faster in Act 3 climax). */
+  setDoomSpeed(speed: number): void {
+    this.doomSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
+  }
+
+  /** Finds the Doomscroll corridor's moving walkway chevrons and cycling feed stations (`art/blender/timeline.py`). */
+  private initDoomBelt(model: Object3D): void {
+    const chevrons = model.getObjectByName("belt_chevrons");
+    if (!chevrons) return;
+    model.updateMatrixWorld(true);
+    const stationIds = ["grazers", "thread", "hashtag", "stories", "suggested"];
+    const stations: NonNullable<typeof this.doomBelt>["stations"] = [];
+    for (const id of stationIds) {
+      const node = model.getObjectByName(`hit_${id}`);
+      if (!node) continue;
+      const box = new Box3().setFromObject(node);
+      if (box.isEmpty()) continue;
+      const center = box.getCenter(new Vector3());
+      const pivot = new Vector3(center.x, box.min.y, center.z);
+      if (node.parent) node.parent.worldToLocal(pivot);
+      stations.push({
+        id,
+        node,
+        basePos: node.position.clone(),
+        pivot,
+        offsetX: 0,
+        scale: 1,
+      });
+    }
+    this.doomBelt = {
+      chevrons,
+      chevronBaseX: chevrons.position.x,
+      chevronPhase: 0,
+      stations,
+    };
+  }
+
+  /**
+   * Drives the kinetic Doomscroll corridor (`timeline`):
+   * - Belt chevrons scroll leftward toward the crimson DOOM doors.
+   * - Feed exhibits glide leftward along the corridor, shrink as DOOM swallows them, and loop back from the right.
+   * - Paws continuously walks (or runs when `doomSpeed >= 1.5`) rightward against the belt while idle.
+   */
+  private animateDoomBelt(dtMs: number): void {
+    const belt = this.doomBelt;
+    if (!belt || dtMs <= 0) return;
+    const dtS = Math.min(dtMs / 1000, 0.1);
+    const speed = this.doomSpeed;
+    // Slow the passing exhibits gently while the player points at one or views a close-up so clicking stays effortless.
+    const hoverSlow =
+      this.hoveredOn !== null && belt.stations.some((s) => s.id === this.hoveredOn)
+        ? 0.14
+        : this.closeUpOn !== null || this.zoomOn !== null
+          ? 0.25
+          : 1;
+    const beltMps = 0.56 * speed;
+    belt.chevronPhase = (belt.chevronPhase + beltMps * dtS) % 0.5;
+    belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
+
+    const minX = -3.15;
+    const maxX = 4.35;
+    const span = maxX - minX;
+    const stationStep = beltMps * hoverSlow * dtS;
+    for (const st of belt.stations) {
+      if (!st.node.visible) continue;
+      st.offsetX -= stationStep;
+      let curX = st.pivot.x + st.offsetX;
+      while (curX < minX) {
+        st.offsetX += span;
+        curX += span;
+      }
+      // Shrink cleanly as the DOOM doorway eats the exhibit right off the conveyor, and pop smoothly back in at the far right.
+      let s = 1;
+      if (curX < -2.52) {
+        s = MathUtils.clamp((curX - minX) / (-2.52 - minX), 0.04, 1);
+      } else if (curX > 3.78) {
+        s = MathUtils.clamp((maxX - curX) / (maxX - 3.78), 0.06, 1);
+      }
+      st.scale = s;
+      if (this.storiesRack && st.node === this.storiesRack.node) {
+        this.storiesRack.scrollX = st.offsetX;
+        this.storiesRack.scrollScale = s;
+      } else {
+        st.node.scale.setScalar(s);
+        st.node.position.set(
+          st.basePos.x + (1 - s) * st.pivot.x + st.offsetX,
+          st.basePos.y,
+          st.basePos.z + (1 - s) * st.pivot.z,
+        );
+      }
+    }
+
+    // Keep Paws perpetually walking (or running as the feed speeds up in Act 3!) rightward against the travelator.
+    const playerActor = this.actors.get("player");
+    if (
+      this.player &&
+      playerActor &&
+      this.player.visible &&
+      this.playerWantedClip === "idle" &&
+      !this.trips.has("player") &&
+      !this.sitting.has("player") &&
+      !this.lags.has(this.player) &&
+      this.closeUpOn === null &&
+      this.zoomOn === null
+    ) {
+      const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
+      if (playerActor.clip !== treadClip) playerActor.play(treadClip);
+      playerActor.setPace(Math.max(0.85, beltMps * 1.45));
+      this.turn(this.player, Math.PI / 2);
+    }
+  }
+
+  /** Finds the `SEEN` CRT's separate `seen_pupils` mesh in `inbox` so the eyes can follow Paws. */
+  private initSeenEyes(model: Object3D): void {
+    const node = model.getObjectByName("seen_pupils");
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    this.seenEyes = {
+      node,
+      basePos: node.position.clone(),
+      centerWorld: box.getCenter(new Vector3()),
+      curX: 0,
+      curY: 0,
+      initialized: false,
+    };
+  }
+
+  /** Smoothly slides the `SEEN` CRT's pupils inside the eyes to stare directly at Paws wherever Paws walks or sits. */
+  private animateSeenEyes(dtMs: number): void {
+    const eyes = this.seenEyes;
+    if (!eyes || !this.player || !this.player.visible) return;
+    const targetX = MathUtils.clamp((this.player.position.x - eyes.centerWorld.x) / 3.4, -1, 1) * 0.066;
+    const targetY = MathUtils.clamp((this.player.position.y + 1.15 - eyes.centerWorld.y) / 2.8, -1, 1) * 0.020;
+    if (!eyes.initialized || dtMs <= 0) {
+      eyes.curX = targetX;
+      eyes.curY = targetY;
+      eyes.initialized = true;
+    } else {
+      const k = 1 - Math.exp(-Math.min(dtMs / 1000, 0.1) * 12);
+      eyes.curX += (targetX - eyes.curX) * k;
+      eyes.curY += (targetY - eyes.curY) * k;
+    }
+    eyes.node.position.set(
+      eyes.basePos.x + eyes.curX,
+      eyes.basePos.y + eyes.curY,
+      eyes.basePos.z,
+    );
   }
 
   /** Drives subtle continuous prop motion (e.g., slowing the spinning story rack slightly while hovered). */
@@ -2111,12 +2576,16 @@ export class Room {
         : STORIES_SPIN_RAD_S;
     rack.angle = (rack.angle + speed * (dtMs / 1000)) % (Math.PI * 2);
     const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
+    const s = rack.scrollScale;
+    rack.node.scale.setScalar(s);
     rack.node.quaternion.copy(q).multiply(rack.baseQuat);
     rack.node.position
       .copy(rack.basePos)
       .sub(rack.pivot)
+      .multiplyScalar(s)
       .applyQuaternion(q)
       .add(rack.pivot);
+    rack.node.position.x += rack.scrollX;
   }
 
   /** Places and pulses a crisp Sign-Gold ring on the floor where the player clicked/tapped to walk, with a concentric double-ring pulse when running. */
@@ -2254,9 +2723,9 @@ export class Room {
     }
   }
 
-  /** Whether the view moved in the last frame: a following camera, or a close-up, zoom, dolly or cut. */
+  /** Whether the view (or scrolling hotspots on a Doomscroll belt) moved in the last frame so DOM buttons stay aligned. */
   get panned(): boolean {
-    return this.moved;
+    return this.moved || this.doomBelt !== null;
   }
 
   /** Whether a wide room with a following camera still extends off-screen to the left or right. */
@@ -3743,10 +4212,10 @@ export class Room {
     if (box.isEmpty()) return;
     const center = box.getCenter(new Vector3());
     const size = box.getSize(new Vector3());
-    const planeWidth = Math.max(size.x * 1.44, 3.46);
-    const planeHeight = Math.max(size.y * 1.2, 0.44);
-    const hitWidth = Math.max(planeWidth, 3.6);
-    const hitHeight = Math.max(planeHeight, 0.54);
+    const planeWidth = Math.min(2.04, Math.max(size.x * 1.32, 1.92));
+    const planeHeight = Math.max(size.y * 1.15, 0.36);
+    const hitWidth = Math.max(planeWidth, 2.15);
+    const hitHeight = Math.max(planeHeight, 0.50);
     const hitBox = new Box3(
       new Vector3(
         center.x - hitWidth / 2,
@@ -3908,13 +4377,106 @@ export class Room {
     this.page = {
       node,
       center: box.getCenter(new Vector3()),
-      width: Math.max(size.x * 1.3, 2.4),
+      width: Math.min(2.02, Math.max(size.x * 1.18, 1.85)),
       height: Math.max(size.y * 1.6, 0.22),
       z: box.max.z + 0.006,
       frames,
       meshes: [],
       likes,
     };
+  }
+
+  /** Finds the inbox scene's `unread-count` split-flap sign (`art/blender/inbox.py`). */
+  private initUnreadSign(model: Object3D): void {
+    const node = model.getObjectByName("unread-count");
+    if (!node) return;
+    model.updateMatrixWorld(true);
+    const box = new Box3().setFromObject(node);
+    if (box.isEmpty()) return;
+    const size = box.getSize(new Vector3());
+    this.unreadSign = {
+      node,
+      center: box.getCenter(new Vector3()),
+      planeWidth: Math.max(size.x * 1.18, 1.68),
+      planeHeight: Math.max(size.y * 1.45, 0.34),
+      z: box.max.z + 0.008,
+      mesh: null,
+      texture: null,
+    };
+  }
+
+  private disposeUnreadSignMesh(): void {
+    if (!this.unreadSign?.mesh) return;
+    this.unreadSign.mesh.removeFromParent();
+    this.unreadSign.mesh.geometry.dispose();
+    this.unreadSign.mesh.material.dispose();
+    this.unreadSign.texture?.dispose();
+    this.unreadSign.mesh = null;
+    this.unreadSign.texture = null;
+  }
+
+  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox split-flap counter. */
+  setUnreadCount(count: number): void {
+    const clean = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
+    const label = `${clean} UNREAD`;
+    this.unreadCountText = label;
+    const sign = this.unreadSign;
+    if (!sign) return;
+    sign.node.visible = false;
+    if (typeof document === "undefined") return;
+    const renderCanvas = (): HTMLCanvasElement | null => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.font = '400 92px "Bebas Neue", sans-serif';
+      ctx.fillStyle = palette.uiText;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4, canvas.width - 28);
+      return canvas;
+    };
+    const applyTexture = (canvas: HTMLCanvasElement) => {
+      if (this.disposed || this.unreadCountText !== label || !this.unreadSign) return;
+      this.disposeUnreadSignMesh();
+      const texture = new CanvasTexture(canvas);
+      texture.colorSpace = SRGBColorSpace;
+      texture.minFilter = LinearFilter;
+      texture.magFilter = LinearFilter;
+      texture.needsUpdate = true;
+      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
+      const material = new MeshBasicMaterial({
+        map: texture,
+        transparent: true,
+        toneMapped: false,
+      });
+      const mesh = new Mesh(geometry, material);
+      mesh.name = "unread-count-text";
+      const parent = sign.node.parent ?? this.scene;
+      parent.updateMatrixWorld(true);
+      mesh.position.copy(parent.worldToLocal(new Vector3(sign.center.x, sign.center.y, sign.z)));
+      parent.add(mesh);
+      sign.mesh = mesh;
+      sign.texture = texture;
+    };
+    const canvas = renderCanvas();
+    if (canvas) {
+      applyTexture(canvas);
+      if (document.fonts?.ready) {
+        void document.fonts.ready.then(() => {
+          if (this.disposed || this.unreadCountText !== label) return;
+          const refreshed = renderCanvas();
+          if (refreshed) applyTexture(refreshed);
+        });
+      }
+    }
+  }
+
+  /** What the inbox's unread split-flap counter currently displays (for tests), or null outside inbox. */
+  get unreadCount(): string | null {
+    return this.unreadSign ? this.unreadCountText : null;
   }
 
   /**
@@ -3945,6 +4507,7 @@ export class Room {
       height: number,
       center: Vector3,
       name: string,
+      parent: Object3D = this.scene,
     ) => {
       const texture = new CanvasTexture(canvas);
       texture.colorSpace = SRGBColorSpace;
@@ -3957,10 +4520,12 @@ export class Room {
       });
       const mesh = new Mesh(new PlaneGeometry(width, height), material);
       mesh.name = name;
-      mesh.position.copy(center);
-      this.scene.add(mesh);
+      parent.updateMatrixWorld(true);
+      mesh.position.copy(parent.worldToLocal(center.clone()));
+      parent.add(mesh);
       at.meshes.push(mesh);
     };
+    const pageParent = at.node.parent ?? this.scene;
     const line = document.createElement("canvas");
     line.width = 1024;
     line.height = 96;
@@ -3977,9 +4542,11 @@ export class Room {
         (at.width * line.height) / line.width,
         new Vector3(at.center.x, at.center.y, at.z),
         "follower-text",
+        pageParent,
       );
     }
     if (at.likes) {
+      const likesParent = at.likes.node.parent ?? this.scene;
       const tally = document.createElement("canvas");
       tally.width = 256;
       tally.height = 128;
@@ -3996,6 +4563,7 @@ export class Room {
           (at.likes.width * tally.height) / tally.width,
           new Vector3(at.likes.center.x, at.likes.center.y, at.likes.z),
           "like-count-text",
+          likesParent,
         );
       }
     }
@@ -4025,6 +4593,7 @@ export class Room {
           PAGE_FACE_SIZE,
           center,
           `page-face-${slot}`,
+          pageParent,
         );
       }
     });

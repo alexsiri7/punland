@@ -329,6 +329,7 @@ export {
   VERBS,
   type World,
   type WorldId,
+  worldMapOf,
 } from './content';
 export {
   FOOTPRINT_RADIUS,

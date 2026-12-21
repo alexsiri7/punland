@@ -449,6 +449,21 @@
       "id": "no-foxes-sign",
       "name": "Sign",
       "model": "object/no-foxes-sign"
+    },
+    {
+      "id": "glass-tray",
+      "name": "Tray of empty glasses",
+      "model": "object/glass-tray"
+    },
+    {
+      "id": "browser-cookie",
+      "name": "Cookie",
+      "model": "object/browser-cookie"
+    },
+    {
+      "id": "balloon-guitar",
+      "name": "Balloon guitar",
+      "model": "object/balloon-guitar"
     }
   ]
 }

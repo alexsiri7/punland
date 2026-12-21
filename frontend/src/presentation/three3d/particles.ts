@@ -34,7 +34,17 @@ export const PERFORMANCE_CLIPS: ReadonlySet<string> = new Set<PerformanceClip>([
   'bongos',
 ]);
 
-const ONLINE_ROOMS: ReadonlySet<string> = new Set(['feed', 'timeline', 'inbox', 'photo-booth', 'trending']);
+const ONLINE_ROOMS: ReadonlySet<string> = new Set([
+  'phone-map',
+  'cookie-bridge',
+  'feed',
+  'feed-later',
+  'timeline',
+  'inbox',
+  'photo-booth',
+  'photo-booth-later',
+  'trending',
+]);
 
 /** Maximum simulation step in seconds per sub-tick to keep motion smooth and finite. */
 const MAX_STEP_S = 0.1;

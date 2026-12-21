@@ -1,4 +1,4 @@
-import type { Content, GameState, Hotspot } from "../domain";
+import { type Content, type GameState, type Hotspot, worldMapOf } from "../domain";
 import { faceOf, isPresent, isUnlocked, NEWS_WORLDS } from "./apply";
 
 /**
@@ -66,19 +66,39 @@ export function news(content: Content, state: GameState): News {
     (content.rooms[room]?.hotspots ?? []).filter((h) =>
       isPresent(content, state, h),
     );
-  /** Whether `room` holds news, or a door of it leads to news, without going back through `past`. */
+  /** Whether `room` holds news, or a door (or the world's Phone/map hub) leads to news, without going back through `past`. */
   const holds = (room: string, past: Set<string>): boolean => {
     past.add(room);
-    return present(room).some((h) => {
-      if (isNews(content, state, room, h)) return true;
-      const to = doorTo(content, state, h);
-      return (
-        to !== undefined &&
-        !past.has(to) &&
-        content.rooms[to]?.world === content.rooms[room]?.world &&
-        holds(to, past)
-      );
-    });
+    const roomWorldId = content.rooms[room]?.world;
+    if (
+      present(room).some((h) => {
+        if (isNews(content, state, room, h)) return true;
+        const to = doorTo(content, state, h);
+        return (
+          to !== undefined &&
+          !past.has(to) &&
+          content.rooms[to]?.world === roomWorldId &&
+          holds(to, past)
+        );
+      })
+    ) {
+      return true;
+    }
+    if (room === "cookie-bridge" && !past.has("feed") && holds("feed", past)) {
+      return true;
+    }
+    const roomWorld = content.worlds.find((w) => w.id === roomWorldId);
+    const worldMap = roomWorld ? worldMapOf(content, roomWorld) : undefined;
+    if (
+      worldMap !== undefined &&
+      worldMap !== room &&
+      room !== "feed-later" &&
+      room !== "photo-booth-later" &&
+      !past.has(worldMap)
+    ) {
+      return holds(worldMap, past);
+    }
+    return false;
   };
   const here = content.rooms[state.room];
   // Nothing in the room flashes while a cutscene plays: the band turning up for a photo shoot isn't news.

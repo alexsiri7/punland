@@ -7,8 +7,8 @@ Layout (in metres, roughly the size of the Song Master's flat, one view, no foll
 - Left-of-center back wall: big, round, low plush donut cat bed (`hit_bed`, `seat_bed` with
   `kind: "bench"`) sized for Paws in the room's worn patchwork colours, with the patchwork blanket
   bunched inside it, flanked by Paws's empty tripod guitar stand; above the bed hang pinned band
-  flyers, a peeling wallpaper damp patch and the hand-drawn "LITERAL VILLAGE" postcard
-  (`hit_postcard`).
+  flyers (`hit_poster-red`, `hit_poster-teal`, `hit_poster-violet`), a peeling wallpaper damp patch
+  and the hand-drawn "LITERAL VILLAGE" postcard (`hit_postcard`).
 - Center back wall: small sash window (`hit_window`) with a crooked curtain, a pint milk bottle on
   the sill, dusk rooftops of Gutter Lane outside and a glowing pink neon "KEBABS" sign casting a
   rose wash across the reveal, over an old cast-iron radiator with a drying sock.
@@ -17,7 +17,7 @@ Layout (in metres, roughly the size of the Song Master's flat, one view, no foll
 - Center-right back wall: crooked dark wooden wardrobe (`hit_wardrobe`), propped on a wedge with one
   door slightly ajar and an old suitcase stacked on top.
 - Right corner: compact bedsit kitchenette counter with a one-ring electric hob, battered teal
-  kettle and mug, tucked beside a dripping corner sink (`hit_sink`) with chipped porcelain basin,
+  kettle and mug under a "LIVE" gig flyer (`hit_gig-poster`), tucked beside a dripping corner sink (`hit_sink`) with chipped porcelain basin,
   tarnished tap with a hanging water droplet, exposed U-bend plumbing, bucket and damp corner tiles,
   with Paws's plastic litter tray, grey litter, scoop, scattered grains and "KITTY LITTER" bag
   tucked against the right corner wall below the sink.
@@ -794,7 +794,10 @@ class PawsRoom:
             # Extra band gig flyer taped above the kitchenette hob
             (2.86, 2.42, 0.36, 0.46, -4.2, "poster-red", "poster-teal"),
         ]
+        # Each flyer is its own body and hotspot node (`hit_poster-red`, ...), so each can be looked at
+        flyer_nodes = ("poster-red", "poster-teal", "poster-violet", "gig-poster")
         for idx_f, (cx, cy, w, h, tilt, accent, stripe) in enumerate(flyers):
+            body = self.room.body()
             hw, hh = w * 0.5, h * 0.5
             zp = wall + 0.012
             piv = (cx, cy, zp)
@@ -813,9 +816,13 @@ class PawsRoom:
                 tx = cx + tx_s * (hw - 0.02)
                 ty = cy + hh - 0.01
                 add_box(body, (tx - 0.045, ty - 0.018, zp + 0.016), (tx + 0.045, ty + 0.018, zp + 0.023), "tape", rot_z_deg=tilt - tx_s * 32.0, pivot=(tx, ty, zp + 0.018))
-
-        # Mini Bebas Neue "GIG" lettering on the red flyer above the kitchenette
-        self.room.sign("flyer-live", "LIVE", "paper-cream", 0.068, (2.86, 2.52, wall + 0.035), turn=(0, 0, -4.2), spacing=1.12)
+            node = flyer_nodes[idx_f]
+            parts = [body.finish(node)]
+            if node == "gig-poster":
+                # Mini Bebas Neue "LIVE" lettering on the red flyer above the kitchenette
+                parts.append(self.room.sign("flyer-live", "LIVE", "paper-cream", 0.068, (2.86, 2.52, wall + 0.035), turn=(0, 0, -4.2), spacing=1.12))
+            self.room.hotspot(node, *parts, strict=False)
+        body = self.body
 
         # Cheap light switch & trailing surface-mounted conduit wire beside the door
         sw_x = -3.30

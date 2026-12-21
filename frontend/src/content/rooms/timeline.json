@@ -2,108 +2,70 @@
   "music": "music/online-world",
   "world": "online",
   "model": "scene/timeline",
-  "label": "THE BIRD PLACE · THE FEED",
+  "label": "THE FEED · DOOMSCROLL",
   "place": {
-    "verb": "Scrolling",
-    "name": "The bird place"
+    "verb": "Doomscrolling",
+    "name": "The feed"
   },
-  "hint": "Everyone's posts, all at once, in one long trough.",
+  "hint": "Keep walking or the DOOM doors swallow you whole. Anything you miss comes back round the belt.",
   "start": {
-    "x": -2.05,
-    "z": -0.42
+    "x": 0.15,
+    "z": -0.45
   },
   "walkable": [
     {
-      "x": -3.13,
-      "z": -0.84
+      "x": -3,
+      "z": -0.82
     },
     {
       "x": 3.16,
-      "z": -0.84
+      "z": -0.82
     },
     {
       "x": 2.99,
-      "z": 0
+      "z": -0.1
     },
     {
-      "x": -2.99,
-      "z": 0
+      "x": -2.9,
+      "z": -0.1
     }
   ],
   "hotspots": [
     {
-      "id": "charli-d-emu-lio",
-      "name": "Charli D'Emu-lio",
-      "verb": "Talk to",
+      "id": "doom",
+      "name": "DOOM doors",
+      "verb": "Look at",
       "target": {
-        "entity": "charli-d-emu-lio",
-        "at": {
-          "x": 0.9,
-          "z": -0.7
-        }
+        "node": "doom"
       },
       "walkTo": {
-        "x": 0.3,
-        "z": -0.4
+        "x": -1.95,
+        "z": -0.45
       },
       "interactions": [
         {
-          "verb": "talk",
-          "effects": [
+          "verb": "look",
+          "when": [
             {
-              "talk": "charli-d-emu-lio"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "to-feed",
-      "name": "Band page",
-      "verb": "Go to",
-      "target": {
-        "node": "feed"
-      },
-      "walkTo": {
-        "x": -2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
+              "act": "3"
+            },
             {
-              "goTo": "feed",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
+              "not": {
+                "goal": "find-out"
               }
             }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "to-trending",
-      "name": "Trending",
-      "verb": "Go to",
-      "target": {
-        "node": "trending"
-      },
-      "walkTo": {
-        "x": 2.55,
-        "z": -0.3
-      },
-      "interactions": [
-        {
-          "verb": "go",
+          ],
           "effects": [
             {
-              "goTo": "trending",
-              "at": {
-                "x": -2.55,
-                "z": -0.4
-              }
+              "say": "Twin iron doors marked DOOM, swallowing every post the belt drags past. My legs are aching, and I still can't look away."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Crimson double doors leaking purple mist, marked DOOM. Every thread gets eaten eventually — and ten seconds later the algorithm spits it right back out the other end."
             }
           ]
         }
@@ -141,9 +103,6 @@
               "flag": "news-missing"
             },
             {
-              "flag": "news-blood"
-            },
-            {
               "flag": "news-wanted"
             }
           ],
@@ -170,7 +129,7 @@
               "to": true
             },
             {
-              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+              "say": "The belt's moving faster now — I can't stop reading. And Bark Anthony's face just flashed past in the Stories!"
             }
           ]
         },
@@ -329,9 +288,6 @@
               "flag": "news-missing"
             },
             {
-              "flag": "news-blood"
-            },
-            {
               "flag": "news-row"
             }
           ],
@@ -355,7 +311,7 @@
               "to": true
             },
             {
-              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+              "say": "The belt's speeding up — I have to run to keep up! And Bark Anthony's face keeps flashing past in the Stories!"
             }
           ]
         },
@@ -447,9 +403,6 @@
               }
             },
             {
-              "flag": "news-blood"
-            },
-            {
               "flag": "news-row"
             },
             {
@@ -458,14 +411,14 @@
           ],
           "effects": [
             {
-              "say": "The hashtag on the floor isn't noughts and crosses any more."
+              "say": "The hashtag gliding past isn't noughts and crosses any more."
             },
             {
               "caption": "#FindTheSongMaster",
               "ms": 3000
             },
             {
-              "say": "Three months on, and everybody's still playing it."
+              "say": "Three months on, and everybody's still posting it."
             },
             {
               "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
@@ -479,7 +432,7 @@
               "to": true
             },
             {
-              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
+              "say": "The walkway's speeding up — I can't stop now! And Bark Anthony's face just flashed past in the Stories!"
             }
           ]
         },
@@ -564,104 +517,7 @@
               "act": "3"
             },
             {
-              "not": {
-                "goal": "find-out"
-              }
-            },
-            {
-              "not": {
-                "flag": "news-blood"
-              }
-            },
-            {
               "flag": "news-missing"
-            },
-            {
-              "flag": "news-row"
-            },
-            {
-              "flag": "news-wanted"
-            }
-          ],
-          "effects": [
-            {
-              "say": "The oldest story on the rack, shared a million times."
-            },
-            {
-              "caption": "The Song Master's flat: door wide open, nobody home. On the floor, a dark red stain. Blood?\nMISSING, PRESUMED DEAD.",
-              "ms": 6900
-            },
-            {
-              "expression": "surprised"
-            },
-            {
-              "say": "Dead? He was fine when I left. Cross with me, but fine."
-            },
-            {
-              "expression": "neutral"
-            },
-            {
-              "set": "news-blood",
-              "to": true
-            },
-            {
-              "set": "news-read",
-              "to": true
-            },
-            {
-              "say": "I keep scrolling. It doesn't get any better. And Bark Anthony's face keeps popping up in the Stories."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "flag": "news-blood"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "The oldest story on the rack, shared a million times."
-            },
-            {
-              "caption": "The Song Master's flat: door wide open, nobody home. On the floor, a dark red stain. Blood?\nMISSING, PRESUMED DEAD.",
-              "ms": 6900
-            },
-            {
-              "expression": "surprised"
-            },
-            {
-              "say": "Dead? He was fine when I left. Cross with me, but fine."
-            },
-            {
-              "expression": "neutral"
-            },
-            {
-              "set": "news-blood",
-              "to": true
-            },
-            {
-              "say": "There's more. The whole feed's talking about it."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "news-missing"
-            },
-            {
-              "flag": "news-blood"
             },
             {
               "flag": "news-row"
@@ -677,7 +533,16 @@
           ],
           "effects": [
             {
-              "say": "Stories, spinning round. Three months of them, and the newest are all about the same dog."
+              "say": "Stories, spinning past faster than I can read. First, the Song Master's flat — door wide open, dark red stain on the floor, MISSING, PRESUMED DEAD."
+            },
+            {
+              "expression": "surprised"
+            },
+            {
+              "say": "Dead?! He was fine when I left — cross with me, sure, but alive! And right behind it, three months of stories all about the same dog."
+            },
+            {
+              "expression": "neutral"
             },
             {
               "caption": "CHARTS: Bark Anthony, Number One, twelve weeks running.\nFrom bins to ballads!",
@@ -707,6 +572,14 @@
               "say": "Tonight?! He's launching a brand-new song on my stage, with my band, while I'm hiding under the covers?"
             },
             {
+              "set": "news-blood",
+              "to": true
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
               "set": "news-bark-top",
               "to": true
             },
@@ -720,6 +593,44 @@
             },
             {
               "reachGoal": "find-out"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "news-blood"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The oldest story on the rack, shared a million times before DOOM can swallow it."
+            },
+            {
+              "caption": "The Song Master's flat: door wide open, nobody home. On the floor, a dark red stain. Blood?\nMISSING, PRESUMED DEAD.",
+              "ms": 6900
+            },
+            {
+              "expression": "surprised"
+            },
+            {
+              "say": "Dead? He was fine when I left. Cross with me, but fine."
+            },
+            {
+              "expression": "neutral"
+            },
+            {
+              "set": "news-blood",
+              "to": true
+            },
+            {
+              "say": "There's more gliding past — the hashtag, the grazers, that long thread. I should read some more."
             }
           ]
         },

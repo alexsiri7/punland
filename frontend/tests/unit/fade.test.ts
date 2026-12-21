@@ -63,6 +63,19 @@ describe('the fade', () => {
     expect(fade.style.opacity).toBe('1');
   });
 
+  it('is over at once when the cutscene skips it', () => {
+    const { session, send } = fakeSession();
+    const fade = createFade(document, session);
+    send({ type: 'faded', fade: 'out', colour: 'black', ms: 800 });
+    send({ type: 'skipped', hurried: true });
+    expect(fade.style.transitionDuration).toBe('0ms');
+    expect(fade.hidden).toBe(false);
+    send({ type: 'faded', fade: 'in', colour: 'black', ms: 800 });
+    send({ type: 'skipped', hurried: true });
+    expect(fade.style.transitionDuration).toBe('0ms');
+    expect(fade.hidden).toBe(true);
+  });
+
   it('is a short cut with reduced motion asked for', () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }));
     const { session, send } = fakeSession();

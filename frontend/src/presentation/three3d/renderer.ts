@@ -87,6 +87,9 @@ export class Three3dRenderer implements Renderer {
   /** The player's chosen band name when set, drawn on the feed's `band-name` sign (schema 1.50). */
   private bandName: string | null = null;
   private page: BandPage | null = null;
+  private unreadCount = 0;
+  private doomSpeed = 1;
+  private dayMode = false;
   /** Each holder's latest `hold`: a model still loading for an older one is not put in its hands. */
   private readonly holdAsked = new Map<string, object>();
   /** Each place's latest `placeProp`: keeps the newest request and any state updates while loading. */
@@ -241,6 +244,8 @@ export class Three3dRenderer implements Renderer {
     this.wears = view.player.wears ?? [];
     this.bandName = view.bandName ?? null;
     this.page = view.page ?? null;
+    this.unreadCount = view.unreadCount ?? 0;
+    this.doomSpeed = view.doomSpeed ?? 1;
     this.room?.dispose();
     this.room = null;
     this.seatAsked = null;
@@ -258,6 +263,9 @@ export class Three3dRenderer implements Renderer {
     room.setAside(this.aside);
     room.setCloseUp(this.closeUp);
     room.setBandName(this.bandName);
+    room.setUnreadCount(this.unreadCount);
+    room.setDoomSpeed(this.doomSpeed);
+    room.setDayMode(this.dayMode);
     const seated = this.takeSeatAsked();
     if (seated) room.sit('player', seated.seat, seated.lying);
     this.room = room;
@@ -283,6 +291,11 @@ export class Three3dRenderer implements Renderer {
   moveEntity(hotspot: string, from: FloorPoint, to: FloorPoint, ms: number, via?: readonly FloorPoint[], run?: boolean): void {
     this.changed(ms);
     this.room?.moveEntity(hotspot, from, to, ms, via, run);
+  }
+
+  hurry(): void {
+    this.changed();
+    this.room?.hurry();
   }
 
   play(who: string, clip: AnimationName): void {
@@ -465,6 +478,29 @@ export class Three3dRenderer implements Renderer {
   setPage(page: BandPage): void {
     this.page = page;
     this.drawPage();
+  }
+
+  setUnreadCount(count: number): void {
+    this.unreadCount = count;
+    this.changed();
+    this.room?.setUnreadCount(count);
+  }
+
+  setDoomSpeed(speed: number): void {
+    this.doomSpeed = speed;
+    this.changed();
+    this.room?.setDoomSpeed(speed);
+  }
+
+  playPageBuild(): void {
+    this.room?.playTazBuild();
+    this.changed();
+  }
+
+  setDayMode(day: boolean): void {
+    this.dayMode = day;
+    this.room?.setDayMode(day);
+    this.changed();
   }
 
   /** The band's page on the room's feed, its faces rendered as portraits first (#608). */
@@ -664,6 +700,9 @@ export class Three3dRenderer implements Renderer {
         projection.copy(view.projectionMatrix);
         this.changing = Math.max(this.changing, time + SETTLE_MS);
       }
+    }
+    if (this.room?.hasContinuousMotion) {
+      this.changing = Math.max(this.changing, time + SETTLE_MS);
     }
     const gap = time < this.changing ? MOTION_MS : CALM_MS;
     if (time - this.drawnAt < gap - SLACK_MS) return false;
