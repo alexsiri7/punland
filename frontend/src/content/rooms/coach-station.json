@@ -93,6 +93,45 @@
       "interactions": [
         {
           "verb": "use",
+          "item": "pencil",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "flag": "cop-chatty"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Felix Purrlitzer, Punland Echo — notebook at the ready. Twenty years on this beat, officer? Readers love a local hero."
+            },
+            {
+              "say": "Me? For the Echo? Well. Twenty years on this beat, son! Nobody ever writes about the officer behind the badge. Sit down — ask me anything!",
+              "by": "cop",
+              "gesture": "nod"
+            },
+            {
+              "set": "cop-chatty",
+              "to": true
+            },
+            {
+              "talk": "cop"
+            }
+          ]
+        },
+        {
+          "verb": "use",
           "item": "map",
           "when": [
             {

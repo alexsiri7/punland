@@ -329,7 +329,7 @@
               "say": "His songs, all over the floor. Not lessons: whole songs, in his handwriting. Some of these pages are years old."
             },
             {
-              "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' Bark's number one! Written here, years before Bark ever sang it."
+              "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' Funny — that tune's been on the radio all month. Cheese crumbs all over the margin."
             },
             {
               "sound": "sfx/camera-shutter"
@@ -354,7 +354,67 @@
           "verb": "look",
           "effects": [
             {
-              "say": "The Song Master's old songs, in his hand. Bark's number one among them."
+              "say": "The Song Master's old songs, in his hand. Yellow with cheese crumbs."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        }
+      ]
+    },
+    {
+      "id": "cheese-smudge",
+      "name": "Cheese smudge",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-smudge",
+        "at": {
+          "x": -2.55,
+          "z": -1.65
+        }
+      },
+      "walkTo": {
+        "x": -2.1,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "clue-cheese-smudge"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A greasy yellow smudge dragged across the floorboards, right up to the door. Gouda."
+            },
+            {
+              "say": "Wait — he was dragged out of here, and he still refused to let go of his cheese."
+            },
+            {
+              "sound": "sfx/ui-click"
+            },
+            {
+              "say": "Click. Cheese trail to the door.",
+              "by": "starchy"
+            },
+            {
+              "set": "clue-cheese-smudge",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A smudge of cheese on the floorboards by the door. Even mid-kidnap, he wouldn't drop his gouda."
             }
           ]
         }

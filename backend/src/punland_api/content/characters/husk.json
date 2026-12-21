@@ -35,7 +35,7 @@
       ]
     },
     {
-      "line": "At the crime scene you sniffed out a dog's paw print in the Song Master's flat, and there was an old chart page with Bark Anthony at number one. Bark Anthony is the suspect.",
+      "line": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet — don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start).",
       "when": [
         {
           "act": "3"
@@ -45,19 +45,24 @@
         },
         {
           "not": {
+            "flag": "bark-flat-entered"
+          }
+        },
+        {
+          "not": {
             "goal": "clear-name"
           }
         }
       ]
     },
     {
-      "line": "Bark Anthony's flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive.",
+      "line": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! His flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive.",
       "when": [
         {
           "act": "3"
         },
         {
-          "goal": "find-motive"
+          "flag": "bark-flat-entered"
         },
         {
           "not": {

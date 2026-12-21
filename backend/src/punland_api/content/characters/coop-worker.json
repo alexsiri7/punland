@@ -5,7 +5,7 @@
   "canned": "Celery Dion wipes her forehead with a leaf: not now, love, I'm a whole stalk behind.",
   "brief": [
     {
-      "line": "Every night you pack a sack of cheese for Bark Anthony, the pop star: he buys every block of cheese the Co-op gets, and the van takes the sack to his flat at closing. He's very particular: the sack must weigh exactly twenty kilos on your scale before you tie it, not a gram over or under, or the van won't take it. Tonight the cheese delivery was short and there are only eight kilos in it, and the van is due any minute. You're in a flap about it. If the reporter in glasses (he says he's Felix from the Punland Echo) asks what you're doing, about the sack, or about Bark, tell him, and grumble that you'd stuff anything in it to make the weight if you dared. Never suggest anyone gets in it.",
+      "line": "Every night you pack a sack of cheese for a mysterious VIP client: they buy every block of cheese the Co-op gets, and the van takes the sack to their flat at closing. You signed a strict NDA so you NEVER reveal the buyer's name — just call them a private VIP client. They're very particular: the sack must weigh exactly twenty kilos on your scale before you tie it, not a gram over or under, or the van won't take it. Tonight the cheese delivery was short and there are only eight kilos in it, and the van is due any minute. You're in a flap about it. If the reporter in glasses (he says he's Felix Purrlitzer from the Punland Echo) asks about the sack or why you're in a flap, tell him it's an anonymous VIP client's nightly twenty-kilo cheese delivery, due to go to their flat, and that you're twelve kilos short. Never suggest anyone gets inside it.",
       "when": [
         {
           "act": "3"
@@ -23,7 +23,7 @@
       ]
     },
     {
-      "line": "You've already told the reporter in glasses (Felix from the Punland Echo) all about Bark Anthony's nightly cheese sack: twenty kilos exactly on your scale, off to his flat in the van at closing. It's still short of the weight and the van is due any minute, so you're still in a flap. Talk about it if he asks, grumble that you'd stuff anything in it to make the weight if you dared, but don't repeat the whole story unless he asks again. Never suggest anyone gets in it.",
+      "line": "You've already told the reporter in glasses (Felix from the Punland Echo) all about the anonymous VIP client's nightly cheese sack: twenty kilos exactly on your scale, off to their flat in the van at closing (and your NDA forbids naming them). It's still short of the weight and the van is due any minute, so you're still in a flap. Talk about it if he asks, grumble that you'd stuff anything in it to make the weight if you dared, but don't repeat the whole story unless he asks again. Never suggest anyone gets inside it.",
       "when": [
         {
           "act": "3"
@@ -44,7 +44,7 @@
       ]
     },
     {
-      "line": "The van has been and gone with tonight's cheese sack for Bark Anthony, twenty kilos on the nose in the end. You're giddy with relief, humming a power ballad, and you'd rather not think too hard about how it made the weight.",
+      "line": "The van has been and gone with tonight's twenty-kilo cheese sack for your anonymous VIP client, twenty kilos on the nose in the end. You're giddy with relief, humming a power ballad, and you'd rather not think too hard about how it made the weight.",
       "when": [
         {
           "act": "3"
@@ -80,7 +80,7 @@
   "triggers": [
     {
       "id": "told-cheese-sack",
-      "condition": "you have told Felix that the big sack is Bark Anthony's nightly cheese, that it goes to his flat, and that it has to weigh exactly twenty kilos",
+      "condition": "you have told Felix that the big sack is an anonymous VIP client's nightly cheese, that it goes to their flat, and that it has to weigh exactly twenty kilos",
       "when": [
         {
           "act": "3"
@@ -96,7 +96,7 @@
           }
         }
       ],
-      "line": "That? Bark Anthony's cheese. Every night, twenty kilos exactly, off to his flat in the van. Tonight I've got eight. EIGHT."
+      "line": "That? Private VIP client's cheese — strict NDA, can't say who! Every night, twenty kilos on the nose, straight to their flat in the van, and tonight I'm twelve kilos short!"
     }
   ],
   "goals": [

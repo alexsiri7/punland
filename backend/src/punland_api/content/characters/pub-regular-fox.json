@@ -15,13 +15,33 @@
   ],
   "brief": [
     {
-      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. You know nothing about anyone's hiccups or eggs unless the cat tells you. If the cat asks you to come into the Co-op with him, you love the mischief of it and you'll follow him in; don't suggest it yourself.",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "sign-graffitied"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now."
+    },
+    {
       "when": [
         {
           "act": "1"
         },
         {
           "shown": "get-egg"
+        },
+        {
+          "flag": "sign-graffitied"
         },
         {
           "not": {
@@ -38,10 +58,10 @@
             "flag": "fox-following"
           }
         }
-      ]
+      ],
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break. Somebody just graffitied the outside NO FOXES sign into NO LOXES with a sketchy fish painted right over the fox! If the cat points out the sign and invites you into the Co-op to buy vinegar for your chips, laugh at the dodgy paint job and happily agree to follow him in; don't suggest it yourself."
     },
     {
-      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door, and you think it's a liberty, since you've never so much as looked at a hen. If you've already agreed to follow the young cat into the Co-op, you're still up for it.",
       "when": [
         {
           "not": {
@@ -57,6 +77,29 @@
           "any": [
             {
               "not": {
+                "act": "1"
+              }
+            },
+            {
+              "flag": "fox-following"
+            },
+            {
+              "goal": "get-egg"
+            },
+            {
+              "flag": "sign-graffitied"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "1"
+              }
+            },
+            {
+              "not": {
                 "shown": "get-egg"
               }
             },
@@ -68,10 +111,10 @@
             }
           ]
         }
-      ]
+      ],
+      "line": "You're a sly, easy-going fox who eats chips outside the Co-op on your lunch break and drinks at The Three Crows. The Co-op put up NO FOXES signs, and you think it's a liberty since you only want vinegar for your chips. If you've already agreed to follow the young cat into the Co-op, you're still right behind him."
     },
     {
-      "line": "You're a sly, easy-going fox who eats chips on the High Street on your lunch break and drinks at The Three Crows. The Co-op has banned foxes: there's a NO FOXES sign by its door. You once strolled in behind the young musician cat, and the Co-op's security hen, who swears she's afraid of nothing, squawked so loud she laid an egg on the spot. You still find it hilarious, and you're a little offended.",
       "when": [
         {
           "not": {
@@ -81,7 +124,8 @@
         {
           "flag": "egg-laid"
         }
-      ]
+      ],
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). Once someone graffitied the outside NO FOXES sign into NO LOXES with a fish on it, you strolled in behind the young musician cat for vinegar — and the security hen squawked so loud she laid an egg on the spot and chased you straight back out. Now the sign's spotless again with anti-graffiti tech on it. You still find it hilarious, and your chips are still dry."
     },
     {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from The Three Crows or the news, you still know, and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
@@ -114,7 +158,7 @@
   "triggers": [
     {
       "id": "follow-to-coop",
-      "condition": "the cat has asked you to come into the Co-op with him, and you've agreed to follow him in",
+      "condition": "the outside NO FOXES sign has been graffitied into NO LOXES, the cat has convinced you that foxes are allowed back into the Co-op (for vinegar or chips), and you have agreed to follow him inside",
       "when": [
         {
           "act": "1"
@@ -136,9 +180,40 @@
           "not": {
             "flag": "fox-following"
           }
+        },
+        {
+          "flag": "sign-graffitied"
         }
       ],
-      "line": "Into the Co-op? Where foxes aren't allowed? ...Go on then. Lead the way, I'm right behind you."
+      "notYet": [
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "shown": "get-egg"
+            },
+            {
+              "not": {
+                "goal": "get-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            },
+            {
+              "not": {
+                "flag": "sign-graffitied"
+              }
+            }
+          ],
+          "text": "They banned foxes now! Look at that NO FOXES sign right outside the Co-op — I'm not marching in there for vinegar just to get tossed out."
+        }
+      ],
+      "line": "Wait — 'NO LOXES'? With a fish painted over it? Well, if it's smoked salmon they're banning, my chips are getting vinegar! Lead the way, friend."
     }
   ],
   "knowledge": [
@@ -248,8 +323,8 @@
         "cure-hiccups",
         "get-egg"
       ],
-      "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright will, and the sign by the Co-op door says what she can't stand.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, she needs a sudden fright, and the sign by the Co-op door says what she can't stand!",
+      "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
+      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
       "spread": true
     },
     {

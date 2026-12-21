@@ -41,7 +41,7 @@
           }
         }
       ],
-      "text": "Nobody gets up to Bark's flat. But something goes up there every night."
+      "text": "Husk says: follow the cheese. Starchy reckons we start at the Co-op."
     },
     {
       "when": [
@@ -104,7 +104,7 @@
           }
         }
       ],
-      "text": "Bark Anthony's flat. Find out why he'd do it."
+      "text": "Follow the cheese. Whoever's buying every block at the Co-op knows where the Song Master is."
     },
     {
       "when": [
@@ -376,10 +376,10 @@
                   "id": "flyer",
                   "name": "Launch flyer",
                   "picture": "pictures/detectives-office/launch-flyer.webp",
-                  "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight.",
+                  "says": "Bark's launch flyer. A brand-new single, launched tonight.",
                   "when": [
                     {
-                      "pickedUp": "launch-flyer"
+                      "has": "launch-flyer"
                     }
                   ],
                   "missing": "Bark's got something on tonight. What is it?",
@@ -615,7 +615,7 @@
               "zoomOut": true
             },
             {
-              "say": "Bark Anthony, circled twice. I don't think we have all the pieces of the puzzle yet."
+              "say": "A dog's paw print and a cheese smudge leading to the door. Husk says: follow the cheese."
             }
           ]
         },
@@ -746,7 +746,7 @@
       ],
       "presentWhen": [
         {
-          "goal": "find-suspect"
+          "flag": "bark-flat-entered"
         }
       ]
     },

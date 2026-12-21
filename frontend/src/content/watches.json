@@ -940,6 +940,9 @@
           "flag": "clue-old-songs"
         },
         {
+          "flag": "clue-cheese-smudge"
+        },
+        {
           "not": {
             "goal": "find-suspect"
           }
@@ -947,14 +950,11 @@
       ],
       "effects": [
         {
-          "say": "A dog's print in the blood, and a dog singing the Song Master's old songs. That's our suspect: Bark Anthony.",
-          "by": "starchy"
+          "say": "My nose says: Follow the cheese!",
+          "by": "husk"
         },
         {
-          "learn": "bark-is-suspect"
-        },
-        {
-          "say": "Getting into his flat won't be easy. Nobody goes up there. Not even his band.",
+          "say": "Good nose, partner. If he was dragged out clutching his cheese, somebody in town is still buying every block.",
           "by": "starchy"
         },
         {
@@ -1323,7 +1323,7 @@
           "shown": "hunt-flyer"
         },
         {
-          "pickedUp": "launch-flyer"
+          "has": "launch-flyer"
         }
       ],
       "effects": [

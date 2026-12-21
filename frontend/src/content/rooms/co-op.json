@@ -440,7 +440,7 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Not that anything frightens me. I'm security. HIC!",
+              "say": "What could scare me? Can't even think of a single thing. Brain's a complete blank. I'm security! HIC!",
               "by": "eggy-pop",
               "gesture": "smug"
             }
@@ -465,13 +465,23 @@
         "at": {
           "x": -1.47,
           "z": -4.18
-        }
+        },
+        "state": "clean"
       },
       "walkTo": {
         "x": -1.5,
         "z": -1.3
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "effects": [
+            {
+              "say": "Not right in front of security. Better try the one outside."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -1894,7 +1904,7 @@
               "zoom": "cheese-sack"
             },
             {
-              "say": "A sack of cheese. The tag says: B. ANTHONY. 20 KILOS EXACTLY. DELIVER TO FLAT."
+              "say": "A sack of cheese. The tag says: PRIVATE CLIENT. 20 KILOS EXACTLY. DELIVER TO FLAT. NO PEEKING."
             },
             {
               "wait": 2000
@@ -2085,7 +2095,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "B. ANTHONY. 20 KILOS EXACTLY."
+              "say": "PRIVATE CLIENT. 20 KILOS EXACTLY."
             }
           ]
         }
@@ -2246,6 +2256,11 @@
         },
         {
           "not": {
+            "has": "launch-flyer"
+          }
+        },
+        {
+          "not": {
             "pickedUp": "launch-flyer"
           }
         }
@@ -2300,7 +2315,7 @@
           }
         },
         {
-          "say": "Afternoon, officer.",
+          "say": "Afternoon, officer. Just popping in for a sachet of vinegar—",
           "by": "pub-regular-fox",
           "gesture": "wave"
         },
@@ -2316,7 +2331,7 @@
           "by": "eggy-pop"
         },
         {
-          "say": "F-F-FOX! SQUAAAWK!",
+          "say": "F-F-FOX! SQUAAAWK! OUT! GET OUT!",
           "by": "eggy-pop"
         },
         {
@@ -2327,10 +2342,14 @@
           "to": true
         },
         {
+          "set": "fox-following",
+          "to": false
+        },
+        {
           "wait": 1000
         },
         {
-          "say": "Charming. I know when I'm not wanted.",
+          "say": "Oi! The sign outside clearly said NO LOXES! Charming. I know when I'm not wanted.",
           "by": "pub-regular-fox",
           "gesture": "shrug"
         },
@@ -3260,7 +3279,7 @@
   "camera": {
     "follow": true,
     "bounds": {
-      "minX": -5.5,
+      "minX": -8.5,
       "maxX": 9
     }
   }
