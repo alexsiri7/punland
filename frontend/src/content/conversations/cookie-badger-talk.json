@@ -37,7 +37,7 @@
       "id": "round-2a",
       "type": "line",
       "speaker": "cookie-badger",
-      "text": "Oh! Reject? How refreshing! Of course you have full control over your preferences!",
+      "text": "Oh! Reject? How refreshing! Of course, it's entirely up to you what goes in your mouth!",
       "gesture": "nod",
       "next": "round-2b"
     },
@@ -45,7 +45,7 @@
       "id": "round-2b",
       "type": "line",
       "speaker": "cookie-badger",
-      "text": "Just untick our 47 Trusted Baking Partners one by one — starting with Barnaby's Biscuit Syndicate — or save yourself six hours and take ONE warm cookie!",
+      "text": "Just say no to each of our 47 Trusted Baking Partners, one tray at a time — starting with Barnaby's Biscuit Syndicate — or save yourself six hours and take ONE warm cookie!",
       "next": "choice-2"
     },
     {
@@ -57,7 +57,7 @@
           "next": "accepted"
         },
         {
-          "text": "Untick Barnaby's Biscuit Syndicate. Keep rejecting.",
+          "text": "I don't want Barnaby's biscuits. Reject them.",
           "next": "round-3a"
         }
       ]
@@ -66,7 +66,7 @@
       "id": "round-3a",
       "type": "line",
       "speaker": "cookie-badger",
-      "text": "Wait — you opted out of Barnaby's?! That only turned off Marketing Crumbs! You haven't even touched Legitimate Interest Snickerdoodles!",
+      "text": "Wait — you rejected Barnaby's?! That only sends back the Marketing Crumbs! You haven't even touched the Legitimate Interest Snickerdoodles!",
       "gesture": "point",
       "next": "round-3b"
     },
@@ -124,7 +124,7 @@
       "id": "round-5a",
       "type": "line",
       "speaker": "cookie-badger",
-      "text": "Oops! Because you clicked Reject in the last thirty seconds, our Preferences Page just refreshed itself and re-ticked all 47 Baking Partners! Plus two new ones from Yorkshire!",
+      "text": "Oops! Because you said Reject in the last thirty seconds, the oven's gone and baked a fresh tray from all 47 Baking Partners! Plus two new ones from Yorkshire!",
       "gesture": "shrug",
       "next": "round-5b"
     },
