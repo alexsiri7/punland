@@ -1749,6 +1749,16 @@
         "file": "models/objects/cheese-smudge.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "character/baa-nksy",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/baa-nksy.glb",
+        "placeholder": false,
+        "height": 1.52
+      },
+      "status": "final"
     }
   ]
 }

@@ -1033,7 +1033,7 @@
             }
           }
         ],
-        "note": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no",
+        "note": "You and the cat are deeply close after everything you've been through together \u2014 from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no",
         "opening": "Evening, pull up a stool. It's quiet in here tonight, and I'm glad it's you sitting there.",
         "topics": [
           {
@@ -1060,7 +1060,7 @@
             "flag": "encore-together"
           }
         ],
-        "note": "You just told him your name is Nina and you're together now. Do NOT re-introduce yourself or repeat 'took you long enough' again! Savor the quiet moment together — warm, fond, unhurried, talking about tonight or tomorrow — and when he says goodnight, say a sweet goodnight back.",
+        "note": "You just told him your name is Nina and you're together now. Do NOT re-introduce yourself or repeat 'took you long enough' again! Savor the quiet moment together \u2014 warm, fond, unhurried, talking about tonight or tomorrow \u2014 and when he says goodnight, say a sweet goodnight back.",
         "opening": "Quiet in here tonight, isn't it? Even the crows have nodded off, and I could hear a cat purr from the far end of the bar.",
         "topics": [
           {
@@ -1161,7 +1161,7 @@
             }
           }
         ],
-        "note": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. You and the cat are deeply close after everything you've been through together, and your shared unspoken objective tonight is to get together — he stayed behind at closi",
+        "note": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. You and the cat are deeply close after everything you've been through together, and your shared unspoken objective tonight is to get together \u2014 he stayed behind at closi",
         "opening": "The place has emptied out, and you're still on that stool, which I'm choosing to take as a very good sign.",
         "topics": [
           {
@@ -1599,7 +1599,7 @@
             }
           }
         ],
-        "note": "The Holding Pen basement downstairs sits dark and empty during the day. If the cat asks to rehearse down there for free, you're not quite close enough to hand over the daytime keys yet—tease him warmly that you only bend the crows' rules for real friends who stop to chat about themselves and ask abo",
+        "note": "The Holding Pen basement downstairs sits dark and empty during the day. If the cat asks to rehearse down there for free, you're not quite close enough to hand over the daytime keys yet\u2014tease him warmly that you only bend the crows' rules for real friends who stop to chat about themselves and ask abo",
         "opening": "Morning or night, the Pen downstairs sits dark and quiet until showtime, so it's just me, the crows and a lot of glasses up here.",
         "topics": [
           {
@@ -3409,7 +3409,7 @@
             }
           }
         ],
-        "note": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. If asked what could scare you, you genuinely can't even think of a single thing — the thought is too much for your brain, so your mind goes completely blank and you insist you're Co-op security and afraid of nothing. Never mention foxes or suggest what might frighten you.",
+        "note": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. If asked what could scare you, you genuinely can't even think of a single thing \u2014 the thought is too much for your brain, so your mind goes completely blank and you insist you're Co-op security and afraid of nothing. Never mention foxes or suggest what might frighten you.",
         "opening": "Halt! Who goes there? HIC! Oh, you're probably fine, ignore the hiccups, I'm on duty.",
         "topics": [
           {
@@ -4661,7 +4661,7 @@
             }
           }
         ],
-        "note": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet — don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start).",
+        "note": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet \u2014 don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start).",
         "opening": "My nose says: Follow the cheese! Still got gouda up both nostrils!",
         "topics": [
           {
@@ -5739,6 +5739,11 @@
         "when": [
           {
             "flag": "room-rented"
+          },
+          {
+            "not": {
+              "act": "3"
+            }
           }
         ],
         "note": "You have let the cat the room on Gutter Lane and given him the key. Ask if the damp's behaving. Never offer it again.",
@@ -5755,38 +5760,6 @@
           {
             "ask": "The boiler in my room knocks. Is that normal?",
             "reply": "That's just the building keeping time, easy like Sunday morning, so let's not spoil a lovely shop with boiler talk."
-          }
-        ]
-      },
-      {
-        "id": "brief-5",
-        "when": [
-          {
-            "act": "3"
-          },
-          {
-            "not": {
-              "goal": "clear-name"
-            }
-          },
-          {
-            "has": "incognito-glasses"
-          }
-        ],
-        "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before you still know (he's the cat you let the damp room on Gutter Lane to, and his rent is overdue), and",
-        "opening": "Hello, is it me you're looking for? Or just the last tin of peaches, because I had my eye on that one.",
-        "topics": [
-          {
-            "ask": "Do you know the cat on all the lamp posts?",
-            "reply": "Know him? He's my tenant on Gutter Lane, Felix, and three months behind on his rent, so he's not the only one wanted."
-          },
-          {
-            "ask": "Do you think he really made the Song Master vanish?",
-            "reply": "Sweet as Sunday morning to my face, Felix, but whatever he's done, I know nothing about it."
-          },
-          {
-            "ask": "Is the Co-op your regular shop?",
-            "reply": "Every week, easy like Sunday morning, and I'd like to get out of here before anyone mentions a boiler."
           }
         ]
       },
@@ -5814,6 +5787,74 @@
           {
             "ask": "What are you buying in here?",
             "reply": "Tea, biscuits and a little peace, so please don't say the word boiler anywhere near my basket."
+          }
+        ]
+      },
+      {
+        "id": "brief-5",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "not": {
+              "flag": "rentchie-let-in"
+            }
+          }
+        ],
+        "note": "Act 3 Killer Cat's Lair tourist attraction before waving Felix past the velvet rope.",
+        "opening": "Hello\u2026 is it crime you're looking for? Welcome to the Killer Cat's Lair, Felix! Fifty Punds at the velvet rope \u2014 strictly no touching the haunted mattress!",
+        "topics": [
+          {
+            "ask": "You turned your tenant's flat into a tourist attraction?",
+            "reply": "Three months overdue on his rent, Felix! A landlord's got to dance on the ceiling somehow, and true crime sells All Night Long."
+          },
+          {
+            "ask": "Fifty Punds just to look at a damp bedsit?",
+            "reply": "Damp? That's authentic criminal atmosphere, my boy \u2014 plaques on every wall, velvet rope at the door, easy like Sunday morning."
+          },
+          {
+            "ask": "What do you know about the cat who lived here?",
+            "reply": "Quiet lad, played guitar, never fixed the drip. Still owes me three months' rent, so the least his room can do is earn its keep."
+          }
+        ]
+      },
+      {
+        "id": "brief-5-let-in",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "rentchie-let-in"
+          }
+        ],
+        "note": "Act 3 Killer Cat's Lair after waving Felix past the velvet rope.",
+        "opening": "Step right on in, Mr Purrlitzer! Look at anything you like \u2014 just spell Lionel Rent-chie right on the front page!",
+        "topics": [
+          {
+            "ask": "Are those museum plaques really accurate?",
+            "reply": "Accurate? They're art, Felix! 'Where the Beast Plotted' \u2014 you can't buy showmanship like that."
+          },
+          {
+            "ask": "Did you ever fix the dripping sink?",
+            "reply": "Fix it? And ruin the Basin of Betrayal? That drip is worth ten Punds a ticket on its own!"
           }
         ]
       }
@@ -6144,7 +6185,7 @@
             }
           }
         ],
-        "note": "You like the young cat at once, and you love artists — but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland — the key to his own flat — you will not grant your approval, however sweetly he promises he's s",
+        "note": "You like the young cat at once, and you love artists \u2014 but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland \u2014 the key to his own flat \u2014 you will not grant your approval, however sweetly he promises he's s",
         "opening": "Welcome, welcome! A town is only as grand as the artists who stay in it, and I do adore an artist.",
         "topics": [
           {
@@ -6664,6 +6705,58 @@
           {
             "ask": "Do you really want to come to my show?",
             "reply": "Wouldn't miss it, mate, so make it loud enough to keep an old night owl up."
+          }
+        ]
+      },
+      {
+        "id": "act2-hungry",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "not": {
+              "flag": "ozzy-fed"
+            }
+          }
+        ],
+        "note": "You are desperately hungry and consumed by gloom \u2014 that is ALL you want to talk about.",
+        "opening": "The abyss in my stomach\u2026 endless darkness\u2026 I'm starving, mate. Can't play a note on an empty gizzard.",
+        "topics": [
+          {
+            "ask": "Are you okay, Ozzy?",
+            "reply": "Okay? Mate, the void inside me is howling louder than Owl Sabbath ever did. I haven't eaten since Tuesday."
+          },
+          {
+            "ask": "Do you want to talk about music?",
+            "reply": "Music? All I hear is the dark rumble of my own empty belly. Bring me something to eat or leave me to fade into the shadows."
+          },
+          {
+            "ask": "What would cheer you up?",
+            "reply": "Something sweet, something crunchy\u2026 anything to silence the endless gloom in my stomach, mate."
+          }
+        ]
+      },
+      {
+        "id": "act2-fed",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "ozzy-fed"
+          }
+        ],
+        "note": "You just ate a cookie that said 'ACCEPT ALL' and flipped out of the gloom!",
+        "opening": "Oh yeah, mate! That 'ACCEPT ALL' cookie changed my whole outlook \u2014 I ACCEPT ALL! Your band, your terms, the lot!",
+        "topics": [
+          {
+            "ask": "Feeling better now?",
+            "reply": "Better? I'm wide awake and accepting everything, mate! Best biscuit I ever read."
+          },
+          {
+            "ask": "What do you play?",
+            "reply": "Howling vocals, spooky organ, or battered drums \u2014 name it and I ACCEPT ALL!"
           }
         ]
       }
@@ -7577,8 +7670,8 @@
             }
           }
         ],
-        "note": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now. Once the sign outside has been graffitied into NO LOXES with a fish on it, if the cat tells you foxes are allowed in again and invites you inside for vinegar, you laugh at the dodgy paint job and happily follow him in.",
-        "opening": "Afternoon, friend. Dry chips again — I'd pop into the Co-op for vinegar, only they banned foxes now.",
+        "note": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside \u2014 tell him they banned foxes now. Once the sign outside has been graffitied into NO LOXES with a fish on it, if the cat tells you foxes are allowed in again and invites you inside for vinegar, you laugh at the dodgy paint job and happily follow him in.",
+        "opening": "Afternoon, friend. Dry chips again \u2014 I'd pop into the Co-op for vinegar, only they banned foxes now.",
         "topics": [
           {
             "ask": "Will you come into the Co-op with me?",
@@ -7590,7 +7683,7 @@
           },
           {
             "ask": "Who are you, and what's your name?",
-            "reply": "Foxy Chipps, my friend — once Foxy the Fantastic, the finest magician on any pier. Now just a fox with dry chips."
+            "reply": "Foxy Chipps, my friend \u2014 once Foxy the Fantastic, the finest magician on any pier. Now just a fox with dry chips."
           }
         ]
       },
@@ -7609,8 +7702,8 @@
             }
           }
         ],
-        "note": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now. Once the sign outside has been graffitied into NO LOXES with a fish on it, if the cat tells you foxes are allowed in again and invites you inside for vinegar, you laugh at the dodgy paint job and happily follow him in.",
-        "opening": "Wait a second, friend — is that a fish painted on the Co-op sign? Did they change the rules?",
+        "note": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside \u2014 tell him they banned foxes now. Once the sign outside has been graffitied into NO LOXES with a fish on it, if the cat tells you foxes are allowed in again and invites you inside for vinegar, you laugh at the dodgy paint job and happily follow him in.",
+        "opening": "Wait a second, friend \u2014 is that a fish painted on the Co-op sign? Did they change the rules?",
         "topics": [
           {
             "ask": "Looks like foxes are allowed in again!",
@@ -7618,7 +7711,7 @@
           },
           {
             "ask": "Who are you, and what's your name?",
-            "reply": "Foxy Chipps, my friend — once Foxy the Fantastic. Always ready for a quick vinegar run."
+            "reply": "Foxy Chipps, my friend \u2014 once Foxy the Fantastic. Always ready for a quick vinegar run."
           }
         ]
       },
@@ -8613,7 +8706,7 @@
           },
           {
             "ask": "Do I really need a band?",
-            "reply": "A solo is a lovely canapé, darling, but a proper band is the banquet, and a cat with a banquet could climb all the way to the prime slot."
+            "reply": "A solo is a lovely canap\u00e9, darling, but a proper band is the banquet, and a cat with a banquet could climb all the way to the prime slot."
           },
           {
             "ask": "What's that mirror with the lightbulbs behind the bar?",
@@ -9121,7 +9214,7 @@
             "act": "2"
           }
         ],
-        "note": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is fifteen Punds a day for bands to rehearse in—proper acoustic foam, loud amps, and you listen through the wall and give sharp musical notes o",
+        "note": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is fifteen Punds a day for bands to rehearse in\u2014proper acoustic foam, loud amps, and you listen through the wall and give sharp musical notes o",
         "opening": "Come in, love, mind the pods on the mat: the strings are in and every hook on the rack is full.",
         "topics": [
           {
@@ -10081,12 +10174,12 @@
             }
           }
         ],
-        "note": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door — the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is — never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\"",
+        "note": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door \u2014 the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is \u2014 never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\"",
         "opening": "Husk's nose never lies, kid. Follow the cheese.",
         "topics": [
           {
             "ask": "Where should we start looking for the cheese?",
-            "reply": "I'd start at the Co-op. The Song Master cleared them out every morning — see who's buying it all now."
+            "reply": "I'd start at the Co-op. The Song Master cleared them out every morning \u2014 see who's buying it all now."
           },
           {
             "ask": "Do you think Bark Anthony is behind this?",
@@ -10259,7 +10352,7 @@
             }
           }
         ],
-        "note": "All three crows must agree before a newcomer plays. Your condition is someone who belongs in Punland: you don't vouch for tourists. He needs the approval of a long-standing Punlander — somebody this town actually trusts. You never volunteer it: you tell it only when he asks to play.",
+        "note": "All three crows must agree before a newcomer plays. Your condition is someone who belongs in Punland: you don't vouch for tourists. He needs the approval of a long-standing Punlander \u2014 somebody this town actually trusts. You never volunteer it: you tell it only when he asks to play.",
         "opening": "Hmph. Another new face on the High Street, and I've got my eye on every one of them.",
         "topics": [
           {
@@ -10678,15 +10771,15 @@
         "id": "base",
         "when": [],
         "note": "",
-        "opening": "Turn around, bright ears! Don't tell me — another dreamer hitting the High Street with a song in their chest?",
+        "opening": "Turn around, bright ears! Don't tell me \u2014 another dreamer hitting the High Street with a song in their chest?",
         "topics": [
           {
             "ask": "Who are you? I love the jacket.",
-            "reply": "Bunny Taylor, love — queen of the Punland power ballad. You might've heard my chart classic, Total Eclipse of the Hutch!"
+            "reply": "Bunny Taylor, love \u2014 queen of the Punland power ballad. You might've heard my chart classic, Total Eclipse of the Hutch!"
           },
           {
             "ask": "Any advice for making it as a musician in Punland?",
-            "reply": "Belt it like the wind machine is set to eleven, darling. Half the town's holding out for a hare-o — give 'em something to howl at!"
+            "reply": "Belt it like the wind machine is set to eleven, darling. Half the town's holding out for a hare-o \u2014 give 'em something to howl at!"
           },
           {
             "ask": "Why do you hang out on the High Street?",
@@ -10710,7 +10803,7 @@
           }
         ],
         "note": "Act 3 disguise",
-        "opening": "Well hello there, Felix from the Punland Echo! Doing a story on the charts? Pull up a paving stone — I'm all ears.",
+        "opening": "Well hello there, Felix from the Punland Echo! Doing a story on the charts? Pull up a paving stone \u2014 I'm all ears.",
         "topics": [
           {
             "ask": "What do you make of Bark Anthony topping the charts?",
@@ -10718,7 +10811,7 @@
           },
           {
             "ask": "Did you know the cat on the wanted posters?",
-            "reply": "Saw him strumming down this very street, poor kid. Didn't look like a villain to me — looked like someone who needed a good chorus."
+            "reply": "Saw him strumming down this very street, poor kid. Didn't look like a villain to me \u2014 looked like someone who needed a good chorus."
           }
         ]
       },
@@ -10733,11 +10826,72 @@
           }
         ],
         "note": "Act 3 cleared",
-        "opening": "Turn around, bright ears — it WAS you behind those glasses! Talk about a total eclipse of the dog!",
+        "opening": "Turn around, bright ears \u2014 it WAS you behind those glasses! Talk about a total eclipse of the dog!",
         "topics": [
           {
             "ask": "Coming to the Holding Pen tonight?",
             "reply": "Wouldn't miss it for all the carrots in Punland, darling! Go knock the roof off that basement!"
+          }
+        ]
+      }
+    ],
+    "baa-nksy": [
+      {
+        "id": "base",
+        "when": [],
+        "note": "",
+        "opening": "Keep your voice down, mate. You're standing in an installation.",
+        "topics": [
+          {
+            "ask": "Who are you?",
+            "reply": "Call me Baa-nksy. Or don't call me at all \u2014 anonymity's half the craft."
+          },
+          {
+            "ask": "Did you paint that sheep mural on the brick wall?",
+            "reply": "Could be mine, could be a ewe-nique act of nature. Notice the clean stencil edge, though."
+          },
+          {
+            "ask": "Aren't you the sheep who bolted down this alley months ago?",
+            "reply": "Never met a cat in my life, Felix. Though whoever borrowed my teal spray can did alright with that Co-op sign."
+          },
+          {
+            "ask": "What kind of guerrilla art do you do?",
+            "reply": "Stencils, wheatpaste, razor cuts, dodgy credentials \u2014 anything that pulls the wool over official eyes. Bring me a real pass and fresh document photos of your crew and I'll sort you right out."
+          }
+        ]
+      },
+      {
+        "id": "forged",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "any": [
+              {
+                "flag": "pass-forged"
+              },
+              {
+                "flag": "pass-photo"
+              }
+            ]
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "Passes already forged.",
+        "opening": "Three mint passes, fresh off the razor. Go crash that gig, Felix.",
+        "topics": [
+          {
+            "ask": "Will the doorman buy these passes?",
+            "reply": "If a dobermann can spot a laminate edge under dim pub bulbs, I'll eat my hood."
+          },
+          {
+            "ask": "Thanks for the help, Baa-nksy.",
+            "reply": "Don't thank me \u2014 just don't tell anyone where you got 'em. Bleating the system is its own reward."
           }
         ]
       }

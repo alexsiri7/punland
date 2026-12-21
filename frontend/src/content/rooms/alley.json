@@ -180,6 +180,300 @@
       ]
     },
     {
+      "id": "baa-nksy-act1",
+      "name": "Baa-nksy",
+      "verb": "Look at",
+      "target": {
+        "entity": "baa-nksy",
+        "at": {
+          "x": 0.9,
+          "z": -2.25
+        },
+        "faces": {
+          "x": 0.9,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A hooded sheep hunched over the brick wall with a spray can."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "baanksy-fled"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    },
+    {
+      "id": "baa-nksy",
+      "name": "Baa-nksy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "baa-nksy",
+        "at": {
+          "x": 0.9,
+          "z": -2.25
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "backstage-pass",
+          "when": [
+            {
+              "has": "booth-photo"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "One sound-crew pass, three document photos. Can you work some guerrilla-art magic and make three passes?"
+            },
+            {
+              "say": "Ooh, subversive. Anti-establishment. Three punters on one pea's lanyard? That's my kind of exhibition, Felix.",
+              "by": "baa-nksy"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "take": "booth-photo"
+            },
+            {
+              "set": "pass-forged",
+              "to": true
+            },
+            {
+              "set": "pass-photo",
+              "to": true
+            },
+            {
+              "say": "Stencil cut, laminate trimmed, paste-up sealed. Three authentic-ish Sound Crew passes — one for a reporter, one for a potato, one for a very happy dog. Don't tell anyone you got 'em from me.",
+              "by": "baa-nksy",
+              "gesture": "give"
+            },
+            {
+              "say": "Wait — aren't you the sheep who bolted when I walked down here months ago?"
+            },
+            {
+              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my teal paint.",
+              "by": "baa-nksy",
+              "gesture": "smug"
+            },
+            {
+              "reachGoal": "get-pass"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "booth-photo",
+          "when": [
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "One sound-crew pass, three document photos. Can you work some guerrilla-art magic and make three passes?"
+            },
+            {
+              "say": "Ooh, subversive. Anti-establishment. Three punters on one pea's lanyard? That's my kind of exhibition, Felix.",
+              "by": "baa-nksy"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/string-snap"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "take": "booth-photo"
+            },
+            {
+              "set": "pass-forged",
+              "to": true
+            },
+            {
+              "set": "pass-photo",
+              "to": true
+            },
+            {
+              "say": "Stencil cut, laminate trimmed, paste-up sealed. Three authentic-ish Sound Crew passes — one for a reporter, one for a potato, one for a very happy dog. Don't tell anyone you got 'em from me.",
+              "by": "baa-nksy",
+              "gesture": "give"
+            },
+            {
+              "say": "Wait — aren't you the sheep who bolted when I walked down here months ago?"
+            },
+            {
+              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my teal paint.",
+              "by": "baa-nksy",
+              "gesture": "smug"
+            },
+            {
+              "reachGoal": "get-pass"
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
+          "item": "backstage-pass",
+          "when": [
+            {
+              "any": [
+                {
+                  "flag": "pass-forged"
+                },
+                {
+                  "flag": "pass-photo"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "Three mint passes already, Felix. Don't push your luck — go crash that gig.",
+              "by": "baa-nksy"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "backstage-pass",
+          "effects": [
+            {
+              "say": "Nice lanyard — Sound Crew, Access All Areas. I can turn one pass into three, easy, but I need fresh document photos of all three of you first. Try that photo studio online.",
+              "by": "baa-nksy"
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "booth-photo",
+          "effects": [
+            {
+              "say": "Lovely mugshots — especially the grinning hound. Bring me a real backstage pass to copy and I'll whip you up three.",
+              "by": "baa-nksy"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "baa-nksy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mural",
+      "name": "Wall mural",
+      "verb": "Look at",
+      "target": {
+        "node": "mural"
+      },
+      "walkTo": {
+        "x": 0.9,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A razor-sharp stencil on the brick: a hooded sheep hurling a bouquet of flowers. The teal spray paint is still wet."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A razor-sharp stencil on the brick: a hooded sheep hurling a bouquet of flowers. Proper guerrilla art — whoever painted it knows their way around a razor and a spray can."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "lamp",
       "name": "Alley lamp",
       "verb": "Look at",
@@ -198,6 +492,59 @@
               "say": "A buzzing alley lamp. Keeps the moths busy."
             }
           ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "baanksy-fled"
+          }
+        },
+        {
+          "not": {
+            "has": "spray-can"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 300
+        },
+        {
+          "face": "player",
+          "by": "baa-nksy"
+        },
+        {
+          "say": "Baa—! Narcs! Caught in the wool— gotta hoof it!",
+          "by": "baa-nksy",
+          "gesture": "panicked"
+        },
+        {
+          "move": "baa-nksy-act1",
+          "to": {
+            "x": 5.2,
+            "z": -1.8
+          },
+          "run": true
+        },
+        {
+          "set": "baanksy-fled",
+          "to": true
+        },
+        {
+          "say": "Well, they bolted fast. Left their spray can behind, though."
         }
       ]
     }

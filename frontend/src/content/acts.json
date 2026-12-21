@@ -204,7 +204,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "The Co-op shelves are bare — only one wheel in town is left, locked inside the pub kitchen pantry."
+                          "text": "The Co-op shelves are bare \u2014 only one wheel in town is left, locked inside the pub kitchen pantry."
                         },
                         {
                           "after": {
@@ -234,7 +234,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "A reclusive teacher above the High Street coaches new musicians — check the Co-op noticeboard for his flyer."
+                          "text": "A reclusive teacher above the High Street coaches new musicians \u2014 check the Co-op noticeboard for his flyer."
                         },
                         {
                           "after": {
@@ -273,14 +273,14 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Ask around town who counts as a long-standing Punlander — the Mayor's office is off the High Street."
+                          "text": "Ask around town who counts as a long-standing Punlander \u2014 the Mayor's office is off the High Street."
                         },
                         {
                           "after": {
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
+                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own \u2014 rent a flat from the landlord in the Co-op and bring her the key."
                         }
                       ]
                     },
@@ -378,7 +378,7 @@
                                         "steps": 6,
                                         "asks": 2
                                       },
-                                      "text": "Water and milk won't shift hiccups. A sudden fright will — and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
+                                      "text": "Water and milk won't shift hiccups. A sudden fright will \u2014 and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
                                     },
                                     {
                                       "after": {
@@ -480,7 +480,7 @@
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Try handing the dirty plate to Billy Gruff the goat — he'll lick it spotless."
+                                      "text": "Try handing the dirty plate to Billy Gruff the goat \u2014 he'll lick it spotless."
                                     }
                                   ]
                                 },
@@ -670,7 +670,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Russell Caw won't take your word for it — he wants the official approval of a long-standing Punlander."
+                          "text": "Russell Caw won't take your word for it \u2014 he wants the official approval of a long-standing Punlander."
                         },
                         {
                           "after": {
@@ -733,7 +733,7 @@
                     "steps": 3,
                     "asks": 1
                   },
-                  "text": "Step into the basement bathroom to catch your breath — the Song Master said the best songs come in a dream."
+                  "text": "Step into the basement bathroom to catch your breath \u2014 the Song Master said the best songs come in a dream."
                 },
                 {
                   "after": {
@@ -1425,7 +1425,7 @@
                   "say": "Bark's launching a brand-new song tonight, and the whole town still thinks I killed the Song Master."
                 },
                 {
-                  "say": "Enough hiding. I'm clearing my name and taking my stage back — and I need somebody who finds people for a living."
+                  "say": "Enough hiding. I'm clearing my name and taking my stage back \u2014 and I need somebody who finds people for a living."
                 }
               ]
             }
@@ -1707,7 +1707,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark's band see him every day. Talk to a couple of them — they hang about town where they always did."
+                  "text": "Bark's band see him every day. Talk to a couple of them \u2014 they hang about town where they always did."
                 },
                 {
                   "after": {
@@ -1805,33 +1805,33 @@
             },
             {
               "id": "get-pass",
-              "name": "Get a backstage pass",
-              "description": "Bark's show is crew and band only tonight. I need a way in.",
+              "name": "Get backstage passes",
+              "description": "Bark's show is crew and band only tonight \u2014 and there are three of us. We need passes for all three.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark's show tonight will be sold out: crew and band only. Somebody in town is working the sound."
+                  "text": "Bark's show tonight is crew and band only. Mr P. Ano at the music shop is doing the sound and keeps a crew pass in his back pocket."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "Mr P. Ano at the music shop does the sound tonight. He keeps his crew pass in his back pocket, day and night."
+                  "text": "Ask Mr P. Ano about the top shelf so he climbs the ladder, then pinch his backstage pass \u2014 though one pass with a pea's face won't get all three of you in."
                 },
                 {
                   "after": {
                     "asks": 3
                   },
-                  "text": "Ask Mr P. Ano about the top shelf behind his counter. Up a ladder, he has his back to the shop."
+                  "text": "Take document photos of Paws, Starchy and Husk at the photo studio online, then find someone in town who knows guerrilla art."
                 },
                 {
                   "after": {
                     "asks": 4
                   },
-                  "text": "Ask him about the top shelf. While he hunts up the ladder for the sub-contra string, take the backstage pass from his back pocket."
+                  "text": "Bring Mr P. Ano's backstage pass and the three document photos from the online photo studio to Baa-nksy in the back alley off the High Street."
                 }
               ]
             },
@@ -1851,19 +1851,13 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "With the backstage pass, go down the steps inside The Three Crows. The doorman checks the photo on every pass."
+                  "text": "With your forged backstage passes, go down the steps inside The Three Crows. The doorman checks the photo on every pass."
                 },
                 {
                   "after": {
                     "asks": 3
                   },
-                  "text": "The pass shows somebody else's face. The photo place online takes a new picture: Felix, glasses and all."
-                },
-                {
-                  "after": {
-                    "asks": 4
-                  },
-                  "text": "Use the camera at the photo place online, then stick the new photo on the backstage pass and show it at the stairs."
+                  "text": "If you only have Mr P. Ano's pass, snap document photos of all three of you at the photo studio online, then take both to Baa-nksy in the back alley."
                 }
               ]
             },

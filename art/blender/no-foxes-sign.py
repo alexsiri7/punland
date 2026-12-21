@@ -3,8 +3,9 @@ beside the FREE RANGE, FAIR PRICES poster, and outside on the Co-op shopfront), 
 security hen, Eggy Pop. Built with three `state_*` variants:
 - `state_clean` (default, first): cream enamel plate with russet fox face struck through with a red
   X over NO FOXES, held by four iron screws.
-- `state_graffiti`: Paws's spray-paint vandalism — a bright teal blob over the F with a chunky L
-  ("NO LOXES") and a simple sketchy fish painted right on top of the fox's face.
+- `state_graffiti`: Paws's hasty vandalism — a sloppy cream dab over the F with a huge chunky
+  oversized dark-ink L ("NO LOXES") and a simple black-outline sketchy fish drawn right on top of
+  the fox face and red X.
 - `state_shielded`: sparkling clean NO FOXES encased in Co-op anti-graffiti technology (chrome
   frame, translucent cyan shield panel, and a glowing red security sensor dome on top).
 
@@ -46,9 +47,8 @@ COLOURS = {
     "nose": "#1C1D22",
     "cross": "#B33A2F",  # the X: a deeper red than the rim, so it reads over it
     "ink": "#2A1C1A",  # STYLE.md Ink: the lettering
-    "spray-teal": "#5FA39A",  # Paws's spray-paint graffiti (fish & L)
-    "spray-dark": "#264642",  # fish outline / eye / fin line
-    "spray-cream": "#F4EFE6",  # paint blob covering the F + fish belly
+    "spray-ink": "#1C1D22",  # bold charcoal-black marker/spray for the sketchy fish & oversized L
+    "spray-cream": "#F4EFE6",  # sloppy cream paint dab covering the F
     "chrome": "#B8C4CC",  # anti-graffiti tech housing & frame
     "chrome-dark": "#4A545E",  # sensor collar & bracket
     "bulb": "#FF4A3D",  # glowing red security sensor LED (GLOW_MATERIALS)
@@ -126,71 +126,143 @@ def build() -> Body:
     return body
 
 
+def face_stroke(
+    body: Body,
+    points: Sequence[tuple[float, float]],
+    width: float,
+    part: str,
+    z: float,
+    closed: bool = False,
+) -> None:
+    """A flat front-facing mitered marker stroke along `points` at depth `z`, facing +Z."""
+    hw = width * 0.5
+    pts = list(points)
+    n = len(pts)
+    left_pts: list[tuple[float, float]] = []
+    right_pts: list[tuple[float, float]] = []
+    for i, (x, y) in enumerate(pts):
+        if not closed and i == 0:
+            dx, dy = pts[1][0] - x, pts[1][1] - y
+            ln = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / ln, dx / ln
+            left_pts.append((x + nx * hw, y + ny * hw))
+            right_pts.append((x - nx * hw, y - ny * hw))
+        elif not closed and i == n - 1:
+            dx, dy = x - pts[i - 1][0], y - pts[i - 1][1]
+            ln = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / ln, dx / ln
+            left_pts.append((x + nx * hw, y + ny * hw))
+            right_pts.append((x - nx * hw, y - ny * hw))
+        else:
+            prev_p = pts[(i - 1) % n]
+            next_p = pts[(i + 1) % n]
+            dx0, dy0 = x - prev_p[0], y - prev_p[1]
+            l0 = math.hypot(dx0, dy0) or 1.0
+            n0x, n0y = -dy0 / l0, dx0 / l0
+            dx1, dy1 = next_p[0] - x, next_p[1] - y
+            l1 = math.hypot(dx1, dy1) or 1.0
+            n1x, n1y = -dy1 / l1, dx1 / l1
+            mx, my = n0x + n1x, n0y + n1y
+            ml = math.hypot(mx, my)
+            if ml < 1e-4:
+                mx, my = n0x, n0y
+            else:
+                mx, my = mx / ml, my / ml
+            dot = max(0.55, mx * n0x + my * n0y)
+            scale = min(hw * 1.45, hw / dot)
+            left_pts.append((x + mx * scale, y + my * scale))
+            right_pts.append((x - mx * scale, y - my * scale))
+    seg_count = n if closed else n - 1
+    for i in range(seg_count):
+        j = (i + 1) % n
+        quad = [
+            (left_pts[i][0], left_pts[i][1], z),
+            (right_pts[i][0], right_pts[i][1], z),
+            (right_pts[j][0], right_pts[j][1], z),
+            (left_pts[j][0], left_pts[j][1], z),
+        ]
+        body.plate(quad, part, (0, 0, 1))
+
+
 def add_graffiti(body: Body) -> None:
-    """Paws's hasty spray-paint job over the sign: a simple fish over the fox face, and a teal L
-    over the F so NO FOXES becomes NO LOXES."""
-    gz = 0.017
-    # Simple sketchy fish painted right over the fox's face (swimming left):
-    # Oval salmon-fish body + triangle tail fin + little top fin + eye dot.
-    body_pts: list[tuple[float, float]] = []
-    for k in range(14):
-        a = 2.0 * math.pi * k / 14
-        body_pts.append((-0.045 + 0.145 * math.cos(a), FACE_Y - 0.005 + 0.078 * math.sin(a)))
-    face_plate(body, body_pts, "spray-teal", gz, thick=0.004)
-    # Inner lighter highlight oval on the fish belly so the silhouette pops against the red X.
-    belly_pts: list[tuple[float, float]] = []
-    for k in range(10):
-        a = 2.0 * math.pi * k / 10
-        belly_pts.append((-0.05 + 0.10 * math.cos(a), FACE_Y - 0.015 + 0.042 * math.sin(a)))
-    face_plate(body, belly_pts, "spray-cream", gz + 0.0025, thick=0.003)
-    # Simple triangle tail fin on the right.
-    face_plate(
-        body,
-        [(0.075, FACE_Y - 0.005), (0.195, FACE_Y + 0.078), (0.195, FACE_Y - 0.088)],
-        "spray-teal",
-        gz + 0.001,
-        thick=0.004,
+    """Paws's hasty vandalism over the sign: a simple bold black-outline fish doodle drawn proud
+    of the fox face and red X, plus a sloppy cream dab over the F and a huge oversized L so
+    NO FOXES reads NO LOXES."""
+    # Red X front sits at z = 0.007 + 0.006 + 0.008 = 0.021, so draw the fish proud at gz = 0.024.
+    gz = 0.024
+    fy = FACE_Y - 0.005
+    w = 0.017
+
+    # Single continuous hand-drawn outline fish (swimming left, slight playful upward tilt):
+    # Open V-shaped mouth on the left, smooth arched upper & lower teardrop outline crossing on the
+    # right into a simple triangular tail fin.
+    fish_loop = [
+        # Open V mouth -> upper mouth corner
+        (-0.114, fy - 0.044),
+        (-0.188, fy - 0.010),
+        # Smooth arched upper back -> tail cross -> lower tail tip
+        (-0.158, fy + 0.042),
+        (-0.106, fy + 0.084),
+        (-0.042, fy + 0.104),
+        (0.022, fy + 0.094),
+        (0.074, fy + 0.062),
+        (0.112, fy + 0.022),
+        (0.162, fy - 0.020),
+        (0.205, fy - 0.056),
+        # Tail right edge -> upper tail tip
+        (0.206, fy + 0.036),
+        (0.178, fy + 0.130),
+        # Upper tail -> tail cross -> smooth lower belly -> lower mouth corner
+        (0.146, fy + 0.086),
+        (0.112, fy + 0.022),
+        (0.072, fy - 0.048),
+        (0.018, fy - 0.100),
+        (-0.048, fy - 0.122),
+        (-0.110, fy - 0.114),
+        (-0.154, fy - 0.092),
+    ]
+    face_stroke(body, fish_loop, w, "spray-ink", gz, closed=True)
+
+    # Simple sketchy eye dot + curved inner gill mark inside the fish body.
+    eye_cx, eye_cy, eye_r = -0.076, fy + 0.020, 0.015
+    body.plate(
+        [
+            (eye_cx + eye_r * math.cos(2 * math.pi * k / 6), eye_cy + eye_r * math.sin(2 * math.pi * k / 6), gz + 0.0015)
+            for k in range(6)
+        ],
+        "spray-ink",
+        (0, 0, 1),
     )
-    # Little dorsal fin on top.
-    face_plate(
-        body,
-        [(-0.08, FACE_Y + 0.065), (-0.01, FACE_Y + 0.115), (0.03, FACE_Y + 0.062)],
-        "spray-teal",
-        gz + 0.001,
-        thick=0.004,
-    )
-    # Fish eye + tiny gill/smile curve.
-    eye_pts = [(-0.125 + 0.018 * math.cos(2 * math.pi * k / 8), FACE_Y + 0.014 + 0.018 * math.sin(2 * math.pi * k / 8)) for k in range(8)]
-    face_plate(body, eye_pts, "spray-dark", gz + 0.005, thick=0.003)
-    face_plate(
-        body,
-        [(-0.075, FACE_Y + 0.035), (-0.062, FACE_Y - 0.005), (-0.075, FACE_Y - 0.042), (-0.086, FACE_Y - 0.038), (-0.075, FACE_Y - 0.005), (-0.086, FACE_Y + 0.032)],
-        "spray-dark",
-        gz + 0.0045,
-        thick=0.0025,
-    )
-    # Sloppy cream paint dab covering the 'F' in NO FOXES (just left of centre, around x = -0.048..0.0).
-    face_plate(
-        body,
-        [(-0.052, TEXT_Y - 0.032), (-0.002, TEXT_Y - 0.032), (-0.002, TEXT_Y + 0.032), (-0.052, TEXT_Y + 0.032)],
+    gill = [
+        (-0.024, fy + 0.046),
+        (-0.006, fy + 0.010),
+        (-0.010, fy - 0.024),
+        (-0.028, fy - 0.048),
+    ]
+    face_stroke(body, gill, 0.014, "spray-ink", gz + 0.0015)
+
+    # Sloppy cream paint dab covering only the 'F' in NO FOXES (cleanly clear of 'NO' and 'OXES').
+    body.plate(
+        [
+            (-0.048, TEXT_Y - 0.035, 0.0115),
+            (-0.004, TEXT_Y - 0.033, 0.0115),
+            (-0.003, TEXT_Y + 0.035, 0.0115),
+            (-0.046, TEXT_Y + 0.037, 0.0115),
+        ],
         "spray-cream",
-        gz - 0.003,
-        thick=0.003,
+        (0, 0, 1),
     )
-    # Chunky spray-teal 'L' over the covered 'F' -> "NO LOXES".
-    face_plate(
+    # Huge oversized chunky hand-scrawled 'L' towering over the covered 'F' -> "NO LOXES".
+    face_stroke(
         body,
         [
-            (-0.044, TEXT_Y + 0.028),
-            (-0.032, TEXT_Y + 0.028),
-            (-0.032, TEXT_Y - 0.016),
-            (-0.008, TEXT_Y - 0.016),
-            (-0.008, TEXT_Y - 0.028),
-            (-0.044, TEXT_Y - 0.028),
+            (-0.035, TEXT_Y + 0.068),
+            (-0.037, TEXT_Y - 0.030),
+            (0.002, TEXT_Y - 0.032),
         ],
-        "spray-teal",
-        gz + 0.001,
-        thick=0.004,
+        0.018,
+        "spray-ink",
+        0.014,
     )
 
 

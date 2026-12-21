@@ -69,7 +69,7 @@
     {
       "id": "crows-and-job",
       "name": "Act 1: the crows and the job, all asked",
-      "about": "In The Three Crows with every task given: all three crows have said what they want (a mended guitar, a song of his own, proof he lives here and a Punlander’s approval) and the bartender has offered the trial chores (the amps, the bathroom, the chef’s omelette).",
+      "about": "In The Three Crows with every task given: all three crows have said what they want (a mended guitar, a song of his own, proof he lives here and a Punlander\u2019s approval) and the bartender has offered the trial chores (the amps, the bathroom, the chef\u2019s omelette).",
       "act": "1",
       "room": "pub",
       "when": [
@@ -168,7 +168,7 @@
     {
       "id": "after-sm-flat",
       "name": "Act 3: after the Song Master's flat",
-      "about": "In the Song Master’s flat with Starchy and Husk, the crime scene just investigated: the cop’s keys, the dog’s print in the blood and the old songs found, Bark Anthony the suspect. Next: his house and the band.",
+      "about": "In the Song Master\u2019s flat with Starchy and Husk, the crime scene just investigated: the cop\u2019s keys, the dog\u2019s print in the blood and the old songs found, Bark Anthony the suspect. Next: his house and the band.",
       "act": "3",
       "room": "flat",
       "when": [
@@ -264,7 +264,7 @@
     {
       "id": "case-board",
       "name": "Act 3: Starchy & Husk's case board",
-      "about": "In the detectives’ office with every clue found, all the band interviewed, the backstage pass, the launch flyer, Bark’s lifted print and the notepad rubbing. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.",
+      "about": "In the detectives\u2019 office with every clue found, all the band interviewed, the backstage pass, the launch flyer, Bark\u2019s lifted print and the notepad rubbing. The board opens. Paws remembers his time out, the glasses, storming out on the Song Master and the fear he lost him, for the song.",
       "act": "3",
       "room": "detectives-office",
       "when": [
@@ -387,6 +387,12 @@
         },
         {
           "named": "husk"
+        },
+        {
+          "flag": "pass-forged"
+        },
+        {
+          "flag": "pass-photo"
         }
       ]
     },

@@ -2244,6 +2244,52 @@
     {
       "when": [
         {
+          "act": "1"
+        },
+        {
+          "shown": "get-egg"
+        },
+        {
+          "not": {
+            "flag": "alley-psst-heard"
+          }
+        },
+        {
+          "not": {
+            "flag": "baanksy-fled"
+          }
+        },
+        {
+          "not": {
+            "has": "spray-can"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "say": "P... PS... PSS... PSST! ...pspspsps.",
+          "by": "baa-nksy"
+        },
+        {
+          "say": "Someone's calling from the back alley. I hate that that actually works on me."
+        },
+        {
+          "set": "alley-psst-heard",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
           "act": "2"
         },
         {
