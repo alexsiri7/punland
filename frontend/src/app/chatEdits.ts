@@ -81,32 +81,51 @@ export function targetStage(chats: WrittenChats, state: GameState, character: st
   };
 }
 
-/** Keeps a character's stage in the Annie project; answers null when kept, or why not. */
-export async function saveToAnnie(
-  annie: AnnieRef,
-  character: string,
-  stage: ChatStage,
-  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
-): Promise<string | null> {
+/** Posts to the Annie project's game; answers null when Annie took it, or why not. */
+async function postToAnnie(annie: AnnieRef, path: string, body: unknown, fetch: typeof globalThis.fetch): Promise<string | null> {
   let res: Response;
   try {
-    res = await fetch(
-      `${ANNIE_ORIGIN}/api/projects/${encodeURIComponent(annie.project)}/game/chats/${encodeURIComponent(character)}`,
-      {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${annie.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ stage }),
-      },
-    );
+    res = await fetch(`${ANNIE_ORIGIN}/api/projects/${encodeURIComponent(annie.project)}/game/${path}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${annie.token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
   } catch {
     return 'Not saved: Annie could not be reached.';
   }
   if (res.ok) return null;
   if (res.status === 401 || res.status === 403)
-    return "Not saved: this browser's Annie token can only read the game. Connect it again from Annie (the game's Dev site page), then try again.";
-  const body: unknown = await res.json().catch(() => null);
-  const error = typeof body === 'object' && body !== null && typeof (body as { error?: unknown }).error === 'string' ? (body as { error: string }).error : '';
+    return "Not saved: this browser's Annie token can't save here. Connect it again from Annie (the game's Dev site page), then try again.";
+  const answer: unknown = await res.json().catch(() => null);
+  const error = typeof answer === 'object' && answer !== null && typeof (answer as { error?: unknown }).error === 'string' ? (answer as { error: string }).error : '';
   return `Not saved: ${error || `Annie answered ${res.status}`}.`;
+}
+
+/** Keeps a character's stage in the Annie project; answers null when kept, or why not. */
+export const saveToAnnie = (
+  annie: AnnieRef,
+  character: string,
+  stage: ChatStage,
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | null> => postToAnnie(annie, `chats/${encodeURIComponent(character)}`, { stage }, fetch);
+
+/**
+ * Keeps a cutscene's fixed lines in the Annie project (POST /game/lines): each line edited says the
+ * fix wherever the game stores it word for word. Answers null when all are kept, or why not.
+ */
+export async function saveLinesToAnnie(
+  annie: AnnieRef,
+  lines: readonly EditedLine[],
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | null> {
+  const fixed = lines.filter((line) => line.text !== '' && line.text !== line.was.trim());
+  if (fixed.length === 0) return 'Nothing to save: no line was changed.';
+  const problems: string[] = [];
+  for (const line of fixed) {
+    const problem = await postToAnnie(annie, 'lines', { was: line.was, text: line.text }, fetch);
+    if (problem !== null) problems.push(`“${short(line.was)}”: ${problem}`);
+  }
+  return problems.length === 0 ? null : problems.join(' ');
 }
 
 /** What "Edit chat" opens with: whom it was with, the names of who spoke, and where it can go. */
@@ -120,17 +139,25 @@ export function chatEditing(
     name(by: string): string;
     lines: readonly ChatLine[];
     targets: readonly ChatEditTarget[];
+    cutscene?: boolean;
     save(lines: readonly EditedLine[], target: string): Promise<string | null>;
   }) => void,
   fetch?: typeof globalThis.fetch,
-): (character: string, lines: readonly ChatLine[], host: HTMLElement) => Promise<void> {
-  return async (character, lines, host) => {
+): (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean) => Promise<void> {
+  return async (character, lines, host, cutscene = false) => {
     const { content, state, chats } = read();
+    const title = nameOf(content, state, character);
+    const name = (by: string) => (by === 'player' ? content.protagonist.name : nameOf(content, state, by));
+    if (cutscene) {
+      // A cutscene's lines are the game's stored lines: each fixed one is fixed where Annie keeps it.
+      open(host, { title, character, name, lines, targets: [], cutscene: true, save: (edited) => saveLinesToAnnie(annie, edited, fetch) });
+      return;
+    }
     const written = await chats();
     open(host, {
-      title: nameOf(content, state, character),
+      title,
       character,
-      name: (by) => (by === 'player' ? content.protagonist.name : nameOf(content, state, by)),
+      name,
       lines,
       targets: editTargets(written, content, state, character),
       save: async (edited, target) => {

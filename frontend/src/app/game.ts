@@ -432,7 +432,7 @@ export async function playGame(
   };
   // Settings > Character AI "Offline": the characters' written chats instead of the AI.
   const chats = writtenChats(session, dialogue, () => characterAi?.selected() === OFFLINE_CHATS);
-  // Dev mode, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat.
+  // The dev site, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat, a cutscene's lines as stored lines.
   const editChat =
     annie && devStore
       ? chatEditing(
@@ -461,7 +461,9 @@ export async function playGame(
       photo: (file) => {
         container.dataset.photo = file;
       },
-      ...(editChat && { editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement) => void editChat(character, lines, host) }),
+      ...(editChat && {
+        editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean) => void editChat(character, lines, host, cutscene),
+      }),
     },
     chats,
     picturesOf,
