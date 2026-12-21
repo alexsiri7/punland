@@ -104,6 +104,7 @@ import {
   type PlayMode,
   type PromptOption,
   type Plays,
+  type Preset,
   type Says,
   type Watch,
   POSES,
@@ -321,6 +322,8 @@ const WEEKS_FILE = "content/weeks.json";
 const ROUTINES_FILE = "content/routines.json";
 /** The characters' written chats, for Character AI "Offline" (schema 1.94); a game may have none. */
 const CHATS_FILE = "content/chats.json";
+/** Dev mode's playtest presets (scenes spec, "Playtest presets", schema 1.99); a game may have none. */
+const PRESETS_FILE = "content/presets.json";
 /** A room's id is its file name. */
 const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
@@ -628,6 +631,14 @@ export function readContent(files: ContentFiles): ContentResult {
     files[CHATS_FILE] !== undefined
       ? readChats(new Field(issues, CHATS_FILE, "", files[CHATS_FILE], warnings), known)
       : undefined;
+  // A preset the story has moved past is only a warning: the title screen offers it disabled,
+  // saying why (scenes spec, "Presets the game can't start"), and the game still plays.
+  const presetIssues: ContentIssue[] = [];
+  const presets =
+    files[PRESETS_FILE] !== undefined
+      ? readPresets(new Field(presetIssues, PRESETS_FILE, "", files[PRESETS_FILE], warnings), known)
+      : undefined;
+  warnings.push(...presetIssues);
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start)
@@ -698,6 +709,7 @@ export function readContent(files: ContentFiles): ContentResult {
         ...(weeks !== undefined && { weeks }),
         ...(routines !== undefined && { routines }),
         ...(chats !== undefined && { chats }),
+        ...(presets !== undefined && { presets }),
       }),
     ),
     issues: [],
@@ -1777,6 +1789,39 @@ function readChats(file: Field, known: Known): Record<string, ChatStage[]> | und
     });
   });
   return chats;
+}
+
+/**
+ * content/presets.json (schema 1.99): dev mode's playtest presets, in order: an id, a name, a line
+ * on what is set up, the act it starts in, a room of the game, the acts whose startWith hold after
+ * it, the conditions made to hold last, and whether the act's onStart plays first.
+ */
+function readPresets(file: Field, known: Known): Preset[] | undefined {
+  if (!file.object()) return undefined;
+  const seen = new Set<string>();
+  return file.get("presets").list((preset): Preset => {
+    if (!preset.object()) return { id: "", name: "", about: "", act: "" as ActId, when: [] };
+    const idField = preset.get("id");
+    const id = idField.text();
+    if (seen.has(id)) idField.problem("is used by another preset");
+    seen.add(id);
+    const room = preset.get("room").optional((f) => f.id("room", known.room));
+    const after = preset.get("after").optional((f) => f.list((a) => a.id("act", known.act)));
+    const opening = preset.get("opening").optional((f) => {
+      if (!f.boolean()) f.problem("is true or left out");
+      return true as const;
+    });
+    return {
+      id,
+      name: preset.get("name").text(),
+      about: preset.get("about").text(),
+      act: preset.get("act").id("act", known.act),
+      ...(room !== undefined && { room }),
+      ...(after !== undefined && { after }),
+      when: conditions(preset.get("when"), known),
+      ...(opening !== undefined && { opening }),
+    };
+  });
 }
 
 /** What a character plays in the band: known instruments, each listed once, skills in range, raises of known stats. */
