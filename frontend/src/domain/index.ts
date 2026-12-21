@@ -296,6 +296,7 @@ export {
   type PatrolClip,
   type PatrolPoint,
   type PatrolStop,
+  type Preset,
   type PlacedGoal,
   type Plays,
   type Prop,

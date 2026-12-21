@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRESETS, presetState } from '../../src/app/presets';
+import { presetState, presetsOf } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
-import { type Condition, type GameState, memoryCandidates, statValue } from '../../src/domain';
+import { type ActId, type Condition, type GameState, memoryCandidates, statValue } from '../../src/domain';
 import { allHold, apply, offers } from '../../src/rules';
 
 // Scenes spec, "Playtest presets": dev mode offers ready-made games that start where a playtest wants to be.
 const content = loadContent();
+const PRESETS = presetsOf(content);
 
 function started(id: string): GameState {
   const preset = PRESETS.find((p) => p.id === id)!;
@@ -68,7 +69,7 @@ describe('playtest presets', () => {
   });
 
   it('Act 3 presets start with no guitar on his back: he left it behind in Act 2', () => {
-    for (const preset of PRESETS.filter((p) => p.act === '3' || p.after?.includes('3'))) {
+    for (const preset of PRESETS.filter((p) => p.act === '3' || p.after?.some((a) => a === '3'))) {
       const result = presetState(content, preset);
       if ('problem' in result) throw new Error(`${preset.id}: ${result.problem}`);
       expect(result.state.inventory.carried, preset.id).not.toContain('guitar');
@@ -112,10 +113,37 @@ describe('playtest presets', () => {
     expect(offers(content, state, 'bartender')).toContainEqual({ kind: 'show', item: 'empty-glass', name: 'Empty glass' });
   });
 
+  // Requirement: Presets are the game's own (schema 1.99): content/presets.json, which Annie exports.
+  it("A game's presets come from its content; one that names what the game hasn't is a warning", async () => {
+    const { readContent } = await import('../../src/content');
+    const files = Object.fromEntries(
+      Object.entries(import.meta.glob('../../src/content/**/*.json', { eager: true, import: 'default' })).map(([path, data]) => [
+        path.replace(/^.*\/src\/content\//, 'content/'),
+        data,
+      ]),
+    );
+    expect(PRESETS.map((p) => p.id)).toContain('crows-and-job');
+    const without: Record<string, unknown> = { ...files };
+    delete without['content/presets.json'];
+    expect(readContent(without).content?.presets).toBeUndefined();
+    const bad = {
+      presets: [
+        { id: 'x', name: 'X', about: 'x', act: 'nope', when: [] },
+        { id: 'x', name: 'X', about: 'x', act: '1', room: 'nowhere', when: [{ has: 'no-such-item' }] },
+      ],
+    };
+    const read = readContent({ ...without, 'content/presets.json': bad });
+    expect(read.content?.presets).toHaveLength(2);
+    const problems = read.warnings.filter((i) => i.file === 'content/presets.json');
+    expect(problems.map((p) => p.field)).toEqual(
+      expect.arrayContaining(['presets[0].act', 'presets[1].id', 'presets[1].room', 'presets[1].when[0].has']),
+    );
+  });
+
   // Requirement: Presets the game can't start.
   it('A preset the story has moved past', () => {
     const preset = { ...PRESETS[0]!, when: [{ has: 'no-such-item' } as unknown as Condition] };
     expect(presetState(content, preset)).toEqual({ problem: 'not in this game: item "no-such-item"' });
-    expect(presetState(content, { ...PRESETS[0]!, act: 'nope' })).toEqual({ problem: 'act: "nope" is not an act of this game' });
+    expect(presetState(content, { ...PRESETS[0]!, act: 'nope' as ActId })).toEqual({ problem: 'act: "nope" is not an act of this game' });
   });
 });

@@ -92,6 +92,31 @@ export interface Content {
    * without the AI, in the Settings menu's Character AI "Offline"; none without one.
    */
   chats?: Readonly<Record<string, readonly ChatStage[]>>;
+  /**
+   * Playtest presets (content/presets.json, schema 1.99; scenes spec, "Playtest presets"): ready-made
+   * games dev mode offers on the title screen, in the file's order; none without one.
+   */
+  presets?: readonly Preset[];
+}
+
+/**
+ * A playtest preset: a ready-made game to start from, on the dev site and in local builds, like a
+ * save made at that point. It starts in `act`, as a Play from Annie of that act does (its
+ * startWith, every goal of the acts before it reached), in `room` or the act's own start room; then
+ * the startWith of each act in `after` holds, in order, and last every condition in `when` (rules
+ * `meeting`). With `opening` the act's onStart plays first; otherwise the room's cutscene whose
+ * conditions hold, if any, as on arriving.
+ */
+export interface Preset {
+  id: string;
+  name: string;
+  /** One line on what is set up and what to try. */
+  about: string;
+  act: ActId;
+  room?: RoomId;
+  after?: readonly ActId[];
+  when: readonly Condition[];
+  opening?: true;
 }
 
 /**

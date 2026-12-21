@@ -19,7 +19,7 @@ import { playUpdate } from '../services/appUpdate';
 import { offerUpdate } from './update';
 import { createCharacterAi } from './characterAi';
 import { devStore } from './dev';
-import { PRESETS, presetState } from './presets';
+import { presetState, presetsOf } from './presets';
 import { trackPlay } from './telemetry';
 import { Telemetry } from '../services/telemetry';
 import type { DialogueBackend } from '../presentation/ui';
@@ -147,7 +147,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
  * up where it says, with no saves, so the player's own game is never touched.
  */
 function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef) {
-  return PRESETS.map((preset) => {
+  return presetsOf(game.content).map((preset) => {
     const result = presetState(game.content, preset);
     return {
       name: preset.name,
