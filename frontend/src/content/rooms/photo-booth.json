@@ -323,13 +323,16 @@
       },
       "interactions": [
         {
-          "verb": "look",
+          "verb": "use",
+          "item": "backstage-pass",
           "when": [
             {
               "act": "3"
             },
             {
-              "has": "backstage-pass"
+              "not": {
+                "flag": "pass-forged"
+              }
             },
             {
               "not": {
@@ -351,7 +354,14 @@
               }
             },
             {
-              "wait": 800
+              "say": "Alright, document photos. One each, nice and official. Starchy, you're up first."
+            },
+            {
+              "say": "I don't smile for the government, kid. Take the picture.",
+              "by": "starchy"
+            },
+            {
+              "wait": 400
             },
             {
               "sound": "sfx/camera-shutter"
@@ -366,7 +376,58 @@
               "ms": 260
             },
             {
-              "wait": 700
+              "wait": 500
+            },
+            {
+              "say": "My turn! Tell me when to look fierce—",
+              "by": "husk",
+              "gesture": "wave"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 500
+            },
+            {
+              "say": "Tongue all the way out, partner. Very intimidating.",
+              "by": "starchy"
+            },
+            {
+              "say": "Last one: Felix Purrlitzer, Punland Echo. Glasses straight, chin up..."
+            },
+            {
+              "gesture": "smug"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 600
             },
             {
               "sound": "sfx/pickup"
@@ -375,10 +436,165 @@
               "give": "booth-photo"
             },
             {
-              "say": "Felix Purrlitzer, Punland Echo. Glasses and all. Even I'd let him in."
+              "say": "Three crisp document photos: one stone-faced spud, one grinning husky, and one very convincing reporter."
+            },
+            {
+              "say": "Now we just need someone who knows guerrilla art to turn Mr P. Ano's single pass and these three mugshots into three backstage passes.",
+              "by": "starchy"
             }
           ],
           "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            },
+            {
+              "not": {
+                "has": "booth-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
+              "say": "Alright, document photos. One each, nice and official. Starchy, you're up first."
+            },
+            {
+              "say": "I don't smile for the government, kid. Take the picture.",
+              "by": "starchy"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 500
+            },
+            {
+              "say": "My turn! Tell me when to look fierce—",
+              "by": "husk",
+              "gesture": "wave"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 500
+            },
+            {
+              "say": "Tongue all the way out, partner. Very intimidating.",
+              "by": "starchy"
+            },
+            {
+              "say": "Last one: Felix Purrlitzer, Punland Echo. Glasses straight, chin up..."
+            },
+            {
+              "gesture": "smug"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 600
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "booth-photo"
+            },
+            {
+              "say": "Three crisp document photos: one stone-faced spud, one grinning husky, and one very convincing reporter."
+            },
+            {
+              "say": "Now we just need someone who knows guerrilla art to turn Mr P. Ano's single pass and these three mugshots into three backstage passes.",
+              "by": "starchy"
+            }
+          ],
+          "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "has": "booth-photo"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "We've already got document photos of all three of us. Now we need someone in town who knows guerrilla art to forge three passes."
+            }
+          ]
         },
         {
           "verb": "look",
@@ -1237,6 +1453,106 @@
         },
         {
           "flag": "photo-shoot"
+        }
+      ]
+    },
+    {
+      "id": "starchy-booth",
+      "name": "Starchy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": -0.95,
+          "z": -0.55
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.05,
+        "z": -0.25
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "has": "backstage-pass"
+        },
+        {
+          "not": {
+            "flag": "pass-forged"
+          }
+        },
+        {
+          "not": {
+            "flag": "pass-photo"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "husk-booth",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 0.75,
+          "z": -0.55
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.15,
+        "z": -0.25
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "has": "backstage-pass"
+        },
+        {
+          "not": {
+            "flag": "pass-forged"
+          }
+        },
+        {
+          "not": {
+            "flag": "pass-photo"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
         }
       ]
     }

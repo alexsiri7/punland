@@ -8,6 +8,42 @@
     "name": "My room on Gutter Lane"
   },
   "hint": "The cheapest room in Punland. You get what you pay for.",
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "Lionel Rent-chie turned my room into a true-crime tourist trap. Better talk my way past him without blowing my cover."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "rentchie-let-in"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "My old room on Gutter Lane, velvet rope and all. Feels weird snooping in my own flat."
+    }
+  ],
   "start": {
     "x": -2.35,
     "z": -0.59
@@ -58,6 +94,46 @@
       "door": true
     },
     {
+      "id": "landlord",
+      "name": "Lionel Rent-chie",
+      "verb": "Talk to",
+      "target": {
+        "entity": "landlord",
+        "at": {
+          "x": -1.8,
+          "z": -0.9
+        },
+        "faces": {
+          "x": -2.4,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": -2.4,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "landlord"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
       "id": "bed",
       "name": "Bed",
       "verb": "Lie down on",
@@ -69,6 +145,51 @@
         "z": -1.8
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — strictly no touching the haunted mattress!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Rent-chie put a little card on my mattress: 'Where the Beast Plotted.' Actually I mostly plotted how to fix the spring."
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -148,6 +269,51 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — the Escape-Route Window is part of the paid tour!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Plaque on the sill: 'Lookout Point: Pink Neon Alibi.' Even the kebab shop across the lane got billed as an accessory."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Gutter Lane. Pink neon all night: KEBABS. It's like sleeping inside a very hungry flamingo."
@@ -168,6 +334,51 @@
         "z": -1.9
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — no leaning over the Basin of Betrayal!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Plaque by the tap: 'Basin of Betrayal — Notice the Ominous Drip.' He didn't fix the washer, he monetised it."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -192,6 +403,51 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — that's the Closet of Secrets you're eyeballing!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Little velvet sign on the handle: 'Hidden Disguise Vault.' It's literally one damp coat hanger, Lionel."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Leaning like it's had a few. Everything I own fits on one hanger, so it's never been busier."
@@ -212,6 +468,51 @@
         "z": -1.9
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — Exhibit C is for ticket-holders only!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A museum plaque underneath Mum's postcard: 'Coded Message from Accomplice.' Mum's going to lose her mind."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -236,6 +537,51 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A tiny card under Purrl Jam: 'Evidence of Rebellious Youth.' Leave Purrl Jam out of this, Lionel."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Purrl Jam, live at the Scratching Post. I've had it since I was a kitten. The corners went soft from being looked at."
@@ -256,6 +602,51 @@
         "z": -1.8
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Plaque under The Mewsicians: 'Possible Co-Conspirators (Four Towns and a Ferry).' He's really stretching now."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -280,6 +671,51 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Plaque under Fleetwood Mac and Cheese: 'Signs of an Unstable Mind.' Hey — Mum said that too."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Fleetwood Mac and Cheese. Mum said they were a phase. Then they split up, so maybe she had a point."
@@ -302,11 +738,100 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "rentchie-let-in"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Plaque under the blank LIVE poster: 'Cryptic Threat Note.' I didn't even print that one, it came with the damp."
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "LIVE, it says. No band, no venue, no date. Whoever printed it had a lot of confidence."
             }
           ]
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        },
+        {
+          "not": {
+            "flag": "rentchie-tour-seen"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "landlord"
+        },
+        {
+          "say": "Hello… is it crime you're looking for? Welcome to the Killer Cat's Lair! Fifty Punds at the rope, sir — strictly no touching the haunted mattress!",
+          "by": "landlord"
+        },
+        {
+          "say": "He turned my crummy room into a tourist attraction?!"
+        },
+        {
+          "set": "rentchie-tour-seen",
+          "to": true
         }
       ]
     }

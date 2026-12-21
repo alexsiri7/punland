@@ -16,9 +16,25 @@
       "when": [
         {
           "act": "2"
+        },
+        {
+          "not": {
+            "flag": "ozzy-fed"
+          }
         }
       ],
-      "text": "If the cat asks you to join his band, you're flattered and curious. You say yes only once his name is big enough round here; until then it's not yet, maybe one day, and you say why in your own words, never with numbers. If you say yes, you leave your own act and play in his band, on whichever of your instruments he asks for."
+      "text": "Right now you are unbearably hungry — that is ALL you want to talk about. Speak in a super dark, gloomy Prince-of-Darkness owl voice about the endless abyss in your stomach and your empty gizzard. You cannot play a note or think about joining any band until someone brings you something to eat."
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "ozzy-fed"
+        }
+      ],
+      "text": "You ate a cookie stamped 'ACCEPT ALL' and it snapped you completely out of the gloom! Now you eagerly want to ACCEPT ALL — the cat's band, his terms, the lot! If the cat asks you to join his band, you say yes enthusiastically (unless it's show night or you only just left) and play whichever of your instruments he asks for."
     }
   ],
   "mustNotReveal": [
@@ -50,6 +66,30 @@
           "not": {
             "flag": "prime-slot-booked"
           }
+        }
+      ]
+    },
+    {
+      "line": "You are desperately hungry and consumed by gloom — that is ALL you want to talk about. Moan darkly about the endless void in your stomach and your empty gizzard; you refuse to think about music or joining any band until someone feeds you.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "ozzy-fed"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You just ate a cookie that said 'ACCEPT ALL' and it flipped your mood completely out of the darkness! Now you are beaming and eager to ACCEPT ALL — the cat's band, his terms, his instruments, the lot!",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "ozzy-fed"
         }
       ]
     },

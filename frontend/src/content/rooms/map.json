@@ -2,7 +2,7 @@
   "ambience": "ambience/opening",
   "world": "street",
   "model": "scene/map",
-  "label": "PUNLAND · MAP",
+  "label": "PUNLAND \u00b7 MAP",
   "place": {
     "verb": "Looking at",
     "name": "The map"
@@ -312,6 +312,11 @@
             {
               "not": {
                 "goal": "clear-name"
+              }
+            },
+            {
+              "not": {
+                "has": "incognito-glasses"
               }
             }
           ],

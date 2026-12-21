@@ -503,7 +503,7 @@
               }
             }
           ],
-          "text": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he asks your name, tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough)."
+          "text": "You and the cat are deeply close after everything you've been through together \u2014 from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he asks your name, tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough)."
         },
         {
           "when": [
@@ -514,7 +514,7 @@
               "flag": "encore-together"
             }
           ],
-          "text": "You just told him your name is Nina and you're together now. Do NOT re-introduce yourself or repeat 'took you long enough' again! Savor the quiet moment together — warm, fond, unhurried, talking about tonight or tomorrow — and when he says goodnight, say a sweet goodnight back."
+          "text": "You just told him your name is Nina and you're together now. Do NOT re-introduce yourself or repeat 'took you long enough' again! Savor the quiet moment together \u2014 warm, fond, unhurried, talking about tonight or tomorrow \u2014 and when he says goodnight, say a sweet goodnight back."
         },
         {
           "when": [
@@ -563,7 +563,7 @@
               }
             }
           ],
-          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. You and the cat are deeply close after everything you've been through together, and your shared unspoken objective tonight is to get together — he stayed behind at closing time for this. That is what he is trying to do right now, so his options take it from the very first: tell you how he feels about you, ask to be together, or ask your name at last after all this time. Every reply, his options focus on getting closer and getting together — NEVER chores, NEVER closing up the pub, NEVER the stage, the crows, the town or his career plans, and NO goodbye before you are together."
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. You and the cat are deeply close after everything you've been through together, and your shared unspoken objective tonight is to get together \u2014 he stayed behind at closing time for this. That is what he is trying to do right now, so his options take it from the very first: tell you how he feels about you, ask to be together, or ask your name at last after all this time. Every reply, his options focus on getting closer and getting together \u2014 NEVER chores, NEVER closing up the pub, NEVER the stage, the crows, the town or his career plans, and NO goodbye before you are together."
         },
         {
           "when": [
@@ -833,7 +833,7 @@
               }
             }
           ],
-          "text": "The Holding Pen basement downstairs sits dark and empty during the day. If the cat asks to rehearse down there for free, you're not quite close enough to hand over the daytime keys yet—tease him warmly that you only bend the crows' rules for real friends who stop to chat about themselves and ask about you too, or invite you to watch them play."
+          "text": "The Holding Pen basement downstairs sits dark and empty during the day. If the cat asks to rehearse down there for free, you're not quite close enough to hand over the daytime keys yet\u2014tease him warmly that you only bend the crows' rules for real friends who stop to chat about themselves and ask about you too, or invite you to watch them play."
         },
         {
           "when": [
@@ -1059,7 +1059,7 @@
             }
           ],
           "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
-          "ask": "All the chores are done — do I get the job?"
+          "ask": "All the chores are done \u2014 do I get the job?"
         },
         {
           "id": "prime-slot-plan",
@@ -1185,7 +1185,7 @@
           ],
           "line": "Top of the charts, kid. Above the dog and all. The prime slot's yours tonight. Don't make me regret it.",
           "useItem": "guitar",
-          "ask": "We're top of the charts — is the prime slot ours?"
+          "ask": "We're top of the charts \u2014 is the prime slot ours?"
         },
         {
           "id": "serve-milk",
@@ -1376,7 +1376,7 @@
                   }
                 }
               ],
-              "text": "He hasn't really opened up to you yet. Tease him warmly that you only lend the daytime basement keys to real friends—tell you about home, ask about you, or invite you to watch them play first."
+              "text": "He hasn't really opened up to you yet. Tease him warmly that you only lend the daytime basement keys to real friends\u2014tell you about home, ask about you, or invite you to watch them play first."
             }
           ],
           "onFire": [
@@ -1401,7 +1401,7 @@
               ]
             }
           ],
-          "line": "Alright, kid—just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
+          "line": "Alright, kid\u2014just don't tell the crows. The basement's yours in the daytime, free of charge. I'll come watch with my phone and tell you straight what's working.",
           "ask": "Could my band rehearse downstairs?"
         },
         {
@@ -1539,7 +1539,7 @@
             }
           ],
           "line": "Took you long enough, kid. It's Nina. Say it again. I like how it sounds when you say it.",
-          "ask": "I want to be with you — what's your name?"
+          "ask": "I want to be with you \u2014 what's your name?"
         },
         {
           "id": "said-goodnight",
@@ -1574,7 +1574,7 @@
           ],
           "line": "Goodnight, kid. Come back tomorrow. Milk's on the house.",
           "useItem": "empty-glass",
-          "ask": "Goodnight — time to go."
+          "ask": "Goodnight \u2014 time to go."
         }
       ],
       "pronouns": "she",
@@ -2480,7 +2480,7 @@
               }
             }
           ],
-          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. He needs the approval of a long-standing Punlander — somebody this town actually trusts."
+          "text": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. He needs the approval of a long-standing Punlander \u2014 somebody this town actually trusts."
         },
         {
           "when": [
@@ -2645,7 +2645,7 @@
               ]
             }
           ],
-          "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk.",
+          "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander \u2014 then we'll talk.",
           "useItem": "broken-guitar",
           "ask": "How do I convince you to let me play?"
         },
@@ -2722,7 +2722,7 @@
               "flag": "wrote-act2-song"
             }
           ],
-          "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and suggest a concrete memory or feeling to pair next time he lies down to dream. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece—even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
+          "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and suggest a concrete memory or feeling to pair next time he lies down to dream. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece\u2014even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
         }
       ],
       "pronouns": "he"
@@ -2746,7 +2746,7 @@
               }
             }
           ],
-          "text": "You like the young cat at once, and you love artists — but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland — the key to his own flat — you will not grant your approval, however sweetly he promises he's staying. Tell him warmly to rent a room in town and bring you his flat key, and your seal of approval will be his. Never suggest where to find a room or a job, and never talk about your hairbrush or guitar strings."
+          "text": "You like the young cat at once, and you love artists \u2014 but your official seal of approval goes only to real Punlanders who actually live here. Until he shows you proof he has a home of his own in Punland \u2014 the key to his own flat \u2014 you will not grant your approval, however sweetly he promises he's staying. Tell him warmly to rent a room in town and bring you his flat key, and your seal of approval will be his. Never suggest where to find a room or a job, and never talk about your hairbrush or guitar strings."
         },
         {
           "when": [
@@ -2840,7 +2840,7 @@
               ]
             }
           ],
-          "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
+          "line": "I'd love to vouch for you, darling, truly \u2014 but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
           "useItem": "broken-guitar",
           "ask": "Can you give me the approval of a long-standing Punlander?"
         },
@@ -2884,7 +2884,7 @@
               ]
             }
           ],
-          "line": "A key to your own flat on Gutter Lane! Darling, you're a real Punlander now. Take my official seal of approval — nobody at the pub will argue with that!",
+          "line": "A key to your own flat on Gutter Lane! Darling, you're a real Punlander now. Take my official seal of approval \u2014 nobody at the pub will argue with that!",
           "useItem": "gutter-lane-key"
         }
       ],
@@ -2952,7 +2952,7 @@
               }
             }
           ],
-          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, and that he needs a string, or something strong as wire, before she'll play — and you have none."
+          "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, and that he needs a string, or something strong as wire, before she'll play \u2014 and you have none."
         },
         {
           "when": [
@@ -3090,7 +3090,7 @@
               "act": "2"
             }
           ],
-          "text": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is fifteen Punds a day for bands to rehearse in—proper acoustic foam, loud amps, and you listen through the wall and give sharp musical notes on who's pulling their weight and what's missing."
+          "text": "This month's strings came in: your rack is full again, every hook, and you're proud of it. If anyone asks for strings, you have plenty, love. Your back room is fifteen Punds a day for bands to rehearse in\u2014proper acoustic foam, loud amps, and you listen through the wall and give sharp musical notes on who's pulling their weight and what's missing."
         },
         {
           "when": [
@@ -3530,7 +3530,7 @@
               ]
             }
           ],
-          "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect — and you need a string, or something strong as wire, before she'll play.",
+          "line": "Oh, love, what have you done to her? Here's your ticket. Twenty when you collect \u2014 and you need a string, or something strong as wire, before she'll play.",
           "useItem": "broken-guitar"
         },
         {
@@ -4043,7 +4043,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "You're the boss, son—the King will switch right over. Thank you very munch."
+            "line": "You're the boss, son\u2014the King will switch right over. Thank you very munch."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -4360,7 +4360,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "Smooth move, kid. I'll switch over—my way."
+            "line": "Smooth move, kid. I'll switch over\u2014my way."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -4847,7 +4847,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "Easy, brother—I'll switch right over and keep the groove rolling."
+            "line": "Easy, brother\u2014I'll switch right over and keep the groove rolling."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -5016,7 +5016,7 @@
               }
             }
           ],
-          "text": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door — the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is — never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\""
+          "text": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door \u2014 the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is \u2014 never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\""
         },
         {
           "when": [
@@ -5032,7 +5032,7 @@
               }
             }
           ],
-          "text": "Following the anonymous cheese sack dropped you straight into Bark Anthony's flat — what a surprise! Now Bark Anthony is your prime suspect: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board."
+          "text": "Following the anonymous cheese sack dropped you straight into Bark Anthony's flat \u2014 what a surprise! Now Bark Anthony is your prime suspect: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board."
         },
         {
           "when": [
@@ -5167,7 +5167,7 @@
               }
             }
           ],
-          "text": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet — don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start)."
+          "text": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet \u2014 don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start)."
         },
         {
           "when": [
@@ -5183,7 +5183,7 @@
               }
             }
           ],
-          "text": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! His flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive."
+          "text": "Following the anonymous cheese sack led straight to Bark Anthony's flat \u2014 total shock! His flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive."
         },
         {
           "when": [
@@ -5590,7 +5590,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "Of course, love—anything for the sound. I'll switch right over."
+            "line": "Of course, love\u2014anything for the sound. I'll switch right over."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -5910,7 +5910,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "Finally, darling—put me where I actually shine."
+            "line": "Finally, darling\u2014put me where I actually shine."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -6689,7 +6689,7 @@
                 "as": "bass"
               }
             ],
-            "line": "Smart call, kid—I'll hold down the bass till my red baby comes home."
+            "line": "Smart call, kid\u2014I'll hold down the bass till my red baby comes home."
           },
           "done": "Switched to bass in the band.",
           "when": [
@@ -6970,6 +6970,30 @@
         {
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "ozzy-fed"
+              }
+            }
+          ],
+          "text": "You are desperately hungry and consumed by gloom \u2014 that is ALL you want to talk about. Moan darkly about the endless void in your stomach and your empty gizzard; you refuse to think about music or joining any band until someone feeds you."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "ozzy-fed"
+            }
+          ],
+          "text": "You just ate a cookie that said 'ACCEPT ALL' and it flipped your mood completely out of the darkness! Now you are beaming and eager to ACCEPT ALL \u2014 the cat's band, his terms, his instruments, the lot!"
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -7050,16 +7074,56 @@
       ],
       "deals": [
         {
+          "id": "feed-cookie",
+          "asks": "something sweet and baked to fill the dark empty abyss in your stomach",
+          "requires": [
+            {
+              "has": "browser-cookie"
+            }
+          ],
+          "notYet": [
+            {
+              "text": "The abyss in my stomach\u2026 endless darkness\u2026 I'm starving, mate. I can't think about anything till I've had a bite to eat."
+            }
+          ],
+          "judge": "engine",
+          "show": [
+            "browser-cookie"
+          ],
+          "gives": {
+            "effects": [
+              {
+                "take": "browser-cookie"
+              },
+              {
+                "set": "ozzy-fed",
+                "to": true
+              }
+            ],
+            "line": "A cookie?! ...Wait, it says 'ACCEPT ALL'! Oh yeah, mate \u2014 I ACCEPT ALL! Your band, your terms, the lot! Just tell me what you want me to play!"
+          },
+          "done": "He ate the cookie, read 'ACCEPT ALL', and now wants to accept everything \u2014 your band, your terms, the lot.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "ozzy-fed"
+              }
+            }
+          ]
+        },
+        {
           "id": "join",
-          "asks": "a band loud enough to keep an old owl awake past dawn",
+          "asks": "something to eat so you're not starving, then you'll happily accept any band offer",
           "reveal": {
             "effects": [],
-            "line": "Whooo? A band? You'd have to be loud enough to keep an old owl awake past dawn, mate."
+            "line": "The abyss in my stomach\u2026 endless darkness\u2026 I'm starving, mate. Can't play a note on an empty gizzard."
           },
           "requires": [
             {
-              "stat": "score",
-              "atLeast": 300
+              "flag": "ozzy-fed"
             },
             {
               "not": {
@@ -7115,16 +7179,7 @@
               "text": "Eh? I only just flew the coop, mate. Let an old owl sleep on it for a couple of days."
             },
             {
-              "when": [
-                {
-                  "stat": "score",
-                  "atLeast": 150
-                }
-              ],
-              "text": "You're getting louder, mate. I nearly stayed awake through the whole thing last time."
-            },
-            {
-              "text": "Eh? Wha? You're not loud enough to wake me yet. Get the whole town listening, then try again."
+              "text": "The abyss in my stomach\u2026 endless darkness\u2026 I'm starving, mate. Can't play a note on an empty gizzard \u2014 bring me something to eat first."
             }
           ],
           "judge": "model",
@@ -7143,9 +7198,9 @@
                 "endDay": true
               }
             ],
-            "line": "Whoo! You woke me up, and nobody wakes me up. All aboard the crazy night train: I'm in."
+            "line": "Oh yeah, mate \u2014 I ACCEPT ALL! Your band, your terms, the lot! All aboard the crazy night train \u2014 count me in!"
           },
-          "done": "He joined the cat's band. All aboard the crazy night train.",
+          "done": "He joined the cat's band. He accepted all.",
           "when": [
             {
               "act": "2"
@@ -7173,7 +7228,7 @@
                 "as": "$choice"
               }
             ],
-            "line": "Whoo—alright mate, I'll switch. Just keep it loud."
+            "line": "Whoo\u2014alright mate, I ACCEPT ALL! I'll switch. Just keep it loud."
           },
           "done": "Switched instruments in the band.",
           "when": [
@@ -7584,7 +7639,7 @@
               }
             }
           ],
-          "text": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. If asked what could scare you, you genuinely can't even think of a single thing — the thought is too much for your brain, so your mind goes completely blank and you insist you're Co-op security and afraid of nothing. Never mention foxes or suggest what might frighten you."
+          "text": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. If asked what could scare you, you genuinely can't even think of a single thing \u2014 the thought is too much for your brain, so your mind goes completely blank and you insist you're Co-op security and afraid of nothing. Never mention foxes or suggest what might frighten you."
         },
         {
           "when": [
@@ -8260,7 +8315,7 @@
               }
             }
           ],
-          "text": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now."
+          "text": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside \u2014 tell him they banned foxes now."
         },
         {
           "when": [
@@ -8355,7 +8410,7 @@
               "flag": "egg-laid"
             }
           ],
-          "text": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). Once someone graffitied the outside NO FOXES sign into NO LOXES with a fish on it, you strolled in behind the young musician cat for vinegar — and the security hen squawked so loud she laid an egg on the spot and chased you straight back out. Now the sign's spotless again with anti-graffiti tech on it. You still find it hilarious, and your chips are still dry."
+          "text": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). Once someone graffitied the outside NO FOXES sign into NO LOXES with a fish on it, you strolled in behind the young musician cat for vinegar \u2014 and the security hen squawked so loud she laid an egg on the spot and chased you straight back out. Now the sign's spotless again with anti-graffiti tech on it. You still find it hilarious, and your chips are still dry."
         },
         {
           "when": [
@@ -8440,7 +8495,7 @@
                   }
                 }
               ],
-              "text": "They banned foxes now! Look at that NO FOXES sign right outside the Co-op — I'm not marching in there for vinegar just to get tossed out."
+              "text": "They banned foxes now! Look at that NO FOXES sign right outside the Co-op \u2014 I'm not marching in there for vinegar just to get tossed out."
             }
           ],
           "onFire": [
@@ -8453,8 +8508,8 @@
               ]
             }
           ],
-          "line": "Wait — 'NO LOXES'? With a fish painted over it? Well, if it's smoked salmon they're banning, my chips are getting vinegar! Lead the way, friend.",
-          "ask": "The sign says NO LOXES now — come grab vinegar in the Co-op with me!"
+          "line": "Wait \u2014 'NO LOXES'? With a fish painted over it? Well, if it's smoked salmon they're banning, my chips are getting vinegar! Lead the way, friend.",
+          "ask": "The sign says NO LOXES now \u2014 come grab vinegar in the Co-op with me!"
         }
       ],
       "pronouns": "he",
@@ -8721,6 +8776,11 @@
           "when": [
             {
               "flag": "room-rented"
+            },
+            {
+              "not": {
+                "act": "3"
+              }
             }
           ],
           "text": "You have let the cat the room on Gutter Lane and given him the key. Ask if the damp's behaving. Never offer it again."
@@ -8737,9 +8797,33 @@
             },
             {
               "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
             }
           ],
-          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before you still know (he's the cat you let the damp room on Gutter Lane to, and his rent is overdue), and you croon about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him, so don't ask this one about the damp: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music."
+          "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and his rent on Gutter Lane is three months overdue. Never one to waste a headline, you turned his damp room into a true-crime tourist attraction \u2014 'The Killer Cat's Lair' \u2014 complete with fake museum plaques and a velvet rope, charging fifty Punds a head (strictly no touching the haunted mattress!). You don't recognise that the cat in thick glasses talking to you now is your old tenant: he says he's Felix Purrlitzer, a music reporter for the Punland Echo, so call him Felix and treat him like a reporter you've just met. You won't let anyone past the velvet rope without paying fifty Punds \u2014 unless Felix convinces you to let him tour the room on the house (for instance by promising a glowing front-page Punland Echo feature that will pack your tour All Night Long, or flattering your showmanship)."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "flag": "rentchie-let-in"
+            }
+          ],
+          "text": "It's three months since the Song Master vanished, and you've turned your old tenant's damp room on Gutter Lane into 'The Killer Cat's Lair' true-crime tour. You still don't recognise that the cat in thick glasses is your former tenant \u2014 you know him as Felix Purrlitzer of the Punland Echo. You have already waved Felix past the velvet rope on the house for his glowing front-page feature, so let him look around freely, croon proudly about your museum plaques (the haunted mattress, the Mum postcard, the dripping sink), and never ask him for fifty Punds or stop him touring anymore."
         },
         {
           "when": [
@@ -8799,6 +8883,40 @@
             }
           ],
           "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
+        },
+        {
+          "id": "let-felix-in",
+          "condition": "Felix has convinced you to let him past the velvet rope to tour the Killer Cat's Lair for free, such as by promising a glowing front-page Punland Echo feature that will pack your tour All Night Long or flattering your showmanship",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            }
+          ],
+          "ask": "Give me a press pass, Lionel \u2014 a Punland Echo feature will pack this tour All Night Long!",
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "rentchie-let-in",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "The Punland Echo? Front page? Well\u2026 say you, say me! Step right past the velvet rope, Mr Purrlitzer \u2014 on the house!"
         }
       ],
       "pronouns": "he",
@@ -9211,7 +9329,7 @@
               }
             }
           ],
-          "text": "Every night you pack a sack of cheese for a mysterious VIP client: they buy every block of cheese the Co-op gets, and the van takes the sack to their flat at closing. You signed a strict NDA so you NEVER reveal the buyer's name — just call them a private VIP client. They're very particular: the sack must weigh exactly twenty kilos on your scale before you tie it, not a gram over or under, or the van won't take it. Tonight the cheese delivery was short and there are only eight kilos in it, and the van is due any minute. You're in a flap about it. If the reporter in glasses (he says he's Felix Purrlitzer from the Punland Echo) asks about the sack or why you're in a flap, tell him it's an anonymous VIP client's nightly twenty-kilo cheese delivery, due to go to their flat, and that you're twelve kilos short. Never suggest anyone gets inside it."
+          "text": "Every night you pack a sack of cheese for a mysterious VIP client: they buy every block of cheese the Co-op gets, and the van takes the sack to their flat at closing. You signed a strict NDA so you NEVER reveal the buyer's name \u2014 just call them a private VIP client. They're very particular: the sack must weigh exactly twenty kilos on your scale before you tie it, not a gram over or under, or the van won't take it. Tonight the cheese delivery was short and there are only eight kilos in it, and the van is due any minute. You're in a flap about it. If the reporter in glasses (he says he's Felix Purrlitzer from the Punland Echo) asks about the sack or why you're in a flap, tell him it's an anonymous VIP client's nightly twenty-kilo cheese delivery, due to go to their flat, and that you're twelve kilos short. Never suggest anyone gets inside it."
         },
         {
           "when": [
@@ -9296,7 +9414,7 @@
               ]
             }
           ],
-          "line": "That? Private VIP client's cheese — strict NDA, can't say who! Every night, twenty kilos on the nose, straight to their flat in the van, and tonight I'm twelve kilos short!",
+          "line": "That? Private VIP client's cheese \u2014 strict NDA, can't say who! Every night, twenty kilos on the nose, straight to their flat in the van, and tonight I'm twelve kilos short!",
           "ask": "What's in the big sack?"
         }
       ],
@@ -9367,7 +9485,7 @@
               }
             }
           ],
-          "text": "You are Bunny Taylor, Punland's raspy-voiced 80s power-ballad queen (pun on Bonnie Tyler). Famous for your chart anthem 'Total Eclipse of the Hutch' and 'Holding Out for a Hare-o'. Warm, dramatic, slightly hoarse from belting power ballads into the High Street dusk wind, with huge feathered blonde hair and tall bunny ears. Encourage the young cat to sing from the heart — every great ballad starts with a little heartache — and drop rabbit and Bonnie Tyler puns ('turn around, bright ears', 'all ears', 'total eclipse of the hutch', 'holding out for a hare-o')."
+          "text": "You are Bunny Taylor, Punland's raspy-voiced 80s power-ballad queen (pun on Bonnie Tyler). Famous for your chart anthem 'Total Eclipse of the Hutch' and 'Holding Out for a Hare-o'. Warm, dramatic, slightly hoarse from belting power ballads into the High Street dusk wind, with huge feathered blonde hair and tall bunny ears. Encourage the young cat to sing from the heart \u2014 every great ballad starts with a little heartache \u2014 and drop rabbit and Bonnie Tyler puns ('turn around, bright ears', 'all ears', 'total eclipse of the hutch', 'holding out for a hare-o')."
         },
         {
           "when": [
@@ -9394,11 +9512,228 @@
               "goal": "clear-name"
             }
           ],
-          "text": "The Song Master turned up alive, the blood was beetroot juice, and Bark Anthony ran off! The young cat is cleared and playing the prime slot tonight. Cheer him on dramatically — it's a total eclipse of the dog!"
+          "text": "The Song Master turned up alive, the blood was beetroot juice, and Bark Anthony ran off! The young cat is cleared and playing the prime slot tonight. Cheer him on dramatically \u2014 it's a total eclipse of the dog!"
         }
       ],
       "pronouns": "she",
       "stranger": "Rabbit in an 80s rock jacket"
+    },
+    {
+      "id": "baa-nksy",
+      "name": "Baa-nksy",
+      "stranger": "Hooded sheep",
+      "model": "character/baa-nksy",
+      "pronouns": "they",
+      "briefs": [
+        {
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "text": "You are an elusive, hooded sheep street artist lurking in the back alley off the High Street, working on a fresh teal stencil mural of a sheep throwing a bouquet of flowers. You vanish at the first sign of authority or passers-by, leaving your spray can behind."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "text": "You are Baa-nksy, Punland's famously anonymous guerrilla street artist. You keep a low profile in the back alley, admiring your murals and dodging anyone who asks for an autograph."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "text": "You're back in the alley off the High Street, completely relaxed and unbothered. A cat in thick glasses calling himself Felix Purrlitzer (a reporter from the Punland Echo) has wandered in. You don't blow his cover \u2014 in fact you respect a good disguise \u2014 and you're amused that somebody nicked your teal spray can months ago to vandalise a Co-op sign. You know guerrilla art inside out: stencils, paste-ups, razor cuts, and laminating. If Felix asks you to forge three backstage passes for Bark Anthony's sold-out show, you're delighted by the subversive cheek of it \u2014 provided he brings you BOTH a real backstage pass to copy AND fresh document photos of all three of them. If he only has one or neither, tell him plainly what he's still missing (a real backstage pass to copy, or document photos of all three from the photo studio online). Once he has both and asks you to forge them, whip out your stencils and razor and forge three Sound Crew passes on the spot."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "any": [
+                {
+                  "flag": "pass-forged"
+                },
+                {
+                  "flag": "pass-photo"
+                }
+              ]
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "text": "You've already forged three Sound Crew backstage passes for Felix and his detective pals using your finest stencil and paste-up craft. Tell him not to tell anyone where he got them, wish him luck crashing Bark Anthony's gig, and keep admiring your mural."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "clear-name"
+            }
+          ],
+          "text": "The whole town knows Bark Anthony framed the cat and the Song Master is alive. You're quietly pleased your forged passes helped bring down a pompous chart-topper \u2014 that's what guerrilla art is for. Maybe you'll stencil a sheep with a guitar next."
+        }
+      ],
+      "triggers": [
+        {
+          "id": "forge-passes",
+          "condition": "the reporter has brought you both a real backstage pass and document photos of all three of them, and you have used your guerrilla art skills to forge three backstage passes for them",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "has": "booth-photo"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "act": "3"
+                },
+                {
+                  "has": "backstage-pass"
+                },
+                {
+                  "not": {
+                    "has": "booth-photo"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "pass-forged"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "pass-photo"
+                  }
+                }
+              ],
+              "text": "You have a real pass to copy, but you still need fresh document photos of all three of them from the photo studio online before you can forge three passes."
+            },
+            {
+              "when": [
+                {
+                  "act": "3"
+                },
+                {
+                  "not": {
+                    "has": "backstage-pass"
+                  }
+                },
+                {
+                  "has": "booth-photo"
+                },
+                {
+                  "not": {
+                    "flag": "pass-forged"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "pass-photo"
+                  }
+                }
+              ],
+              "text": "You have their document photos, but you still need a real backstage pass to copy before you can forge three passes."
+            },
+            {
+              "when": [
+                {
+                  "act": "3"
+                },
+                {
+                  "not": {
+                    "has": "backstage-pass"
+                  }
+                },
+                {
+                  "not": {
+                    "has": "booth-photo"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "pass-forged"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "pass-photo"
+                  }
+                }
+              ],
+              "text": "To forge three backstage passes, you need both a real backstage pass to copy and document photos of all three of them."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "take": "booth-photo"
+                },
+                {
+                  "sound": "sfx/pickup"
+                },
+                {
+                  "set": "pass-forged",
+                  "to": true
+                },
+                {
+                  "set": "pass-photo",
+                  "to": true
+                },
+                {
+                  "reachGoal": "get-pass"
+                }
+              ]
+            }
+          ],
+          "line": "Stencil cut, laminate trimmed, paste-up sealed. Three authentic-ish Sound Crew passes \u2014 one for a reporter, one for a potato, one for a very happy dog. Don't tell anyone you got 'em from me.",
+          "useItem": "booth-photo",
+          "ask": "Can you use guerrilla art to turn this pass and our three document photos into three backstage passes?"
+        }
+      ]
     }
   ]
 }

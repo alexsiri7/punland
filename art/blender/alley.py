@@ -673,12 +673,13 @@ def build_pub_wall_and_windows(room: Room, body: Body) -> None:
             x = x0 + (row % 2) * 0.24
             col = 0
             while x < x1 - 0.36:
-                # Skip directly behind the door, posters, and window opening
+                # Skip directly behind the door, posters, Banksy mural, and window opening
                 in_door = -1.78 < x < -0.35 and y < 2.68
-                in_poster = 0.0 < x < 1.82 and 1.05 < y < 2.72
+                in_poster = -0.34 < x < 0.94 and 1.02 < y < 2.68
+                in_mural = 0.84 < x < 2.44 and 0.82 < y < 2.48
                 in_win = 2.95 < x < 4.30 and 2.52 < y < 3.72
                 hsh = (col * 29 + row * 13) % 11
-                if not (in_door or in_poster or in_win) and hsh in (0, 3, 7):
+                if not (in_door or in_poster or in_mural or in_win) and hsh in (0, 3, 7):
                     mat = "brick-warm" if hsh == 0 else ("brick-shade" if hsh == 3 else "brick-dark")
                     out = 0.014 if hsh == 0 else 0.011
                     add_box(body, (x, y, BACK), (x + 0.32, y + 0.145, BACK + out), mat)
@@ -920,33 +921,27 @@ def build_pub_wall_and_windows(room: Room, body: Body) -> None:
     # Neighbouring left building upstairs window (visible in overview.png)
     build_pub_window(-6.40, -5.30, 4.10, 5.25, lit=False, silhouettes=False)
 
-    # Subtle chalk & spray-teal alley graffiti touches on the lower-mid brick beside the posters
-    # (crisp flat graphic shapes matching STYLE.md & opening.py side street)
-    # Stylized teal spray crown/zigzag near x = -0.15, y = 1.25
+    # Subtle spray-teal alley tag tucked below the posters beside the pub door
     add_tube(
         body,
         [
-            (-0.28, 1.18, BACK + 0.012),
-            (-0.18, 1.38, BACK + 0.012),
-            (-0.10, 1.24, BACK + 0.012),
-            (-0.01, 1.42, BACK + 0.012),
-            (0.06, 1.21, BACK + 0.012),
+            (-0.30, 1.02, BACK + 0.012),
+            (-0.22, 1.18, BACK + 0.012),
+            (-0.14, 1.06, BACK + 0.012),
+            (-0.06, 1.20, BACK + 0.012),
+            (0.02, 1.04, BACK + 0.012),
         ],
-        0.016,
+        0.014,
         "poster-teal",
         sides=4,
     )
     add_tube(
         body,
-        [(-0.30, 1.11, BACK + 0.012), (-0.10, 1.13, BACK + 0.012), (0.10, 1.10, BACK + 0.012)],
-        0.013,
+        [(-0.32, 0.96, BACK + 0.012), (-0.14, 0.98, BACK + 0.012), (0.04, 0.95, BACK + 0.012)],
+        0.011,
         "poster-teal",
         sides=4,
     )
-    # Small chalk musical eighth-note doodle on the right edge of the posters (x = 1.82, y = 1.65)
-    add_tube(body, [(1.82, 1.56, BACK + 0.012), (1.82, 1.80, BACK + 0.012), (1.96, 1.84, BACK + 0.012), (1.96, 1.62, BACK + 0.012)], 0.010, "chalk", sides=4)
-    add_box(body, (1.76, 1.52, BACK + 0.008), (1.84, 1.58, BACK + 0.018), "chalk", rot_deg=(0, 0, 18))
-    add_box(body, (1.90, 1.58, BACK + 0.008), (1.98, 1.64, BACK + 0.018), "chalk", rot_deg=(0, 0, 18))
 
 
 def build_fire_escape(body: Body) -> None:
@@ -971,8 +966,9 @@ def build_fire_escape(body: Body) -> None:
             add_box(body, (jx - 0.022, y - 0.05, BACK), (jx + 0.022, y - 0.01, z_front - 0.04), "iron")
 
         # Ornate diagonal wall corbel brackets anchoring the landing into the brick
+        # (First bracket offset to fx0 + 0.50 so the Banksy mural wall bay stays unobstructed!)
         if add_brackets:
-            for bx in (fx0 + 0.18, fx0 + 1.18, fx0 + 2.22, fx1 - 0.18):
+            for bx in (fx0 + 0.50, fx0 + 1.32, fx0 + 2.26, fx1 - 0.18):
                 # Vertical wall plate
                 add_chamfer_box(body, (bx - 0.038, y - 0.68, BACK), (bx + 0.038, y + 0.02, BACK + 0.032), "iron", bevel=0.006)
                 # Diagonal load strut
@@ -1801,31 +1797,263 @@ def build_hit_poster(room: Room) -> None:
                 pivot=tp,
             )
 
-    # Torn older flyer peeking underneath on the lower-left
-    add_peeling_poster(0.18, 1.48, 0.42, 0.56, BACK + 0.003, -6.0, "paper-aged", "poster-gold", curl_corner="bl")
+    # Torn older flyer peeking underneath on the lower-left (clustered compactly beside the pub door)
+    add_peeling_poster(-0.10, 1.46, 0.34, 0.48, BACK + 0.003, -6.0, "paper-aged", "poster-gold", curl_corner="bl")
 
     # Hero Poster 1: Red gig poster ("THE THREE CROWS / LIVE TONIGHT") with curled bottom-right corner
-    add_peeling_poster(0.56, 1.78, 0.64, 0.88, BACK + 0.014, 2.5, "paper", "poster-red", curl_corner="br", stripe_part="poster-gold")
+    add_peeling_poster(0.14, 1.76, 0.56, 0.78, BACK + 0.014, 2.5, "paper", "poster-red", curl_corner="br", stripe_part="poster-gold")
     signs.append(
-        room.sign("poster-gig", "LIVE TONIGHT", "ink", 0.072, (0.55, 1.56, BACK + 0.032), turn=(0, 0, 2.5), spacing=1.08)
+        room.sign("poster-gig", "LIVE TONIGHT", "ink", 0.064, (0.13, 1.56, BACK + 0.032), turn=(0, 0, 2.5), spacing=1.08)
     )
     signs.append(
-        room.sign("poster-band", "THE THREE CROWS", "paper", 0.056, (0.55, 2.02, BACK + 0.034), turn=(0, 0, 2.5), spacing=1.06)
+        room.sign("poster-band", "THE THREE CROWS", "paper", 0.048, (0.13, 1.98, BACK + 0.034), turn=(0, 0, 2.5), spacing=1.06)
     )
 
     # Hero Poster 2: Teal open-mic poster overlapping on the right, curled bottom-right (clear of text!)
-    add_peeling_poster(1.26, 1.62, 0.56, 0.76, BACK + 0.024, -3.5, "paper", "poster-teal", curl_corner="br", stripe_part="ink")
+    add_peeling_poster(0.58, 1.54, 0.46, 0.64, BACK + 0.024, -3.5, "paper", "poster-teal", curl_corner="br", stripe_part="ink")
     signs.append(
-        room.sign("poster-mic", "OPEN MIC 9PM", "ink", 0.064, (1.24, 1.44, BACK + 0.042), turn=(0, 0, -3.5), spacing=1.05)
+        room.sign("poster-mic", "OPEN MIC 9PM", "ink", 0.052, (0.56, 1.38, BACK + 0.042), turn=(0, 0, -3.5), spacing=1.05)
     )
 
     # Upper Poster 3: Violet flyer higher up with peeling bottom-right corner & crisp centred text
-    add_peeling_poster(1.04, 2.40, 0.50, 0.56, BACK + 0.010, 5.5, "paper-aged", "poster-violet", curl_corner="br", stripe_part="paper")
+    add_peeling_poster(0.48, 2.34, 0.44, 0.50, BACK + 0.010, 5.5, "paper-aged", "poster-violet", curl_corner="br", stripe_part="paper")
     signs.append(
-        room.sign("poster-punland", "PUNLAND", "ink", 0.056, (1.03, 2.27, BACK + 0.028), turn=(0, 0, 5.5), spacing=1.10)
+        room.sign("poster-punland", "PUNLAND", "ink", 0.048, (0.47, 2.22, BACK + 0.028), turn=(0, 0, 5.5), spacing=1.10)
     )
 
     room.hotspot("poster", poster.finish("poster"), *signs, strict=False)
+
+
+def build_hit_mural(room: Room) -> None:
+    """`hit_mural`: Banksy-style stencil graffiti mural on the alley's main brick wall
+    (x = 0.90 .. 2.38, y = 0.88 .. 2.42) — a woolly street-artist sheep in the iconic
+    Flower Thrower lunge silhouette, leaning forward-left with its right arm cocked back to
+    hurl a vibrant colourful bouquet of flowers."""
+    mural = room.body()
+
+    def poly(pts_xy: Sequence[tuple[float, float]], part: str, z_off: float) -> None:
+        mural.plate([(x, y, BACK + z_off) for x, y in pts_xy], part, (0, 0, 1))
+
+    def disc_xy(cx: float, cy: float, rx: float, ry: float, part: str, z_off: float, sides: int = 8, rot_deg: float = 0.0) -> None:
+        rad = math.radians(rot_deg)
+        ca, sa = math.cos(rad), math.sin(rad)
+        pts = []
+        for k in range(sides):
+            a = 2.0 * math.pi * k / sides
+            lx, ly = rx * math.cos(a), ry * math.sin(a)
+            pts.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
+        poly(pts, part, z_off)
+
+    def stroke_xy(pts_xy: Sequence[tuple[float, float]], width: float, part: str, z_off: float) -> None:
+        hw = width * 0.5
+        for i in range(len(pts_xy) - 1):
+            x0, y0 = pts_xy[i]
+            x1, y1 = pts_xy[i + 1]
+            dx, dy = x1 - x0, y1 - y0
+            ln = math.hypot(dx, dy) or 1.0
+            nx, ny = -dy / ln * hw, dx / ln * hw
+            poly([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], part, z_off)
+
+    # 1. Subtle stencil ground shadow dashes anchoring the lunging feet to the brick
+    poly([(0.98, 0.89), (1.28, 0.89), (1.26, 0.92), (1.00, 0.92)], "iron", 0.012)
+    poly([(1.76, 0.89), (2.02, 0.89), (2.00, 0.92), (1.78, 0.92)], "iron", 0.012)
+
+    # 2. Front left leg (wide baggy streetwear trousers, deep forward-left lunge)
+    poly(
+        [
+            (1.42, 1.50),
+            (1.66, 1.46),
+            (1.42, 1.24),
+            (1.26, 0.97),
+            (1.10, 0.97),
+            (1.19, 1.34),
+        ],
+        "iron",
+        0.014,
+    )
+    # Crisp thin Banksy stencil highlight sliver along front knee & trouser cuff
+    poly([(1.23, 1.33), (1.30, 1.35), (1.24, 1.23), (1.20, 1.25)], "chalk", 0.017)
+    poly([(1.12, 1.00), (1.25, 1.00), (1.25, 0.975), (1.12, 0.975)], "chalk", 0.017)
+    # Left sneaker planted firmly forward-left
+    poly([(1.01, 0.91), (1.26, 0.91), (1.25, 0.98), (1.13, 0.99), (1.03, 0.95)], "iron", 0.015)
+    poly([(1.01, 0.90), (1.26, 0.90), (1.26, 0.926), (1.01, 0.926)], "chalk", 0.018)
+    poly([(1.02, 0.926), (1.08, 0.926), (1.07, 0.952), (1.02, 0.942)], "chalk", 0.018)
+
+    # 3. Back right leg (baggy trouser braced straight back-right, pushing off the toe)
+    poly(
+        [
+            (1.52, 1.48),
+            (1.70, 1.45),
+            (1.84, 1.18),
+            (1.94, 0.98),
+            (1.80, 0.95),
+            (1.65, 1.19),
+        ],
+        "iron",
+        0.014,
+    )
+    # Subtle thin chalk stencil crease on back thigh
+    poly([(1.64, 1.41), (1.68, 1.40), (1.76, 1.24), (1.73, 1.25)], "chalk", 0.017)
+    # Right sneaker pushing off the toe
+    poly([(1.79, 0.93), (1.96, 0.90), (2.01, 0.95), (1.92, 1.00), (1.81, 0.98)], "iron", 0.015)
+    poly([(1.79, 0.915), (1.97, 0.895), (1.98, 0.92), (1.80, 0.938)], "chalk", 0.018)
+
+    # 4. Dynamic forward-leaning baggy hoodie torso + cute chalk-white sheep bobtail
+    poly(
+        [
+            (1.28, 1.88),
+            (1.56, 1.94),
+            (1.76, 1.54),
+            (1.72, 1.42),
+            (1.42, 1.42),
+            (1.30, 1.66),
+        ],
+        "iron",
+        0.015,
+    )
+    # Subtle Banksy-style white stencil rim-highlights (shoulder arc + pocket fold, not thick bars!)
+    poly([(1.32, 1.86), (1.44, 1.90), (1.46, 1.85), (1.35, 1.81)], "chalk", 0.018)
+    poly([(1.37, 1.56), (1.49, 1.55), (1.48, 1.52), (1.38, 1.53)], "chalk", 0.018)
+    poly([(1.62, 1.68), (1.66, 1.67), (1.71, 1.50), (1.68, 1.51)], "chalk", 0.018)
+    # Fluffy chalk-white wool bobtail peeking out behind the hoodie hem!
+    disc_xy(1.79, 1.50, 0.058, 0.050, "chalk", 0.018, sides=7, rot_deg=18.0)
+    disc_xy(1.83, 1.52, 0.036, 0.032, "paper", 0.019, sides=6)
+
+    # 5. Front left arm (extended forward-left to aim/balance, cleanly clear of the teal poster!)
+    poly(
+        [
+            (1.32, 1.89),
+            (1.38, 1.74),
+            (1.18, 1.75),
+            (1.04, 1.77),
+            (1.04, 1.85),
+            (1.20, 1.87),
+        ],
+        "iron",
+        0.016,
+    )
+    poly([(1.28, 1.86), (1.17, 1.84), (1.07, 1.82), (1.08, 1.80), (1.18, 1.82), (1.29, 1.84)], "chalk", 0.019)
+    # Aiming cloven sheep hoof-hand pointing left
+    poly([(0.95, 1.80), (1.05, 1.85), (1.05, 1.76), (0.97, 1.75)], "iron", 0.016)
+    stroke_xy([(0.96, 1.78), (1.02, 1.80)], 0.009, "chalk", 0.019)
+
+    # 6. Back right arm (cocked WAY back behind the body, holding the bouquet ready to hurl!)
+    poly(
+        [
+            (1.48, 1.92),
+            (1.58, 1.78),
+            (1.79, 1.82),
+            (1.94, 2.04),
+            (1.83, 2.10),
+            (1.70, 1.92),
+        ],
+        "iron",
+        0.016,
+    )
+    poly([(1.57, 1.88), (1.72, 1.89), (1.84, 2.04), (1.81, 2.06), (1.70, 1.92), (1.56, 1.90)], "chalk", 0.019)
+
+    # 7. WOOLLY SHEEP HEAD (leaning forward-left over front knee, BIG scalloped white wool crown,
+    # dark ovine muzzle, floppy sheep ear, and street-artist bandana!)
+    # Pushed-back dark hood collar behind the neck
+    poly([(1.44, 1.91), (1.62, 1.97), (1.59, 2.11), (1.44, 2.07)], "iron", 0.016)
+    # Dark charcoal ovine muzzle & head profile facing left
+    poly(
+        [
+            (1.11, 2.05),
+            (1.18, 2.14),
+            (1.33, 2.18),
+            (1.46, 2.11),
+            (1.44, 1.97),
+            (1.25, 1.97),
+            (1.14, 1.99),
+        ],
+        "iron",
+        0.017,
+    )
+    # Fierce determined white eye glint & subtle snout highlight
+    poly([(1.24, 2.09), (1.30, 2.10), (1.29, 2.07), (1.23, 2.07)], "chalk", 0.020)
+    stroke_xy([(1.14, 2.04), (1.19, 2.07)], 0.010, "chalk", 0.020)
+
+    # BIG unmistakable scalloped chalk-white sheep wool crown (fluffy curls popping off the brick!)
+    wool_puffs = [
+        (1.29, 2.22, 0.080, 0.070, "chalk"),
+        (1.39, 2.25, 0.085, 0.074, "chalk"),
+        (1.49, 2.19, 0.078, 0.070, "chalk"),
+        (1.22, 2.18, 0.058, 0.054, "chalk"),
+        (1.52, 2.10, 0.066, 0.064, "chalk"),
+        (1.42, 2.15, 0.074, 0.066, "chalk"),
+    ]
+    for wx, wy, rx, ry, mat in wool_puffs:
+        disc_xy(wx, wy, rx, ry, mat, 0.019, sides=8)
+    # Crisp dark stencil curl-cutout accents inside the wool crown (true Banksy stencil look!)
+    stroke_xy([(1.29, 2.23), (1.35, 2.25), (1.38, 2.20)], 0.012, "iron", 0.021)
+    stroke_xy([(1.43, 2.21), (1.48, 2.18), (1.46, 2.13)], 0.012, "iron", 0.021)
+
+    # Long drooping floppy sheep ear sticking cleanly off the back-side of the head
+    poly([(1.42, 2.13), (1.56, 2.09), (1.65, 1.98), (1.57, 1.95), (1.44, 2.04)], "iron", 0.021)
+    poly([(1.46, 2.09), (1.54, 2.06), (1.59, 1.99), (1.54, 1.98)], "chalk", 0.022)
+
+    # Street-artist bandana tied across the neck/jaw with trailing knot ends kicking back!
+    poly([(1.22, 1.98), (1.46, 1.95), (1.49, 1.88), (1.29, 1.89)], "chalk", 0.020)
+    poly([(1.46, 1.94), (1.63, 1.97), (1.61, 1.92), (1.47, 1.90)], "chalk", 0.019)
+    stroke_xy([(1.27, 1.94), (1.43, 1.92)], 0.010, "iron", 0.021)
+
+    # 8. THE COLOURFUL BOUQUET OF FLOWERS (bold vivid colour burst held in the cocked-back right hand!)
+    # Conical cream paper wrapper gripped at (1.90, 2.05), fanning up-right
+    poly([(1.83, 1.97), (1.96, 1.98), (2.12, 2.14), (1.95, 2.25)], "paper", 0.019)
+    poly([(1.90, 2.00), (1.97, 2.00), (2.10, 2.14), (2.02, 2.18)], "paper-aged", 0.020)
+    # Gripping dark sheep hoof-hand wrapped around the bouquet waist
+    poly([(1.83, 2.02), (1.95, 2.02), (1.96, 2.10), (1.84, 2.10)], "iron", 0.022)
+    stroke_xy([(1.85, 2.06), (1.94, 2.06)], 0.011, "chalk", 0.023)
+    # Red tie ribbon + dangling tails
+    stroke_xy([(1.91, 2.07), (2.01, 2.14)], 0.018, "poster-red", 0.023)
+    stroke_xy([(1.97, 2.09), (2.06, 2.02)], 0.014, "poster-red", 0.022)
+
+    # Lush green leafy stems fanning dramatically up-right
+    stems = [
+        [(1.97, 2.14), (2.07, 2.38)],
+        [(2.00, 2.14), (2.18, 2.30)],
+        [(2.02, 2.13), (2.29, 2.38)],
+        [(2.03, 2.12), (2.34, 2.22)],
+        [(2.04, 2.10), (2.24, 2.11)],
+    ]
+    for st in stems:
+        stroke_xy(st, 0.017, "stem", 0.021)
+    leaves = [
+        (2.01, 2.28, 0.068, 0.028, 58.0, "leaf"),
+        (2.15, 2.38, 0.072, 0.028, 34.0, "leaf"),
+        (2.29, 2.30, 0.070, 0.028, 15.0, "leaf"),
+        (2.21, 2.14, 0.068, 0.028, -12.0, "leaf"),
+        (2.10, 2.20, 0.060, 0.025, 42.0, "stem"),
+        (2.31, 2.14, 0.060, 0.025, -20.0, "leaf"),
+    ]
+    for lx, ly, rx, ry, ang, mat in leaves:
+        disc_xy(lx, ly, rx, ry, mat, 0.022, sides=6, rot_deg=ang)
+
+    # Vibrant multi-colour stylized flowers bursting from the bouquet!
+    flowers = [
+        # (cx, cy, outer_r, petal_col, center_col, center_r)
+        (2.18, 2.29, 0.084, "poster-red", "poster-gold", 0.028),
+        (2.06, 2.38, 0.074, "poster-gold", "ink", 0.025),
+        (2.32, 2.23, 0.074, "poster-violet", "chalk", 0.025),
+        (2.28, 2.38, 0.066, "poster-red", "poster-gold", 0.022),
+        (2.14, 2.15, 0.060, "poster-teal", "chalk", 0.020),
+    ]
+    for fx, fy, fr, pcol, ccol, cr in flowers:
+        # 5-petal stylized flower rosette
+        for k in range(5):
+            a = math.radians(k * 72.0 + 18.0)
+            px = fx + fr * 0.48 * math.cos(a)
+            py = fy + fr * 0.48 * math.sin(a)
+            disc_xy(px, py, fr * 0.48, fr * 0.42, pcol, 0.024, sides=6, rot_deg=math.degrees(a))
+        disc_xy(fx, fy, cr, cr, ccol, 0.026, sides=6)
+
+    # A couple trailing loose petals floating in mid-air to sell the throwing motion
+    disc_xy(2.40, 2.33, 0.025, 0.015, "poster-red", 0.024, sides=5, rot_deg=25.0)
+    disc_xy(2.19, 2.45, 0.023, 0.014, "poster-gold", 0.024, sides=5, rot_deg=-18.0)
+    disc_xy(2.38, 2.14, 0.022, 0.013, "poster-violet", 0.024, sides=5, rot_deg=40.0)
+
+    room.hotspot("mural", mural.finish("mural"), strict=False)
 
 
 # -------------------------------------------------------------------------------------------------
@@ -1851,6 +2079,7 @@ def main() -> None:
     build_hit_lamp(room)
     build_hit_bins(room)
     build_hit_poster(room)
+    build_hit_mural(room)
 
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)

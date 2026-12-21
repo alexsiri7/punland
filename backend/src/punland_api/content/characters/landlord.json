@@ -59,11 +59,16 @@
       "when": [
         {
           "flag": "room-rented"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
     {
-      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before you still know (he's the cat you let the damp room on Gutter Lane to, and his rent is overdue), and you croon about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him, so don't ask this one about the damp: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
+      "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and his rent on Gutter Lane is three months overdue. Never one to waste a headline, you turned his damp room into a true-crime tourist attraction — 'The Killer Cat's Lair' — complete with fake museum plaques and a velvet rope, charging fifty Punds a head (strictly no touching the haunted mattress!). You don't recognise that the cat in thick glasses talking to you now is your old tenant: he says he's Felix Purrlitzer, a music reporter for the Punland Echo, so call him Felix and treat him like a reporter you've just met. You won't let anyone past the velvet rope without paying fifty Punds — unless Felix convinces you to let him tour the room on the house (for instance by promising a glowing front-page Punland Echo feature that will pack your tour All Night Long, or flattering your showmanship).",
       "when": [
         {
           "act": "3"
@@ -75,6 +80,30 @@
         },
         {
           "has": "incognito-glasses"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        }
+      ]
+    },
+    {
+      "line": "It's three months since the Song Master vanished, and you've turned your old tenant's damp room on Gutter Lane into 'The Killer Cat's Lair' true-crime tour. You still don't recognise that the cat in thick glasses is your former tenant — you know him as Felix Purrlitzer of the Punland Echo. You have already waved Felix past the velvet rope on the house for his glowing front-page feature, so let him look around freely, croon proudly about your museum plaques (the haunted mattress, the Mum postcard, the dripping sink), and never ask him for fifty Punds or stop him touring anymore.",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "flag": "rentchie-let-in"
         }
       ]
     },
@@ -120,6 +149,29 @@
         }
       ],
       "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
+    },
+    {
+      "id": "let-felix-in",
+      "condition": "Felix has convinced you to let him past the velvet rope to tour the Killer Cat's Lair for free, such as by promising a glowing front-page Punland Echo feature that will pack your tour All Night Long or flattering your showmanship",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        }
+      ],
+      "line": "The Punland Echo? Front page? Well… say you, say me! Step right past the velvet rope, Mr Purrlitzer — on the house!"
     }
   ],
   "goals": [

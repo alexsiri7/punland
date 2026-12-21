@@ -1050,6 +1050,11 @@
       "status": "passed",
       "date": "2026-12-21",
       "previews": "docs/screenshots/blender/cheese-smudge"
+    },
+    "character/baa-nksy": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/baa-nksy"
     }
   }
 }

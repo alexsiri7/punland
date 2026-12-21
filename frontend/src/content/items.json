@@ -467,39 +467,12 @@
     },
     "backstage-pass": {
       "name": "Backstage pass",
-      "noUse": "SOUND CREW, ACCESS ALL AREAS. And a little photo in the corner.",
-      "model": "object/backstage-pass",
-      "uses": [
-        {
-          "item": "booth-photo",
-          "when": [
-            {
-              "not": {
-                "flag": "pass-photo"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "take": "booth-photo"
-            },
-            {
-              "sound": "sfx/pickup"
-            },
-            {
-              "set": "pass-photo",
-              "to": true
-            },
-            {
-              "say": "SOUND CREW: FELIX PURRLITZER. A spot of spit. It'll hold for a night."
-            }
-          ]
-        }
-      ]
+      "noUse": "SOUND CREW, ACCESS ALL AREAS. One pass with Mr P. Ano's face on it \u2014 we need three passes, which calls for document photos and a guerrilla artist.",
+      "model": "object/backstage-pass"
     },
     "ingredient-money": {
       "name": "Twenty Punds",
-      "noUse": "Gordon's twenty Punds for omelette ingredients — though if I can get the ingredients for free, nobody's counting whose twenty this is.",
+      "noUse": "Gordon's twenty Punds for omelette ingredients \u2014 though if I can get the ingredients for free, nobody's counting whose twenty this is.",
       "model": "object/ingredient-money"
     },
     "dirty-plate": {
@@ -596,8 +569,8 @@
       "model": "object/launch-flyer"
     },
     "booth-photo": {
-      "name": "Photo of Felix",
-      "noUse": "Felix Purrlitzer, glasses and all. My good side. Both sides.",
+      "name": "Three document photos",
+      "noUse": "Starchy stone-faced, Husk tongue-out, and Felix Purrlitzer in thick glasses. Needs a guerrilla artist to turn these and Mr P. Ano's pass into three passes.",
       "model": "object/booth-photo"
     },
     "stall-key": {
@@ -607,7 +580,7 @@
     },
     "browser-cookie": {
       "name": "Cookie",
-      "noUse": "Not right now.",
+      "noUse": "A chunky chocolate-chip cookie with 'ACCEPT ALL' iced across the top. Surely somebody starving in town wants this.",
       "model": "object/browser-cookie"
     },
     "photo-old-page": {

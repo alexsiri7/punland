@@ -203,4 +203,108 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const joinOffer = bobOffers.find((o) => o.kind === 'deal' && o.deal === 'join' && o.action === 'give');
     expect(joinOffer?.kind === 'deal' && joinOffer.endsDay).toBe(true);
   });
+
+  it('Act 1: High Street pspsps hook draws Paws into alley where Baa-nksy flees leaving spray-can & sheep mural', () => {
+    const start: GameState = {
+      ...newGame(content),
+      act: '1',
+      room: 'high-street',
+      addedGoals: ['become-star', 'play-crows', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef', 'get-egg'],
+      flags: { arrived: true, 'crows-marked': true },
+    };
+    const psst = play(start, [{ type: 'begin' }]);
+    expect(psst.state.flags['alley-psst-heard']).toBe(true);
+    expect(psst.events.some((e) => e.type === 'said' && /pspsps/i.test(e.line))).toBe(true);
+
+    const alley = play(psst.state, [
+      { type: 'activate', hotspot: 'alley' },
+      { type: 'activate', hotspot: 'mural' },
+      { type: 'activate', hotspot: 'spray-can' },
+    ]);
+    expect(alley.state.room).toBe('alley');
+    expect(alley.state.flags['baanksy-fled']).toBe(true);
+    expect(alley.state.inventory.carried).toContain('spray-can');
+    expect(alley.events.some((e) => e.type === 'said' && /sheep/i.test(e.line))).toBe(true);
+  });
+
+  it('Act 2: hungry gloomy Ozzy Owlsbourne eats browser-cookie and accepts all to join the band', () => {
+    const start: GameState = {
+      ...newGame(content),
+      act: '2',
+      room: 'pub',
+      inventory: { carried: ['map', 'browser-cookie'], pickedUp: ['browser-cookie'] },
+      stats: { ...newGame(content).stats, score: 50 },
+    };
+    // Before cookie: join deal is not ready, feed-cookie is offered via show.
+    const preOffers = offers(content, start, 'ozzy-owlsbourne');
+    expect(preOffers.some((o) => o.kind === 'deal' && o.deal === 'join' && o.action === 'give')).toBe(false);
+    expect(preOffers.some((o) => o.kind === 'show' && o.item === 'browser-cookie')).toBe(true);
+
+    // Giving browser-cookie via Use Cookie on Ozzy consumes cookie, sets ozzy-fed, and unlocks join!
+    const fed = play(start, [
+      { type: 'select', item: 'browser-cookie' },
+      { type: 'activate', hotspot: 'ozzy-owlsbourne' },
+    ]);
+    expect(fed.state.flags['ozzy-fed']).toBe(true);
+    expect(fed.state.inventory.carried).not.toContain('browser-cookie');
+    expect(fed.events.some((e) => e.type === 'said' && /ACCEPT ALL/i.test(e.line))).toBe(true);
+
+    const postOffers = offers(content, fed.state, 'ozzy-owlsbourne');
+    expect(postOffers.some((o) => o.kind === 'deal' && o.deal === 'join' && o.action === 'give')).toBe(true);
+  });
+
+  it('Act 3: Lionel Rent-chie runs paws-room as a tourist trap until Felix talks his way past the rope', () => {
+    const mapStart: GameState = {
+      ...newGame(content),
+      act: '3',
+      room: 'map',
+      inventory: { carried: ['incognito-glasses', 'map'], pickedUp: ['incognito-glasses'] },
+      worn: ['incognito-glasses'],
+      flags: { 'room-rented': true, 'went-home': true, 'back-in-punland': true },
+    };
+    const entered = play(mapStart, [{ type: 'activate', hotspot: 'paws-room' }]);
+    expect(entered.state.room).toBe('paws-room');
+    expect(entered.state.flags['rentchie-tour-seen']).toBe(true);
+    expect(entered.events.some((e) => e.type === 'said' && /Killer Cat's Lair/i.test(e.line))).toBe(true);
+
+    // Props are gated by Rent-chie until rentchie-let-in is true.
+    const blocked = play(entered.state, [{ type: 'activate', hotspot: 'bed' }]);
+    expect(blocked.events.some((e) => e.type === 'said' && /velvet rope/i.test(e.line))).toBe(true);
+
+    // Convincing Rent-chie via let-felix-in trigger unlocks the room props.
+    const letIn = play(blocked.state, [
+      { type: 'activate', hotspot: 'landlord' },
+      { type: 'trigger', character: 'landlord', trigger: 'let-felix-in' },
+      { type: 'leave' },
+      { type: 'activate', hotspot: 'bed' },
+    ]);
+    expect(letIn.state.flags['rentchie-let-in']).toBe(true);
+    expect(letIn.events.some((e) => e.type === 'said' && /Where the Beast Plotted/i.test(e.line))).toBe(true);
+  });
+
+  it('Act 3: Photo Booth snaps 3 document photos with Starchy & Husk, then Baa-nksy forges 3 backstage passes', () => {
+    const boothStart: GameState = {
+      ...newGame(content),
+      act: '3',
+      room: 'photo-booth',
+      inventory: { carried: ['incognito-glasses', 'backstage-pass'], pickedUp: ['backstage-pass'] },
+      worn: ['incognito-glasses'],
+      addedGoals: ['get-pass'],
+      flags: { 'back-in-punland': true },
+    };
+    const snapped = play(boothStart, [{ type: 'activate', hotspot: 'camera' }]);
+    expect(snapped.state.inventory.carried).toContain('booth-photo');
+    expect(snapped.events.some((e) => e.type === 'said' && /guerrilla art/i.test(e.line))).toBe(true);
+
+    // Self-combining backstage-pass + booth-photo no longer forges the pass; Baa-nksy in the alley must forge all 3.
+    const alleyState: GameState = { ...snapped.state, room: 'alley', at: { ...content.rooms.alley!.start } };
+    const forged = play(alleyState, [
+      { type: 'select', item: 'booth-photo' },
+      { type: 'activate', hotspot: 'baa-nksy' },
+    ]);
+    expect(forged.state.flags['pass-forged']).toBe(true);
+    expect(forged.state.flags['pass-photo']).toBe(true);
+    expect(forged.state.goals).toContain('get-pass');
+    expect(forged.state.inventory.carried).not.toContain('booth-photo');
+  });
 });
