@@ -1,6 +1,6 @@
-"""The no-foxes sign, object/no-foxes-sign: the Co-op's free-standing enamel notice by the door,
-put up by its security hen, Eggy Pop. A cream enamel plate in a poster-red rim on a dark iron post
-and weighted foot: a russet fox's face with cream cheeks, cupped dark-tipped ears and a black nose,
+"""The no-foxes sign, object/no-foxes-sign: the Co-op's enamel notice screwed to the back wall
+beside the FREE RANGE, FAIR PRICES poster, put up by its security hen, Eggy Pop. A cream enamel
+plate in a poster-red rim, held by four iron screws: a russet fox's face with cream cheeks, cupped dark-tipped ears and a black nose,
 struck through with a fat red X, over NO FOXES in the sign face (Bebas Neue). It is the clue to the
 Act 1 egg: the one thing the hen who fears nothing is afraid of.
 
@@ -8,8 +8,9 @@ Act 1 egg: the one thing the hen who fears nothing is afraid of.
         --out frontend/public/models/objects/no-foxes-sign.glb \\
         [--previews docs/screenshots/blender/no-foxes-sign]
 
-Built from scratch every run, about 1.3 m tall, glTF axes (+Y up, the notice facing +Z), origin at
-the middle of its foot.
+Built from scratch every run, glTF axes (+Y up, the notice facing +Z). It hangs on a wall: the plate
+is modelled at its height on the wall, about 1.9 m up, with the origin on the floor beneath the
+middle of its back (the asset contract's rule for a wall or shelf object).
 """
 
 import math
@@ -21,19 +22,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import bpy
+from mathutils import Vector
 
 from lib.build import Body, blender
 from lib.export import arguments, empty_scene, export_glb
 from lib.palette import material
-from lib.props import box, lathe, placed, plate, rest
+from lib.props import box, lathe, placed, plate
 from lib.scene import REPO, SIGN_FONT
 
 # Palette from docs/design/STYLE.md, theme.ts and the fox extra (art/blender/extra-fox.py).
 COLOURS = {
     "enamel": "#EAE4D8",  # fox cheek cream: the plate's enamel
     "rim": "#C8483B",  # STYLE.md Accents: Poster red
-    "iron": "#2A2B33",  # post and foot
-    "iron-light": "#4A4C57",  # the foot's top and the post's collar, catching the key light
+    "iron": "#2A2B33",  # the screws' heads
+    "iron-light": "#4A4C57",  # their rims, catching the key light
     "fur": "#C96A3A",  # the fox's russet
     "fur-dark": "#26272E",  # ear tips, eyes
     "cheek": "#F4EFE6",  # cheek ruff, a touch brighter than the enamel
@@ -43,7 +45,7 @@ COLOURS = {
 }
 
 #: The plate: its centre height and half size; the rim shows RIM round the enamel.
-PLATE_Y = 1.02
+PLATE_Y = 1.90
 HALF = 0.28
 RIM = 0.035
 #: The fox's face: its centre and scale on the plate.
@@ -81,14 +83,15 @@ def fox(points: Sequence[tuple[float, float]], mirror: bool = False) -> list[tup
 
 def build() -> Body:
     body = Body({k: material(k, v) for k, v in COLOURS.items()})
-    # Weighted foot and post.
-    lathe(body, [(0.0, 0.0), (0.0, 0.20), (0.025, 0.20), (0.045, 0.15), (0.05, 0.0)], "iron", sides=16)
-    lathe(body, [(0.05, 0.0), (0.05, 0.15), (0.075, 0.05), (0.075, 0.0)], "iron-light", sides=16)
-    lathe(body, [(0.07, 0.0), (0.07, 0.024), (PLATE_Y - HALF + 0.02, 0.018), (PLATE_Y - HALF + 0.02, 0.0)], "iron", sides=10)
-    lathe(body, [(PLATE_Y - HALF - 0.03, 0.0), (PLATE_Y - HALF - 0.03, 0.03), (PLATE_Y - HALF, 0.03), (PLATE_Y - HALF, 0.0)], "iron-light", sides=10)
     # The plate: a red rimmed back, the enamel face proud of it.
     face_plate(body, chamfered(HALF, HALF, 0.05, PLATE_Y), "rim", 0.0, thick=0.022)
     face_plate(body, chamfered(HALF - RIM, HALF - RIM, 0.035, PLATE_Y), "enamel", 0.004, thick=0.004)
+    # Four screws through the rim's corners, holding it to the wall.
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            at = placed((90, 0, 0), (sx * (HALF - 0.032), PLATE_Y + sy * (HALF - 0.032), 0.0))
+            lathe(body, [(0.0, 0.0), (0.0, 0.013), (0.004, 0.012), (0.007, 0.0)], "iron-light", at, sides=8)
+            box(body, (-0.009, -0.0015, 0.0), (0.009, 0.0015, 0.0075), "iron", placed((0, 0, 45 * sx * sy), (sx * (HALF - 0.032), PLATE_Y + sy * (HALF - 0.032), 0.0)))
     # The fox: ears, head, cheeks, eyes, nose (each layer a little prouder than the last).
     z = 0.007
     for mirror in (False, True):
@@ -134,8 +137,19 @@ def lettering(mat: bpy.types.Material) -> bpy.types.Object:
     return obj
 
 
-#: Where content places it: just left of the Co-op's door, turned a little towards the shop.
-AT, TURN = (-4.05, -2.1), 15.0
+#: Where content places it: on the Co-op's back wall, right of the FREE RANGE poster.
+AT, TURN = (-1.47, -4.18), 0.0
+
+
+def on_wall(obj) -> None:
+    """Centres `obj`'s mesh across and through its depth, leaving its height as built: the origin
+    on the floor beneath the middle of the plate."""
+    mesh = obj.data
+    xs = [v.co.x for v in mesh.vertices]
+    ys = [v.co.y for v in mesh.vertices]
+    shift = Vector((-(min(xs) + max(xs)) / 2, -(min(ys) + max(ys)) / 2, 0.0))
+    for v in mesh.vertices:
+        v.co += shift
 
 
 def main() -> None:
@@ -149,7 +163,7 @@ def main() -> None:
     text.select_set(True)
     bpy.context.view_layer.objects.active = sign
     bpy.ops.object.join()
-    rest(sign)
+    on_wall(sign)
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import ground, in_room, stage, turnaround
@@ -158,7 +172,7 @@ def main() -> None:
         os.makedirs(folder, exist_ok=True)
         stage()
         floor = ground()
-        turnaround(sign, folder, 1.4)
+        turnaround(sign, folder, 2.3)
         floor.hide_render = True
         in_room([(sign, AT, TURN)], os.path.join(folder, "scene-co-op.png"), "co-op")
 
