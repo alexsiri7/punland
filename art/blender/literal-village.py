@@ -12,7 +12,8 @@ Layout (matching `scene/paws-room`'s floor & camera so all existing walkTo point
   downstairs.
 - Left-of-centre back wall (`hit_bed`, `seat_bed` with `kind: "bench"`): a big, round plush
   patchwork donut cat bed, the same kind as his Gutter Lane one, with a pillow and his blanket.
-- Above the bed: posters of famous cats ("PURRINCE", "MEOWDONNA", "CATY PURRY"), plus the pinned postcard of Punland's lights (`hit_postcard`) with its dusk skyline,
+- Above the bed: posters of famous cats ("PURRINCE", "MEOWDONNA", "CATY PURRY", `hit_poster-purrince`,
+  `hit_poster-meowdonna`, `hit_poster-caty-purry`), plus the pinned postcard of Punland's lights (`hit_postcard`) with its dusk skyline,
   glowing city lights and "PUNLAND" caption.
 - Between bed and window: Paws's empty beginner's guitar stand (he took his guitar with him).
 - Centre back wall (`hit_window`): clean cream casement window with neat tied-back curtains, warm
@@ -676,8 +677,8 @@ class LiteralVillageRoom:
     def cat_star_poster(self, key: str, px: float, py: float, pw: float, ph: float, ground: str, name: str, zp: float) -> None:
         """A pinned-up poster of a famous cat star: a flat ink cat silhouette (head, pointed ears,
         shoulders, a microphone) on a coloured ground with a gold star, and the star's name in sign
-        letters on a dark band along the foot."""
-        body = self.body
+        letters on a dark band along the foot. Each poster is its own hotspot, `hit_poster-<key>`."""
+        body = self.room.body()
         # Paper sheet, coloured ground inset, dark name band along the foot
         add_bevel_box(body, (px - pw * 0.5, py - ph * 0.5, zp), (px + pw * 0.5, py + ph * 0.5, zp + 0.012), "paper", bevel=0.003)
         add_box(body, (px - pw * 0.5 + 0.025, py - ph * 0.5 + 0.12, zp + 0.011), (px + pw * 0.5 - 0.025, py + ph * 0.5 - 0.025, zp + 0.016), ground)
@@ -712,7 +713,8 @@ class LiteralVillageRoom:
         # Brass thumbtacks at the top corners
         for s in (-1.0, 1.0):
             add_lathe(body, px + s * (pw * 0.5 - 0.035), zp + 0.018, [(py + ph * 0.5 - 0.035, 0.012), (py + ph * 0.5 - 0.018, 0.012)], "brass", sides=8)
-        self.room.sign(f"poster-{key}", name, "paper", 0.052, (px, py - ph * 0.5 + 0.068, zp + 0.022), spacing=1.06)
+        sign = self.room.sign(f"poster-{key}-name", name, "paper", 0.052, (px, py - ph * 0.5 + 0.068, zp + 0.022), spacing=1.06)
+        self.room.hotspot(f"poster-{key}", body.finish(f"poster-{key}"), sign, strict=False)
 
 
     # --- 3. Back wall, dado rail, posters of famous cats ---
