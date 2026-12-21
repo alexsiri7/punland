@@ -90,7 +90,8 @@ describe("the Co-op's scale", () => {
   it('weighs the cat with everything he carries, and the sack counts him and his bag', () => {
     expect(statValue(content, carrying([]), 'weight')).toBe(7);
     expect(statValue(content, carrying(['pumpkin', 'incognito-glasses']), 'weight')).toBe(11);
-    expect(statValue(content, carrying(['sardine-tin', 'milk-bottle', 'pumpkin']), 'weight')).toBe(14);
+    expect(statValue(content, carrying(['sardine-tin', 'milk-bottle', 'pumpkin']), 'weight')).toBe(15);
+    expect(statValue(content, carrying(['sugar-doughnut']), 'weight')).toBe(8);
     const sack = { ...carrying(['pumpkin']), stats: { ...carrying([]).stats, 'sack-weight': 9 } };
     expect(statValue(content, sack, 'sack-with-cat')).toBe(20);
   });
@@ -125,10 +126,25 @@ describe('climbing into the cheese sack', () => {
   it('weighs the cat with his pockets: light, over, then twenty on the nose', () => {
     expect(climb([]).lines).toContain('Right, on the scale with you... 15. Light. STILL light!');
     expect(climb(['sardine-tin', 'milk-bottle', 'pumpkin']).lines).toContain(
-      'Right, on the scale with you... 22?! OVER! Twenty, I said. Twenty!',
+      'Right, on the scale with you... 23?! OVER! Twenty, I said. Twenty!',
     );
-    const right = climb(['sardine-tin', 'pumpkin']);
+    const right = climb(['sugar-doughnut', 'pumpkin']);
     expect(right.lines).toContain('Right, on the scale with you... 20...');
     expect(right.room).toBe('bark-flat');
+  });
+
+  it('only makes twenty with the doughnut in his pockets', () => {
+    // Every set of the Co-op's weighed items that tips the sack to exactly twenty has the doughnut in it,
+    // so the cat always takes it up to Bark's flat, where he needs it for the guitar.
+    const weighed = ['pumpkin', 'milk-bottle', 'sardine-tin', 'sugar-doughnut'];
+    const sets = Array.from({ length: 1 << weighed.length }, (_, mask) => weighed.filter((_, i) => mask & (1 << i)));
+    const twenty = sets.filter((carried) => {
+      const state = newGame(content);
+      const packed = { ...state, stats: { ...state.stats, 'sack-weight': 8 }, inventory: { ...state.inventory, carried } };
+      return statValue(content, packed, 'sack-with-cat') === 20;
+    });
+    expect(twenty.length).toBeGreaterThan(0);
+    for (const carried of twenty) expect(carried).toContain('sugar-doughnut');
+    expect(climb(['sardine-tin', 'pumpkin']).room).toBe('co-op');
   });
 });
