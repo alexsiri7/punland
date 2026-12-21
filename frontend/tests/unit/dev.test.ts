@@ -91,7 +91,7 @@ describe('dev mode: places on the map and objectives (rules)', () => {
   it("lists the map's places and the act's objectives as a tree, ticked while shown or reached", () => {
     const session = new GameSession(game, playing, { save: async () => {} });
     const dev = createDevTools(document, session, { on: () => true, set: () => {} });
-    const places = dev.element.querySelector<HTMLElement>('.dev-places')!;
+    const places = dev.column.querySelector<HTMLElement>('.dev-places')!;
     const names = [...places.querySelectorAll('label')].map((l) => l.textContent?.trim());
     expect(names).toEqual(expect.arrayContaining(['The Three Crows', 'High Street', "Mayor's office"]));
     expect(names).not.toContain('Coach station');
@@ -101,7 +101,7 @@ describe('dev mode: places on the map and objectives (rules)', () => {
     pub.dispatchEvent(new Event('change'));
     expect(session.state.flags['crows-marked']).toBe(true);
 
-    const goals = dev.element.querySelector<HTMLElement>('.dev-goals')!;
+    const goals = dev.column.querySelector<HTMLElement>('.dev-goals')!;
     expect(goals.querySelector('h3')!.textContent).toBe(`Objectives: ${act.name}`);
     const meet = [...goals.querySelectorAll('label')].find((l) => l.textContent?.includes('Talk to the Three Crows'))!;
     expect(meet.closest('ul')!.parentElement!.closest('li')!.textContent).toContain('Get a slot to play (hidden)');
@@ -124,7 +124,7 @@ describe('dev mode (ui)', () => {
     const session = new GameSession(content, newGame(content), { save: async () => {} });
     const dev = createDevTools(document, session, store());
     const toggle = dev.element.querySelector('button')!;
-    const items = dev.element.querySelector<HTMLElement>('.dev-items')!;
+    const items = dev.column.querySelector<HTMLElement>('.dev-items')!;
     expect(items.hidden).toBe(true);
     toggle.click();
     expect(toggle.getAttribute('aria-pressed')).toBe('true');
@@ -147,7 +147,7 @@ describe('dev mode (ui)', () => {
       ended: false,
       debug: { brief: 'You are a busker.', offered: ['tip'], settled: [], done: false, by_model: true },
     });
-    const npc = dev.element.querySelector<HTMLElement>('.dev-npc')!;
+    const npc = dev.column.querySelector<HTMLElement>('.dev-npc')!;
     expect(npc.hidden).toBe(false);
     expect(npc.textContent).toContain('You are a busker.');
     expect(npc.textContent).toContain('tip');
@@ -167,7 +167,7 @@ describe('dev mode (ui)', () => {
     };
     const session = new GameSession(game, state, { save: async () => {} });
     const dev = createDevTools(document, session, { on: () => true, set: () => {} });
-    const band = dev.element.querySelector<HTMLElement>('.dev-band')!;
+    const band = dev.column.querySelector<HTMLElement>('.dev-band')!;
     expect(band.hidden).toBe(false);
     expect(band.textContent).toContain('The Whiskers');
     expect(band.querySelector<HTMLInputElement>('input[aria-label="Followers"]')!.value).toBe('42');
@@ -183,7 +183,7 @@ describe('dev mode (ui)', () => {
     const game = loadContent();
     const session = new GameSession(game, { ...newGame(game), act: '2' }, { save: async () => {} });
     const dev = createDevTools(document, session, { on: () => true, set: () => {} });
-    const band = () => dev.element.querySelector<HTMLElement>('.dev-band')!;
+    const band = () => dev.column.querySelector<HTMLElement>('.dev-band')!;
     const followers = band().querySelector<HTMLInputElement>('input[aria-label="Followers"]')!;
     followers.value = '120';
     followers.dispatchEvent(new Event('change'));
@@ -203,6 +203,21 @@ describe('dev mode (ui)', () => {
     again.checked = false;
     again.dispatchEvent(new Event('change'));
     expect(session.state.band).toEqual([]);
+  });
+
+  it('shows its tools in a column beside the game while on, takes added tools, and Hide turns it off', () => {
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    const dev = createDevTools(document, session, store());
+    expect(dev.column.hidden).toBe(true);
+    dev.element.querySelector('button')!.click();
+    expect(dev.column.hidden).toBe(false);
+    const tool = document.createElement('button');
+    tool.textContent = 'Report';
+    dev.addTool(tool);
+    expect(dev.column.querySelector('.dev-actions')!.lastElementChild).toBe(tool);
+    dev.column.querySelector<HTMLButtonElement>('.dev-hide')!.click();
+    expect(dev.column.hidden).toBe(true);
+    expect(dev.element.querySelector('button')!.getAttribute('aria-pressed')).toBe('false');
   });
 
   it('is there on the dev site and in local builds only', () => {
