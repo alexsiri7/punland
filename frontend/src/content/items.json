@@ -535,7 +535,7 @@
     },
     "sugar-doughnut": {
       "name": "Sugar doughnut",
-      "noUse": "A free sample. More icing sugar than doughnut. Heavy as a brick.",
+      "noUse": "A free sample. More icing sugar than doughnut.",
       "model": "object/sugar-doughnut"
     },
     "tape-strip": {

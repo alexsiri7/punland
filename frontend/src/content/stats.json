@@ -128,8 +128,8 @@
       "plusCarried": {
         "pumpkin": 4,
         "milk-bottle": 2,
-        "sardine-tin": 2,
-        "sugar-doughnut": 1
+        "sardine-tin": 0.9,
+        "sugar-doughnut": 0.1
       }
     },
     {
