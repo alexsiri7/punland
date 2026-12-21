@@ -29,60 +29,83 @@ export async function composeShot(container: HTMLElement, canvas: HTMLCanvasElem
     const at = canvas.getBoundingClientRect();
     g.drawImage(image, at.left - box.left, at.top - box.top, at.width, at.height);
   }
-  for (const el of container.querySelectorAll<HTMLElement>('*')) {
-    if (el === canvas || el.closest('canvas, svg, .report')) continue;
+  const shown = (el: Element): boolean => {
+    if (el === canvas || el.closest('canvas, svg, .report, [hidden]')) return false;
+    // Hidden by an ancestor's opacity too, where the browser can tell.
+    const check = (el as Element & { checkVisibility?(o: object): boolean }).checkVisibility;
+    if (check && !check.call(el, { checkOpacity: true, checkVisibilityCSS: true })) return false;
     const style = view.getComputedStyle(el);
-    if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) continue;
-    if (el.closest('[hidden]')) continue;
+    return style.display !== 'none' && style.visibility !== 'hidden' && Number(style.opacity) !== 0;
+  };
+  // Backgrounds first, in the page's order, then the text over them.
+  for (const el of container.querySelectorAll<HTMLElement>('*')) {
+    if (!shown(el)) continue;
+    const style = view.getComputedStyle(el);
+    if (transparent(style.backgroundColor)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 1 || r.height < 1) continue;
-    const x = r.left - box.left;
-    const y = r.top - box.top;
-    if (!transparent(style.backgroundColor)) {
-      g.fillStyle = style.backgroundColor;
-      g.fillRect(x, y, r.width, r.height);
-    }
-    const text = ownText(el);
-    if (!text) continue;
-    g.fillStyle = style.color;
-    g.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-    g.textBaseline = 'top';
-    const size = parseFloat(style.fontSize) || 14;
-    const lineHeight = parseFloat(style.lineHeight) || size * 1.25;
-    const left = x + (parseFloat(style.paddingLeft) || 0);
-    const width = Math.max(size, r.width - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0));
-    let top = y + (parseFloat(style.paddingTop) || 0);
-    for (const line of wrap(g, text, width)) {
-      if (top > y + r.height) break;
-      g.fillText(line, left, top);
-      top += lineHeight;
-    }
+    g.fillStyle = style.backgroundColor;
+    g.fillRect(r.left - box.left, r.top - box.top, r.width, r.height);
+  }
+  // Each run of text where the browser laid it out: its line boxes, from a Range over it.
+  const walker = doc.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  const range = doc.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const parent = node.parentElement;
+    const words = (node.textContent ?? '').replace(/\s+/g, ' ').trim();
+    if (!parent || words === '' || !shown(parent)) continue;
+    range.selectNodeContents(node);
+    const lines = [...range.getClientRects()].filter((r) => r.width >= 1 && r.height >= 1);
+    if (lines.length === 0) continue;
+    paintText(g, view.getComputedStyle(parent), transformed(words, view.getComputedStyle(parent).textTransform), lines, box);
+  }
+  // What is typed in a box, or its placeholder.
+  for (const field of container.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+    if (!shown(field) || (field instanceof HTMLInputElement && field.type !== 'text')) continue;
+    const style = view.getComputedStyle(field);
+    const words = field.value || field.placeholder;
+    const r = field.getBoundingClientRect();
+    if (!words || r.width < 1) continue;
+    const pad = { left: parseFloat(style.paddingLeft) || 0, top: parseFloat(style.paddingTop) || 0 };
+    const line = new DOMRect(r.left + pad.left, r.top + pad.top, r.width - 2 * pad.left, parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.3);
+    g.globalAlpha = field.value ? 1 : 0.5;
+    paintText(g, style, words, [line], box);
+    g.globalAlpha = 1;
   }
   return out.toDataURL('image/jpeg', 0.85);
 }
 
-const transparent = (color: string) => color === '' || color === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(color);
+const transparent = (color: string): boolean => color === '' || color === 'transparent' || /rgba\([^)]*,\s*0\)$/.test(color);
 
-/** The element's own text, not its children's: each element paints its own. */
-function ownText(el: HTMLElement): string {
-  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) return el.value;
-  let text = '';
-  for (const node of el.childNodes) if (node.nodeType === 3) text += node.textContent ?? '';
-  return text.replace(/\s+/g, ' ').trim();
+function transformed(text: string, how: string): string {
+  if (how === 'uppercase') return text.toUpperCase();
+  if (how === 'lowercase') return text.toLowerCase();
+  if (how === 'capitalize') return text.replace(/\b\w/g, (c) => c.toUpperCase());
+  return text;
 }
 
-function wrap(g: CanvasRenderingContext2D, text: string, width: number): string[] {
-  const lines: string[] = [];
-  let line = '';
-  for (const word of text.split(' ')) {
-    const next = line ? `${line} ${word}` : word;
-    if (line && g.measureText(next).width > width) {
-      lines.push(line);
-      line = word;
-    } else line = next;
-  }
-  if (line) lines.push(line);
-  return lines;
+/** Text in its own font and colour, its words shared out over the line boxes the browser gave it. */
+function paintText(g: CanvasRenderingContext2D, style: CSSStyleDeclaration, text: string, lines: readonly DOMRect[], box: DOMRect): void {
+  g.fillStyle = style.color;
+  g.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  const spacing = parseFloat(style.letterSpacing);
+  if ('letterSpacing' in g) (g as { letterSpacing: string }).letterSpacing = Number.isFinite(spacing) ? `${spacing}px` : '0px';
+  g.textBaseline = 'middle';
+  const words = text.split(' ');
+  let next = 0;
+  lines.forEach((r, i) => {
+    let line = '';
+    if (i === lines.length - 1) line = words.slice(next).join(' ');
+    else {
+      while (next < words.length) {
+        const more = line ? `${line} ${words[next]}` : words[next]!;
+        if (line && g.measureText(more).width > r.width + 2) break;
+        line = more;
+        next += 1;
+      }
+    }
+    if (line) g.fillText(line, r.left - box.left, r.top - box.top + r.height / 2);
+  });
 }
 
 function loaded(doc: Document, src: string): Promise<HTMLImageElement | null> {
