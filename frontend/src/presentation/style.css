@@ -6406,3 +6406,85 @@ body {
 #game[data-studio-filter='coffee'] canvas {
   filter: sepia(0.82) hue-rotate(-18deg) saturate(0.95) contrast(1.16) brightness(0.92);
 }
+
+/* Dev mode's report box (scenes spec, "Reporting from the dev site"): over the page, not the game,
+   so it is the same size at any game scale. */
+.report {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 6px;
+  background: var(--ui-ground);
+  color: var(--ui-text);
+  font: 400 14px / 1.4 var(--font-ui);
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+  z-index: 1000;
+}
+
+.report h2 {
+  margin: 0;
+  font: 400 26px / 1 var(--font-sign);
+  color: var(--sign-gold);
+}
+
+.report-shot {
+  width: 100%;
+  border: 1px solid var(--slot-edge);
+  border-radius: 4px;
+}
+
+.report-where,
+.report-status {
+  margin: 0;
+  color: var(--muted-text);
+}
+
+.report-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.report-text {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 4px;
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.report-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.report-actions button {
+  padding: 6px 12px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 4px;
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.report-actions .report-send {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.report-actions .report-send:disabled {
+  opacity: 0.6;
+}

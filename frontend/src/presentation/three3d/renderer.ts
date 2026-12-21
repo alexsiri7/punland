@@ -623,6 +623,13 @@ export class Three3dRenderer implements Renderer {
     return out.toDataURL('image/jpeg', 0.9);
   }
 
+  /** Draws the room and copies the canvas out in the same task, before the browser clears it. */
+  screenshot(): string | null {
+    if (!this.gl || !this.room) return null;
+    this.draw();
+    return this.gl.domElement.toDataURL('image/jpeg', 0.85);
+  }
+
   anchor(who: string, name: 'head' | 'hand_r'): ScenePoint | null {
     return this.room?.anchor(who, name) ?? null;
   }

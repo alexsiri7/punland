@@ -425,6 +425,11 @@ export interface Renderer {
    * the hotspot is drawn as nothing or the renderer can't take one.
    */
   photo?(hotspot: string, aspect: number): string | null;
+  /**
+   * The canvas as the player sees it now, as a JPEG data URL, for a dev-site report (app/report.ts):
+   * drawn and copied in the same task. Null when nothing is drawn yet.
+   */
+  screenshot?(): string | null;
   /** In scene pixels, for the DOM hotspot buttons. */
   hotspotBounds(hotspot: string): Rect | null;
   /**
