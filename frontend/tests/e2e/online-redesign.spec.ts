@@ -1,9 +1,7 @@
 import { expect, test } from './fixtures';
 import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
 
-test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Doomscroll, Studio Filters, Act 3 Inbox, Trending & Bunny Taylor', async ({
-  page,
-}) => {
+test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', async ({ page }) => {
   test.slow();
 
   // 1. Phone Home Screen & Phone icon button
@@ -60,6 +58,10 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Do
   await clickHotspot(page, 'Sun');
   await expect(game(page)).not.toHaveAttribute('data-online-day', 'true', { timeout: 15_000 });
   await expect(page.locator('[data-hotspot="moon"]')).toBeAttached();
+});
+
+test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending & Bunny Taylor', async ({ page }) => {
+  test.slow();
 
   // 3. Doomscroll Feed corridor
   await seedSave(page, {
@@ -74,6 +76,18 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation, Bird Place, Do
   await expect(game(page)).toHaveAttribute('data-scene', 'timeline');
   await page.waitForTimeout(800);
   await page.screenshot({ path: 'test-results/online-doomscroll.png' });
+  // Clicking a scrolling station walks Paws directly beside where it currently is on the belt and faces it
+  await expect
+    .poll(async () => {
+      const b = await page.getByRole('button', { name: 'Suggested for you', exact: true }).boundingBox();
+      return b !== null && b.x > 250 && b.x < 1000;
+    }, { timeout: 15_000 })
+    .toBe(true);
+  await clickHotspot(page, 'Suggested for you');
+  await expect(page.getByText(/Suggested for you/i).first()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: 'test-results/online-doomscroll-inspect.png' });
+  await skipLines(page);
 
   // 4. Photo Studio live filter
   await seedSave(page, {
