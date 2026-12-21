@@ -302,7 +302,7 @@
           "by": "starchy"
         },
         {
-          "say": "Bark's not here, and neither is the Song Master. Talk to a couple of Bark's band, wherever they hang about — in those glasses they won't know you — and find out how to get to him tonight.",
+          "say": "Bark's not here, and neither is the Song Master. Talk to a couple of Bark's band, wherever they hang about \u2014 in those glasses they won't know you \u2014 and find out how to get to him tonight.",
           "by": "starchy"
         },
         {
@@ -1007,7 +1007,7 @@
           "learn": "bark-new-song-tonight"
         },
         {
-          "say": "Crew and band only on the door tonight, and not even his band has heard the new song. Bark's not in his flat — we know where he'll be tonight. I need a way in."
+          "say": "Crew and band only on the door tonight, and not even his band has heard the new song. Bark's not in his flat \u2014 we know where he'll be tonight. I need a way in."
         },
         {
           "addGoal": "get-pass"
@@ -1379,6 +1379,25 @@
         {
           "announce": "Now you can go online!",
           "at": "online"
+        }
+      ]
+    },
+    {
+      "id": "found-hunt-alibi",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "shown": "hunt-alibi"
+        },
+        {
+          "flag": "clue-alibi"
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "hunt-alibi"
         }
       ]
     }

@@ -1,0 +1,198 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/gutter-lobby",
+  "label": "PUNLAND · RENT-CHIE BUILDING",
+  "place": {
+    "verb": "In",
+    "name": "Rent-chie's building"
+  },
+  "hint": "Lionel Rent-chie's tenement hallway. Damp plaster, one flickering bulb, and the most over-engineered security door in Punland.",
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "cctv-installed"
+          }
+        },
+        {
+          "not": {
+            "has": "cctv-monitor"
+          }
+        }
+      ],
+      "text": "Rent-chie's security room is right in this hallway. The front door is a fortress — maybe there's another way in?"
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "My old room is through the door on the left. Sounds like Lionel's set up shop inside."
+    }
+  ],
+  "start": {
+    "x": -2.4,
+    "z": -1.1
+  },
+  "walkable": [
+    {
+      "x": -4.1,
+      "z": -2.3
+    },
+    {
+      "x": 4.1,
+      "z": -2.3
+    },
+    {
+      "x": 3.4,
+      "z": 0
+    },
+    {
+      "x": -3.4,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "paws-door",
+      "name": "My room",
+      "verb": "Go in",
+      "target": {
+        "node": "paws-door"
+      },
+      "walkTo": {
+        "x": -3.1,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "paws-room"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "street-door",
+      "name": "Gutter Lane",
+      "verb": "Go out",
+      "target": {
+        "node": "street-door"
+      },
+      "walkTo": {
+        "x": -3.55,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "security-front",
+      "name": "Security Room (Front Door)",
+      "verb": "Try",
+      "target": {
+        "node": "security-front"
+      },
+      "walkTo": {
+        "x": 0.0,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Four padlocks, crisscrossed iron chains, a glowing keypad, and a biometric palm scanner. 'BUILDING SECURITY — KEEP OUT.' Yeah, nobody's getting through this door."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "security-back",
+      "name": "Back door",
+      "verb": "Go in",
+      "target": {
+        "node": "security-back"
+      },
+      "walkTo": {
+        "x": 2.9,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "security-room-entered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "say": "Let's see... oh. It's not even locked. You literally just turn the handle."
+            },
+            {
+              "set": "security-room-entered",
+              "to": true
+            },
+            {
+              "goTo": "security-room"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "security-room"
+            }
+          ]
+        }
+      ],
+      "door": true
+    }
+  ]
+}

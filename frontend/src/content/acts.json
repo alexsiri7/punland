@@ -908,6 +908,32 @@
                   ]
                 },
                 {
+                  "id": "record-rehearsal",
+                  "name": "Record a rehearsal tape",
+                  "description": "Every great act watches their own tape back. There's a blinking CCTV camera in my room \u2014 if I can find its monitor in the building, I can rehearse on screen.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "There's a blinking CCTV camera bolted in the corner of your room on Gutter Lane. Step out into Rent-chie's hallway to find where the feed goes."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Rent-chie's security room front door is a fortress of padlocks \u2014 try the plain back door down the hallway instead."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "Steal your room's monitor from the security room, plug it into the corner camera in your flat, then rehearse in front of it."
+                    }
+                  ]
+                },
+                {
                   "id": "top-charts",
                   "name": "Top the Punland Charts",
                   "description": "The Punland Charts rank every act in town. Top of the charts gets the prime slot.",
@@ -1806,6 +1832,26 @@
               ]
             },
             {
+              "id": "hunt-alibi",
+              "name": "Find my alibi for the afternoon",
+              "description": "The cop thinks I grabbed the Song Master. I need hard proof I was nowhere near his flat that afternoon.",
+              "hidden": true,
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "Think back to where you spent the afternoon rehearsing before you left town \u2014 and who was filming you the whole time."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "Go back to your old room on Gutter Lane, talk your way past Lionel Rent-chie's velvet rope, and watch your looping CCTV monitor."
+                }
+              ]
+            },
+            {
               "id": "get-pass",
               "name": "Get backstage passes",
               "description": "Bark's show is crew and band only tonight \u2014 and there are three of us. We need passes for all three.",
@@ -2119,6 +2165,12 @@
         },
         {
           "flag": "bartender-upstairs"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "flag": "rehearsal-video-recorded"
         }
       ],
       "start": {

@@ -1100,6 +1100,9 @@
                   "addGoal": "write-song"
                 },
                 {
+                  "addGoal": "record-rehearsal"
+                },
+                {
                   "addGoal": "top-charts"
                 },
                 {

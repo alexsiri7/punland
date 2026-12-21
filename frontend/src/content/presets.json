@@ -393,6 +393,21 @@
         },
         {
           "flag": "pass-photo"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "flag": "rehearsal-video-recorded"
+        },
+        {
+          "flag": "rentchie-let-in"
+        },
+        {
+          "flag": "clue-alibi"
+        },
+        {
+          "has": "alibi-tape"
         }
       ]
     },
@@ -470,6 +485,15 @@
         },
         {
           "named": "bartender"
+        },
+        {
+          "flag": "cctv-installed"
+        },
+        {
+          "flag": "rehearsal-video-recorded"
+        },
+        {
+          "goal": "record-rehearsal"
         }
       ]
     },

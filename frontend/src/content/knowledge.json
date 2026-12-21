@@ -380,7 +380,7 @@
     },
     {
       "id": "who-has-cheese",
-      "text": "The Co-op's out of cheese — does anyone in town still have any?",
+      "text": "The Co-op's out of cheese \u2014 does anyone in town still have any?",
       "opensWhen": [
         {
           "act": "1"
@@ -804,8 +804,8 @@
       "answers": [
         "prove-local"
       ],
-      "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street — though she only signs her approval for real Punlanders with a key to a flat of their own.",
-      "line": "Russell only takes the approval of a long-standing Punlander. Meet the Mayor — her office is off the High Street, though she'll want proof you actually live here.",
+      "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street \u2014 though she only signs her approval for real Punlanders with a key to a flat of their own.",
+      "line": "Russell only takes the approval of a long-standing Punlander. Meet the Mayor \u2014 her office is off the High Street, though she'll want proof you actually live here.",
       "effects": [
         {
           "learn": "mayor-is-punlander"
@@ -980,7 +980,7 @@
       "memory": {
         "name": "The Mayor's mane",
         "model": "character/mayor",
-        "reminisce": "I pinched a golden hair from the Mayor's brush for my guitar — strong as wire. She never even noticed.",
+        "reminisce": "I pinched a golden hair from the Mayor's brush for my guitar \u2014 strong as wire. She never even noticed.",
         "line": "Strung my guitar with a hair from the Mayor's mane",
         "tags": [
           "guitar",
@@ -1092,6 +1092,9 @@
         },
         {
           "addGoal": "write-song"
+        },
+        {
+          "addGoal": "record-rehearsal"
         },
         {
           "addGoal": "top-charts"
@@ -2057,8 +2060,8 @@
         "where-herbs",
         "get-herbs"
       ],
-      "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
-      "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
+      "fact": "The Co-op doesn't stock fresh herbs \u2014 the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
+      "line": "Herbs? None on the shelf, love \u2014 the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
       "spread": {
         "among": [
           "henny-lennox",
@@ -2070,13 +2073,13 @@
         ],
         "holders": 3,
         "pointers": 2,
-        "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+        "refer": "Herbs? Ask {name} \u2014 they keep an eye on the produce aisle. Try {where}."
       }
     },
     {
       "id": "mayor-is-punlander",
       "answers": [],
-      "fact": "The Mayor is the most long-standing Punlander in town — Russell Caw would never argue with her approval."
+      "fact": "The Mayor is the most long-standing Punlander in town \u2014 Russell Caw would never argue with her approval."
     },
     {
       "id": "punlander-is-mayor",
@@ -2084,8 +2087,8 @@
         "who-punlander",
         "get-approval"
       ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "A long-standing Punlander? Try the Mayor — nobody's got deeper roots in Punland than her. Russell won't argue with her seal.",
+      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor \u2014 Russell would never argue with her seal.",
+      "line": "A long-standing Punlander? Try the Mayor \u2014 nobody's got deeper roots in Punland than her. Russell won't argue with her seal.",
       "effects": [
         {
           "learn": "mayor-is-punlander"
@@ -2118,7 +2121,7 @@
         "get-job"
       ],
       "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
-      "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
+      "line": "Looking for work? The bartender at The Three Crows is short a paw tonight \u2014 ask her behind the bar.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2136,7 +2139,7 @@
         ],
         "holders": 6,
         "pointers": 6,
-        "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
+        "refer": "Work going in town? Not my beat, love. Try {name} \u2014 they hear who's hiring. Look in {where}."
       }
     },
     {
@@ -2145,7 +2148,7 @@
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
+      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane \u2014 she keeps a gilt hairbrush beside the makeup station in her office.",
       "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
       "spread": {
         "among": [
@@ -2164,7 +2167,7 @@
         ],
         "holders": 6,
         "pointers": 6,
-        "refer": "Something strong as wire? Couldn't say, love. Ask {name} — they know all the town gossip. Try {where}."
+        "refer": "Something strong as wire? Couldn't say, love. Ask {name} \u2014 they know all the town gossip. Try {where}."
       }
     },
     {
@@ -2174,7 +2177,7 @@
         "bring-cheese"
       ],
       "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon — unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
+      "line": "Nobody gets that padlock key off Gordon \u2014 unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2195,8 +2198,8 @@
         "how-wire-amps",
         "connect-amps"
       ],
-      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
+      "fact": "The Holding Pen amps come with a wiring diagram \u2014 Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
+      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram \u2014 Mr P. Ano keeps an amp manual in his music shop on the High Street.",
       "spread": {
         "among": [
           "bartender",
@@ -2217,8 +2220,8 @@
         "cure-hiccups",
         "get-egg"
       ],
-      "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
+      "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups \u2014 water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
+      "line": "No eggs at the Co-op? The chick guarding them has the hiccups \u2014 water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
       "spread": {
         "among": [
           "cluck-berry",
@@ -2233,7 +2236,7 @@
         ],
         "holders": 5,
         "pointers": 4,
-        "refer": "Fresh eggs? Ask {name} — they know why the Co-op's out of them. Try {where}."
+        "refer": "Fresh eggs? Ask {name} \u2014 they know why the Co-op's out of them. Try {where}."
       }
     },
     {
@@ -2243,7 +2246,7 @@
         "get-milk"
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "line": "Milk? Ask the bartender behind the bar at The Three Crows \u2014 she pours a glass on the house.",
       "spread": {
         "among": [
           "pub-regular-badger",
