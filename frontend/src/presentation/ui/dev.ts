@@ -45,8 +45,15 @@ export interface PlayLog {
 }
 
 export interface DevTools {
-  /** The Dev button, and the panels it opens. */
+  /** The Dev button, over the scene. */
   readonly element: HTMLElement;
+  /**
+   * The dev column: everything dev mode shows, in a column of the page beside the game (mountUi
+   * puts it after the game's container), shown while dev mode is on.
+   */
+  readonly column: HTMLElement;
+  /** Adds a dev tool's button (or any control) to the column's row of actions, after the others. */
+  addTool(tool: HTMLElement): void;
   /** A conversation's turn came in: with dev mode on, its character's internal state is shown. */
   turn(character: string, turn: DialogueTurn): void;
   /** A frame: the character's state goes once the conversation is over. */
@@ -55,7 +62,8 @@ export interface DevTools {
 
 /**
  * Dev mode (scenes spec, "Dev mode"), on the dev site and in local builds only: a Dev button at
- * the scene's top right turns it on and off. On, it shows every item of the game with a checkbox,
+ * the scene's top right turns it on and off. On, a column beside the game (outside the scene, so
+ * nothing in it covers the room) shows its tools (AI Lab, the playtest log, and any `addTool`) and every item of the game with a checkbox,
  * ticked while the player carries it, and ticking or unticking it carries the item or puts it
  * away (`devItem`); the places on the map, ticked while shown, and ticking or unticking one meets
  * its conditions or unmeets one (`devPlace`); the act's objectives as a tree, ticked while reached,
@@ -68,6 +76,19 @@ export interface DevTools {
 export function createDevTools(doc: Document, session: Session, store: DevStore, playLog?: PlayLog): DevTools {
   const element = doc.createElement('div');
   element.className = 'dev';
+  const column = doc.createElement('aside');
+  column.className = 'dev dev-column';
+  column.setAttribute('aria-label', 'Dev tools');
+  const header = doc.createElement('header');
+  header.className = 'dev-column-head';
+  const title = doc.createElement('h2');
+  title.textContent = 'Dev';
+  const hide = doc.createElement('button');
+  hide.type = 'button';
+  hide.className = 'dev-log-btn dev-hide';
+  hide.textContent = 'Hide';
+  hide.title = 'Turn dev mode off';
+  header.append(title, hide);
   const toggle = doc.createElement('button');
   toggle.type = 'button';
   toggle.className = 'dev-toggle';
@@ -134,11 +155,12 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     });
     actions.append(copyLog, saveLog);
   }
-  /** The lists, one panel under the button that scrolls. */
+  /** The lists, one after the other down the column, under the character being talked to. */
   const lists = doc.createElement('div');
   lists.className = 'dev-lists';
-  lists.append(actions, band, items, places, goals);
-  element.append(toggle, lists, npc);
+  lists.append(band, items, places, goals);
+  element.append(toggle);
+  column.append(header, actions, npc, lists);
 
   let on = store.on();
   let last: { character: string; turn: DialogueTurn } | null = null;
@@ -392,6 +414,7 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     places.hidden = !on;
     goals.hidden = !on;
     lists.hidden = !on;
+    column.hidden = !on;
     if (on) {
       bandState();
       itemList();
@@ -401,11 +424,13 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     npcState();
   };
 
-  toggle.addEventListener('click', () => {
-    on = !on;
+  const flip = (next: boolean) => {
+    on = next;
     store.set(on);
     render();
-  });
+  };
+  toggle.addEventListener('click', () => flip(!on));
+  hide.addEventListener('click', () => flip(false));
   session.subscribe((event: GameEvent) => {
     if (!on) return;
     if (event.type === 'itemAdded' || event.type === 'itemRemoved' || event.type === 'pickedUp' || event.type === 'used') itemList();
@@ -421,6 +446,10 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
 
   return {
     element,
+    column,
+    addTool(tool) {
+      actions.append(tool);
+    },
     turn(character, turn) {
       last = { character, turn };
       npcState();

@@ -1170,7 +1170,7 @@ The skeleton SHALL work with placeholder art, and replacing a room's art MUST NO
 - THEN the room shows the new art and its hotspots and exits still work
 
 ### Requirement: Dev mode
-On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
+On the dev site, and in local builds, the game SHALL have a Dev button at the scene's top right that turns dev mode on and off, remembered in the browser. With dev mode on, everything dev mode shows SHALL be in a column of the page beside the game, outside the scene, so that none of it covers the room. With dev mode on, it SHALL list every item of the game with a checkbox, ticked while the player carries it; ticking or unticking one carries the item or puts it away.
 
 #### Scenario: Carrying anything
 - WHEN dev mode is on and the player ticks an item they don't carry

@@ -3746,8 +3746,8 @@ body {
 }
 
 /* Dev mode (ui/dev.ts), on the dev site and local builds: a button left of the full-screen one,
-   and under it the items to carry, the map's places and the act's objectives, and the character's
-   state while talking. */
+   which turns on a column beside the game (outside the scene) with the dev tools, the character's
+   state while talking, the band, the items to carry, the map's places and the act's objectives. */
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
@@ -3786,36 +3786,84 @@ body {
   color: var(--sign-gold);
 }
 
-.dev-lists,
-.dev-npc {
-  position: absolute;
-  right: calc(16px * var(--s));
+/* The game and the dev column side by side: the game's container narrows, and the renderer
+   fits the scene in what is left. */
+#app:has(> .dev-column:not([hidden])) {
+  display: flex;
+}
+
+#app:has(> .dev-column:not([hidden])) > .game {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.dev-column {
+  flex: 0 0 340px;
+  box-sizing: border-box;
+  height: 100%;
   overflow: auto;
-  padding: calc(10px * var(--s)) calc(12px * var(--s));
-  border: 1px solid var(--slot-edge);
-  border-radius: calc(6px * var(--s));
-  background: rgb(28 29 34 / 0.9);
+  overscroll-behavior: contain;
+  padding: 12px 14px 24px;
+  border-left: 1px solid var(--slot-edge);
+  background: rgb(28 29 34);
   color: var(--ui-text);
-  font: 400 calc(12px * var(--s)) / 1.4 var(--font-ui);
-  pointer-events: auto;
+  font: 400 13px / 1.45 var(--font-ui);
 }
 
-.dev-lists {
-  top: calc(60px * var(--s));
-  width: calc(220px * var(--s));
-  max-height: calc((var(--scene-height) - 120px) * var(--s));
+.dev-column[hidden] {
+  display: none;
 }
 
+/* A phone held sideways has no room for a column: it lies over the scene's right instead. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 540px) {
+  #app:has(> .dev-column:not([hidden])) {
+    display: block;
+  }
+
+  #app:has(> .dev-column:not([hidden])) > .game {
+    width: 100%;
+  }
+
+  .dev-column {
+    position: fixed;
+    z-index: 20;
+    top: 0;
+    right: 0;
+    width: min(340px, 60vw);
+    background: rgb(28 29 34 / 0.95);
+  }
+}
+
+.dev-column-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.dev-column-head h2 {
+  margin: 0;
+  font: 400 24px / 1 var(--font-sign);
+  letter-spacing: 0.08em;
+  color: var(--sign-gold);
+}
+
+/* Each part of the column, a rule above it. */
+.dev-npc,
+.dev-band,
 .dev-items,
 .dev-places,
 .dev-goals {
-  margin-top: calc(12px * var(--s));
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--slot-edge);
 }
 
 /* A band member: their mood, clocks and why, one block each. */
 .dev-band-members li,
 .dev-band-left li {
-  margin-bottom: calc(6px * var(--s));
+  margin-bottom: 6px;
 }
 
 .dev-band-members li[data-mood='uneasy'] strong {
@@ -3828,7 +3876,7 @@ body {
 
 .dev-band-why {
   color: var(--label-text);
-  font-size: calc(11px * var(--s));
+  font-size: 12px;
 }
 
 /* A stat to edit, and a band member's instrument. */
@@ -3836,36 +3884,29 @@ body {
 .dev-band-roster select {
   box-sizing: border-box;
   border: 1px solid var(--slot-edge);
-  border-radius: calc(3px * var(--s));
+  border-radius: 3px;
   background: rgb(0 0 0 / 0.35);
   color: var(--ui-text);
   font: inherit;
 }
 
 .dev-stat {
-  width: calc(72px * var(--s));
-  padding: 0 calc(4px * var(--s));
+  width: 80px;
+  padding: 0 4px;
 }
 
 .dev-band-roster {
-  margin-bottom: calc(8px * var(--s));
+  margin-bottom: 8px;
 }
 
 .dev-band-roster select {
-  margin-left: calc(18px * var(--s));
-  max-width: calc(170px * var(--s));
+  margin-left: 18px;
+  max-width: 200px;
 }
 
 /* An objective's own objectives, under it. */
 .dev-goals ul ul {
-  padding-left: calc(14px * var(--s));
-}
-
-.dev-npc {
-  top: calc(60px * var(--s));
-  right: calc(248px * var(--s));
-  width: calc(420px * var(--s));
-  max-height: calc((var(--scene-height) - 240px) * var(--s));
+  padding-left: 16px;
 }
 
 .dev-lists[hidden],
@@ -3877,39 +3918,41 @@ body {
   display: none;
 }
 
-
-.dev h3 {
-  margin: 0 0 calc(6px * var(--s));
-  font: 400 calc(18px * var(--s)) / 1 var(--font-sign);
+.dev-column h3 {
+  margin: 0 0 6px;
+  font: 400 19px / 1 var(--font-sign);
   letter-spacing: 0.06em;
   color: var(--sign-gold);
 }
 
-.dev ul {
+.dev-column ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.dev dl {
+.dev-column dl {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: calc(2px * var(--s)) calc(10px * var(--s));
-  margin: 0 0 calc(8px * var(--s));
+  grid-template-columns: minmax(0, 10em) 1fr;
+  gap: 2px 10px;
+  margin: 0 0 8px;
 }
 
-.dev dt {
+.dev-column dt {
   color: var(--label-text);
 }
 
-.dev dd {
+.dev-column dd {
   margin: 0;
+  overflow-wrap: anywhere;
 }
 
 .dev-brief {
   margin: 0;
+  max-height: 320px;
+  overflow: auto;
   white-space: pre-wrap;
-  font: 400 calc(11px * var(--s)) / 1.4 ui-monospace, monospace;
+  font: 400 11px / 1.4 ui-monospace, monospace;
   color: var(--muted-text);
 }
 
@@ -5448,7 +5491,7 @@ body {
   }
 }
 
-/* Dev panel quick actions (AI Lab, Copy Log, Save .md) */
+/* The dev column's actions (AI Lab, Copy Log, Save .md, and any tool added to it) */
 .dev-actions {
   display: flex;
   flex-wrap: wrap;
