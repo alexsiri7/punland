@@ -825,6 +825,13 @@ function readItems(
   return {
     items: file.get("items").record((item) => {
       const model = item.get("model").optional((field) => field.text());
+      const photoField = item.get("photo");
+      const photo = photoField.optional((field) => field.text());
+      if (photo !== undefined && !PIN_PICTURE.test(photo)) {
+        photoField.problem(
+          "must be the path of a .webp under pictures/, e.g. pictures/detectives-office/paw-print.webp",
+        );
+      }
       const uses = item
         .get("uses")
         .optional((field) =>
@@ -849,6 +856,7 @@ function readItems(
         name: item.get("name").text(),
         noUse: item.get("noUse").text(),
         ...(model !== undefined && { model }),
+        ...(photo !== undefined && { photo }),
         ...(uses !== undefined && { uses }),
         ...(onUse !== undefined && { onUse }),
       };

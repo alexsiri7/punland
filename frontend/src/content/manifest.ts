@@ -147,8 +147,10 @@ export interface Manifest {
  * lying there, and they get up.
  * And 97 a hotspot's `wears`: what the character it places has on, each item's `worn_<item>` node
  * drawn while its conditions hold, e.g. the stall key round Bark's neck in Act 3.
+ * And 98 an item's `photo`: the item is an instant photo of that picture, shown over the game,
+ * developing, as it goes into the bag (Starchy's camera in Act 3).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 97 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 98 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

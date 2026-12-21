@@ -572,6 +572,36 @@
       "name": "Cookie",
       "noUse": "Not right now.",
       "model": "object/browser-cookie"
+    },
+    "photo-old-page": {
+      "name": "Photo: the old page",
+      "noUse": "Starchy's snap of the Song Master's old page. Bark's number one, in the Song Master's hand.",
+      "photo": "pictures/detectives-office/old-page.webp"
+    },
+    "photo-paw-print": {
+      "name": "Photo: the paw print",
+      "noUse": "Starchy's snap of the paw print in the red. A dog's, and a big one.",
+      "photo": "pictures/detectives-office/paw-print.webp"
+    },
+    "photo-fridge": {
+      "name": "Photo: Bark's fridge",
+      "noUse": "Starchy's snap of Bark's fridge. Cheese, cheese, and a carton of Beet It!",
+      "photo": "pictures/detectives-office/fridge.webp"
+    },
+    "photo-cuffs": {
+      "name": "Photo: the chewed cuffs",
+      "noUse": "Starchy's snap of the handcuffs on Bark's radiator, chewed half through.",
+      "photo": "pictures/detectives-office/handcuffs.webp"
+    },
+    "photo-notepad": {
+      "name": "Photo: Bark's notepad",
+      "noUse": "Starchy's snap of Bark's notepad, open at the brand-new lines.",
+      "photo": "pictures/detectives-office/notepad.webp"
+    },
+    "photo-bark-print": {
+      "name": "Photo: Bark's paw print",
+      "noUse": "Starchy's snap of the print off Bark's guitar.",
+      "photo": "pictures/detectives-office/bark-print.webp"
     }
   }
 }

@@ -457,6 +457,10 @@ export async function playGame(
       picture: (file) => {
         container.dataset.picture = file;
       },
+      // data-photo: the instant photo showing, for tests to wait on.
+      photo: (file) => {
+        container.dataset.photo = file;
+      },
       ...(editChat && { editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement) => void editChat(character, lines, host) }),
     },
     chats,

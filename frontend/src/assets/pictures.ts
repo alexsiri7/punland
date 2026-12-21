@@ -57,8 +57,8 @@ export function picturesOf(scene: ModelId, node: string): readonly string[] {
 
 /**
  * The photos of every `connect` string board's pins (schema 1.66) in the content's rooms and
- * items, each a file under public/ (`files`: paths under public/), with the problems: a photo
- * that isn't there.
+ * items, and every instant photo item's `photo` (schema 1.98), each a file under public/ (`files`:
+ * paths under public/), with the problems: a photo that isn't there.
  */
 export function validatePinPictures(content: Content, files: ReadonlySet<string>): AssetIssue[] {
   const issues: AssetIssue[] = [];
@@ -84,6 +84,9 @@ export function validatePinPictures(content: Content, files: ReadonlySet<string>
     room.onStart?.forEach((reaction, r) => walk(reaction.effects, file, `onStart[${r}].effects`));
   }
   for (const [id, item] of Object.entries(content.items)) {
+    if (item.photo !== undefined && !files.has(item.photo)) {
+      issues.push({ file: 'content/items.json', field: `items.${id}.photo`, message: `"${item.photo}" is not under public/` });
+    }
     item.uses?.forEach((use, u) => walk(use.effects, 'content/items.json', `items.${id}.uses[${u}].effects`));
     item.onUse?.forEach((reaction, r) => walk(reaction.effects, 'content/items.json', `items.${id}.onUse[${r}].effects`));
   }
