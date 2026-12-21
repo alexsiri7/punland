@@ -75,6 +75,8 @@ export interface DialogueBackend {
 
 export interface DialoguePanel {
   readonly element: HTMLElement;
+  /** The chat in the drawer now, whom with and its lines so far; null with no chat up (a dev-site report). */
+  chat(): { character: string; lines: ChatLine[] } | null;
 }
 
 /** A line of a chat as it was said in the drawer: by the player, the character, or someone else there. */
@@ -1320,7 +1322,7 @@ export function createDialoguePanel(
     }
   });
 
-  return { element: panel };
+  return { element: panel, chat: () => (panel.hidden || character === '' ? null : { character, lines: transcript() }) };
 }
 
 /** True while `character` still has an unfired trigger reaching a visible unreached goal of the current act. */

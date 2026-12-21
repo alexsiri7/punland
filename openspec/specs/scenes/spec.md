@@ -1230,6 +1230,14 @@ On the dev site, playing a game from Annie with dev mode on, the chat drawer SHA
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the stage with the rewritten line is sent to Annie with the browser's token, and the editor says it is saved
 
+### Requirement: Reporting from the dev site
+On the dev site, playing a game from Annie with dev mode on, the dev column SHALL offer "Report", which SHALL take a screenshot of the game as it is, the chat drawer included, and then ask what is wrong. Sending SHALL keep the report in Annie with the browser's token: the words, the screenshot unless left out, and where the player is (room, act, the chat open with its lines, the dev log's tail, a save), never the token. When Annie refuses, the box SHALL say why.
+
+#### Scenario: Reporting from inside a chat
+- GIVEN the game is played from Annie with dev mode on, and a chat is open
+- WHEN the player presses Report, writes what is wrong and sends it
+- THEN Annie gets the words, the screenshot and the chat's lines, and the box says it was sent
+
 ### Requirement: A room sets its own lighting
 A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream or screen), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
 

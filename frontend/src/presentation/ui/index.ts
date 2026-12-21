@@ -50,6 +50,7 @@ import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { ChatLine, DialogueBackend } from './dialogue';
 export { type ChatEditTarget, type EditedLine, keptAsIs, openChatEditor } from './chatEditor';
+export { composeShot, openReport } from './report';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
 export type { FeedbackOutcome, FeedbackSender } from './feedback';
@@ -59,6 +60,8 @@ export interface Ui {
   shown(): void;
   /** The player clicked the room's floor: nothing is hovered any more. */
   walked(): void;
+  /** The chat in the drawer now, whom with and its lines so far; null with none up (a dev-site report, app/report.ts). */
+  chatNow?(): { character: string; lines: readonly ChatLine[] } | null;
   /** The pointer is over a hotspot the renderer picked on its canvas, or over none; on a touch screen, the hotspot tapped. */
   pointed(hotspot: string | null): void;
   /** The pointer is over the feed's `[BAND NAME]` banner on the canvas. */
@@ -449,6 +452,7 @@ export function mountUi(
     },
     paused: () => turn.showing(),
     locked: isLocked,
+    chatNow: () => conversation.chat(),
   };
 }
 

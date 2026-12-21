@@ -1,6 +1,7 @@
 import { picturesOf } from '../assets/pictures';
 import { writtenChats } from './writtenChats';
 import { type AnnieRef, chatEditing } from './chatEdits';
+import { reportButton } from './report';
 import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
 import {
@@ -472,6 +473,19 @@ export async function playGame(
     playLog,
   );
   await renderer.mount(container);
+  // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
+  const devTool = (ui as { devTool?(tool: HTMLElement): void }).devTool;
+  if (annie && devTool)
+    devTool(
+      reportButton(container.ownerDocument, {
+        annie,
+        renderer,
+        container,
+        game: () => ({ content: session.content, state: session.state }),
+        chat: () => ui.chatNow?.() ?? null,
+        log: playLog,
+      }),
+    );
 
   // Only the latest room drawn takes input: one asked for since replaces it.
   let latest = 0;
