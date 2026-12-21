@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { apply, offers } from '../../src/rules';
 
 const content = loadContent();
 
@@ -58,5 +58,14 @@ describe('Act 3: getting the keys from the beet cop', () => {
     ({ state } = play(state, [{ type: 'trigger', character: 'cop', trigger: 'cop-photo' }]));
     expect(state.inventory.carried).toContain('cop-keys');
     expect(state.goals).toContain('get-keys');
+  });
+
+  it('offers the photo in the cat\'s own words, never "Ask for: the beet cop\'s keys"', () => {
+    // Picking "Ask for: <keys>" played the photo shoot as the cop's answer to being asked for his keys.
+    let { state } = play(atStation(), [{ type: 'activate', hotspot: 'cop' }]);
+    ({ state } = play(state, [{ type: 'trigger', character: 'cop', trigger: 'cop-opened-up' }]));
+    const offered = offers(content, state, 'cop');
+    expect(offered.some((o) => o.kind === 'ask')).toBe(false);
+    expect(offered).toContainEqual({ kind: 'say', trigger: 'cop-photo', text: content.characters.cop!.triggers!.find((t) => t.id === 'cop-photo')!.ask });
   });
 });
