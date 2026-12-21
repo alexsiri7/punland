@@ -151,8 +151,10 @@ export interface Manifest {
  * developing, as it goes into the bag (Starchy's camera in Act 3).
  * And 99 `content/presets.json`: dev mode's playtest presets, kept in the game (Annie) instead of
  * only in the engine.
+ * And 100 the dances `dance`, `disco` and `twist`, as a placement's `pose` or a `perform`, which any
+ * biped does; and a room's `lighting` of `party`: low light and coloured lights going round the floor.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 99 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 100 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

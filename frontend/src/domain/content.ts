@@ -1547,7 +1547,7 @@ export interface StringPin {
  * A room's `lighting` (schema 1.83): the mood its scene is lit in. Left out, the renderer picks one
  * for the room (the street's indie dusk for a room it doesn't know); the online world is always `screen`.
  */
-export const LIGHTINGS = ["street", "pub", "bright-interior", "noir", "dream", "screen"] as const;
+export const LIGHTINGS = ["street", "pub", "bright-interior", "noir", "dream", "screen", "party"] as const;
 export type Lighting = (typeof LIGHTINGS)[number];
 
 export const CABLE_COLOURS = ["red", "yellow", "green", "violet", "amber", "grey"] as const;
@@ -1681,7 +1681,10 @@ export const GESTURES = [
 ] as const;
 export type Gesture = (typeof GESTURES)[number];
 
-/** The loops a `perform` effect plays (schema 1.38): the stage loops of the asset contract. */
+/**
+ * The loops a `perform` effect plays (schema 1.38): the stage loops of the asset contract, and the
+ * dances (`dance`, `disco`, `twist`, schema 1.100), which any biped does without a clip of its own.
+ */
 export const PERFORMANCES = [
   "strum",
   "sing",
@@ -1691,6 +1694,9 @@ export const PERFORMANCES = [
   "bass",
   "tambourine",
   "bongos",
+  "dance",
+  "disco",
+  "twist",
 ] as const;
 export type Performance = (typeof PERFORMANCES)[number];
 

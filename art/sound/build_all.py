@@ -27,6 +27,7 @@ ITEMS: list[tuple[str, str]] = [
     ("music", "online-world"),
     ("music", "co-op"),
     ("music", "flat"),
+    ("music", "murder-on-the-dance-floor"),
     ("ambience", "kitchen"),
     ("ambience", "music-shop"),
     ("ambience", "mayors-office"),

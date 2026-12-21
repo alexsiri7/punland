@@ -642,6 +642,13 @@ A character placed with the pose `lean` (schema 1.38) SHALL rest with its forear
 - WHEN a room places a character with `pose: lean` facing the bar
 - THEN it leans on the bar where it would stand idle, and stands to talk
 
+### Requirement: Dancing
+A character placed with a dance as its pose (`dance`, `disco` or `twist`, schema 1.100) SHALL dance wherever it would stand idle, its feet kept to the floor, and a `perform` MAY have the player or a character dance. Any biped SHALL dance without its model having a clip for it, and everyone dancing in a room SHALL keep the same beat, whenever each started.
+
+#### Scenario: Everyone dancing
+- WHEN a room places its characters with dances for their poses, and a cutscene has the player `perform: dance`
+- THEN they all dance, on the same beat, until the player's `perform` of null
+
 ### Requirement: Playing on stage
 A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip.
 
@@ -1251,8 +1258,12 @@ On the dev site, playing a game from Annie with dev mode on, the dev column SHAL
 - THEN Annie gets the words, the screenshot and the chat's lines, and the box says it was sent
 
 ### Requirement: A room sets its own lighting
-A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream or screen), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
+A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream, screen or party), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
 
 #### Scenario: A room lit as noir
 - WHEN a room's content names the `noir` lighting and the player enters it
 - THEN the room is lit in the noir mood, whatever the game would have picked for it
+
+#### Scenario: A room lit for a party
+- WHEN a room's content names the `party` lighting (schema 1.100)
+- THEN it is dim, and coloured lights go round the floor smoothly, with no flashing, and stand still for a player whose device asks for less motion

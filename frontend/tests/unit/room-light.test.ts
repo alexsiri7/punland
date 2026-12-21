@@ -53,7 +53,7 @@ describe("a room's lighting", () => {
     expect(validateContent(withLighting('dream'))).toEqual([]);
     const problems = validateContent(withLighting('spooky')).map((p) => `${p.file} ${p.field}: ${p.message}`);
     expect(problems).toEqual([
-      'content/rooms/pub.json lighting: must be one of "street", "pub", "bright-interior", "noir", "dream", "screen"',
+      'content/rooms/pub.json lighting: must be one of "street", "pub", "bright-interior", "noir", "dream", "screen", "party"',
     ]);
   });
 });

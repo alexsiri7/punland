@@ -77,3 +77,16 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
   await expect(game(page)).toHaveAttribute('data-say', /bring her the glasses/, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });
+
+test('The party carries on upstairs after the first show, and then the pub is closed', async ({ page }) => {
+  // Requirement: Dancing, "Everyone dancing"; a room lit for a party (Alex 2026-12-21).
+  test.slow();
+  const flags = { 'pub-closed': false, 'closing-started': false, 'took-scarf': false, 'lost-box-out': false };
+  await seedSave(page, { ...closingUp({ flags }), room: 'pub-party' } as never);
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub-party');
+  await expect(game(page)).toHaveAttribute('data-say', /Murder on the Dance Floor/, { timeout: 60_000 });
+  await expect(game(page)).toHaveAttribute('data-player-animation', /dance/, { timeout: 90_000 });
+  await page.screenshot({ path: '/tmp/punland-party.png' });
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 60_000 });
+});

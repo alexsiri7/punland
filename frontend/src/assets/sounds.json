@@ -49,6 +49,12 @@
       "loop": true
     },
     {
+      "id": "music/murder-on-the-dance-floor",
+      "kind": "music",
+      "file": "sounds/music/murder-on-the-dance-floor.ogg",
+      "loop": true
+    },
+    {
       "id": "ambience/holding-pen-crowd",
       "kind": "ambience",
       "file": "sounds/ambience/holding-pen-crowd.ogg",
