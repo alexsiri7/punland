@@ -65,6 +65,9 @@ export const HANDS_CLIPS: ReadonlySet<string> = new Set([
   'bass',
   'tambourine',
   'bongos',
+  'dance',
+  'disco',
+  'twist',
 ]);
 
 /** Whether `clip` keeps the character's hands (and eyes) on what it does. */

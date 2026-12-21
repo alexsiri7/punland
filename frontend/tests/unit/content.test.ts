@@ -219,14 +219,14 @@ describe('content validation', () => {
 
   // Scenes spec, "Sitting and poses".
   it('reads the poses of 1.38: leaning on a counter and the stage loops', () => {
-    for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos']) {
+    for (const pose of ['lean', 'strum', 'sing', 'drum', 'keys', 'trumpet', 'bass', 'tambourine', 'bongos', 'dance', 'disco', 'twist']) {
       expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = pose)))).toEqual([]);
     }
   });
 
   it("reads a character's pose, and refuses one it doesn't know or one on an object", () => {
     expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'sit')))).toEqual([]);
-    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'dance')))).toEqual([
+    expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'cop').target.pose = 'wobble')))).toEqual([
       { file: COACH_STATION, field: expect.stringMatching(/target\.pose$/), message: expect.stringMatching(/must be sit/) },
     ]);
     expect(validateContent(broken(COACH_STATION, (room) => (hotspot(room, 'coach').target.pose = 'sit')))).toEqual([

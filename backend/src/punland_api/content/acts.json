@@ -204,7 +204,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "The Co-op shelves are bare \u2014 only one wheel in town is left, locked inside the pub kitchen pantry."
+                          "text": "The Co-op shelves are bare — only one wheel in town is left, locked inside the pub kitchen pantry."
                         },
                         {
                           "after": {
@@ -234,7 +234,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "A reclusive teacher above the High Street coaches new musicians \u2014 check the Co-op noticeboard for his flyer."
+                          "text": "A reclusive teacher above the High Street coaches new musicians — check the Co-op noticeboard for his flyer."
                         },
                         {
                           "after": {
@@ -273,14 +273,14 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Ask around town who counts as a long-standing Punlander \u2014 the Mayor's office is off the High Street."
+                          "text": "Ask around town who counts as a long-standing Punlander — the Mayor's office is off the High Street."
                         },
                         {
                           "after": {
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own \u2014 rent a flat from the landlord in the Co-op and bring her the key."
+                          "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
                         }
                       ]
                     },
@@ -378,7 +378,7 @@
                                         "steps": 6,
                                         "asks": 2
                                       },
-                                      "text": "Water and milk won't shift hiccups. A sudden fright will \u2014 and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
+                                      "text": "Water and milk won't shift hiccups. A sudden fright will — and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
                                     },
                                     {
                                       "after": {
@@ -480,7 +480,7 @@
                                         "steps": 9,
                                         "asks": 3
                                       },
-                                      "text": "Try handing the dirty plate to Billy Gruff the goat \u2014 he'll lick it spotless."
+                                      "text": "Try handing the dirty plate to Billy Gruff the goat — he'll lick it spotless."
                                     }
                                   ]
                                 },
@@ -670,7 +670,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Russell Caw won't take your word for it \u2014 he wants the official approval of a long-standing Punlander."
+                          "text": "Russell Caw won't take your word for it — he wants the official approval of a long-standing Punlander."
                         },
                         {
                           "after": {
@@ -733,7 +733,7 @@
                     "steps": 3,
                     "asks": 1
                   },
-                  "text": "Step into the basement bathroom to catch your breath \u2014 the Song Master said the best songs come in a dream."
+                  "text": "Step into the basement bathroom to catch your breath — the Song Master said the best songs come in a dream."
                 },
                 {
                   "after": {
@@ -910,7 +910,7 @@
                 {
                   "id": "record-rehearsal",
                   "name": "Record a rehearsal tape",
-                  "description": "Every great act watches their own tape back. There's a blinking CCTV camera in my room \u2014 if I can find its monitor in the building, I can rehearse on screen.",
+                  "description": "Every great act watches their own tape back. There's a blinking CCTV camera in my room — if I can find its monitor in the building, I can rehearse on screen.",
                   "hidden": true,
                   "hints": [
                     {
@@ -923,7 +923,7 @@
                       "after": {
                         "asks": 2
                       },
-                      "text": "Rent-chie's security room front door is a fortress of padlocks \u2014 try the plain back door down the hallway instead."
+                      "text": "Rent-chie's security room front door is a fortress of padlocks — try the plain back door down the hallway instead."
                     },
                     {
                       "after": {
@@ -1400,11 +1400,19 @@
           }
         },
         {
-          "say": "Right, kid, come on up. You can help me close, and tell me all about it.",
-          "by": "bartender"
+          "say": "Punland! The show's over, but nobody's going home. The party carries on upstairs!",
+          "by": "baa-no"
         },
         {
-          "say": "Coming!"
+          "sound": "sfx/crowd-cheer"
+        },
+        {
+          "say": "UPSTAIRS! UPSTAIRS!",
+          "by": "crowd"
+        },
+        {
+          "say": "You heard the sheep, kid. Up you come.",
+          "by": "bartender"
         },
         {
           "move": "bartender",
@@ -1425,11 +1433,7 @@
           "to": true
         },
         {
-          "set": "pub-closed",
-          "to": true
-        },
-        {
-          "goTo": "pub"
+          "goTo": "pub-party"
         }
       ]
     },
@@ -1451,7 +1455,7 @@
                   "say": "Bark's launching a brand-new song tonight, and the whole town still thinks I killed the Song Master."
                 },
                 {
-                  "say": "Enough hiding. I'm clearing my name and taking my stage back \u2014 and I need somebody who finds people for a living."
+                  "say": "Enough hiding. I'm clearing my name and taking my stage back — and I need somebody who finds people for a living."
                 }
               ]
             }
@@ -1735,7 +1739,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Bark's band see him every day. Talk to a couple of them \u2014 they hang about town where they always did."
+                  "text": "Bark's band see him every day. Talk to a couple of them — they hang about town where they always did."
                 },
                 {
                   "after": {
@@ -1841,7 +1845,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Think back to where you spent the afternoon rehearsing before you left town \u2014 and who was filming you the whole time."
+                  "text": "Think back to where you spent the afternoon rehearsing before you left town — and who was filming you the whole time."
                 },
                 {
                   "after": {
@@ -1854,7 +1858,7 @@
             {
               "id": "get-pass",
               "name": "Get backstage passes",
-              "description": "Bark's show is crew and band only tonight \u2014 and there are three of us. We need passes for all three.",
+              "description": "Bark's show is crew and band only tonight — and there are three of us. We need passes for all three.",
               "hidden": true,
               "hints": [
                 {
@@ -1867,7 +1871,7 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "Ask Mr P. Ano about the top shelf so he climbs the ladder, then pinch his backstage pass \u2014 though one pass with a pea's face won't get all three of you in."
+                  "text": "Ask Mr P. Ano about the top shelf so he climbs the ladder, then pinch his backstage pass — though one pass with a pea's face won't get all three of you in."
                 },
                 {
                   "after": {

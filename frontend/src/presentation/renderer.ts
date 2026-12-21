@@ -142,6 +142,10 @@ export type AnimationName =
   | 'bass'
   | 'tambourine'
   | 'bongos'
+  /** Dances (schema 1.100), loops: made from a biped's `idle` (three3d/dance.ts) unless its model has its own. */
+  | 'dance'
+  | 'disco'
+  | 'twist'
   /** Gestures and interactions (#497): loops, then once-clips; a model without one plays idle. */
   | 'listen'
   | 'talk_b'

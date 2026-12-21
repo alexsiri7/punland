@@ -19,6 +19,7 @@ import {
   Vector4,
 } from 'three';
 import type { Lighting } from '../../domain';
+import { palette } from '../theme';
 
 /**
  * docs/design/STYLE.md in 3D: two tones per material with a hard terminator, light from the
@@ -239,7 +240,43 @@ const MOODS: Record<RoomMood, MoodConfig> = {
     poolTint: 0xffe8c8,
     fog: null,
   },
+  // Low violet light, so the coloured lights going round (partyLights) show on the floor and the dancers.
+  party: {
+    keyPos: [-4.5, 9.2, 4.5],
+    keyTint: 0xe6d4f4,
+    keyIntensity: Math.PI * 0.42,
+    skyFill: 0x6a5fa6,
+    groundFill: 0xa06a8c,
+    ambientIntensity: Math.PI * 0.25,
+    shadowTint: 0x8a7cc0,
+    rimColor: 0xf0c8e4,
+    rimStrength: 0.24,
+    specColor: 0xfff0fa,
+    poolRadius: 2.3,
+    poolIntensity: 1.5,
+    poolTint: 0xffe5bc,
+    fog: null,
+  },
 };
+
+/** The party's coloured lights, from the palette: poster red, spray teal and window glow. */
+const PARTY_LIGHTS = [palette.posterRed, palette.sprayTeal, palette.windowGlow].map((hex) => new Color(hex));
+/** How long a party light takes to go across the floor and back, in seconds: eight beats at 120 a minute. */
+const PARTY_SWEEP_S = 4;
+
+/**
+ * The party mood's lights at `timeS`: its three light pools coloured and going round the floor
+ * about `x`, one after the other, smoothly (nothing flashes). Call it each frame while a `party` room
+ * shows; the next room's `light` puts the pools back to its lamps.
+ */
+export function partyLights(timeS: number, x: number): void {
+  const { poolRadius, poolIntensity } = MOODS.party;
+  PARTY_LIGHTS.forEach((color, i) => {
+    const turn = (2 * Math.PI * timeS) / PARTY_SWEEP_S + (i * 2 * Math.PI) / PARTY_LIGHTS.length;
+    ROOM_UNIFORMS.uPoolPos.value[i]!.set(x + 3.4 * Math.sin(turn / 2 + i), 0.9 + 0.5 * Math.cos(turn), -1.6 + 1.1 * Math.cos(turn), 1 / (poolRadius * poolRadius));
+    ROOM_UNIFORMS.uPoolColor.value[i]!.set(color.r * poolIntensity, color.g * poolIntensity, color.b * poolIntensity);
+  });
+}
 
 const BRIGHT_INTERIORS = new Set(['co-op', 'co-op-later', 'kitchen', 'bathroom']);
 const NOIR_ROOMS = new Set(['holding-pen', 'pub-closed', 'alley', 'backstage', 'detectives-office']);

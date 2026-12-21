@@ -1,5 +1,6 @@
 import { type AnimationAction, AnimationClip, AnimationMixer, Box3, LoopOnce, type Object3D, PropertyBinding, Quaternion, Vector3 } from 'three';
 import type { AnimationName } from '../renderer';
+import { danceClip, isDance } from './dance';
 
 /** Seconds one clip takes to cross-fade into the next. */
 const FADE_S = 0.2;
@@ -255,7 +256,7 @@ export class Actor {
   }
 
   private find(name: string): AnimationClip | null {
-    return AnimationClip.findByName(this.object.animations, name);
+    return AnimationClip.findByName(this.object.animations, name) ?? (isDance(name) ? danceClip(this.object, name) : null);
   }
 
   /** The clip's two halves for this model's bones; null for a model played whole. */
@@ -365,7 +366,8 @@ export class Actor {
     const action = this.action(half ? half.lower : clip, clip);
     action.timeScale = this.rate(clip, name);
     this.baseClip = clip;
-    this.base.to(action, fadeS);
+    // A room's dancers keep the beat together, whenever each one started.
+    if (this.base.to(action, fadeS) && isDance(clip.name)) action.time = this.clockS % clip.duration;
     this.upperAsked = upper;
     this.layUpper(fadeS);
   }
@@ -486,7 +488,11 @@ export class Actor {
     return this.top ? (this.upperClip?.name ?? null) : null;
   }
 
+  /** How long it has been in its room, in seconds. */
+  private clockS = 0;
+
   update(dtS: number): void {
+    this.clockS += dtS;
     this.mixer.update(dtS);
   }
 }

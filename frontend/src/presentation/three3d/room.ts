@@ -63,7 +63,7 @@ import {
 } from "./dolly";
 import { CrowdSway } from "./crowd";
 import { EXPRESSION_MS, setBlink, setTalk, showFace, talkOpen } from "./face";
-import { light } from "./look";
+import { light, moodForRoom, partyLights } from "./look";
 import { type Mirror, makeMirrors } from "./mirror";
 import type { Models } from "./models";
 import {
@@ -479,6 +479,11 @@ const MAX_PACE = 8;
 /** How long a change in an actor's pace takes to show in its walk's rate, in ms (frames' paces vary). */
 const PACE_SMOOTH_MS = 120;
 
+/** Whether the player asked their device for less motion. */
+function stillness(): boolean {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+}
+
 export class Room {
   readonly scene = new Scene();
   readonly sky = new Color(palette.duskBlue);
@@ -785,6 +790,8 @@ export class Room {
       model,
       shadowMapSize: compact ? 1024 : 2048,
     });
+    this.party = moodForRoom(roomId, lit, lighting) === "party";
+    if (this.party) partyLights(0, this.view.position.x);
     this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
@@ -1811,7 +1818,11 @@ export class Room {
     this.followPlayer(dtMs);
     this.aimView(dtMs);
     this.updateParticles(dtMs);
+    if (this.party && !stillness()) partyLights(this.ambientTimeS, this.view.position.x);
   }
+
+  /** Whether it is lit for a party (schema 1.100): coloured lights go round the floor. */
+  private readonly party: boolean;
 
   /** Where each actor stood when last drawn, and how fast it has been going over the ground since, in m/s (smoothed). */
   private readonly strides = new Map<string, { at: Vector3; mps: number }>();

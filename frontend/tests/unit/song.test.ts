@@ -440,7 +440,7 @@ describe('the content', () => {
           compose: 2,
           essentials: ['busker', 'flyer'],
           spots: [
-            { x: 300, y: 540, pose: 'dance' },
+            { x: 300, y: 540, pose: 'wobble' },
             { x: 500, y: 540 },
           ],
         },
