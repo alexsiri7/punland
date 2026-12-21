@@ -164,7 +164,7 @@
   "triggers": [
     {
       "id": "cop-opened-up",
-      "condition": "Felix has got you talking about yourself (your beat, your family's beet fields, your radishes, the Mayor's carriage or your cactus) and you have happily told him a good long story about it",
+      "condition": "Felix has flattered you or got you talking about yourself, your twenty years on the beat, your family's beet fields, your radishes, the Mayor's carriage, or your cactus, and you have happily opened up about it",
       "when": [
         {
           "act": "3"
@@ -258,7 +258,7 @@
               }
             }
           ],
-          "text": "You're on duty and not in the mood for photographs just now."
+          "text": "What article? You haven't even been down to look at that sealed flat on the High Street yet! Come back when you've seen the scene."
         }
       ],
       "line": "A picture? For the Echo? Well, if you insist. Get my good side."

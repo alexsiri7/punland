@@ -1733,6 +1733,22 @@
         "file": "models/objects/balloon-guitar.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/spray-can",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/spray-can.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/cheese-smudge",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/cheese-smudge.glb",
+        "placeholder": false
+      }
     }
   ]
 }

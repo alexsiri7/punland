@@ -119,7 +119,7 @@ export type Offer =
    * A band deal (choose: plays) also has an `ask` face while stated: "Will you join my band?",
    * answered with its holding `notYet` (#608).
    */
-  | { kind: 'deal'; deal: string; action: 'reveal' | 'give' | 'ask'; text: string; choice?: string; joins?: true }
+  | { kind: 'deal'; deal: string; action: 'reveal' | 'give' | 'ask'; text: string; choice?: string; joins?: true; endsDay?: true }
   /** A hint ladder's offline face (schema 1.55, #553): "Ask: any ideas about <goal>?". */
   | { kind: 'hint'; target: string; text: string };
 

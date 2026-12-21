@@ -145,22 +145,6 @@
               "say": "Mum's downstairs. If I go down, she'll ask how the music's going. Not yet. Not till I've worked out what's going on."
             }
           ]
-        },
-        {
-          "verb": "go",
-          "when": [
-            {
-              "act": "1"
-            },
-            {
-              "act": "3"
-            }
-          ],
-          "effects": [
-            {
-              "goTo": "alley"
-            }
-          ]
         }
       ],
       "door": true

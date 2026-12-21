@@ -1040,6 +1040,16 @@
       "status": "passed",
       "date": "2026-12-20",
       "previews": "docs/screenshots/blender/phone-map"
+    },
+    "object/spray-can": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/spray-can"
+    },
+    "object/cheese-smudge": {
+      "status": "passed",
+      "date": "2026-12-21",
+      "previews": "docs/screenshots/blender/cheese-smudge"
     }
   }
 }

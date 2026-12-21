@@ -426,7 +426,7 @@
           ],
           "effects": [
             {
-              "prompt": "Should we do a photo shoot?",
+              "prompt": "Should we do a photo shoot? (Takes the rest of the day.)",
               "options": [
                 {
                   "text": "Yes, get the band in!",
