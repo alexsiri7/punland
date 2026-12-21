@@ -192,5 +192,91 @@
     {
       "line": "Keep your identity anonymous while sneaking guerrilla art onto Punland's brick walls — and never turn down a good bit of subversive craft."
     }
+  ],
+  "questions": [
+    {
+      "id": "where-string",
+      "text": "Where do I get a string for my guitar?"
+    },
+    {
+      "id": "prove-local",
+      "text": "How do I prove I live in Punland?"
+    },
+    {
+      "id": "where-musicians",
+      "text": "Can you show me on my map where the musicians play?"
+    },
+    {
+      "id": "ask-job",
+      "text": "Is there any work going here?"
+    },
+    {
+      "id": "ask-hired",
+      "text": "The chores are done. Do I get the job?"
+    },
+    {
+      "id": "room-to-rent",
+      "text": "Who's got a room to rent?"
+    },
+    {
+      "id": "where-mayor",
+      "text": "Where can I find the Mayor?"
+    },
+    {
+      "id": "who-teaches-songs",
+      "text": "Does anyone in Punland teach songwriting?"
+    },
+    {
+      "id": "who-punlander",
+      "text": "Who counts as a long-standing Punlander?"
+    },
+    {
+      "id": "who-hiring",
+      "text": "Is anyone in town hiring?"
+    },
+    {
+      "id": "strong-as-wire",
+      "text": "Know anything in Punland as strong as wire?"
+    },
+    {
+      "id": "where-cheese",
+      "text": "Where can I buy cheese in town?"
+    },
+    {
+      "id": "who-has-cheese",
+      "text": "The Co-op's out of cheese — does anyone in town still have any?"
+    },
+    {
+      "id": "how-unlock-cheese",
+      "text": "Does Chef Gordon ever unlock his prize cheese?"
+    },
+    {
+      "id": "how-wire-amps",
+      "text": "Any idea how the Holding Pen amps wire up?"
+    },
+    {
+      "id": "where-egg",
+      "text": "Where can I get a fresh egg?"
+    },
+    {
+      "id": "cure-hiccups",
+      "text": "How do you cure a chick's hiccups?"
+    },
+    {
+      "id": "where-herbs",
+      "text": "Where can I get fresh herbs?"
+    },
+    {
+      "id": "ask-bob-herbs",
+      "text": "Could you spare some fresh herbs?"
+    },
+    {
+      "id": "where-milk",
+      "text": "Where can I get a splash of milk?"
+    },
+    {
+      "id": "how-clean-plate",
+      "text": "Where can I get a filthy plate cleaned?"
+    }
   ]
 }
