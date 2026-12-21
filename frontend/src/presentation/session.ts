@@ -6,6 +6,8 @@ export interface News {
   hotspots: readonly string[];
   /** The worlds, other than the player's, that hold something new. */
   worlds: readonly string[];
+  /** Whether the Phone button (the world's map) leads to something new in another room. */
+  phone?: boolean;
 }
 
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */

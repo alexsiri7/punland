@@ -1365,13 +1365,15 @@ body {
  * that holds news, a flashing dot.
  */
 .hotspots button[data-new]::after,
-.worlds button[data-new]::after {
+.worlds button[data-new]::after,
+.inventory-map[data-new]::after {
   position: absolute;
   pointer-events: none;
   animation: news-flash 1s ease-in-out infinite;
 }
 
-.hotspots button[data-new]::after {
+.hotspots button[data-new]::after,
+.inventory-map[data-new]::after {
   content: 'New';
   top: 0;
   left: 50%;
@@ -1418,7 +1420,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .hotspots button[data-new]::after,
-  .worlds button[data-new]::after {
+  .worlds button[data-new]::after,
+  .inventory-map[data-new]::after {
     animation: none;
   }
 }

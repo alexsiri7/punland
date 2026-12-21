@@ -4,11 +4,14 @@ import { faceOf, isPresent, isUnlocked, NEWS_WORLDS } from "./apply";
 /**
  * What is new for the player in a news world (the online world), which the UI flashes: the
  * hotspots of the room the player is in that are news, the doors of that room that lead to news
- * (through as many rooms as it takes), and the worlds other than the player's own that hold news.
+ * (through as many rooms as it takes), the worlds other than the player's own that hold news, and
+ * whether the phone (the world's map) leads to news.
  */
 export interface News {
   hotspots: string[];
   worlds: string[];
+  /** Whether the world's phone (its world map, which the Phone button opens) leads to news elsewhere in it. */
+  phone: boolean;
 }
 
 /**
@@ -128,5 +131,16 @@ export function news(content: Content, state: GameState): News {
       return content.rooms[arrival]?.world === w.id && holds(arrival, new Set());
     })
     .map((w) => w.id);
-  return { hotspots, worlds: away };
+  // The Phone button opens the world's map: it flashes for news in another room of the world,
+  // reached through the map, not for what is new in the room the player is in (Alex, 2026-12-21).
+  const hereWorld = content.worlds.find((w) => w.id === here?.world);
+  const phoneMap = hereWorld ? worldMapOf(content, hereWorld) : undefined;
+  const phone =
+    hereWorld !== undefined &&
+    NEWS_WORLDS.includes(hereWorld.id) &&
+    state.cue === null &&
+    phoneMap !== undefined &&
+    phoneMap !== state.room &&
+    holds(phoneMap, new Set([state.room]));
+  return { hotspots, worlds: away, phone };
 }

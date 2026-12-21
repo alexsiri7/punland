@@ -124,6 +124,22 @@ describe("news in the online world", () => {
     expect(news(content, { ...later, room: "phone-map" }).hotspots).toContain("bird-place");
   });
 
+  it("flashes the phone for news in another online room, not for news in the room the player is in", () => {
+    const state = seen(online("trending"));
+    // Nothing new yet: the phone is still.
+    expect(news(content, state).phone).toBe(false);
+    const more = { ...state, stats: { ...state.stats, followers: 12 } };
+    // The feed has news: from Trending the phone flashes, it leads there.
+    expect(news(content, more).phone).toBe(true);
+    // In the feed itself the news flashes in the room, and the phone has nothing else to show.
+    expect(news(content, { ...more, room: "feed" }).phone).toBe(false);
+    // On the phone's map the app tiles flash instead.
+    expect(news(content, { ...more, room: "phone-map" }).phone).toBe(false);
+    // Not on the street, and not while a cutscene plays.
+    expect(news(content, { ...more, room: "coach-station" }).phone).toBe(false);
+    expect(news(content, { ...more, cue: { ms: 1000, effects: [], hotspot: null } }).phone).toBe(false);
+  });
+
   it("flashes the Online world only for news the player can reach from where they come in", () => {
     const state = seen(online("feed"));
     const more = { ...state, stats: { ...state.stats, followers: 12 } };
