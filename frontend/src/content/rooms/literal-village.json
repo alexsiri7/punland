@@ -316,6 +316,72 @@
       ]
     },
     {
+      "id": "poster-purrince",
+      "name": "Purrince poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-purrince"
+      },
+      "walkTo": {
+        "x": -2.9,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Purrince. He changed his name to a squiggle once. Nobody here could say it, so the whole village just pointed."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poster-meowdonna",
+      "name": "Meowdonna poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-meowdonna"
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Meowdonna. A new look every album. Mum calls it lying with costumes."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poster-caty-purry",
+      "name": "Caty Purry poster",
+      "verb": "Look at",
+      "target": {
+        "node": "poster-caty-purry"
+      },
+      "walkTo": {
+        "x": -2.2,
+        "z": -1.8
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Caty Purry. When she sang \"Roar\" on the radio, three farmers barricaded the barn."
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "glasses",
       "name": "Old glasses",
       "verb": "Pick up",
