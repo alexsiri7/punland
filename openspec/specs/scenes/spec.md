@@ -1181,11 +1181,14 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
 ### Requirement: Playtest presets
-On the dev site, and in local builds, the title screen SHALL offer playtest presets: ready-made games that start at a point worth playtesting, each with a line on what it sets up. Starting one SHALL play the game set up as it says without saving over the player's game. The production site SHALL offer none. The presets SHALL be the game's own content (`content/presets.json`), edited in Annie and exported with the rest of the game, so a game offers the presets its bundle holds and none without the file.
+On the dev site, and in local builds, the title screen SHALL offer playtest presets: ready-made games that start at a point worth playtesting, each with a line on what it sets up. Starting one SHALL play the game set up as it says without saving over the player's game. The production site SHALL offer none.
 
 #### Scenario: Starting from a playtest preset
 - WHEN the player on the dev site opens the presets on the title screen and starts the case board one
 - THEN the game starts in the detectives' office with the case board open, and the saved game is unchanged
+
+### Requirement: Presets are the game's own
+The presets SHALL be the game's own content (`content/presets.json`), edited in Annie and exported with the rest of the game, so a game offers the presets its bundle holds and none without the file.
 
 #### Scenario: Presets come with the game
 - WHEN the game's content has a presets file
