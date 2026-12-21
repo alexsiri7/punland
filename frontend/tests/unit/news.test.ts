@@ -32,10 +32,11 @@ function play(
   return { state: step.state, events };
 }
 
-/** Act 2, online, in `room`. */
+/** Act 2, online, in `room`: a morning after the phone was found (Online opens then). */
 const online = (room: string, more: Partial<GameState> = {}): GameState => ({
   ...newGame(content),
   act: "2",
+  day: 1,
   flags: { "online-open": true, "page-made": true },
   room,
   at: content.rooms[room]!.start ?? newGame(content).at,

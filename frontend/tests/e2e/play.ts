@@ -806,7 +806,7 @@ export async function stubSaves(page: Page, store: Map<string, string>): Promise
 
 /** A saved game, as the title screen's Continue loads it, with the fields the tests set; seedSave stamps the rest. */
 export type Save = Required<Pick<SaveGame, 'room' | 'act' | 'goals' | 'stats'>> &
-  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at' | 'named' | 'known'>;
+  Pick<SaveGame, 'flags' | 'inventory' | 'gameId' | 'addedGoals' | 'journey' | 'song' | 'fired' | 'at' | 'named' | 'known' | 'day'>;
 
 let seeds = 0;
 

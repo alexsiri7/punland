@@ -14,26 +14,26 @@
       "unlockWhen": [
         {
           "flag": "online-open"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "day": {
+                "atLeast": 1
+              }
+            },
+            {
+              "goal": "prime-slot"
+            }
+          ]
         }
       ],
       "press": [
-        {
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "not": {
-                "flag": "band-name-asked"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "I'll try this when she's not looking."
-            }
-          ]
-        },
         {
           "when": [
             {
@@ -95,6 +95,43 @@
         }
       ],
       "press": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "goal": "help-close"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "flag": "band-name-asked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+            }
+          ]
+        },
         {
           "when": [
             {

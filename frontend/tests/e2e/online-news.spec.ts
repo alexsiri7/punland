@@ -13,8 +13,10 @@ import {
 // new about the player since they first came in flashes, not everything on the first visit
 // (Alex, 2026-12-12).
 
+// A morning of Act 2: Online opens the morning after the phone is found.
 const act2Online = {
   act: "2",
+  day: 1,
   goals: [],
   flags: { "page-made": true, "online-open": true },
   stats: { followers: 9, musicians: 0, practice: 0, instruments: 0 },
