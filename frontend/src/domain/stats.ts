@@ -26,9 +26,18 @@ export function hasMusiciansStat(content: Pick<Content, 'stats'>): boolean {
  */
 export function statValue(content: Pick<Content, 'stats'>, state: StatState, id: string): number {
   const stat = content.stats.find((s) => s.id === id);
-  if (stat?.sumOf) return stat.sumOf.reduce((sum, part) => sum + statValue(content, state, part), 0);
+  if (stat?.sumOf) return tidy(stat.sumOf.reduce((sum, part) => sum + statValue(content, state, part), 0));
   if (id === MUSICIANS_STAT && stat && state.band !== undefined) return state.band.length;
-  return (state.stats[id] ?? 0) + carriedAmount(stat, state);
+  const carried = carriedAmount(stat, state);
+  return carried === 0 ? (state.stats[id] ?? 0) : tidy((state.stats[id] ?? 0) + carried);
+}
+
+/**
+ * A sum of fractions without floating-point dust: 4 + 0.9 + 0.1 kilos is 5, in any order, so a
+ * scale reads "20" and holds at least 20, never 19.999999999999996.
+ */
+function tidy(value: number): number {
+  return Math.round(value * 1e9) / 1e9;
 }
 
 /** What a stat with `plusCarried` (schema 1.93) adds for the items the player carries now. */
