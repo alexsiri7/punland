@@ -104,6 +104,9 @@ export function frameShots(
     const effect: Effect | undefined = session.state.cue?.effects[0];
     return effect && "say" in effect ? (effect.by ?? "player") : "player";
   };
+  const facePlayerTo = (hotspot: string | null) => {
+    if (hotspot !== null) face?.("player", hotspot);
+  };
   const over = () => {
     if (partner !== null && !lineUp && !session.state.cue) partner = null;
   };
@@ -156,6 +159,8 @@ export function frameShots(
   session.subscribe((event) => {
     switch (event.type) {
       case "said":
+        // His first words to someone (a `say` with `to`): he turns to them as he says it.
+        if (event.to !== undefined) facePlayerTo(hotspotOf(event.to));
         lines.say(event.line, event.by);
         return;
       case "hushed":
@@ -179,6 +184,8 @@ export function frameShots(
         talker = hotspotOf(event.character);
         opened = asked === event.character;
         asked = null;
+        // Walked up by a cutscene, he still faces the way he came.
+        facePlayerTo(talker);
         break;
       case "chatEnded":
         talker = null;

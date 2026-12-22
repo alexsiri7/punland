@@ -32,7 +32,7 @@ const goesTo = (room: string) =>
 describe("the Mayor's office, by the map", () => {
   const onMap = (flags: Record<string, boolean>): GameState => {
     const begun = newGame(content);
-    return { ...begun, act: '1', room: 'map', at: content.rooms.map!.start, flags: { ...begun.flags, ...flags } };
+    return { ...begun, act: '1', room: 'map', at: content.rooms.map!.start, inventory: { ...begun.inventory, carried: [...begun.inventory.carried, 'map'] }, flags: { ...begun.flags, ...flags } };
   };
   const pin = content.rooms.map!.hotspots.find((h) => h.id === 'mayors-office')!;
 
@@ -52,6 +52,6 @@ describe("the Mayor's office, by the map", () => {
     const { state: out, events } = play(inside, [activate('door')]);
     expect(out.room).toBe('map');
     expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/check my map/) }));
-    expect(play(out, [activate('close')]).state.room).toBe('mayors-office');
+    expect(play(out, [{ type: 'useItem', item: 'map' }]).state.room).toBe('mayors-office');
   });
 });

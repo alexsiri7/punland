@@ -4763,7 +4763,13 @@ export class Room {
   anchor(who: string, name: "head" | "hand_r"): ScenePoint | null {
     const model = who === "player" ? this.player : this.entities.get(who);
     const node = model?.getObjectByName(`anchor_${name}`);
-    if (node) return this.toScene(node.getWorldPosition(new Vector3()));
+    if (node) {
+      const at = node.getWorldPosition(new Vector3());
+      // Behind the camera (it is in on something in front of them): out of the shot, below it. The
+      // projection would mirror the point, maybe into the view.
+      const behind = at.clone().applyMatrix4(this.view.matrixWorldInverse).z >= 0;
+      return behind ? { x: SCENE_WIDTH / 2, y: 2 * SCENE_HEIGHT } : this.toScene(at);
+    }
     // A part of the scene that speaks (a crowd): its head is the top middle of what it draws.
     const part = model ? undefined : this.nodes.get(who);
     if (name !== "head" || !part?.visible) return null;

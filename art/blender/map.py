@@ -3,7 +3,7 @@ diorama. docs/design/rooms/map.svg and frontend/src/content/rooms/map.json fix t
 unfolded cream parchment map with its dark streets, winding River Pun, inlaid brass compass rose,
 destination target plazas and miniature Punland landmarks beside the four pin spots (Coach Station,
 The Three Crows, High Street, Mayor's Office), the hazy uncharted northern street quarter
-(`hit_streets`), the sculpted vintage close tab (`hit_close`) on the right, and a pop-up 3D
+(`hit_streets`), and a pop-up 3D
 miniature diorama skyline of Punland stepping back through STYLE.md's poster depth ramp against an
 indie dusk travel-poster sky crowned by a vintage PUNLAND map cartouche. Every pinned place has its
 miniature as `hit_<hotspot>` (the renderer draws it only while its pin is on the map), and `cam_main`
@@ -94,7 +94,7 @@ COLOURS: dict[str, str] = {
     "brick": "#6E4038",            # STYLE.md Brick: townhouses & warehouses
     "brick-shade": "#5A332D",      # STYLE.md Brick shade: deep brick gables
     "shopfront": "#23382F",        # Racing green pub & music shop fronts
-    "fascia": "#1A2822",           # Deep racing green close tab & cartouche ribbon
+    "fascia": "#1A2822",           # Deep racing green cartouche ribbon
     "fascia-deep": "#142019",      # Recessed tab panels & ribbon shadow folds
     "hall": "#4A4A5E",             # STYLE.md Skyline: Coach Station Art-Deco hall
     "coach-blue": "#46607E",       # Punland coach body blue
@@ -104,7 +104,7 @@ COLOURS: dict[str, str] = {
     "bulb": "#FFE3A0",             # STYLE.md String-light bulb: bright highlights & moon
     "sign-gold": "#E3C58A",        # STYLE.md Sign gold: lettering, compass star & trim
     "brass": "#C99A54",            # STYLE.md Lamp amber: brass bezels, dome finials & clasp
-    "poster-red": "#C8483B",       # STYLE.md Poster red: close tab banner, awnings & tram
+    "poster-red": "#C8483B",       # STYLE.md Poster red: awnings & tram
     "poster-violet": "#8A7FA8",    # STYLE.md Poster violet: subtle accent roofs & mist
     "ink": "#2A1C1A",              # STYLE.md Ink: dark architectural lines
     # Dusk sky & clouds
@@ -1470,67 +1470,7 @@ class MapDiorama:
 
         self.room.hotspot("streets", body.finish("blank-streets"))
 
-    # --- 5. Hotspot `hit_close`: sculpted vintage cartographer's Close Tab ---
-
-    def close_tab(self) -> None:
-        lens = self.lens
-        x_px, y_px, w_px, h_px = 1190.0, 410.0, 56.0, 160.0
-        front = lens.depth_at(y_px + h_px)
-        p_tl = lens.at(x_px, y_px, front)
-        p_br = lens.at(x_px + w_px, y_px + h_px, front)
-        x0, x1 = p_tl.x, p_br.x
-        y_top = p_tl.y
-        cx = (x0 + x1) / 2
-        depth = 0.13
-        z0 = front - depth
-        z1 = front
-
-        post = self.room.body()
-
-        add_box(post, (x0 - 0.032, 0.0, z0 - 0.025), (x1 + 0.032, 0.065, z1 + 0.025), "fascia-deep", bevel=0.010)
-        add_box(post, (x0 - 0.020, 0.062, z0 - 0.015), (x1 + 0.020, 0.105, z1 + 0.015), "brass", bevel=0.008)
-        add_box(post, (x0, 0.10, z0), (x1, y_top - 0.05, z1), "fascia", bevel=0.016, segments=2)
-
-        add_box(post, (x0 + 0.038, 0.16, z1 - 0.01), (x1 - 0.038, 0.62, z1 + 0.010), "shopfront", bevel=0.005)
-        add_box(post, (x0 + 0.028, 0.15, z1 - 0.006), (x1 - 0.028, 0.168, z1 + 0.014), "brass")
-        add_box(post, (x0 + 0.028, 0.61, z1 - 0.006), (x1 - 0.028, 0.628, z1 + 0.014), "brass")
-
-        add_ellipsoid(post, (cx, 0.39, z1 + 0.008), (0.105, 0.105, 0.010), "brass", u_segs=16, v_segs=4)
-        add_ellipsoid(post, (cx, 0.39, z1 + 0.013), (0.086, 0.086, 0.008), "fascia-deep", u_segs=16, v_segs=4)
-        add_rot_box(post, (cx, 0.39, z1 + 0.018), (0.105, 0.020, 0.012), (0, 0, 45), "sign-gold")
-        add_rot_box(post, (cx, 0.39, z1 + 0.018), (0.105, 0.020, 0.012), (0, 0, -45), "sign-gold")
-        for rx in (x0 + 0.055, x1 - 0.055):
-            for ry in (0.20, 0.58):
-                add_ellipsoid(post, (rx, ry, z1 + 0.012), (0.011, 0.011, 0.007), "brass", u_segs=6, v_segs=4)
-
-        add_box(post, (x0 - 0.026, y_top - 0.055, z0 - 0.020), (x1 + 0.026, y_top - 0.005, z1 + 0.022), "fascia-deep", bevel=0.009)
-        add_box(post, (x0 - 0.016, y_top - 0.012, z0 - 0.012), (x1 + 0.016, y_top + 0.010, z1 + 0.014), "brass", bevel=0.005)
-        add_lathe(
-            post, cx, (z0 + z1) / 2,
-            [
-                (y_top + 0.008, 0.048), (y_top + 0.024, 0.024),
-                (y_top + 0.052, 0.038), (y_top + 0.078, 0.016), (y_top + 0.090, 0.001),
-            ],
-            "sign-gold", sides=12, smooth=True,
-        )
-
-        band_y0 = y_top - 0.28
-        band_y1 = y_top - 0.085
-        add_box(post, (x0 + 0.016, band_y0 - 0.012, z1 - 0.004), (x1 - 0.016, band_y1 + 0.012, z1 + 0.018), "sign-gold", bevel=0.004)
-        add_box(post, (x0 + 0.026, band_y0, z1), (x1 - 0.026, band_y1, z1 + 0.025), "poster-red", bevel=0.005)
-
-        lettering = self.room.sign(
-            "close-sign",
-            "CLOSE",
-            "paper-light",
-            0.105,
-            (cx, (band_y0 + band_y1) / 2, z1 + 0.028),
-            spacing=1.18,
-        )
-
-        self.room.hotspot("close", post.finish("close-tab"), lettering)
-
-    # --- 6. Pop-up 3D Illustrated Punland City Diorama Skyline (z = -8.0..-13.5) ---
+    # --- 5. Pop-up 3D Illustrated Punland City Diorama Skyline (z = -8.0..-13.5) ---
 
     def diorama_city(self) -> None:
         city = self.room.body()
@@ -2136,7 +2076,6 @@ def main() -> None:
     diorama.cartography()
     diorama.miniature_landmarks()
     diorama.uncharted_streets()
-    diorama.close_tab()
     diorama.diorama_city()
     diorama.poster_skyline()
     diorama.sky_and_cartouche()

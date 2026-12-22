@@ -34,7 +34,7 @@ describe('seats in content', () => {
     expect(validateContent(files)).toEqual([]);
     const pub = loadContent(files).rooms.pub!;
     const sheryl = pub.hotspots.find((h) => h.id === 'sheryl-caw')!;
-    expect('entity' in sheryl.target && sheryl.target.seat).toBe('banquette-2');
+    expect('entity' in sheryl.target && sheryl.target.seat).toBe('fireside_2');
     const crow = pub.hotspots.find((h) => h.id === 'third-crow')!;
     expect('entity' in crow.target && crow.target.patrol?.path.at(-1)).toMatchObject({ seat: 'stool-2' });
     const bench = loadContent(files).rooms['coach-station']!.hotspots.find((h) => h.id === 'bench')!;

@@ -119,22 +119,35 @@ export function createSpeech(
    * voice from off-screen: low in the middle of the scene, on the camera's side, unless the room
    * says which part of it the voice comes from (`calls`).
    */
-  const locate = (by: Speaker): ScenePoint => {
+  const headOf = (by: Speaker): { at: ScenePoint; hotspot: string | null } => {
     const room = session.content.rooms[session.state.room];
     const hotspot =
       by === 'player'
         ? undefined
         : room?.hotspots.find((h) => 'entity' in h.target && h.memoryModel === undefined && h.target.entity === by && session.isPresent(h));
-    if (hotspot && 'entity' in hotspot.target) return renderer.anchor(hotspot.id, 'head') ?? hotspot.target.at;
+    if (hotspot && 'entity' in hotspot.target) {
+      return { at: renderer.anchor(hotspot.id, 'head') ?? hotspot.target.at, hotspot: hotspot.id };
+    }
     // A voice that is a part of the scene (the crowd in the Holding Pen): over the hotspot of its name.
     const part = by === 'player' ? undefined : room?.hotspots.find((h) => h.id === by && 'node' in h.target && session.isPresent(h));
-    if (part) return renderer.anchor(part.id, 'head') ?? OFF_SCREEN;
+    if (part) return { at: renderer.anchor(part.id, 'head') ?? OFF_SCREEN, hotspot: part.id };
     // Someone out of sight whose voice comes from a part of the room (`Room.calls`): in the middle of
     // it, or at the view's edge on its side while the camera is elsewhere.
     const from = callFrom(by);
-    if (from) return from;
-    if (by !== 'player') return OFF_SCREEN;
-    return renderer.anchor('player', 'head') ?? session.state.at;
+    if (from) return { at: from, hotspot: null };
+    if (by !== 'player') return { at: OFF_SCREEN, hotspot: null };
+    return { at: renderer.anchor('player', 'head') ?? session.state.at, hotspot: 'player' };
+  };
+  /** The hotspot (or "player") the camera is zoomed in on, if any. */
+  let zoomedOn: string | null = null;
+  /**
+   * Where the line goes. While the camera is in on something else and the speaker is out of the
+   * shot (the cat, looking closely at a thing), it goes low in the middle, as a voice from off-screen.
+   */
+  const locate = (by: Speaker): ScenePoint => {
+    const { at, hotspot } = headOf(by);
+    const inShot = at.x >= 0 && at.x <= SCENE_WIDTH && at.y >= 0 && at.y <= SCENE_HEIGHT;
+    return zoomedOn !== null && zoomedOn !== hotspot && !inShot ? OFF_SCREEN : at;
   };
   /**
    * On a phone, the HUD in scene px, measured as each line comes up: the parts over the scene's
@@ -249,8 +262,10 @@ export function createSpeech(
       ponder = { thoughts: ponderThoughts(event), i: 0, timer: setTimeout(() => undefined, 0) };
       ponderNext();
     } else if (event.type === 'songComposed') stopPondering();
+    else if (event.type === 'zoomed') zoomedOn = event.hotspot;
     else if (event.type === 'roomChanged') {
       stopPondering();
+      zoomedOn = null;
       drawn = false;
       voice.stop();
     }

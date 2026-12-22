@@ -351,8 +351,9 @@ describe('noticing in the pub (app)', () => {
 
   it('a standing character with nothing to do does not stand frozen in idle', () => {
     const { renderer, frames } = start();
-    frames(FIDGET_MAX_MS * 3);
-    const played = gestures(renderer, 'elvis-parsley');
+    // Melonia comes and goes: long enough for a few of her stays.
+    frames(FIDGET_MAX_MS * 12);
+    const played = gestures(renderer, 'melonia');
     expect(played.length).toBeGreaterThanOrEqual(2);
     for (const clip of played) expect(FIDGETS.map((f) => f.clip as string)).toContain(clip);
   });
@@ -369,7 +370,7 @@ describe('noticing in the pub (app)', () => {
   it('paired seated diners in the pub chat, glance at each other, and match their table props', () => {
     const { renderer, frames } = start();
     // Run long enough for both bartender (bar stools) and Dolly (floor tables) to deliver orders.
-    frames(120_000);
+    frames(240_000);
     const clipsOf = (who: string) =>
       renderer.calls.flatMap((c) => (c.method === 'play' && c.who === who ? [c.clip] : []));
     const goatClips = clipsOf('regular-goat');
@@ -378,7 +379,7 @@ describe('noticing in the pub (app)', () => {
     // They look at each other as companions at the bar.
     expect(glances(renderer, 'regular-goat')).toContain('regular-leek');
     expect(glances(renderer, 'regular-leek')).toContain('regular-goat');
-    // Left banquette group (badger + sheryl + fox): Foxy Chipps orders plate-of-chips, so eats when served.
+    // Left banquette group (badger + fox): Foxy Chipps orders plate-of-chips, so eats when served.
     const foxClips = clipsOf('regular-fox');
     expect(foxClips.some((c) => c === 'chat' || c === 'laugh')).toBe(true);
     expect(foxClips).toContain('eat');

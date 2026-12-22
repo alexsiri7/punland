@@ -7,7 +7,7 @@
     "verb": "Inside",
     "name": "The Three Crows"
   },
-  "hint": "Warm, loud, and three crows at the bar decide who plays.",
+  "hint": "Warm, loud, and three crows decide who plays: one in the middle, one at each end.",
   "hints": [
     {
       "when": [
@@ -711,19 +711,19 @@
       "target": {
         "entity": "sheryl-caw",
         "at": {
-          "x": -1.6,
-          "z": -3.15
+          "x": 12.69,
+          "z": -1.91
         },
         "pose": "sit",
-        "seat": "banquette-2",
+        "seat": "fireside_2",
         "orders": [
           "champagne-flute"
         ],
         "consumeMs": 90000
       },
       "walkTo": {
-        "x": -2.2,
-        "z": -1.85
+        "x": 12.2,
+        "z": -1
       },
       "interactions": [
         {
@@ -846,19 +846,19 @@
       "target": {
         "entity": "second-crow",
         "at": {
-          "x": -0.15,
-          "z": -3.15
+          "x": -10.84,
+          "z": -3.14
         },
         "pose": "sit",
-        "seat": "banquette-4",
+        "seat": "booth_4",
         "orders": [
           "pint"
         ],
         "consumeMs": 80000
       },
       "walkTo": {
-        "x": -0.15,
-        "z": -1.85
+        "x": -10.7,
+        "z": -1.5
       },
       "interactions": [
         {
@@ -1530,13 +1530,19 @@
       "target": {
         "entity": "elvis-parsley",
         "at": {
-          "x": 0.85,
-          "z": -2.35
-        }
+          "x": 8.15,
+          "z": -3.19
+        },
+        "pose": "sit",
+        "seat": "long_1",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 85000
       },
       "walkTo": {
-        "x": 0.6,
-        "z": -1.7
+        "x": 8.15,
+        "z": -1.4
       },
       "interactions": [
         {
@@ -1577,13 +1583,19 @@
       "target": {
         "entity": "elvis-parsley",
         "at": {
-          "x": 0.85,
-          "z": -2.35
-        }
+          "x": 8.15,
+          "z": -3.19
+        },
+        "pose": "sit",
+        "seat": "long_1",
+        "orders": [
+          "pint"
+        ],
+        "consumeMs": 85000
       },
       "walkTo": {
-        "x": 0.6,
-        "z": -1.7
+        "x": 8.15,
+        "z": -1.4
       },
       "interactions": [
         {
@@ -4025,7 +4037,7 @@
     },
     {
       "object": "wine-glass",
-      "at": "fireside_2",
+      "at": "booth_2",
       "state": "half",
       "presentWhen": [
         {

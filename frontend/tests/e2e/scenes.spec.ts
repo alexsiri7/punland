@@ -16,6 +16,7 @@ import {
   enterPub,
   game,
   hotspot,
+  lookFor,
   lookToward,
   talkTo,
   inventoryItem,
@@ -209,7 +210,8 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
   await expect(hotspot(page, content.places.mayorsOffice)).toHaveCount(0);
-  await clickHotspot(page, content.closeMap);
+  // No sign to close it by: the Map button beside the bag, pressed again.
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 
   await clickHotspot(page, content.wayOut);
@@ -617,8 +619,10 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   // animals and vegetables, shown up close one by one (Requirement: Pictures).
   await startOutsidePub(page);
   await enterPub(page);
+  // The crows are spread along the pub, one at each end, so each is looked for.
   for (const name of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
-    await expect(hotspot(page, name)).toBeAttached();
+    await lookFor(page, name);
+    await expect(hotspot(page, name)).toBeVisible();
   }
   // A pub floor, tables and couches: no stage (the first show is downstairs).
   await expect(hotspot(page, /stage/i)).toHaveCount(0);

@@ -124,7 +124,6 @@ export const content = {
     highStreet: /^high street$/i,
     mayorsOffice: /^mayor's office$/i,
   },
-  closeMap: /close the map/i,
   pubInterior: /pub/,
   pubDoor: /door/i,
   /** A thing to look at: the departures board in the coach station, the chalkboard outside the pub. */
@@ -410,6 +409,8 @@ export async function openMap(page: Page): Promise<void> {
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  // Open already (a way out that leads to it): used again it would close.
+  if ((await game(page).getAttribute('data-scene')) === content.map) return;
   await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 }
@@ -463,15 +464,56 @@ export async function pointAtHotspot(page: Page, name: string | RegExp): Promise
   await page.mouse.move(at.x, at.y);
 }
 
-/** Clicks the room where a hotspot is drawn. */
-export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
-  // Lines in close-up move the room's hotspots, and a cutscene (a click's exchange among them)
-  // ignores clicks: skip the lines, then wait for the cutscene to end and the camera to come back.
-  // A line still up hides the room's buttons too.
+/**
+ * Finds a hotspot past the edge of a wide room's view (the crows sit at the pub's two ends) by
+ * scrolling the view its way, then the other. One already in view is left where it is.
+ */
+export async function lookFor(page: Page, name: string | RegExp): Promise<void> {
+  // A room's buttons and its edge arrows show once it is drawn, a moment after it is entered; a
+  // button out of view is hidden, so with arrows up it is given a moment more before looking round.
+  const arrows = page.getByRole('button', { name: /^More room to the/ });
+  await expect(hotspot(page, name).or(arrows).first()).toBeVisible({ timeout: 30_000 });
+  if (await hotspot(page, name).isVisible()) return;
+  await page.waitForTimeout(1500);
+  const left = await isLeftOfPlayer(page, name);
+  for (const dir of left ? (['left', 'right'] as const) : (['right', 'left'] as const)) {
+    if (await hotspot(page, name).isVisible()) return;
+    await scrollToward(page, name, dir);
+  }
+  // The arrows walk the cat along: the view comes to rest once he does.
+  await expect(game(page)).toHaveAttribute('data-player-animation', 'idle', { timeout: 30_000 });
+}
+
+/** Whether the room's content puts a hotspot to the left of the player; false for a room or hotspot it hasn't. */
+async function isLeftOfPlayer(page: Page, name: string | RegExp): Promise<boolean> {
+  const room = (await game(page).getAttribute('data-scene')) ?? '';
+  const at = Number(((await game(page).getAttribute('data-player')) ?? '').split(',')[0]);
+  let hotspots: { name: string; walkTo?: { x: number } }[] = [];
+  try {
+    hotspots = contentFile(`rooms/${room}.json`).hotspots;
+  } catch {
+    return false;
+  }
+  const wanted = hotspots.find((h) => (typeof name === 'string' ? h.name === name : name.test(h.name)));
+  return !!wanted?.walkTo && wanted.walkTo.x < at;
+}
+
+/**
+ * Lines in close-up move the room's hotspots, and a cutscene (a click's exchange among them)
+ * ignores clicks: skips the lines, then waits for the cutscene to end and the camera to come back.
+ * A line still up hides the room's buttons too.
+ */
+async function backToRoom(page: Page): Promise<void> {
   const cue = (await game(page).getAttribute('data-cue')) === 'on';
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+}
+
+/** Clicks the room where a hotspot is drawn. */
+export async function clickHotspot(page: Page, name: string | RegExp): Promise<void> {
+  await backToRoom(page);
+  await lookFor(page, name);
   const at = await pointUntilHovered(page, name);
   await page.mouse.click(at.x, at.y);
 }
@@ -482,10 +524,8 @@ export async function clickHotspot(page: Page, name: string | RegExp): Promise<v
  * click on the room then lands on her.
  */
 export async function talkTo(page: Page, name: string | RegExp): Promise<void> {
-  const cue = (await game(page).getAttribute('data-cue')) === 'on';
-  const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
-  if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
-  await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  await backToRoom(page);
+  await lookFor(page, name);
   await expect(hotspot(page, name)).toBeAttached({ timeout: 30_000 });
   await hotspot(page, name).dispatchEvent('click');
 }
@@ -661,6 +701,9 @@ export function sceneNodePoint(room: string, name: string): { x: number; y: numb
 
 /** Holds an inventory item, then clicks a hotspot with it. */
 export async function useItemOn(page: Page, item: string | RegExp, target: string | RegExp): Promise<void> {
+  // Walking over to a target out of view puts a held item down, so the walk comes first.
+  await backToRoom(page);
+  await lookFor(page, target);
   await holdItem(page, item);
   await clickHotspot(page, target);
 }
@@ -688,12 +731,25 @@ export async function toMusicShop(page: Page): Promise<void> {
  * drawn in the view (its button shows), as a player looks along a street before walking there.
  */
 export async function lookToward(page: Page, name: string | RegExp, dir: 'left' | 'right'): Promise<void> {
+  await scrollToward(page, name, dir);
+  await settled(page, name);
+}
+
+/** Presses the edge arrow toward `dir` until a hotspot is in view or there is no more room that way. */
+async function scrollToward(page: Page, name: string | RegExp, dir: 'left' | 'right'): Promise<void> {
   const more = page.getByRole('button', { name: `More room to the ${dir}` });
-  for (let i = 0; i < 6 && !(await hotspot(page, name).isVisible()); i++) {
-    if (await more.isVisible()) await more.click();
+  for (let i = 0; i < 12 && !(await hotspot(page, name).isVisible()); i++) {
+    // Pressed as talkTo presses a button: a locator click waits for it to hold still over animation
+    // frames, seconds on CI's software-rendered browser. The view can still be gliding from the last
+    // press, and at the room's end the arrow goes as it is pressed.
+    if (await more.isVisible()) await more.dispatchEvent('click', {}, { timeout: 1000 }).catch(() => undefined);
     await page.waitForTimeout(1500);
+    if (!(await more.isVisible())) return;
   }
-  // The view glides there: wait until the hotspot is drawn in the same place twice running.
+}
+
+/** The view glides as it scrolls: waits until a hotspot is drawn in the same place twice running. */
+async function settled(page: Page, name: string | RegExp): Promise<void> {
   let was = await hotspot(page, name).boundingBox();
   await expect
     .poll(async () => {

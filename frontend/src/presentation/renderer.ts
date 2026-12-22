@@ -445,7 +445,7 @@ export interface Renderer {
   panned(): boolean;
   /** Whether a wide room with a following camera still extends off-screen to the left or right. */
   panRoom?(): { left: boolean; right: boolean };
-  /** In scene pixels: `head` is where speech goes. */
+  /** In scene pixels: `head` is where speech goes. Outside the scene for one out of the shot or behind the camera. */
   anchor(who: 'player' | string, name: 'head' | 'hand_r'): ScenePoint | null;
   /** For the DOM overlay to line up with. */
   canvas(): HTMLCanvasElement;

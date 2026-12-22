@@ -96,8 +96,9 @@ function ready(): GameState {
     ...travel('mayors-office'),
     ...use('broken-guitar', 'mayor'),
     activate('hairbrush'),
+    // Her door opens the map, where the map item would only put it away again.
     activate('door'),
-    ...travel('high-street'),
+    activate('high-street'),
     activate('co-op-door'),
     activate('landlord'),
     offerTrigger('landlord', 'answer-landlord-own'),
@@ -169,7 +170,7 @@ function ready(): GameState {
   expect(state.goals).toContain('get-approval');
 
   // The Song Master's lesson, which the intercom lets in only with the cheese.
-  state = play(state, [...travel('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;
+  state = play(state, [activate('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;
   expect(state.room).toBe('high-street');
   expect(state.inventory.carried).toContain('master-song');
 

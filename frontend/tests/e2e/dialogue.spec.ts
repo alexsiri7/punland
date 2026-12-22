@@ -8,6 +8,7 @@ import {
   enterPub,
   game,
   inventoryItem,
+  lookFor,
   playerPosition,
   skipCrowsExplaining,
   startOutsidePub,
@@ -260,10 +261,12 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   });
   await startOutsidePub(page);
   await enterPub(page);
-  // Edgar Allan Caw's button, in the room's view, before Sheryl's close-up moves the camera.
-  const edgar = page.locator('[data-hotspot="second-crow"]');
-  await expect.poll(() => edgar.boundingBox()).not.toBeNull();
-  const box = (await edgar.boundingBox())!;
+  // Vivienne Vulpes shares Sheryl's table by the fire: her button, in the room's view, before
+  // Sheryl's close-up moves the camera.
+  await lookFor(page, content.sherylCaw);
+  const vivienne = page.locator('[data-hotspot="patron-grey-fox"]');
+  await expect.poll(() => vivienne.boundingBox()).not.toBeNull();
+  const box = (await vivienne.boundingBox())!;
   await talkTo(page, content.sherylCaw);
   await skipCrowsExplaining(page);
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
@@ -272,9 +275,9 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   expect(closeUp).toBe('sheryl-caw');
   const at = await playerPosition(page);
 
-  // Clicks on Edgar, where he was in the room's view and where his button is now, do nothing.
+  // Clicks on Vivienne, where she was in the room's view and where her button is now, do nothing.
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  const now = await edgar.boundingBox();
+  const now = await vivienne.boundingBox();
   if (now) await page.mouse.click(now.x + now.width / 2, now.y + now.height / 2);
   // Nor does a click elsewhere: the room's buttons can't be reached while the conversation is open.
   await expect(page.locator('.hotspots')).toHaveAttribute('inert', '');
@@ -285,20 +288,19 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   expect(await playerPosition(page)).toEqual(at);
   expect(asked).toEqual(['sheryl-caw']);
 
-  // Leave gives the room back: Edgar can be talked to now.
+  // Leave gives the room back: Vivienne can be talked to now.
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
-  // Russell, back on his stool after his rounds, sits in front of Edgar in the bigger pub: Edgar's
-  // own button, from the keyboard. Out of the close-up's frame his button was hidden: it shows
+  // By her own button, from the keyboard. Out of the close-up's frame it was hidden: it shows
   // again once the view is back on the room.
-  await expect(edgar).toBeVisible({ timeout: 15_000 });
-  await edgar.focus();
+  await expect(vivienne).toBeVisible({ timeout: 15_000 });
+  await vivienne.focus();
   await page.keyboard.press('Enter');
-  await expect(conversation(page)).toHaveAccessibleName(content.secondCrow);
+  await expect(conversation(page)).toHaveAccessibleName(/vivienne vulpes|grey fox/i);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
-  expect(asked).toEqual(['sheryl-caw', 'second-crow']);
+  expect(asked).toEqual(['sheryl-caw', 'pub-patron-grey-fox']);
 });
 
 test('The bartender with the AI unavailable', async ({ page }) => {

@@ -2,7 +2,7 @@
   "ambience": "ambience/opening",
   "world": "street",
   "model": "scene/map",
-  "label": "PUNLAND \u00b7 MAP",
+  "label": "PUNLAND · MAP",
   "place": {
     "verb": "Looking at",
     "name": "The map"
@@ -412,28 +412,6 @@
           "effects": [
             {
               "say": "The rest is just streets. I'll find out what's there."
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "id": "close",
-      "name": "Close the map",
-      "verb": "Click",
-      "target": {
-        "node": "close"
-      },
-      "walkTo": {
-        "x": 3.9,
-        "z": -0.7
-      },
-      "interactions": [
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "goBack": true
             }
           ]
         }

@@ -794,9 +794,9 @@ describe('content validation', () => {
     },
     {
       problem: 'a go-back that is not true',
-      file: MAP,
+      file: 'content/rooms/phone-map.json',
       edit: (room) => (hotspot(room, 'close').interactions[0].effects[0].goBack = false),
-      field: 'hotspots[9].interactions[0].effects[0].goBack',
+      field: 'hotspots[5].interactions[0].effects[0].goBack',
       message: /must be true/,
     },
     {
