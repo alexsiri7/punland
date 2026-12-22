@@ -484,7 +484,7 @@ export async function playGame(
   );
   await renderer.mount(container);
   // Dev mode, playing from Annie: the dev column logs the lines said, each one there to fix.
-  if (annie) ui.devSection?.(lineLog(container.ownerDocument, session, annie));
+  if (annie) ui.devSection?.(lineLog(container.ownerDocument, session, annie), 'Lines');
   // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
   if (annie)
     ui.devTool?.(

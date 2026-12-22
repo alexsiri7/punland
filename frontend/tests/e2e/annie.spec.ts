@@ -212,6 +212,7 @@ test('Fixing a line said on picking something up', async ({ page }) => {
   await page.getByRole('button', { name: /map stand/i }).first().press('Enter');
   await expect(page.locator('.speech')).toContainText('free map', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Dev mode: off' }).click();
+  await page.getByRole('tab', { name: 'Lines' }).click();
   const log = page.getByRole('region', { name: 'Dev: lines' });
   await log.getByRole('button', { name: /Edit line: .*free map/ }).click();
   const box = log.getByRole('textbox');
