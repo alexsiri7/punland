@@ -136,8 +136,8 @@ describe('Written chats', () => {
     const state = { ...newGame(content), act: '2' as ActId };
     const asks = (at: typeof state, character: string) => chatNow(WRITTEN_CHATS, content, at, character)!.topics.map((t) => t.ask);
     const member = { ...state, band: [{ character: 'hare-styles', instrument: 'piano' }] as never };
-    expect(asks(state, 'hare-styles')).toContain('Would you ever play in my band?');
-    expect(asks(member, 'hare-styles').filter((ask) => /my band/.test(ask))).toEqual([]);
+    expect(asks(state, 'hare-styles')).toContain('What sort of band would tempt you?');
+    expect(asks(member, 'hare-styles').filter((ask) => /my band|band would tempt/.test(ask))).toEqual([]);
     expect(asks(state, 'dolly-partridge')).toContain("What's your name?");
     expect(asks({ ...state, named: ['dolly-partridge'] as never }, 'dolly-partridge')).not.toContain("What's your name?");
   });
@@ -202,5 +202,20 @@ describe('Written chats', () => {
       }
       expect(() => chatNow(WRITTEN_CHATS, content, state, character)).not.toThrow();
     }
+  });
+
+  it('greets the cat for the moment it is, not as a stranger', () => {
+    const start = newGame(content);
+    const opening = (state: Partial<typeof start>, character: string) => chatNow(WRITTEN_CHATS, content, { ...start, ...state }, character)?.opening;
+    const act = (id: string) => id as ActId;
+    expect(opening({ act: act('1'), flags: { 'egg-laid': true } }, 'eggy-pop')).toMatch(/startled/);
+    const show = { act: act('3'), flags: { 'bark-show-seen': true, 'bark-took-elvis-parsley': true } };
+    expect(opening(show, 'elvis-parsley')).toMatch(/brie/);
+    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe('Crew and band only. Pass.');
+    expect(opening({ act: act('4-studio') }, 'colonel')).toMatch(/^Drink up, kitten/);
+    expect(opening({ act: act('4-jingle') }, 'henny-lennox')).toMatch(/jingle/);
+    const interview = chatNow(WRITTEN_CHATS, content, { ...start, act: act('4-star') }, 'pidge-hilton')!;
+    // On camera she asks and he answers.
+    expect(interview.topics.map((t) => t.ask).filter((ask) => ask.endsWith('?'))).toEqual([]);
   });
 });

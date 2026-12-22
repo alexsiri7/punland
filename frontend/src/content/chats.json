@@ -37,11 +37,16 @@
           },
           {
             "ask": "Will the band ever get back together?",
-            "reply": "They keep asking, but the world needs me more, and I still haven't found what I'm looking for."
+            "reply": "They keep asking, but the world needs me more, and I still haven't found what I'm looking for.",
+            "when": [
+              {
+                "named": "baa-no"
+              }
+            ]
           },
           {
             "ask": "What do you think of the High Street?",
-            "reply": "Busy, noisy and full of folk who walk past a good cause, which is why I stand here and hand out leaflets."
+            "reply": "Busy, noisy and full of folk who walk past a good cause, which is why I stand out there and hand out leaflets."
           }
         ]
       },
@@ -69,7 +74,7 @@
           },
           {
             "ask": "I'm writing a piece on Bark Anthony. Do you know him?",
-            "reply": "Can't say I do, Felix, but I know a better story for your paper: clean rivers. Do put me in it, and take a leaflet."
+            "reply": "I've brought him on stage, Felix, but I know a better story for your paper: clean rivers. Do put me in it, and take a leaflet."
           },
           {
             "ask": "Is it true you used to be in a band?",
@@ -101,6 +106,109 @@
           {
             "ask": "Why are you wearing sunglasses indoors?",
             "reply": "I own one pair for every day of the year, and tonight's pair protects me from the glare of my own cause. Here, have a leaflet."
+          }
+        ]
+      },
+      {
+        "id": "first-show",
+        "when": [
+          {
+            "flag": "crows-agreed"
+          },
+          {
+            "not": {
+              "flag": "first-show-played"
+            }
+          }
+        ],
+        "note": "The host, about to introduce the cat's first show.",
+        "opening": "There ewe are! I'm bringing the acts on tonight, and I've written you an introduction. It mentions rivers.",
+        "topics": [
+          {
+            "ask": "What will you say about me?",
+            "reply": "That you're new, you're brave, and the planet is warming. In that order, unless I get carried away."
+          },
+          {
+            "ask": "Any tips for the nerves?",
+            "reply": "I once played to a field of thousands and was sick in a hedge. Then I went on. The hedge forgave me."
+          },
+          {
+            "ask": "Do you host here a lot?",
+            "reply": "Every show. They give me a microphone, I give them a leaflet. It's a fair trade, whatever they say."
+          }
+        ]
+      },
+      {
+        "id": "act-2",
+        "when": [
+          {
+            "act": "2"
+          }
+        ],
+        "note": "He has introduced the cat on stage by now.",
+        "opening": "Ah, it's ewe! I still get letters about that introduction. Well, a letter. It was from me.",
+        "topics": [
+          {
+            "ask": "Will you introduce me again some time?",
+            "reply": "With pleasure. I've got a new one with a whale in it, and I think the whale really speaks to your sound."
+          },
+          {
+            "ask": "How is the campaign going?",
+            "reply": "Magnificently. I gave out forty leaflets and got thirty-nine back. That one leaflet is out there, changing the world."
+          }
+        ]
+      },
+      {
+        "id": "prime-slot-night",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "prime-slot-booked"
+          }
+        ],
+        "note": "The host on the night of the prime slot.",
+        "opening": "The prime slot! I've cut your introduction down to twelve minutes, because I know ewe want to play as well.",
+        "topics": [
+          {
+            "ask": "Could it be a bit shorter?",
+            "reply": "I could lose the glacier. But then the penguin makes no sense, and the penguin is the emotional heart of it."
+          },
+          {
+            "ask": "How's the crowd tonight?",
+            "reply": "Every seat's taken, and there's a leaflet on each one. They'll be fanning themselves with the truth."
+          }
+        ]
+      },
+      {
+        "id": "after-song",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "go-to-show"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "note": "The host, just after Bark's song.",
+        "opening": "Felix! Did ewe hear that last verse? I introduced it as 'a bit of fun', and now I feel I owe somebody an apology.",
+        "topics": [
+          {
+            "ask": "What did you make of it?",
+            "reply": "I still haven't found what he was singing about. It could be a cry against intensive dairy. I do hope so."
+          },
+          {
+            "ask": "Does Bark seem himself tonight?",
+            "reply": "He refused a leaflet. Then he took it, and used it to wipe his microphone. So, yes."
           }
         ]
       }
@@ -315,7 +423,7 @@
         "topics": [
           {
             "ask": "What do I still have to do for the trial?",
-            "reply": "Amps on the Holding Pen stage, the bathroom down there, and Gordon's cooking test in the kitchen. Do all three and the bar's yours."
+            "reply": "Whatever's not done yet out of the amps downstairs, the bathroom, and Gordon's cooking test. Do all three and the bar's yours."
           },
           {
             "ask": "Can I just have the job now? I'm a hard worker.",
@@ -350,7 +458,7 @@
           }
         ],
         "note": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him, give him the job behind the bar, and pay him twenty, his first wages, up front.",
-        "opening": "Amps humming, bathroom gleaming, and Gordon says the omelette passed, which he never does, so the job's yours and here's twenty up front.",
+        "opening": "Amps humming, bathroom gleaming, and Gordon says the omelette passed, which he never does. Something you want to ask me?",
         "topics": [
           {
             "ask": "Does Gordon really never say that to anyone?",
@@ -443,7 +551,7 @@
           }
         ],
         "note": "The cat has just played his first show downstairs, and you loved his song: you can't get it out of your head. You brought him a glass of milk and asked him to come up and help you close. If he talks to you now, tell him to grab a cloth and help you close up. Don't talk about the prime slot or his pl",
-        "opening": "Glad you made it up, cat. Milk's by the till, and there's a cloth with your name on it.",
+        "opening": "Glad you made it up, cat. Your milk's by the till, and there are glasses on every table.",
         "topics": [
           {
             "ask": "Did you really like my song?",
@@ -451,11 +559,11 @@
           },
           {
             "ask": "What do you want me to do first?",
-            "reply": "Wipe the tables by the window, then the stools. Slowly, mind, nobody ever won a medal for rushing a mop."
+            "reply": "The glasses, every last one, all the way along the pub. One at a time, mind, they're the good ones."
           },
           {
-            "ask": "Is it always this loud in here?",
-            "reply": "Tonight was a quiet one, really. Wait till the crows have had a few, then you'll hear some real caws for concern."
+            "ask": "Is it always this quiet after a show?",
+            "reply": "Only once I've thrown the last of them out. Enjoy it, tomorrow the crows are back and it's all caws for concern."
           },
           {
             "ask": "What are all those beer mats under the till?",
@@ -590,7 +698,7 @@
         "opening": "Evening. If it's the stage downstairs you're after, the dog at the top of the board has been sitting on it a good while.",
         "topics": [
           {
-            "ask": "Could I play the stage downstairs tonight?",
+            "ask": "Could I have the prime slot downstairs?",
             "reply": "Only whoever's top of the charts gets it, and you don't get there by purring nicely, however good your whiskers are."
           },
           {
@@ -649,8 +757,8 @@
             "reply": "He sat in the corner with a face like a cat in a bath and drank his water very slowly, which is how a dog sulks."
           },
           {
-            "ask": "Can I have the prime slot downstairs tonight?",
-            "reply": "Course you can, love. The Holding Pen's yours tonight, and I'm prouder than I'll admit, so don't let it go to your whiskers."
+            "ask": "What happens when an act tops the board?",
+            "reply": "They ask me for the prime slot, nicely, and I try to look as if I'm thinking about it."
           }
         ]
       },
@@ -746,8 +854,8 @@
             "reply": "Being findable, for a start. Folk go home humming your song and then they can't find you anywhere."
           },
           {
-            "ask": "What would I even put on a page?",
-            "reply": "Your name and what you play, I'd have thought. I've never made one, somebody on there will show you."
+            "ask": "What would folk even want to know about me?",
+            "reply": "Your name and what you play, I'd have thought. The rest they'll make up themselves, they always do."
           },
           {
             "ask": "What do I do tomorrow?",
@@ -822,15 +930,15 @@
         "opening": "Evening. You've the look of a cat who's come to make some noise and hasn't found anyone to make it with yet.",
         "topics": [
           {
-            "ask": "Who are those three crows on the perch?",
-            "reply": "Sheryl, Edgar and Russell, and they've sat up there longer than I've been alive, judging every act that walks in."
+            "ask": "Do the crows judge every act that walks in?",
+            "reply": "Every one. They've sat up there longer than I've been alive, and they've never once been wrong, if you ask them."
           },
           {
             "ask": "Do a lot of musicians come through here?",
             "reply": "Every week, and I've heard each of their stories twice, but a new cat from Literal Village is worth a purr."
           },
           {
-            "ask": "What's on that wall with all the photos?",
+            "ask": "Who's on the Wall of Fame?",
             "reply": "That's the Wall of Fame, every star who ever played downstairs, and Edgar still sulks that his poems never made it up there."
           }
         ]
@@ -871,8 +979,8 @@
             "reply": "I pour the drinks, love, I don't run the bands. Get the page up, and somebody on there will know."
           },
           {
-            "ask": "Who are all these birds along the bar?",
-            "reply": "The Three Crows, the ones who pick who plays downstairs, and they're in a mood tonight, so I'd mind your whiskers."
+            "ask": "What sort of mood are the crows in?",
+            "reply": "A bad one, tonight, so I'd mind your whiskers."
           },
           {
             "ask": "What's the story with the Wall of Fame?",
@@ -1000,7 +1108,7 @@
         "opening": "Evening. You've the look of a cat with a blank page, but the good songs round here tend to turn up while you're asleep.",
         "topics": [
           {
-            "ask": "What's that wall of photos over there?",
+            "ask": "Who's on the Wall of Fame?",
             "reply": "That's the Wall of Fame, everyone who ever played downstairs, and half of them still owe me for a round."
           },
           {
@@ -1163,8 +1271,8 @@
         "opening": "Well, look who's back: milk's on the house, and you can take those glasses off now, they never fooled anyone.",
         "topics": [
           {
-            "ask": "Thanks for telling me to run that night on the stairs.",
-            "reply": "Oh, hush, drink your milk. I never believed it for a second, that's all."
+            "ask": "Did you ever think I'd done it?",
+            "reply": "Not for a second. A row's a row. Now drink your milk."
           },
           {
             "ask": "What's everyone saying about Bark Anthony?",
@@ -1192,7 +1300,12 @@
           },
           {
             "ask": "What do you think I should do next?",
-            "reply": "Keep playing, keep climbing that board, and don't let the cat's whiskers go to your head."
+            "reply": "Keep playing, keep climbing that board, and don't let the cat's whiskers go to your head.",
+            "when": [
+              {
+                "flag": "encore-together"
+              }
+            ]
           },
           {
             "ask": "Do you ever get tired of the same old bar?",
@@ -1225,7 +1338,7 @@
           },
           {
             "ask": "I like you. I really like you, and I think you know it.",
-            "reply": "Took you long enough, you daft cat. I like you too, and it's Nina, in case you never found out."
+            "reply": "I do know it. I've known it since the first milk. So go on, there's something you've never asked me."
           },
           {
             "ask": "You're very quiet tonight. Is something wrong?",
@@ -1259,8 +1372,8 @@
             "reply": "I've got a warm pub, a new cat at my elbow and nobody shouting for chips, so yes, quietly very."
           },
           {
-            "ask": "Goodnight, Nina.",
-            "reply": "Goodnight, you. Sleep well, and mind the stairs, because I'd like you in one piece in the morning."
+            "ask": "Can I stay a little longer, Nina?",
+            "reply": "As long as you like. The stool's not going anywhere, and neither am I."
           }
         ]
       },
@@ -1293,8 +1406,8 @@
             "reply": "They've perched there since before I could walk, and they'd sooner moult than move."
           },
           {
-            "ask": "Is it always this busy in here?",
-            "reply": "Only when someone's playing downstairs, but a nervous cat on a stool gets more eyes than most."
+            "ask": "Is it always this quiet once they've all gone?",
+            "reply": "Every night. It's the best hour in the place, and I don't usually share it."
           }
         ]
       },
@@ -1320,10 +1433,10 @@
           },
           {
             "ask": "What are you drawing on that beer mat?",
-            "reply": "The fella by the window, snoring into his pint. Don't tell him, he thinks he's the mysterious type."
+            "reply": "You, up on that stage. Don't look yet, I've not done your ears justice."
           },
           {
-            "ask": "Do you think I've got a shot at this?",
+            "ask": "Did you think I'd ever get this far?",
             "reply": "I've heard every musician's story twice, and yours is the first I'd sit through a third time. Don't let it go to your head."
           }
         ]
@@ -1352,12 +1465,12 @@
             "reply": "Go on, then. I've been polishing this clean glass for ten minutes, so I'm in no hurry and my whiskers are twitching."
           },
           {
-            "ask": "Do you want to be together? You and me?",
-            "reply": "I thought you'd never ask. I've been trying so hard not to purr that I've nearly worn through this towel."
+            "ask": "Did you know I'd stay behind tonight?",
+            "reply": "I hoped. I've been trying so hard not to purr that I've nearly worn through this towel."
           },
           {
-            "ask": "After everything, I still don't know your name. What is it?",
-            "reply": "Nina. You took your time, but I liked being the bartender to you, and I like this better."
+            "ask": "After everything, there's still something I've never asked you.",
+            "reply": "I've noticed. I've been waiting for it since your first milk, so take your time. But not too much of it."
           }
         ]
       },
@@ -1383,8 +1496,8 @@
             "reply": "Come by when we open and I'll keep the good stool free, and I'll tell the crows it's strictly business."
           },
           {
-            "ask": "I'd better let you close up. Goodnight, Nina.",
-            "reply": "Goodnight, you, and sleep well, because I'm told it's the cat's whiskers who get the best tomorrows."
+            "ask": "What will you tell the crows about us?",
+            "reply": "Nothing. They'll have noticed before we did, and they'll be unbearable about it."
           }
         ]
       },
@@ -1417,8 +1530,8 @@
             "reply": "You'd have done the same for me, and you'd have been just as bad at pretending it was nothing."
           },
           {
-            "ask": "You matter to me, and I'll be back. Goodnight.",
-            "reply": "Every musician swears they'll be back, but you're the first I believe. Goodnight, now, you've used up a fair few of your nine lives tonight."
+            "ask": "You matter to me, and I'll be back.",
+            "reply": "Every musician swears they'll be back, but you're the first I believe."
           }
         ]
       },
@@ -1447,8 +1560,8 @@
             "reply": "I just kept pouring and let them gossip, the rest was all your claws, not mine."
           },
           {
-            "ask": "I'd better get some sleep. Goodnight, and thanks again.",
-            "reply": "Goodnight, Paws, go and use up a few of those nine lives of rest, and mind the stairs on your way out."
+            "ask": "Will there still be a milk for me here?",
+            "reply": "Always, and always on the house. Stars get the same glass as everyone else, mind."
           }
         ]
       },
@@ -1672,7 +1785,7 @@
           }
         ],
         "note": "The cat works your bar every evening now and goes home after closing to a cheap room on Gutter Lane, the rough end of town, so his days are his own but it's one big thing a day: sign a musician up, dream up a song on his bed at home, rehearse his band (either paying fifteen Punds for Mr P. Ano's bac",
-        "opening": "Evening. Quiet in here so far, just me, a clean glass and three crows pretending not to listen.",
+        "opening": "Evening, you. Don't mind me, I'm polishing a clean glass and thinking about your songs.",
         "topics": [
           {
             "ask": "What are the crows like to work beside?",
@@ -1731,7 +1844,7 @@
           },
           {
             "ask": "Would you say my songs are any good?",
-            "reply": "Can't say, kid, you've never played me one, so you'll have to bring a tune and show me before I purr or hiss."
+            "reply": "The first one's been stuck in my head since the night you played it, kid. The next one, you'll have to bring me before I purr or hiss."
           }
         ]
       },
@@ -1928,7 +2041,17 @@
           },
           {
             "ask": "Is anyone not pulling their weight?",
-            "reply": "Somebody keeps eyeing the door mid-song, restless as a cat at a shut window. I'm not saying who."
+            "reply": "Somebody keeps eyeing the door mid-song, restless as a cat at a shut window. I'm not saying who.",
+            "when": [
+              {
+                "known": "mem-rehearsal"
+              },
+              {
+                "bandSize": {
+                  "atLeast": 2
+                }
+              }
+            ]
           },
           {
             "ask": "What is the band still missing?",
@@ -2044,7 +2167,7 @@
           }
         ],
         "note": "Nobody has seen a photo of his band yet. If he asks about the band or the look, tell him folk need to picture them: a photo shoot at the photo booth online would do it.",
-        "opening": "Evening, pull up a stool; folk round here like to know who they're listening to before they've heard a note.",
+        "opening": "Evening, you. Folk round here like to know who they're listening to before they've heard a note.",
         "topics": [
           {
             "ask": "Has anyone seen my band around here?",
@@ -2200,8 +2323,8 @@
             "reply": "Sundays I teach the little sprouts to strum and sing, free of charge, because a song is better when it's shared. Gets a bit of a jam going."
           },
           {
-            "ask": "Would you join my band?",
-            "reply": "Flattered, brother, truly, but not yet. When the High Street hums your tunes on its way to work, come find me and we'll talk.",
+            "ask": "What would get you to close your case for a band?",
+            "reply": "The High Street humming its tunes, brother. When the whole pavement's singing along to a band, that's a band I'd jam with.",
             "when": [
               {
                 "not": {
@@ -2321,8 +2444,8 @@
         "opening": "Easy, brother, the pavement's free and the echo's even freer, so stay a while.",
         "topics": [
           {
-            "ask": "Will you join my band?",
-            "reply": "Flattered and curious, brother, but not yet; the High Street's gotta be humming your tunes first."
+            "ask": "Would you ever give up playing solo?",
+            "reply": "For a band the High Street hums along to, brother, I'd close my case and come jam."
           },
           {
             "ask": "So how do I get the street humming my tunes?",
@@ -2441,8 +2564,8 @@
             ]
           },
           {
-            "ask": "Do you have a spare guitar string?",
-            "reply": "Nylon strings on this uke, brother, so no spare guitar strings here, but it's all good, it's all good."
+            "ask": "What's it like playing on bigger stages?",
+            "reply": "Bigger amps, brother, same old heart. I still count the smiles, not the seats, one love."
           }
         ]
       },
@@ -2501,8 +2624,8 @@
         "opening": "Brother, the whole High Street's humming it: the truth always finds its rhythm, and tonight the big slot is yours.",
         "topics": [
           {
-            "ask": "Is it true the Song Master was alive the whole time?",
-            "reply": "Sitting in the last stall, brother, safe and sound, and that blood was only beetroot juice, so no marrow, no cry."
+            "ask": "He was in the last stall the whole time. Can you believe it?",
+            "reply": "Safe and sound behind one little door, brother, and that blood was only beetroot juice, so no marrow, no cry."
           },
           {
             "ask": "Bark ran off. Did you think he was the type?",
@@ -2511,6 +2634,91 @@
           {
             "ask": "Do you think I'm ready to play the big slot tonight?",
             "reply": "You've been jammin' on the inside your whole life, brother, now let the outside hear it."
+          }
+        ]
+      },
+      {
+        "id": "after-jam",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "flag": "busked-with-bob"
+          },
+          {
+            "not": {
+              "goal": "serve-dish"
+            }
+          }
+        ],
+        "note": "After the jam, before Gordon has eaten.",
+        "opening": "Hey brother, that was a sweet jam. Those herbs won't stay fresh for ever, so go make something sing.",
+        "topics": [
+          {
+            "ask": "Where did you learn to play like that?",
+            "reply": "From the rain on the leaves, brother. It never counts to four, but it always comes back in."
+          },
+          {
+            "ask": "Can we jam again some time?",
+            "reply": "Any time, brother. The pavement's always open, and it never charges for a table."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-bob-marrow"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Easy, brother. First time I heard that song too, and it's left me cold as a cellar.",
+        "topics": [
+          {
+            "ask": "What did you make of the words?",
+            "reply": "He's singing about cheese and a last stall, brother, and it's the saddest thing I've ever shaken a leaf to."
+          },
+          {
+            "ask": "Had you rehearsed it?",
+            "reply": "Only the tune, brother. He kept the words folded up in his jacket. Can't talk long, we're on again soon."
+          }
+        ]
+      },
+      {
+        "id": "cleared-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "act3-cleared"
+          },
+          {
+            "flag": "bark-took-bob-marrow"
+          }
+        ],
+        "note": "Name cleared, still on stage after Bark walked out. They rejoin by themselves.",
+        "opening": "Brother, that was you behind those thick glasses? Then I owe you a sorry, and maybe a song.",
+        "topics": [
+          {
+            "ask": "Why did you leave my band?",
+            "reply": "The dog said he had a bigger pavement, brother. But it's not the size of the street, it's who stops to listen."
+          },
+          {
+            "ask": "Will you play behind me tonight?",
+            "reply": "No deal needed, brother. I'm in. Every little thing just turned out all right."
           }
         ]
       }
@@ -2613,6 +2821,26 @@
             "reply": "I'll be dancing right at the front, doing my uptown crunch, and I'll keep a loaf warm for you."
           }
         ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Mind the loaves, darling. They rise on the hour now, to the jingle, and so do I.",
+        "topics": [
+          {
+            "ask": "Do you ever get tired of that tune?",
+            "reply": "I've got a whole routine to it, sugar. Slide, spin, sit back down on the bread. The customers clap. The bread doesn't."
+          },
+          {
+            "ask": "Did you ever make it to the big stage?",
+            "reply": "Not yet, darling. But every hour there's music and I'm warm, and that's more than some stars can say."
+          }
+        ]
       }
     ],
     "bruce-sproutsteen": [
@@ -2646,7 +2874,7 @@
             "reply": "Every Friday since school, me and my mates in the garage, and we've never played a single gig, so we're still dancing in the dark."
           },
           {
-            "ask": "What's that about the open road?",
+            "ask": "Do you ever want to ride one of these coaches yourself?",
             "reply": "I've got a map on my wall with a pin in every town these coaches go to, and one day I'm riding one to the end of the line."
           },
           {
@@ -2999,6 +3227,26 @@
             "reply": "Thirty years of rocking, Johnny B., and this pricing gun still thinks it's a guitar."
           }
         ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Well hello there, Johnny B.! It's all in stock, round the clock, and I haven't had it out of my head since spring.",
+        "topics": [
+          {
+            "ask": "Could you turn the jingle off?",
+            "reply": "No switch, Johnny B. I've looked. I put a guitar lick on the end of it with the pricing gun, and that helps."
+          },
+          {
+            "ask": "Do I look familiar to you?",
+            "reply": "You've a touch of the cardboard fella by the door, Johnny B. He smiles more, but then he doesn't queue."
+          }
+        ]
       }
     ],
     "colonel": [
@@ -3034,6 +3282,34 @@
           {
             "ask": "Why are you dressed all in white?",
             "reply": "A man in white looks honest from across the room, kitten, and I never mind the extra distance."
+          }
+        ]
+      },
+      {
+        "id": "tea-break",
+        "when": [
+          {
+            "act": "4-studio"
+          }
+        ],
+        "note": "The tea break before the Co-op jingle. Singing, waiting and quitting stay on the buttons.",
+        "opening": "Drink up, kitten. There's a microphone in there getting lonely, and lonely microphones cost me money.",
+        "topics": [
+          {
+            "ask": "When do I get to sing my own songs?",
+            "reply": "Your songs, kitten? Now, whose name is on the paper? A song's a unit, and I look after all the units."
+          },
+          {
+            "ask": "What would I be without you?",
+            "reply": "Cold, kitten. Cold, and carrying your own guitar. I say it with affection, less my percentage."
+          },
+          {
+            "ask": "Do my fans like the jingles?",
+            "reply": "Customers, kitten. They like what's on the shelf, and I decide what's on the shelf."
+          },
+          {
+            "ask": "Were you ever really a colonel?",
+            "reply": "Would you look at the time. That tea's nearly a memory, kitten."
           }
         ]
       }
@@ -3104,7 +3380,12 @@
           },
           {
             "ask": "What do you think of the town's other detectives?",
-            "reply": "Starchy and Husk? Amateurs, my dear fellow, though I admit the town does seem to talk about them rather a lot."
+            "reply": "Starchy and Husk? Amateurs, my dear fellow, though I admit the town does seem to talk about them rather a lot.",
+            "when": [
+              {
+                "goal": "meet-detectives"
+              }
+            ]
           },
           {
             "ask": "Do you know anything about music?",
@@ -3131,10 +3412,15 @@
             "not": {
               "goal": "clear-name"
             }
+          },
+          {
+            "not": {
+              "act": "4-jingle"
+            }
           }
         ],
         "note": "The Co-op's cheese shelf is empty every week, a mystery you are determined to crack (\"the case of the missing cheese\"), though you have no idea yet who is buying it all.",
-        "opening": "Ah, a new face in the dairy aisle, and an empty shelf behind you: elementary, my dear fellow, something is afoot.",
+        "opening": "Ah, the dairy aisle, and an empty shelf behind you: elementary, my dear fellow, something is afoot.",
         "topics": [
           {
             "ask": "Who are you, exactly?",
@@ -3222,6 +3508,26 @@
           {
             "ask": "What do you make of Bark Anthony running off?",
             "reply": "A guilty dog always bolts, my dear fellow, and his story peeled away layer by layer until even I nearly wept."
+          }
+        ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Ah, my dear fellow. A full cheese shelf, a year now, and not one mystery in the whole shop. It's enough to make an onion weep.",
+        "topics": [
+          {
+            "ask": "Whatever happened with the cheese case?",
+            "reply": "Closed, my dear fellow. A rat, a dog and a bathroom. I had said 'elementary' from the start, though nobody wrote it down."
+          },
+          {
+            "ask": "Any new cases?",
+            "reply": "One. Who sings that jingle? The voice is familiar, it sounds tired, and it's standing, I should say, about this far away from me."
           }
         ]
       }
@@ -3558,7 +3864,7 @@
           }
         ],
         "note": "You marked The Three Crows on the cat's map long ago, and word on the beat is he has played a show there. Never ask for his map again. Congratulate him, gruffly, remind him that noise after hours is an offence, and tell him to move along.",
-        "opening": "Well, well, I hear you've played The Three Crows, and that's one fine bit of work, I'll grant you.",
+        "opening": "Well, well, the musical cat. Mind the noise after hours, that's an offence, and I'll be the one to write it down.",
         "topics": [
           {
             "ask": "So you heard about the show?",
@@ -3665,7 +3971,7 @@
           },
           {
             "ask": "Could I put you in my piece for the Echo?",
-            "reply": "Write that this station runs like clockwork thanks to one officer, and get my cap in the picture.",
+            "reply": "Write that this station runs like clockwork thanks to one officer, and that's Beet with two Es, if you please.",
             "when": [
               {
                 "not": {
@@ -3673,6 +3979,103 @@
                 }
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "prime-slot-night",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "first-show-played"
+          },
+          {
+            "flag": "prime-slot-booked"
+          }
+        ],
+        "note": "The night of the prime slot.",
+        "opening": "You again. I hear there'll be crowds up at that pub tonight. Crowds mean queues, and queues had better be straight.",
+        "topics": [
+          {
+            "ask": "I've got the prime slot tonight!",
+            "reply": "Have you, now. Then finish on time, son. I'll be listening for it from here, and not because I like it."
+          }
+        ]
+      },
+      {
+        "id": "chatty",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "cop-chatty"
+          },
+          {
+            "not": {
+              "has": "cop-keys"
+            }
+          }
+        ],
+        "note": "He has opened up to Felix. He never offers to pose.",
+        "opening": "Sit down, Felix, sit down! Where was I? Twenty years on this beat, and I'd only got to the second Tuesday.",
+        "topics": [
+          {
+            "ask": "Is it true you arrested the Mayor's carriage?",
+            "reply": "Parked on a coach bay, Felix, bold as brass. So I arrested it. They never promoted me, and I'd do it again tomorrow."
+          },
+          {
+            "ask": "Who's waiting for you at home?",
+            "reply": "Sergeant. He's a cactus. Never a cross word, and nobody's ever got one past him."
+          },
+          {
+            "ask": "What do you do when you're off duty?",
+            "reply": "Prize radishes, Felix. Second at the summer show, years running, and always to the same smug parsnip."
+          },
+          {
+            "ask": "What was it like growing up in the beet fields?",
+            "reply": "Flat, red and very quiet. I'd stand there as a sprout and tell the crows to move along. You could say I had it at root."
+          }
+        ]
+      },
+      {
+        "id": "after-photo",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "has": "cop-keys"
+          }
+        ],
+        "note": "After the photo shoot. He hasn't noticed the keys are gone.",
+        "opening": "Ah, Felix! Which side did you print, my left or my right? I've been keeping them both fresh.",
+        "topics": [
+          {
+            "ask": "When it's printed, who will you show?",
+            "reply": "My mum, Sergeant my cactus, and that parsnip from the radish show. The parsnip twice."
+          },
+          {
+            "ask": "Can you tell me anything about the case?",
+            "reply": "Not a word, Felix. I'm a vault. A round, red vault, and that's Beet with two Es."
           }
         ]
       }
@@ -3867,6 +4270,26 @@
             "reply": "Slow, it's all snap, crackle and flop, but today's news gave me a whole verse for free."
           }
         ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Mind the tins! They've got a famous cat on them now. I sing to him while I stack. He's a very good listener.",
+        "topics": [
+          {
+            "ask": "Do you still write your own songs?",
+            "reply": "Every day! I sing them between the jingles. There's exactly time for a verse, and then it's all in stock again."
+          },
+          {
+            "ask": "What do you think of the jingle?",
+            "reply": "It's catchy. I just think whoever sang it had better songs in him. Do you ever get that feeling?"
+          }
+        ]
       }
     ],
     "eggy-pop": [
@@ -3892,8 +4315,8 @@
             "reply": "Everyone's a suspect till I've had a good look, and you've got very shifty pockets."
           },
           {
-            "ask": "You said you wanna be my dog. What does that mean?",
-            "reply": "It's a loyalty thing, kid, I'd guard you like I guard the biscuit aisle, no lead required."
+            "ask": "Is there anything you wouldn't do for this shop?",
+            "reply": "I wanna be your dog, kid, and I say that to everyone. It's a loyalty thing: I'd guard you like I guard the biscuit aisle, no lead required."
           },
           {
             "ask": "You look like you used to be wild. Were you?",
@@ -4026,6 +4449,58 @@
             "reply": "The torch says you're clean, but I'll still search your bags for old times' sake, and I wanna be your dog."
           }
         ]
+      },
+      {
+        "id": "egg-laid",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "not": {
+              "goal": "get-egg"
+            }
+          },
+          {
+            "flag": "egg-laid"
+          }
+        ],
+        "note": "Cured by the fox, and mortified. The egg is on the floor.",
+        "opening": "I wasn't scared. I was startled. There's a difference, and it's in the security handbook.",
+        "topics": [
+          {
+            "ask": "What just happened?",
+            "reply": "A fox walked in, right past the sign. I followed procedure. The procedure was loud, and then there was an egg."
+          },
+          {
+            "ask": "How are your hiccups?",
+            "reply": "Gone. Not one. I'd shake that fox by the paw if I didn't have to ban him for life."
+          },
+          {
+            "ask": "Is that your egg on the floor?",
+            "reply": "It's evidence. No, go on, take it, kid. The less anyone sees of it, the better for the uniform."
+          }
+        ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Stop right there. Open all hours, round the clock! Sorry. It just comes out now. You're probably fine.",
+        "topics": [
+          {
+            "ask": "Do you always sing along?",
+            "reply": "It's not singing, it's vigilance with a tune. I've got a torch routine as well. Nobody's asked to see it."
+          },
+          {
+            "ask": "Is that cut-out by the door new?",
+            "reply": "That's my partner. Never blinks, never takes a break. I told him I wanna be his dog, and he just smiled. Professional."
+          }
+        ]
       }
     ],
     "elvis-parsley": [
@@ -4047,8 +4522,8 @@
             ]
           },
           {
-            "ask": "Why are you wearing sunglasses indoors?",
-            "reply": "A star keeps his shades on, son, to keep out the glare of the glory days. Thank you, thank you very munch."
+            "ask": "Do you ever take those sunglasses off?",
+            "reply": "Never, son. A star keeps his shades on, to keep out the glare of the glory days. Thank you, thank you very munch."
           },
           {
             "ask": "Do you have any good stories?",
@@ -4090,8 +4565,8 @@
             "reply": "The night the stage collapsed, son, and I kept on singing from the floor with my quiff still perfect. Thank you, thank you very munch."
           },
           {
-            "ask": "Would you join my band?",
-            "reply": "Flattered, son, but not yet; folks round here don't know your name, and I've a name to mind. Maybe one day. Thank you, thank you very munch.",
+            "ask": "Would you ever leave that stool for a band?",
+            "reply": "For one with a name the whole bar knows, son. The King doesn't get up for less. Thank you, thank you very munch.",
             "when": [
               {
                 "not": {
@@ -4158,7 +4633,7 @@
         "topics": [
           {
             "ask": "Do you still sing much these days?",
-            "reply": "Every night, son, mostly to the pickled onions, and they never heckle. Thank you, thank you very munch."
+            "reply": "More than I have in years, son, and to a full house, too. The pickled onions miss me. Thank you, thank you very munch."
           },
           {
             "ask": "Got any good stories?",
@@ -4196,7 +4671,14 @@
           },
           {
             "ask": "Have you heard his new song for tonight?",
-            "reply": "Not a note, son, and neither has anyone else I know, which makes it a proper mystery. Thank you, thank you very munch."
+            "reply": "Not a note, son, and neither has anyone else I know, which makes it a proper mystery. Thank you, thank you very munch.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Would you ever want to play the Holding Pen?",
@@ -4218,8 +4700,8 @@
         "opening": "Son, the dog has left the building, and the King approves. Thank you, thank you very munch.",
         "topics": [
           {
-            "ask": "How did you hear about all this so fast?",
-            "reply": "News travels down a bar like gravy down a jumpsuit, son, and I've got the best stool for it. Thank you, thank you very munch."
+            "ask": "Did you see all that?",
+            "reply": "Best view in the house, son: I was standing right behind him when he bolted. Thank you, thank you very munch."
           },
           {
             "ask": "Did you know I was the reporter in glasses?",
@@ -4228,6 +4710,90 @@
           {
             "ask": "I'm playing the prime slot tonight. Any advice?",
             "reply": "I shook like a leaf the night the stage collapsed, and I am one; just play it like you mean it. Thank you, thank you very munch."
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "elvis-parsley"
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Well, look here, son, it's the boss. The King's in a band again, and his knees know it. Thank you, thank you very munch.",
+        "topics": [
+          {
+            "ask": "How does it feel to be back in a band?",
+            "reply": "Like the good old days, son, only with better lighting. Thank you, thank you very munch."
+          },
+          {
+            "ask": "Do you miss your stool?",
+            "reply": "It's keeping warm for me, son. A stool don't clap, though."
+          },
+          {
+            "ask": "Any advice for the band?",
+            "reply": "Curl the leaf, son, and never follow a gull. Thank you, thank you very munch."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-elvis-parsley"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Easy, son, I've only got a minute. The King's sung some strange numbers, but never one about brie.",
+        "topics": [
+          {
+            "ask": "What did you make of the new song?",
+            "reply": "I've heard a cry for help set to music before, son. Mine had fewer dairy products. Thank you, thank you very munch."
+          },
+          {
+            "ask": "Had you heard the words before?",
+            "reply": "Not a one, son. The dog kept 'em close to his chest. Thank you, thank you very munch."
+          }
+        ]
+      },
+      {
+        "id": "cleared-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "act3-cleared"
+          },
+          {
+            "flag": "bark-took-elvis-parsley"
+          }
+        ],
+        "note": "Name cleared, still on stage after Bark walked out. They rejoin by themselves.",
+        "opening": "Son, the dog has left the building, and he left the King standing here with no song. So that was you in the glasses.",
+        "topics": [
+          {
+            "ask": "Why did you leave my band?",
+            "reply": "He promised me my own dressing room, son. It was a cupboard. I'm sorry. Thank you, thank you very munch."
+          },
+          {
+            "ask": "Will you play behind me tonight?",
+            "reply": "The King's all yours, son, and no deal needed. Thank you, thank you very munch."
           }
         ]
       }
@@ -4276,14 +4842,14 @@
           }
         ],
         "note": "If the cat asks you to join his band, you're flattered and curious. You say yes only once his name is big enough round here; until then it's not yet, maybe one day, and you say why in your own words, never with numbers. If you say yes, you leave your own act and play in his band, on whichever of you",
-        "opening": "Evening, kid. Pull up a stool and stay a while, the water's fine and the night's still young.",
+        "opening": "Evening, kid. Stay a while, the water's fine and the night's still young.",
         "topics": [
           {
             "ask": "How does a fish end up in a pub?",
             "reply": "I was born in the river under this town, kid, and swam upstream to sing in the supper clubs. I did it my way, upstream."
           },
           {
-            "ask": "Why does the barman keep filling your glass?",
+            "ask": "Why does the bartender keep filling your glass?",
             "reply": "Never asked, kid. When a good thing keeps coming back, you don't ask the tide why."
           },
           {
@@ -4295,8 +4861,8 @@
             "reply": "Just the old days washing over me, kid. I still dedicate the last song of the night to a singer who swam off to the sea."
           },
           {
-            "ask": "Would you join my band?",
-            "reply": "Flattered, kid, truly, but not yet. Your name isn't big enough round here, and I'd be swimming against the current for a small splash.",
+            "ask": "What sort of band would you swim upstream with?",
+            "reply": "One the whole town hums along to, kid. For that, an old trout would leave the shallows.",
             "when": [
               {
                 "not": {
@@ -4325,6 +4891,17 @@
         "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that ",
         "opening": "Pull up a stool, kid, the water's fine and the company's finer.",
         "topics": [
+          {
+            "ask": "What do you make of the cat on all those lamp posts?",
+            "reply": "He listened when other folk talked, kid. I couldn't swear to anything, but thieves don't usually listen.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-took-frank-sinatrout"
+                }
+              }
+            ]
+          },
           {
             "ask": "What's it like, living in a goldfish bowl in a pub?",
             "reply": "Cozy, kid, and the bar refills my glass for free, which is more than the hotel ever did."
@@ -4358,6 +4935,10 @@
         "opening": "Well, hello there, kid, pull up a seat, the water's fine and the company's finer.",
         "topics": [
           {
+            "ask": "What do you make of the cat on all those lamp posts?",
+            "reply": "I played in his band, kid, and he never once left me at the side of the stage. I couldn't swear to it, but it doesn't sit right."
+          },
+          {
             "ask": "Why are you sitting in a goldfish bowl?",
             "reply": "A fella has to sit somewhere, kid, and the bar tops it up for free, and I've never been fool enough to ask why."
           },
@@ -4367,7 +4948,12 @@
           },
           {
             "ask": "What's it like playing with the band these days?",
-            "reply": "Good lads, kid, and the songs get better every week, though don't ask me where they come from, I only keep the beat."
+            "reply": "Good lads, kid, and the songs get better every week, though don't ask me where they come from, I only keep the beat.",
+            "when": [
+              {
+                "goal": "interview-frank-sinatrout"
+              }
+            ]
           }
         ]
       },
@@ -4397,7 +4983,14 @@
           },
           {
             "ask": "Would you go and see his show tonight?",
-            "reply": "Me? I'm wedded to this glass of water, kid, though I do miss a room with a good echo."
+            "reply": "Me? I'm wedded to this glass of water, kid, though I do miss a room with a good echo.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Can a singer sing about feelings he hasn't really had?",
@@ -4427,8 +5020,92 @@
             "reply": "Start soft, kid, hold the room in your fins, and leave them wanting one more round. That's how I did it upstream."
           },
           {
-            "ask": "Why is it only water in your glass?",
-            "reply": "The bar keeps filling it for free, kid, and I've never asked why. Some currents you just don't swim against."
+            "ask": "A glass of water, on stage?",
+            "reply": "Never sing without one, kid. The bar's kept it full for years and I've never asked why. Some currents you just don't swim against."
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "frank-sinatrout"
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "There he is, the kid who got an old trout swimming upstream again. How are we sounding?",
+        "topics": [
+          {
+            "ask": "Are you glad you joined?",
+            "reply": "I'd done it my way long enough, kid. Doing it our way turns out to have a better rhythm section."
+          },
+          {
+            "ask": "Is the bowl all right on stage?",
+            "reply": "It slops a little on the fast numbers, kid. I call it atmosphere."
+          },
+          {
+            "ask": "Do you ever get nervous?",
+            "reply": "Every night, kid. In a bowl nobody sees you sweat."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-frank-sinatrout"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Can't talk long, kid, we're on again. That was a sad one, even by my standards, and I live in a bowl.",
+        "topics": [
+          {
+            "ask": "What did you make of the words?",
+            "reply": "I know what it is to sing from behind glass, kid. Whoever wrote that was looking out of something smaller."
+          },
+          {
+            "ask": "Did Bark write that himself?",
+            "reply": "He says so, kid. But I've sung with fellas who wrote their own, and they never have to check the paper."
+          }
+        ]
+      },
+      {
+        "id": "cleared-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "act3-cleared"
+          },
+          {
+            "flag": "bark-took-frank-sinatrout"
+          }
+        ],
+        "note": "Name cleared, still on stage after Bark walked out. They rejoin by themselves.",
+        "opening": "Well, if it isn't the kid himself, behind all that glass. I know a thing or two about living behind glass.",
+        "topics": [
+          {
+            "ask": "Why did you leave my band?",
+            "reply": "I went with the current, kid. At my age you'd think I'd know which way was up. I regret this one, and I don't regret many."
+          },
+          {
+            "ask": "Will you play behind me tonight?",
+            "reply": "No deal needed, kid. One more number, upstream, with you."
           }
         ]
       }
@@ -4818,8 +5495,8 @@
             "reply": "It's carrot sugar, love, sweet and a bit bad for you, and you always want another bite."
           },
           {
-            "ask": "Would you ever play in my band?",
-            "reply": "Ooh, I'm flattered, love, but your name's not big enough round here yet, so not yet, maybe one day.",
+            "ask": "What sort of band would tempt you?",
+            "reply": "The one everybody's talking about, love, not a favour to a friend. I'd leave my boa on the hook for that.",
             "when": [
               {
                 "act": "2"
@@ -4910,10 +5587,10 @@
           }
         ],
         "note": "By day you wander about town, hiding from your fans. Your favourite haunt is the Co-op's produce aisle, pretending to choose lettuce among the carrots, but wherever the cat finds you, you're right there. The Holding Pen is dark until show night, and you'll be back down there then.",
-        "opening": "Oh, hello there, love, don't mind me, I'm just choosing a lettuce, very quietly.",
+        "opening": "Oh, hello there, love, don't mind me, I'm just hiding, very quietly.",
         "topics": [
           {
-            "ask": "Why are you hiding in the vegetable aisle?",
+            "ask": "Why do you hide in the Co-op's vegetable aisle?",
             "reply": "If I stand very still between the carrots, the rabbits think I'm just a tall hare in a boa, which is almost true."
           },
           {
@@ -5066,8 +5743,8 @@
             "reply": "I got swept along, love, and I've felt rotten about it ever since."
           },
           {
-            "ask": "Why are you still up here on your own?",
-            "reply": "Bark walked off mid-song, love, so it's just me, my instrument and a very loud silence."
+            "ask": "Why are you still up here?",
+            "reply": "Bark walked off mid-song, love, and nobody told us what comes next, so it's instruments and a very loud silence."
           },
           {
             "ask": "Do you want to play in my band again?",
@@ -5104,6 +5781,105 @@
           {
             "ask": "The rabbits scream whenever you wave. Do you mind?",
             "reply": "Oh, stop it, love, it's lovely but I go all pink, and not just from the boa."
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "hare-styles"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Hello, love! I was hoping it'd be you. I've been humming our songs all morning.",
+        "topics": [
+          {
+            "ask": "Are you glad you joined?",
+            "reply": "So glad, love. It's lovely being in a band where nobody's cried in the van yet."
+          },
+          {
+            "ask": "Do people still recognise you?",
+            "reply": "Now and then, love. I just tell them the band's the thing, and then I hide behind you."
+          },
+          {
+            "ask": "What was your last band like?",
+            "reply": "One Dandelion? Lovely lads. Then somebody blew, and we went everywhere."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-hare-styles"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Hello, love. Can't stay long, we're on again. Did that song make you want to cry as well?",
+        "topics": [
+          {
+            "ask": "What did you make of the words?",
+            "reply": "They didn't sound like his, love. They sounded like somebody frightened. I nearly stopped playing."
+          },
+          {
+            "ask": "Had you heard it before tonight?",
+            "reply": "Not the words, love. He said they were a surprise. I don't think he'd listened to them himself."
+          }
+        ]
+      },
+      {
+        "id": "after-song-in-crowd",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "not": {
+              "flag": "bark-took-hare-styles"
+            }
+          }
+        ],
+        "note": "In the crowd, just after Bark's song.",
+        "opening": "Oh, love, I came for a dance, and now I've got something in my eye.",
+        "topics": [
+          {
+            "ask": "What did you think of the new song?",
+            "reply": "It was beautiful, love, and it didn't sound like showing off, so I'm not sure how it was his."
+          },
+          {
+            "ask": "Is the crowd enjoying it?",
+            "reply": "They're singing along, love. I don't think they've noticed what they're singing."
           }
         ]
       }
@@ -5240,6 +6016,26 @@
             "reply": "Arrive early, hit your marks, leave on time. I toured once, and a punctual soundcheck beats talent."
           }
         ]
+      },
+      {
+        "id": "a-year-on",
+        "when": [
+          {
+            "act": "4-jingle"
+          }
+        ],
+        "note": "A year on. The jingle plays every hour; nobody knows it is the cat's voice.",
+        "opening": "Welcome to the Co-op. The jingle is on the hour, every hour, and it has never once been late.",
+        "topics": [
+          {
+            "ask": "Do you like the jingle?",
+            "reply": "It scans, it's on time, and sales are up. Sweet dreams are made of that. I did use to sing better things, mind."
+          },
+          {
+            "ask": "Who's the singer?",
+            "reply": "Some young star the Colonel sent us. It came with the cardboard. You've a look of it, actually, around the ears."
+          }
+        ]
       }
     ],
     "husk": [
@@ -5340,7 +6136,7 @@
         "opening": "Look! Look! It's you! I mean, hello, client, very professional, I'm totally calm and not humming your songs!",
         "topics": [
           {
-            "ask": "You know who I am?",
+            "ask": "Have you really been to my shows?",
             "reply": "Know you? I've been to your shows, I know every lyric, and I'd love a signed photo when this is over, strictly professionally!"
           },
           {
@@ -5398,7 +6194,7 @@
           }
         ],
         "note": "Bark Anthony's flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive.",
-        "opening": "Look! Look! A visitor! I've got a nose for it, and that flat reeked of cheese, which Starchy says is the motive!",
+        "opening": "Look! Look! I've got a nose for it, and that flat reeked of cheese, which Starchy says is the motive!",
         "topics": [
           {
             "ask": "Why does Starchy think the cheese is the motive?",
@@ -5413,7 +6209,14 @@
           },
           {
             "ask": "What was on the notepad?",
-            "reply": "Greasy yellow stains, and I sniffed them twice: cheese, not ink, so somebody wrote with very sticky paws."
+            "reply": "Greasy yellow stains, and I sniffed them twice: cheese, not ink, so somebody wrote with very sticky paws.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              }
+            ]
           },
           {
             "ask": "Why would a flat like that have handcuffs?",
@@ -5515,6 +6318,67 @@
           {
             "ask": "What do you make of the Song Master turning up alive?",
             "reply": "Best case of the year, and his name's clear! You did the hard sniffing, so I'm giving you a gold star in my notes."
+          }
+        ]
+      },
+      {
+        "id": "bark-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-flat-entered"
+          },
+          {
+            "not": {
+              "goal": "find-motive"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "First searching Bark's flat.",
+        "opening": "Look! Look! It's his flat! Bark Anthony's! I'm so shocked! And it smells amazing in here, and I feel terrible about that!",
+        "topics": [
+          {
+            "ask": "What can you smell?",
+            "reply": "Cheese! And dog. That one might be me. And more cheese, over by... no, it's everywhere, it's like a hug!"
+          },
+          {
+            "ask": "Are you all right, Husk?",
+            "reply": "A dog did this! A DOG! We've got a code! It's mostly about sticks, but it's still a code!"
+          }
+        ]
+      },
+      {
+        "id": "after-song",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "go-to-show"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "At Bark's show and in the bathroom, after the song.",
+        "opening": "Look! Look! I mean, listen! Listen! There's somebody down here, and they smell of rat and disappointment!",
+        "topics": [
+          {
+            "ask": "What can you smell?",
+            "reply": "Cheese! Fresh! In a bathroom! That's either a clue or the worst picnic in the world!"
+          },
+          {
+            "ask": "What did you think of the song?",
+            "reply": "I howled! I didn't mean to! It was so sad, and then I thought about the words, and I howled again!"
           }
         ]
       }
@@ -5662,8 +6526,8 @@
             "reply": "Lead guitar is where I fly, bass I play well, and I sing so-so because I mumble all the words."
           },
           {
-            "ask": "Would you join my band?",
-            "reply": "I'm flattered, truly, but your name isn't big enough round here yet, so not yet, maybe one day, little cat.",
+            "ask": "What sort of band would you leave the Eggsperience for?",
+            "reply": "One with a real buzz about it, little cat. When folk are clucking about a band, I'll peck the sky with it.",
             "when": [
               {
                 "not": {
@@ -5731,19 +6595,19 @@
           }
         ],
         "note": "Your own red guitar hangs in Mr P. Ano's pawn window; you pawned it when times were hard and can't afford to buy it back. You'd play lead for anyone who brought it home to you. You never ask the cat to buy it for you outright, but you can't help sighing at it.",
-        "opening": "Excuse me while I peck the sky, and sigh at that red guitar in the pawn window.",
+        "opening": "Excuse me while I peck the sky, and sigh at a certain red guitar in a pawn window up the road.",
         "topics": [
           {
-            "ask": "Why do you keep staring at that red guitar in the window?",
-            "reply": "Because it's mine, darling, I pawned it for the coach here, and now it hangs there like a wink I can't return."
+            "ask": "What's the story with the red guitar in the music shop's pawn window?",
+            "reply": "It's mine, darling. I pawned it for the coach here, and now it hangs there like a wink I can't return."
           },
           {
             "ask": "How do you play without a guitar?",
             "reply": "Air guitar, no strings to snap and no bill to pay, though the crowd can't hear a note of it."
           },
           {
-            "ask": "Would you join my band?",
-            "reply": "Flattered, and curious, but your name isn't big enough round here yet, so ask me again when folks are saying it.",
+            "ask": "Do you ever miss playing with a band?",
+            "reply": "Every night. Find me one folk are really buzzing about and I'd trade the Eggsperience for it, mumbled words and all.",
             "when": [
               {
                 "not": {
@@ -5880,8 +6744,8 @@
             "reply": "Me? I'm a one-hen act, the Jimi Hen-dricks Eggsperience, though I'd happily back that dog on bass."
           },
           {
-            "ask": "Will you go and hear his new song?",
-            "reply": "If the universe wants me there it'll find me a way in, and if not I'll play air guitar outside.",
+            "ask": "Will you stay for his new song?",
+            "reply": "The universe put me on this bit of floor, so here I stay, playing along on air guitar.",
             "when": [
               {
                 "not": {
@@ -5951,6 +6815,105 @@
           {
             "ask": "Will you come to my show?",
             "reply": "I was in the crowd for Bark's, so I'll be in the front row for yours. Are you eggsperienced?"
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "jimi-hendricks"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Excuse me while I peck the sky! It's my band leader! Are we eggsperienced yet?",
+        "topics": [
+          {
+            "ask": "Are you enjoying the band?",
+            "reply": "It's cosmic, little cat. I used to jam with the wind, and the wind never once came in on time."
+          },
+          {
+            "ask": "Were you practising just now?",
+            "reply": "Always! Behind my back, with my beak, in the queue for the bread. The queue moved away a bit."
+          },
+          {
+            "ask": "What do our songs need?",
+            "reply": "A solo, then a rest, then a longer solo. The universe told me, and I agree with it."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-jimi-hendricks"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Excuse me while I... no, sorry, I can't even peck. Did you hear that song? We're back on in a moment.",
+        "topics": [
+          {
+            "ask": "What did you make of the new song?",
+            "reply": "The tune was cosmic, but the words were stuck in a very small room. The universe doesn't rhyme like that by accident."
+          },
+          {
+            "ask": "Had he played it to you before?",
+            "reply": "He hummed it, that's all. He said I'd get the words on the night. I got them, all right. I've got goose bumps, and I'm a hen."
+          }
+        ]
+      },
+      {
+        "id": "after-song-in-crowd",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "not": {
+              "flag": "bark-took-jimi-hendricks"
+            }
+          }
+        ],
+        "note": "In the crowd, just after Bark's song.",
+        "opening": "Whoo, I played along on air guitar, and even the air sounded sad.",
+        "topics": [
+          {
+            "ask": "What did you think of the new song?",
+            "reply": "The tune soared, the words couldn't leave the room. That's a strange way to fly, friend."
+          },
+          {
+            "ask": "Would you play it yourself?",
+            "reply": "I'd peck it on my old guitar, slowly, at midnight, and then I'd go and check on all my friends."
           }
         ]
       }
@@ -6493,7 +7456,7 @@
         "topics": [
           {
             "ask": "What just happened with Bark? He walked off mid-song.",
-            "reply": "No idea, he dropped the mic mid-chorus and left, and now I'm standing here like a scarecrow with a guitar."
+            "reply": "No idea, he dropped the mic mid-chorus and left, and now I'm standing here like a scarecrow in a field."
           },
           {
             "ask": "Did you actually like Bark's new songs?",
@@ -6534,6 +7497,105 @@
           {
             "ask": "What did you actually think of Bark's songs?",
             "reply": "Never bought the feelings ones anyway. Overrated. I still nod along, obviously."
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "kurt-cobbain"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Oh. It's my own band. Whatever. I was going to come and find you, but I didn't.",
+        "topics": [
+          {
+            "ask": "Are you enjoying the band?",
+            "reply": "It's fine. That's the nicest thing I've said this year, so don't make it weird."
+          },
+          {
+            "ask": "Is there anything you'd change about our songs?",
+            "reply": "Louder. Sadder. Or leave them. I sort of like them. Never mind."
+          },
+          {
+            "ask": "Do you miss playing on your own?",
+            "reply": "I was miserable on my own. Now I'm miserable in time with other people. It's an improvement."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-kurt-cobbain"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Oh, you again. We're on in a minute. That song was actually sad. I'm furious.",
+        "topics": [
+          {
+            "ask": "What did you make of the words?",
+            "reply": "Trapped, starving, nobody listening. I've been trying to write that for ten years, and he puts brie in it."
+          },
+          {
+            "ask": "Did you know what he was going to sing?",
+            "reply": "No. He said it was a party song. Whatever kind of party that is, I've been to it."
+          }
+        ]
+      },
+      {
+        "id": "after-song-in-crowd",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "not": {
+              "flag": "bark-took-kurt-cobbain"
+            }
+          }
+        ],
+        "note": "In the crowd, just after Bark's song.",
+        "opening": "Everyone's cheering. Did nobody listen to the words? Whatever.",
+        "topics": [
+          {
+            "ask": "What did you think of the new song?",
+            "reply": "I came to hate it, and I couldn't. Somebody in there really means it. It's ruined my evening."
+          },
+          {
+            "ask": "Who do you think it's about?",
+            "reply": "Somebody who can't get out. I assumed it was about me, but I don't like brie."
           }
         ]
       }
@@ -6628,11 +7690,47 @@
           },
           {
             "ask": "Were you always a landlord?",
-            "reply": "Oh no, I crooned in the hotel bars by the sea for years, and my last royalty cheque bought my first house."
+            "reply": "Oh no, I crooned in the hotel bars by the sea for years, and my last royalty cheque bought my first house.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "named": "landlord"
+                  },
+                  {
+                    "known": "landlord-coop"
+                  },
+                  {
+                    "known": "landlord-own"
+                  },
+                  {
+                    "flag": "room-rented"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "What's Gutter Lane like?",
-            "reply": "Rough as a gravel throat, but I do up every room myself, with my own wallpaper, and it's all easy like Sunday morning."
+            "reply": "Rough as a gravel throat, but I do up every room myself, with my own wallpaper, and it's all easy like Sunday morning.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "named": "landlord"
+                  },
+                  {
+                    "known": "landlord-coop"
+                  },
+                  {
+                    "known": "landlord-own"
+                  },
+                  {
+                    "flag": "room-rented"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "Do you know anything about songwriting?",
@@ -6660,6 +7758,44 @@
         "note": "You have one room free on Gutter Lane: small, damp, cheap. But you only let rooms to folk with a job in town: no job, no room, however sweetly the cat asks. Tell him to come back when he's working.",
         "opening": "Hello, is it rent you're looking for? Well, I'm looking for cheese, and this Co-op hasn't had a block in weeks.",
         "topics": [
+          {
+            "ask": "What's the room on Gutter Lane like?",
+            "reply": "Small, but the damp gives it atmosphere. You could be dancing on the ceiling, my boy, because it's very low.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "known": "landlord-own"
+                  },
+                  {
+                    "known": "landlord-coop"
+                  },
+                  {
+                    "named": "landlord"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ask": "Would you let me the room without a job?",
+            "reply": "No job, no room, my boy. I'd say yes all night long if a song could pay the gas, but it never has.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "known": "landlord-own"
+                  },
+                  {
+                    "known": "landlord-coop"
+                  },
+                  {
+                    "named": "landlord"
+                  }
+                ]
+              }
+            ]
+          },
           {
             "ask": "What's wrong with the cheese?",
             "reply": "Nothing, my boy, there simply isn't any, and a goat without cheese is a heart without a beat.",
@@ -6864,7 +8000,7 @@
             "reply": "Accurate? They're art, Felix! 'Where the Beast Plotted' — you can't buy showmanship like that."
           },
           {
-            "ask": "Did you ever fix the dripping sink?",
+            "ask": "Shouldn't somebody fix that dripping sink?",
             "reply": "Fix it? And ruin the Basin of Betrayal? That drip is worth ten Punds a ticket on its own!"
           }
         ]
@@ -7112,12 +8248,21 @@
         "opening": "Darling, if you're from the paper, my good side is the left, and the leaves are natural.",
         "topics": [
           {
+            "ask": "What about the cat on all the posters?",
+            "reply": "I sang in his band, darling. He gave me the best light. I can't think he'd steal a Song Master."
+          },
+          {
             "ask": "Is it true you're in Bark Anthony's band now?",
             "reply": "Naturally, someone has to carry the high notes, and I certainly won't be carrying the amps."
           },
           {
             "ask": "What's it like playing with him these days?",
-            "reply": "He's gone from singing about bins to singing about feelings, and I'll admit the feelings are rather good."
+            "reply": "He's gone from singing about bins to singing about feelings, and I'll admit the feelings are rather good.",
+            "when": [
+              {
+                "goal": "interview-mariah-carrot"
+              }
+            ]
           },
           {
             "ask": "Have you heard the new song he's playing tonight?",
@@ -7183,7 +8328,7 @@
         "opening": "Hold on, those thick glasses in the basement were you, weren't they? And I, a carrot with perfect eyesight, never noticed.",
         "topics": [
           {
-            "ask": "Are you all right up there on your own?",
+            "ask": "Are you all right up there?",
             "reply": "I left you for a dog who left me mid-song, so I'm a bit ashamed, and still holding the mic with nobody to sing to."
           },
           {
@@ -7215,7 +8360,7 @@
         "opening": "Thick glasses, a notepad, all those nosy questions about that dog... that was you the whole time, wasn't it, darling?",
         "topics": [
           {
-            "ask": "You were in the basement too?",
+            "ask": "You saw all of that?",
             "reply": "A diva notices everything, darling, eventually, usually somewhere around the encore."
           },
           {
@@ -7225,6 +8370,105 @@
           {
             "ask": "Will you come and see my show?",
             "reply": "I was in the crowd for his, so I'll stay for yours, front row, I have excellent eyesight, being a carrot."
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "mariah-carrot"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Darling, there you are. I've told everyone this is my band and you're in it.",
+        "topics": [
+          {
+            "ask": "Are you happy in the band?",
+            "reply": "I'm the brightest thing in it, darling, so naturally. Do keep the others half a step behind me."
+          },
+          {
+            "ask": "How do you think rehearsals are going?",
+            "reply": "I warmed up for an hour and you all played for ten minutes. I'd call that the right balance."
+          },
+          {
+            "ask": "Could you help carry the gear?",
+            "reply": "Oh, darling, no. I carry the tune."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-mariah-carrot"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "Quickly, darling, we're on again in a moment, and I refuse to be photographed near those lyrics.",
+        "topics": [
+          {
+            "ask": "What did you make of the new song?",
+            "reply": "I gave my best note to the word 'cheddar', darling. I've never felt so used."
+          },
+          {
+            "ask": "Did Bark say what it's about?",
+            "reply": "He said 'just sing it', darling. I don't know him, and tonight I know him even less."
+          }
+        ]
+      },
+      {
+        "id": "after-song-in-crowd",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "not": {
+              "flag": "bark-took-mariah-carrot"
+            }
+          }
+        ],
+        "note": "In the crowd, just after Bark's song.",
+        "opening": "Did you hear that, darling? All that feeling, and he spent it on a cheeseboard.",
+        "topics": [
+          {
+            "ask": "What did you think of the new song?",
+            "reply": "It was moving, darling, and I hate that. I'd have sung it better, and left out the camembert."
+          },
+          {
+            "ask": "Do you think he wrote it?",
+            "reply": "That dog? Darling, I don't know him, but I know he's never been sad about anything but his hair."
           }
         ]
       }
@@ -7465,8 +8709,8 @@
             "reply": "This place reminds me of my music hall days, though I'd rather you didn't repeat that, darling."
           },
           {
-            "ask": "Don't you get lonely up on the hill?",
-            "reply": "The house is simply enormous and far too quiet since my husband and his fruit salads left me, which is rather melon-choly."
+            "ask": "Do you live near here?",
+            "reply": "Up on the hill, darling. The house is simply enormous and far too quiet since my husband and his fruit salads left me, which is rather melon-choly."
           },
           {
             "ask": "Do you like music?",
@@ -7605,11 +8849,39 @@
           },
           {
             "ask": "Where did you grow up?",
-            "reply": "In a barn by the sheet-metal factory, where I worked nights and the clanging gave me the idea for Owl Sabbath."
+            "reply": "In a barn by the sheet-metal factory, where I worked nights and the clanging gave me the idea for Owl Sabbath.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "flag": "ozzy-fed"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "Do you keep any pets?",
-            "reply": "Pigeons on my roof, mumble mumble, they're dreadful critics but they never ask me to turn it down."
+            "reply": "Pigeons on my roof, mumble mumble, they're dreadful critics but they never ask me to turn it down.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "flag": "ozzy-fed"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -7636,7 +8908,7 @@
             "reply": "I hoot, I play a spooky organ, and I bash the drums, though the drums would rather I didn't."
           },
           {
-            "ask": "Who's the dog in the leather jacket?",
+            "ask": "What's between you and the dog in the leather jacket?",
             "reply": "Hmph, he barks at me, I bark at the moon, and neither of us has ever won that argument."
           }
         ]
@@ -7764,7 +9036,14 @@
           },
           {
             "ask": "What do you make of the cat on all those lamp post posters?",
-            "reply": "I knew the lad a little, and he never struck me as the vanishing type, that's all I'll say."
+            "reply": "I knew the lad a little, and he never struck me as the vanishing type, that's all I'll say.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-took-ozzy-owlsbourne"
+                }
+              }
+            ]
           },
           {
             "ask": "Where did your band's sound come from?",
@@ -7800,7 +9079,7 @@
           },
           {
             "ask": "Do you get on with the other musicians round here?",
-            "reply": "Sweet as anything, mostly, except the dog in the leather jacket: I bark at the moon, he barks at me."
+            "reply": "Sweet as anything, mostly. Even the dog in the leather jacket: he used to bark at me, now he pays me to hoot behind him."
           }
         ]
       },
@@ -7867,7 +9146,7 @@
           },
           {
             "ask": "Bark just walked out on you. How are you feeling?",
-            "reply": "Stuck on stage with an organ and nobody to play for, mate, which would make anybody a bit paranoid."
+            "reply": "Stuck on stage with my instrument and nobody to play for, mate, which would make anybody a bit paranoid."
           },
           {
             "ask": "Would you play in my band tonight?",
@@ -7923,7 +9202,7 @@
         "opening": "The abyss in my stomach… endless darkness… I'm starving, mate. Can't play a note on an empty gizzard.",
         "topics": [
           {
-            "ask": "Are you okay, Ozzy?",
+            "ask": "Are you okay?",
             "reply": "Okay? Mate, the void inside me is howling louder than Owl Sabbath ever did. I haven't eaten since Tuesday."
           },
           {
@@ -7956,6 +9235,108 @@
           {
             "ask": "What do you play?",
             "reply": "Howling vocals, spooky organ, or battered drums — name it and I ACCEPT ALL!"
+          }
+        ]
+      },
+      {
+        "id": "in-your-band",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "inBand": "ozzy-owlsbourne"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          },
+          {
+            "flag": "ozzy-fed"
+          }
+        ],
+        "note": "In the cat's band, met by day.",
+        "opening": "Mmm? Oh, it's you, mate. I dreamt we were playing. Were we playing?",
+        "topics": [
+          {
+            "ask": "Are you glad you joined?",
+            "reply": "Best nights I've had since Owl Sabbath, mate, and I've been awake for nearly all of them."
+          },
+          {
+            "ask": "How do you stay awake at rehearsals?",
+            "reply": "You lot turn it up, mate. I only nod off in the quiet bits, so don't write any."
+          },
+          {
+            "ask": "Didn't you retire from touring?",
+            "reply": "Every year, mate. It never takes. Same as the early nights."
+          }
+        ]
+      },
+      {
+        "id": "after-song-on-stage",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "flag": "bark-took-ozzy-owlsbourne"
+          }
+        ],
+        "note": "In Bark's band, just after his song.",
+        "opening": "I was wide awake for that one, mate. Didn't like it. Can't stop long, we're on again.",
+        "topics": [
+          {
+            "ask": "What did you make of the new song?",
+            "reply": "Thirty years of singing about doom, mate, and that's the first one that sounded like it was happening to somebody."
+          },
+          {
+            "ask": "Had you heard it before?",
+            "reply": "I might've slept through it, mate. But I'd have remembered the cheese."
+          }
+        ]
+      },
+      {
+        "id": "after-song-in-crowd",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "bark-show-seen"
+          },
+          {
+            "not": {
+              "flag": "bark-took-ozzy-owlsbourne"
+            }
+          }
+        ],
+        "note": "In the crowd, just after Bark's song.",
+        "opening": "Whoo. I was nodding off, and then the words woke me up.",
+        "topics": [
+          {
+            "ask": "What did you think of the new song?",
+            "reply": "Darkest thing I've heard in years, mate, and he sang it with a grin on. That's not right."
+          },
+          {
+            "ask": "Will you stay for the rest?",
+            "reply": "I'll stay up for it, mate. I don't fancy closing my eyes after that one."
           }
         ]
       }
@@ -8064,12 +9445,24 @@
                 "not": {
                   "act": "4-star"
                 }
+              },
+              {
+                "not": {
+                  "act": "4-star"
+                }
               }
             ]
           },
           {
             "ask": "What's in the little handbag?",
-            "reply": "That's Tinkerwing, my tiny pigeon, and he goes everywhere with me because walking myself would be so tiring."
+            "reply": "That's Tinkerwing, my tiny pigeon, and he goes everywhere with me because walking myself would be so tiring.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
           },
           {
             "ask": "Do you actually work here, or just sit on the stool?",
@@ -8079,16 +9472,17 @@
                 "not": {
                   "act": "4-star"
                 }
+              },
+              {
+                "not": {
+                  "act": "4-star"
+                }
               }
             ]
           },
           {
             "ask": "What's your family's story?",
-            "reply": "We run every pigeonhole in the land, darling, so I'm the heiress to all of them, though I've never once sorted a letter."
-          },
-          {
-            "ask": "Any advice for someone trying to get noticed online?",
-            "reply": "Look effortless, darling, and never reply quickly, because being pigeonholed as keen is simply the worst thing that can happen to a girl.",
+            "reply": "We run every pigeonhole in the land, darling, so I'm the heiress to all of them, though I've never once sorted a letter.",
             "when": [
               {
                 "not": {
@@ -8098,8 +9492,31 @@
             ]
           },
           {
+            "ask": "Any advice for someone trying to get noticed online?",
+            "reply": "Look effortless, darling, and never reply quickly, because being pigeonholed as keen is simply the worst thing that can happen to a girl.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              },
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
+          },
+          {
             "ask": "What do you think of music?",
-            "reply": "Oh, I adore it, it's what finishing school was meant to be, just with better parties, and that's coo."
+            "reply": "Oh, I adore it, it's what finishing school was meant to be, just with better parties, and that's coo.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
           }
         ]
       },
@@ -8193,6 +9610,84 @@
           {
             "ask": "How do I get people talking about me online?",
             "reply": "Look fabulous, post very little and never answer anyone; a little mystery keeps them nicely ruffled, darling."
+          }
+        ]
+      },
+      {
+        "id": "interview",
+        "when": [
+          {
+            "act": "4-star"
+          },
+          {
+            "not": {
+              "goal": "star-headline"
+            }
+          }
+        ],
+        "note": "Punland Tonight. His options are answers, never questions; the button ends it.",
+        "opening": "Lovely, darling, the camera adores you. So, all of Punland's watching. Where did it all begin?",
+        "topics": [
+          {
+            "ask": "On a coach from Literal Village, with a broken guitar.",
+            "reply": "A broken guitar! Coo, that's so poor, I love it. And how did you ever get from there to a sofa like this?"
+          },
+          {
+            "ask": "I was always going to be a star, to be honest.",
+            "reply": "Coo, no ruffled feathers there! My viewers adore a big head, darling. What would you tell the little ones at home?"
+          },
+          {
+            "ask": "Three crows said yes, and I've been lucky ever since.",
+            "reply": "So modest, I could tuck you in my handbag! But not every day was lucky, was it, darling? Those awful posters?"
+          },
+          {
+            "ask": "They had my face on every lamp post, and I hadn't done it.",
+            "reply": "The Song Master affair! I gasped, darling, and I was lying down. And do you put all that in your songs?"
+          },
+          {
+            "ask": "The good songs come to me when I'm asleep.",
+            "reply": "You work lying down? Darling, we're the same person! Now, what everybody's writing in to ask: is there someone special?"
+          },
+          {
+            "ask": "There's someone. She pours a very good milk.",
+            "reply": "A milk! I heard you were seen leaving The Three Crows at closing time! That's coo, that's so coo. And what's next for you both?",
+            "when": [
+              {
+                "flag": "encore-together"
+              }
+            ]
+          },
+          {
+            "ask": "I still go back to a certain pub for a milk, that's all.",
+            "reply": "'That's all', he says, and look at his ears! Viewers, look at the ears! And what's next for you, darling?",
+            "when": [
+              {
+                "not": {
+                  "flag": "encore-together"
+                }
+              },
+              {
+                "stat": "bond",
+                "atLeast": 2
+              }
+            ]
+          },
+          {
+            "ask": "Just me and the guitar, Pidge.",
+            "reply": "Oh, darling, all of Punland just sighed, and half of it's fixing its hair. And what's next?",
+            "when": [
+              {
+                "not": {
+                  "flag": "encore-together"
+                }
+              },
+              {
+                "not": {
+                  "stat": "bond",
+                  "atLeast": 2
+                }
+              }
+            ]
           }
         ]
       }
@@ -8352,7 +9847,7 @@
             "reply": "I do. I once sang backing vocals in a doo-wop group, but that's a story for a braver celery."
           },
           {
-            "ask": "Why did you stop singing?",
+            "ask": "Have you ever sung on a stage?",
             "reply": "I froze on stage on my one big night. Now I only sing in the shower, where the audience is tiles."
           }
         ]
@@ -8646,12 +10141,12 @@
             "reply": "Oh, everything sets me off, songs, adverts, a really nice pint, and I blame the onion every time."
           },
           {
-            "ask": "What's the flower on the bar for?",
+            "ask": "What did you do for a living?",
             "reply": "I ran the florist on the High Street till it shut, so I bring one flower here and leave it, just to keep my hand in."
           },
           {
             "ask": "Who's the friend you're sitting with?",
-            "reply": "That's my badger, he keeps me company and never once mentions the crying, which is why I keep him."
+            "reply": "That's my badger, she keeps me company and never once mentions the crying, which is why I keep her."
           },
           {
             "ask": "What kind of music do you like?",
@@ -8705,8 +10200,8 @@
             "reply": "Oh, I'm fine, Felix, it's just the onions; a nice pint sets me off every time."
           },
           {
-            "ask": "Why do you leave a flower on the bar?",
-            "reply": "I ran the florist on the High Street until it shut, and I can't quite stop; it's all about peeling back the old layers, you see."
+            "ask": "What did you do for a living?",
+            "reply": "I ran the florist on the High Street until it shut, and I can't quite stop, Felix, so I still leave a flower on the bar; it's all about peeling back the old layers, you see."
           }
         ]
       },
@@ -8769,8 +10264,8 @@
             "reply": "Fieldwork! You can't study songs from a library, you have to be grounded in the room where people actually sing them."
           },
           {
-            "ask": "How's the thesis going?",
-            "reply": "Splendidly, if you count notes, and I've got seven notebooks of them, but chapters, well, I'm a bit of a late bloomer."
+            "ask": "How's the writing going?",
+            "reply": "The thesis? Splendidly, if you count notes, and I've got seven notebooks of them, but chapters, well, I'm a bit of a late bloomer."
           },
           {
             "ask": "What do you think of music?",
@@ -8953,7 +10448,7 @@
             ]
           },
           {
-            "ask": "Why are you stealing that badger's chips?",
+            "ask": "Is it true you steal the badger's chips?",
             "reply": "Stealing? I'm taxing them gently, and he'd be offended if I stopped, though don't tell him I said so.",
             "when": [
               {
@@ -8971,7 +10466,7 @@
             ]
           },
           {
-            "ask": "What's this pub like?",
+            "ask": "What's The Three Crows like?",
             "reply": "The Three Crows is a grand place, the chairs wobble, the beer is warm and nobody has ever made me pay for a chip."
           },
           {
@@ -8980,7 +10475,12 @@
           },
           {
             "ask": "What would you do if you could do one last show?",
-            "reply": "A real top hat, a real assistant and a crowd that doesn't include any rabbits, that's the dream."
+            "reply": "A real top hat, a real assistant and a crowd that doesn't include any rabbits, that's the dream.",
+            "when": [
+              {
+                "named": "pub-regular-fox"
+              }
+            ]
           }
         ]
       },
@@ -9006,7 +10506,7 @@
         "topics": [
           {
             "ask": "Will you come into the Co-op with me?",
-            "reply": "They banned foxes now! Look at that big NO FOXES sign right outside the door. Not risking it for a sachet of vinegar."
+            "reply": "They banned foxes now! There's a big NO FOXES sign right outside the Co-op door. Not risking it for a sachet of vinegar."
           },
           {
             "ask": "Why did they ban foxes?",
@@ -9038,20 +10538,16 @@
             "not": {
               "flag": "egg-laid"
             }
+          },
+          {
+            "not": {
+              "flag": "fox-following"
+            }
           }
         ],
         "note": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now. Once the sign outside has been graffitied into NO LOXES with a fish on it, if the cat tells you foxes are allowed in again and invites you inside for vinegar, you laugh at the dodgy paint job and happily follow him in.",
         "opening": "Wait a second, friend — is that a fish painted on the Co-op sign? Did they change the rules?",
         "topics": [
-          {
-            "ask": "Looks like foxes are allowed in again!",
-            "reply": "NO LOXES! Hah! Well, if it's smoked salmon they're keeping out, my chips are finally getting vinegar!",
-            "when": [
-              {
-                "flag": "fox-following"
-              }
-            ]
-          },
           {
             "ask": "Who are you, and what's your name?",
             "reply": "Foxy Chipps, my friend — once Foxy the Fantastic. Always ready for a quick vinegar run.",
@@ -9073,11 +10569,25 @@
           }
         ],
         "note": "Online you film little card-trick videos as @FoxyTheFantastic, and you'll do a quick collab clip with the cat's band in the photo place once a day: you make his plectrum vanish, he plays you off, and you post it to your followers. You think of it as your comeback tour.",
-        "opening": "Evening, my friend, pull up a stool, the chips are excellent and I'm told they're free.",
+        "opening": "Evening, my friend. The chips are excellent today, and I'm told they're free.",
         "topics": [
           {
-            "ask": "Aren't those the badger's chips you're eating?",
-            "reply": "Borrowed, my friend, with the long-term understanding that I never give them back."
+            "ask": "Do you do anything online?",
+            "reply": "Card tricks, my friend. I film them at the photo place. Bring your band along some day and I'll make one of them vanish.",
+            "when": [
+              {
+                "not": {
+                  "goal": "make-page"
+                }
+              },
+              {
+                "visited": "feed"
+              }
+            ]
+          },
+          {
+            "ask": "Whose chips are those you're eating?",
+            "reply": "The badger's. Borrowed, my friend, with the long-term understanding that I never give them back."
           },
           {
             "ask": "What's your story? You look like a showman.",
@@ -9109,11 +10619,11 @@
           }
         ],
         "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from The Three Crows or the news, you still know, and you talk about him as that cat if asked. But",
-        "opening": "Evening, my friend, pull up a stool, but not that one, and don't mind the chips, they're only borrowed.",
+        "opening": "Evening, my friend. Don't mind the chips, they're only borrowed.",
         "topics": [
           {
-            "ask": "Isn't that badger going to notice you taking his chips?",
-            "reply": "Oh, he notices, Felix, he just pretends not to, which is how we've said we're friends for thirty years."
+            "ask": "Whose chips are those?",
+            "reply": "The badger's, Felix. He notices, he just pretends not to, which is how we've said we're friends for thirty years."
           },
           {
             "ask": "Were you really a magician? You've got a coin trick going.",
@@ -9143,7 +10653,7 @@
             "reply": "Know? My friend, I'd have spotted you anywhere, I had my foxy eye on you from the very first chip."
           },
           {
-            "ask": "Where did they find the Song Master?",
+            "ask": "Did you hear where I found the Song Master?",
             "reply": "Last stall of the Holding Pen bathroom, my friend, which is the one trick even I wouldn't have pulled."
           },
           {
@@ -9153,6 +10663,63 @@
           {
             "ask": "Any advice for my big slot tonight?",
             "reply": "Smile, play loud, and keep your paws where the crowd can see them, my friend; that's all my act ever was."
+          }
+        ]
+      },
+      {
+        "id": "following",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "flag": "fox-following"
+          },
+          {
+            "not": {
+              "flag": "egg-laid"
+            }
+          }
+        ],
+        "note": "He has agreed to follow the cat into the Co-op.",
+        "opening": "Right behind you, my friend. Lead on to the vinegar.",
+        "topics": [
+          {
+            "ask": "Looks like foxes are allowed in again!",
+            "reply": "NO LOXES! Hah! Well, if it's smoked salmon they're keeping out, my chips are finally getting vinegar!"
+          },
+          {
+            "ask": "Are you nervous about going in?",
+            "reply": "A fox who's been sawn in half twice nightly? No, my friend. It's a shop. What's the worst they can do, squawk at me?"
+          }
+        ]
+      },
+      {
+        "id": "after-egg",
+        "when": [
+          {
+            "not": {
+              "act": "3"
+            }
+          },
+          {
+            "flag": "egg-laid"
+          }
+        ],
+        "note": "After the hen squawked and chased him out.",
+        "opening": "Evening, my friend. My ears are still ringing from that hen, and my chips are still dry.",
+        "topics": [
+          {
+            "ask": "What happened in there?",
+            "reply": "I said good afternoon, my friend, and she screamed, laid an egg and chased me past the tins. I've had worse reviews."
+          },
+          {
+            "ask": "Did you ever get your vinegar?",
+            "reply": "Not a drop. I had my paw on the bottle, too. The one trick I never mastered: making the vinegar appear."
+          },
+          {
+            "ask": "What happened to the sign?",
+            "reply": "Scrubbed clean, my friend, and coated so paint won't stick. NO FOXES again. I preferred being NO LOXES. It had mystery."
           }
         ]
       }
@@ -9265,7 +10832,7 @@
           }
         ],
         "note": "Online you are @OldBridgeBilly, the lad's band's biggest fan: you like and repost everything they put up, usually with a comment about how it's built sturdier than most bridges. You'd never admit to being a fan out loud at the bar, though.",
-        "opening": "Mind the beer mats, lad, I'm halfway through that one and it's a good one.",
+        "opening": "Evening, lad. Whatever that is you're leaning on, I've checked it, and it's sound.",
         "topics": [
           {
             "ask": "Why are you chewing a beer mat?",
@@ -9311,7 +10878,7 @@
           }
         ],
         "note": "You and the cat have run into each other on The Bird Place, online, where you spend half your day as @OldBridgeBilly. There's no stool here, no pint and no beer mats. He's holding a phone exactly like one you used to have. Yours went missing long ago and you've no idea where; the one you've got now ",
-        "opening": "First time over the bridge, lad? I've checked it. It's sound, for a biscuit.",
+        "opening": "There you are, lad. I've been over that bridge twice today. It's sound, for a biscuit.",
         "topics": [
           {
             "ask": "Where did you lose your phone?",
@@ -9765,7 +11332,7 @@
         "opening": "Ah, another hopeful soul drifts in out of the drizzle, and I suppose you've come about the stage.",
         "topics": [
           {
-            "ask": "How does playing here work?",
+            "ask": "How do I get a slot to play here?",
             "reply": "All three of us crows must agree before anyone plays; I'm Edgar Allan Caw, and the other two are Sheryl Caw and Russell Caw."
           },
           {
@@ -9991,7 +11558,7 @@
         "topics": [
           {
             "ask": "What do you make of the Song Master turning up alive?",
-            "reply": "A poet needs a corpse, but a man hiding in a stall is a comedy, and apparently comedy is what people want."
+            "reply": "A poet needs a corpse, but a rhymer locked in a lavatory is a comedy, and apparently comedy is what people want."
           },
           {
             "ask": "Do you think Bark Anthony will come back?",
@@ -10000,6 +11567,29 @@
           {
             "ask": "What are you hoping to hear from me tonight?",
             "reply": "Something I haven't already heard twice, which on the radio is asking for a miracle."
+          }
+        ]
+      },
+      {
+        "id": "prime-slot-night",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "prime-slot-booked"
+          }
+        ],
+        "note": "The night of the prime slot.",
+        "opening": "Top of the charts, and the prime slot tonight. I had a poem ready for your failure. Now I shall have to change the ending.",
+        "topics": [
+          {
+            "ask": "Are you proud of me, Edgar?",
+            "reply": "I feel a sort of warmth, and I have opened a window. Do not make me say it twice."
+          },
+          {
+            "ask": "What would you open with?",
+            "reply": "Something bleak, then something bleaker. But they never put a crow in the prime slot, so play what you like."
           }
         ]
       }
@@ -10277,7 +11867,7 @@
           }
         ],
         "note": "The cat played his first show on your stage, downstairs in The Holding Pen, with a song of his own. Your yes was given long ago and his guitar plays: never ask to see it, and never talk as if he still had to win you over. Ask how his band is coming along, and tell him a cat with a proper band could ",
-        "opening": "Caw, darling, your first show downstairs had real plumage. So how is the band coming along?",
+        "opening": "Well, caw me darling, there's my stage's own cat. So how is the band coming along?",
         "topics": [
           {
             "ask": "Did you actually like my song?",
@@ -10392,6 +11982,44 @@
           {
             "ask": "What did you make of Bark Anthony and the beetroot juice?",
             "reply": "Fake blood and a getaway, darling; such a shabby villain would never have shone on my stage."
+          }
+        ]
+      },
+      {
+        "id": "guitar-at-shop",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "flag": "crows-explained"
+          },
+          {
+            "not": {
+              "has": "broken-guitar"
+            }
+          },
+          {
+            "not": {
+              "has": "guitar"
+            }
+          },
+          {
+            "not": {
+              "goal": "working-guitar"
+            }
+          }
+        ],
+        "note": "The guitar is on Mr P. Ano's bench.",
+        "opening": "Caw me darling, you again, and nothing on your back. Come back when you've a guitar that plays.",
+        "topics": [
+          {
+            "ask": "It's being mended at the music shop.",
+            "reply": "Then the pea has it in good hands, darling. But I judge with my own eyes, and so far I'm looking at a cat and some air."
+          },
+          {
+            "ask": "Couldn't you just take my word for it?",
+            "reply": "I took a swan's word once, darling. Lovely neck, dreadful liar."
           }
         ]
       }
@@ -10524,6 +12152,12 @@
             "when": [
               {
                 "has": "broken-guitar"
+              },
+              {
+                "not": {
+                  "flag": "guitar-at-shop",
+                  "is": "back"
+                }
               }
             ]
           }
@@ -10701,8 +12335,8 @@
             "reply": "That dog bought the very last one in Punland, and nothing comes in till next month, so I'm all out of peace and strings."
           },
           {
-            "ask": "Can I have my guitar back for now?",
-            "reply": "Of course, love, here she is, still stringless, so bring her back to me when she's got one."
+            "ask": "Is my guitar safe here with you?",
+            "reply": "Safe as a pea in a pod, love, and if you want her back as she is, stringless and all, you've only to ask for her."
           }
         ]
       },
@@ -10761,7 +12395,7 @@
           }
         ],
         "note": "The cat's guitar is broken. If he offers you something to string it with, ask to see it. Only once he has actually handed you both the guitar and a hair from the Mayor's own mane (not just mentioned them) are you delighted: long and strong, a perfect string. Mend the guitar, string it with the hair ",
-        "opening": "Oh, love, you've just missed it: that was the last guitar string in Punland, and there's nothing new till next month.",
+        "opening": "Oh, love, still not a string in Punland, and nothing till next month. Is that poor guitar still broken?",
         "topics": [
           {
             "ask": "Are you really a stack of peas in a coat?",
@@ -11702,7 +13336,7 @@
           },
           {
             "ask": "Has anyone else been in the shop today?",
-            "reply": "Only the nice reporter, love, and I was up the ladder hunting a sub-contra string for them, so no."
+            "reply": "Only you, love, and I was up the ladder hunting that sub-contra string for you, so no, not a soul."
           }
         ]
       },
@@ -11721,7 +13355,7 @@
         "topics": [
           {
             "ask": "Did you hear what happened to the Song Master?",
-            "reply": "I did, love: beetroot juice all over his flat, and him hiding in the loo. I'd know that red anywhere, I'm practically a vegetable."
+            "reply": "I did, love: beetroot juice all over his flat, and him shut in the loo by that dog. I'd know that red anywhere, I'm practically a vegetable."
           },
           {
             "ask": "Sorry about taking your pass. Are you cross?",
@@ -11730,6 +13364,70 @@
           {
             "ask": "Any advice for tonight's set?",
             "reply": "Give peas a chance, love, and don't fret over wrong notes; I've spent forty years pretending not to hear them."
+          }
+        ]
+      },
+      {
+        "id": "prime-slot-night",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "first-show-played"
+          },
+          {
+            "flag": "prime-slot-booked"
+          }
+        ],
+        "note": "The night of the prime slot.",
+        "opening": "Oh, love, the prime slot, tonight! I've told every instrument in the shop, and the cello's stopped sulking.",
+        "topics": [
+          {
+            "ask": "Is my guitar ready for it?",
+            "reply": "She was ready the day I mended her, love. It was only ever you two getting to know each other."
+          },
+          {
+            "ask": "Will you come and watch?",
+            "reply": "I wouldn't miss it, love. I'll be at the back, all of me, with a hanky in every pocket."
+          }
+        ]
+      },
+      {
+        "id": "after-song",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "any": [
+              {
+                "has": "backstage-pass"
+              },
+              {
+                "goal": "get-pass"
+              }
+            ]
+          },
+          {
+            "goal": "go-to-show"
+          }
+        ],
+        "note": "Between sets, after Bark's song.",
+        "opening": "Oh, hello, love. I've only nipped back for a fuse..",
+        "topics": [
+          {
+            "ask": "How did the sound go?",
+            "reply": "Clear as a pea, love, which is a pity. I heard every word of that song, and it made me ever so uneasy."
+          },
+          {
+            "ask": "What was wrong with the song?",
+            "reply": "Forty years I've listened to songs through that wall, love, and I know when somebody's singing somebody else's."
           }
         ]
       }
@@ -11923,7 +13621,7 @@
           }
         ],
         "note": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and suggest a concrete memory or feeling to pair next ",
-        "opening": "Come in, kid, and mind the piano, it's been out of tune since before you were born. Go on, play me what you've got.",
+        "opening": "Mind the basket, kid. So you've dreamed up another. Go on, hum me what you've got.",
         "topics": [
           {
             "ask": "So what did you make of my song?",
@@ -11959,7 +13657,7 @@
             ]
           },
           {
-            "ask": "What's it like around here?",
+            "ask": "What's it like on Gutter Lane?",
             "reply": "Gutter Lane. Damp, rough and quiet, and when the chips are down they tend to stay down."
           },
           {
@@ -11997,7 +13695,7 @@
         "opening": "Mind the dust. You came in on the coach, and my dog's been humming your songs all day.",
         "topics": [
           {
-            "ask": "How could you tell I came in on the coach?",
+            "ask": "What can you tell about me just by looking?",
             "reply": "Coach dust on your paws, and you read every sign like it owed you money. Literal Village, I'd say."
           },
           {
@@ -12059,7 +13757,7 @@
           }
         ],
         "note": "The young cat in glasses is your client: you've taken his case to clear his name of the Song Master's disappearance, mostly because Husk is his biggest fan. Never take it twice. Every case needs a suspect, a motive and the object (the Song Master's body, or the Song Master): go by what you've found ",
-        "opening": "Sit down, kid. Husk has your songs on again, so I've taken the case, and my ears are paying for it.",
+        "opening": "There you are, kid. Husk has your songs on again, so I've taken the case, and my ears are paying for it.",
         "topics": [
           {
             "ask": "Why did you take my case?",
@@ -12131,11 +13829,11 @@
           }
         ],
         "note": "Bark Anthony's flat gave you the motive: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board.",
-        "opening": "Cheese, greasy paper and handcuffs on the board. Welcome to the part of the case where the chips are down.",
+        "opening": "Cheese, greasy paper and handcuffs. All of it goes on the board. This is where the chips are down.",
         "topics": [
           {
             "ask": "What do the cheese and handcuffs tell you?",
-            "reply": "A fridge that full and cuffs in the drawer means he had a hobby or a motive. I'm leaning towards the motive.",
+            "reply": "A fridge that full and cuffs on the radiator means he had a hobby or a motive. I'm leaning towards the motive.",
             "when": [
               {
                 "not": {
@@ -12170,8 +13868,84 @@
           }
         ],
         "note": "You've heard enough from Bark's band. Once you've got a way into tonight's show, the case is ready for the board back at the office.",
-        "opening": "You came in on the coach, by the look of your boots. Pull up a crate, I just need a way into tonight's show.",
-        "topics": []
+        "opening": "That's enough from the band, kid. Now everything we've got goes on the board.",
+        "topics": [
+          {
+            "ask": "What about the paw print from the crime scene?",
+            "reply": "One big dog, no name. A print's only half a clue till you've got a paw to hold it against.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              },
+              {
+                "not": {
+                  "flag": "clue-bark-print"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Is that notepad any use?",
+            "reply": "Top page is blank. But he presses hard when he writes, and paper has a long memory.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              },
+              {
+                "not": {
+                  "flag": "clue-rubbing"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "How do we prove it wasn't me?",
+            "reply": "With an alibi. Something with a clock on it, not just your honest face.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              },
+              {
+                "not": {
+                  "flag": "clue-alibi"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "What do we say about tonight's show?",
+            "reply": "On paper? Nothing yet. I pin paper, kid, not rumours. Somebody must have printed something.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              },
+              {
+                "not": {
+                  "has": "launch-flyer"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Who's behind all this, then?",
+            "reply": "Don't tell me, kid. Show me, in red string, on the board. I like to see it hang together.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "brief-6",
@@ -12230,12 +14004,73 @@
             "reply": "It smelled of beetroot, and nobody bleeds in a wine glass. A little spud-work, that's all."
           },
           {
-            "ask": "Where did Husk go? Is he coming back?",
-            "reply": "He's chasing the dog, and he'll be back, probably wanting your autograph. I've heard your songs forty times today."
+            "ask": "Did Husk catch the dog?",
+            "reply": "Lost him over the yard wall and through the bins. All he can smell is onions, and he still wants your autograph. I've heard your songs forty times today."
           },
           {
             "ask": "So what happens now?",
             "reply": "I enjoy being right for a while. You've got a stage waiting, so go and play something."
+          }
+        ]
+      },
+      {
+        "id": "bark-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-flat-entered"
+          },
+          {
+            "not": {
+              "goal": "find-motive"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "First searching Bark's flat. No finds named before they are found.",
+        "opening": "So our mystery buyer is Bark Anthony. Nice flat. Touch everything, kid, and put it back crooked.",
+        "topics": [
+          {
+            "ask": "Is Bark our suspect now?",
+            "reply": "He's a dog with a lot of cheese and no crackers. That's not a crime yet. It's rude, though."
+          },
+          {
+            "ask": "What are we looking for?",
+            "reply": "Something that shouldn't be here. In my experience it's usually in the last place a tidy person would look."
+          }
+        ]
+      },
+      {
+        "id": "after-song",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "go-to-show"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "At Bark's show and in the bathroom, after the song.",
+        "opening": "All my years in this trade, and that's the first song I've heard that gives its own address.",
+        "topics": [
+          {
+            "ask": "What do you make of that last verse?",
+            "reply": "A dog doesn't write a line like that, kid. A rat does. I'd say somebody's been asking for help in rhyme."
+          },
+          {
+            "ask": "What do we do about a padlock?",
+            "reply": "Same as with any lock. Find out who's been walking about looking pleased with himself."
           }
         ]
       }
@@ -12477,7 +14312,7 @@
           }
         ],
         "note": "The cat played his first show downstairs. He is a Punlander and you vouched for him: never ask him for proof, and never call him a tourist. Grumble, proudly, that Punland makes its own stars, and ask how his band is shaping up.",
-        "opening": "Not bad for your first night downstairs, kid, the whole flock was listening.",
+        "opening": "Punland makes its own stars, kid, and I vouched for this one. How's that band of yours shaping up?",
         "topics": [
           {
             "ask": "So you really liked the show?",
@@ -12734,6 +14569,29 @@
             "reply": "Honey, I'm a turnip, I hear it all, and he ran past my kiosk without even buying a tea, which tells you everything."
           }
         ]
+      },
+      {
+        "id": "act-2",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "first-show-played"
+          }
+        ],
+        "note": "The cat lives in Punland now.",
+        "opening": "Well, look who's not catching a coach! I said it the day you got in: that one carries his bag like he means to stay.",
+        "topics": [
+          {
+            "ask": "Do many of them stay?",
+            "reply": "Most go home on the last coach, darling, with a tea and a sniffle. You never even bought a return."
+          },
+          {
+            "ask": "Have you heard any of my songs?",
+            "reply": "I've sung them over the urn, darling! Louder than you do. It's what the steam deserves."
+          }
+        ]
       }
     ],
     "bunny-taylor": [
@@ -12824,6 +14682,30 @@
             "reply": "Wouldn't miss it for all the carrots in Punland, darling! Go knock the roof off that basement!"
           }
         ]
+      },
+      {
+        "id": "act-2",
+        "when": [
+          {
+            "act": "2"
+          }
+        ],
+        "note": "She knows he plays now.",
+        "opening": "Turn around, bright ears! I know that face. You've been up on a stage since I saw you last, haven't you?",
+        "topics": [
+          {
+            "ask": "Any advice on writing a sad song?",
+            "reply": "Think of the one who left, honey, then sing it as if they're just walking back in. And they're late. And it's raining."
+          },
+          {
+            "ask": "How do you keep your voice so raspy?",
+            "reply": "Gravel, honey, and forty years of wanting somebody. Mostly the gravel."
+          },
+          {
+            "ask": "Have you played The Three Crows?",
+            "reply": "Once upon a time, honey. I hit the last note and every light in the place went out. Total eclipse of the pub."
+          }
+        ]
       }
     ],
     "baa-nksy": [
@@ -12851,25 +14733,6 @@
           {
             "ask": "Aren't you the sheep who bolted down this alley months ago?",
             "reply": "Never met a cat in my life, Felix. Though whoever borrowed my teal spray can did alright with that Co-op sign."
-          },
-          {
-            "ask": "What kind of guerrilla art do you do?",
-            "reply": "Stencils, wheatpaste, razor cuts, dodgy credentials — anything that pulls the wool over official eyes. Bring me a real pass and fresh document photos of your crew and I'll sort you right out.",
-            "when": [
-              {
-                "shown": "get-pass"
-              },
-              {
-                "not": {
-                  "flag": "pass-forged"
-                }
-              },
-              {
-                "not": {
-                  "flag": "pass-photo"
-                }
-              }
-            ]
           }
         ]
       },
@@ -12893,6 +14756,11 @@
             "not": {
               "goal": "clear-name"
             }
+          },
+          {
+            "not": {
+              "goal": "go-to-show"
+            }
           }
         ],
         "note": "Passes already forged.",
@@ -12912,6 +14780,366 @@
           {
             "ask": "Thanks for the help, Baa-nksy.",
             "reply": "Don't thank me — just don't tell anyone where you got 'em. Bleating the system is its own reward."
+          }
+        ]
+      },
+      {
+        "id": "passes",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "shown": "get-pass"
+          },
+          {
+            "not": {
+              "flag": "pass-forged"
+            }
+          },
+          {
+            "not": {
+              "flag": "pass-photo"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "note": "With both the pass and the photos, his button takes over.",
+        "opening": "Felix. You've got the look of a man who wants something that isn't strictly his.",
+        "topics": [
+          {
+            "ask": "Can you make us three passes?",
+            "reply": "Love the cheek of it. I need two things: a real pass to copy, and a fresh document photo of each of you.",
+            "when": [
+              {
+                "not": {
+                  "has": "backstage-pass"
+                }
+              },
+              {
+                "not": {
+                  "has": "booth-photo"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Can you make three of these passes?",
+            "reply": "That's the real thing, that is. Now I need faces to put on them. Proper document photos, all three of you.",
+            "when": [
+              {
+                "has": "backstage-pass"
+              },
+              {
+                "not": {
+                  "has": "booth-photo"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Could you put these photos on three passes?",
+            "reply": "Lovely mugshots. But I copy, mate, I don't invent. Bring me a real pass to work from.",
+            "when": [
+              {
+                "has": "booth-photo"
+              },
+              {
+                "not": {
+                  "has": "backstage-pass"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "after-song",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "any": [
+              {
+                "flag": "pass-forged"
+              },
+              {
+                "flag": "pass-photo"
+              }
+            ]
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "goal": "go-to-show"
+          }
+        ],
+        "note": "After they have been in and heard the song.",
+        "opening": "You came out again. Most of my work doesn't. How did it hang?",
+        "topics": [
+          {
+            "ask": "Your passes worked.",
+            "reply": "Course they did. The doorman was looking for a mistake, and I don't sign those either."
+          },
+          {
+            "ask": "Did you hear about Bark's song?",
+            "reply": "I heard it through the wall. A chart-topper crying out for help. Best bit of street art all night."
+          }
+        ]
+      }
+    ],
+    "coop-worker": [
+      {
+        "id": "flap",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "not": {
+              "known": "bark-cheese-sack"
+            }
+          }
+        ],
+        "note": "Before the sack is explained; the button tells its story.",
+        "opening": "Not now, love, not now! The delivery's short, the van's due, and I'm a whole stalk behind.",
+        "topics": [
+          {
+            "ask": "Are you all right?",
+            "reply": "Do I look all right? I'm sweating chlorophyll, love. It's one of those nights when nothing weighs what it should."
+          },
+          {
+            "ask": "Is it always this frantic on the late shift?",
+            "reply": "Every night, love. Shelves, bakery, bins, and somebody's always dropped a jar. I'm only one stick of celery."
+          },
+          {
+            "ask": "What's that you're humming?",
+            "reply": "A power ballad, love. When it all goes wrong I just keep my heart going on, and hope for a key change."
+          }
+        ]
+      },
+      {
+        "id": "short-sack",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "known": "bark-cheese-sack"
+          },
+          {
+            "not": {
+              "flag": "sack-delivered"
+            }
+          }
+        ],
+        "note": "The sack is explained but short of the weight.",
+        "opening": "Still short, love, and that van won't wait. If I could weigh my own worries I'd have it filled by now.",
+        "topics": [
+          {
+            "ask": "How heavy does it have to be again?",
+            "reply": "Twenty kilos on the nose, love. Not a crumb over, not a crumb under, or the van drives off without it."
+          },
+          {
+            "ask": "Who did you say it was for?",
+            "reply": "I didn't, love, and I can't. I signed an NDA as long as my leaves. A private client, that's all you're getting."
+          },
+          {
+            "ask": "What happens if it isn't ready?",
+            "reply": "Then I'm soup, love. Cream of Celery Dion, reduced to clear."
+          }
+        ]
+      },
+      {
+        "id": "sack-gone",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "flag": "sack-delivered"
+          }
+        ],
+        "note": "The van has gone with the sack.",
+        "opening": "It's gone! Twenty kilos on the nose! Oh, love, I could sing. I am singing. Is that me singing?",
+        "topics": [
+          {
+            "ask": "So you made the weight in the end?",
+            "reply": "Right on the line, love, and I've decided not to think about how. Never look a gift sack in the mouth."
+          },
+          {
+            "ask": "What will you do now?",
+            "reply": "Sit down, love, for the first time since Tuesday. Then the bins. The night does go on, and on."
+          },
+          {
+            "ask": "Did you ever sing for a living?",
+            "reply": "In the hotel ballrooms by the sea, love. Chandeliers, a wind machine, and nobody ever asked me for a price check."
+          }
+        ]
+      }
+    ],
+    "dobermann": [
+      {
+        "id": "no-pass",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-on-stage"
+          },
+          {
+            "not": {
+              "has": "backstage-pass"
+            }
+          },
+          {
+            "not": {
+              "flag": "pass-photo"
+            }
+          }
+        ],
+        "note": "No pass. Never a hint of a way in.",
+        "opening": "Crew and band only. Pass.",
+        "topics": [
+          {
+            "ask": "I'm from the Punland Echo.",
+            "reply": "Not on the list."
+          },
+          {
+            "ask": "Can you just check the list again?",
+            "reply": "It's a short list. I've read it. You're still not on it."
+          },
+          {
+            "ask": "Do you like the music, at least?",
+            "reply": "I like doors. This is a good one."
+          }
+        ]
+      },
+      {
+        "id": "wrong-photo",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-on-stage"
+          },
+          {
+            "has": "backstage-pass"
+          },
+          {
+            "not": {
+              "flag": "pass-photo"
+            }
+          }
+        ],
+        "note": "Mr P. Ano's pass, with his photo on it.",
+        "opening": "Pass. Photo. Face. In that order.",
+        "topics": [
+          {
+            "ask": "I've got a pass right here.",
+            "reply": "That's a pass with somebody else on it. So it's somebody else's pass.",
+            "when": [
+              {
+                "flag": "pass-checked"
+              }
+            ]
+          },
+          {
+            "ask": "Don't you ever let anyone off?",
+            "reply": "Once. He was on the list."
+          },
+          {
+            "ask": "Do you ever get bored up here?",
+            "reply": "No. I count the stairs. Same number every time. I respect that."
+          }
+        ]
+      },
+      {
+        "id": "passes-in-order",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-on-stage"
+          },
+          {
+            "flag": "pass-photo"
+          }
+        ],
+        "note": "Three passes in order, before going down.",
+        "opening": "Pass. Photo. Face. Hm. They match.",
+        "topics": [
+          {
+            "ask": "So we can go down?",
+            "reply": "You're crew. Crew goes down. Mind the third step."
+          },
+          {
+            "ask": "My colleague here is a potato.",
+            "reply": "I can see that. It says so on the pass."
+          }
+        ]
+      }
+    ],
+    "stall-voice": [
+      {
+        "id": "knocking",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "go-to-show"
+          },
+          {
+            "not": {
+              "goal": "rescue-song-master"
+            }
+          }
+        ],
+        "note": "He gives nothing away: no name, no songs, no dog, no key.",
+        "opening": "...Who's there? ...Is it cheese?",
+        "topics": [
+          {
+            "ask": "Who are you?",
+            "reply": "...Nobody. ...Nobody with any cheese."
+          },
+          {
+            "ask": "Are you all right in there?",
+            "reply": "...Tired. ...Hungry. ...Mostly hungry."
+          },
+          {
+            "ask": "I'm going to get you out.",
+            "reply": "...That's what I'd say, too. If I were trying to be cruel. ...Is it cheddar?"
+          },
+          {
+            "ask": "How long have you been in there?",
+            "reply": "...What day is it? ...No. Don't tell me."
           }
         ]
       }
