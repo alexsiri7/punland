@@ -1,4 +1,5 @@
-import { type ActId, allHold, type Content, type Effect, type GameState, goalAsk, goalTree, hintAskPrompt, isGoalShown } from '../domain';
+import { type ActId, allHold, type CharacterId, type Content, type Effect, type GameState, goalAsk, goalTree, hintAskPrompt, isGoalShown } from '../domain';
+import { offerEcho } from '../presentation/ui';
 import { canGive, triggersOf } from '../rules';
 import { storedLines } from './storedLines';
 
@@ -6,7 +7,7 @@ import { storedLines } from './storedLines';
 export interface StoryAsk {
   readonly ask: string;
   readonly effects: readonly Effect[];
-  /** The line as the game stores it, its `{protagonist}` not filled in; null when the game makes the question from an objective's name. */
+  /** The line as the game stores it, its `{protagonist}` not filled in; null when the game makes the question from an objective's or item's name. */
   readonly stored: string | null;
 }
 
@@ -43,7 +44,12 @@ export function storyAsks(content: Content, state: GameState, character: string)
       .map(({ goal }) => ({ ask: hintAskPrompt(goal.name), stored: null, effects: [] })),
   );
   const said = storedLines(content).saidTo(character).map((say) => ({ ask: say.replaceAll('{protagonist}', content.protagonist.name), stored: say, effects: [] }));
-  return [...live, ...topics, ...hints, ...said];
+  // "Ask for: Glass of milk" is a button of the game's, made from the item.
+  const askedFor = (Object.hasOwn(content.characters, character) ? (content.characters[character as CharacterId]?.triggers ?? []) : [])
+    .filter(({ ask }) => ask === undefined)
+    .flatMap(({ onFire }) => onFire.flatMap(({ effects }) => effects))
+    .flatMap((e) => ('give' in e && Object.hasOwn(content.items, e.give) ? [{ ask: offerEcho({ kind: 'ask', trigger: '', item: e.give, name: content.items[e.give]!.name }), stored: null, effects: [] }] : []));
+  return [...live, ...topics, ...hints, ...said, ...askedFor];
 }
 
 export const storyAsk = (asks: readonly StoryAsk[], ask: string): StoryAsk | undefined => asks.find((a) => sameQuestion(a.ask, ask));

@@ -144,6 +144,8 @@ frontend/
                         ready to play, built like a Play from Annie of an act plus conditions made to hold; no saves;
                         the presets themselves are content, content/presets.json, edited in Annie, schema 1.99),
                         chatEdits.ts (dev mode's "Edit chat" on the dev site: the chat just had, fixed, kept in Annie as a written-chat stage),
+                        storyRules.ts (all the story requires and gives in a character's chats, read from its triggers, deals, facts,
+                        outcomes and hotspots, for Edit chat to show and change, saved by Annie's POST /game/rules),
                         storedLines.ts (which stored line was said, the ones the game says by itself, and fixing one in the game being played),
                         spokenLines.ts (dev mode's Lines log on the dev site: which stored line was said, and fixing it in Annie and in the game being played),
                         characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in

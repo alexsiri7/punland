@@ -4,6 +4,8 @@ export {
   apply,
   CHAT_DISTANCE,
   canGive,
+  JOIN_QUESTION,
+  REVEAL_QUESTION,
   gameSeed,
   pointsTo,
   referrals,

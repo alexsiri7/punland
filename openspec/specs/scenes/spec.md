@@ -1304,20 +1304,42 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 #### Scenario: Saying when an option shows
 - GIVEN the game is played from Annie, and the player has chatted with a character
 - WHEN the player opens "Edit chat"
-- THEN the editor says in words when the chosen stage plays, and offers under each of the player's lines, and for each other written option of the stages that hold, whether it shows any time, only while the conditions picked hold (each marked true now or not), or never
-- AND an option the story sets off says so instead
+- THEN the editor lists the conditions the chosen stage plays under, to change, and offers under each of the player's lines, and for each other written option of the stages that hold, whether it shows any time, only while the conditions picked hold (each marked true now or not), or never
+- AND an option the story sets off shows what the story requires instead
 - AND "Save to Annie" keeps the conditions on that option in every stage that holds and offers it
 
 #### Scenario: Saying what an option gives
 - GIVEN the game is played from Annie, and the player has chatted with a character
 - WHEN the player opens "Edit chat"
-- THEN each option can be given an item, an objective to add or complete, a place on the map, a fact or a story flag, kept with it by "Save to Annie", and an option the story sets off says what the story gives for it
-- AND while a condition or a gift is not picked yet, "Save to Annie" saves nothing and asks for it
+- THEN each option can be given an item, an objective to add or complete, a place on the map, a fact or a story flag, kept with it by "Save to Annie"
+- AND while a condition, a gift or its number is not picked yet, "Save to Annie" saves nothing and asks for it
 
 #### Scenario: Fixing a cutscene's line
 - GIVEN the game is played from Annie, and a cutscene's exchange has played in the drawer
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the line as it was and as fixed is sent to Annie, and the editor says it is saved
+
+#### Scenario: Keeping a chat that moved the story on
+- GIVEN the answer moved the story on, so the stage that holds now is a later one
+- WHEN the chat is saved to that stage
+- THEN the stage keeps its own opening, and a reworded opening goes to the stage the chat opened with
+
+### Requirement: Changing what the story requires and gives
+"Edit chat" SHALL show all the story requires and gives for each of the player's lines it answers, the game's own buttons included, and say when picking it closes the conversation, and SHALL list what else the story does in chats with the character. Each condition and gift SHALL be there to change, add or remove. "Save to Annie" SHALL send each changed list to where the game stores it, and the game being played SHALL follow it from then on. When Annie refuses, the editor SHALL say why.
+
+#### Scenario: Asking for something with the game's own button
+- GIVEN the game is played from Annie, and the player has picked "Ask for: Glass of milk" in a chat with the bartender
+- WHEN the player opens "Edit chat"
+- THEN the line shows what the bartender's trigger requires, that it gives the glass of milk, and that it closes the conversation, and the opening line is there once
+- AND a condition added there is sent to Annie for that trigger, and no written option is made of the line
+
+#### Scenario: Finding what the story does with a character
+- WHEN the player opens "What the story does in chats with" the character
+- THEN its triggers, deals, the facts it can tell, the outcomes of its improvised conversations and what its hotspots do are there, each with all it requires and gives
+
+#### Scenario: Changing only what is given
+- WHEN what a moment gives is changed
+- THEN the lines, moves and sounds it plays stay as they were, and what is added comes before anything that ends the act, the day or the chat
 
 ### Requirement: Fixing a spoken line
 On the dev site, playing a game from Annie with dev mode on, the dev column SHALL log the lines the game says outside a chat, newest first, those said before dev mode was turned on included. A line the content stores SHALL offer "Edit", which shows it as stored; any other SHALL offer none. Saving SHALL send it as it was and as fixed to Annie, and the game being played SHALL say the fix from then on. When Annie refuses, the log SHALL say why.

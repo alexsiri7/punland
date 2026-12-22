@@ -2506,7 +2506,7 @@ body {
 
 .chat-editor-lines li {
   display: grid;
-  grid-template-columns: calc(110px * var(--s)) 1fr;
+  grid-template-columns: calc(110px * var(--s)) minmax(0, 1fr);
   gap: calc(8px * var(--s));
   align-items: start;
 }
@@ -2598,6 +2598,51 @@ body {
   color: var(--ui-text);
   font: inherit;
   cursor: pointer;
+}
+
+.chat-editor-when h4 {
+  margin: calc(4px * var(--s)) 0 0;
+  font: inherit;
+  color: var(--label-text);
+}
+
+.chat-editor-rules section {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4px * var(--s));
+}
+
+.chat-editor-about {
+  flex: 0 1 auto;
+  min-width: 0;
+  display: flex;
+  gap: calc(6px * var(--s));
+}
+
+.chat-editor .chat-editor-number {
+  width: calc(76px * var(--s));
+  padding: calc(4px * var(--s)) calc(6px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+}
+
+/* "One of these is true:", its own list under it. */
+.chat-editor-when li.chat-editor-nested,
+.chat-editor-lines .chat-editor-when li.chat-editor-nested {
+  flex-wrap: wrap;
+}
+
+.chat-editor-nested > .chat-editor-about {
+  order: 1;
+  flex: 1 0 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-left: calc(18px * var(--s));
 }
 
 .chat-editor-now {

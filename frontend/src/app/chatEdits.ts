@@ -1,9 +1,10 @@
-import { type ActId, type ChatGift, type ChatStage, type ChatTopic, chatStages, type Condition, type Content, type Effect, type GameState, nameOf, type WrittenChats } from '../domain';
-import type { ChatEditTarget, ChatLine, EditableLine, EditableOption, EditedLine, EditedOption, OptionChanges, Picker } from '../presentation/ui';
+import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type GameState, nameOf, type WrittenChats } from '../domain';
+import type { ChangedRule, ChatEditTarget, ChatLine, EditableLine, EditableOption, EditedLine, EditedOption, EditorPickers, MoreEdits, OptionChanges, StoryRules } from '../presentation/ui';
 import { ANNIE_ORIGIN } from './annie';
 import { type StoredLines, storedLines } from './storedLines';
 import { sameQuestion, type StoryAsk, storyAsk, storyAsks, withoutButton } from './storyAsks';
-import { conditionPicker, giftPicker, stageContext } from './chatConditions';
+import { conditionPicker, giftPicker } from './chatConditions';
+import { asStored, momentOf, refOf, ruleAt, type RuleRef, setRule, type StoryMoment, storyMoments } from './storyRules';
 
 /**
  * Fixing a chat in dev mode (scenes spec, "Dev mode", "Fixing a chat", Alex 2026-12-16): on the dev
@@ -22,14 +23,14 @@ export interface AnnieRef {
 export const NEW_STAGE = '+new';
 
 /** Where a chat with `character` can be kept now: its stages that hold, most particular first, then a new one. */
-export function editTargets(chats: WrittenChats, content: Content, state: GameState, character: string, picker: Picker<Condition> = conditionPicker(content, state)): ChatEditTarget[] {
+export function editTargets(chats: WrittenChats, content: Content, state: GameState, character: string): ChatEditTarget[] {
   const act = content.acts.find((a) => a.id === state.act);
   const holding = chatStages(chats, content, state, character).map((stage) => ({
     id: stage.id,
     label: `${stage.id}${(stage.when?.length ?? 0) === 0 ? ' (any time)' : ''}${stage.note ? `: ${short(stage.note)}` : ''}`,
-    context: stageContext(picker, stage.when),
+    when: stage.when ?? [],
   }));
-  return [...holding, { id: NEW_STAGE, label: `A new stage, ${act ? act.name : 'this act'} only`, context: stageContext(picker, [{ act: state.act as ActId }]) }];
+  return [...holding, { id: NEW_STAGE, label: `A new stage, ${act ? act.name : 'this act'} only`, when: [{ act: state.act as ActId }] }];
 }
 
 const short = (text: string): string => (text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text);
@@ -104,14 +105,62 @@ export function editedStages(target: ChatStage, holding: readonly ChatStage[], l
   return [...(kept === target ? [] : [kept]), ...rest.filter(({ stage, now }) => now !== stage).map(({ now }) => now)];
 }
 
-/** The chat's lines, with how each of the player's stands: as the written chats say, or the story when it answers. */
-function withOptions(lines: readonly EditableLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[], tell: (effects: readonly Effect[]) => string[]): EditableLine[] {
+/** The chat's lines, with how each of the player's stands: as the written chats say, or the story when it answers, with all that requires and gives. */
+function withOptions(lines: readonly EditableLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[], momentFor: (ask: string) => StoryMoment | undefined): EditableLine[] {
   return lines.map((line) => {
     if (line.by !== 'player' || line.automatic !== undefined) return line;
     const topic = topics.find((t) => sameQuestion(t.ask, line.text));
-    const moment = storyAsk(story, line.text);
-    return { ...line, gives: topic?.gives ?? [], ...(moment ? { when: 'story', story: tell(moment.effects) } : { when: topic?.when ?? [] }) };
+    const moment = momentFor(line.text);
+    const button = moment !== undefined && isButton(moment, line.text);
+    if (!moment && !storyAsk(story, line.text)) return { ...line, gives: topic?.gives ?? [], when: topic?.when ?? [] };
+    return { ...line, gives: topic?.gives ?? [], when: 'story', ...(moment && { story: moment }), ...(button && { button }) };
   });
+}
+
+/** A list the story keeps as it was and as changed, as Annie takes it. */
+type RuleEdit = RuleRef & { readonly was: readonly unknown[] | null; readonly now: readonly unknown[] };
+
+/** The lists changed from what the game being played has, each once: what was saved already is no change. */
+function ruleEdits(content: Content, rules: readonly ChangedRule[]): RuleEdit[] {
+  return [...new Map(rules.map(({ key, now }) => [key, now]))]
+    .map(([key, now]) => ({ ...refOf(key), was: ruleAt(content, refOf(key)), now }))
+    .filter(({ was, now }) => JSON.stringify(was ?? []) !== JSON.stringify(now));
+}
+
+const isButton = (moment: StoryMoment, said: string): boolean => moment.buttons.some((ask) => sameQuestion(ask, said));
+
+/**
+ * What the character says to one of the game's own buttons is a line the game stores, not a
+ * written answer: each is marked with it as stored.
+ */
+function withButtonAnswers(lines: readonly EditableLine[], character: string, momentFor: (ask: string) => StoryMoment | undefined, find: (said: string) => string | null): EditableLine[] {
+  let moment: StoryMoment | undefined;
+  return lines.map((line) => {
+    if (line.automatic !== undefined) return line;
+    if (line.by === 'player') {
+      const now = momentFor(line.text);
+      moment = now && isButton(now, line.text) ? now : undefined;
+    } else if (line.by === character && moment) {
+      const automatic = find(line.text);
+      if (automatic !== null && moment.lines.includes(automatic)) return { ...line, automatic };
+    }
+    return line;
+  });
+}
+
+/** The lines that make the written chat: not what the game says by itself, nor its own buttons with what was answered to them. */
+function writtenLines(edited: readonly EditedLine[], momentFor: (ask: string) => StoryMoment | undefined): { written: EditedLine[]; left: EditedLine[] } {
+  const [written, left]: [EditedLine[], EditedLine[]] = [[], []];
+  let button = false;
+  for (const line of edited) {
+    if (line.automatic !== undefined) continue;
+    if (line.by === 'player') {
+      const moment = momentFor(line.was);
+      button = moment !== undefined && isButton(moment, line.was);
+    }
+    (button ? left : written).push(line);
+  }
+  return { written, left };
 }
 
 /** The written questions of the stages that hold that the chat didn't ask, each once, shown now or not. */
@@ -166,6 +215,13 @@ export const saveToAnnie = (
   fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
 ): Promise<string | null> => postToAnnie(annie, `chats/${encodeURIComponent(character)}`, { stage }, fetch);
 
+/** Keeps what the story requires or gives, as changed, where the Annie project stores each list, all or none; answers null when kept, or why not. */
+const saveRulesToAnnie = (
+  annie: AnnieRef,
+  edits: readonly RuleEdit[],
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | null> => postToAnnie(annie, 'rules', { edits }, fetch);
+
 /** Fixes one stored line in the Annie project, wherever it is said word for word; answers null when fixed, or why not. */
 export const saveLineToAnnie = (
   annie: AnnieRef,
@@ -217,7 +273,7 @@ export function storedFixes(edited: readonly EditedLine[], story: readonly Story
     const moment = line.by === 'player' && line.text !== '' ? storyAsk(story, line.was) : undefined;
     const text = withoutButton(line.text);
     if (!moment || text === '' || text === withoutButton(line.was)) continue;
-    if (moment.stored === null) problems.push(`“${short(line.was)}”: Not saved: the game makes this question from its objective's name. Change the objective in Annie.`);
+    if (moment.stored === null) problems.push(`“${short(line.was)}”: Not saved: the game makes this question from the name of its objective or item. Change that in Annie.`);
     else fixes.push({ by: line.by, text, was: moment.stored });
   }
   return { fixes, problems };
@@ -255,6 +311,23 @@ export function withFixes(lines: readonly ChatLine[], edited: readonly EditedLin
   });
 }
 
+/**
+ * The chat without its opening line, when that is another stage's: an answer that moved the story
+ * on is kept in the stage after it, which has an opening of its own. Reworded, the opening goes
+ * back to the stage it came from, `opened`.
+ */
+export function withoutOthersOpening(lines: readonly EditedLine[], stages: readonly ChatStage[], target: string, character: string): { lines: readonly EditedLine[]; opened?: ChatStage } {
+  const asked = lines.findIndex((line) => line.by === 'player');
+  const isOpening = (line: EditedLine, i: number) => line.by === character && (asked < 0 || i < asked);
+  const opening = lines.filter(isOpening);
+  const said = opening.map(({ was }) => was).join(' ');
+  if (opening.length === 0 || stages.some((s) => s.id === target && s.opening === said)) return { lines };
+  const from = stages.find((s) => s.opening === said);
+  if (!from) return { lines };
+  const text = opening.map((line) => line.text).filter((line) => line !== '').join(' ');
+  return { lines: lines.filter((line, i) => !isOpening(line, i)), ...(text !== '' && text !== said && { opened: { ...from, opening: text } }) };
+}
+
 /** What "Edit chat" opens with: whom it was with, the names of who spoke, and where it can go. */
 export function chatEditing(
   read: () => { content: Content; state: GameState; chats: () => Promise<WrittenChats> },
@@ -268,8 +341,9 @@ export function chatEditing(
     targets: readonly ChatEditTarget[];
     cutscene?: boolean;
     others?: readonly EditableOption[];
-    pickers?: { conditions: Picker<Condition>; gifts: Picker<ChatGift> };
-    save(lines: readonly EditedLine[], target: string, others?: readonly EditedOption[]): Promise<string | null>;
+    pickers?: EditorPickers;
+    story?: readonly StoryRules[];
+    save(lines: readonly EditedLine[], target: string, more?: MoreEdits): Promise<string | null>;
   }) => void,
   fetch?: typeof globalThis.fetch,
 ): (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean, past?: PastChat) => Promise<void> {
@@ -283,46 +357,82 @@ export function chatEditing(
     };
     const title = nameOf(content, state, character);
     const name = (by: string) => (by === 'player' ? content.protagonist.name : nameOf(content, state, by));
+    const gifts = giftPicker(content);
+    const pickers: EditorPickers = { conditions: conditionPicker(content, state), gifts: gifts.written, effects: gifts.story, changes: gifts.changes };
+    const moments = storyMoments(content, state, character, gifts.changes);
+    /** Keeps the story's lists changed where Annie stores them, and in the game being played; what went wrong, or null. */
+    const keepRules = async (rules: readonly ChangedRule[]): Promise<string | null> => {
+      const edits = ruleEdits(content, rules);
+      const problem = edits.length === 0 ? null : await saveRulesToAnnie(annie, edits.map((edit) => ({ ...edit, was: edit.was && asStored(content, edit.was), now: asStored(content, edit.now) })), fetch);
+      if (problem === null) for (const edit of edits) setRule(content, edit, edit.now);
+      return problem;
+    };
     if (cutscene) {
       // A cutscene's lines are the game's stored lines: each fixed one is fixed where Annie keeps it.
-      open(host, { title, character, name, lines, targets: [], cutscene: true, save: async (edited) => kept(edited, await saveLinesToAnnie(annie, edited, fetch)) });
+      open(host, {
+        title,
+        character,
+        name,
+        lines,
+        targets: [],
+        cutscene: true,
+        pickers,
+        story: moments,
+        save: async (edited, _target, { rules = [] } = {}) => {
+          const problem = await keepRules(rules);
+          if (problem !== null) return problem;
+          const none = rules.length > 0 && edited.every((line) => line.text === line.was.trim());
+          return kept(edited, none ? null : await saveLinesToAnnie(annie, edited, fetch));
+        },
+      });
       return;
     }
     const all = await chats();
-    const picker = conditionPicker(content, state);
     const holding = chatStages(all, content, state, character);
-    const gifts = giftPicker(content);
     const topics = holding.flatMap((stage) => stage.topics);
     const story = storyAsks(content, state, character);
     const stored = storedLines(content);
-    const chat = withAutomatic(lines, stored, story);
+    const momentFor = (ask: string) => momentOf(content, state, moments, (a) => sameQuestion(a, ask));
+    const chat = withButtonAnswers(withAutomatic(lines, stored, story), character, momentFor, stored.find);
+    const shown = withOptions(withEnds(chat, holding, character), topics, story, momentFor);
     open(host, {
       title,
       character,
       name,
-      lines: withOptions(withEnds(chat, holding, character), topics, story, gifts.effects),
-      targets: editTargets(all, content, state, character, picker),
+      lines: shown,
+      targets: editTargets(all, content, state, character),
       others: otherOptions(lines, topics.filter((t) => stored.automatic('player', t.ask) === null), story),
-      pickers: { conditions: picker, gifts },
-      save: async (edited, target, others = []) => {
+      pickers,
+      story: moments.filter((moment) => !shown.some((line) => line.story === moment)),
+      save: async (edited, target, { others = [], stageWhen, rules = [] } = {}) => {
         const latest = await chats();
-        // The lines the game says by itself are no part of the written chat, nor a question in it.
-        const written = edited.filter((line) => line.automatic === undefined);
+        const { written, left } = writtenLines(edited, momentFor);
         const { fixes, problems } = storedFixes(edited, story);
-        const stages = editedStages(
-          targetStage(latest, state, character, target, new Date().toISOString().slice(0, 10)),
-          chatStages(latest, content, state, character),
-          written,
-          others,
-          character,
-        );
-        if (stages.length === 0 && fixes.length === 0 && problems.length === 0) return 'Nothing to save: no line of theirs is left, and no option was changed.';
+        for (const line of left) {
+          if (line.text !== line.was.trim() && !storyAsk(story, line.was)) problems.push(`“${short(line.was)}”: Not saved: this belongs to one of the game's own buttons, and the game stores no such line.`);
+        }
+        const found = targetStage(latest, state, character, target, new Date().toISOString().slice(0, 10));
+        const { when: _, ...always } = found;
+        const aimed = stageWhen ? { ...always, ...(stageWhen.length > 0 && { when: stageWhen }) } : found;
+        const every = Object.hasOwn(latest.chats, character) ? latest.chats[character]! : [];
+        const chatOnly = withoutOthersOpening(written, every, aimed.id, character);
+        const stages = editedStages(aimed, chatStages(latest, content, state, character), chatOnly.lines, others, character);
+        const { opened } = chatOnly;
+        if (opened) {
+          const at = stages.findIndex(({ id }) => id === opened.id);
+          if (at < 0) stages.push(opened);
+          else stages[at] = { ...stages[at]!, opening: opened.opening };
+        }
+        if (stageWhen && !stages.some(({ id }) => id === aimed.id)) stages.unshift(aimed);
+        if (stages.length + fixes.length + problems.length + rules.length === 0) return 'Nothing to save: no line of theirs is left, and no option was changed.';
         for (const stage of stages) {
           const problem = await saveToAnnie(annie, character, stage, fetch);
           if (problem !== null) return problem;
           rewrite(character, stage);
         }
-        // Fixed where the game keeps them, and in the game being played.
+        // Kept where the game keeps them, and in the game being played.
+        const refused = await keepRules(rules);
+        if (refused !== null) problems.push(refused);
         for (const fix of fixes) {
           const problem = await saveLinesToAnnie(annie, [fix], fetch);
           if (problem === null) stored.fix(fix.was, fix.text);
