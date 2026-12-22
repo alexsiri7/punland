@@ -1,7 +1,7 @@
-import { type ActId, allHold, type ChatGift, type ChatStage, type ChatTopic, chatStages, type Condition, type Content, type Effect, type GameState, nameOf, sameAsk, type WrittenChats } from '../domain';
+import { type ActId, type ChatGift, type ChatStage, type ChatTopic, chatStages, type Condition, type Content, type Effect, type GameState, nameOf, sameAsk, type WrittenChats } from '../domain';
 import type { ChatEditTarget, ChatLine, EditableLine, EditableOption, EditedLine, EditedOption, OptionChanges, Picker } from '../presentation/ui';
-import { canGive, triggersOf } from '../rules';
 import { ANNIE_ORIGIN } from './annie';
+import { type StoryAsk, storyAsk, storyAsks } from './storyAsks';
 import { conditionPicker, giftPicker, stageContext } from './chatConditions';
 
 /**
@@ -103,39 +103,21 @@ export function editedStages(target: ChatStage, holding: readonly ChatStage[], l
   return [...(kept === target ? [] : [kept]), ...rest.filter(({ stage, now }) => now !== stage).map(({ now }) => now)];
 }
 
-/** What the player can say that the story answers, and what that gives in words. */
-interface StoryAsk {
-  readonly ask: string;
-  readonly gives: readonly string[];
-}
-
-/** The character's triggers and answers by what the player says for them; an answer had already counts, though its trigger is gone. */
-function storyAsks(content: Content, state: GameState, character: string, tell: (effects: readonly Effect[]) => string[]): StoryAsk[] {
-  const live = triggersOf(content, state, character).flatMap((t) =>
-    t.ask === undefined ? [] : [{ ask: t.ask, gives: tell(t.onFire.find(({ when }) => allHold(content, state, when))?.effects ?? []) }],
-  );
-  const answered = content.questions.map((question) => {
-    const known = Object.values(content.knowledge).find((k) => k.answers.includes(question.id) && canGive(content, character, k, state.act, state));
-    return { ask: question.text, gives: known ? tell([{ learn: known.id }]) : [] };
-  });
-  return [...live, ...answered];
-}
-
 /** The chat's lines, with how each of the player's stands: as the written chats say, or the story when it answers. */
-function withOptions(lines: readonly EditableLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[]): EditableLine[] {
+function withOptions(lines: readonly EditableLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[], tell: (effects: readonly Effect[]) => string[]): EditableLine[] {
   return lines.map((line) => {
     if (line.by !== 'player') return line;
     const topic = topics.find((t) => sameAsk(t.ask, line.text));
-    const moment = story.find(({ ask }) => sameAsk(ask, line.text));
-    return { ...line, gives: topic?.gives ?? [], ...(moment ? { when: 'story', story: moment.gives } : { when: topic?.when ?? [] }) };
+    const moment = storyAsk(story, line.text);
+    return { ...line, gives: topic?.gives ?? [], ...(moment ? { when: 'story', story: tell(moment.effects) } : { when: topic?.when ?? [] }) };
   });
 }
 
 /** The written questions of the stages that hold that the chat didn't ask, each once, shown now or not. */
 function otherOptions(lines: readonly ChatLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[]): EditableOption[] {
-  const said = [...lines.filter((line) => line.by === 'player').map((line) => line.text), ...story.map(({ ask }) => ask)];
+  const said = lines.filter((line) => line.by === 'player').map((line) => line.text);
   return topics
-    .filter((topic, i) => !said.some((ask) => sameAsk(ask, topic.ask)) && topics.findIndex((t) => sameAsk(t.ask, topic.ask)) === i)
+    .filter((topic, i) => !said.some((ask) => sameAsk(ask, topic.ask)) && !storyAsk(story, topic.ask) && topics.findIndex((t) => sameAsk(t.ask, topic.ask)) === i)
     .map(({ ask, when, gives }) => ({ ask, when: when ?? [], gives: gives ?? [] }));
 }
 
@@ -244,12 +226,12 @@ export function chatEditing(
     const holding = chatStages(written, content, state, character);
     const gifts = giftPicker(content);
     const topics = holding.flatMap((stage) => stage.topics);
-    const story = storyAsks(content, state, character, gifts.effects);
+    const story = storyAsks(content, state, character);
     open(host, {
       title,
       character,
       name,
-      lines: withOptions(withEnds(lines, holding, character), topics, story),
+      lines: withOptions(withEnds(lines, holding, character), topics, story, gifts.effects),
       targets: editTargets(written, content, state, character, picker),
       others: otherOptions(lines, topics, story),
       pickers: { conditions: picker, gifts },
@@ -268,7 +250,9 @@ export function chatEditing(
           if (problem !== null) return problem;
           rewrite(character, stage);
         }
-        return null;
+        // The story's own words for what he asks are the game's: fixed where it keeps them, from the next load.
+        const reworded = edited.filter((line) => line.by === 'player' && line.text !== '' && line.text !== line.was.trim() && storyAsk(story, line.was));
+        return reworded.length === 0 ? null : saveLinesToAnnie(annie, reworded, fetch);
       },
     });
   };

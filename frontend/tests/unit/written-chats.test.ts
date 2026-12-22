@@ -94,6 +94,15 @@ describe('Written chats', () => {
     expect(topics('2')).toEqual(['Seen my band?']);
   });
 
+  it('never offers again as a plain question what the story asks, or what he says in a scene', async () => {
+    const goal = 'Where do the musicians play around here?';
+    const kept: WrittenChats = {
+      chats: { cop: [{ id: 'base', opening: 'You.', topics: [{ ask: "Hi, I'm Paws Anka, and I want to be a star!", reply: 'Move along.' }, { ask: goal, reply: 'The Three Crows.' }, { ask: 'Nice star.', reply: 'Ta.' }] }] },
+    };
+    const offline = writtenChats({ content, state: { ...newGame(content), act: '1' as ActId }, offers: () => [] }, online(), () => true, async () => kept);
+    expect((await offline.turn('cop', null, []))?.options.map((o) => o.text)).toEqual(['Nice star.', 'See you around.']);
+  });
+
   it('gives what the reply gives: an objective or a place each time, an item only once', async () => {
     const gives = [{ give: 'map' }, { set: 'crows-marked', to: true }] as never;
     const giving: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Got a map?', reply: 'Here.', gives }] }] } };

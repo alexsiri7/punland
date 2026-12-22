@@ -758,6 +758,7 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - GIVEN a written question has conditions of its own (`when`, schema 1.102)
 - WHEN the player talks offline to the character
 - THEN the question is offered only while they hold, besides its stage's
+- AND a question the story itself asks and answers is offered only when the story offers it, though a chat kept from the dev site has it among its lines
 
 #### Scenario: A written reply gives something
 - GIVEN a written question whose reply `gives` an item, an objective, a fact or a place on the map (schema 1.102)
