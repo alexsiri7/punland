@@ -1344,23 +1344,30 @@ On the dev site, playing a game from Annie with dev mode on, the dev column SHAL
 - THEN Annie gets the words, the screenshot and the chat's lines, and the box says it was sent
 
 ### Requirement: Stepping back on the dev site
-With dev mode on, the dev column SHALL offer Back (also the "," key), which SHALL go back to the line, title card or cutscene beat before the one that is up, or once nothing is up to the last one, and hold the game there with the scene as it was then. A line of an AI conversation SHALL NOT be gone back to, and going back SHALL NOT save the game or ask the AI anything.
+With dev mode on, the dev column's log of lines SHALL list what played, newest first: lines, title cards, rooms, a cutscene's other beats and chats that are over. "Go" by one SHALL take the game to it and hold it there with the scene as it was then. The later ones SHALL stay in the list to go on to, until something new happens. The "," key SHALL go back one. Going SHALL NOT save the game or ask the AI anything.
 
-#### Scenario: Stepping back in a cutscene
-- GIVEN dev mode is on and a cutscene is at its third line
-- WHEN the player presses Back
-- THEN the second line is up again, with everyone where and as they were, the camera and what is held included, and stays up until the player presses Next or Play
+#### Scenario: Going to a step picked from the list
+- GIVEN dev mode is on and a cutscene is at its tenth line
+- WHEN the player presses Go by its second line
+- THEN the second line is up again, with everyone where and as they were, the camera and what is held included, and stays up until the player plays on
+- AND the list marks it as where the game is
 
-#### Scenario: Stepping back further
-- WHEN the player presses Back again and again
-- THEN each press goes back one more line or beat, into the rooms before too
+#### Scenario: Going on again
+- GIVEN the player went back to the second line
+- WHEN the player presses Go by the fifth
+- THEN the fifth line is up, with all that happened up to it
+
+#### Scenario: Going another way
+- GIVEN the player went back to a step
+- WHEN something new happens in the game
+- THEN the steps that came after it can no longer be gone to, and their lines stay in the list to fix
 
 #### Scenario: Stepping back out of a conversation
-- WHEN the player presses Back while talking with a character
+- WHEN the player goes back while talking with a character
 - THEN the conversation is closed, and the game is held just before it began: at the line or beat before it in a cutscene, or with the cat about to talk where he walked up to it
 
 ### Requirement: Undoing a chat on the dev site
-Going back to before a chat on the dev site SHALL undo all it changed: items, facts, goals and places, and what the character remembers of it. With dev mode on, the dev column SHALL offer Replay chat, which SHALL undo the last chat, under way or over, and start it again the way it began, as it is written now, with lines and written chats fixed meanwhile. It SHALL NOT be offered when there was no chat to have again.
+Going back to before a chat on the dev site SHALL undo all it changed: items, facts, goals and places, and what the character remembers of it. With dev mode on, the dev column SHALL offer Replay chat, and Replay by each chat in its log, which SHALL undo that chat (the last one, under way or over) and all since, and start it again the way it began, as it is written now, with lines and written chats fixed meanwhile. It SHALL NOT be offered when there was no chat to have again.
 
 #### Scenario: Having a chat again
 - GIVEN a chat gave the cat an item and is over
@@ -1368,7 +1375,7 @@ Going back to before a chat on the dev site SHALL undo all it changed: items, fa
 - THEN the cat no longer has the item, and the chat starts again from its first line
 
 #### Scenario: The character forgets it
-- WHEN a chat with the AI is undone and the player talks with the character again
+- WHEN a chat with the AI is undone, something else happens, and the player talks with the character again
 - THEN the character answers as if the undone chat never happened
 
 #### Scenario: Replaying with a fixed line
@@ -1377,7 +1384,7 @@ Going back to before a chat on the dev site SHALL undo all it changed: items, fa
 - THEN the chat plays the fixed line, without a reload
 
 ### Requirement: Holding the scene on the dev site
-With dev mode on, the dev column SHALL offer Pause, which SHALL hold the scene as it is at any moment, and Play, which SHALL let it go on. While held, Next (also ".") SHALL go on one line or beat and hold again, and the Skip button SHALL NOT show.
+With dev mode on, the dev column SHALL offer Pause, which SHALL hold the scene as it is at any moment, and Play, which SHALL let it go on. While held, the "." key SHALL go on one line or beat and hold again, and the Skip button SHALL NOT show.
 
 #### Scenario: Pausing in the middle of a move
 - WHEN the player presses Pause while someone walks

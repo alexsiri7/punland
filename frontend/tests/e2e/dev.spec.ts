@@ -254,7 +254,7 @@ test('Having a chat again', async ({ page }) => {
 });
 
 test('Stepping back in a cutscene', async ({ page }) => {
-  // Requirement: Stepping back on the dev site. Back goes to the line or beat before and holds
+  // Requirement: Stepping back on the dev site. Go in the list takes the game to a step and holds
   // there, with no Skip button over the scene; Play goes on from there, to where it would have ended.
   test.slow();
   await stubDialogue(page, () => ({ line: 'Mind the kerb.', options: [], ended: false }));
@@ -263,22 +263,30 @@ test('Stepping back in a cutscene', async ({ page }) => {
   const dev = page.getByRole('button', { name: /^Dev mode/ });
   await dev.click({ timeout: 30_000 });
   const say = (text: string | RegExp) => expect(game(page)).toHaveAttribute('data-say', text, { timeout: 30_000 });
-  const back = page.getByRole('button', { name: 'Back', exact: false }).and(page.locator('.dev-steps button'));
   await say(/I want to be a star/);
+  // Any step is one click away in the list, however far back.
+  await page.getByRole('tab', { name: 'Lines' }).click();
+  const list = page.getByRole('region', { name: 'Dev: lines' });
+  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
+  await say('Punland! Finally here!');
   const speech = page.locator('.speech');
-  await expect(async () => {
-    await back.click();
-    await expect(game(page)).toHaveAttribute('data-say', 'Punland! Finally here!', { timeout: 1_000 });
-  }).toPass();
   // Longer than the line is up for as it plays: it is held.
   await page.waitForTimeout(4_000);
   await expect(speech).toBeVisible();
+  await expect(list.locator('[aria-current=step]')).toContainText('Punland! Finally here!');
   await expect(page.getByRole('button', { name: 'Skip the cutscene' })).toBeHidden();
   await page.screenshot({ path: 'test-results/dev-step-back-line.png' });
+  // On again to a later one, and back with the key.
+  await list.getByRole('button', { name: /^Go to: .*I want to be a star/ }).click();
+  await say(/I want to be a star/);
+  await page.screenshot({ path: 'test-results/dev-step-back-on.png' });
+  await list.getByRole('button', { name: 'Go to: Punland! Finally here!' }).click();
+  await say('Punland! Finally here!');
   // The coach is still at the stop, on the beats before it drives off.
   await page.keyboard.press(',');
-  await page.waitForTimeout(500);
+  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach goes/);
   await page.keyboard.press(',');
+  await expect(list.locator('[aria-current=step]')).toHaveText(/^Coach moves/);
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: 'test-results/dev-step-back-coach.png' });
   await page.getByRole('button', { name: 'Play', exact: true }).click();
