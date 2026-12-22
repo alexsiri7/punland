@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { clickHotspot, continueGame, game, seedSave, skipLines } from './play';
+import { clickHotspot, continueGame, game, seedSave, skipLines, talkTo } from './play';
 
 // Acceptance test for openspec/specs/worlds/spec.md, "Checking things online": what the player
 // looks at in the online world comes up as a post, a photo of it with the line as its caption; and
@@ -25,7 +25,9 @@ test('Checking something online shows a photo with a caption', async ({ page }) 
 
   // Requirement: How a post's subject is drawn (something flat on the floor, from above).
   // The hashtag on the floor names nobody: its post is the renderer's photo of it.
-  await clickHotspot(page, 'Hashtag');
+  // The belt carries it past, so a pointer aimed at it can miss, or find it gone round the back: it is
+  // chosen by its button, as from the keyboard.
+  await talkTo(page, 'Hashtag');
   await expect(post(page)).toBeVisible({ timeout: 15_000 });
   await expect(post(page)).toHaveAccessibleName('Hashtag');
   // Captioned with the line said about it.
