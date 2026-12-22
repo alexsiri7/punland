@@ -42,6 +42,16 @@ describe('Fixing a chat', () => {
     expect(chat).toEqual({ opening: 'Evening, son.', topics: [{ ask: 'Who are you?', was: 'Who r u', reply: 'The law. Move along.' }] });
   });
 
+  it('keeps that an answer closes the conversation, or no longer does', () => {
+    const lines = [
+      { by: 'player', text: 'Who are you?', was: 'Who are you?' },
+      { by: 'cop', text: 'The law.', was: 'The law.', ends: true },
+    ];
+    const kept = withFixedChat(chats.chats.cop![0]!, fixedChat(lines, 'cop'));
+    expect(kept.topics).toEqual([{ ask: 'Who are you?', reply: 'The law.', ends: true }]);
+    expect(withFixedChat(kept, fixedChat([lines[0]!, { ...lines[1]!, ends: false }], 'cop')).topics).toEqual([{ ask: 'Who are you?', reply: 'The law.' }]);
+  });
+
   it('puts the fixed lines in the stage: the opening, a topic in place of the one it was asked as, new topics first', () => {
     const stage = withFixedChat(chats.chats.cop![0]!, {
       opening: 'Evening, son.',

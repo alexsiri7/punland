@@ -9,6 +9,8 @@ export interface ChatEditTarget {
 /** A line as the editor hands it back: what it says now, and what it said in the chat. */
 export interface EditedLine extends ChatLine {
   readonly was: string;
+  /** Whether the conversation is over once it is said. */
+  readonly ends?: boolean;
 }
 
 export interface ChatEditorOptions {
@@ -18,7 +20,7 @@ export interface ChatEditorOptions {
   readonly character: string;
   /** A speaker's name, for the label of each line. */
   name(by: string): string;
-  readonly lines: readonly ChatLine[];
+  readonly lines: readonly (ChatLine & { readonly ends?: boolean })[];
   /** Where it can be kept, the first one picked; none for a cutscene. */
   readonly targets: readonly ChatEditTarget[];
   /** A cutscene's exchange: every speaker's lines are stored lines, each fixed where it is kept. */
@@ -33,6 +35,14 @@ export interface ChatEditorOptions {
  */
 export const keptAsIs = (line: ChatLine, character: string, cutscene = false): boolean =>
   (!cutscene && line.by !== 'player' && line.by !== character) || /^\(.*\)$/.test(line.text.trim());
+
+/** Whether a line is the last of the character's answer to the player: the one that may close the conversation. */
+function endsAnAnswer({ lines, character, cutscene }: ChatEditorOptions, at: number): boolean {
+  if (cutscene || lines[at]!.by !== character) return false;
+  if (!lines.slice(0, at).some((l) => l.by === 'player')) return false;
+  const next = lines.slice(at + 1).find((l) => l.by === 'player' || l.by === character);
+  return next === undefined || next.by === 'player';
+}
 
 /**
  * Dev mode's chat editor (scenes spec, "Dev mode", "Fixing a chat"): every line of the chat just
@@ -67,7 +77,7 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
 
   const list = doc.createElement('ol');
   list.className = 'chat-editor-lines';
-  const boxes: { line: ChatLine; box: HTMLTextAreaElement | null }[] = options.lines.map((line) => {
+  const boxes: { line: ChatLine; box: HTMLTextAreaElement | null; ends?: HTMLInputElement }[] = options.lines.map((line, i) => {
     const entry = doc.createElement('li');
     entry.className = line.by === 'player' ? 'chat-editor-mine' : 'chat-editor-theirs';
     const who = doc.createElement('span');
@@ -88,7 +98,15 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
     box.setAttribute('aria-label', `${options.name(line.by)}: line`);
     entry.append(box);
     list.append(entry);
-    return { line, box };
+    if (!endsAnAnswer(options, i)) return { line, box };
+    const endsLabel = doc.createElement('label');
+    endsLabel.className = 'chat-editor-ends';
+    const ends = doc.createElement('input');
+    ends.type = 'checkbox';
+    ends.checked = line.ends === true;
+    endsLabel.append(ends, ' Closes the conversation');
+    entry.append(endsLabel);
+    return { line, box, ends };
   });
 
   const status = doc.createElement('p');
@@ -120,8 +138,8 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
   panel.addEventListener('keydown', (event) => event.stopPropagation());
   cancel.addEventListener('click', close);
   save.addEventListener('click', () => {
-    const lines: EditedLine[] = boxes.flatMap(({ line, box }) =>
-      box === null ? [] : [{ by: line.by, text: box.value.trim(), was: line.text }],
+    const lines: EditedLine[] = boxes.flatMap(({ line, box, ends }) =>
+      box === null ? [] : [{ by: line.by, text: box.value.trim(), was: line.text, ...(ends?.checked && { ends: true }) }],
     );
     save.disabled = true;
     status.textContent = 'Saving…';

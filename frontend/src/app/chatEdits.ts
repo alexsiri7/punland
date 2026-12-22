@@ -1,4 +1,4 @@
-import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type GameState, nameOf, type WrittenChats } from '../domain';
+import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type GameState, nameOf, sameAsk, type WrittenChats } from '../domain';
 import type { ChatEditTarget, ChatLine, EditedLine } from '../presentation/ui';
 import { ANNIE_ORIGIN } from './annie';
 
@@ -38,15 +38,16 @@ export interface FixedChat {
 
 export function fixedChat(lines: readonly EditedLine[], character: string): FixedChat {
   const opening: string[] = [];
-  const topics: { ask: string; was: string; reply: string[] }[] = [];
+  const topics: { ask: string; was: string; reply: string[]; ends?: true }[] = [];
   for (const line of lines) {
+    if (line.ends && topics.length > 0) topics.at(-1)!.ends = true;
     if (line.text === '') continue;
     if (line.by === 'player') topics.push({ ask: line.text, was: line.was, reply: [] });
     else if (line.by === character) (topics.at(-1)?.reply ?? opening).push(line.text);
   }
   return {
     ...(opening.length > 0 && { opening: opening.join(' ') }),
-    topics: topics.filter((t) => t.reply.length > 0).map((t) => ({ ask: t.ask, was: t.was, reply: t.reply.join(' ') })),
+    topics: topics.filter((t) => t.reply.length > 0).map((t) => ({ ask: t.ask, was: t.was, reply: t.reply.join(' '), ...(t.ends && { ends: t.ends }) })),
   };
 }
 
@@ -57,10 +58,11 @@ export function fixedChat(lines: readonly EditedLine[], character: string): Fixe
 export function withFixedChat(stage: ChatStage, chat: FixedChat): ChatStage {
   const topics = [...stage.topics];
   const added: ChatTopic[] = [];
-  for (const { ask, was, reply } of chat.topics) {
+  for (const { was, ...topic } of chat.topics) {
+    const { ask } = topic;
     const at = topics.findIndex((t) => t.ask === was || t.ask === ask);
-    if (at >= 0) topics[at] = { ask, reply };
-    else if (!added.some((t) => t.ask === ask)) added.push({ ask, reply });
+    if (at >= 0) topics[at] = topic;
+    else if (!added.some((t) => t.ask === ask)) added.push(topic);
   }
   return { ...stage, opening: chat.opening ?? stage.opening, topics: [...added, ...topics] };
 }
@@ -128,6 +130,16 @@ export async function saveLinesToAnnie(
   return problems.length === 0 ? null : problems.join(' ');
 }
 
+/** The chat's lines, each of the character's marked when the written chats close the conversation on it. */
+function withEnds(lines: readonly ChatLine[], stages: readonly ChatStage[], character: string): (ChatLine & { ends?: boolean })[] {
+  const closing = stages.flatMap((s) => s.topics).filter((t) => t.ends);
+  let asked = '';
+  return lines.map((line) => {
+    if (line.by === 'player') asked = line.text;
+    return line.by === character && closing.some((t) => sameAsk(t.ask, asked)) ? { ...line, ends: true } : line;
+  });
+}
+
 /** What "Edit chat" opens with: whom it was with, the names of who spoke, and where it can go. */
 export function chatEditing(
   read: () => { content: Content; state: GameState; chats: () => Promise<WrittenChats> },
@@ -137,7 +149,7 @@ export function chatEditing(
     title: string;
     character: string;
     name(by: string): string;
-    lines: readonly ChatLine[];
+    lines: readonly (ChatLine & { ends?: boolean })[];
     targets: readonly ChatEditTarget[];
     cutscene?: boolean;
     save(lines: readonly EditedLine[], target: string): Promise<string | null>;
@@ -158,7 +170,7 @@ export function chatEditing(
       title,
       character,
       name,
-      lines,
+      lines: withEnds(lines, chatStages(written, content, state, character), character),
       targets: editTargets(written, content, state, character),
       save: async (edited, target) => {
         const chat = fixedChat(edited, character);

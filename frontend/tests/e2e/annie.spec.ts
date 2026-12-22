@@ -124,6 +124,9 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   await expect(boxes).toHaveCount(3);
   await expect(boxes.nth(0)).toHaveValue('What can I get you?');
   await boxes.nth(2).fill('Coming right up, love.');
+  // Requirement: Fixing a chat, "Marking a reply as closing the conversation": offered under an answer only.
+  await expect(editor.getByRole('checkbox', { name: 'Closes the conversation' })).toHaveCount(1);
+  await editor.getByRole('checkbox', { name: 'Closes the conversation' }).check();
   await page.screenshot({ path: '/tmp/punland-chat-editor.png' });
   await editor.getByRole('button', { name: 'Save to Annie' }).click();
   await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
@@ -131,8 +134,35 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   expect(saved[0]!.auth).toBe('Bearer annie_pat_ok');
   expect(saved[0]!.body.stage).toMatchObject({
     opening: 'What can I get you?',
-    topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.' }]),
+    topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.', ends: true }]),
   });
+});
+
+test('A written reply closes the conversation', async ({ page }) => {
+  // Requirement: Character AI setting (dialogue spec). Offline, a written reply that `ends` the
+  // conversation is said in place of the game's own answer, and only Leave remains.
+  const ask = 'Where do the musicians play around here?';
+  const reply = 'The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.';
+  await annie(page, (files) => {
+    files['manifest.json'].files = [...new Set([...files['manifest.json'].files, 'content/chats.json'])];
+    // Kept as the editor keeps it: in the stage that holds once the cat has had the answer.
+    files['content/chats.json'] = {
+      chats: { cop: [{ id: 'brief-2', when: [{ known: 'crows-named' }], opening: 'You again.', topics: [{ ask, reply, ends: true }] }] },
+    };
+  });
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
+  await page.goto('/#annie=p1&token=annie_pat_ok&act=star&room=coach-station&talk=cop');
+  await conversation(page).getByRole('button', { name: ask }).click();
+  await expect(conversation(page)).toContainText(reply);
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await expect(conversation(page).locator('.dialogue-options button')).toHaveCount(0);
+  // The line stays in sight on the folded card, not squeezed out of it.
+  const card = (await conversation(page).locator('.dialogue-talk').boundingBox())!;
+  const line = (await conversation(page).locator('.dialogue-line').boundingBox())!;
+  expect(card.height).toBeGreaterThanOrEqual(line.height);
+  await page.screenshot({ path: '/tmp/punland-chat-closed.png' });
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
 });
 
 test('Fixing a cutscene line in dev mode', async ({ page }) => {

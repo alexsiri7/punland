@@ -747,3 +747,9 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - AND what moves the story on is offered as the game's own buttons (Show, Ask for, deals, answers, hints), as when the AI can't answer, without saying anything went wrong
 - AND songs, the week's news and a board's story are the game's own, as when the AI can't answer
 - AND the written chats are the engine's, with the game's own stages (`content/chats.json`, schema 1.94, the ones fixed in Annie) in place of the engine's with the same id
+
+#### Scenario: A written reply closes the conversation
+- GIVEN the player talks offline to a character with a written question whose reply `ends` the conversation (schema 1.101)
+- WHEN the player asks it
+- THEN the character says the reply, the conversation is over and only Leave remains, whatever else was on offer
+- AND when the question is one that moves the story on, the reply is said in place of the game's own line for it, and the story still moves on

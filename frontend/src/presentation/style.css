@@ -2216,6 +2216,13 @@ body {
   display: none;
 }
 
+/* The card is only as tall as what is in it, so the last line takes its own room rather than what is left. */
+.dialogue.over .dialogue-talk {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 0;
+}
+
 .dialogue.over .dialogue-name {
   font-size: calc(20px * var(--s));
 }
@@ -2500,6 +2507,14 @@ body {
 .chat-editor select {
   width: auto;
   max-width: 100%;
+}
+
+.chat-editor-ends {
+  display: flex;
+  grid-column: 2;
+  align-items: center;
+  gap: calc(6px * var(--s));
+  color: var(--muted-text);
 }
 
 .chat-editor-fixed {
