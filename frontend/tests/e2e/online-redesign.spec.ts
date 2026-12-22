@@ -83,7 +83,11 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
       return b !== null && b.x > 250 && b.x < 1000;
     }, { timeout: 15_000 })
     .toBe(true);
-  await clickHotspot(page, 'Suggested for you');
+  // The belt keeps moving under the pointer (playtest 2026-12-22), so it is clicked where it is now
+  // rather than waiting for it to hold still, as clickHotspot does.
+  const station = await page.getByRole('button', { name: 'Suggested for you', exact: true }).boundingBox();
+  if (!station) throw new Error('the station has gone');
+  await page.mouse.click(station.x + station.width / 2, station.y + station.height / 2);
   await expect(page.getByText(/Suggested for you/i).first()).toBeVisible({ timeout: 15_000 });
   await page.waitForTimeout(250);
   await page.screenshot({ path: 'test-results/online-doomscroll-inspect.png' });
