@@ -3,7 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type chatEditing, withFixes } from '../../src/app/chatEdits';
-import { lineLog, storedLines } from '../../src/app/spokenLines';
+import { lineLog } from '../../src/app/spokenLines';
+import { storedLines } from '../../src/app/storedLines';
 import { type Content, type GameEvent, newGame } from '../../src/domain';
 
 const FREE = '"Punland: free map." Free? In Literal Village, even the free things cost something.';
