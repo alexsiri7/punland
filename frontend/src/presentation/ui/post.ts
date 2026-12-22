@@ -263,7 +263,7 @@ export function createPostView(
     // nobody keeps the photo up. A post of a character stays on them.
     const named = namedIn(session.content, line.text);
     if (named.length > 0 && armed?.onNode) show({ characters: named }, armed.hotspot);
-  });
+  }, session);
 
   session.subscribe((event) => {
     if (event.type === 'interacted') {

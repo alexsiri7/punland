@@ -226,7 +226,7 @@ export function animate(
     if (next !== null && line) startLine(next, line.text, body?.mood, body?.gesture);
     speaker = next;
     settle();
-  });
+  }, session);
 
   session.subscribe((event) => {
     switch (event.type) {
