@@ -225,8 +225,8 @@ test('Talking to a crow', async ({ page }) => {
   // crow explaining that all three must agree, before the conversation opens; each crow asks for
   // its own condition in the conversation (tests/e2e/triggers.spec.ts).
   // Three full conversations and the crows' cutscene in one test, the most of any test here: a
-  // tight fit for the default timeout on the CI runner's slower, shared CPU.
-  test.setTimeout(180_000);
+  // tight fit for the default timeout on the CI runner's slower, shared CPU, with the pub walked from one end to the other between them.
+  test.setTimeout(300_000);
   const asked: string[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body.character);
@@ -236,8 +236,8 @@ test('Talking to a crow', async ({ page }) => {
   await enterPub(page);
   for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
     await talkTo(page, crow);
-    // The cat walks over to the crow first, and the camera comes in for the close-up.
-    await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 15_000 });
+    // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
+    await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
     // Only the first crow's talk is a cutscene, explaining that all three must agree.
     if (crow === content.sherylCaw) await skipCrowsExplaining(page);
     await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
