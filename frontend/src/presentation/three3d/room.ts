@@ -2,6 +2,7 @@ import {
   AmbientLight,
   Box3,
   BoxGeometry,
+  CircleGeometry,
   CylinderGeometry,
   DirectionalLight,
   CanvasTexture,
@@ -398,6 +399,12 @@ const TWIST_MAX = (70 * Math.PI) / 180;
 /** How far a sitter is lifted onto a seat higher than its `sit` clip sits it (a bar stool), and lowered onto one lower, in metres (#502). */
 const SEAT_LIFT_MAX = 0.3;
 const SEAT_LOWER_MAX = 0.06;
+const SEAT_LOWER_LIMIT = 0.26;
+/** Height of a character's grounded contact shadow above the floor, in metres: clears floor seams without clipping shoe soles. */
+const CONTACT_SHADOW_Y = 0.004;
+const CONTACT_SHADOW_COLOR = 0x141218;
+const CONTACT_OUTER_OPACITY = 0.22;
+const CONTACT_INNER_OPACITY = 0.28;
 const TWIST_CHEST = 0.4;
 const TWIST_MS = 220;
 
@@ -729,6 +736,12 @@ export class Room {
   private readonly actors = new Map<string, Actor>();
   /** The hotspots of the placed characters (not props): those a zoom turns to the camera. */
   private readonly characters = new Set<string>();
+  /** Grounded flat indie-dusk contact shadows beneath the player and each placed character (never raycasted). */
+  private readonly contactShadows = new Map<string, Group>();
+  private readonly contactShadowGroup = new Group();
+  private contactShadowGeo: CircleGeometry | null = null;
+  private contactOuterMat: MeshBasicMaterial | null = null;
+  private contactInnerMat: MeshBasicMaterial | null = null;
   /** Room-themed ambient particles and dynamic musical-note emitter for stage performances. */
   private readonly particles: RoomParticles;
   private readonly performerSources: PerformanceSource[] = [];
@@ -795,6 +808,8 @@ export class Room {
     this.keyHome = this.key.position.clone();
     this.particles = new RoomParticles(roomId, model);
     this.scene.add(this.particles.group);
+    this.contactShadowGroup.name = "contact_shadows";
+    this.scene.add(this.contactShadowGroup);
   }
 
   /** Loads the view's models and stands them on the floor, the player facing the camera. */
@@ -833,6 +848,7 @@ export class Room {
       room.scene.add(player);
       room.stand(player, view.player.at);
       player.visible = view.player.visible;
+      room.addContactShadow("player", player, scale);
       if (view.player.carries) room.setCarried(view.player.carries);
       room.setWorn(view.player.wears ?? []);
       // A following camera starts on the player, with no pan.
@@ -891,6 +907,7 @@ export class Room {
       );
       if (entity.model.startsWith("character/")) {
         room.characters.add(entity.hotspot);
+        room.addContactShadow(entity.hotspot, object, scale);
         // Only what it has on now (schema 1.97): a key round its neck, say.
         room.setWornBy(entity.hotspot, entity.wears ?? []);
         room.blinks.set(entity.hotspot, {
@@ -932,6 +949,7 @@ export class Room {
     room.setBandName(view.bandName ?? null);
     room.setUnreadCount(view.unreadCount ?? 0);
     room.setDoomSpeed(view.doomSpeed ?? 1);
+    room.updateContactShadows();
     if (room.page) {
       room.page.node.visible = false;
       room.followerSubText = formatBandSub(
@@ -977,6 +995,14 @@ export class Room {
       this.walkRingOuter.material.dispose();
       this.walkRingOuter = null;
     }
+    this.contactShadows.clear();
+    this.contactShadowGroup.clear();
+    this.contactShadowGeo?.dispose();
+    this.contactShadowGeo = null;
+    this.contactOuterMat?.dispose();
+    this.contactOuterMat = null;
+    this.contactInnerMat?.dispose();
+    this.contactInnerMat = null;
     for (const mirror of this.mirrors) mirror.reflection.dispose();
     this.mirrors = [];
     this.placedProps.clear();
@@ -1000,7 +1026,10 @@ export class Room {
     }
     const goal = this.ground(at);
     // Seated, the player stays on the seat until they stand (the rules stand them before a walk).
-    if (goal && !this.sitting.has("player")) this.walkTo(this.player, goal);
+    if (goal && !this.sitting.has("player")) {
+      this.walkTo(this.player, goal);
+      this.updateContactShadows();
+    }
   }
 
   /** Seats taken by those still on their way to them (onSeat), by 'player' or hotspot. */
@@ -1091,8 +1120,13 @@ export class Room {
       });
       return;
     }
-    // Its hips at the seat's height: lifted for a high stool, lowered a little for a low bench.
+    // Its hips at the seat's height: lifted for a high stool, lowered onto a low bench/sofa as far
+    // as its bent knees lifted its feet off the floor (so tall sitters never hover or sink shoes).
     const height = lying ? 0 : actor.seatHeight();
+    const maxLower = Math.min(
+      SEAT_LOWER_LIMIT,
+      Math.max(SEAT_LOWER_MAX, actor.sitFootLift()),
+    );
     const floor = this.groundBelow({ x: place.at.x, y: place.at.z })?.y ?? 0;
     const lift = lying
       ? Math.max(0, place.at.y - floor)
@@ -1100,7 +1134,7 @@ export class Room {
         ? 0
         : MathUtils.clamp(
             place.at.y - floor - height,
-            -SEAT_LOWER_MAX,
+            -maxLower,
             SEAT_LIFT_MAX,
           );
     const goal = new Vector3(place.at.x, floor + lift, place.at.z);
@@ -1801,6 +1835,7 @@ export class Room {
     this.advanceTrips(dtMs);
     this.swingDoors(dtMs);
     this.turnAll(dtMs);
+    this.updateContactShadows();
     this.pace(dtMs);
     this.changeFaces(dtMs);
     this.blinkFaces(dtMs);
@@ -3569,9 +3604,14 @@ export class Room {
    * mat would be of the tops of their heads).
    */
   withoutPlayer<T>(draw: () => T, everyone = false): T {
-    const hidden = [this.player, ...(everyone ? this.entities.values() : [])].filter(
-      (o): o is Object3D => !!o && o.visible,
-    );
+    const shadows = everyone
+      ? [...this.contactShadows.values()]
+      : [this.contactShadows.get("player")];
+    const hidden = [
+      this.player,
+      ...(everyone ? this.entities.values() : []),
+      ...shadows,
+    ].filter((o): o is Object3D => !!o && o.visible);
     for (const o of hidden) o.visible = false;
     try {
       return draw();
@@ -3912,6 +3952,7 @@ export class Room {
         this.turn(this.player, 0, true);
       }
       this.player.visible = visible;
+      this.updateContactShadows();
       return;
     }
     if (visible) this.hidden.delete(hotspot);
@@ -3923,6 +3964,7 @@ export class Room {
     }
     const entity = this.entities.get(hotspot);
     if (entity) entity.visible = visible;
+    this.updateContactShadows();
     const area = this.areas.get(hotspot);
     if (area) area.visible = visible;
     // A part of the scene is drawn only while its hotspot is present, as a placed entity is,
@@ -4747,6 +4789,92 @@ export class Room {
       if (child instanceof Mesh) meshes.push(child);
     });
     return [...meshes, ...extra];
+  }
+
+  /**
+   * Builds a crisp two-step indie-dusk contact shadow beneath a character's feet (STYLE.md: flat
+   * `#141218`, combined ~44% directly under the soles with a stepped outer rim) so standing and
+   * walking characters stay visually planted even inside shadows, bright interiors, or online rooms.
+   */
+  private addContactShadow(who: string, object: Object3D, scale: number): void {
+    if (!this.contactShadowGeo) {
+      this.contactShadowGeo = new CircleGeometry(1, 20);
+      this.contactShadowGeo.rotateX(-Math.PI / 2);
+      const makeMat = (opacity: number) =>
+        new MeshBasicMaterial({
+          color: CONTACT_SHADOW_COLOR,
+          transparent: true,
+          opacity,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
+        });
+      this.contactOuterMat = makeMat(CONTACT_OUTER_OPACITY);
+      this.contactInnerMat = makeMat(CONTACT_INNER_OPACITY);
+    }
+    object.updateMatrixWorld(true);
+    const footL = object.getObjectByName("foot_l");
+    const footR = object.getObjectByName("foot_r");
+    let rx: number;
+    let rz: number;
+    if (footL && footR) {
+      const span = footL
+        .getWorldPosition(new Vector3())
+        .distanceTo(footR.getWorldPosition(new Vector3()));
+      rx = MathUtils.clamp(
+        span * 0.85 + 0.13 * scale,
+        0.17 * scale,
+        0.36 * scale,
+      );
+      rz = MathUtils.clamp(rx * 0.62, 0.11 * scale, 0.24 * scale);
+    } else {
+      const box = drawnBox(object);
+      const width = box.isEmpty() ? 0.4 * scale : box.max.x - box.min.x;
+      rx = MathUtils.clamp(width * 0.42, 0.18 * scale, 0.4 * scale);
+      rz = MathUtils.clamp(rx * 0.68, 0.12 * scale, 0.28 * scale);
+    }
+    const group = new Group();
+    group.name = `contact_shadow_${who}`;
+    const outer = new Mesh(this.contactShadowGeo, this.contactOuterMat!);
+    outer.scale.set(rx, 1, rz);
+    outer.raycast = () => {};
+    outer.castShadow = false;
+    outer.receiveShadow = false;
+    const inner = new Mesh(this.contactShadowGeo, this.contactInnerMat!);
+    inner.scale.set(rx * 0.72, 1, rz * 0.68);
+    inner.position.y = 0.0005;
+    inner.raycast = () => {};
+    inner.castShadow = false;
+    inner.receiveShadow = false;
+    group.add(outer, inner);
+    this.contactShadows.set(who, group);
+    this.contactShadowGroup.add(group);
+  }
+
+  /** Keeps each character's grounded contact shadow under their feet and hides it when absent, seated, or lying. */
+  private updateContactShadows(): void {
+    for (const [who, shadow] of this.contactShadows) {
+      const object = who === "player" ? this.player : this.entities.get(who);
+      const actor = this.actors.get(who);
+      if (
+        !object ||
+        !object.visible ||
+        this.sitting.has(who) ||
+        actor?.sits ||
+        actor?.clip === "lie"
+      ) {
+        shadow.visible = false;
+        continue;
+      }
+      shadow.visible = true;
+      shadow.position.set(
+        object.position.x,
+        object.position.y + CONTACT_SHADOW_Y,
+        object.position.z,
+      );
+      shadow.rotation.y = object.rotation.y;
+    }
   }
 
   private stand(object: Object3D, at: FloorPoint): boolean {
