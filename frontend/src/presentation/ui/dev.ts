@@ -1,10 +1,27 @@
-import { type DialogueTurn, firedKey, type GameEvent, type Goal, MUSICIANS_STAT, statValue } from '../../domain';
+import {
+  type Act,
+  actGroups,
+  actsHolding,
+  type DialogueTurn,
+  firedKey,
+  type GameEvent,
+  type Goal,
+  itemActs,
+  MUSICIANS_STAT,
+  statValue,
+} from '../../domain';
 import type { Session } from '../session';
 
 /** Whether dev mode is on, kept between visits (app/game.ts gives it the browser's storage). */
 export interface DevStore {
   on(): boolean;
   set(on: boolean): void;
+  /** The tab last picked in the dev column, by its name; null for none. */
+  tab?(): string | null;
+  setTab?(name: string): void;
+  /** The act its lists are filtered to: an act group's id, "all", or null for the act being played. */
+  act?(): string | null;
+  setAct?(act: string): void;
 }
 
 export interface EyeHintLog {
@@ -54,8 +71,8 @@ export interface DevTools {
   readonly column: HTMLElement;
   /** Adds a dev tool's button (or any control) to the column's row of actions, after the others. */
   addTool(tool: HTMLElement): void;
-  /** Adds a part to the column, right under its actions. */
-  addSection(section: HTMLElement): void;
+  /** Adds a part to the column, in a tab of its own of that name, after the others. */
+  addSection(section: HTMLElement, name: string): void;
   /** A conversation's turn came in: with dev mode on, its character's internal state is shown. */
   turn(character: string, turn: DialogueTurn): void;
   /** A frame: the character's state goes once the conversation is over. */
@@ -65,15 +82,17 @@ export interface DevTools {
 /**
  * Dev mode (scenes spec, "Dev mode"), on the dev site and in local builds only: a Dev button at
  * the scene's top right turns it on and off. On, a column beside the game (outside the scene, so
- * nothing in it covers the room) shows its tools (AI Lab, the playtest log, and any `addTool`) and every item of the game with a checkbox,
- * ticked while the player carries it, and ticking or unticking it carries the item or puts it
- * away (`devItem`); the places on the map, ticked while shown, and ticking or unticking one meets
- * its conditions or unmeets one (`devPlace`); the act's objectives as a tree, ticked while reached,
- * and ticking one reaches it as the game would (`devGoal`); the band's stats, each of its own a
+ * nothing in it covers the room) shows its tools (AI Lab, the playtest log, and any `addTool`), over
+ * tabs, one part of it each. Items: every item of the game with a checkbox, ticked while the player carries it, and ticking or unticking it carries the item or puts it
+ * away (`devItem`). Map: the places on the map, ticked while shown, and ticking or unticking one meets
+ * its conditions or unmeets one (`devPlace`). Goals: the act's objectives as a tree, ticked while reached,
+ * and ticking one reaches it as the game would (`devGoal`). Band: the band's stats, each of its own a
  * number to edit (`devStat`), and everyone who can play, ticked while in the band, ticking or
- * unticking one having them join or leave (`devBand`); and while the player talks with a character, what the backend says the
- * character was told and holds that turn (its brief and triggers), with its
- * triggers' state in the game.
+ * unticking one having them join or leave (`devBand`). Chat: while the player talks with a
+ * character, what the backend says the character was told and holds that turn (its brief and
+ * triggers), with its triggers' state in the game; the tab opens by itself as a conversation
+ * starts, and the one before it comes back once it is over. Items, Map and Goals are filtered by
+ * act: the one being played, unless another or all are picked.
  */
 export function createDevTools(doc: Document, session: Session, store: DevStore, playLog?: PlayLog): DevTools {
   const element = doc.createElement('div');
@@ -157,12 +176,128 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     });
     actions.append(copyLog, saveLog);
   }
-  /** The lists, one after the other down the column, under the character being talked to. */
-  const lists = doc.createElement('div');
-  lists.className = 'dev-lists';
-  lists.append(band, items, places, goals);
+  const filter = doc.createElement('label');
+  filter.className = 'dev-filter';
+  const actPick = doc.createElement('select');
+  filter.append('Show ', actPick);
+  const strip = doc.createElement('div');
+  strip.className = 'dev-tabs';
+  strip.setAttribute('role', 'tablist');
+  strip.setAttribute('aria-label', 'Dev tools');
+  const panels = doc.createElement('div');
+  panels.className = 'dev-panels';
   element.append(toggle);
-  column.append(header, actions, npc, lists);
+  column.append(header, actions, strip, filter, panels);
+
+  interface Tab {
+    readonly name: string;
+    readonly button: HTMLButtonElement;
+    readonly panel: HTMLElement;
+    /** Whether its list is filtered by act. */
+    readonly byAct: boolean;
+  }
+  const tabs: Tab[] = [];
+  let open: Tab;
+  /** The tab a conversation's start took the place of, to go back to once it is over. */
+  let before: Tab | null = null;
+
+  const openTab = (tab: Tab) => {
+    open = tab;
+    for (const t of tabs) {
+      t.button.setAttribute('aria-selected', String(t === tab));
+      t.button.tabIndex = t === tab ? 0 : -1;
+      t.panel.hidden = t !== tab;
+    }
+    filter.hidden = !tab.byAct;
+  };
+  /** The tab the person picks: kept for the next visit, and what a conversation's end leaves alone. */
+  const pickTab = (tab: Tab) => {
+    before = null;
+    store.setTab?.(tab.name);
+    openTab(tab);
+  };
+  const addTab = (name: string, content: HTMLElement[], byAct = false): Tab => {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.id = `dev-tab-${name.toLowerCase()}`;
+    button.setAttribute('role', 'tab');
+    button.textContent = name;
+    const panel = doc.createElement('div');
+    panel.id = `dev-panel-${name.toLowerCase()}`;
+    panel.setAttribute('role', 'tabpanel');
+    panel.setAttribute('aria-labelledby', button.id);
+    panel.append(...content);
+    button.setAttribute('aria-controls', panel.id);
+    const tab: Tab = { name, button, panel, byAct };
+    button.addEventListener('click', () => pickTab(tab));
+    tabs.push(tab);
+    strip.append(button);
+    panels.append(panel);
+    return tab;
+  };
+  // The arrow keys go along the tabs, and don't reach the game.
+  strip.addEventListener('keydown', (event) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = tabs[(tabs.indexOf(open) + step + tabs.length) % tabs.length]!;
+    pickTab(next);
+    next.button.focus();
+  });
+
+  const noChat = doc.createElement('p');
+  noChat.className = 'dev-empty';
+  noChat.textContent = 'Talk with a character to see what it was told.';
+  const first = addTab('Items', [items], true);
+  addTab('Map', [places], true);
+  addTab('Goals', [goals], true);
+  addTab('Band', [band]);
+  const chatTab = addTab('Chat', [noChat, npc]);
+  /** The tab picked on the last visit, once it is there: a part added later brings its own. */
+  const kept = store.tab?.() ?? null;
+  openTab(tabs.find((t) => t.name === kept) ?? first);
+
+  const groups = actGroups(session.content.acts);
+  const actsOfItem = itemActs(session.content);
+  const playing = () => groups.find((g) => g.acts.includes(session.state.act));
+  /** The filter: an act group's id, "all", or "now", the act being played. */
+  let picked = store.act?.() ?? 'now';
+  if (picked !== 'all' && !groups.some((g) => g.id === picked)) picked = 'now';
+  const filterOptions = () => {
+    const option = (value: string, text: string) => {
+      const o = doc.createElement('option');
+      o.value = value;
+      o.textContent = text;
+      o.selected = value === picked;
+      return o;
+    };
+    const now = playing();
+    actPick.replaceChildren(
+      option('now', now ? `Act being played (${now.name})` : 'Act being played'),
+      option('all', 'All acts'),
+      ...groups.map((g) => option(g.id, g.name)),
+    );
+  };
+  /** The acts the lists show; null for all of them. */
+  const shownActs = (): readonly string[] | null => {
+    if (picked === 'all') return null;
+    return (picked === 'now' ? playing() : groups.find((g) => g.id === picked))?.acts ?? null;
+  };
+  const inFilter = (acts: ReadonlySet<string>) => shownActs()?.some((act) => acts.has(act)) ?? true;
+  const nothing = (what: string) => {
+    const p = doc.createElement('p');
+    p.className = 'dev-empty';
+    p.textContent = what;
+    return p;
+  };
+  actPick.addEventListener('change', () => {
+    picked = actPick.value;
+    store.setAct?.(picked);
+    itemList();
+    placeList();
+    goalList();
+  });
 
   let on = store.on();
   let last: { character: string; turn: DialogueTurn } | null = null;
@@ -172,9 +307,11 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     const list = doc.createElement('ul');
     const carried = new Set(session.state.inventory.carried);
     for (const [id, item] of Object.entries(session.content.items)) {
+      // One carried is listed whatever its act, to put away.
+      if (!carried.has(id) && !inFilter(actsOfItem.get(id)!)) continue;
       list.append(checkbox(item.name, carried.has(id), (on) => session.dispatch({ type: 'devItem', item: id, carried: on })));
     }
-    items.replaceChildren(heading, list);
+    items.replaceChildren(heading, list.childElementCount > 0 ? list : nothing('No items in this act.'));
   };
 
   const checkbox = (name: string, checked: boolean, change: (checked: boolean) => void) => {
@@ -197,32 +334,40 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     for (const [room, { hotspots }] of Object.entries(session.content.rooms)) {
       for (const hotspot of hotspots) {
         if (!hotspot.presentWhen || !hotspot.interactions.some((i) => i.verb === 'go')) continue;
+        if (!inFilter(actsHolding(session.content, hotspot.presentWhen))) continue;
         const shown = session.isPresent(hotspot);
         list.append(checkbox(hotspot.name, shown, (on) => session.dispatch({ type: 'devPlace', room, hotspot: hotspot.id, shown: on })));
       }
     }
-    places.hidden = !on || list.childElementCount === 0;
-    places.replaceChildren(heading, list);
+    places.hidden = !on;
+    places.replaceChildren(heading, list.childElementCount > 0 ? list : nothing('No places in this act.'));
   };
 
-  /** The act being played's objectives, as a tree, hidden ones too. */
+  /** The objectives of the acts shown, as a tree each, hidden ones too: only those of the act being played can be ticked. */
   const goalList = () => {
-    const act = session.content.acts.find((a) => a.id === session.state.act);
-    const heading = doc.createElement('h3');
-    heading.textContent = act ? `Objectives: ${act.name}` : 'Objectives';
     const reached = new Set<string>(session.state.goals);
-    const tree = (list: readonly Goal[]): HTMLUListElement => {
+    const tree = (list: readonly Goal[], live: boolean): HTMLUListElement => {
       const ul = doc.createElement('ul');
       for (const goal of list) {
         const name = goal.hidden && !session.state.addedGoals.includes(goal.id) ? `${goal.name} (hidden)` : goal.name;
         const entry = checkbox(name, reached.has(goal.id), (on) => session.dispatch({ type: 'devGoal', goal: goal.id, reached: on }));
-        if (goal.goals) entry.append(tree(goal.goals));
+        if (!live) {
+          entry.querySelector('input')!.disabled = true;
+          entry.title = 'Only the objectives of the act being played can be ticked';
+        }
+        if (goal.goals) entry.append(tree(goal.goals, live));
         ul.append(entry);
       }
       return ul;
     };
+    const part = (act: Act | undefined) => {
+      const heading = doc.createElement('h3');
+      heading.textContent = act ? `Objectives: ${act.name}` : 'Objectives';
+      return [heading, tree(act?.goals ?? [], act?.id === session.state.act)];
+    };
+    const acts = picked === 'now' ? [session.content.acts.find((a) => a.id === session.state.act)] : session.content.acts.filter((a) => shownActs()?.includes(a.id) ?? true);
     goals.hidden = !on;
-    goals.replaceChildren(heading, tree(act?.goals ?? []));
+    goals.replaceChildren(...acts.flatMap(part));
   };
 
   const row = (term: string, value: string) => {
@@ -365,8 +510,19 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
   };
 
   const npcState = () => {
+    const was = !npc.hidden;
     npc.hidden = !on || last === null || session.state.talking !== last.character;
-    if (npc.hidden || !last) return;
+    noChat.hidden = !npc.hidden;
+    if (npc.hidden || !last) {
+      if (before) openTab(before);
+      before = null;
+      return;
+    }
+    // A conversation starts: its tab opens, unless a line is being rewritten in the one that is.
+    if (!was && open !== chatTab && !(doc.activeElement?.matches('textarea') && open.panel.contains(doc.activeElement))) {
+      before = open;
+      openTab(chatTab);
+    }
     const { character, turn } = last;
     const heading = doc.createElement('h3');
     heading.textContent = session.content.characters[character]?.name ?? character;
@@ -415,9 +571,9 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     items.hidden = !on;
     places.hidden = !on;
     goals.hidden = !on;
-    lists.hidden = !on;
     column.hidden = !on;
     if (on) {
+      filterOptions();
       bandState();
       itemList();
       placeList();
@@ -442,6 +598,10 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
       placeList();
       goalList();
     }
+    if (event.type === 'actStarted') {
+      filterOptions();
+      itemList();
+    }
     if (event.type === 'triggerFired' || event.type === 'roomChanged') npcState();
   });
   render();
@@ -452,8 +612,10 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     addTool(tool) {
       actions.append(tool);
     },
-    addSection(section) {
-      actions.after(section);
+    addSection(section, name) {
+      const tab = addTab(name, [section]);
+      if (name === kept && open === first) openTab(tab);
+      else openTab(open);
     },
     turn(character, turn) {
       last = { character, turn };

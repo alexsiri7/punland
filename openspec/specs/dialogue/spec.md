@@ -755,12 +755,12 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - AND when the question is one that moves the story on, the reply is said in place of the game's own line for it, and the story still moves on
 
 #### Scenario: A written question only shows when it fits
-- GIVEN a written question has conditions of its own (`when`, schema 1.102)
+- GIVEN a written question has conditions of its own (`when`, schema 1.103)
 - WHEN the player talks offline to the character
 - THEN the question is offered only while they hold, besides its stage's
 - AND a question the story itself asks and answers is offered only when the story offers it, though a chat kept from the dev site has it among its lines
 
 #### Scenario: A written reply gives something
-- GIVEN a written question whose reply `gives` an item, an objective, a fact or a place on the map (schema 1.102)
+- GIVEN a written question whose reply `gives` an item, an objective, a fact or a place on the map (schema 1.103)
 - WHEN the player asks it offline
 - THEN the player gets it as the reply is said, an item only if they never had it

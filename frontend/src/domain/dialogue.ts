@@ -52,7 +52,7 @@ export interface DialogueTurn {
    * this turn, in order (up to 3, #536). A single string is accepted for back-compatibility.
    */
   fired?: string | string[] | null;
-  /** What a written reply gives the player (`scripted` turns only, schema 1.102). */
+  /** What a written reply gives the player (`scripted` turns only, schema 1.103). */
   gives?: readonly ChatGift[];
   /** For a fired deal with a choice (`give:<deal>`), the chosen value (e.g. instrument id), keyed by fired id (#552). */
   choices?: Record<string, string>;
@@ -102,6 +102,8 @@ export interface TurnDebug {
   done: boolean;
   /** Whether the model answered, or the line is canned. */
   by_model: boolean;
+  /** The conversation as the backend kept it before this turn, for `restore` to put back as it is. */
+  before?: unknown;
 }
 
 export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline', 'scripted'] as const;

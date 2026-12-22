@@ -1,3 +1,4 @@
+export { type ActGroup, actGroups, actsHolding, itemActs } from './acts';
 export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,
@@ -207,6 +208,7 @@ export {
   type PropState,
   type Worn,
   type PropStateChange,
+  type RoomCall,
   type RoomProp,
   type SeatId,
   type PromptOption,

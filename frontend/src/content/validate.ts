@@ -85,6 +85,7 @@ import {
   type PropState,
   type PropStateChange,
   type QueueConfig,
+  type RoomCall,
   type RoomProp,
   type SeatId,
   type Serves,
@@ -1763,7 +1764,7 @@ function readRoutines(
  * (domain/chats.ts): an id, the `when` it holds in, the note it was written from, the line it
  * opens with, and the topics the cat can pick, each a question and the character's reply, which
  * may end the conversation (`ends`, schema 1.101) and have conditions of its own (`when`)
- * and give the player something (`gives`, both schema 1.102).
+ * and give the player something (`gives`, both schema 1.103).
  */
 function readChats(file: Field, known: Known): Record<string, ChatStage[]> | undefined {
   if (!file.object()) return undefined;
@@ -2875,6 +2876,29 @@ function readRoom(room: Field, everywhere: Known): Room {
         ]),
       ),
     );
+  const calls = room.get("calls").optional((field) =>
+    field.list((entry): RoomCall => {
+      const by = entry.get("by").id("character", known.character);
+      const from = entry.get("from");
+      const hotspot = from.text();
+      if (hotspot && !hotspots.some((h) => h.id === hotspot))
+        from.problem(`"${hotspot}" is no hotspot of the room`);
+      const say = entry.get("say").list((line) => named(line.text(), everywhere));
+      if (say.length === 0) entry.get("say").problem("must have a line");
+      const every = entry.get("every").number();
+      if (every < 1) entry.get("every").problem("must be at least 1 second");
+      const when = entry
+        .get("when")
+        .optional((list) => conditions(list, known));
+      return {
+        by,
+        from: hotspot as HotspotId,
+        say,
+        every,
+        ...(when !== undefined && { when }),
+      };
+    }),
+  );
   return {
     world,
     model,
@@ -2893,6 +2917,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(seatGroups !== undefined && { seatGroups }),
     ...(props !== undefined && { props }),
     ...(onStart !== undefined && { onStart }),
+    ...(calls !== undefined && { calls }),
   };
 }
 

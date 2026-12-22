@@ -73,8 +73,8 @@ export interface Ui {
   locked?(): boolean;
   /** Adds a control to dev mode's column beside the game (ui/dev.ts `addTool`); none where there is no dev mode. */
   devTool?(tool: HTMLElement): void;
-  /** Adds a part to dev mode's column, right under its actions; none where there is no dev mode. */
-  devSection?(section: HTMLElement): void;
+  /** Adds a part to dev mode's column, in a tab of that name; none where there is no dev mode. */
+  devSection?(section: HTMLElement, name: string): void;
 }
 
 /**
@@ -434,7 +434,7 @@ export function mountUi(
   });
 
   return {
-    ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool), devSection: (section: HTMLElement) => dev.addSection(section) }),
+    ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool), devSection: (section: HTMLElement, name: string) => dev.addSection(section, name) }),
     shown() {
       const current = session.content.rooms[session.state.room];
       if (!current) throw new Error(`room "${session.state.room}" is not in the content`);

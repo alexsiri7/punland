@@ -220,6 +220,69 @@ describe('dev mode (ui)', () => {
     expect(dev.element.querySelector('button')!.getAttribute('aria-pressed')).toBe('false');
   });
 
+  const tabs = (dev: { column: HTMLElement }) => ({
+    pick: (name: string) => [...dev.column.querySelectorAll<HTMLElement>('[role=tab]')].find((t) => t.textContent === name)!.click(),
+    open: () => dev.column.querySelector('[role=tab][aria-selected=true]')!.textContent,
+    panels: () => [...dev.column.querySelectorAll<HTMLElement>('[role=tabpanel]')].filter((p) => !p.hidden).map((p) => p.firstElementChild!.className),
+  });
+
+  it('shows one part at a time, by tabs, kept for the next visit, an added part in its own', () => {
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    let kept: string | null = null;
+    const store = { on: () => true, set: () => {}, tab: () => kept, setTab: (name: string) => (kept = name) };
+    const make = () => {
+      const dev = createDevTools(document, session, store);
+      const lines = document.createElement('section');
+      lines.className = 'dev-lines';
+      dev.addSection(lines, 'Lines');
+      return dev;
+    };
+    const dev = make();
+    expect(tabs(dev).panels()).toEqual(['dev-items']);
+    tabs(dev).pick('Band');
+    expect(tabs(dev).panels()).toEqual(['dev-band']);
+    tabs(dev).pick('Lines');
+    expect(tabs(dev).panels()).toEqual(['dev-lines']);
+    expect(tabs(make()).open()).toBe('Lines');
+  });
+
+  it('opens the chat tab as a conversation starts, and goes back once it is over', () => {
+    const session = new GameSession(content, { ...newGame(content), talking: 'busker' }, { save: async () => {} });
+    const dev = createDevTools(document, session, { on: () => true, set: () => {} });
+    const turn = { line: 'Evening.', options: [], ended: false };
+    tabs(dev).pick('Map');
+    dev.turn('busker', turn);
+    expect(tabs(dev).open()).toBe('Chat');
+    session.dispatch({ type: 'leave' });
+    dev.frame();
+    expect(tabs(dev).open()).toBe('Map');
+  });
+
+  it('filters items and objectives by act: the one played, another, or all', () => {
+    const game = loadContent();
+    const session = new GameSession(game, { ...newGame(game), act: '1' }, { save: async () => {} });
+    const dev = createDevTools(document, session, { on: () => true, set: () => {} });
+    const pick = dev.column.querySelector<HTMLSelectElement>('.dev-filter select')!;
+    const filter = (value: string) => {
+      pick.value = value;
+      pick.dispatchEvent(new Event('change'));
+    };
+    const items = () => [...dev.column.querySelectorAll('.dev-items label')].map((l) => l.textContent!.trim());
+    expect(items()).toEqual(expect.arrayContaining(['Dirty plate', 'Map', 'Broken guitar']));
+    expect(items()).not.toContain('Pumpkin');
+    filter('3');
+    expect(items()).toEqual(expect.arrayContaining(['Pumpkin', 'Map', 'Broken guitar']));
+    expect(items()).not.toContain('Dirty plate');
+    const goals = dev.column.querySelector('.dev-goals')!;
+    expect(goals.querySelector('h3')!.textContent).toContain('Act 3');
+    expect([...goals.querySelectorAll('input')].every((box) => box.disabled)).toBe(true);
+    filter('all');
+    expect(items()).toHaveLength(Object.keys(game.items).length);
+    filter('now');
+    expect(goals.querySelector('h3')!.textContent).toContain('Act 1');
+    expect(goals.querySelector('input')!.disabled).toBe(false);
+  });
+
   it('is there on the dev site and in local builds only', () => {
     expect(devStore(false)).toBeUndefined();
     expect(devStore(true, null)?.on()).toBe(false);

@@ -14,9 +14,9 @@ export interface ChatTopic {
   readonly reply: string;
   /** The conversation is over once this is said (schema 1.101): only Leave remains. */
   readonly ends?: true;
-  /** When the cat can ask it, besides when its stage holds (schema 1.102); any time without. */
+  /** When the cat can ask it, besides when its stage holds (schema 1.103); any time without. */
   readonly when?: readonly Condition[];
-  /** What the player gets as the reply is said (schema 1.102). */
+  /** What the player gets as the reply is said (schema 1.103). */
   readonly gives?: readonly ChatGift[];
 }
 
