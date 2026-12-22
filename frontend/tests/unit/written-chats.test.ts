@@ -1,7 +1,7 @@
 // Settings > Character AI "Offline" (Alex 2026-12-15): the characters say written chats, made from
 // their prompts, instead of the AI; what moves the story on stays on the game's own buttons.
 import { describe, expect, it, vi } from 'vitest';
-import { type ActId, type DialogueTurn, type WrittenChats, chatNow, newGame } from '../../src/domain';
+import { type ActId, type DialogueTurn, type WrittenChats, chatNow, goalTree, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
 import { apply } from '../../src/rules';
 import { coveredByOffer, overlayChats, writtenChats } from '../../src/app/writtenChats';
@@ -101,6 +101,19 @@ describe('Written chats', () => {
     };
     const offline = writtenChats({ content, state: { ...newGame(content), act: '1' as ActId }, offers: () => [] }, online(), () => true, async () => kept);
     expect((await offline.turn('cop', null, []))?.options.map((o) => o.text)).toEqual(['Nice star.', 'See you around.']);
+  });
+
+  it('offers a hint kept in a chat only while its objective is open', async () => {
+    const hint = 'Ask: any ideas about Get the approval of a long-standing Punlander?';
+    const kept: WrittenChats = { chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [{ ask: hint, reply: 'Try the Mayor.' }] }] } };
+    const start = { ...newGame(content), act: '1' as ActId };
+    const asks = async (state: typeof start) =>
+      (await writtenChats({ content, state, offers: () => [] }, online(), () => true, async () => kept).turn('bartender', null, []))?.options.map((o) => o.text);
+    const placed = goalTree(content.acts.find((a) => a.id === '1')!).find(({ goal }) => goal.id === 'get-approval')!;
+    const open = { ...start, addedGoals: [...placed.above, placed.goal].map((g) => g.id) };
+    expect(await asks(start)).not.toContain(hint);
+    expect(await asks(open)).toContain(hint);
+    expect(await asks({ ...open, goals: [placed.goal.id] })).not.toContain(hint);
   });
 
   it('gives what the reply gives: an objective or a place each time, an item only once', async () => {
