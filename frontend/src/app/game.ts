@@ -36,6 +36,7 @@ import { patrols } from './patrol';
 import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
 import { soundtrack } from './sound';
+import { lineLog } from './spokenLines';
 
 /** Two taps on a touch screen within this long and this near (CSS px) are a double tap, which runs. */
 const DOUBLE_TAP = { ms: 300, px: 24 } as const;
@@ -476,6 +477,8 @@ export async function playGame(
     playLog,
   );
   await renderer.mount(container);
+  // Dev mode, playing from Annie: the dev column logs the lines said, each one there to fix.
+  if (annie) ui.devSection?.(lineLog(container.ownerDocument, session, annie));
   // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
   if (annie)
     ui.devTool?.(

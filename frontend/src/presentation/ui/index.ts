@@ -50,6 +50,7 @@ import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { ChatLine, DialogueBackend } from './dialogue';
 export { type ChatEditTarget, type EditedLine, keptAsIs, openChatEditor } from './chatEditor';
+export { createLineLog, type LineLog, type LoggedLine } from './lineLog';
 export { composeShot, openReport } from './report';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
@@ -72,6 +73,8 @@ export interface Ui {
   locked?(): boolean;
   /** Adds a control to dev mode's column beside the game (ui/dev.ts `addTool`); none where there is no dev mode. */
   devTool?(tool: HTMLElement): void;
+  /** Adds a part to dev mode's column, right under its actions; none where there is no dev mode. */
+  devSection?(section: HTMLElement): void;
 }
 
 /**
@@ -431,7 +434,7 @@ export function mountUi(
   });
 
   return {
-    ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool) }),
+    ...(dev && { devTool: (tool: HTMLElement) => dev.addTool(tool), devSection: (section: HTMLElement) => dev.addSection(section) }),
     shown() {
       const current = session.content.rooms[session.state.room];
       if (!current) throw new Error(`room "${session.state.room}" is not in the content`);

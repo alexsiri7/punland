@@ -1254,6 +1254,19 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the line as it was and as fixed is sent to Annie, and the editor says it is saved
 
+### Requirement: Fixing a spoken line
+On the dev site, playing a game from Annie with dev mode on, the dev column SHALL log the lines the game says outside a chat, newest first, those said before dev mode was turned on included. A line the content stores SHALL offer "Edit", which shows it as stored; any other SHALL offer none. Saving SHALL send it as it was and as fixed to Annie, and the game being played SHALL say the fix from then on. When Annie refuses, the log SHALL say why.
+
+#### Scenario: Fixing a line said on picking something up
+- GIVEN the game is played from Annie with dev mode on, and the player has said a line on picking something up
+- WHEN the player presses Edit by the line in the dev column, rewrites it and picks "Save to Annie"
+- THEN the line as it was and as fixed is sent to Annie, and the log shows the fix and says it is saved
+
+#### Scenario: Fixing a line with the band's name in it
+- GIVEN a line stored with `{band}` was said with the band's name filled in
+- WHEN the player presses Edit by it
+- THEN the box shows the line with `{band}` in it
+
 ### Requirement: Reporting from the dev site
 On the dev site, playing a game from Annie with dev mode on, the dev column SHALL offer "Report", which SHALL take a screenshot of the game as it is, the chat drawer included, and then ask what is wrong. Sending SHALL keep the report in Annie with the browser's token: the words, the screenshot unless left out, and where the player is (room, act, the chat open with its lines, the dev log's tail, a save), never the token. When Annie refuses, the box SHALL say why.
 
