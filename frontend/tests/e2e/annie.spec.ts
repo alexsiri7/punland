@@ -136,6 +136,11 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   // Requirement: Fixing a chat, "Saying what an option gives".
   await editor.getByRole('button', { name: 'Add what “A milk, please.” gives' }).click();
   await editor.getByRole('combobox', { name: 'Gives', exact: true }).selectOption('place');
+  // One not picked yet isn't dropped in silence: nothing is saved until it is.
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('status')).toContainText('Not saved yet');
+  await expect(editor.getByRole('combobox', { name: 'Gives: which' })).toBeFocused();
+  expect(saved).toHaveLength(0);
   await editor.getByRole('combobox', { name: 'Gives: which' }).selectOption({ label: 'The Three Crows' });
   await page.screenshot({ path: '/tmp/punland-chat-editor.png' });
   await editor.getByText(/^Other options here/).click();
