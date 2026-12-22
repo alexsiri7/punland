@@ -104,7 +104,7 @@ test('Seeing a character\'s state', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dev-mode.png' });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(state).toBeHidden();
-  // Requirement: Dev mode's tabs, "A conversation starts": the tab before it is back.
+  // Requirement: Dev mode's chat tab opens by itself, "A conversation starts": the tab before it is back.
   await expect(page.getByRole('region', { name: 'Dev: items' })).toBeVisible();
 });
 
