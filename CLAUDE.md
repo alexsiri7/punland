@@ -111,7 +111,7 @@ frontend/
                         (lines it up with the renderer's canvas), uiBar.ts (label, action line, hint), speech.ts, hotspots.ts,
                         inventory.ts (the bag and its panel), callout.ts (an `announce`), remember.ts, worlds.ts, dialogue.ts (the conversation panel), board.ts (a ranking's chart, which a board hotspot or `showRanking` opens), strings.ts (a `connect` string board: photo pins the player ties red string between; with cards, photos strung to conclusions and the story they make, told by the AI); cables.ts draws a `look: "cables"` board as a patch bay: leads hanging from a rail, plugged into shape-marked amp sockets), fade.ts (the view faded to black or white and back by a `fade` effect, a short cut with reduced motion), song.ts (the dream's song: the picks, then
                         the AI asked for the song), progress.ts (career stats, the act's goals),
-                        chatEditor.ts (dev mode's chat editor: a box per line of the chat, Save to Annie), dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
+                        chatEditor.ts (dev mode's chat editor: a box per line of the chat, Save to Annie), lineLog.ts (dev mode's log of the lines said, each there to edit), dev.ts (dev mode, dev site and local builds only: every item to carry or not, and the
                         state of the character being talked to, from the backend's dev-only `debug`),
                         mute.ts (the mute button, and the Settings menu: audio, characterAi.ts's Character AI choice, and
                         feedback.ts's Send feedback report and Share play data),
@@ -144,6 +144,7 @@ frontend/
                         ready to play, built like a Play from Annie of an act plus conditions made to hold; no saves;
                         the presets themselves are content, content/presets.json, edited in Annie, schema 1.99),
                         chatEdits.ts (dev mode's "Edit chat" on the dev site: the chat just had, fixed, kept in Annie as a written-chat stage),
+                        spokenLines.ts (dev mode's Lines log on the dev site: which stored line was said, and fixing it in Annie and in the game being played),
                         characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in
                         services/deviceDialogue.ts with the server as fallback),
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),

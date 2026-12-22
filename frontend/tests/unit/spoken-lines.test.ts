@@ -1,0 +1,72 @@
+// Dev mode's Lines log (scenes spec, "Fixing a spoken line", Alex 2026-12-22): the lines the game
+// says are logged in the dev column, and one fixed there is fixed in Annie and in this game.
+import { describe, expect, it, vi } from 'vitest';
+import { loadContent } from '../../src/content';
+import { lineLog, storedLines } from '../../src/app/spokenLines';
+import { type Content, type GameEvent, newGame } from '../../src/domain';
+
+const FREE = '"Punland: free map." Free? In Literal Village, even the free things cost something.';
+const fresh = (): Content => structuredClone(loadContent());
+
+/** A log over a session that only tells it events. */
+function logged(answer: () => Response) {
+  const content = fresh();
+  let tell: (event: GameEvent) => void = () => undefined;
+  const fetch = vi.fn(async () => answer());
+  const element = lineLog(
+    document,
+    { content, state: newGame(content), subscribe: (listener) => ((tell = listener), () => undefined) },
+    { project: 'p1', token: 't' },
+    fetch as unknown as typeof globalThis.fetch,
+  );
+  const press = (name: string) => [...element.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
+  return { content, element, fetch, press, say: (line: string) => tell({ type: 'said', line, by: 'player' }) };
+}
+
+describe('storedLines', () => {
+  it('finds a line said word for word, and one with its parts filled in', () => {
+    const content = fresh();
+    content.rooms['coach-station']!.hotspots[0]!.interactions = [{ verb: 'look', effects: [{ say: 'Posters of {band}, all over town.' }, { say: '{band}!' }] }];
+    const lines = storedLines(content);
+    expect(lines.find('Posters of The Bird Place, all over town.')).toBe('Posters of {band}, all over town.');
+    expect(lines.find('Anything at all!')).toBeNull();
+    expect(storedLines(fresh()).find(FREE)).toBe(FREE);
+  });
+});
+
+describe('The Lines log', () => {
+  it('lists the lines newest first, a line said again only once, and one nothing stores with no Edit', () => {
+    const { element, say } = logged(() => new Response('{}'));
+    say(FREE);
+    say('Something nobody wrote.');
+    expect([...element.querySelectorAll('li p')].map((p) => p.textContent)).toEqual(['Something nobody wrote.', FREE]);
+    expect(element.querySelectorAll('li button')).toHaveLength(1);
+    say(FREE);
+    expect([...element.querySelectorAll('li p')].map((p) => p.textContent)).toEqual([FREE, 'Something nobody wrote.']);
+  });
+
+  it('sends the fix to Annie, and the game says it from then on', async () => {
+    const { content, element, fetch, press, say } = logged(() => new Response('{"ok":true,"changed":1}'));
+    say(FREE);
+    press('Edit');
+    element.querySelector('textarea')!.value = 'Free map? In Punland, everything costs something.';
+    press('Save to Annie');
+    await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Saved to Annie.'));
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toMatch(/\/api\/projects\/p1\/game\/lines$/);
+    expect(JSON.parse(init.body as string)).toEqual({ was: FREE, text: 'Free map? In Punland, everything costs something.' });
+    expect(JSON.stringify(content.rooms['coach-station'])).toContain('Free map? In Punland, everything costs something.');
+    expect(JSON.stringify(content.rooms['coach-station'])).not.toContain('even the free things');
+  });
+
+  it('says why when Annie refuses, keeps the box, and leaves the game as it was', async () => {
+    const { content, element, press, say } = logged(() => new Response('{"error":"No stored line says that"}', { status: 404 }));
+    say(FREE);
+    press('Edit');
+    element.querySelector('textarea')!.value = 'Fixed.';
+    press('Save to Annie');
+    await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Not saved: No stored line says that.'));
+    expect(element.querySelector('textarea')!.value).toBe('Fixed.');
+    expect(JSON.stringify(content.rooms['coach-station'])).toContain('even the free things');
+  });
+});
