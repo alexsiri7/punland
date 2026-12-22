@@ -197,6 +197,8 @@ export function createDialoguePanel(
      * (`cutscene`), as the stored lines it played.
      */
     editChat?(character: string, lines: readonly ChatLine[], cutscene: boolean): void;
+    /** A chat or a cutscene's exchange left the drawer, with its lines: on the dev site, to edit later (app/spokenLines.ts). */
+    chatOver?(character: string, lines: readonly ChatLine[], cutscene: boolean): void;
     /** Whether "Edit chat" is offered now. */
     canEditChat?(): boolean;
   },
@@ -703,6 +705,10 @@ export function createDialoguePanel(
   };
 
   const close = () => {
+    if (!panel.hidden && on.chatOver) {
+      const lines = transcript();
+      if (lines.length > 0) on.chatOver(character, lines, scripted);
+    }
     conversation += 1;
     scripted = false;
     isOver = false;
