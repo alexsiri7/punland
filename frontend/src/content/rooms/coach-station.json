@@ -196,7 +196,7 @@
           "verb": "pickup",
           "effects": [
             {
-              "say": "\"Punland: free map.\" Free? In Literal Village, even the free things cost something."
+              "say": "\"Punland city map\""
             },
             {
               "pickUp": "map"

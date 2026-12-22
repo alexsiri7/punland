@@ -153,7 +153,9 @@ describe('Written chats', () => {
   it('says the written reply in place of a trigger’s own line, also from a stage that only holds once it is set off', async () => {
     // As dev mode keeps it: the chat was fixed after the answer, so in the stage for a cat who knows it.
     const ask = 'Where do the musicians play around here?';
-    const fixed = overlayChats(WRITTEN_CHATS, {
+    // Only that stage answers the question: the shipped chats answer it in another too.
+    const shipped = { chats: { ...WRITTEN_CHATS.chats, cop: WRITTEN_CHATS.chats['cop']!.map((s) => ({ ...s, topics: s.topics.filter((t) => t.ask !== ask) })) } };
+    const fixed = overlayChats(shipped, {
       cop: [{ id: 'brief-2', when: [{ known: 'crows-named' }] as never, opening: 'You.', topics: [{ ask, reply: 'Here, hand me a map.', ends: true }] }],
     });
     const say = { kind: 'say', trigger: 'answer-crows-named', text: ask } as const;

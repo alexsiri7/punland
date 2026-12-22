@@ -273,11 +273,11 @@ test('Fixing a line said on picking something up', async ({ page }) => {
   await page.goto('/#annie=p1&token=annie_pat_ok&room=coach-station');
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
   await page.getByRole('button', { name: /map stand/i }).first().press('Enter');
-  await expect(page.locator('.speech')).toContainText('free map', { timeout: 20_000 });
+  await expect(page.locator('.speech')).toContainText('Punland city map', { timeout: 20_000 });
   await page.getByRole('button', { name: 'Dev mode: off' }).click();
   await page.getByRole('tab', { name: 'Lines' }).click();
   const log = page.getByRole('region', { name: 'Dev: lines' });
-  await log.getByRole('button', { name: /Edit line: .*free map/ }).click();
+  await log.getByRole('button', { name: /Edit line: .*Punland city map/ }).click();
   const box = log.getByRole('textbox');
   const was = await box.inputValue();
   await box.fill('Free map? In Punland, everything costs something.');

@@ -7,7 +7,7 @@ import { lineLog } from '../../src/app/spokenLines';
 import { storedLines } from '../../src/app/storedLines';
 import { type Content, type GameEvent, newGame } from '../../src/domain';
 
-const FREE = '"Punland: free map." Free? In Literal Village, even the free things cost something.';
+const FREE = '"Punland city map"';
 const fresh = (): Content => structuredClone(loadContent());
 
 /** A log over a session that only tells it events. */
@@ -61,7 +61,7 @@ describe('The Lines log', () => {
     expect(url).toMatch(/\/api\/projects\/p1\/game\/lines$/);
     expect(JSON.parse(init.body as string)).toEqual({ was: FREE, text: 'Free map? In Punland, everything costs something.' });
     expect(JSON.stringify(content.rooms['coach-station'])).toContain('Free map? In Punland, everything costs something.');
-    expect(JSON.stringify(content.rooms['coach-station'])).not.toContain('even the free things');
+    expect(JSON.stringify(content.rooms['coach-station'])).not.toContain('Punland city map');
   });
 
   it('says why when Annie refuses, keeps the box, and leaves the game as it was', async () => {
@@ -72,7 +72,7 @@ describe('The Lines log', () => {
     press('Save to Annie');
     await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Not saved: No stored line says that.'));
     expect(element.querySelector('textarea')!.value).toBe('Fixed.');
-    expect(JSON.stringify(content.rooms['coach-station'])).toContain('even the free things');
+    expect(JSON.stringify(content.rooms['coach-station'])).toContain('Punland city map');
   });
 });
 
