@@ -199,7 +199,7 @@ describe('3D visual feedback: hover highlight, gaze tracking, ambient life, walk
     room.dispose();
   });
 
-  it('spins the off-origin hit_stories carousel cleanly in place and slows down while hovered', async () => {
+  it('spins the off-origin hit_stories carousel cleanly in place, and as fast while hovered', async () => {
     const { room } = await buildTestRoom();
     const stories = room.scene.getObjectByName('hit_stories') as Mesh;
     stories.updateMatrixWorld(true);
@@ -213,13 +213,12 @@ describe('3D visual feedback: hover highlight, gaze tracking, ambient life, walk
     const freeStep = Math.abs(stories.rotation.y);
     expect(freeStep).toBeGreaterThan(0.3);
 
-    // Hovering slows the carousel so it is easy to read and click.
+    // Pointing at it never holds the feed up (playtest 2026-12-22).
     const beforeHover = stories.rotation.y;
     room.setHover('stories');
     room.animate(1000);
     const hoverStep = Math.abs(stories.rotation.y - beforeHover);
-    expect(hoverStep).toBeGreaterThan(0.05);
-    expect(hoverStep).toBeLessThan(freeStep * 0.5);
+    expect(hoverStep).toBeCloseTo(freeStep, 5);
     room.dispose();
   });
 

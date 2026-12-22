@@ -1822,9 +1822,15 @@ class MusicShop:
         bounds 756..924 x 166..274): bevelled wood display frame with gold inner trim, STRINGS
         header, three metal slat rails with gauge colour markers, 18 smooth upturned J-hook pegs
         — every one bare and empty but the last, where the last pack of strings hangs
-        (`hit_last-string`, hidden by the content once the dog has bought it)."""
+        (`hit_last-string`, hidden by the content once the dog has bought it).
+
+        The board stands on its own, outside the hotspot, so it stays on the wall from Act 2 on,
+        when `hit_strings` is gone and `object/strings-rack-full` hangs its packs on it. The bare
+        pegs are the hotspot's, with a pick-only proxy over the board."""
         room, lens, wall = self.room, self.lens, self.wall
         rack = room.body()
+        pegs = room.body()
+        proxy = room.body()
 
         x0 = lens.at(756, 220, wall).x
         x1 = lens.at(924, 220, wall).x
@@ -1878,7 +1884,7 @@ class MusicShop:
         )
 
         # Crisp Bebas Neue STRINGS lettering
-        name = room.sign(
+        room.sign(
             "strings-name",
             "STRINGS",
             "ink",
@@ -1904,7 +1910,7 @@ class MusicShop:
                 px = lens.at(column, row, z_board).x
                 # Tiny round mounting boss on slat rail
                 add_lathe(
-                    rack,
+                    pegs,
                     (px, ry, z_board + 0.005),
                     [(0.011, 0.0), (0.011, 0.005), (0.006, 0.008), (0.0, 0.008)],
                     "peg",
@@ -1913,7 +1919,7 @@ class MusicShop:
                 )
                 # Smooth upturned curved J-hook display peg
                 add_curved_tube(
-                    rack,
+                    pegs,
                     [
                         (px, ry, z_board + 0.008),
                         (px, ry, z_board + 0.034),
@@ -1927,13 +1933,15 @@ class MusicShop:
                 # Subtle gauge colour-code tab on the top row (classic 6-string gauge colours)
                 if r_idx == 0:
                     add_box(
-                        rack,
+                        pegs,
                         (px - 0.014, ry + 0.015, z_board),
                         (px + 0.014, ry + 0.025, z_board + 0.005),
                         gauge_parts[c_idx % len(gauge_parts)],
                     )
 
-        room.hotspot("strings", rack.finish("strings"), name)
+        add_box(proxy, (x0, y_bot, wall), (x1, y_top, z_board), "rack")
+        rack.finish("strings-board")
+        room.hotspot("strings", pegs.finish("strings"), proxy.finish("proxy_strings"))
 
         # The last pack of strings (`hit_last-string`), on the second peg of the middle row: a
         # tilted Poster-Red card pack with a cream label, a coil of string and a brass eyelet. Its

@@ -242,6 +242,10 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
     expect(prompted.state.prompting?.text).toContain('Free');
 
     const rehearsed = play(prompted.state, [{ type: 'answer', option: 0 }]);
+    // The band comes over: they are up on the stage with him from the fade in, and gone in the morning.
+    const shown = rehearsed.events.flatMap((e) => (e.type === 'hotspotShown' ? [e.hotspot] : []));
+    expect(shown).toEqual(expect.arrayContaining(['stage-frank-sinatrout', 'stage-ozzy-owlsbourne']));
+    expect(rehearsed.state.flags['band-on-stage']).toBe(false);
     // Free: money only goes UP by +8 from evening bar shift (no rehearsal fee deducted!)
     expect(rehearsed.state.stats.money).toBe(5 + 8);
     expect(rehearsed.state.stats['music-quality']).toBe(60 + 14);

@@ -147,7 +147,9 @@ export function frameShots(
       } else partner = speaker;
     } else if (partner === null) {
       const by = answeredBy(next);
-      partner = by === "player" ? null : hotspotOf(by);
+      const answering = by === "player" ? null : hotspotOf(by);
+      // One turned away answers in the room's own view, so the line before it is said there too.
+      partner = answering !== null && turnedAway.has(answering) ? null : answering;
     }
     if (line) lastBy = line.by;
     update();

@@ -2519,15 +2519,48 @@
                       "say": "Right, {band}: the basement's ours till opening. From the top!"
                     },
                     {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
                       "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
                       "by": "bartender",
                       "gesture": "smug"
                     },
                     {
                       "sound": "sfx/camera-shutter"
-                    },
-                    {
-                      "hold": "guitar"
                     },
                     {
                       "perform": "strum"
@@ -2611,15 +2644,48 @@
                       "say": "Right, {band}: the basement's ours till opening. From the top!"
                     },
                     {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
                       "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
                       "by": "bartender",
                       "gesture": "smug"
                     },
                     {
                       "sound": "sfx/camera-shutter"
-                    },
-                    {
-                      "hold": "guitar"
                     },
                     {
                       "perform": "strum"
@@ -2778,15 +2844,48 @@
                       "say": "Right, {band}: the basement's ours till opening. From the top!"
                     },
                     {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
                       "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
                       "by": "bartender",
                       "gesture": "smug"
                     },
                     {
                       "sound": "sfx/camera-shutter"
-                    },
-                    {
-                      "hold": "guitar"
                     },
                     {
                       "perform": "strum"
@@ -2870,15 +2969,48 @@
                       "say": "Right, {band}: the basement's ours till opening. From the top!"
                     },
                     {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
                       "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
                       "by": "bartender",
                       "gesture": "smug"
                     },
                     {
                       "sound": "sfx/camera-shutter"
-                    },
-                    {
-                      "hold": "guitar"
                     },
                     {
                       "perform": "strum"

@@ -173,6 +173,9 @@ export function wornBy(content: Content, state: GameState, hotspot: Hotspot): st
   return target.wears.filter((worn) => allHold(content, state, worn.when)).map((worn) => worn.item);
 }
 
+/** How often a still pointer looks again at what moves on under it (the feed's belt). */
+const REPOINT_MS = 120;
+
 /** The feed scene's photo frames: four (art/blender/feed.py). */
 export const PAGE_FACES = 4;
 
@@ -720,9 +723,10 @@ export async function playGame(
   session.subscribe((event) => {
     if (event.type === 'roomChanged') held.clear();
   });
-  // A finger lifting off leaves the canvas: the tapped hotspot stays named.
-  canvas.addEventListener('pointermove', (event) => {
-    if (event.pointerType === 'touch') return;
+  /** The mouse over the canvas where it last moved, for what scrolls past under it while it is still. */
+  let resting: PointerEvent | null = null;
+  let restedMs = 0;
+  const pointAt = (event: PointerEvent) => {
     const picked = talking() ? ({ kind: 'none' } as const) : pick(event, undefined, false);
     if (picked.kind === 'bandName') {
       hoveredHotspot = null;
@@ -740,9 +744,17 @@ export async function playGame(
     rounds.hovered(hoveredHotspot);
     noticing.hovered(hoveredHotspot);
     canvas.style.cursor = hoveredHotspot !== null ? 'pointer' : '';
+  };
+  // A finger lifting off leaves the canvas: the tapped hotspot stays named.
+  canvas.addEventListener('pointermove', (event) => {
+    if (event.pointerType === 'touch') return;
+    resting = event;
+    restedMs = 0;
+    pointAt(event);
   });
   canvas.addEventListener('pointerleave', (event) => {
     if (event.pointerType !== 'touch') {
+      resting = null;
       hoveredHotspot = null;
       ui.pointed(null);
       renderer.setHover?.(null);
@@ -761,6 +773,13 @@ export async function playGame(
       noticing.frame(dtMs);
       thoughts.frame(dtMs);
       calls.frame(dtMs);
+    }
+    // On the feed's belt the hotspots move on under a still pointer: it points at what is there now.
+    restedMs += dtMs;
+    if (resting && restedMs >= REPOINT_MS && !ui.paused() && !session.paused) {
+      restedMs = 0;
+      const scrolling = session.content.rooms[session.state.room]?.hotspots.some((h) => renderer.movingHotspotAt?.(h.id));
+      if (scrolling) pointAt(resting);
     }
     shots.frame();
     mirror.cue(session.state.cue !== null);

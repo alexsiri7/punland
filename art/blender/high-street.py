@@ -123,6 +123,8 @@ BUILDING_DEPTH = 7.6
 ROW_LEFT, ROW_RIGHT = 150, 1040
 #: Across a side street from the row's end: its pavement, then its road.
 SIDE_PAVEMENT, SIDE_ROAD = 1.0, 3.0
+#: How far into a side street its road takes to come down from the pavement at its mouth.
+RAMP = 1.4
 #: Where the side streets end, at the blocks across their far ends.
 SIDE_END = -60
 #: The terrace across each side street from the hero row: its width along the High Street, in
@@ -2548,7 +2550,15 @@ class HighStreet:
                 UP,
             )
             ground.hull(box((across, road, SIDE_END), (across + side * 0.65, 0, wall)), "kerb")
-            ground.finish(f"{label}-side-ground")
+            # The dropped kerb at the mouth: the road comes up to meet the High Street's pavement.
+            ground.plate(
+                [(kerb, 0, wall), (across, 0, wall), (across, road + 0.004, wall - RAMP), (kerb, road + 0.004, wall - RAMP)],
+                "road",
+                UP,
+            )
+            # The row's end throws its whole shadow across here, black enough to look like a pit
+            # between the pavement and the street beyond: the ground takes none.
+            ground.finish(f"{label}-side-ground")["unshadowed"] = True
 
             # Near across-the-alley corner building (z = wall..-9.5) with real architectural detail!
             face = across + side * 0.65
@@ -2633,11 +2643,20 @@ class HighStreet:
                 # Clickable alley entrance between the Song Master's building and The Co-op (`hit_alley`).
                 entry = room.body()
                 ax0, ax1 = corner + 0.15, face - 0.15
-                entry.plate(
-                    [(ax0, 0.01, wall - 0.15), (ax1, 0.01, wall - 0.15), (ax1, 0.01, wall - 3.6), (ax0, 0.01, wall - 3.6)],
-                    "road",
-                    UP,
-                )
+                # What a click on the alley hits: a skin over the side street's own ground, in its own
+                # colours, so the street runs on unbroken from the pavement to its far end.
+                skin, deep = 0.004, wall - 7.0
+                for x0, x1, y, part in (
+                    (corner, kerb - 0.09, 0.0, "pavement"),
+                    (kerb, across, road, "road"),
+                    (across, face, 0.0, "kerb"),
+                ):
+                    near = wall - RAMP if part == "road" else wall
+                    entry.plate(
+                        [(x0, y + skin, near), (x1, y + skin, near), (x1, y + skin, deep), (x0, y + skin, deep)],
+                        part,
+                        UP,
+                    )
                 # Iron alley bollards framing the mouth & a small enamel ALLEY sign on the Co-op corner
                 for bx in (ax0 + 0.25, ax1 - 0.25):
                     add_lathe(
@@ -2654,6 +2673,7 @@ class HighStreet:
                     "shopfront-deep",
                 )
                 entry_obj = entry.finish("alley-entry")
+                entry_obj["unshadowed"] = True
                 self.room.hotspot("alley", entry_obj, strict=False)
 
             # Receding Victorian terrace blocks with pitched rooflines in the STYLE.md depth ramp!

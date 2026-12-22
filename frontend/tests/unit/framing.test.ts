@@ -242,6 +242,10 @@ describe("close-ups", () => {
                 { gesture: "take" },
                 { say: "No... not here... not this one...", by: "busker" },
                 { say: "Got it." },
+                // The line before one of theirs, as at a rehearsal the bartender watches, is no close-up either.
+                { wait: 500 },
+                { say: "Once more." },
+                { say: "Not there either.", by: "busker" },
               ],
             },
           ],
@@ -249,7 +253,7 @@ describe("close-ups", () => {
       },
     } as Content;
     await start({ ...newGame(cutscene), room: "pub" }, cutscene);
-    for (let t = 0; t < 3000 + speechMs("No... not here... not this one...") + speechMs("Got it."); t += 50) {
+    for (let t = 0; t < 3000 + speechMs("No... not here... not this one...") + speechMs("Got it.") + 500 + speechMs("Once more.") + speechMs("Not there either."); t += 50) {
       renderer.step(50);
       await vi.advanceTimersByTimeAsync(50);
     }

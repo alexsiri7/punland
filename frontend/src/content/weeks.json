@@ -214,6 +214,10 @@
             "to": false
           },
           {
+            "set": "band-on-stage",
+            "to": false
+          },
+          {
             "set": "rehearsal-song-check",
             "to": false
           },

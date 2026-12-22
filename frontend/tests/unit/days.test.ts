@@ -455,6 +455,30 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
     expect(types.slice(-6)).toEqual(['fade:out', 'room:bedroom', 'sat:bed lying', 'fade:in', 'stood', 'said:A brand new morning.']);
   });
 
+  // Playtest report cmxynssde: he slid across the room from the bed, then walked on the spot.
+  it('gets up beside the bed and walks to the sleep spot, standing there for the morning line', () => {
+    const content = loadContent(
+      dayFiles((j) => {
+        j['content/weeks.json'].day.sleep.lie = 'bed';
+        const [first] = j['content/rooms/bedroom.json'].hotspots;
+        j['content/rooms/bedroom.json'].hotspots = [{ ...first, id: 'bed', target: { node: 'bed' }, walkTo: { x: 300, y: 560 } }];
+      }),
+    );
+    const at = content.weeks!.day!.sleep!.at!;
+    const state: GameState = { ...newGame(content, 42), day: 1, weekStartDay: 1 };
+    const { events, state: after } = play(content, state, { type: 'activate', hotspot: 'practice' });
+    const woke = events.slice(events.findIndex((e) => e.type === 'stood'));
+    const walked = woke.filter((e): e is Extract<GameEvent, { type: 'moved' }> => e.type === 'moved');
+    expect(walked.length).toBeGreaterThan(1);
+    expect(Math.hypot(walked[0]!.at.x - 300, walked[0]!.at.y - 560)).toBeLessThan(40);
+    expect(walked.at(-1)!.at).toEqual(at);
+    const said = woke.findIndex((e) => e.type === 'said');
+    const arrived = woke.findIndex((e) => e.type === 'arrived');
+    expect(arrived).toBeGreaterThan(0);
+    expect(arrived).toBeLessThan(said);
+    expect(after.at).toEqual(at);
+  });
+
   it('refuses a sleep seat that is not a seat id', () => {
     const problems = validateContent(
       dayFiles((j) => {
