@@ -153,8 +153,9 @@ export interface Manifest {
  * only in the engine.
  * And 100 the dances `dance`, `disco` and `twist`, as a placement's `pose` or a `perform`, which any
  * biped does; and a room's `lighting` of `party`: low light and coloured lights going round the floor.
+ * And 101 a written chat topic's `ends`: the conversation is over once its reply is said.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 100 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 101 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -1759,7 +1759,8 @@ function readRoutines(
 /**
  * content/chats.json (schema 1.94): each character's written chats, by character id, as stages
  * (domain/chats.ts): an id, the `when` it holds in, the note it was written from, the line it
- * opens with, and the topics the cat can pick, each a question and the character's reply.
+ * opens with, and the topics the cat can pick, each a question and the character's reply, which
+ * may end the conversation (`ends`, schema 1.101).
  */
 function readChats(file: Field, known: Known): Record<string, ChatStage[]> | undefined {
   if (!file.object()) return undefined;
@@ -1777,7 +1778,9 @@ function readChats(file: Field, known: Known): Record<string, ChatStage[]> | und
       const opening = stage.get("opening").string();
       const topics = stage.get("topics").list((topic): ChatTopic => {
         if (!topic.object()) return { ask: "", reply: "" };
-        return { ask: topic.get("ask").text(), reply: topic.get("reply").text() };
+        const ends = topic.get("ends");
+        if (ends.value !== undefined && ends.value !== true) ends.problem("must be true, or left out");
+        return { ask: topic.get("ask").text(), reply: topic.get("reply").text(), ...(ends.value === true && { ends: true }) };
       });
       return {
         id,

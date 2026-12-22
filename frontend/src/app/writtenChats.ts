@@ -1,6 +1,6 @@
-import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
+import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, sameAsk, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
-import { triggerOf } from '../rules';
+import { apply, triggerOf } from '../rules';
 import type { GameSession } from './session';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
@@ -95,12 +95,25 @@ export function writtenChats(
       ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
     ];
   };
+  /**
+   * The character's written answer to what sets a trigger off, in place of the trigger's own line:
+   * a chat fixed in dev mode keeps the whole exchange as a topic, in a stage that holds once it was
+   * had, so the stages are read as things stand now and then as they stand after the trigger.
+   */
+  const writtenAnswer = (chats: WrittenChats, character: string, ask: string, trigger: string): ChatTopic | undefined => {
+    const { content, state } = session;
+    const find = (at: typeof state) => chatNow(chats, content, at, character)?.topics.find((t) => sameAsk(t.ask, ask));
+    return find(state) ?? find(apply(content, state, { type: 'trigger', character, trigger }).state);
+  };
   const scripted = (line: string, options: DialogueTurn['options'], ended = false): DialogueTurn => ({
     line,
     options,
     ended,
     reason: 'scripted',
   });
+  /** A reply, with what the cat can say next, or none when the reply ends the conversation. */
+  const answer = (line: string, character: string, topics: readonly ChatTopic[], stay: boolean, ends = false): DialogueTurn =>
+    ends ? scripted(line, [], true) : scripted(line, optionsOf(character, topics, stay));
   const wrapped: WrittenChatsBackend = {
     current: () => (loaded ??= load()),
     rewrite(character, stage) {
@@ -115,7 +128,8 @@ export function writtenChats(
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();
-      const now = chatNow(await loaded, session.content, session.state, character) ?? { opening: '', topics: [] };
+      const chats = await loaded;
+      const now = chatNow(chats, session.content, session.state, character) ?? { opening: '', topics: [] };
       const opening = reply === null && showing === undefined && fired === undefined;
       if (opening) asked.set(character, new Set());
       if (opening) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
@@ -123,12 +137,14 @@ export function writtenChats(
       if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
       const saying = sayings(character).find((s) => s.text === reply);
       if (saying) {
+        const written = writtenAnswer(chats, character, saying.text, saying.trigger);
         done(character).add(saying.trigger);
-        return { ...scripted(saying.line, optionsOf(character, now.topics, stay === true)), fired: [saying.trigger] };
+        if (written) done(character).add(written.ask);
+        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger] };
       }
       const topic = now.topics.find((t) => t.ask === reply);
       if (topic) done(character).add(topic.ask);
-      return scripted(topic?.reply ?? '', optionsOf(character, now.topics, stay === true));
+      return answer(topic?.reply ?? '', character, now.topics, stay === true, topic?.ends);
     },
   };
   // Without the AI the game makes its own songs, news and stories: these answer null when offline.

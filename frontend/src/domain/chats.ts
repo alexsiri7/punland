@@ -12,6 +12,8 @@ import type { GameState } from './state';
 export interface ChatTopic {
   readonly ask: string;
   readonly reply: string;
+  /** The conversation is over once this is said (schema 1.101): only Leave remains. */
+  readonly ends?: true;
 }
 
 export interface ChatStage {
@@ -67,3 +69,6 @@ export function chatNow(
   }
   return { opening: stages[0]!.opening, topics };
 }
+
+/** Whether two questions are the same one, however they are cased or spaced at the ends. */
+export const sameAsk = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();

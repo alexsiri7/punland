@@ -3,7 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type DialogueTurn, type WrittenChats, chatNow, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
-import { coveredByOffer, writtenChats } from '../../src/app/writtenChats';
+import { coveredByOffer, overlayChats, writtenChats } from '../../src/app/writtenChats';
 import shipped from '../../src/content/chats.json';
 import type { DialogueBackend } from '../../src/presentation/ui';
 
@@ -84,6 +84,30 @@ describe('Written chats', () => {
     const answered = await offline.turn('cop', 'Where do the musicians play?', []);
     expect(answered).toMatchObject({ line: 'The Three Crows, up the road.', fired: ['answer-crows'], ended: false });
     expect(answered?.options.map((o) => o.text)).toEqual(['Who are you?', 'See you around.']);
+  });
+
+  it('ends the conversation on a reply that ends it, with nothing left to say', async () => {
+    const closing: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Bye?', reply: 'Move along.', ends: true }] }] } };
+    const say = { kind: 'say', trigger: 'answer-crows', text: 'Where do the musicians play?' } as const;
+    const offline = writtenChats({ content, state: newGame(content), offers: () => [say] }, online(), () => true, async () => closing);
+    await offline.turn('cop', null, []);
+    expect(await offline.turn('cop', 'Bye?', [])).toEqual({ line: 'Move along.', options: [], ended: true, reason: 'scripted' });
+  });
+
+  it('says the written reply in place of a trigger’s own line, also from a stage that only holds once it is set off', async () => {
+    // As dev mode keeps it: the chat was fixed after the answer, so in the stage for a cat who knows it.
+    const ask = 'Where do the musicians play around here?';
+    const fixed = overlayChats(WRITTEN_CHATS, {
+      cop: [{ id: 'brief-2', when: [{ known: 'crows-named' }] as never, opening: 'You.', topics: [{ ask, reply: 'Here, hand me a map.', ends: true }] }],
+    });
+    const say = { kind: 'say', trigger: 'answer-crows-named', text: ask } as const;
+    const session = { content, state: { ...newGame(content), act: 'star' as ActId, talking: 'cop' as never }, offers: () => [say] };
+    const rules = await import('../../src/rules');
+    vi.spyOn(rules, 'triggerOf').mockReturnValue({ id: say.trigger, condition: '', onFire: [], line: 'The Three Crows.' } as never);
+    const offline = writtenChats(session, online(), () => true, async () => fixed);
+    await offline.turn('cop', null, []);
+    expect(await offline.turn('cop', ask, [])).toMatchObject({ line: 'Here, hand me a map.', fired: [say.trigger], ended: true, options: [] });
+    vi.restoreAllMocks();
   });
 
   it('asks the AI when AI chat is chosen', async () => {

@@ -1244,6 +1244,11 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the stage with the rewritten line is sent to Annie with the browser's token, and the editor says it is saved
 
+#### Scenario: Marking a reply as closing the conversation
+- GIVEN the game is played from Annie, and a character has answered the player in a chat
+- WHEN the player opens "Edit chat", ticks "Closes the conversation" under the answer and picks "Save to Annie"
+- THEN the question is kept with its reply marked as ending the conversation, and the tick is there when the chat is next edited
+
 #### Scenario: Fixing a cutscene's line
 - GIVEN the game is played from Annie, and a cutscene's exchange has played in the drawer
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
