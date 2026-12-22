@@ -33,6 +33,7 @@ import { createMirror } from './mirror';
 import { notice } from './notice';
 import { thinking } from './think';
 import { patrols } from './patrol';
+import { undoable } from './chatUndo';
 import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
 import { soundtrack } from './sound';
@@ -433,7 +434,9 @@ export async function playGame(
     shots.conversationLeft();
   };
   // Settings > Character AI "Offline": the characters' written chats instead of the AI.
-  const chats = writtenChats(session, dialogue, () => characterAi?.selected() === OFFLINE_CHATS);
+  // Dev mode's step back undoes chats too, on the backend as well (app/chatUndo.ts).
+  const undo = devStore ? undoable(dialogue) : null;
+  const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS);
   // The dev site, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat, a cutscene's lines as stored lines.
   const editChat =
     annie && devStore
@@ -493,7 +496,7 @@ export async function playGame(
   let drawn: Promise<void> = Promise.resolve();
   // Dev mode: step back through what just played, and hold it there (app/rewind.ts).
   const steps = ui.devTool
-    ? rewindButtons(container.ownerDocument, session, createRewind(session, () => drawn), {
+    ? rewindButtons(container.ownerDocument, session, createRewind(session, () => drawn, undo?.chats), {
         freeze: (frozen) => renderer.freeze?.(frozen),
         keys: () => devStore?.on() ?? false,
       })

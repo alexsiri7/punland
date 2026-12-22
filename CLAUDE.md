@@ -149,7 +149,9 @@ frontend/
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),
                         think.ts (left standing about, the cat thinks of the goal to work on now: a `think` after 45 s with no input),
                         rewind.ts (dev mode's Back, Pause and Next: steps back through lines and cutscene beats by drawing the
-                        room anew and telling its events again, and holds the game there; presentation/hold.ts is time that stops meanwhile),
+                        room anew and telling its events again, and holds the game there; presentation/hold.ts is time that stops meanwhile;
+                        Replay chat undoes the last chat and starts it again),
+                        chatUndo.ts (undoes chats on the backend too: each turn's dev-only `debug.before` sent back to POST /dialogue/restore),
                         patrol.ts (patrols: walks the room's characters round their `patrol` in the renderer, and stops
                         each one the player points at, goes to or talks with, turned to the player),
                         telemetry.ts (trackPlay: the session's events and the player's actions, with what came of

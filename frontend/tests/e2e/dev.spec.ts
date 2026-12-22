@@ -182,6 +182,46 @@ test('Starting from a playtest preset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
 });
 
+test('Having a chat again', async ({ page }) => {
+  // Requirement: Undoing a chat on the dev site. Replay chat undoes the chat, on the backend too,
+  // and starts it again from its first line.
+  test.slow();
+  let turns = 0;
+  const restored: unknown[] = [];
+  await stubDialogue(page, (body) => {
+    if ('conversation' in body) restored.push(body);
+    else turns += 1;
+    return {
+      line: `Answer number ${turns}.`,
+      options: [{ text: 'I am going to be a star.' }, { text: 'Nice hat.' }],
+      ended: false,
+      debug: { brief: '', offered: [], settled: null, done: false, by_model: true, before: { history: [], memories: [`turn ${turns}`] } },
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: /^Dev mode/ }).click({ timeout: 30_000 });
+  const again = page.getByRole('button', { name: /Replay chat/ });
+  await expect(again).toBeDisabled();
+  /** Skips on through the lines until the chat has the character's answer `n`. */
+  const answered = (n: number) =>
+    expect(async () => {
+      const said = conversation(page).getByText(`Answer number ${n}.`);
+      if (!(await said.isVisible())) await page.keyboard.press('.');
+      await expect(said).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 60_000 });
+  await answered(1);
+  await conversation(page).getByRole('button', { name: /I am going to be a star/ }).click();
+  await answered(2);
+  await page.screenshot({ path: 'test-results/dev-replay-chat-before.png' });
+
+  await again.click();
+  await answered(3);
+  await expect(conversation(page)).not.toContainText(/Answer number [12]/);
+  expect(restored).toEqual([expect.objectContaining({ character: 'cop', conversation: { history: [], memories: ['turn 1'] } })]);
+  await page.screenshot({ path: 'test-results/dev-replay-chat-after.png' });
+});
+
 test('Stepping back in a cutscene', async ({ page }) => {
   // Requirement: Stepping back on the dev site. Back goes to the line or beat before and holds
   // there, with no Skip button over the scene; Play goes on from there, to where it would have ended.

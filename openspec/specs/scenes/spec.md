@@ -1276,7 +1276,24 @@ With dev mode on, the dev column SHALL offer Back (also the "," key), which SHAL
 
 #### Scenario: Stepping back out of a conversation
 - WHEN the player presses Back while talking with a character
-- THEN the last line or beat before the conversation is up, and the conversation is closed
+- THEN the conversation is closed, and the game is held just before it began: at the line or beat before it in a cutscene, or with the cat about to talk where he walked up to it
+
+### Requirement: Undoing a chat on the dev site
+Going back to before a chat on the dev site SHALL undo all it changed: items, facts, goals and places, and what the character remembers of it. With dev mode on, the dev column SHALL offer Replay chat, which SHALL undo the last chat, under way or over, and start it again the way it began, as it is written now, with lines and written chats fixed meanwhile. It SHALL NOT be offered when there was no chat to have again.
+
+#### Scenario: Having a chat again
+- GIVEN a chat gave the cat an item and is over
+- WHEN the player presses Replay chat
+- THEN the cat no longer has the item, and the chat starts again from its first line
+
+#### Scenario: The character forgets it
+- WHEN a chat with the AI is undone and the player talks with the character again
+- THEN the character answers as if the undone chat never happened
+
+#### Scenario: Replaying with a fixed line
+- GIVEN the player fixed a line of a written chat with Edit chat
+- WHEN the player presses Replay chat
+- THEN the chat plays the fixed line, without a reload
 
 ### Requirement: Holding the scene on the dev site
 With dev mode on, the dev column SHALL offer Pause, which SHALL hold the scene as it is at any moment, and Play, which SHALL let it go on. While held, Next (also ".") SHALL go on one line or beat and hold again, and the Skip button SHALL NOT show.

@@ -99,6 +99,8 @@ export interface TurnDebug {
   done: boolean;
   /** Whether the model answered, or the line is canned. */
   by_model: boolean;
+  /** The conversation as the backend kept it before this turn, for `restore` to put back as it is. */
+  before?: unknown;
 }
 
 export const FALLBACK_REASONS = ['unavailable', 'turns', 'budget', 'busy', 'signedOut', 'offline', 'scripted'] as const;

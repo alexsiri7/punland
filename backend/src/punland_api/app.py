@@ -45,6 +45,7 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"POST"}), "/dialogue/prompt", limits.RateLimiter(60, 60)),
         limits.Rule(frozenset({"POST"}), "/dialogue/evaluate", limits.RateLimiter(60, 60)),
+        limits.Rule(frozenset({"POST"}), "/dialogue/restore", limits.RateLimiter(60, 60)),
         limits.Rule(frozenset({"POST"}), "/song/compose", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/week/direct", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"POST"}), "/board/story", limits.RateLimiter(5, 5)),

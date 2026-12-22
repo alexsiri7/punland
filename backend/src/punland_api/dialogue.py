@@ -121,6 +121,8 @@ class TurnDebug(BaseModel):
     done: bool
     # Whether the model answered, or the line is canned (the turn's `reason` says why).
     by_model: bool
+    # The stored conversation as it was before this turn: what POST /dialogue/restore puts back.
+    before: dict[str, Any] | None = None
 
 
 class TurnOption(BaseModel):
@@ -192,7 +194,7 @@ class TurnAnswer(BaseModel):
         )
 
 
-def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
+def debug_of(prompt: Prompt, by_model: bool, before: Conversation | None = None) -> TurnDebug:
     """The character's internal state this turn, for the dev site's dev mode."""
     brief = next((m["content"] for m in prompt.messages if m.get("role") == "system"), "")
     return TurnDebug(
@@ -201,6 +203,7 @@ def debug_of(prompt: Prompt, by_model: bool) -> TurnDebug:
         settled=list(prompt.settled) if prompt.settled is not None else None,
         done=prompt.done,
         by_model=by_model,
+        before=before.to_state() if before is not None else None,
     )
 
 
@@ -612,6 +615,31 @@ class HistoryEntry(BaseModel):
     past: bool = False
 
 
+class StoredConversation(BaseModel):
+    """A conversation as the store keeps it (Conversation.to_state), sent back to be restored."""
+
+    history: list[HistoryEntry] = Field(default_factory=list, max_length=HISTORY_LIMIT)
+    settled: list[Annotated[str, Field(max_length=130)]] | None = Field(
+        default=None, max_length=MANY
+    )
+    options: list[dict[str, Annotated[str, Field(max_length=2000)] | bool]] = Field(
+        default_factory=list, max_length=20
+    )
+    attitude: str | None = Field(default=None, max_length=40)
+    memories: list[Annotated[str, Field(max_length=2000)]] = Field(
+        default_factory=list, max_length=MANY
+    )
+
+
+class RestoreRequest(BaseModel):
+    """Whose conversation to put back, as TurnRequest names it, and to what."""
+
+    game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
+    character: str = Field(max_length=40)
+    annie: AnnieRef | None = None
+    conversation: StoredConversation
+
+
 class PromptRequest(TurnRequest):
     """Turn request plus the stateless conversation so far, for dev-only prompt & evaluation."""
 
@@ -871,7 +899,7 @@ def router(
             on_npc_delta: Callable[[str], None] | None = None,
         ) -> TurnAnswer:
             async with store.lock(player, key):
-                conv = await store.get(player, key)
+                conv = before = await store.get(player, key)
                 prompt = prepare(
                     character,
                     conv,
@@ -913,7 +941,7 @@ def router(
                 _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
                 result = TurnAnswer.of(outcome, reason, stay=body.stay)
                 if account.site == DEV:
-                    result.debug = debug_of(prompt, by_model=answer is not None)
+                    result.debug = debug_of(prompt, by_model=answer is not None, before=before)
                 return result
 
         wants_stream = "text/event-stream" in request.headers.get("accept", "").lower()
@@ -958,6 +986,23 @@ def router(
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
+
+    @api.post("/dialogue/restore", status_code=204)
+    async def restore(body: RestoreRequest, account: SignedIn) -> None:
+        """Puts the account's own conversation back to what a turn's `debug.before` said it was.
+
+        How dev mode's step back makes a character forget a chat that was undone. Dev site only.
+        """
+        dev_only(account)
+        # The key goes by the character's id alone, so the sheets needn't be read.
+        key = (
+            annie_sheets.conversation_key(body.character)
+            if body.annie is not None
+            else conversation_key(body.game or TUNE_STORY, body.character)
+        )
+        player = account.player()
+        async with store.lock(player, key):
+            await store.put(player, key, Conversation.from_state(body.conversation.model_dump()))
 
     @api.post("/dialogue/prompt", response_model_exclude_none=True)
     async def build_prompt(body: PromptRequest, account: SignedIn) -> PromptResponse:
@@ -1024,6 +1069,8 @@ def router(
                 )
                 if parsed:
                     await store.put(player, key, after_conv)
+                if account.site == DEV and response.outcome.debug is not None:
+                    response.outcome.debug.before = conv.to_state()
                 return response
         if body.use_store:
             key = _conversation_key(body, game, character)

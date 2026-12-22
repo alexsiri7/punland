@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
-import { newGame, type Effect } from '../../src/domain';
+import { type DialogueTurn, newGame, type Effect } from '../../src/domain';
 import { editedRoom } from './fixtures/content';
 import { FakeRenderer } from './fakes/renderer';
 
@@ -18,17 +18,34 @@ const scene: Effect[] = [
   { say: 'Four.' },
 ] as Effect[];
 
-async function play() {
+async function play(talk?: Effect[]) {
   const content = editedRoom('street', (room) => {
     room.onStart = [{ when: [{ not: { flag: 'met' } }], effects: scene }];
+    if (talk) {
+      room.hotspots.push({
+        id: 'busker',
+        name: 'Busker',
+        verb: 'Talk to',
+        target: { entity: 'busker', at: { x: 400, y: 520 } },
+        walkTo: { x: 400, y: 550 },
+        interactions: [{ verb: 'talk', effects: talk }],
+      });
+    }
   });
   document.body.innerHTML = '<main><div id="game"></div></main>';
   const container = document.querySelector<HTMLElement>('#game')!;
   const save = vi.fn(async () => {});
   const session = new GameSession(content, newGame(content), { save });
   const renderer = new FakeRenderer();
-  const turn = vi.fn(async () => null);
-  await playGame(container, session, renderer, { turn }, {}, { on: () => true, set: () => {} });
+  // Each turn says what it changed, as the dev site's backend does.
+  let turns = 0;
+  const turn = vi.fn(async (): Promise<DialogueTurn> => {
+    turns += 1;
+    const debug = { brief: '', offered: [], settled: null, done: false, by_model: true, before: `after ${turns - 1} turns` };
+    return { line: `Answer ${turns}.`, options: [{ text: 'Go on.' }], ended: false, debug };
+  });
+  const restore = vi.fn(async () => true);
+  await playGame(container, session, renderer, { turn, restore }, {}, { on: () => true, set: () => {} });
   const press = async (name: RegExp) => {
     const button = [...document.querySelectorAll<HTMLButtonElement>('.dev-steps button')].find((b) => name.test(b.textContent!))!;
     renderer.step(0);
@@ -52,7 +69,7 @@ async function play() {
       renderer.step(50);
     }
   };
-  return { container, session, renderer, save, turn, press, speech, until, run };
+  return { container, session, renderer, save, turn, restore, press, speech, until, run };
 }
 
 describe('stepping back', () => {
@@ -124,10 +141,61 @@ describe('stepping back', () => {
     game.session.dispatch({ type: 'begin', talk: 'busker' } as never);
     expect(game.session.state.talking).toBe('busker');
     const asked = game.turn.mock.calls.length;
+    await game.press(/Back/); // Just before the talk, its last line long gone.
+    expect(game.session.state.talking).toBeUndefined();
+    expect(game.speech()).not.toBe('Three.');
     await game.press(/Back/);
     expect(game.session.state.talking).toBeUndefined();
     expect(game.speech()).toBe('Four.');
     expect(game.container.querySelector<HTMLElement>('.dialogue')!.hidden).toBe(true);
     expect(game.turn.mock.calls.length).toBe(asked);
+  });
+
+  it('undoes a chat that is over, and has it again as it is written now', async () => {
+    const talk = [{ say: 'Oi, you.', by: 'busker' }, { set: 'greeted', to: true }, { talk: 'busker' }] as Effect[];
+    const game = await play(talk);
+    for (let i = 0; i < 20 && game.session.state.cue; i++) game.session.dispatch({ type: 'skip' });
+    const before = game.session.state.flags;
+    const meet = async () => {
+      for (let i = 0; i < 200 && game.session.state.talking === undefined; i++) await game.run(50);
+      expect(game.session.state.talking).toBe('busker');
+      await vi.advanceTimersByTimeAsync(0);
+    };
+    game.session.dispatch({ type: 'activate', hotspot: 'busker' });
+    await meet();
+    [...game.container.querySelectorAll<HTMLButtonElement>('.dialogue li button')].find((b) => /Go on/.test(b.textContent!))!.click();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(game.turn).toHaveBeenCalledTimes(2);
+    game.session.dispatch({ type: 'leave' });
+    expect(game.session.state.flags.greeted).toBe(true);
+    const saves = game.save.mock.calls.length;
+
+    // Back to before it: what it changed is undone, and the character forgets it.
+    await game.press(/Back/);
+    while (game.session.state.flags.greeted) await game.press(/Back/);
+    expect(game.session.state.flags).toEqual(before);
+    expect(game.session.state.talking).toBeUndefined();
+    expect(game.restore.mock.calls).toEqual([['busker', 'after 0 turns']]);
+    expect(game.save.mock.calls.length).toBe(saves);
+
+    // Had again, then replayed with its line edited meanwhile.
+    game.session.dispatch({ type: 'activate', hotspot: 'busker' });
+    await meet();
+    const asked = game.turn.mock.calls.length;
+    const busker = game.session.content.rooms.street!.hotspots.find((h) => h.id === 'busker')!;
+    (busker.interactions[0]!.effects[0] as { say: string }).say = 'Oi, cat.';
+    const lines: string[] = [];
+    game.session.subscribe((event) => void (event.type === 'said' && !game.session.replaying && lines.push(event.line)));
+    await game.press(/Replay chat/);
+    expect(game.session.paused).toBe(false);
+    await meet();
+    expect(lines).toContain('Oi, cat.');
+    expect(game.restore).toHaveBeenCalledTimes(2);
+    expect(game.turn.mock.calls.length).toBe(asked + 1);
+    expect(game.container.querySelector<HTMLElement>('.dialogue')!.hidden).toBe(false);
+    // And again, from inside it.
+    await game.press(/Replay chat/);
+    await meet();
+    expect(game.container.querySelector<HTMLElement>('.dialogue')!.textContent).toContain(`Answer ${game.turn.mock.calls.length}.`);
   });
 });
