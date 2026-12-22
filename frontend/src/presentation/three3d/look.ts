@@ -605,7 +605,9 @@ export function light(
     camera.near = -seen.max.z - CASTER_REACH;
     camera.far = -seen.min.z;
     camera.updateProjectionMatrix();
-    key.shadow.normalBias = (2 * Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y)) / shadowSize;
+    const texel = Math.max(seen.max.x - seen.min.x, seen.max.y - seen.min.y) / shadowSize;
+    key.shadow.normalBias = 0.75 * texel;
+    key.shadow.bias = -0.0004;
   }
   scene.add(key);
   return key;

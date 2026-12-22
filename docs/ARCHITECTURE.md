@@ -39,7 +39,7 @@ frontend/src/
   services/      infrastructure: api.ts, auth.ts (OAuth redirect in the browser; native Credential Manager ID-token flow via `@capgo/capacitor-social-login` inside Capacitor), save stores (local, backend), player id, storage, dialogue client, bundle fetches, AI lab & dev character AI providers (aiProvider.ts, aiLabApi.ts, deviceDialogue.ts, providerServer/Chrome/WebGpu/Android.ts)
   presentation/
     renderer.ts  the Renderer interface and its types (no engine imports)
-    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel (with dev-only model/fallback badge), dev panel (dev.ts: items, map, objectives, NPC state, Character AI toggle), dev-only AI lab view (aiLab.ts)
+    ui/          DOM overlay: UI bar, action line, speech, hotspot buttons, inventory, world switcher, dialogue panel (with dev-only model/fallback badge), dev panel in tabs (dev.ts: items, map, objectives, NPC state, Character AI toggle), dev-only AI lab view (aiLab.ts)
     theme.ts     design tokens (palette, fonts, sizes); fonts.ts; style.css
     three3d/     the 3D renderer: the ONLY folder that imports `three` (from B2)
   app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice, dev store & Character AI wiring (dev.ts), dev-only AI lab (aiLab.ts)
@@ -118,6 +118,7 @@ interface Room {
   start: FloorPoint; walkable: FloorPoint[];             // edges don't cross; dents allowed
   hotspots: Hotspot[];
   onStart?: Reaction[];                                  // its cutscene: at the start of a play (#116) and on coming in
+  calls?: { by: CharacterId; from: HotspotId; say: string[]; every: number; when?: Condition[] }[]; // voices calling now and then from a hotspot (schema 1.102)
 }
 interface Hotspot {
   id: HotspotId; name: string; verb: string;             // default verb shown on hover

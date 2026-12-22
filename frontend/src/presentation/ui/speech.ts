@@ -83,7 +83,7 @@ export const OFF_SCREEN: ScenePoint = { x: SCENE_WIDTH / 2, y: SCENE_HEIGHT - 24
 export function createSpeech(
   doc: Document,
   session: Session,
-  renderer: Pick<Renderer, 'anchor' | 'frame'>,
+  renderer: Pick<Renderer, 'anchor' | 'frame' | 'hotspotBounds'>,
   /**
    * On a phone held sideways (the overlay's `.phone`), the UI lying over the scene: what is over
    * its top (the goals, the worlds) and the strip over its foot. A line keeps clear of both.
@@ -107,10 +107,17 @@ export function createSpeech(
   let following = false;
   /** The line's half width and height in scene px, with the margin: measured once per line. */
   let size = { half: 0, height: 0 };
+  /** The middle of the part of the room the character's voice comes from (`Room.calls`), if any: past the view's edge while the camera is elsewhere. */
+  const callFrom = (by: Speaker): ScenePoint | null => {
+    const call = session.content.rooms[session.state.room]?.calls?.find((c) => c.by === by);
+    const part = call && renderer.hotspotBounds(call.from);
+    return part ? { x: part.x + part.width / 2, y: part.y + part.height / 2 } : null;
+  };
   /**
    * Over the speaker's head: the player's, or a character's in the room, or over the part of the
    * scene its hotspot of the speaker's id is on (a crowd). A character the room doesn't place is a
-   * voice from off-screen: low in the middle of the scene, on the camera's side.
+   * voice from off-screen: low in the middle of the scene, on the camera's side, unless the room
+   * says which part of it the voice comes from (`calls`).
    */
   const headOf = (by: Speaker): { at: ScenePoint; hotspot: string | null } => {
     const room = session.content.rooms[session.state.room];
@@ -124,6 +131,10 @@ export function createSpeech(
     // A voice that is a part of the scene (the crowd in the Holding Pen): over the hotspot of its name.
     const part = by === 'player' ? undefined : room?.hotspots.find((h) => h.id === by && 'node' in h.target && session.isPresent(h));
     if (part) return { at: renderer.anchor(part.id, 'head') ?? OFF_SCREEN, hotspot: part.id };
+    // Someone out of sight whose voice comes from a part of the room (`Room.calls`): in the middle of
+    // it, or at the view's edge on its side while the camera is elsewhere.
+    const from = callFrom(by);
+    if (from) return { at: from, hotspot: null };
     if (by !== 'player') return { at: OFF_SCREEN, hotspot: null };
     return { at: renderer.anchor('player', 'head') ?? session.state.at, hotspot: 'player' };
   };
@@ -160,6 +171,10 @@ export function createSpeech(
   };
   const place = (at: ScenePoint) => {
     let x = Math.min(Math.max(at.x, size.half), SCENE_WIDTH - size.half);
+    // A voice from a part of the room out of view: an arrow says which way.
+    const calls = current !== null && element.classList.contains('speech-call');
+    element.classList.toggle('speech-from-left', calls && at.x < 0);
+    element.classList.toggle('speech-from-right', calls && at.x > SCENE_WIDTH);
     let y = Math.max(size.height, at.y);
     if (clear) {
       // On a phone: a line that would lie under the goals or the worlds at the top goes low in the
@@ -206,6 +221,12 @@ export function createSpeech(
     }
     element.textContent = line.text;
     element.classList.toggle('speech-thought', line.thought === true);
+    // A voice from a part of the room comes up out of it, small to full size.
+    element.classList.remove('speech-call');
+    if (callFrom(line.by)) {
+      void element.offsetWidth;
+      element.classList.add('speech-call');
+    }
     // Each thought fades in and out on its own: the animation starts over with it.
     element.classList.remove('speech-pondering');
     if (!queued) {

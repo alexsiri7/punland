@@ -1063,6 +1063,23 @@ A line of a character that no present hotspot of the room places SHALL show low 
 - WHEN the cat speaks while the camera is zoomed in on the cheese in the kitchen's pantry, with the cat out of the shot
 - THEN his line shows low in the middle of the scene, and over his head again once the camera is back
 
+### Requirement: Voices calling from a part of the room
+A room MAY have `calls` (schema 1.102): a character the room does not place calls every so many seconds from one of its hotspots, its lines in turn, while the call's conditions hold. That character's lines in the room SHALL come up in the middle of that hotspot, and a call SHALL NOT come in on a line, a cutscene, a conversation or a panel, nor put off the cat's idle thoughts.
+
+#### Scenario: Pspsps from the back alley
+- GIVEN the cat on the High Street, having heard someone call from the back alley, and not been down it since
+- WHEN he walks or stands about there
+- THEN "Pspspsps" comes up from the back alley every so often
+- AND once he has gone down the alley it is heard no more
+
+#### Scenario: Calling from out of view
+- WHEN a call comes while the camera is away from its hotspot
+- THEN it shows at the view's edge on that side, with an arrow that way
+
+#### Scenario: Calling during a chat
+- WHEN a call is due while the cat is in a chat
+- THEN it waits until the chat is over
+
 ### Requirement: Playing a draft
 The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 
@@ -1191,6 +1208,37 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - WHEN the game is played on the production site
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
+### Requirement: Dev mode's tabs
+The dev column SHALL show one part at a time, picked by tabs: the items, the places on the map, the objectives, the band, the character being talked to and, playing from Annie, the lines said. Its tools (Report, Back, Pause and Next among them) SHALL stay above the tabs whichever is open. The tab picked SHALL be remembered in the browser.
+
+#### Scenario: Going from one tab to another
+- WHEN dev mode is on and the player picks the band's tab
+- THEN the band's state is shown and the items are not, and the tools are still there
+
+### Requirement: Dev mode's chat tab opens by itself
+When a conversation starts with dev mode on, the character's tab SHALL open by itself, and the tab before it SHALL come back once it is over, unless the player picked one meanwhile.
+
+#### Scenario: A conversation starts
+- GIVEN dev mode is on with the items' tab open
+- WHEN the player talks with a character and then leaves
+- THEN the character's state is shown during the conversation, and the items after it
+
+### Requirement: Dev mode's lists by act
+The items, places and objectives SHALL be filtered by act: the act being played unless the player picks another act or all of them, which SHALL be remembered in the browser. An item or place SHALL be of the acts in which the content can use it, worked out from the conditions that name an act or its goals, and of every act when none do. An item carried SHALL always be listed.
+
+#### Scenario: Seeing another act's items
+- GIVEN dev mode is on in Act 1
+- WHEN the player filters by Act 3
+- THEN Act 3's items are listed, and those only Act 1 uses are not
+
+### Requirement: Another act's objectives
+Dev mode SHALL show the objectives of an act that is not being played without letting them be ticked.
+
+#### Scenario: Looking at another act's objectives
+- GIVEN dev mode is on in Act 1
+- WHEN the player filters the objectives by Act 3
+- THEN Act 3's objectives are listed, and none can be ticked
+
 ### Requirement: Playtest presets
 On the dev site, and in local builds, the title screen SHALL offer playtest presets: ready-made games that start at a point worth playtesting, each with a line on what it sets up. Starting one SHALL play the game set up as it says without saving over the player's game. The production site SHALL offer none.
 
@@ -1293,7 +1341,24 @@ With dev mode on, the dev column SHALL offer Back (also the "," key), which SHAL
 
 #### Scenario: Stepping back out of a conversation
 - WHEN the player presses Back while talking with a character
-- THEN the last line or beat before the conversation is up, and the conversation is closed
+- THEN the conversation is closed, and the game is held just before it began: at the line or beat before it in a cutscene, or with the cat about to talk where he walked up to it
+
+### Requirement: Undoing a chat on the dev site
+Going back to before a chat on the dev site SHALL undo all it changed: items, facts, goals and places, and what the character remembers of it. With dev mode on, the dev column SHALL offer Replay chat, which SHALL undo the last chat, under way or over, and start it again the way it began, as it is written now, with lines and written chats fixed meanwhile. It SHALL NOT be offered when there was no chat to have again.
+
+#### Scenario: Having a chat again
+- GIVEN a chat gave the cat an item and is over
+- WHEN the player presses Replay chat
+- THEN the cat no longer has the item, and the chat starts again from its first line
+
+#### Scenario: The character forgets it
+- WHEN a chat with the AI is undone and the player talks with the character again
+- THEN the character answers as if the undone chat never happened
+
+#### Scenario: Replaying with a fixed line
+- GIVEN the player fixed a line of a written chat with Edit chat
+- WHEN the player presses Replay chat
+- THEN the chat plays the fixed line, without a reload
 
 ### Requirement: Holding the scene on the dev site
 With dev mode on, the dev column SHALL offer Pause, which SHALL hold the scene as it is at any moment, and Play, which SHALL let it go on. While held, Next (also ".") SHALL go on one line or beat and hold again, and the Skip button SHALL NOT show.

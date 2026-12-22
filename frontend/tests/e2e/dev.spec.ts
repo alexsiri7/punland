@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
@@ -19,6 +20,8 @@ import {
 
 // Acceptance tests for the scenes spec's "Dev mode": the e2e build is a local build, which has
 // dev mode, as the dev site does.
+
+const devTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 
 test('Carrying anything', async ({ page }) => {
   // Requirement: Dev mode. With dev mode on, every item is listed with a checkbox, ticked while
@@ -57,10 +60,12 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   await arrive(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await page.getByRole('region', { name: 'Dev: items' }).getByRole('checkbox', { name: content.mapItem }).check();
+  await devTab(page, 'Map');
   const places = page.getByRole('region', { name: 'Dev: places on the map' });
   const pub = places.getByRole('checkbox', { name: 'The Three Crows' });
   await expect(pub).not.toBeChecked();
   await pub.check();
+  await devTab(page, 'Goals');
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
   await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
   await expectReached(page, 'meet-crows');
@@ -99,6 +104,30 @@ test('Seeing a character\'s state', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dev-mode.png' });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(state).toBeHidden();
+  // Requirement: Dev mode's chat tab opens by itself, "A conversation starts": the tab before it is back.
+  await expect(page.getByRole('region', { name: 'Dev: items' })).toBeVisible();
+});
+
+test('Going from one tab to another', async ({ page }) => {
+  // Requirement: Dev mode's tabs, and Dev mode's lists by act.
+  await arrive(page);
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  const items = page.getByRole('region', { name: 'Dev: items' });
+  const back = page.locator('.dev-steps button').first();
+  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
+  const act = page.getByRole('combobox', { name: 'Show' });
+  await act.selectOption({ label: 'Act 3' });
+  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toHaveCount(0);
+  await devTab(page, 'Goals');
+  await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });
+  await devTab(page, 'Band');
+  await expect(page.getByRole('region', { name: 'Dev: band' })).toBeVisible();
+  await expect(items).toBeHidden();
+  await expect(act).toBeHidden();
+  await expect(back).toBeVisible();
 });
 
 test("Seeing the band's state", async ({ page }) => {
@@ -121,6 +150,7 @@ test("Seeing the band's state", async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
   await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('42');
   await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
@@ -149,6 +179,7 @@ test('Editing the band and its numbers', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
   const followers = band.getByRole('spinbutton', { name: 'Followers', exact: true });
   await followers.fill('250');
@@ -180,6 +211,46 @@ test('Starting from a playtest preset', async ({ page }) => {
   await page.reload();
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
+});
+
+test('Having a chat again', async ({ page }) => {
+  // Requirement: Undoing a chat on the dev site. Replay chat undoes the chat, on the backend too,
+  // and starts it again from its first line.
+  test.slow();
+  let turns = 0;
+  const restored: unknown[] = [];
+  await stubDialogue(page, (body) => {
+    if ('conversation' in body) restored.push(body);
+    else turns += 1;
+    return {
+      line: `Answer number ${turns}.`,
+      options: [{ text: 'I am going to be a star.' }, { text: 'Nice hat.' }],
+      ended: false,
+      debug: { brief: '', offered: [], settled: null, done: false, by_model: true, before: { history: [], memories: [`turn ${turns}`] } },
+    };
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByRole('button', { name: /^Dev mode/ }).click({ timeout: 30_000 });
+  const again = page.getByRole('button', { name: /Replay chat/ });
+  await expect(again).toBeDisabled();
+  /** Skips on through the lines until the chat has the character's answer `n`. */
+  const answered = (n: number) =>
+    expect(async () => {
+      const said = conversation(page).getByText(`Answer number ${n}.`);
+      if (!(await said.isVisible())) await page.keyboard.press('.');
+      await expect(said).toBeVisible({ timeout: 500 });
+    }).toPass({ timeout: 60_000 });
+  await answered(1);
+  await conversation(page).getByRole('button', { name: /I am going to be a star/ }).click();
+  await answered(2);
+  await page.screenshot({ path: 'test-results/dev-replay-chat-before.png' });
+
+  await again.click();
+  await answered(3);
+  await expect(conversation(page)).not.toContainText(/Answer number [12]/);
+  expect(restored).toEqual([expect.objectContaining({ character: 'cop', conversation: { history: [], memories: ['turn 1'] } })]);
+  await page.screenshot({ path: 'test-results/dev-replay-chat-after.png' });
 });
 
 test('Stepping back in a cutscene', async ({ page }) => {

@@ -259,6 +259,28 @@ export class BackendDialogue {
   }
 
   /**
+   * Puts the conversation with `character` back to `before`, a turn's `debug.before` (POST
+   * /dialogue/restore, on the dev site only); false when the backend didn't.
+   */
+  async restore(character: string, before: unknown): Promise<boolean> {
+    try {
+      const res = await this.options.fetch(`${this.options.base}/dialogue/restore`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
+        body: JSON.stringify({
+          game: this.options.game,
+          character,
+          conversation: before,
+          ...(this.options.annie ? { annie: this.options.annie } : {}),
+        }),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
    * A song the backend's AI composed from the picks (POST /song/compose; worlds spec, "A song from
    * the dream"): its lines, or null when it composed none, can't be reached, refuses, or takes
    * longer than SONG_WAIT_MS, and the game composes one itself.

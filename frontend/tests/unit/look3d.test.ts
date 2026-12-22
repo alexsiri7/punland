@@ -237,13 +237,16 @@ describe('the 3D look, the key light', () => {
     for (const corner of [new Vector3(-3, 0, 0), new Vector3(3, 3.9, -3.9)]) expectInShadowMap(key, corner);
   });
 
-  // Two texels of the fitted map: enough to stop the stripes, too little to float a shadow off its caster.
-  it('biases its shadows by two texels of its shadow map', () => {
+  // Tight normal bias plus subtle depth bias: stops shadow acne stripes without Peter-Panning shoes off their shadows.
+  it('biases its shadows tightly to prevent both stripes and detached foot shadows', () => {
     const { scene, view } = room();
     light(scene, view);
     const { shadow } = keyLight(scene);
     const { left, right, top, bottom } = shadow.camera;
-    expect(shadow.normalBias).toBeCloseTo((2 * Math.max(right - left, top - bottom)) / shadow.mapSize.x, 6);
+    const texel = Math.max(right - left, top - bottom) / shadow.mapSize.x;
+    expect(shadow.normalBias).toBeCloseTo(0.75 * texel, 6);
+    expect(shadow.bias).toBeLessThan(0);
+    expect(shadow.bias).toBeGreaterThan(-0.002);
   });
 
   it('keeps a caster above the view, out of its picture, in its shadow map', () => {

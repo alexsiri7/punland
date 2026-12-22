@@ -571,6 +571,25 @@ describe('the DOM UI', () => {
     expect([speech.style.left, speech.style.top]).toEqual([`${(100 * head.x) / 1280}%`, `${(100 * head.y) / 800}%`]);
   });
 
+  it('shows a voice calling from a part of the room over it', () => {
+    // Requirement: Voices calling from a part of the room (scenes spec).
+    const given = editedRoom('street', (room) => {
+      room.calls = [{ by: 'busker', from: 'sign', say: ['Psst!'], every: 5 }];
+    });
+    let part = { x: 300, y: 100, width: 40, height: 200 };
+    const { game } = mount({ given, boundsOf: () => part });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'call', call: 0, n: 0 });
+    expect(speech.textContent).toBe('Psst!');
+    expect([speech.style.left, speech.style.top]).toEqual(['25%', '25%']);
+    // While the camera is elsewhere: at the view's edge, with an arrow that way.
+    vi.advanceTimersByTime(60_000);
+    part = { ...part, x: 1500 };
+    game.dispatch({ type: 'call', call: 0, n: 0 });
+    expect(speech.classList.contains('speech-from-right')).toBe(true);
+    expect(Number.parseFloat(speech.style.left)).toBeLessThan(100);
+  });
+
   describe('on a phone held sideways, where the HUD lies over the scene', () => {
     /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
     const phone = (goals: { left: number; right: number; bottom: number }) => {
