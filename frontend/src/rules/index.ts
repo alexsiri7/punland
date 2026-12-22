@@ -29,6 +29,7 @@ export {
   MAX_WATCH_ROUNDS,
   offers,
   triggerOf,
+  triggersOf,
   type Placed,
   BOARD_SIZE,
   rankOf,

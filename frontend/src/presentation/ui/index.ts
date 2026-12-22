@@ -49,7 +49,7 @@ import { createWeekResultsView } from './weekResults';
 import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { ChatLine, DialogueBackend } from './dialogue';
-export { type ChatEditTarget, type EditedLine, keptAsIs, openChatEditor } from './chatEditor';
+export { type ChatEditTarget, type EditableLine, type EditableOption, type EditedLine, type EditedOption, type OptionChanges, type OptionWhen, type Picker, keptAsIs, openChatEditor } from './chatEditor';
 export { createLineLog, type LineLog, type LoggedChat, type LoggedLine } from './lineLog';
 export { composeShot, openReport } from './report';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';

@@ -752,6 +752,16 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const trigger = triggerOf(content, state, command.character, command.trigger);
       return trigger ? fire(content, state, command.character, trigger, false, events, [], state) : state;
     }
+    case 'gifts': {
+      if (state.talking !== command.character) return state;
+      // The question can be asked again another day: an item had once isn't handed over twice.
+      const { carried, pickedUp } = state.inventory;
+      const gives = command.gives.filter((gift) => !('give' in gift) || !(carried.includes(gift.give) || pickedUp.includes(gift.give)));
+      if (gives.length === 0) return state;
+      const items = gives.flatMap((gift) => ('give' in gift ? [gift.give] : []));
+      const had = { ...state, inventory: { carried, pickedUp: [...pickedUp, ...items] } };
+      return runEffects(content, talkedTo(content, had, command.character), gives, null, events, 0, 0, state);
+    }
     case 'show':
       return show(content, state, command.character, command.item, events);
     case 'offer':

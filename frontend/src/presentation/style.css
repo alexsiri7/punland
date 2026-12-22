@@ -2539,6 +2539,78 @@ body {
   color: var(--muted-text);
 }
 
+.chat-editor-when {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(4px * var(--s));
+  color: var(--muted-text);
+}
+
+.chat-editor-when p {
+  margin: 0;
+}
+
+.chat-editor-when ul:empty {
+  display: none;
+}
+
+.chat-editor-when ul,
+.chat-editor-others ul {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
+}
+
+.chat-editor-when li,
+.chat-editor-lines .chat-editor-when li {
+  display: flex;
+  align-items: center;
+  gap: calc(6px * var(--s));
+}
+
+.chat-editor-when li select {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.chat-editor-when button {
+  padding: calc(3px * var(--s)) calc(9px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chat-editor-now {
+  flex: none;
+  margin-left: auto;
+}
+
+.chat-editor [hidden] {
+  display: none;
+}
+
+.chat-editor-others summary {
+  cursor: pointer;
+  color: var(--label-text);
+}
+
+.chat-editor-others ul {
+  padding-top: calc(8px * var(--s));
+}
+
+.chat-editor-others p {
+  margin: 0 0 calc(4px * var(--s));
+}
+
 .chat-editor-fixed {
   margin: 0;
   color: var(--muted-text);

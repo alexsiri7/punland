@@ -1297,6 +1297,18 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 - WHEN the player opens "Edit chat", ticks "Closes the conversation" under the answer and picks "Save to Annie"
 - THEN the question is kept with its reply marked as ending the conversation, and the tick is there when the chat is next edited
 
+#### Scenario: Saying when an option shows
+- GIVEN the game is played from Annie, and the player has chatted with a character
+- WHEN the player opens "Edit chat"
+- THEN the editor says in words when the chosen stage plays, and offers under each of the player's lines, and for each other written option of the stages that hold, whether it shows any time, only while the conditions picked hold (each marked true now or not), or never
+- AND an option the story sets off says so instead
+- AND "Save to Annie" keeps the conditions on that option in every stage that holds and offers it
+
+#### Scenario: Saying what an option gives
+- GIVEN the game is played from Annie, and the player has chatted with a character
+- WHEN the player opens "Edit chat"
+- THEN each option can be given an item, an objective to add or complete, a place on the map, a fact or a story flag, kept with it by "Save to Annie", and an option the story sets off says what the story gives for it
+
 #### Scenario: Fixing a cutscene's line
 - GIVEN the game is played from Annie, and a cutscene's exchange has played in the drawer
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"

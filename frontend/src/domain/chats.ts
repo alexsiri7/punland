@@ -1,12 +1,12 @@
 import { allHold } from './conditions';
-import type { Condition, Content } from './content';
+import type { Condition, Content, Effect } from './content';
 import type { GameState } from './state';
 
 /**
  * Written chats (the Settings menu's Character AI "Offline", Alex 2026-12-15): what characters say
  * without the AI. Each character has stages, written from its prompt (the sheet, a `situation` part,
  * or a `brief` entry, whose `when` the stage keeps). A stage opens with a line and holds topics:
- * a question the cat can pick and the character's reply. They are colour only: what moves the story
+ * a question the cat can pick and the character's reply. Mostly colour, unless a topic `gives` something: what else moves the story
  * on stays on the game's own buttons (rules `offers`: Show, Ask for, deals, answers, hints).
  */
 export interface ChatTopic {
@@ -14,7 +14,18 @@ export interface ChatTopic {
   readonly reply: string;
   /** The conversation is over once this is said (schema 1.101): only Leave remains. */
   readonly ends?: true;
+  /** When the cat can ask it, besides when its stage holds (schema 1.103); any time without. */
+  readonly when?: readonly Condition[];
+  /** What the player gets as the reply is said (schema 1.103). */
+  readonly gives?: readonly ChatGift[];
 }
+
+/**
+ * What a written reply can give: an item, an objective shown or reached, a fact, or a flag set,
+ * such as the one that shows a place on the map.
+ */
+export type ChatGift = Extract<Effect, { give: unknown } | { addGoal: unknown } | { reachGoal: unknown } | { learn: unknown } | { set: string }>;
+export const CHAT_GIFTS = ['give', 'addGoal', 'reachGoal', 'learn', 'set'] as const;
 
 export interface ChatStage {
   readonly id: string;
@@ -48,7 +59,10 @@ export function chatStages(chats: WrittenChats, content: Content, state: GameSta
     .map(({ stage }) => stage);
 }
 
-/** What the character can say now: its opening line and every topic, most particular first, each question once. */
+/**
+ * What the character can say now: its opening line and every topic whose own conditions hold, most
+ * particular first, each question once.
+ */
 export function chatNow(
   chats: WrittenChats,
   content: Content,
@@ -61,6 +75,7 @@ export function chatNow(
   const topics: ChatTopic[] = [];
   for (const stage of stages) {
     for (const topic of stage.topics) {
+      if (!allHold(content, state, topic.when)) continue;
       const key = topic.ask.trim().toLowerCase();
       if (seen.has(key)) continue;
       seen.add(key);

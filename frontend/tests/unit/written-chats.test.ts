@@ -3,6 +3,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type DialogueTurn, type WrittenChats, chatNow, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
+import { apply } from '../../src/rules';
 import { coveredByOffer, overlayChats, writtenChats } from '../../src/app/writtenChats';
 import shipped from '../../src/content/chats.json';
 import type { DialogueBackend } from '../../src/presentation/ui';
@@ -84,6 +85,48 @@ describe('Written chats', () => {
     const answered = await offline.turn('cop', 'Where do the musicians play?', []);
     expect(answered).toMatchObject({ line: 'The Three Crows, up the road.', fired: ['answer-crows'], ended: false });
     expect(answered?.options.map((o) => o.text)).toEqual(['Who are you?', 'See you around.']);
+  });
+
+  it('offers a question only while its own conditions hold', () => {
+    const picky: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Seen my band?', reply: 'No.', when: [{ act: '2' as ActId }] }] }] } };
+    const topics = (act: string) => chatNow(picky, content, { ...newGame(content), act: act as ActId }, 'cop')?.topics.map((t) => t.ask);
+    expect(topics('1')).toEqual([]);
+    expect(topics('2')).toEqual(['Seen my band?']);
+  });
+
+  it('never offers again as a plain question what the story asks, or what he says in a scene', async () => {
+    const goal = 'Where do the musicians play around here?';
+    const kept: WrittenChats = {
+      chats: { cop: [{ id: 'base', opening: 'You.', topics: [{ ask: "Hi, I'm Paws Anka, and I want to be a star!", reply: 'Move along.' }, { ask: goal, reply: 'The Three Crows.' }, { ask: 'Nice star.', reply: 'Ta.' }] }] },
+    };
+    const offline = writtenChats({ content, state: { ...newGame(content), act: '1' as ActId }, offers: () => [] }, online(), () => true, async () => kept);
+    expect((await offline.turn('cop', null, []))?.options.map((o) => o.text)).toEqual(['Nice star.', 'See you around.']);
+  });
+
+  it('gives what the reply gives: an objective or a place each time, an item only once', async () => {
+    const gives = [{ give: 'map' }, { set: 'crows-marked', to: true }] as never;
+    const giving: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Got a map?', reply: 'Here.', gives }] }] } };
+    const start = { ...newGame(content), talking: 'cop' as never };
+    const offline = writtenChats({ content, state: start, offers: () => [] }, online(), () => true, async () => giving);
+    await offline.turn('cop', null, []);
+    expect(await offline.turn('cop', 'Got a map?', [])).toMatchObject({ line: 'Here.', gives });
+    const once = apply(content, start, { type: 'gifts', character: 'cop', gives }).state;
+    expect(once.inventory.carried).toContain('map');
+    expect(once.flags['crows-marked']).toBe(true);
+    const used = { ...once, inventory: { ...once.inventory, carried: [] } };
+    expect(apply(content, used, { type: 'gifts', character: 'cop', gives }).state.inventory.carried).toEqual([]);
+    // Only from whoever the cat is talking to.
+    expect(apply(content, start, { type: 'gifts', character: 'mayor', gives }).state).toBe(start);
+  });
+
+  it('never has the cat ask what no longer makes sense: a member to join, or a name he knows', () => {
+    const state = { ...newGame(content), act: '2' as ActId };
+    const asks = (at: typeof state, character: string) => chatNow(WRITTEN_CHATS, content, at, character)!.topics.map((t) => t.ask);
+    const member = { ...state, band: [{ character: 'hare-styles', instrument: 'piano' }] as never };
+    expect(asks(state, 'hare-styles')).toContain('Would you ever play in my band?');
+    expect(asks(member, 'hare-styles').filter((ask) => /my band/.test(ask))).toEqual([]);
+    expect(asks(state, 'dolly-partridge')).toContain("What's your name?");
+    expect(asks({ ...state, named: ['dolly-partridge'] as never }, 'dolly-partridge')).not.toContain("What's your name?");
   });
 
   it('ends the conversation on a reply that ends it, with nothing left to say', async () => {

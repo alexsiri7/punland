@@ -156,8 +156,10 @@ export interface Manifest {
  * And 101 a written chat topic's `ends`: the conversation is over once its reply is said.
  * And 102 a room's `calls`: a voice calling now and then from one of its hotspots, by a character
  * not placed there, while its `when` holds (the "Pspsps" from the back alley).
+ * And 103 a written chat topic's `when`: the cat can only ask it while its conditions hold; and its
+ * `gives`: what the player gets as its reply is said (an item, an objective, a fact, a place on the map).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 102 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 103 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

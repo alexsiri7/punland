@@ -13,7 +13,7 @@ import type { GameSession } from './session';
 /** The content's fields that hold a line said or shown: those Annie's POST /game/lines fixes. */
 const LINE_FIELDS: ReadonlySet<string> = new Set([
   'say', 'line', 'text', 'sing', 'caption', 'noUse', 'done', 'refer', 'canned', 'announce', 'right', 'wrong',
-  'onWrong', 'missing', 'needMore', 'stay', 'reply', 'opening', 'reminisce', 'endLine',
+  'onWrong', 'missing', 'needMore', 'stay', 'reply', 'opening', 'reminisce', 'endLine', 'ask',
 ]);
 
 /** Goes through every line field of `value`, putting what `visit` answers in its place. */

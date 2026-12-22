@@ -1,3 +1,4 @@
+import type { ChatGift } from './chats';
 import type {
   CharacterId,
   Expression,
@@ -99,6 +100,11 @@ export type Command =
    * chosen instrument for a `choose` deal (#552).
    */
   | { type: 'trigger'; character: string; trigger: string; choice?: string }
+  /**
+   * From the dialogue panel: a written reply (Character AI "Offline", schema 1.103) the character
+   * the player is talking to just said gives these; an item only the first time.
+   */
+  | { type: 'gifts'; character: string; gives: readonly ChatGift[] }
   /**
    * From the dialogue panel (dialogue spec, "Showing a character an item"): the player shows the
    * character they are talking to a carried `item` on any turn. Every matching `useItem` trigger,

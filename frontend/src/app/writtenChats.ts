@@ -2,6 +2,7 @@ import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNo
 import type { DialogueBackend } from '../presentation/ui';
 import { apply, triggerOf } from '../rules';
 import type { GameSession } from './session';
+import { storyAsk, storyAsks } from './storyAsks';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
 export const loadWrittenChats = (): Promise<WrittenChats> =>
@@ -88,7 +89,9 @@ export function writtenChats(
     });
   const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
     const buttons = session.offers(character);
-    const left = topics.filter((t) => !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
+    // What the story answers is offered by the story when it is time, never again as a plain question.
+    const story = storyAsks(session.content, session.state, character);
+    const left = topics.filter((t) => !storyAsk(story, t.ask) && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
     return [
       ...sayings(character).map((s) => ({ text: s.text })),
       ...left.map((t) => ({ text: t.ask })),
@@ -140,11 +143,11 @@ export function writtenChats(
         const written = writtenAnswer(chats, character, saying.text, saying.trigger);
         done(character).add(saying.trigger);
         if (written) done(character).add(written.ask);
-        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger] };
+        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       const topic = now.topics.find((t) => t.ask === reply);
       if (topic) done(character).add(topic.ask);
-      return answer(topic?.reply ?? '', character, now.topics, stay === true, topic?.ends);
+      return { ...answer(topic?.reply ?? '', character, now.topics, stay === true, topic?.ends), ...(topic?.gives && { gives: topic.gives }) };
     },
   };
   // Without the AI the game makes its own songs, news and stories: these answer null when offline.

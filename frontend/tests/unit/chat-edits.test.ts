@@ -3,7 +3,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type WrittenChats, newGame } from '../../src/domain';
 import { loadContent, readContent } from '../../src/content';
-import { chatEditing, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
+import { conditionPicker, giftPicker, stageContext } from '../../src/app/chatConditions';
+import { chatEditing, editedStages, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
 import { overlayChats, writtenChats } from '../../src/app/writtenChats';
 import { keptAsIs } from '../../src/presentation/ui';
 import shipped from '../../src/content/chats.json';
@@ -77,6 +78,52 @@ describe('Fixing a chat', () => {
     const fresh = targetStage(chats, state, 'cop', NEW_STAGE, '2026-12-16');
     expect(fresh).toMatchObject({ id: 'fixed-1', when: [{ act: '2' }], opening: '', topics: [] });
     expect(targetStage(chats, state, 'cop', 'base', '2026-12-16')).toBe(chats.chats.cop![0]);
+  });
+
+  it('keeps when an option shows in the chosen stage and in every other that offers it, and nothing else', () => {
+    const guitar = [{ has: 'guitar' }] as never;
+    const holding = [
+      { id: 'act-2', opening: 'You again.', topics: [{ ask: 'Seen any rats?', reply: 'No.' }] },
+      { id: 'base', opening: 'Evening.', topics: [{ ask: 'Seen any rats?', reply: 'Never.' }, { ask: 'Nice star.', reply: 'Ta.' }] },
+      { id: 'other', opening: 'Hm.', topics: [{ ask: 'Bye?', reply: 'Bye.' }] },
+    ];
+    const lines = [
+      { by: 'player', text: 'Seen any rats?', was: 'Seen any rats?', when: guitar, gives: [], changes: { when: guitar } },
+      { by: 'cop', text: 'No.', was: 'No.' },
+    ];
+    const others = [{ ask: 'Nice star.', when: 'never' as const }, { ask: 'Bye?' }];
+    expect(editedStages(holding[0]!, holding, lines, others, 'cop')).toEqual([
+      { id: 'act-2', opening: 'You again.', topics: [{ ask: 'Seen any rats?', reply: 'No.', when: guitar }] },
+      { id: 'base', opening: 'Evening.', topics: [{ ask: 'Seen any rats?', reply: 'Never.', when: guitar }] },
+    ]);
+    // Back to any time: the conditions go.
+    const free = editedStages({ ...holding[0]!, topics: [{ ask: 'Seen any rats?', reply: 'No.', when: guitar }] }, [], [{ ...lines[0]!, when: [], changes: { when: [] } }, lines[1]!], [], 'cop');
+    expect(free[0]!.topics).toEqual([{ ask: 'Seen any rats?', reply: 'No.' }]);
+  });
+
+  it('keeps what an option gives, told in words', () => {
+    const gifts = giftPicker(content);
+    const pub = gifts.make('place', 'crows-marked');
+    expect(pub).toEqual({ set: 'crows-marked', to: true });
+    expect(gifts.describe(pub)).toBe('puts on the map The Three Crows');
+    expect(gifts.read(pub)).toEqual({ kind: 'place', thing: 'crows-marked' });
+    expect(gifts.make('give', 'map')).toEqual({ give: 'map' });
+    const stage = { id: 'base', opening: 'Evening.', topics: [{ ask: 'Got a map?', reply: 'Here.', when: [{ act: '1' as ActId }] }] };
+    const [kept] = editedStages(stage, [stage], [], [{ ask: 'Got a map?', gives: [pub] }], 'cop');
+    expect(kept!.topics).toEqual([{ ...stage.topics[0], gives: [pub] }]);
+  });
+
+  it('tells conditions in words, and picks those about one thing', () => {
+    const picker = conditionPicker(content, { ...newGame(content), act: '2' as ActId });
+    const member = { not: { inBand: 'hare-styles' } } as never;
+    expect(picker.read(member)).toEqual({ kind: 'not:inBand', thing: 'hare-styles' });
+    expect(picker.make('not:inBand', 'hare-styles')).toEqual(member);
+    expect(picker.describe(member)).toBe('not in his band: Hare Styles');
+    expect(picker.holds?.(member)).toBe(true);
+    expect(picker.read({ week: { atMost: 1 } })).toBeNull();
+    expect(picker.describe({ week: { atMost: 1 } })).toBe('the week: at most 1');
+    expect(stageContext(picker, [])).toBe('any time');
+    expect(stageContext(picker, [{ act: '2' as ActId }])).toBe('it is Act 2: Building the career');
   });
 
   it('keeps only the cat’s and the character’s own lines editable', () => {
