@@ -245,6 +245,18 @@
             },
             {
               "say": "Hare filmed my first show and shared it with all his fans! Fifty followers now. Fifty!"
+            },
+            {
+              "face": "player",
+              "by": "pub-regular-goat"
+            },
+            {
+              "say": "Hm. That'll hold.",
+              "by": "pub-regular-goat",
+              "gesture": "nod"
+            },
+            {
+              "talk": "pub-regular-goat"
             }
           ],
           "clip": "use"
@@ -862,7 +874,7 @@
     {
       "id": "superfan",
       "name": "Billy Gruff",
-      "verb": "Tag",
+      "verb": "Talk to",
       "target": {
         "entity": "pub-regular-goat",
         "at": {
@@ -878,6 +890,12 @@
         {
           "verb": "look",
           "when": [
+            {
+              "flag": "page-made"
+            },
+            {
+              "shown": "top-charts"
+            },
             {
               "any": [
                 {
@@ -897,7 +915,7 @@
           ],
           "effects": [
             {
-              "say": "The grumpy goat from the pub. Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
+              "say": "Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
             },
             {
               "say": "I tag him in today's post. Ninety seconds later he's reposted it."
@@ -925,10 +943,10 @@
           "clip": "point"
         },
         {
-          "verb": "look",
+          "verb": "talk",
           "effects": [
             {
-              "say": "@OldBridgeBilly's already reposted us today. Twice. One of them was by accident."
+              "talk": "pub-regular-goat"
             }
           ]
         }
@@ -936,9 +954,6 @@
       "presentWhen": [
         {
           "act": "2"
-        },
-        {
-          "flag": "page-made"
         }
       ]
     }
@@ -947,8 +962,16 @@
     {
       "when": [
         {
+          "act": "2"
+        },
+        {
           "not": {
             "flag": "page-made"
+          }
+        },
+        {
+          "not": {
+            "flag": "billy-nice-phone"
           }
         }
       ],
@@ -957,7 +980,23 @@
           "wait": 400
         },
         {
-          "say": "So this is The Bird Place. Half of Punland's shouting from that crate — and there's an empty plot in the corner where I can build our own band page."
+          "say": "So this is The Bird Place. Half of Punland's shouting from that crate."
+        },
+        {
+          "set": "billy-nice-phone",
+          "to": true
+        },
+        {
+          "face": "player",
+          "by": "pub-regular-goat"
+        },
+        {
+          "say": "Nice phone! I used to have the same one. But I lost it long ago, don't know where.",
+          "by": "pub-regular-goat",
+          "gesture": "point"
+        },
+        {
+          "converse": "pub-regular-goat-talk"
         }
       ]
     },

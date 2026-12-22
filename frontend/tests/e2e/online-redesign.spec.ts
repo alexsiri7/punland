@@ -32,7 +32,17 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await expect(chat).toContainText(/47 Trusted Baking Partners/i);
   await chat.getByRole('button', { name: /give me the cookie/i }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'feed', { timeout: 25_000 });
-  await skipLines(page);
+  // Billy Gruff admires the phone, and the chat with him opens (Alex, 2026-12-22).
+  const leaveBilly = async () => {
+    await expect(async () => {
+      await skipLines(page);
+      await expect(chat.getByRole('button', { name: 'Leave' })).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 40_000 });
+    await expect(chat).toContainText(/Billy Gruff|Grumpy goat/);
+    await chat.getByRole('button', { name: 'Leave' }).click();
+    await expect(chat).toBeHidden();
+  };
+  await leaveBilly();
   await expect(page.locator('[data-hotspot="create-page"]')).toBeAttached();
   await expect(page.locator('[data-hotspot="page"]')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/online-bird-place-before.png' });
@@ -42,9 +52,7 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await expect(page.locator('[data-hotspot="page"]')).toBeAttached({ timeout: 20_000 });
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'test-results/online-bird-place-taz.png' });
-  await skipLines(page);
-  await page.waitForTimeout(1600);
-  await skipLines(page);
+  await leaveBilly();
   await page.screenshot({ path: 'test-results/online-bird-place.png' });
 
   // Click Moon in upper-right sky -> transforms into Sun & bright Day Mode; click Sun -> back to Moon & Night!

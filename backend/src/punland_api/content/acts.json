@@ -863,7 +863,7 @@
                       "after": {
                         "asks": 3
                       },
-                      "text": "Go online and make a page on the feed."
+                      "text": "There's an empty plot in the corner of The Bird Place, past the cookie bridge. That's where the page goes."
                     }
                   ]
                 },
@@ -938,7 +938,7 @@
                   "name": "Top the Punland Charts",
                   "description": "The Punland Charts rank every act in town. Top of the charts gets the prime slot.",
                   "hidden": true,
-                  "ask": false
+                  "ask": "How do I climb the Punland Charts?"
                 }
               ],
               "opens": [
@@ -962,17 +962,29 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Top of the Punland Charts downstairs gets the prime slot: acts climb with a band, a look, followers and songs folk remember."
+                  "text": "Every act folk talk about has a page online. That comes first."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "Rehearsing the band in Mr P. Ano's back room is the best day's work; photo shoots, the clothes rail and busking help too."
+                  "text": "Billy Gruff on The Bird Place has watched every band in The Holding Pen for twenty years. He knows which ones stood up."
                 },
                 {
                   "after": {
                     "asks": 3
+                  },
+                  "text": "Top of the Punland Charts downstairs gets the prime slot: acts climb with a band, a look, followers and songs folk remember."
+                },
+                {
+                  "after": {
+                    "asks": 4
+                  },
+                  "text": "Rehearsing the band in Mr P. Ano's back room is the best day's work; photo shoots, the clothes rail and busking help too."
+                },
+                {
+                  "after": {
+                    "asks": 5
                   },
                   "text": "Every new musician lifts the band. Rehearse, do a photo shoot, smarten up, and keep checking the charts board downstairs."
                 }

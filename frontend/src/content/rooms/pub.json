@@ -417,7 +417,7 @@
             },
             {
               "not": {
-                "shown": "top-charts"
+                "flag": "band-name-asked"
               }
             }
           ],
@@ -488,9 +488,7 @@
             },
             {
               "not": {
-                "bandSize": {
-                  "atLeast": 1
-                }
+                "goal": "make-page"
               }
             }
           ],
@@ -499,11 +497,7 @@
               "chat": "bartender"
             },
             {
-              "say": "Still flying solo, kid? Find yourself a musician. Elvis, Frank and Ozzy drink in here, when they're not off wandering about town.",
-              "by": "bartender"
-            },
-            {
-              "say": "Last I heard: Elvis, {where:elvis-parsley}. Mariah, {where:mariah-carrot}. Kurt, {where:kurt-cobbain}, sulking. The rest, ask around.",
+              "say": "Got that page online yet? Folk can't follow what they can't find.",
               "by": "bartender"
             },
             {
@@ -527,7 +521,7 @@
             },
             {
               "not": {
-                "goal": "make-page"
+                "shown": "top-charts"
               }
             }
           ],
@@ -536,7 +530,50 @@
               "chat": "bartender"
             },
             {
-              "say": "Got that page online yet? Folk can't follow what they can't find.",
+              "say": "There you are, online and everything. Folk are asking about you.",
+              "by": "bartender"
+            },
+            {
+              "say": "What comes next, I couldn't tell you, kid. I pour the drinks. Somebody on there will know.",
+              "by": "bartender"
+            },
+            {
+              "talk": "bartender"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "goal": "prime-slot"
+              }
+            },
+            {
+              "not": {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            }
+          ],
+          "effects": [
+            {
+              "chat": "bartender"
+            },
+            {
+              "say": "Still flying solo, kid? Find yourself a musician. Elvis, Frank and Ozzy drink in here, when they're not off wandering about town.",
+              "by": "bartender"
+            },
+            {
+              "say": "Last I heard: Elvis, {where:elvis-parsley}. Mariah, {where:mariah-carrot}. Kurt, {where:kurt-cobbain}, sulking. The rest, ask around.",
               "by": "bartender"
             },
             {
@@ -3611,7 +3648,7 @@
               "say": "...Hello. Somebody lost a phone."
             },
             {
-              "say": "Nobody's looking."
+              "say": "I'll find the owner. I'm sure they miss it."
             },
             {
               "sound": "sfx/pickup"
@@ -3692,7 +3729,7 @@
               "say": "...Hello. Somebody lost a phone."
             },
             {
-              "say": "Nobody's looking."
+              "say": "I'll find the owner. I'm sure they miss it."
             },
             {
               "sound": "sfx/pickup"
@@ -3715,7 +3752,7 @@
           ],
           "effects": [
             {
-              "say": "Mittens, a brolly, a scarf. Nobody's missed that phone yet."
+              "say": "Mittens, a brolly, a scarf. No note from anybody about a phone."
             }
           ]
         },
@@ -4078,7 +4115,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4157,7 +4194,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4230,7 +4267,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4303,7 +4340,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4374,7 +4411,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4445,7 +4482,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4521,7 +4558,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4592,7 +4629,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -4662,7 +4699,7 @@
           "goal": "help-close"
         },
         {
-          "flag": "band-name-asked"
+          "shown": "top-charts"
         },
         {
           "not": {
@@ -5214,7 +5251,7 @@
           "by": "pub-regular-goat"
         },
         {
-          "say": "Hold still. One for my nephew. He'll never believe I met you.",
+          "say": "Hold still. One for my nephew. He'll never believe I know you.",
           "by": "pub-regular-goat"
         },
         {
@@ -5281,7 +5318,7 @@
           "wait": 400
         },
         {
-          "say": "You're the cat from the Holding Pen! Let me buy you a milk.",
+          "say": "There he is, the lad with the page! Let me buy you a milk.",
           "by": "pub-regular-goat"
         },
         {

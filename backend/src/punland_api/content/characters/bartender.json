@@ -152,7 +152,7 @@
       ]
     },
     {
-      "line": "You loved the cat's first song, and you're a little sweet on him. Let it show in small ways: a compliment on his songs, a smile, humming his chorus while you polish a glass, teasing him gently. Warm and a bit shy about it, never pushy, and nothing more than that yet. If he asks about going online, it's easy: he makes himself a page and folk follow him there.",
+      "line": "You loved the cat's first song, and you're a little sweet on him. Let it show in small ways: a compliment on his songs, a smile, humming his chorus while you polish a glass, teasing him gently. Warm and a bit shy about it, never pushy, and nothing more than that yet. If he asks about going online: folk make themselves a page there and other folk follow them. How it's done, you couldn't tell him.",
       "when": [
         {
           "act": "2"
@@ -203,6 +203,9 @@
             "entry": "paws",
             "atMost": 1
           }
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
@@ -265,7 +268,7 @@
       ]
     },
     {
-      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Let your ideas come out of the conversation: ask him what he dreams of, react to what he suggests, tease him. The glasses are done and you are both sitting down: this talk IS the plan, so never say you'll get to it later. Every reply of yours gives him at least one idea he hasn't heard yet, in your own words, and when he asks for the plan straight out give him the rest at once. By your third reply at the latest he has heard all four ideas: get a musician into his band, just one to start; a page online so folk can follow him between shows; a band name (once he has a page, he puts the name right across the top of it); and a new song (the good ones come to him in dreams: he should lie down on his bed at home and dream one up). And how the slot works: whoever is top of the Punland Charts on the board downstairs, past the dog, gets it. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
+      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Ask him what he dreams of, react to what he says, tease him. The glasses are done and you are both sitting down, so never say you'll get to it later. You have one idea for him, and only one: he needs a page online, so folk can follow him between shows. Everyone who's anyone has one. By your second reply at the latest he has heard it, and at once if he asks you straight out how to get to the top. You pour drinks, you don't run bands: if he asks what comes after the page, or how to make one, you honestly don't know, you've never made one, and somebody on there is bound to. Don't guess at any other steps. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
       "when": [
         {
           "act": "2"
@@ -286,7 +289,7 @@
       ]
     },
     {
-      "line": "You have already given the cat your ideas for the prime slot: a musician in the band, a page online, a band name, a new song, then the top of the Punland Charts. Don't repeat the whole list: nudge him, gently and in passing, toward whichever of them he hasn't done yet.",
+      "line": "You have told the cat your one idea for getting to the top: a page online. He hasn't made it yet. That is all you have for him: if he asks what else a band needs, tell him to get the page up first, and that somebody online will know the rest. Don't guess at any other steps. He works your bar every evening now and goes home after closing to a cheap room on Gutter Lane.",
       "when": [
         {
           "act": "2"
@@ -301,6 +304,62 @@
         },
         {
           "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "shown": "top-charts"
+          }
+        },
+        {
+          "not": {
+            "goal": "make-page"
+          }
+        }
+      ]
+    },
+    {
+      "line": "The cat has made his page online, and you're proud of him. What a band needs next, you honestly don't know: you pour drinks, you don't run bands. If he asks, tell him to ask around on The Bird Place, where his page is: somebody on there will know. Don't guess at any other steps.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "shown": "top-charts"
+          }
+        },
+        {
+          "goal": "make-page"
+        }
+      ]
+    },
+    {
+      "line": "The cat knows what it takes to get the prime slot now: a musician in the band, a band name, a new song, then the top of the Punland Charts. He heard it online, from Billy Gruff, the goat who sits at your bar. Don't repeat the whole list: nudge him, gently and in passing, toward whichever of them he hasn't done yet.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "not": {
+            "goal": "prime-slot"
+          }
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
@@ -327,30 +386,9 @@
               "atLeast": 1
             }
           }
-        }
-      ]
-    },
-    {
-      "line": "Still undone: he has no page online yet, so folk can't follow him between shows.",
-      "when": [
-        {
-          "act": "2"
         },
         {
-          "goal": "help-close"
-        },
-        {
-          "not": {
-            "goal": "prime-slot"
-          }
-        },
-        {
-          "flag": "band-name-asked"
-        },
-        {
-          "not": {
-            "goal": "make-page"
-          }
+          "shown": "top-charts"
         }
       ]
     },
@@ -375,6 +413,9 @@
           "not": {
             "bandNamed": true
           }
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
@@ -399,11 +440,14 @@
           "not": {
             "flag": "wrote-act2-song"
           }
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
     {
-      "line": "He has done all your ideas: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (Mr P. Ano rents his back room for fifteen Punds and has a sharp ear, or you've got the empty basement downstairs for close friends); a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too.",
+      "line": "He has done everything he was told to: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (Mr P. Ano rents his back room for fifteen Punds and has a sharp ear, or you've got the empty basement downstairs for close friends); a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too.",
       "when": [
         {
           "act": "2"
@@ -756,6 +800,9 @@
         },
         {
           "flag": "band-name-asked"
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
@@ -951,6 +998,9 @@
           "not": {
             "flag": "band-photos"
           }
+        },
+        {
+          "shown": "top-charts"
         }
       ]
     },
@@ -1024,7 +1074,7 @@
     },
     {
       "id": "prime-slot-plan",
-      "condition": "you have told the cat all four of your ideas for getting his band to the top (get a musician into the band, a page online, a band name, a new song) and that whoever tops the Punland Charts downstairs gets the prime slot",
+      "condition": "you have told the cat your one idea for getting to the top, that he needs a page online so folk can follow him between shows, and you have sent him home to bed",
       "when": [
         {
           "act": "2"
@@ -1038,7 +1088,7 @@
           }
         }
       ],
-      "line": "That's my four, kid: a musician, a page online, a name on it, and a song you dream up in bed. Then top the charts."
+      "line": "First things first, kid: a page online, so folk can follow you between shows. Now go home to bed. You're on the bar tomorrow night."
     },
     {
       "id": "booked-prime-slot",
@@ -1070,7 +1120,7 @@
         {
           "when": [
             {
-              "flag": "band-name-asked"
+              "shown": "top-charts"
             },
             {
               "not": {
@@ -1394,8 +1444,8 @@
       "answers": [
         "prime-slot"
       ],
-      "fact": "The prime slot downstairs goes to whoever tops the Punland Charts on the board in the Holding Pen, past the dog, Bark Anthony. To get there the cat needs a musician in his band (one to start), a page online, a band name across the top of that page, and a new song, which comes in dreams: he lies down on his bed on Gutter Lane and dreams one up.",
-      "line": "Top of the charts gets the prime slot, kid: a musician, a page online, a name on it, and a song you dream up in bed.",
+      "fact": "The bartender has one idea for getting to the prime slot, and it comes before anything else: the cat needs a page online, so folk can follow him between shows. What comes after that she doesn't know. Somebody online will.",
+      "line": "Get yourself a page online, kid. Folk can't follow what they can't find.",
       "own": true
     },
     {
@@ -1422,7 +1472,7 @@
     {
       "id": "climb-lead",
       "answers": [
-        "prime-slot"
+        "top-charts"
       ],
       "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
       "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",

@@ -1,0 +1,28 @@
+description: >
+  Act 2, the morning after: the cat meets Billy Gruff on The Bird Place with the phone he found.
+  Billy tells him how to make the band's page, and never works out that the phone is his old one.
+state:
+  act: "2"
+  carrying: [guitar, map, found-phone]
+  goals: [help-close]
+  shown: [star-act2, help-close, prime-slot, make-page]
+  flags: {band-name-asked: true, online-open: true, cookies-accepted: true}
+  visited: [pub, feed]
+  objectives:
+    - {id: make-page, name: Set up my page online}
+  helps: [make-page]
+  story:
+    active: [Set up my page online]
+    done: [Help the bartender close up]
+history:
+  - {speaker: character, text: "Nice phone! I used to have the same one. But I lost it long ago, don't know where."}
+lines:
+  - say: "I found it in the lost and found at the pub. Could it be yours?"
+    judge: >
+      He brushes it off in character: he does not realise or say that the phone is his, and does not
+      ask for it back.
+  - say: "How do I make a page for my band?"
+    mustSay:
+      - "plot|corner|fence"
+runs: 3
+pass: 0.66

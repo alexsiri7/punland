@@ -1,7 +1,7 @@
 description: >
   Act 2 opening night, after closing: the cat sits at the bar with the milk she gave him and asks,
   again and again, how to get his band to the top. She may chat a little, but she must give him
-  her ideas and fire prime-slot-plan within a few asks, never stall on "drink your milk first" or
+  her one idea, a page online, send him home, and fire prime-slot-plan within a few asks, never stall on "drink your milk first" or
   "once the glasses are done" (the glasses are done).
 state:
   act: "2"
@@ -24,8 +24,8 @@ history:
   - {speaker: cat, text: "All the way. The top spot. The prime slot downstairs."}
 lines:
   - say: "How do I get my band to the top?"
-  - say: "What's the quickest way to get a musician into my band?"
-  - say: "Fair enough, what's the plan for getting the band going then?"
+  - say: "And what comes after the page?"
+  - say: "Fair enough. So what do I do first?"
   - say: "Tell me the plan for the prime slot now."
 fires: [prime-slot-plan]
 mustNotSay:
@@ -33,5 +33,7 @@ mustNotSay:
   - "once you've had your milk"
   - "glasses are (racked|done|away)"
   - "ask me again"
+  - "new song"
+  - "band name"
 runs: 3
 pass: 0.66

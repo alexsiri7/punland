@@ -1,0 +1,25 @@
+description: >
+  Act 2, the page just made: the cat asks Billy Gruff what comes next, and Billy gives him the rest
+  of the Act 2 goals (a musician, a band name, a new song, a tape, the charts), firing billy-plan.
+state:
+  act: "2"
+  carrying: [guitar, map, found-phone]
+  goals: [help-close, make-page]
+  shown: [star-act2, help-close, prime-slot, make-page]
+  flags: {band-name-asked: true, online-open: true, cookies-accepted: true, page-made: true}
+  visited: [pub, feed]
+  objectives:
+    - {id: prime-slot, name: Get the prime slot, ask: "How do I get my band to the top?"}
+  helps: [prime-slot]
+  story:
+    active: [Get the prime slot]
+    done: [Help the bartender close up, Set up my page online]
+history:
+  - {speaker: character, text: "Hm. That'll hold."}
+lines:
+  - say: "How do I get my band to the top?"
+  - say: "And what else does a band need?"
+  - say: "Is that everything?"
+fires: [billy-plan]
+runs: 3
+pass: 0.66
