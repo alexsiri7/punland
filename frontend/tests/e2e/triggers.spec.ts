@@ -102,7 +102,7 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.sherylCaw);
-  await expect(game(page)).toHaveAttribute('data-say', /broken/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /in pieces/i, { timeout: 15_000 });
   await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked();
 });
 
