@@ -1,4 +1,4 @@
-import { type ActId, allHold, type Content, type Effect, type GameState, goalAsk, goalTree } from '../domain';
+import { type ActId, allHold, type Content, type Effect, type GameState, goalAsk, goalTree, hintAskPrompt, isGoalShown } from '../domain';
 import { canGive, triggersOf } from '../rules';
 
 /** What the player says that the story answers, not a written chat, with the effects of it. */
@@ -35,7 +35,7 @@ function saidTo(content: Content, character: string): readonly string[] {
  * What the player says to the character that the story answers: its triggers, the story's questions
  * and objectives (one answered already too), and what he says to it in a scene. A chat kept from
  * dev mode has them among its lines, but they are never a written option of their own: the story
- * offers them when it is time.
+ * offers them when it is time. A hint asked for is one too, except while its objective is open.
  */
 export function storyAsks(content: Content, state: GameState, character: string): StoryAsk[] {
   const live = triggersOf(content, state, character).flatMap((t) =>
@@ -46,7 +46,12 @@ export function storyAsks(content: Content, state: GameState, character: string)
     const answer = Object.values(content.knowledge).find((k) => (k.answers as readonly string[]).includes(id) && canGive(content, character, k, act, state));
     return { ask, effects: answer ? [{ learn: answer.id }] : [] };
   });
-  return [...live, ...topics, ...saidTo(content, character).map((ask) => ({ ask, effects: [] }))];
+  const hints = content.acts.flatMap((act) =>
+    goalTree(act)
+      .filter((placed) => act.id !== state.act || state.goals.includes(placed.goal.id) || !isGoalShown(state, placed))
+      .map(({ goal }) => ({ ask: hintAskPrompt(goal.name), effects: [] })),
+  );
+  return [...live, ...topics, ...hints, ...saidTo(content, character).map((ask) => ({ ask, effects: [] }))];
 }
 
 export const storyAsk = (asks: readonly StoryAsk[], ask: string): StoryAsk | undefined => asks.find((a) => plain(a.ask) === plain(ask));
