@@ -110,7 +110,7 @@ describe('the coach station', () => {
     expect(state.inventory.carried).toContain('map');
     expect(events).toContainEqual({
       type: 'said',
-      line: '"Punland: free map." Free? In Literal Village, even the free things cost something.',
+      line: '"Punland city map"',
       by: 'player',
     });
     expect([present(state, 'map-stand'), present(state, 'map-stand-taken')]).toEqual([false, true]);
@@ -151,7 +151,7 @@ describe('the coach station', () => {
     expect(said.slice(-3)).toEqual([
       expect.stringMatching(/three crows on it/i),
       "Thanks! Now I can't get lost.",
-      'Anyone can get lost. Just not on my beat.',
+      'Sure you can kid. Now scram!',
     ]);
     expect(state.flags['crows-marked']).toBe(true);
     // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.

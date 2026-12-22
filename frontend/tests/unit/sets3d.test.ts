@@ -124,7 +124,7 @@ describe("a closed set", () => {
         expect(missed(room)).toBeLessThanOrEqual(
           THROUGH[id] ?? THROUGH_WINDOWS,
         );
-      });
+      }, 30_000); // The pub's rays alone take 2 to 5 s on a CI runner.
   }
 });
 

@@ -149,7 +149,7 @@ test('Picking up a map', async ({ page }) => {
   // Requirement: The coach station. The map stand gives a free map, and then has only a line.
   await arrive(page);
   await clickHotspot(page, content.mapStand);
-  await expect(game(page)).toHaveAttribute('data-say', /"Punland: free map\." Free\?/);
+  await expect(game(page)).toHaveAttribute('data-say', /"Punland city map"/);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
   await clickHotspot(page, content.mapStand);
   await expect(game(page)).toHaveAttribute(

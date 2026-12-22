@@ -738,7 +738,10 @@ export async function lookToward(page: Page, name: string | RegExp, dir: 'left' 
 /** Presses the edge arrow toward `dir` until a hotspot is in view or there is no more room that way. */
 async function scrollToward(page: Page, name: string | RegExp, dir: 'left' | 'right'): Promise<void> {
   const more = page.getByRole('button', { name: `More room to the ${dir}` });
-  for (let i = 0; i < 12 && !(await hotspot(page, name).isVisible()); i++) {
+  // By the clock, not by presses: the pub is 27 m from end to end, and the cat's walk along it takes
+  // far longer on CI's software-rendered browser. Giving up halfway turns the search back the other way.
+  const until = Date.now() + 60_000;
+  while (Date.now() < until && !(await hotspot(page, name).isVisible())) {
     // Pressed as talkTo presses a button: a locator click waits for it to hold still over animation
     // frames, seconds on CI's software-rendered browser. The view can still be gliding from the last
     // press, and at the room's end the arrow goes as it is pressed.

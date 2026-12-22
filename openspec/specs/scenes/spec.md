@@ -1124,7 +1124,7 @@ The coach station SHALL be where every new game starts: a street room with the b
 
 #### Scenario: Picking up a map
 - WHEN the player picks up a map from the map stand
-- THEN the cat reads "Punland: free map." off it and the map is in the inventory
+- THEN the cat reads "Punland city map" off it and the map is in the inventory
 - AND after that, the map stand only gets the line "I've got one already. One map is plenty. Two maps is a library."
 
 #### Scenario: Looking at the departures board
