@@ -371,3 +371,79 @@ describe("the 3D renderer, close-up on a phone", () => {
     expect((await shotWith(1)).distanceTo(await shotWith())).toBeLessThan(1e-9);
   });
 });
+
+describe("the 3D renderer, close-up in a tight room", () => {
+  /** The street with things standing in it, the player and the cop face to face along x; the camera's spot. */
+  const among = async (...things: (() => Mesh)[]) => {
+    const r = await Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "metres",
+        entities: [
+          { hotspot: "cop", model: "character/cop", at: { x: 1, y: 0 }, visible: true },
+        ],
+        player: { model: "character/protagonist", at: { x: 0, y: 0 }, visible: true },
+      } as SceneView,
+      fakeModels({
+        "scene/street": () => {
+          const scene = sceneModel();
+          for (const thing of things) scene.add(thing());
+          return scene;
+        },
+        "character/protagonist": character,
+        "character/cop": eyed,
+      }),
+    );
+    r.setCloseUp("cop");
+    r.animate(CUT_MS);
+    return { r, camera: r.view.getWorldPosition(new Vector3()) };
+  };
+  const box = (size: [number, number, number], at: [number, number, number]) => () => {
+    const mesh = new Mesh(new BoxGeometry(...size));
+    mesh.position.set(...at);
+    return mesh;
+  };
+  /** A wall behind the player, drawn from the room's side only, as a room's walls are. */
+  const wall = (x: number) => () => {
+    const mesh = new Mesh(new PlaneGeometry(20, 6));
+    mesh.position.set(x, 1, 0);
+    mesh.rotation.y = Math.PI / 2;
+    return mesh;
+  };
+  const inFrame = (r: Room) => {
+    for (const who of ["player", "cop"]) {
+      const head = r.anchor(who, "head")!;
+      expect(head.x).toBeGreaterThan(0);
+      expect(head.x).toBeLessThan(SCENE_WIDTH);
+      expect(head.y).toBeGreaterThan(0);
+      expect(head.y).toBeLessThan(SCENE_HEIGHT);
+    }
+  };
+
+  it("stays on the room's side of a wall behind the player", async () => {
+    // Playtest (2026-12-22): "sometimes the camera goes through walls".
+    const open = await among();
+    expect(open.camera.x).toBeLessThan(-1);
+    for (const x of [-1, -0.6, -0.4]) {
+      const { r, camera } = await among(wall(x));
+      expect(camera.x).toBeGreaterThan(x);
+      inFrame(r);
+    }
+  });
+
+  it("keeps the usual shot where nothing is in its way", async () => {
+    const open = await among();
+    const roomy = await among(wall(-4));
+    expect(roomy.camera.distanceTo(open.camera)).toBeLessThan(1e-9);
+  });
+
+  it("stands elsewhere where a thing beside the camera would cover part of the frame", async () => {
+    const open = await among();
+    // Between the camera and the two, off the line to either face: over the frame's side.
+    const side = Math.sign(open.camera.z);
+    const { r, camera } = await among(box([0.4, 3, 0.3], [-0.7, 1, side * 0.05]));
+    expect(camera.distanceTo(open.camera)).toBeGreaterThan(0.1);
+    inFrame(r);
+  });
+});

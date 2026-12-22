@@ -303,7 +303,12 @@ Each character's lines SHALL show in a colour of its own, the same in every room
 - THEN each line shows in its speaker's own colour, and the two colours differ
 
 ### Requirement: Close-up
-While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone SHALL stay in the room's own view. Floor points SHALL still go by the room's camera. The close-up's camera SHALL stay inside the room, and where its usual place is in or past a wall, or something there hides the character's face or covers part of the frame, it SHALL stand elsewhere round the player: nearer, more to their side or over their other shoulder, wherever the view is clear, else least covered.
+
+#### Scenario: A conversation with a wall behind the player
+- GIVEN the player stands with a wall close behind them, such as at the kitchen's stove
+- WHEN they talk to a character
+- THEN the camera is on the room's side of the wall, and both of them are in view with nothing over them
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation
