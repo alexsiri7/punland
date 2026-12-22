@@ -109,6 +109,14 @@ export const saveToAnnie = (
   fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
 ): Promise<string | null> => postToAnnie(annie, `chats/${encodeURIComponent(character)}`, { stage }, fetch);
 
+/** Fixes one stored line in the Annie project, wherever it is said word for word; answers null when fixed, or why not. */
+export const saveLineToAnnie = (
+  annie: AnnieRef,
+  was: string,
+  text: string,
+  fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
+): Promise<string | null> => postToAnnie(annie, 'lines', { was, text }, fetch);
+
 /**
  * Keeps a cutscene's fixed lines in the Annie project (POST /game/lines): each line edited says the
  * fix wherever the game stores it word for word. Answers null when all are kept, or why not.
@@ -122,7 +130,7 @@ export async function saveLinesToAnnie(
   if (fixed.length === 0) return 'Nothing to save: no line was changed.';
   const problems: string[] = [];
   for (const line of fixed) {
-    const problem = await postToAnnie(annie, 'lines', { was: line.was, text: line.text }, fetch);
+    const problem = await saveLineToAnnie(annie, line.was, line.text, fetch);
     if (problem !== null) problems.push(`“${short(line.was)}”: ${problem}`);
   }
   return problems.length === 0 ? null : problems.join(' ');

@@ -3867,6 +3867,7 @@ body {
 
 /* Each part of the column, a rule above it. */
 .dev-npc,
+.dev-lines,
 .dev-band,
 .dev-items,
 .dev-places,
@@ -3918,6 +3919,61 @@ body {
 .dev-band-roster select {
   margin-left: 18px;
   max-width: 200px;
+}
+
+/* The lines said, newest first, each with its Edit button (ui/lineLog.ts). */
+.dev-lines ol {
+  max-height: 280px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.dev-lines li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  align-items: start;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--slot-edge);
+}
+
+.dev-lines p {
+  grid-column: 1 / -1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.dev-lines-who,
+.dev-lines .dev-lines-hint {
+  color: var(--label-text);
+  font-size: 12px;
+}
+
+.dev-lines-unstored p {
+  color: var(--muted-text);
+  font-style: italic;
+}
+
+.dev-lines textarea {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 3px;
+  background: rgb(0 0 0 / 0.35);
+  color: var(--ui-text);
+  font: inherit;
+  resize: vertical;
+}
+
+.dev-lines-buttons {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: 6px;
 }
 
 /* An objective's own objectives, under it. */

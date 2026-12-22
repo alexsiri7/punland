@@ -54,6 +54,8 @@ export interface DevTools {
   readonly column: HTMLElement;
   /** Adds a dev tool's button (or any control) to the column's row of actions, after the others. */
   addTool(tool: HTMLElement): void;
+  /** Adds a part to the column, right under its actions. */
+  addSection(section: HTMLElement): void;
   /** A conversation's turn came in: with dev mode on, its character's internal state is shown. */
   turn(character: string, turn: DialogueTurn): void;
   /** A frame: the character's state goes once the conversation is over. */
@@ -449,6 +451,9 @@ export function createDevTools(doc: Document, session: Session, store: DevStore,
     column,
     addTool(tool) {
       actions.append(tool);
+    },
+    addSection(section) {
+      actions.after(section);
     },
     turn(character, turn) {
       last = { character, turn };
