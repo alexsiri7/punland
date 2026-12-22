@@ -20,7 +20,12 @@
           },
           {
             "ask": "Did you really used to be a rock star?",
-            "reply": "Fronted Flock, I did, and we sold out every field in the land, but then I climbed a mountain and came down with a cause."
+            "reply": "Fronted Flock, I did, and we sold out every field in the land, but then I climbed a mountain and came down with a cause.",
+            "when": [
+              {
+                "named": "baa-no"
+              }
+            ]
           },
           {
             "ask": "What's the cause today?",
@@ -120,7 +125,24 @@
           },
           {
             "ask": "Who are the three crows on the perch?",
-            "reply": "Loud, proud and never wrong, according to themselves, and they've sat up there longer than the paint has."
+            "reply": "Loud, proud and never wrong, according to themselves, and they've sat up there longer than the paint has.",
+            "when": [
+              {
+                "not": {
+                  "flag": "talked-sheryl-caw"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-second-crow"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-third-crow"
+                }
+              }
+            ]
           },
           {
             "ask": "Why are you polishing glasses that already look clean?",
@@ -159,7 +181,24 @@
           },
           {
             "ask": "Who are the three birds on the perch?",
-            "reply": "The Three Crows, and they've sat there longer than the stools. Mind your manners, they notice everything and forget nothing."
+            "reply": "The Three Crows, and they've sat there longer than the stools. Mind your manners, they notice everything and forget nothing.",
+            "when": [
+              {
+                "not": {
+                  "flag": "talked-sheryl-caw"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-second-crow"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-third-crow"
+                }
+              }
+            ]
           },
           {
             "ask": "Have you worked here long?",
@@ -181,6 +220,11 @@
           {
             "not": {
               "flag": "talked-third-crow"
+            }
+          },
+          {
+            "not": {
+              "flag": "talked-second-crow"
             }
           }
         ],
@@ -226,7 +270,24 @@
           },
           {
             "ask": "What are the three birds on the perch up there?",
-            "reply": "Those are the Crows, and they decide who plays downstairs, so be nice, they hold a grudge like a cat holds a sunbeam."
+            "reply": "Those are the Crows, and they decide who plays downstairs, so be nice, they hold a grudge like a cat holds a sunbeam.",
+            "when": [
+              {
+                "not": {
+                  "flag": "talked-sheryl-caw"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-second-crow"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-third-crow"
+                }
+              }
+            ]
           },
           {
             "ask": "What are all those photos on the wall?",
@@ -262,7 +323,14 @@
           },
           {
             "ask": "What does Gordon make people cook?",
-            "reply": "No idea, that's between you and him. I just hear the shouting through the kitchen door and the occasional sob."
+            "reply": "No idea, that's between you and him. I just hear the shouting through the kitchen door and the occasional sob.",
+            "when": [
+              {
+                "not": {
+                  "flag": "chef-briefed"
+                }
+              }
+            ]
           }
         ]
       },
@@ -422,7 +490,14 @@
           },
           {
             "ask": "How would I get people following my music?",
-            "reply": "Online, they tell me. Folk make themselves a page and other folk follow it, and I might be the first to purr along."
+            "reply": "Online, they tell me. Folk make themselves a page and other folk follow it, and I might be the first to purr along.",
+            "when": [
+              {
+                "not": {
+                  "goal": "make-page"
+                }
+              }
+            ]
           },
           {
             "ask": "What are the crows like today?",
@@ -524,7 +599,16 @@
           },
           {
             "ask": "Will the musicians around here join my band?",
-            "reply": "Not yet, love; they only sign up with a band that's going places, and nobody follows a cat chasing his own tail."
+            "reply": "Not yet, love; they only sign up with a band that's going places, and nobody follows a cat chasing his own tail.",
+            "when": [
+              {
+                "not": {
+                  "bandSize": {
+                    "atLeast": 1
+                  }
+                }
+              }
+            ]
           }
         ]
       },
@@ -959,6 +1043,13 @@
           },
           {
             "flag": "wrote-act2-song"
+          },
+          {
+            "not": {
+              "rank": "charts",
+              "entry": "paws",
+              "atMost": 1
+            }
           }
         ],
         "note": "He has done all your ideas: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (M",
@@ -1047,7 +1138,14 @@
           },
           {
             "ask": "Who's playing the big slot downstairs tonight?",
-            "reply": "Bark Anthony, top of the charts, with a band I'd call borrowed, and I'll say no more over a clean glass."
+            "reply": "Bark Anthony, top of the charts, with a band I'd call borrowed, and I'll say no more over a clean glass.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1499,7 +1597,24 @@
           },
           {
             "ask": "Who are the three birds up on the perch?",
-            "reply": "The Three Crows, they've sat up there since before I could walk, and they judge everyone twice."
+            "reply": "The Three Crows, they've sat up there since before I could walk, and they judge everyone twice.",
+            "when": [
+              {
+                "not": {
+                  "flag": "talked-sheryl-caw"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-second-crow"
+                }
+              },
+              {
+                "not": {
+                  "flag": "talked-third-crow"
+                }
+              }
+            ]
           }
         ]
       },
@@ -1551,6 +1666,9 @@
           },
           {
             "flag": "band-name-asked"
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "The cat works your bar every evening now and goes home after closing to a cheap room on Gutter Lane, the rough end of town, so his days are his own but it's one big thing a day: sign a musician up, dream up a song on his bed at home, rehearse his band (either paying fifteen Punds for Mr P. Ano's bac",
@@ -1597,7 +1715,19 @@
           },
           {
             "ask": "What do you think of my band?",
-            "reply": "I haven't heard a note, so I'm not about to flatter you, but I'm told a band is only as good as its front cat, so no pressure."
+            "reply": "I haven't heard a note, so I'm not about to flatter you, but I'm told a band is only as good as its front cat, so no pressure.",
+            "when": [
+              {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              },
+              {
+                "not": {
+                  "flag": "bartender-rehearsals"
+                }
+              }
+            ]
           },
           {
             "ask": "Would you say my songs are any good?",
@@ -1770,11 +1900,31 @@
         "topics": [
           {
             "ask": "How is the band sounding?",
-            "reply": "Tighter than last week, but there's still one of them playing like they're late for a bus."
+            "reply": "Tighter than last week, but there's still one of them playing like they're late for a bus.",
+            "when": [
+              {
+                "known": "mem-rehearsal"
+              },
+              {
+                "bandSize": {
+                  "atLeast": 2
+                }
+              }
+            ]
           },
           {
             "ask": "Who's shining the most in the band?",
-            "reply": "The one who watches you for the cues, the camera loves them, and they don't even know it."
+            "reply": "The one who watches you for the cues, the camera loves them, and they don't even know it.",
+            "when": [
+              {
+                "known": "mem-rehearsal"
+              },
+              {
+                "bandSize": {
+                  "atLeast": 2
+                }
+              }
+            ]
           },
           {
             "ask": "Is anyone not pulling their weight?",
@@ -1782,7 +1932,17 @@
           },
           {
             "ask": "What is the band still missing?",
-            "reply": "Swagger, love, they play like they're apologising to the room. Nobody ever got a standing ovation for saying sorry."
+            "reply": "Swagger, love, they play like they're apologising to the room. Nobody ever got a standing ovation for saying sorry.",
+            "when": [
+              {
+                "known": "mem-rehearsal"
+              },
+              {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            ]
           }
         ]
       },
@@ -1878,6 +2038,9 @@
             "not": {
               "flag": "band-photos"
             }
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "Nobody has seen a photo of his band yet. If he asks about the band or the look, tell him folk need to picture them: a photo shoot at the photo booth online would do it.",
@@ -1885,11 +2048,25 @@
         "topics": [
           {
             "ask": "Has anyone seen my band around here?",
-            "reply": "Not a whisker, love; folk need to picture a band, and a photo shoot at the photo booth online would do it."
+            "reply": "Not a whisker, love; folk need to picture a band, and a photo shoot at the photo booth online would do it.",
+            "when": [
+              {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            ]
           },
           {
             "ask": "Do I look like a musician to you?",
-            "reply": "You look like a cat fresh from Literal Village, which I like, but nobody's seen a picture of the band yet."
+            "reply": "You look like a cat fresh from Literal Village, which I like, but nobody's seen a picture of the band yet.",
+            "when": [
+              {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            ]
           },
           {
             "ask": "Do the crows care what a band looks like?",
@@ -1921,7 +2098,14 @@
           },
           {
             "ask": "Who should I play it to first?",
-            "reply": "Don't just ask me, ask your band, they're the ones playing it every night and they'll be honest. Or the Song Master, if you dare."
+            "reply": "Don't just ask me, ask your band, they're the ones playing it every night and they'll be honest. Or the Song Master, if you dare.",
+            "when": [
+              {
+                "bandSize": {
+                  "atLeast": 1
+                }
+              }
+            ]
           },
           {
             "ask": "Do the crows ever listen to new songs?",
@@ -2201,7 +2385,14 @@
           },
           {
             "ask": "How long have you been busking on this corner?",
-            "reply": "Every day since I rolled in asleep on a greengrocer's crate, Felix, and I stayed 'cause the echo was too good to leave."
+            "reply": "Every day since I rolled in asleep on a greengrocer's crate, Felix, and I stayed 'cause the echo was too good to leave.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Do many people stop to listen to you?",
@@ -2229,11 +2420,25 @@
         "topics": [
           {
             "ask": "How did you end up busking on this corner?",
-            "reply": "Fell asleep on a crate in a greengrocer's van, brother, woke up here, and the High Street had a good echo."
+            "reply": "Fell asleep on a crate in a greengrocer's van, brother, woke up here, and the High Street had a good echo.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "You seem very relaxed. Is something on tonight?",
-            "reply": "Always something on, brother, but you stir it slow and the stew comes out right, one love."
+            "reply": "Always something on, brother, but you stir it slow and the stew comes out right, one love.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Do you have a spare guitar string?",
@@ -2271,7 +2476,14 @@
           },
           {
             "ask": "Are you playing with him tonight?",
-            "reply": "Not me, brother, I'm on my corner like always, but I hear he's got a brand-new song nobody's heard yet."
+            "reply": "Not me, brother, I'm on my corner like always, but I hear he's got a brand-new song nobody's heard yet.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           }
         ]
       },
@@ -2846,7 +3058,31 @@
           },
           {
             "ask": "What are you investigating in here?",
-            "reply": "The case of the missing cheese: the shelf is bare every week, and someone is buying it, elementary."
+            "reply": "The case of the missing cheese: the shelf is bare every week, and someone is buying it, elementary.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "flag": "sm-wants-cheese"
+                  },
+                  {
+                    "not": {
+                      "act": "1"
+                    }
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "goal": "clear-name"
+                }
+              }
+            ],
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "What did you deduce about me?",
@@ -2856,6 +3092,9 @@
                 "not": {
                   "wearing": "incognito-glasses"
                 }
+              },
+              {
+                "act": "1"
               }
             ]
           },
@@ -2887,6 +3126,11 @@
                 }
               }
             ]
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
           }
         ],
         "note": "The Co-op's cheese shelf is empty every week, a mystery you are determined to crack (\"the case of the missing cheese\"), though you have no idea yet who is buying it all.",
@@ -2909,7 +3153,12 @@
           },
           {
             "ask": "What's the case you're working on?",
-            "reply": "The case of the missing cheese: the shelf is bare every single week, and I haven't a single suspect yet."
+            "reply": "The case of the missing cheese: the shelf is bare every single week, and I haven't a single suspect yet.",
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Why did you leave your old town?",
@@ -2986,7 +3235,14 @@
         "topics": [
           {
             "ask": "Hello. What's your name?",
-            "reply": "Ruby Radish, pet, and yes, I'm red in the face, but that's just life with eleven children."
+            "reply": "Ruby Radish, pet, and yes, I'm red in the face, but that's just life with eleven children.",
+            "when": [
+              {
+                "not": {
+                  "named": "coop-shopper-radish"
+                }
+              }
+            ]
           },
           {
             "ask": "That's a very full basket. Are you buying for a party?",
@@ -3093,16 +3349,49 @@
                 "not": {
                   "wearing": "incognito-glasses"
                 }
+              },
+              {
+                "not": {
+                  "act": "3"
+                }
               }
             ]
           },
           {
             "ask": "Have you always been stuck outside this station?",
-            "reply": "Twenty years, and I once arrested the Mayor's carriage for parking on a coach bay, which I'm still quietly proud of."
+            "reply": "Twenty years, and I once arrested the Mayor's carriage for parking on a coach bay, which I'm still quietly proud of.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "flag": "cop-chatty"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "What do you do when you're not on duty?",
-            "reply": "I grow prize radishes for the summer show, and I come second every year to the same smug parsnip."
+            "reply": "I grow prize radishes for the summer show, and I come second every year to the same smug parsnip.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "flag": "cop-chatty"
+                  }
+                ]
+              }
+            ]
           }
         ]
       },
@@ -3360,11 +3649,30 @@
           },
           {
             "ask": "What are those keys on your belt?",
-            "reply": "Keys to his flat on the High Street, where they found blood on the floor, and they stay on me until he's caught."
+            "reply": "Keys to his flat on the High Street, where they found blood on the floor, and they stay on me until he's caught.",
+            "when": [
+              {
+                "not": {
+                  "has": "cop-keys"
+                }
+              }
+            ],
+            "gives": [
+              {
+                "learn": "cop-has-keys"
+              }
+            ]
           },
           {
             "ask": "Could I put you in my piece for the Echo?",
-            "reply": "Write that this station runs like clockwork thanks to one officer, and get my cap in the picture."
+            "reply": "Write that this station runs like clockwork thanks to one officer, and get my cap in the picture.",
+            "when": [
+              {
+                "not": {
+                  "has": "cop-keys"
+                }
+              }
+            ]
           }
         ]
       }
@@ -3602,6 +3910,11 @@
                 "not": {
                   "goal": "working-guitar"
                 }
+              },
+              {
+                "not": {
+                  "goal": "new-string"
+                }
               }
             ]
           }
@@ -3617,6 +3930,11 @@
             "not": {
               "goal": "get-egg"
             }
+          },
+          {
+            "not": {
+              "flag": "egg-laid"
+            }
           }
         ],
         "note": "You've had the hiccups since breakfast and they won't stop: you hiccup mid-sentence, often (write it as HIC!). You're the only hen due to lay today, and you can't lay the egg until the hiccups are gone, so the Co-op has no fresh eggs. You've tried everything: water, holding your breath, standing on your head by the tins. Everything short of a good fright. If asked what could scare you, you genuinely can't even think of a single thing — the thought is too much for your brain, so your mind goes completely blank and you insist you're Co-op security and afraid of nothing. Never mention foxes or suggest what might frighten you.",
@@ -3624,7 +3942,12 @@
         "topics": [
           {
             "ask": "Are you all right? You keep jumping.",
-            "reply": "HIC! Hiccups since breakfast, and I'm the only hen due to lay today, so no fresh eggs till they stop."
+            "reply": "HIC! Hiccups since breakfast, and I'm the only hen due to lay today, so no fresh eggs till they stop.",
+            "gives": [
+              {
+                "learn": "eggy-hiccups"
+              }
+            ]
           },
           {
             "ask": "Have you tried holding your breath or drinking water?",
@@ -3632,7 +3955,12 @@
           },
           {
             "ask": "Is there anything that would cure them?",
-            "reply": "Only a good fright shifts hiccups, HIC! What could scare me? Can't even think of a single thing. Brain's a blank. I'm security!"
+            "reply": "Only a good fright shifts hiccups, HIC! What could scare me? Can't even think of a single thing. Brain's a blank. I'm security!",
+            "gives": [
+              {
+                "learn": "hiccups-cure"
+              }
+            ]
           },
           {
             "ask": "Why are you shining that torch at me?",
@@ -4151,6 +4479,11 @@
             "not": {
               "shown": "cook-for-chef"
             }
+          },
+          {
+            "not": {
+              "goal": "hired"
+            }
           }
         ],
         "note": "You don't know this cat. If he asks for work, tell him hiring is the boss's business (the bartender), not yours.",
@@ -4187,19 +4520,51 @@
         "topics": [
           {
             "ask": "What's under that glass bell on the top shelf?",
-            "reply": "That's a prize wheel of cheese, and it's reserved, so keep your whiskers well away from it."
+            "reply": "That's a prize wheel of cheese, and it's reserved, so keep your whiskers well away from it.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "flag": "pantry-open"
+                  },
+                  {
+                    "known": "gordon-has-cheese"
+                  }
+                ]
+              }
+            ],
+            "gives": [
+              {
+                "learn": "gordon-has-cheese"
+              }
+            ]
           },
           {
             "ask": "Why is it chained up with a padlock?",
-            "reply": "Because people are animals, that's why! Nobody touches it. Nobody."
+            "reply": "Because people are animals, that's why! Nobody touches it. Nobody.",
+            "when": [
+              {
+                "known": "gordon-has-cheese"
+              }
+            ]
           },
           {
             "ask": "Who has the key to the padlock?",
-            "reply": "Me, and it stays on my apron where it's always been, so don't even think about it."
+            "reply": "Me, and it stays on my apron where it's always been, so don't even think about it.",
+            "when": [
+              {
+                "known": "gordon-has-cheese"
+              }
+            ]
           },
           {
             "ask": "Do you ever open it up and have some yourself?",
-            "reply": "Me? Never! I'm a professional, I don't nibble, now get out of my pantry before I lose my temper."
+            "reply": "Me? Never! I'm a professional, I don't nibble, now get out of my pantry before I lose my temper.",
+            "when": [
+              {
+                "known": "gordon-has-cheese"
+              }
+            ]
           }
         ]
       },
@@ -4223,15 +4588,39 @@
         "topics": [
           {
             "ask": "What exactly goes in this omelette?",
-            "reply": "An egg, fresh herbs, a splash of milk, and a clean plate, you daft cat; the butter's in my pantry, so hands off the rest."
+            "reply": "An egg, fresh herbs, a splash of milk, and a clean plate, you daft cat; the butter's in my pantry, so hands off the rest.",
+            "when": [
+              {
+                "not": {
+                  "goal": "cook-omelette"
+                }
+              }
+            ]
           },
           {
             "ask": "Where am I supposed to find fresh herbs?",
-            "reply": "Bloody good question, the Co-op's produce shelf has been empty for weeks, so you'll have to use that head of yours."
+            "reply": "Bloody good question, the Co-op's produce shelf has been empty for weeks, so you'll have to use that head of yours.",
+            "when": [
+              {
+                "not": {
+                  "goal": "get-herbs"
+                }
+              },
+              {
+                "not": {
+                  "known": "bob-grows-herbs"
+                }
+              }
+            ]
           },
           {
             "ask": "Can I keep the change from the twenty?",
-            "reply": "Ewe must be joking, that money's for shopping and nothing else, and I want every last Pund back!"
+            "reply": "Ewe must be joking, that money's for shopping and nothing else, and I want every last Pund back!",
+            "when": [
+              {
+                "has": "ingredient-money"
+              }
+            ]
           }
         ]
       },
@@ -4259,7 +4648,14 @@
           },
           {
             "ask": "Is that your cheese on the shelf? The chain's hanging loose.",
-            "reply": "Bloody hell, I forgot to chain it up, now count the wedges before I count your whiskers."
+            "reply": "Bloody hell, I forgot to chain it up, now count the wedges before I count your whiskers.",
+            "when": [
+              {
+                "not": {
+                  "flag": "cheese-taken"
+                }
+              }
+            ]
           },
           {
             "ask": "Was twenty Punds enough for the ingredients?",
@@ -4554,7 +4950,14 @@
           },
           {
             "ask": "Those rabbits screamed when you waved. Is that normal for you?",
-            "reply": "Oh, stop it, that's just the rabbits being lovely, and honestly I'm only here to enjoy the show like you."
+            "reply": "Oh, stop it, that's just the rabbits being lovely, and honestly I'm only here to enjoy the show like you.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-took-hare-styles"
+                }
+              }
+            ]
           },
           {
             "ask": "Your hair looks perfect. Do you do it yourself?",
@@ -4582,7 +4985,14 @@
         "topics": [
           {
             "ask": "Why are those rabbits screaming every time you wave?",
-            "reply": "Oh, stop, I only did a little wave, love, I'm honestly just as excited about the show as they are."
+            "reply": "Oh, stop, I only did a little wave, love, I'm honestly just as excited about the show as they are.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Your hair looks perfect. Do you do it yourself?",
@@ -4624,7 +5034,14 @@
           },
           {
             "ask": "Are you going to hear the new song tonight?",
-            "reply": "I'd love to, love, but I'll be at the back with my boa pulled up, hoping nobody mobs me."
+            "reply": "I'd love to, love, but I'll be at the back with my boa pulled up, hoping nobody mobs me.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           }
         ]
       },
@@ -4740,6 +5157,11 @@
           {
             "not": {
               "goal": "get-egg"
+            }
+          },
+          {
+            "not": {
+              "flag": "egg-laid"
             }
           }
         ],
@@ -4859,7 +5281,14 @@
           },
           {
             "ask": "Do you like music?",
-            "reply": "Like it? I'm a huge fan of a young cat from the Holding Pen, I hum his songs on every stakeout!"
+            "reply": "Like it? I'm a huge fan of a young cat from the Holding Pen, I hum his songs on every stakeout!",
+            "when": [
+              {
+                "not": {
+                  "goal": "meet-detectives"
+                }
+              }
+            ]
           }
         ]
       },
@@ -4973,7 +5402,14 @@
         "topics": [
           {
             "ask": "Why does Starchy think the cheese is the motive?",
-            "reply": "A fridge stuffed to the shelves, and Starchy says nobody hoards that much cheese without a reason worth fighting over."
+            "reply": "A fridge stuffed to the shelves, and Starchy says nobody hoards that much cheese without a reason worth fighting over.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              }
+            ]
           },
           {
             "ask": "What was on the notepad?",
@@ -4981,7 +5417,14 @@
           },
           {
             "ask": "Why would a flat like that have handcuffs?",
-            "reply": "I was police once, so trust my nose: handcuffs mean somebody expected trouble, and I'd bet my lucky biscuit on it."
+            "reply": "I was police once, so trust my nose: handcuffs mean somebody expected trouble, and I'd bet my lucky biscuit on it.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              }
+            ]
           }
         ]
       },
@@ -5005,7 +5448,14 @@
         "topics": [
           {
             "ask": "What's happening at the show tonight?",
-            "reply": "Bark Anthony's playing and we're all going, and I'll be sniffing the crowd for clues between the choruses."
+            "reply": "Bark Anthony's playing and we're all going, and I'll be sniffing the crowd for clues between the choruses.",
+            "when": [
+              {
+                "not": {
+                  "goal": "go-to-show"
+                }
+              }
+            ]
           }
         ]
       },
@@ -5095,6 +5545,20 @@
                 "not": {
                   "flag": "jimi-guitar-redeemed"
                 }
+              },
+              {
+                "any": [
+                  {
+                    "not": {
+                      "flag": "bark-took-jimi-hendricks"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-show-seen"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -5114,6 +5578,20 @@
                 "not": {
                   "flag": "jimi-guitar-redeemed"
                 }
+              },
+              {
+                "any": [
+                  {
+                    "not": {
+                      "flag": "bark-took-jimi-hendricks"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-show-seen"
+                    }
+                  }
+                ]
               }
             ]
           }
@@ -5302,6 +5780,20 @@
                 "not": {
                   "flag": "jimi-guitar-redeemed"
                 }
+              },
+              {
+                "any": [
+                  {
+                    "not": {
+                      "flag": "bark-took-jimi-hendricks"
+                    }
+                  },
+                  {
+                    "not": {
+                      "flag": "bark-show-seen"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -5340,6 +5832,11 @@
               {
                 "not": {
                   "flag": "jimi-guitar-redeemed"
+                }
+              },
+              {
+                "not": {
+                  "flag": "bark-show-seen"
                 }
               }
             ]
@@ -5384,7 +5881,14 @@
           },
           {
             "ask": "Will you go and hear his new song?",
-            "reply": "If the universe wants me there it'll find me a way in, and if not I'll play air guitar outside."
+            "reply": "If the universe wants me there it'll find me a way in, and if not I'll play air guitar outside.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           }
         ]
       },
@@ -5653,11 +6157,59 @@
           },
           {
             "ask": "Why are you sulking back here?",
-            "reply": "It's quieter by the wall, and everything out front is overrated."
+            "reply": "It's quieter by the wall, and everything out front is overrated.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "goal": "help-close"
+                    }
+                  },
+                  {
+                    "flag": "prime-slot-booked"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "flag": "bark-took-kurt-cobbain"
+                }
+              }
+            ]
           },
           {
             "ask": "What do you think of this place?",
-            "reply": "Sticky floor, loud crowd, smells like teen popcorn. I'm here every night, so, whatever."
+            "reply": "Sticky floor, loud crowd, smells like teen popcorn. I'm here every night, so, whatever.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "goal": "help-close"
+                    }
+                  },
+                  {
+                    "flag": "prime-slot-booked"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "flag": "bark-took-kurt-cobbain"
+                }
+              }
+            ]
           },
           {
             "ask": "Where are you from?",
@@ -5715,6 +6267,11 @@
                 "not": {
                   "named": "kurt-cobbain"
                 }
+              },
+              {
+                "not": {
+                  "inBand": "kurt-cobbain"
+                }
               }
             ]
           },
@@ -5765,7 +6322,14 @@
           },
           {
             "ask": "Is it true you're in a band?",
-            "reply": "The Kernels, yeah. We're doing alright, not that I care, I just notice."
+            "reply": "The Kernels, yeah. We're doing alright, not that I care, I just notice.",
+            "when": [
+              {
+                "not": {
+                  "inBand": "kurt-cobbain"
+                }
+              }
+            ]
           },
           {
             "ask": "Do you write your own songs?",
@@ -5783,6 +6347,12 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "act": "2"
+          },
+          {
+            "goal": "help-close"
           }
         ],
         "note": "The cat signed with Colonel Tom Pike and sings milk jingles now. You think that is the most uncool thing a musician can do, and you say so, in as few words as possible.",
@@ -5822,7 +6392,12 @@
         "topics": [
           {
             "ask": "What's it like playing in Bark Anthony's band?",
-            "reply": "It's loud, it's fine, whatever. I don't care that the crowd's actually into it."
+            "reply": "It's loud, it's fine, whatever. I don't care that the crowd's actually into it.",
+            "when": [
+              {
+                "flag": "bark-took-kurt-cobbain"
+              }
+            ]
           },
           {
             "ask": "Is it true you're in the charts?",
@@ -5983,11 +6558,30 @@
           },
           {
             "ask": "What's wrong with the cheese?",
-            "reply": "Somebody buys every block the morning it comes in, and I've never once caught who."
+            "reply": "Somebody buys every block the morning it comes in, and I've never once caught who.",
+            "when": [
+              {
+                "not": {
+                  "act": "3"
+                }
+              }
+            ],
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Do you shop here a lot?",
-            "reply": "Every week, my dear, and I'd like to finish it without anyone asking me to fix a boiler."
+            "reply": "Every week, my dear, and I'd like to finish it without anyone asking me to fix a boiler.",
+            "when": [
+              {
+                "not": {
+                  "act": "3"
+                }
+              }
+            ]
           },
           {
             "ask": "Were you always here in Punland?",
@@ -6014,7 +6608,12 @@
         "topics": [
           {
             "ask": "What's wrong with the cheese?",
-            "reply": "Somebody buys every block the morning it lands, and I'd love to know who, because I'm hungry like the wolf."
+            "reply": "Somebody buys every block the morning it lands, and I'd love to know who, because I'm hungry like the wolf.",
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Who are you, then?",
@@ -6063,11 +6662,28 @@
         "topics": [
           {
             "ask": "What's wrong with the cheese?",
-            "reply": "Nothing, my boy, there simply isn't any, and a goat without cheese is a heart without a beat."
+            "reply": "Nothing, my boy, there simply isn't any, and a goat without cheese is a heart without a beat.",
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Who would buy up all the cheese?",
-            "reply": "I'd love to know, but every block is gone the morning it comes in, and I've never once caught the culprit."
+            "reply": "I'd love to know, but every block is gone the morning it comes in, and I've never once caught the culprit.",
+            "when": [
+              {
+                "not": {
+                  "goal": "bring-cheese"
+                }
+              }
+            ],
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Have you tried getting here earlier?",
@@ -6124,15 +6740,37 @@
         "topics": [
           {
             "ask": "Who keeps buying all the cheese?",
-            "reply": "If I knew, my dear, I'd have a word; every block gone by breakfast, and I'm left singing the blues over an empty shelf."
+            "reply": "If I knew, my dear, I'd have a word; every block gone by breakfast, and I'm left singing the blues over an empty shelf.",
+            "when": [
+              {
+                "not": {
+                  "goal": "bring-cheese"
+                }
+              }
+            ],
+            "gives": [
+              {
+                "learn": "coop-out-of-cheese"
+              }
+            ]
           },
           {
             "ask": "Why is the wallpaper in my room so loud?",
-            "reply": "Hung it myself, and it's a little bold, but it keeps the eye off the ceiling, where the damp is dancing."
+            "reply": "Hung it myself, and it's a little bold, but it keeps the eye off the ceiling, where the damp is dancing.",
+            "when": [
+              {
+                "visited": "paws-room"
+              }
+            ]
           },
           {
             "ask": "The boiler in my room knocks. Is that normal?",
-            "reply": "That's just the building keeping time, easy like Sunday morning, so let's not spoil a lovely shop with boiler talk."
+            "reply": "That's just the building keeping time, easy like Sunday morning, so let's not spoil a lovely shop with boiler talk.",
+            "when": [
+              {
+                "visited": "paws-room"
+              }
+            ]
           }
         ]
       },
@@ -6252,7 +6890,31 @@
           },
           {
             "ask": "Why are you singing so loudly in here?",
-            "reply": "A voice like mine can't be rushed, darling, and a crowd should know exactly who is standing in it."
+            "reply": "A voice like mine can't be rushed, darling, and a crowd should know exactly who is standing in it.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "goal": "help-close"
+                    }
+                  },
+                  {
+                    "flag": "prime-slot-booked"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "flag": "bark-took-mariah-carrot"
+                }
+              }
+            ]
           },
           {
             "ask": "Where did you learn to sing?",
@@ -6264,7 +6926,31 @@
           },
           {
             "ask": "What do you think of this place?",
-            "reply": "It's a pen, darling, but put me near a microphone and I'll turn it into a cathedral."
+            "reply": "It's a pen, darling, but put me near a microphone and I'll turn it into a cathedral.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "goal": "help-close"
+                    }
+                  },
+                  {
+                    "flag": "prime-slot-booked"
+                  }
+                ]
+              },
+              {
+                "not": {
+                  "flag": "bark-took-mariah-carrot"
+                }
+              }
+            ]
           }
         ]
       },
@@ -6396,7 +7082,14 @@
           },
           {
             "ask": "Do you know anything about the cat on all those posters?",
-            "reply": "Only that he clapped in the right places, which is more than most of this town does, so I can't think he'd steal a Song Master."
+            "reply": "Only that he clapped in the right places, which is more than most of this town does, so I can't think he'd steal a Song Master.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-took-mariah-carrot"
+                }
+              }
+            ]
           }
         ]
       },
@@ -6428,7 +7121,14 @@
           },
           {
             "ask": "Have you heard the new song he's playing tonight?",
-            "reply": "Not a note, darling, he won't play it even to us, and I've never been so curious or so insulted."
+            "reply": "Not a note, darling, he won't play it even to us, and I've never been so curious or so insulted.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           }
         ]
       },
@@ -6538,7 +7238,14 @@
         "topics": [
           {
             "ask": "Who are you?",
-            "reply": "I am the Mayor of Punland, madam to some and Your Mane-ness to the bold; Mayor is name enough, I find."
+            "reply": "I am the Mayor of Punland, madam to some and Your Mane-ness to the bold; Mayor is name enough, I find.",
+            "when": [
+              {
+                "not": {
+                  "flag": "mane-given"
+                }
+              }
+            ]
           },
           {
             "ask": "What is Punland like?",
@@ -6577,11 +7284,26 @@
         "topics": [
           {
             "ask": "What is this seal of approval?",
-            "reply": "My official seal goes only to real Punlanders, and a real Punlander, my dear, has a door of his own to close."
+            "reply": "My official seal goes only to real Punlanders, and a real Punlander, my dear, has a door of his own to close.",
+            "when": [
+              {
+                "shown": "get-approval"
+              }
+            ]
           },
           {
             "ask": "I promise I'm staying in Punland for good.",
-            "reply": "Sweetly said, and I'd love to believe it, but rent a room in town and bring me your flat key, and the seal is yours."
+            "reply": "Sweetly said, and I'd love to believe it, but rent a room in town and bring me your flat key, and the seal is yours.",
+            "when": [
+              {
+                "shown": "get-address"
+              },
+              {
+                "not": {
+                  "has": "gutter-lane-key"
+                }
+              }
+            ]
           },
           {
             "ask": "What's in that box of letters on your desk?",
@@ -6761,6 +7483,11 @@
                 "not": {
                   "goal": "working-guitar"
                 }
+              },
+              {
+                "not": {
+                  "goal": "shop-mend"
+                }
               }
             ]
           }
@@ -6846,11 +7573,35 @@
           },
           {
             "ask": "What is this place?",
-            "reply": "The Holding Pen, where bands wait to be let loose, and the speaker stacks make a lovely perch."
+            "reply": "The Holding Pen, where bands wait to be let loose, and the speaker stacks make a lovely perch.",
+            "when": [
+              {
+                "not": {
+                  "act": "2"
+                }
+              },
+              {
+                "not": {
+                  "flag": "bark-took-ozzy-owlsbourne"
+                }
+              }
+            ]
           },
           {
             "ask": "Why are you sleeping on a speaker?",
-            "reply": "Most gigs send me off, but a really loud band keeps me awake, so I sit close and hope."
+            "reply": "Most gigs send me off, but a really loud band keeps me awake, so I sit close and hope.",
+            "when": [
+              {
+                "not": {
+                  "act": "2"
+                }
+              },
+              {
+                "not": {
+                  "flag": "bark-took-ozzy-owlsbourne"
+                }
+              }
+            ]
           },
           {
             "ask": "Where did you grow up?",
@@ -6902,19 +7653,39 @@
         "topics": [
           {
             "ask": "Are you really the singer from Owl Sabbath?",
-            "reply": "Thirty years, yes, and I've retired every year since, it's a very busy retirement."
+            "reply": "Thirty years, yes, and I've retired every year since, it's a very busy retirement.",
+            "when": [
+              {
+                "flag": "ozzy-fed"
+              }
+            ]
           },
           {
             "ask": "You looked asleep just now. Do you always doze off?",
-            "reply": "Most gigs, yes, only a properly loud band keeps me awake, and I'm still waiting for one."
+            "reply": "Most gigs, yes, only a properly loud band keeps me awake, and I'm still waiting for one.",
+            "when": [
+              {
+                "flag": "ozzy-fed"
+              }
+            ]
           },
           {
             "ask": "What was it like growing up round here?",
-            "reply": "I worked nights at a sheet-metal factory in the industrial end, and the clanging gave me the whole idea for the band."
+            "reply": "I worked nights at a sheet-metal factory in the industrial end, and the clanging gave me the whole idea for the band.",
+            "when": [
+              {
+                "flag": "ozzy-fed"
+              }
+            ]
           },
           {
             "ask": "What's with the dog in the leather jacket?",
-            "reply": "He barks at me, I bark at the moon, and neither of us is ever going to apologise."
+            "reply": "He barks at me, I bark at the moon, and neither of us is ever going to apologise.",
+            "when": [
+              {
+                "flag": "ozzy-fed"
+              }
+            ]
           }
         ]
       },
@@ -6936,6 +7707,9 @@
             "not": {
               "flag": "prime-slot-booked"
             }
+          },
+          {
+            "flag": "ozzy-fed"
           }
         ],
         "note": "By day you doze wherever you land, half awake, waiting for night. Your favourite haunt is a banquette in the corner of the Three Crows pub upstairs, but wherever the cat finds you, you're right there. The Holding Pen is dark until show night, and you'll be back down there then.",
@@ -6951,7 +7725,14 @@
           },
           {
             "ask": "What kind of music do you play these days?",
-            "reply": "Solo now: howling hoots, spooky organ, and drums I bash badly, but proudly."
+            "reply": "Solo now: howling hoots, spooky organ, and drums I bash badly, but proudly.",
+            "when": [
+              {
+                "not": {
+                  "inBand": "ozzy-owlsbourne"
+                }
+              }
+            ]
           },
           {
             "ask": "What was it like growing up round here?",
@@ -7045,7 +7826,14 @@
         "topics": [
           {
             "ask": "What do you make of all the fuss about Bark Anthony?",
-            "reply": "Everyone's gone paranoid with excitement, but I'll believe it when it's loud enough to turn my head right round."
+            "reply": "Everyone's gone paranoid with excitement, but I'll believe it when it's loud enough to turn my head right round.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-show-seen"
+                }
+              }
+            ]
           },
           {
             "ask": "Are you a musician too?",
@@ -7270,7 +8058,14 @@
         "topics": [
           {
             "ask": "Who are you, and what is this place?",
-            "reply": "I'm Pidge Hilton, sweetness, and this is the inbox, which I run like the Pidge-on Hilton, only with fewer towels."
+            "reply": "I'm Pidge Hilton, sweetness, and this is the inbox, which I run like the Pidge-on Hilton, only with fewer towels.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
           },
           {
             "ask": "What's in the little handbag?",
@@ -7278,7 +8073,14 @@
           },
           {
             "ask": "Do you actually work here, or just sit on the stool?",
-            "reply": "Oh, I started this as a bit of fun, and now all of Punland wants a slot, which is very flattering and very much not my problem."
+            "reply": "Oh, I started this as a bit of fun, and now all of Punland wants a slot, which is very flattering and very much not my problem.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
           },
           {
             "ask": "What's your family's story?",
@@ -7286,7 +8088,14 @@
           },
           {
             "ask": "Any advice for someone trying to get noticed online?",
-            "reply": "Look effortless, darling, and never reply quickly, because being pigeonholed as keen is simply the worst thing that can happen to a girl."
+            "reply": "Look effortless, darling, and never reply quickly, because being pigeonholed as keen is simply the worst thing that can happen to a girl.",
+            "when": [
+              {
+                "not": {
+                  "act": "4-star"
+                }
+              }
+            ]
           },
           {
             "ask": "What do you think of music?",
@@ -7433,6 +8242,11 @@
                 "not": {
                   "goal": "working-guitar"
                 }
+              },
+              {
+                "not": {
+                  "goal": "shop-mend"
+                }
               }
             ]
           }
@@ -7466,7 +8280,12 @@
           },
           {
             "ask": "Tell me about the quiz you run.",
-            "reply": "Thursday nights, and I win every week I'm not quizmaster; I also keep a list of every question nobody ever got right."
+            "reply": "Thursday nights, and I win every week I'm not quizmaster; I also keep a list of every question nobody ever got right.",
+            "when": [
+              {
+                "named": "pub-patron-badger"
+              }
+            ]
           }
         ]
       },
@@ -7718,7 +8537,12 @@
           },
           {
             "ask": "What happened to your singing?",
-            "reply": "My voice left one winter without so much as a note, and I have never forgiven the cold, darling."
+            "reply": "My voice left one winter without so much as a note, and I have never forgiven the cold, darling.",
+            "when": [
+              {
+                "named": "pub-patron-grey-fox"
+              }
+            ]
           },
           {
             "ask": "What do you think of the music played here?",
@@ -7843,6 +8667,11 @@
               {
                 "not": {
                   "goal": "working-guitar"
+                }
+              },
+              {
+                "not": {
+                  "goal": "new-string"
                 }
               }
             ]
@@ -8125,11 +8954,21 @@
           },
           {
             "ask": "Why are you stealing that badger's chips?",
-            "reply": "Stealing? I'm taxing them gently, and he'd be offended if I stopped, though don't tell him I said so."
+            "reply": "Stealing? I'm taxing them gently, and he'd be offended if I stopped, though don't tell him I said so.",
+            "when": [
+              {
+                "visited": "pub"
+              }
+            ]
           },
           {
             "ask": "What happened to the magic act?",
-            "reply": "A rabbit I pulled from a hat sued me, my friend, so now I do card tricks for drinks."
+            "reply": "A rabbit I pulled from a hat sued me, my friend, so now I do card tricks for drinks.",
+            "when": [
+              {
+                "named": "pub-regular-fox"
+              }
+            ]
           },
           {
             "ask": "What's this pub like?",
@@ -8206,7 +9045,12 @@
         "topics": [
           {
             "ask": "Looks like foxes are allowed in again!",
-            "reply": "NO LOXES! Hah! Well, if it's smoked salmon they're keeping out, my chips are finally getting vinegar!"
+            "reply": "NO LOXES! Hah! Well, if it's smoked salmon they're keeping out, my chips are finally getting vinegar!",
+            "when": [
+              {
+                "flag": "fox-following"
+              }
+            ]
           },
           {
             "ask": "Who are you, and what's your name?",
@@ -8333,15 +9177,72 @@
           },
           {
             "ask": "Are you actually eating that beer mat?",
-            "reply": "Nibbling, lad, and the soggy ones are the best, you've goat to try one."
+            "reply": "Nibbling, lad, and the soggy ones are the best, you've goat to try one.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "visited": "feed"
+                    }
+                  },
+                  {
+                    "shown": "top-charts"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "What's the leek next to you going on about?",
-            "reply": "His allotment, every night, and I nod along because he might bring me the cabbage leaves."
+            "reply": "His allotment, every night, and I nod along because he might bring me the cabbage leaves.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "visited": "feed"
+                    }
+                  },
+                  {
+                    "shown": "top-charts"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "What did you do before you sat on that stool?",
-            "reply": "Bridge inspector for all Punland, lad, and I still cross every one twice a day to check it's sound."
+            "reply": "Bridge inspector for all Punland, lad, and I still cross every one twice a day to check it's sound.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "visited": "feed"
+                    }
+                  },
+                  {
+                    "shown": "top-charts"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "Did you really argue with a troll once?",
@@ -8368,7 +9269,12 @@
         "topics": [
           {
             "ask": "Why are you chewing a beer mat?",
-            "reply": "Nibbling, lad, not chewing, and the ones with a bit of damp on them have the most character."
+            "reply": "Nibbling, lad, not chewing, and the ones with a bit of damp on them have the most character.",
+            "when": [
+              {
+                "shown": "top-charts"
+              }
+            ]
           },
           {
             "ask": "Is it true you used to inspect the bridges?",
@@ -8380,7 +9286,12 @@
           },
           {
             "ask": "Who's the leek next to you?",
-            "reply": "Talks about his allotment every night, lad, and I nod along because one day he'll bring me the cabbage leaves."
+            "reply": "Talks about his allotment every night, lad, and I nod along because one day he'll bring me the cabbage leaves.",
+            "when": [
+              {
+                "shown": "top-charts"
+              }
+            ]
           }
         ]
       },
@@ -8477,7 +9388,16 @@
         "topics": [
           {
             "ask": "Who'd join a band with me?",
-            "reply": "No idea, lad. Ask behind the bar at The Three Crows, she hears everything."
+            "reply": "No idea, lad. Ask behind the bar at The Three Crows, she hears everything.",
+            "when": [
+              {
+                "not": {
+                  "bandSize": {
+                    "atLeast": 1
+                  }
+                }
+              }
+            ]
           },
           {
             "ask": "Did you ever find your phone?",
@@ -9149,7 +10069,12 @@
           },
           {
             "ask": "How do I get to play on your stage?",
-            "reply": "Stage time is for acts who shine, darling, and I judge a guitarist by whether their instrument does too."
+            "reply": "Stage time is for acts who shine, darling, and I judge a guitarist by whether their instrument does too.",
+            "when": [
+              {
+                "flag": "crows-explained"
+              }
+            ]
           }
         ]
       },
@@ -9367,7 +10292,16 @@
           },
           {
             "ask": "Do I really need a band?",
-            "reply": "A solo is a lovely canapé, darling, but a proper band is the banquet, and a cat with a banquet could climb all the way to the prime slot."
+            "reply": "A solo is a lovely canapé, darling, but a proper band is the banquet, and a cat with a banquet could climb all the way to the prime slot.",
+            "when": [
+              {
+                "not": {
+                  "bandSize": {
+                    "atLeast": 1
+                  }
+                }
+              }
+            ]
           },
           {
             "ask": "What's that mirror with the lightbulbs behind the bar?",
@@ -10006,14 +10940,7 @@
         "topics": [
           {
             "ask": "How much is the red guitar in the window?",
-            "reply": "Eighty Punds, love, not a penny less.",
-            "when": [
-              {
-                "not": {
-                  "flag": "jimi-guitar-redeemed"
-                }
-              }
-            ]
+            "reply": "Eighty Punds, love, not a penny less."
           },
           {
             "ask": "Why is it hanging in your pawn window?",
@@ -10025,14 +10952,7 @@
           },
           {
             "ask": "Does the red guitar still play well?",
-            "reply": "I've kept her tuned by ear all this time, love, sweet as a pea in a pod.",
-            "when": [
-              {
-                "not": {
-                  "flag": "jimi-guitar-redeemed"
-                }
-              }
-            ]
+            "reply": "I've kept her tuned by ear all this time, love, sweet as a pea in a pod."
           }
         ]
       },
@@ -10107,15 +11027,135 @@
         "topics": [
           {
             "ask": "So how do we actually sound through the wall?",
-            "reply": "Honestly, love? There's one voice in there that comes through like sunshine through a pod, and the rest are still finding the tune."
+            "reply": "Honestly, love? There's one voice in there that comes through like sunshine through a pod, and the rest are still finding the tune.",
+            "when": [
+              {
+                "stat": "practice",
+                "atLeast": 1
+              },
+              {
+                "bandSize": {
+                  "atLeast": 2
+                }
+              },
+              {
+                "not": {
+                  "stat": "practice",
+                  "atLeast": 3
+                }
+              }
+            ]
           },
           {
             "ask": "Is anyone in the band letting the side down?",
-            "reply": "One of you hides behind the others, love, and I'd try them on an instrument they play better."
+            "reply": "One of you hides behind the others, love, and I'd try them on an instrument they play better.",
+            "when": [
+              {
+                "stat": "practice",
+                "atLeast": 1
+              },
+              {
+                "any": [
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "not": {
+                            "bandHas": "drums"
+                          }
+                        },
+                        {
+                          "bandHas": "drums",
+                          "skill": 3
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "not": {
+                            "bandHas": "piano"
+                          }
+                        },
+                        {
+                          "bandHas": "piano",
+                          "skill": 3
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "not": {
+                            "bandHas": "double-bass"
+                          }
+                        },
+                        {
+                          "bandHas": "double-bass",
+                          "skill": 3
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "not": {
+                            "bandHas": "tambourine"
+                          }
+                        },
+                        {
+                          "bandHas": "tambourine",
+                          "skill": 3
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "not": {
+                            "bandHas": "vocals"
+                          }
+                        },
+                        {
+                          "bandHas": "vocals",
+                          "skill": 3
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "Is there anything the band is missing?",
-            "reply": "Something low and steady underneath, love; right now it's all tune and no floor, like a piano without its legs."
+            "reply": "Something low and steady underneath, love; right now it's all tune and no floor, like a piano without its legs.",
+            "when": [
+              {
+                "stat": "practice",
+                "atLeast": 1
+              },
+              {
+                "not": {
+                  "any": [
+                    {
+                      "bandHas": "bass"
+                    },
+                    {
+                      "bandHas": "double-bass"
+                    }
+                  ]
+                }
+              }
+            ]
           }
         ]
       },
@@ -10184,6 +11224,10 @@
               "bandHas": "drums",
               "skill": 3
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "His band's drummer isn't good enough yet: rushes every fill, and the rest chase it. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
@@ -10229,6 +11273,10 @@
               "bandHas": "piano",
               "skill": 3
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "Whoever is on piano in his band isn't a pianist yet: drags half a beat behind the guitar. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
@@ -10270,6 +11318,10 @@
               "bandHas": "double-bass",
               "skill": 3
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "His double bass player is out of tune and guessing at the notes. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
@@ -10318,6 +11370,10 @@
               "bandHas": "tambourine",
               "skill": 3
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "His tambourine player is loud and nowhere near the beat. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
@@ -10366,6 +11422,10 @@
               "bandHas": "vocals",
               "skill": 3
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "His band's singer is flat: not by much, but enough. Say so if he asks how the band sounds, kindly, and suggest asking them to switch instruments.",
@@ -10415,6 +11475,10 @@
                 }
               ]
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "Nobody in his band plays drums or hand drums, so nobody keeps time: that's what's missing.",
@@ -10468,6 +11532,10 @@
                 }
               ]
             }
+          },
+          {
+            "stat": "practice",
+            "atLeast": 1
           }
         ],
         "note": "Nobody in his band plays bass or double bass: the sound is thin, all top and no bottom.",
@@ -10585,7 +11653,12 @@
           },
           {
             "ask": "Can I borrow it to get in tonight?",
-            "reply": "Not a chance, love, that pass stays in the coat with me, and the coat stays on."
+            "reply": "Not a chance, love, that pass stays in the coat with me, and the coat stays on.",
+            "when": [
+              {
+                "shown": "get-pass"
+              }
+            ]
           }
         ]
       },
@@ -10609,6 +11682,11 @@
                 "goal": "get-pass"
               }
             ]
+          },
+          {
+            "not": {
+              "goal": "go-to-show"
+            }
           }
         ],
         "note": "Your crew pass has gone missing since you came down the ladder this afternoon, hunting for that sub-contra string for the nice reporter. You're flustered, patting your coat, sure you left it in the bath, and you'll have to talk your way into Bark Anthony's show tonight. You don't suspect the nice re",
@@ -10697,6 +11775,11 @@
                 "not": {
                   "goal": "working-guitar"
                 }
+              },
+              {
+                "not": {
+                  "goal": "new-string"
+                }
               }
             ]
           }
@@ -10771,7 +11854,14 @@
         "topics": [
           {
             "ask": "What should I call you?",
-            "reply": "The Song Master, kid, though my mother just called me late for dinner."
+            "reply": "The Song Master, kid, though my mother just called me late for dinner.",
+            "when": [
+              {
+                "not": {
+                  "act": "2"
+                }
+              }
+            ]
           },
           {
             "ask": "What's in the glass you're holding?",
@@ -10779,7 +11869,14 @@
           },
           {
             "ask": "What do you teach up here?",
-            "reply": "Songwriting, kid. A song is a house you build yourself: a dream, a problem and a rhyme."
+            "reply": "Songwriting, kid. A song is a house you build yourself: a dream, a problem and a rhyme.",
+            "when": [
+              {
+                "not": {
+                  "act": "2"
+                }
+              }
+            ]
           },
           {
             "ask": "Why is your piano so out of tune?",
@@ -10970,7 +12067,14 @@
           },
           {
             "ask": "What do you need to solve this?",
-            "reply": "A suspect, a motive, and the Song Master himself. Bring me what you find and keep your eyes peeled."
+            "reply": "A suspect, a motive, and the Song Master himself. Bring me what you find and keep your eyes peeled.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-flat-entered"
+                }
+              }
+            ]
           },
           {
             "ask": "What are you writing in that notebook?",
@@ -11031,7 +12135,14 @@
         "topics": [
           {
             "ask": "What do the cheese and handcuffs tell you?",
-            "reply": "A fridge that full and cuffs in the drawer means he had a hobby or a motive. I'm leaning towards the motive."
+            "reply": "A fridge that full and cuffs in the drawer means he had a hobby or a motive. I'm leaning towards the motive.",
+            "when": [
+              {
+                "not": {
+                  "goal": "talk-case"
+                }
+              }
+            ]
           },
           {
             "ask": "Is this a big case for you?",
@@ -11082,7 +12193,14 @@
         "topics": [
           {
             "ask": "Why go to a show to find the Song Master?",
-            "reply": "The man who knows where he is will be on stage, and a spotlight makes a poor alibi."
+            "reply": "The man who knows where he is will be on stage, and a spotlight makes a poor alibi.",
+            "when": [
+              {
+                "not": {
+                  "goal": "go-to-show"
+                }
+              }
+            ]
           },
           {
             "ask": "Is this the big case you've been waiting for?",
@@ -11530,7 +12648,17 @@
             "reply": "Sweetheart, I see every arrival, and you came in from Literal Village with that bag held like you mean to stay.",
             "when": [
               {
-                "act": "1"
+                "any": [
+                  {
+                    "act": "star"
+                  },
+                  {
+                    "act": "crows"
+                  },
+                  {
+                    "act": "1"
+                  }
+                ]
               }
             ]
           },
@@ -11628,7 +12756,21 @@
           },
           {
             "ask": "Any advice for making it as a musician in Punland?",
-            "reply": "Belt it like the wind machine is set to eleven, darling. Half the town's holding out for a hare-o — give 'em something to howl at!"
+            "reply": "Belt it like the wind machine is set to eleven, darling. Half the town's holding out for a hare-o — give 'em something to howl at!",
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "goal": "clear-name"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "Why do you hang out on the High Street?",
@@ -11712,7 +12854,22 @@
           },
           {
             "ask": "What kind of guerrilla art do you do?",
-            "reply": "Stencils, wheatpaste, razor cuts, dodgy credentials — anything that pulls the wool over official eyes. Bring me a real pass and fresh document photos of your crew and I'll sort you right out."
+            "reply": "Stencils, wheatpaste, razor cuts, dodgy credentials — anything that pulls the wool over official eyes. Bring me a real pass and fresh document photos of your crew and I'll sort you right out.",
+            "when": [
+              {
+                "shown": "get-pass"
+              },
+              {
+                "not": {
+                  "flag": "pass-forged"
+                }
+              },
+              {
+                "not": {
+                  "flag": "pass-photo"
+                }
+              }
+            ]
           }
         ]
       },
@@ -11743,7 +12900,14 @@
         "topics": [
           {
             "ask": "Will the doorman buy these passes?",
-            "reply": "If a dobermann can spot a laminate edge under dim pub bulbs, I'll eat my hood."
+            "reply": "If a dobermann can spot a laminate edge under dim pub bulbs, I'll eat my hood.",
+            "when": [
+              {
+                "not": {
+                  "goal": "go-to-show"
+                }
+              }
+            ]
           },
           {
             "ask": "Thanks for the help, Baa-nksy.",
