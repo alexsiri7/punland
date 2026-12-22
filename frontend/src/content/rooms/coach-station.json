@@ -368,13 +368,14 @@
       "target": {
         "entity": "snoop-hog",
         "at": {
-          "x": 0,
-          "z": -2.45
+          "x": -0.34,
+          "z": -2.44
         },
+        "seat": "bench-1",
         "pose": "sit"
       },
       "walkTo": {
-        "x": 0,
+        "x": -0.34,
         "z": -1.8
       },
       "interactions": [
