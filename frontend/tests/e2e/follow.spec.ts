@@ -31,6 +31,9 @@ function longStreetUrl(): string {
   if (converted.problems.length > 0) throw new Error(converted.problems.join('\n'));
   const street = converted.rooms['high-street']!;
   street.camera = { follow: true, bounds: { minX: -6, maxX: 6 } };
+  // Nobody on their rounds: a click on the pavement can land on the bug-walker strolling by just
+  // then and open a chat, which ends the walk.
+  street.hotspots = street.hotspots.filter((h: Json) => !h.target.patrol);
   const files: Record<string, unknown> = { 'manifest.json': bundle.manifest };
   for (const [path, json] of Object.entries(bundle.json)) if (!path.startsWith('characters/')) files[path] = json;
   for (const [id, room] of Object.entries(converted.rooms)) files[`content/rooms/${id}.json`] = room;

@@ -16,6 +16,7 @@ import {
   enterPub,
   game,
   hotspot,
+  lookFor,
   lookToward,
   talkTo,
   inventoryItem,
@@ -618,8 +619,10 @@ test('Looking at the Wall of Fame', async ({ page }) => {
   // animals and vegetables, shown up close one by one (Requirement: Pictures).
   await startOutsidePub(page);
   await enterPub(page);
+  // The crows are spread along the pub, one at each end, so each is looked for.
   for (const name of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
-    await expect(hotspot(page, name)).toBeAttached();
+    await lookFor(page, name);
+    await expect(hotspot(page, name)).toBeVisible();
   }
   // A pub floor, tables and couches: no stage (the first show is downstairs).
   await expect(hotspot(page, /stage/i)).toHaveCount(0);

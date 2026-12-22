@@ -169,7 +169,7 @@ test('Visiting a placeholder world', async ({ page }) => {
 
 test('The map opens in reality', async ({ page }) => {
   // Requirement: The map from any world. Its button in the dream (the map from the bag) takes the cat
-  // back to reality with the map open; closing it leaves him where he was in reality.
+  // back to reality with the map open; its button again closes it and leaves him where he was in reality.
   await seedSave(page, {
     room: 'dream',
     act: '1',
@@ -187,6 +187,6 @@ test('The map opens in reality', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
   await expect(worlds(page).getByRole('button', { name: 'Reality' })).toHaveAttribute('aria-current', 'true');
   await page.screenshot({ path: '/tmp/punland-map.png' });
-  await clickHotspot(page, /^close the map$/i);
+  await page.getByRole('button', { name: content.mapItem, exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.opening);
 });
