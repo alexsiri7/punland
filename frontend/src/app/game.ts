@@ -31,6 +31,7 @@ import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import { notice } from './notice';
+import { calling } from './calls';
 import { thinking } from './think';
 import { patrols } from './patrol';
 import { createRewind, rewindButtons } from './rewind';
@@ -252,6 +253,8 @@ export async function playGame(
   const noticing = notice(session, renderer, rounds, () => reducedMotion?.matches ?? false);
   // Left standing about, the cat thinks of what to do next; anything the player does starts the wait over.
   const thoughts = thinking(session, () => mirror.saying());
+  // Voices calling now and then from a part of the room.
+  const calls = calling(session, () => mirror.saying());
   for (const type of ['pointerdown', 'keydown', 'wheel'] as const) container.addEventListener(type, () => thoughts.input(), { capture: true, passive: true });
   const animation = animate(
     session,
@@ -754,6 +757,7 @@ export async function playGame(
       rounds.frame(dtMs);
       noticing.frame(dtMs);
       thoughts.frame(dtMs);
+      calls.frame(dtMs);
     }
     shots.frame();
     mirror.cue(session.state.cue !== null);

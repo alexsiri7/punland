@@ -1059,6 +1059,19 @@ A line of a character that no present hotspot of the room places SHALL show low 
 - WHEN the crowd cheers before and after a song in the Holding Pen
 - THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
 
+### Requirement: Voices calling from a part of the room
+A room MAY have `calls` (schema 1.102): a character the room does not place calls every so many seconds from one of the room's hotspots, its lines taken in turn, for as long as the call's conditions hold. Its lines, and any other line of that character in the room, SHALL come up in the middle of that hotspot, or, while the camera is elsewhere, at the view's edge on its side with an arrow that way, not low in the middle of the scene. A call SHALL NOT come in on a line, a cutscene, a conversation or a panel, and does not put off the cat's own idle thoughts.
+
+#### Scenario: Pspsps from the back alley
+- GIVEN the cat on the High Street, having heard someone call from the back alley, and not been down it since
+- WHEN he walks or stands about there
+- THEN "Pspspsps" comes up from the back alley every so often
+- AND once he has gone down the alley it is heard no more
+
+#### Scenario: Calling during a chat
+- WHEN a call is due while the cat is in a chat
+- THEN it waits until the chat is over
+
 ### Requirement: Playing a draft
 The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
 

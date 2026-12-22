@@ -1316,6 +1316,27 @@ body {
   opacity: 0.9;
 }
 
+/* A voice from a part of the room (a room's `calls`): it comes up out of there, and while that is out of view an arrow says which way. */
+.speech.speech-call {
+  font-style: italic;
+  animation: call 0.7s ease-out;
+}
+
+.speech.speech-from-left::before {
+  content: '◂ ' / '';
+}
+
+.speech.speech-from-right::after {
+  content: ' ▸' / '';
+}
+
+@keyframes call {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+}
+
 /* The cat's thoughts while he writes the song (ui/speech.ts ponder): each fades in, so it reads as working on it. */
 .speech.speech-pondering {
   animation: ponder 1.8s ease-in-out infinite;
@@ -1328,7 +1349,8 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .speech.speech-pondering {
+  .speech.speech-pondering,
+  .speech.speech-call {
     animation: none;
   }
 }

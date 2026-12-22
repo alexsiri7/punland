@@ -170,6 +170,12 @@ export type Command =
    */
   | { type: 'think'; n: number }
   /**
+   * The room's call numbered `call` (`Room.calls`, app/calls.ts) is called, its `n`th line in turn
+   * (scenes spec, "Voices calling from a part of the room"). Only while its conditions hold and
+   * nothing else goes on; the player may be walking.
+   */
+  | { type: 'call'; call: number; n: number }
+  /**
    * The week director answered (`weekDirectorRequested`) with a proposal, or null when offline /
    * unavailable so the rules run the seeded fallback (#570, #571).
    */
@@ -240,9 +246,10 @@ export type GameEvent =
   | { type: 'interacted'; hotspot: string; verb: Verb; clip?: InteractClip; talks?: CharacterId; post?: PostSubject; message?: true }
   /**
    * A line said; `thought` when the cat only thinks it (a `think`); `to`, the character the cat
-   * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it.
+   * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it;
+   * `call` when it is a voice calling now and then (`Room.calls`), not something that happened.
    */
-  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId }
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId; call?: true }
   | { type: 'hushed' }
   /**
    * The line up was skipped: show the next one now. `hurried`: a cutscene's wait for something

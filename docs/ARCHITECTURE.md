@@ -118,6 +118,7 @@ interface Room {
   start: FloorPoint; walkable: FloorPoint[];             // edges don't cross; dents allowed
   hotspots: Hotspot[];
   onStart?: Reaction[];                                  // its cutscene: at the start of a play (#116) and on coming in
+  calls?: { by: CharacterId; from: HotspotId; say: string[]; every: number; when?: Condition[] }[]; // voices calling now and then from a hotspot (schema 1.102)
 }
 interface Hotspot {
   id: HotspotId; name: string; verb: string;             // default verb shown on hover

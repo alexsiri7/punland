@@ -49,7 +49,7 @@ function panelOpen(state: GameState): boolean {
 /** Whether these events led to something to go back to: a line, a title card, or a cutscene's next beat. */
 function isStep(state: GameState, events: readonly GameEvent[], before: GameState): boolean {
   if (panelOpen(state) || state.talking !== undefined || state.choosing) return false;
-  if (events.some((e) => (e.type === 'said' && !e.thought) || e.type === 'captioned')) return true;
+  if (events.some((e) => (e.type === 'said' && !e.thought && !e.call) || e.type === 'captioned')) return true;
   return state.cue !== null && state.cue.effects !== before.cue?.effects;
 }
 

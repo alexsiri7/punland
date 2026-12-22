@@ -216,6 +216,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(psst.state.flags['alley-psst-heard']).toBe(true);
     expect(psst.events.some((e) => e.type === 'said' && /pspsps/i.test(e.line))).toBe(true);
 
+    // It goes on calling from the alley until he has been down it.
+    expect(play(psst.state, [{ type: 'call', call: 0, n: 0 }]).events).toContainEqual({ type: 'said', line: 'Pspspsps.', by: 'baa-nksy', call: true });
+
     const alley = play(psst.state, [
       { type: 'activate', hotspot: 'alley' },
       { type: 'activate', hotspot: 'mural' },
@@ -225,6 +228,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(alley.state.flags['baanksy-fled']).toBe(true);
     expect(alley.state.inventory.carried).toContain('spray-can');
     expect(alley.events.some((e) => e.type === 'said' && /sheep/i.test(e.line))).toBe(true);
+    const back = play(alley.state, [{ type: 'activate', hotspot: 'door' }]);
+    expect(back.state.room).toBe('high-street');
+    expect(play(back.state, [{ type: 'call', call: 0, n: 0 }]).events).toEqual([]);
   });
 
   it('Act 2: hungry gloomy Ozzy Owlsbourne eats browser-cookie and accepts all to join the band', () => {
