@@ -154,8 +154,10 @@ export interface Manifest {
  * And 100 the dances `dance`, `disco` and `twist`, as a placement's `pose` or a `perform`, which any
  * biped does; and a room's `lighting` of `party`: low light and coloured lights going round the floor.
  * And 101 a written chat topic's `ends`: the conversation is over once its reply is said.
+ * And 102 a written chat topic's `when`: the cat can only ask it while its conditions hold; and its
+ * `gives`: what the player gets as its reply is said (an item, an objective, a fact, a place on the map).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 101 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 102 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

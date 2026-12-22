@@ -1,6 +1,8 @@
-import { type ActId, type ChatStage, type ChatTopic, chatStages, type Content, type GameState, nameOf, sameAsk, type WrittenChats } from '../domain';
-import type { ChatEditTarget, ChatLine, EditedLine } from '../presentation/ui';
+import { type ActId, allHold, type ChatGift, type ChatStage, type ChatTopic, chatStages, type Condition, type Content, type Effect, type GameState, nameOf, sameAsk, type WrittenChats } from '../domain';
+import type { ChatEditTarget, ChatLine, EditableLine, EditableOption, EditedLine, EditedOption, OptionChanges, Picker } from '../presentation/ui';
+import { canGive, triggersOf } from '../rules';
 import { ANNIE_ORIGIN } from './annie';
+import { conditionPicker, giftPicker, stageContext } from './chatConditions';
 
 /**
  * Fixing a chat in dev mode (scenes spec, "Dev mode", "Fixing a chat", Alex 2026-12-16): on the dev
@@ -19,13 +21,14 @@ export interface AnnieRef {
 export const NEW_STAGE = '+new';
 
 /** Where a chat with `character` can be kept now: its stages that hold, most particular first, then a new one. */
-export function editTargets(chats: WrittenChats, content: Content, state: GameState, character: string): ChatEditTarget[] {
+export function editTargets(chats: WrittenChats, content: Content, state: GameState, character: string, picker: Picker<Condition> = conditionPicker(content, state)): ChatEditTarget[] {
   const act = content.acts.find((a) => a.id === state.act);
   const holding = chatStages(chats, content, state, character).map((stage) => ({
     id: stage.id,
     label: `${stage.id}${(stage.when?.length ?? 0) === 0 ? ' (any time)' : ''}${stage.note ? `: ${short(stage.note)}` : ''}`,
+    context: stageContext(picker, stage.when),
   }));
-  return [...holding, { id: NEW_STAGE, label: `A new stage, ${act ? act.name : 'this act'} only` }];
+  return [...holding, { id: NEW_STAGE, label: `A new stage, ${act ? act.name : 'this act'} only`, context: stageContext(picker, [{ act: state.act as ActId }]) }];
 }
 
 const short = (text: string): string => (text.length > 60 ? `${text.slice(0, 57).trimEnd()}…` : text);
@@ -53,7 +56,8 @@ export function fixedChat(lines: readonly EditedLine[], character: string): Fixe
 
 /**
  * The stage with the fixed chat in it: its opening, if the chat had one; each topic in place of the
- * one it was asked as (or now asks), and new topics first, so they are offered before the rest.
+ * one it was asked as (or now asks), keeping when that shows and what it gives, and new topics first, so they are
+ * offered before the rest.
  */
 export function withFixedChat(stage: ChatStage, chat: FixedChat): ChatStage {
   const topics = [...stage.topics];
@@ -61,10 +65,78 @@ export function withFixedChat(stage: ChatStage, chat: FixedChat): ChatStage {
   for (const { was, ...topic } of chat.topics) {
     const { ask } = topic;
     const at = topics.findIndex((t) => t.ask === was || t.ask === ask);
-    if (at >= 0) topics[at] = topic;
+    if (at >= 0) topics[at] = { ...topic, ...(topics[at]!.when && { when: topics[at]!.when }), ...(topics[at]!.gives && { gives: topics[at]!.gives }) };
     else if (!added.some((t) => t.ask === ask)) added.push(topic);
   }
   return { ...stage, opening: chat.opening ?? stage.opening, topics: [...added, ...topics] };
+}
+
+/** The stage with the options asked as `ask` changed: when it shows (gone with `never`) and what it gives; the same stage when it has none. */
+export function withOption(stage: ChatStage, ask: string, { when, gives }: OptionChanges): ChatStage {
+  if ((when === undefined && gives === undefined) || !stage.topics.some((t) => sameAsk(t.ask, ask))) return stage;
+  return {
+    ...stage,
+    topics: stage.topics.flatMap((topic) => {
+      if (!sameAsk(topic.ask, ask)) return [topic];
+      if (when === 'never') return [];
+      const { when: whenWas, gives: gaveWas, ...rest } = topic;
+      const [shows, given] = [when ?? whenWas ?? [], gives ?? gaveWas ?? []];
+      return [{ ...rest, ...(shows.length > 0 && { when: shows }), ...(given.length > 0 && { gives: given }) }];
+    }),
+  };
+}
+
+/**
+ * The stages an edit changes, the target first when it does: the target with the chat's lines and
+ * how each of its options stands, and every other stage that holds now and offers an option that
+ * was changed, so the option isn't offered the old way from there.
+ */
+export function editedStages(target: ChatStage, holding: readonly ChatStage[], lines: readonly EditedLine[], others: readonly EditedOption[], character: string): ChatStage[] {
+  const chat = fixedChat(lines, character);
+  const mine = lines.filter((line) => line.by === 'player');
+  let fixed = chat.opening === undefined && chat.topics.length === 0 ? target : withFixedChat(target, chat);
+  for (const { text, was, when, gives } of mine) fixed = withOption(fixed, text || was, { ...(when && { when }), ...(gives && { gives }) });
+  const changes: EditedOption[] = [...mine.map((line) => ({ ask: line.was, ...line.changes })), ...others];
+  const change = (stage: ChatStage) => changes.reduce((s, option) => withOption(s, option.ask, option), stage);
+  const rest = holding.filter((stage) => stage.id !== target.id).map((stage) => ({ stage, now: change(stage) }));
+  const kept = change(fixed);
+  return [...(kept === target ? [] : [kept]), ...rest.filter(({ stage, now }) => now !== stage).map(({ now }) => now)];
+}
+
+/** What the player can say that the story answers, and what that gives in words. */
+interface StoryAsk {
+  readonly ask: string;
+  readonly gives: readonly string[];
+}
+
+/** The character's triggers and answers by what the player says for them; an answer had already counts, though its trigger is gone. */
+function storyAsks(content: Content, state: GameState, character: string, tell: (effects: readonly Effect[]) => string[]): StoryAsk[] {
+  const live = triggersOf(content, state, character).flatMap((t) =>
+    t.ask === undefined ? [] : [{ ask: t.ask, gives: tell(t.onFire.find(({ when }) => allHold(content, state, when))?.effects ?? []) }],
+  );
+  const answered = content.questions.map((question) => {
+    const known = Object.values(content.knowledge).find((k) => k.answers.includes(question.id) && canGive(content, character, k, state.act, state));
+    return { ask: question.text, gives: known ? tell([{ learn: known.id }]) : [] };
+  });
+  return [...live, ...answered];
+}
+
+/** The chat's lines, with how each of the player's stands: as the written chats say, or the story when it answers. */
+function withOptions(lines: readonly EditableLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[]): EditableLine[] {
+  return lines.map((line) => {
+    if (line.by !== 'player') return line;
+    const topic = topics.find((t) => sameAsk(t.ask, line.text));
+    const moment = story.find(({ ask }) => sameAsk(ask, line.text));
+    return { ...line, gives: topic?.gives ?? [], ...(moment ? { when: 'story', story: moment.gives } : { when: topic?.when ?? [] }) };
+  });
+}
+
+/** The written questions of the stages that hold that the chat didn't ask, each once, shown now or not. */
+function otherOptions(lines: readonly ChatLine[], topics: readonly ChatTopic[], story: readonly StoryAsk[]): EditableOption[] {
+  const said = [...lines.filter((line) => line.by === 'player').map((line) => line.text), ...story.map(({ ask }) => ask)];
+  return topics
+    .filter((topic, i) => !said.some((ask) => sameAsk(ask, topic.ask)) && topics.findIndex((t) => sameAsk(t.ask, topic.ask)) === i)
+    .map(({ ask, when, gives }) => ({ ask, when: when ?? [], gives: gives ?? [] }));
 }
 
 /** The stage a target names, or a new one for the act being played (an id the character has no stage by). */
@@ -131,7 +203,7 @@ export async function saveLinesToAnnie(
 }
 
 /** The chat's lines, each of the character's marked when the written chats close the conversation on it. */
-function withEnds(lines: readonly ChatLine[], stages: readonly ChatStage[], character: string): (ChatLine & { ends?: boolean })[] {
+function withEnds(lines: readonly ChatLine[], stages: readonly ChatStage[], character: string): EditableLine[] {
   const closing = stages.flatMap((s) => s.topics).filter((t) => t.ends);
   let asked = '';
   return lines.map((line) => {
@@ -149,10 +221,12 @@ export function chatEditing(
     title: string;
     character: string;
     name(by: string): string;
-    lines: readonly (ChatLine & { ends?: boolean })[];
+    lines: readonly EditableLine[];
     targets: readonly ChatEditTarget[];
     cutscene?: boolean;
-    save(lines: readonly EditedLine[], target: string): Promise<string | null>;
+    others?: readonly EditableOption[];
+    pickers?: { conditions: Picker<Condition>; gifts: Picker<ChatGift> };
+    save(lines: readonly EditedLine[], target: string, others?: readonly EditedOption[]): Promise<string | null>;
   }) => void,
   fetch?: typeof globalThis.fetch,
 ): (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean) => Promise<void> {
@@ -166,19 +240,35 @@ export function chatEditing(
       return;
     }
     const written = await chats();
+    const picker = conditionPicker(content, state);
+    const holding = chatStages(written, content, state, character);
+    const gifts = giftPicker(content);
+    const topics = holding.flatMap((stage) => stage.topics);
+    const story = storyAsks(content, state, character, gifts.effects);
     open(host, {
       title,
       character,
       name,
-      lines: withEnds(lines, chatStages(written, content, state, character), character),
-      targets: editTargets(written, content, state, character),
-      save: async (edited, target) => {
-        const chat = fixedChat(edited, character);
-        if (chat.opening === undefined && chat.topics.length === 0) return 'Nothing to save: no line of theirs is left.';
-        const stage = withFixedChat(targetStage(written, state, character, target, new Date().toISOString().slice(0, 10)), chat);
-        const problem = await saveToAnnie(annie, character, stage, fetch);
-        if (problem === null) rewrite(character, stage);
-        return problem;
+      lines: withOptions(withEnds(lines, holding, character), topics, story),
+      targets: editTargets(written, content, state, character, picker),
+      others: otherOptions(lines, topics, story),
+      pickers: { conditions: picker, gifts },
+      save: async (edited, target, others = []) => {
+        const latest = await chats();
+        const stages = editedStages(
+          targetStage(latest, state, character, target, new Date().toISOString().slice(0, 10)),
+          chatStages(latest, content, state, character),
+          edited,
+          others,
+          character,
+        );
+        if (stages.length === 0) return 'Nothing to save: no line of theirs is left, and no option was changed.';
+        for (const stage of stages) {
+          const problem = await saveToAnnie(annie, character, stage, fetch);
+          if (problem !== null) return problem;
+          rewrite(character, stage);
+        }
+        return null;
       },
     });
   };

@@ -127,14 +127,27 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   // Requirement: Fixing a chat, "Marking a reply as closing the conversation": offered under an answer only.
   await expect(editor.getByRole('checkbox', { name: 'Closes the conversation' })).toHaveCount(1);
   await editor.getByRole('checkbox', { name: 'Closes the conversation' }).check();
+  // Requirement: Fixing a chat, "Saying when an option shows".
+  await expect(editor).toContainText('Plays when:');
+  await editor.getByRole('combobox', { name: 'When “A milk, please.” shows' }).selectOption('when');
+  await editor.getByRole('combobox', { name: 'Condition', exact: true }).first().selectOption('not:has');
+  await editor.getByRole('combobox', { name: 'Condition: which' }).first().selectOption('glass-of-milk');
+  await expect(editor.locator('.chat-editor-lines .chat-editor-now')).toHaveText('true now');
+  // Requirement: Fixing a chat, "Saying what an option gives".
+  await editor.getByRole('button', { name: 'Add what “A milk, please.” gives' }).click();
+  await editor.getByRole('combobox', { name: 'Gives', exact: true }).selectOption('place');
+  await editor.getByRole('combobox', { name: 'Gives: which' }).selectOption({ label: 'The Three Crows' });
   await page.screenshot({ path: '/tmp/punland-chat-editor.png' });
+  await editor.getByText(/^Other options here/).click();
+  await editor.getByText(/^Other options here/).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/punland-chat-editor-others.png' });
   await editor.getByRole('button', { name: 'Save to Annie' }).click();
   await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
   expect(saved).toHaveLength(1);
   expect(saved[0]!.auth).toBe('Bearer annie_pat_ok');
   expect(saved[0]!.body.stage).toMatchObject({
     opening: 'What can I get you?',
-    topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.', ends: true }]),
+    topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.', ends: true, when: [{ not: { has: 'glass-of-milk' } }], gives: [{ set: 'crows-marked', to: true }] }]),
   });
 });
 

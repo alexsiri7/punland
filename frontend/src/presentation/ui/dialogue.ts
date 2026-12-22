@@ -848,6 +848,8 @@ export function createDialoguePanel(
       const choice = turn.choices?.[trigger];
       fromPanel(() => session.dispatch({ type: 'trigger', character, trigger, ...(choice !== undefined && { choice }) }));
     }
+    const { gives } = turn;
+    if (reason === 'scripted' && gives) fromPanel(() => session.dispatch({ type: 'gifts', character, gives }));
     // Keep a `stay` conversation locked while this character still has an unfired trigger that
     // reaches a visible unreached goal of the current act (e.g. Act 4 bartender after
     // `told-her-name` before `said-goodnight` reaches `last-orders`).

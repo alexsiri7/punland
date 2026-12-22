@@ -140,11 +140,11 @@ export function writtenChats(
         const written = writtenAnswer(chats, character, saying.text, saying.trigger);
         done(character).add(saying.trigger);
         if (written) done(character).add(written.ask);
-        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger] };
+        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       const topic = now.topics.find((t) => t.ask === reply);
       if (topic) done(character).add(topic.ask);
-      return answer(topic?.reply ?? '', character, now.topics, stay === true, topic?.ends);
+      return { ...answer(topic?.reply ?? '', character, now.topics, stay === true, topic?.ends), ...(topic?.gives && { gives: topic.gives }) };
     },
   };
   // Without the AI the game makes its own songs, news and stories: these answer null when offline.
