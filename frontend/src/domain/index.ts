@@ -1,3 +1,4 @@
+export { type ActGroup, actGroups, actsHolding, itemActs } from './acts';
 export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,

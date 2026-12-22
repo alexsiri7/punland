@@ -1187,6 +1187,26 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - WHEN the game is played on the production site
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
+### Requirement: Dev mode's tabs
+The dev column SHALL show one part at a time, picked by tabs: the items, the places on the map, the objectives, the band, the character being talked to and, playing from Annie, the lines said. Its tools (Report, Back, Pause and Next among them) SHALL stay above the tabs whichever is open. The tab picked SHALL be remembered in the browser. When a conversation starts, the character's tab SHALL open by itself, and the tab before it SHALL come back once it is over, unless the player picked one meanwhile.
+
+#### Scenario: Going from one tab to another
+- WHEN dev mode is on and the player picks the band's tab
+- THEN the band's state is shown and the items are not, and the tools are still there
+
+#### Scenario: A conversation starts
+- GIVEN dev mode is on with the items' tab open
+- WHEN the player talks with a character and then leaves
+- THEN the character's state is shown during the conversation, and the items after it
+
+### Requirement: Dev mode's lists by act
+The items, places and objectives SHALL be filtered by act: the act being played unless the player picks another act or all of them, which SHALL be remembered in the browser. An item or place SHALL be of the acts in which the content can use it, worked out from the conditions that name an act or its goals, and of every act when none do. An item carried SHALL always be listed. Another act's objectives SHALL be shown without being tickable.
+
+#### Scenario: Seeing another act's items
+- GIVEN dev mode is on in Act 1
+- WHEN the player filters by Act 3
+- THEN Act 3's items are listed, and those only Act 1 uses are not
+
 ### Requirement: Playtest presets
 On the dev site, and in local builds, the title screen SHALL offer playtest presets: ready-made games that start at a point worth playtesting, each with a line on what it sets up. Starting one SHALL play the game set up as it says without saving over the player's game. The production site SHALL offer none.
 

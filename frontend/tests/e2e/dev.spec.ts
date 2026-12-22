@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
@@ -19,6 +20,8 @@ import {
 
 // Acceptance tests for the scenes spec's "Dev mode": the e2e build is a local build, which has
 // dev mode, as the dev site does.
+
+const devTab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true }).click();
 
 test('Carrying anything', async ({ page }) => {
   // Requirement: Dev mode. With dev mode on, every item is listed with a checkbox, ticked while
@@ -57,10 +60,12 @@ test('Opening places on the map and reaching objectives', async ({ page }) => {
   await arrive(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   await page.getByRole('region', { name: 'Dev: items' }).getByRole('checkbox', { name: content.mapItem }).check();
+  await devTab(page, 'Map');
   const places = page.getByRole('region', { name: 'Dev: places on the map' });
   const pub = places.getByRole('checkbox', { name: 'The Three Crows' });
   await expect(pub).not.toBeChecked();
   await pub.check();
+  await devTab(page, 'Goals');
   const objectives = page.getByRole('region', { name: 'Dev: objectives' });
   await objectives.getByRole('checkbox', { name: 'Talk to the Three Crows' }).check();
   await expectReached(page, 'meet-crows');
@@ -99,6 +104,30 @@ test('Seeing a character\'s state', async ({ page }) => {
   await page.screenshot({ path: 'test-results/dev-mode.png' });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await expect(state).toBeHidden();
+  // Requirement: Dev mode's tabs, "A conversation starts": the tab before it is back.
+  await expect(page.getByRole('region', { name: 'Dev: items' })).toBeVisible();
+});
+
+test('Going from one tab to another', async ({ page }) => {
+  // Requirement: Dev mode's tabs, and Dev mode's lists by act.
+  await arrive(page);
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  const items = page.getByRole('region', { name: 'Dev: items' });
+  const back = page.locator('.dev-steps button').first();
+  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toHaveCount(0);
+  await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
+  const act = page.getByRole('combobox', { name: 'Show' });
+  await act.selectOption({ label: 'Act 3' });
+  await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toHaveCount(0);
+  await devTab(page, 'Goals');
+  await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });
+  await devTab(page, 'Band');
+  await expect(page.getByRole('region', { name: 'Dev: band' })).toBeVisible();
+  await expect(items).toBeHidden();
+  await expect(act).toBeHidden();
+  await expect(back).toBeVisible();
 });
 
 test("Seeing the band's state", async ({ page }) => {
@@ -121,6 +150,7 @@ test("Seeing the band's state", async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
   await expect(band.getByRole('spinbutton', { name: 'Followers', exact: true })).toHaveValue('42');
   await expect(band).toContainText(/Bob Marrow \(Ukulele\): unhappy/i);
@@ -149,6 +179,7 @@ test('Editing the band and its numbers', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'feed');
   await skipLines(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await devTab(page, 'Band');
   const band = page.getByRole('region', { name: 'Dev: band' });
   const followers = band.getByRole('spinbutton', { name: 'Followers', exact: true });
   await followers.fill('250');

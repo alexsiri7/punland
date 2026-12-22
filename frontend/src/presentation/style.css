@@ -3777,8 +3777,8 @@ body {
 }
 
 /* Dev mode (ui/dev.ts), on the dev site and local builds: a button left of the full-screen one,
-   which turns on a column beside the game (outside the scene) with the dev tools, the character's
-   state while talking, the band, the items to carry, the map's places and the act's objectives. */
+   which turns on a column beside the game (outside the scene) with the dev tools over tabs: the
+   items to carry, the map's places, the objectives, the band, the character's state while talking. */
 .dev-toggle {
   position: absolute;
   top: calc(16px * var(--s));
@@ -3830,12 +3830,12 @@ body {
 }
 
 .dev-column {
+  display: flex;
   flex: 0 0 340px;
+  flex-direction: column;
   box-sizing: border-box;
   height: 100%;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 12px 14px 24px;
+  padding: 12px 14px 0;
   border-left: 1px solid var(--slot-edge);
   background: rgb(28 29 34);
   color: var(--ui-text);
@@ -3862,7 +3862,14 @@ body {
     top: 0;
     right: 0;
     width: min(340px, 60vw);
+    overflow: auto;
     background: rgb(28 29 34 / 0.95);
+  }
+
+  /* Too short for the tools to stay put: the whole column scrolls. */
+  .dev-column .dev-panels {
+    flex: none;
+    overflow: visible;
   }
 }
 
@@ -3880,16 +3887,76 @@ body {
   color: var(--sign-gold);
 }
 
-/* Each part of the column, a rule above it. */
-.dev-npc,
-.dev-lines,
-.dev-band,
-.dev-items,
-.dev-places,
-.dev-goals {
-  margin-top: 12px;
+/* The column's tabs, and the open one's part, which scrolls under them. */
+.dev-tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  border-bottom: 1px solid var(--slot-edge);
+}
+
+.dev-tabs button {
+  flex: 1 1 auto;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted-text);
+  font: 600 13px / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.dev-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.dev-tabs button:hover,
+.dev-tabs button:focus-visible {
+  color: var(--sign-gold-hover);
+}
+
+.dev-filter {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  align-items: center;
   padding-top: 10px;
-  border-top: 1px solid var(--slot-edge);
+  color: var(--label-text);
+}
+
+.dev-filter select {
+  flex: 1;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 3px;
+  background: var(--slot);
+  color: var(--ui-text);
+  font: inherit;
+}
+
+.dev-panels {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 0 24px;
+}
+
+.dev-panels > [hidden],
+.dev-filter[hidden],
+.dev-empty[hidden] {
+  display: none;
+}
+
+.dev-empty {
+  margin: 0;
+  color: var(--label-text);
+}
+
+.dev-goals ul + h3 {
+  margin-top: 16px;
 }
 
 /* A band member: their mood, clocks and why, one block each. */
@@ -3938,11 +4005,8 @@ body {
 
 /* The lines said, newest first, each with its Edit button (ui/lineLog.ts). */
 .dev-lines ol {
-  max-height: 280px;
   margin: 0;
   padding: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
   list-style: none;
 }
 
@@ -3996,7 +4060,6 @@ body {
   padding-left: 16px;
 }
 
-.dev-lists[hidden],
 .dev-band[hidden],
 .dev-items[hidden],
 .dev-places[hidden],
@@ -4036,8 +4099,6 @@ body {
 
 .dev-brief {
   margin: 0;
-  max-height: 320px;
-  overflow: auto;
   white-space: pre-wrap;
   font: 400 11px / 1.4 ui-monospace, monospace;
   color: var(--muted-text);
