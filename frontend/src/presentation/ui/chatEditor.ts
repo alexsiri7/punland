@@ -27,6 +27,11 @@ export type OptionWhen = readonly Condition[] | 'never';
 export interface EditableLine extends ChatLine {
   /** Whether the conversation is over once it is said. */
   readonly ends?: boolean;
+  /**
+   * The line as the game stores it, when the game says it by itself (a scripted line that something
+   * in the chat sets off): fixed there, never part of the written chat.
+   */
+  readonly automatic?: string;
   /** The player's line: when it is offered, or `story` when the story decides that. */
   readonly when?: readonly Condition[] | 'story';
   /** The player's line: what its written answer gives, besides `story`. */
@@ -56,6 +61,8 @@ export interface EditedOption extends OptionChanges {
 /** A line as the editor hands it back: what it says now, and what it said in the chat. */
 export interface EditedLine extends ChatLine {
   readonly was: string;
+  /** What the game stores for a line it says by itself, which `text` rewrites. */
+  readonly automatic?: string;
   /** Whether the conversation is over once it is said. */
   readonly ends?: boolean;
   /** The player's line: when it is offered and what it gives, as they stand; left out when not the editor's to set. */
@@ -89,14 +96,14 @@ export interface ChatEditorOptions {
  * A line nobody edits: someone else's in the drawer (only the player's and the character's make a
  * written chat), or a stage direction such as "(Shows: Guitar)".
  */
-export const keptAsIs = (line: ChatLine, character: string, cutscene = false): boolean =>
-  (!cutscene && line.by !== 'player' && line.by !== character) || /^\(.*\)$/.test(line.text.trim());
+export const keptAsIs = (line: EditableLine, character: string, cutscene = false): boolean =>
+  (!cutscene && line.automatic === undefined && line.by !== 'player' && line.by !== character) || /^\(.*\)$/.test(line.text.trim());
 
 /** Whether a line is the last of the character's answer to the player: the one that may close the conversation. */
 function endsAnAnswer({ lines, character, cutscene }: ChatEditorOptions, at: number): boolean {
-  if (cutscene || lines[at]!.by !== character) return false;
+  if (cutscene || lines[at]!.by !== character || lines[at]!.automatic !== undefined) return false;
   if (!lines.slice(0, at).some((l) => l.by === 'player')) return false;
-  const next = lines.slice(at + 1).find((l) => l.by === 'player' || l.by === character);
+  const next = lines.slice(at + 1).find((l) => l.automatic === undefined && (l.by === 'player' || l.by === character));
   return next === undefined || next.by === 'player';
 }
 
@@ -293,7 +300,7 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
 
   const list = doc.createElement('ol');
   list.className = 'chat-editor-lines';
-  const boxes: { line: ChatLine; box: HTMLTextAreaElement | null; ends?: HTMLInputElement; option?: OptionEditor }[] = options.lines.map((line, i) => {
+  const boxes: { line: EditableLine; box: HTMLTextAreaElement | null; ends?: HTMLInputElement; option?: OptionEditor }[] = options.lines.map((line, i) => {
     const entry = doc.createElement('li');
     entry.className = line.by === 'player' ? 'chat-editor-mine' : 'chat-editor-theirs';
     const who = doc.createElement('span');
@@ -309,11 +316,18 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
       return { line, box: null };
     }
     const box = doc.createElement('textarea');
-    box.value = line.text;
+    box.value = line.automatic ?? line.text;
     box.rows = Math.min(6, Math.max(2, Math.ceil(line.text.length / 48)));
     box.setAttribute('aria-label', `${options.name(line.by)}: line`);
     entry.append(box);
     list.append(entry);
+    if (line.automatic !== undefined) {
+      const note = doc.createElement('p');
+      note.className = 'chat-editor-hint';
+      note.textContent = 'Said by the game by itself. A fix is saved where the game keeps the line, so it says it in every chat.';
+      entry.append(note);
+      return { line, box };
+    }
     if (line.by === 'player' && options.pickers && line.when) {
       const option = optionEditor(doc, options.pickers, line.text, line);
       entry.append(option.element);
@@ -387,7 +401,7 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
     const lines: EditedLine[] = boxes.flatMap(({ line, box, ends, option }) => {
       if (box === null) return [];
       const { when, gives, changes } = option?.read() ?? {};
-      return [{ by: line.by, text: box.value.trim(), was: line.text, ...(ends?.checked && { ends: true }), ...(when !== undefined && { when }), ...(gives && { gives }), ...(changes && { changes }) }];
+      return [{ by: line.by, text: box.value.trim(), was: line.text, ...(line.automatic !== undefined && { automatic: line.automatic }), ...(ends?.checked && { ends: true }), ...(when !== undefined && { when }), ...(gives && { gives }), ...(changes && { changes }) }];
     });
     save.disabled = true;
     status.textContent = 'Saving…';

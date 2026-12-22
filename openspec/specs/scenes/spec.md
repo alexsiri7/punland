@@ -1332,6 +1332,19 @@ On the dev site, playing a game from Annie with dev mode on, the dev column SHAL
 - WHEN the player presses Edit by it
 - THEN the box shows the line with `{band}` in it
 
+### Requirement: Fixing a stored line in a chat
+In a chat, the editor SHALL send a changed line the game stores to Annie, to fix where the game stores it: a line the game says by itself once something in the chat sets it off, whoever says it, and a question the story answers, without its button's "Ask: ". The game being played SHALL say it so from then on. A line the game says by itself SHALL never be kept in a written chat or offered as a question. A question made from an objective's name SHALL be refused, saying so.
+
+#### Scenario: Fixing a line the game says by itself
+- GIVEN the game is played from Annie, and the cop has marked the player's map in a chat
+- WHEN the player opens "Edit chat", rewrites "Thanks! Now I can't get lost." and picks "Save to Annie"
+- THEN the stored line is sent to Annie as rewritten, and the written chat kept has no such question
+
+#### Scenario: Rewording a question the story answers
+- GIVEN the game is played from Annie, and the player has asked "Ask: Can you show me on my map where the musicians play?"
+- WHEN the player rewords it in "Edit chat" and picks "Save to Annie"
+- THEN the stored question is sent to Annie as reworded, without "Ask: "
+
 ### Requirement: Fixing a finished chat
 On the dev site, playing a game from Annie with dev mode on, the dev column's log of lines SHALL list each chat and cutscene exchange once it is over, with "Edit chat", which SHALL open it in the same editor as the chat drawer's. It SHALL be kept where it could have been when it ended, whatever has happened since. Once saved, the log SHALL hold the chat as fixed.
 

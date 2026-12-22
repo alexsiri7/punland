@@ -1,8 +1,9 @@
-import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, sameAsk, type WrittenChats } from '../domain';
+import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
 import { apply, triggerOf } from '../rules';
 import type { GameSession } from './session';
-import { storyAsk, storyAsks } from './storyAsks';
+import { storedLines } from './storedLines';
+import { sameQuestion, storyAsk, storyAsks } from './storyAsks';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
 export const loadWrittenChats = (): Promise<WrittenChats> =>
@@ -89,9 +90,11 @@ export function writtenChats(
     });
   const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
     const buttons = session.offers(character);
-    // What the story answers is offered by the story when it is time, never again as a plain question.
+    // What the story answers is offered by the story when it is time, never again as a plain question;
+    // a line the cat says by himself is no question at all.
     const story = storyAsks(session.content, session.state, character);
-    const left = topics.filter((t) => !storyAsk(story, t.ask) && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
+    const stored = storedLines(session.content);
+    const left = topics.filter((t) => !storyAsk(story, t.ask) && stored.automatic('player', t.ask) === null && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
     return [
       ...sayings(character).map((s) => ({ text: s.text })),
       ...left.map((t) => ({ text: t.ask })),
@@ -105,7 +108,7 @@ export function writtenChats(
    */
   const writtenAnswer = (chats: WrittenChats, character: string, ask: string, trigger: string): ChatTopic | undefined => {
     const { content, state } = session;
-    const find = (at: typeof state) => chatNow(chats, content, at, character)?.topics.find((t) => sameAsk(t.ask, ask));
+    const find = (at: typeof state) => chatNow(chats, content, at, character)?.topics.find((t) => sameQuestion(t.ask, ask));
     return find(state) ?? find(apply(content, state, { type: 'trigger', character, trigger }).state);
   };
   const scripted = (line: string, options: DialogueTurn['options'], ended = false): DialogueTurn => ({

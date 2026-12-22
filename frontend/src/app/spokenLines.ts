@@ -3,6 +3,7 @@ import { type ChatLine, createLineLog, type LoggedChat } from '../presentation/u
 import { type AnnieRef, type chatEditing, saveLineToAnnie } from './chatEdits';
 import type { Rewind, StepId } from './rewind';
 import type { GameSession } from './session';
+import { storedLines } from './storedLines';
 
 /**
  * Fixing a line the game says outside a chat (scenes spec, "Dev mode", "Fixing a spoken line",
@@ -13,69 +14,6 @@ import type { GameSession } from './session';
  * The log is also what dev mode steps through (app/rewind.ts): "Go" by a line, a title card, a room
  * or a cutscene's beat goes to it, and "Replay" by a chat has it again.
  */
-
-/** The content's fields that hold a line said or shown: those Annie's POST /game/lines fixes. */
-const LINE_FIELDS: ReadonlySet<string> = new Set([
-  'say', 'line', 'text', 'sing', 'caption', 'noUse', 'done', 'refer', 'canned', 'announce', 'right', 'wrong',
-  'onWrong', 'missing', 'needMore', 'stay', 'reply', 'opening', 'reminisce', 'endLine', 'ask',
-]);
-
-/** Goes through every line field of `value`, putting what `visit` answers in its place. */
-function eachLine(value: unknown, visit: (line: string) => string, isLine = false): void {
-  if (typeof value !== 'object' || value === null) return;
-  const holder = value as Record<string, unknown>;
-  for (const [key, held] of Object.entries(holder)) {
-    // A list's lines are its field's.
-    const line = Array.isArray(value) ? isLine : LINE_FIELDS.has(key);
-    if (typeof held !== 'string') eachLine(held, visit, line);
-    else if (line) {
-      const next = visit(held);
-      if (next !== held) holder[key] = next;
-    }
-  }
-}
-
-/** The least of a stored line, its `{…}` left out, that must be in a line said to tell it is that one. */
-const LEAST_WORDS = 8;
-
-export interface StoredLines {
-  /** The stored line that was said as `said`, its `{band}` and such filled in; null for none. */
-  find(said: string): string | null;
-  /** Makes every line that says `was` say `text`, in the content being played. */
-  fix(was: string, text: string): void;
-}
-
-/** The lines `content` stores, indexed when first asked for. */
-export function storedLines(content: Content): StoredLines {
-  let index: { exact: Map<string, string>; filled: { line: string; words: number; says: RegExp }[] } | null = null;
-  const read = () => {
-    const exact = new Map<string, string>();
-    eachLine(content, (line) => {
-      exact.set(line.trim(), line);
-      return line;
-    });
-    const filled = [...exact.values()].flatMap((line) => {
-      const parts = line.trim().split(/\{[^{}]+\}/);
-      const words = parts.join('').trim().length;
-      if (parts.length === 1 || words < LEAST_WORDS) return [];
-      const says = new RegExp(`^${parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*?')}$`, 'is');
-      return [{ line, words, says }];
-    });
-    // The one with the most words of its own is the closest.
-    return { exact, filled: filled.sort((a, b) => b.words - a.words) };
-  };
-  return {
-    find(said) {
-      index ??= read();
-      const text = said.trim();
-      return index.exact.get(text) ?? index.filled.find((f) => f.says.test(text))?.line ?? null;
-    },
-    fix(was, text) {
-      eachLine(content, (line) => (line.trim() === was.trim() ? text : line));
-      index = null;
-    },
-  };
-}
 
 /** What the log says of a chat: its first line, and how many more. */
 function chatInShort(lines: readonly ChatLine[]): string {
