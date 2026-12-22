@@ -327,6 +327,14 @@ While the player is in a conversation, and while lines go between the player and
 - WHEN a cutscene has the player say a line that a character answers
 - THEN the view is close up from that line until the exchange ends, then goes back to the room
 
+### Requirement: A clear close-up
+A close-up's camera SHALL stay inside the room. Where its usual place is in or past a wall, or something there hides the character's face or covers part of the frame, it SHALL stand elsewhere round the player, wherever the view is clear, else least covered.
+
+#### Scenario: A conversation with a wall behind the player
+- GIVEN the player stands with a wall close behind them, such as at the kitchen's stove
+- WHEN they talk to a character
+- THEN the camera is on the room's side of the wall, and both of them are in view with nothing over them
+
 ### Requirement: Close-up movement
 The view SHALL cut into and out of a close-up, with no camera move between the room's view and the shot, and while held SHALL sway only a little with the characters' idle movement.
 

@@ -11,6 +11,7 @@ import {
   Euler,
   Group,
   HemisphereLight,
+  InstancedMesh,
   Light,
   LinearFilter,
   MathUtils,
@@ -23,11 +24,13 @@ import {
   Plane,
   PlaneGeometry,
   Quaternion,
+  Ray,
   Raycaster,
   RingGeometry,
   SRGBColorSpace,
   Scene,
   SkinnedMesh,
+  Sphere,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -113,6 +116,31 @@ const TWO_SHOT = {
   inside: 0.8,
   chin: 0.35,
 };
+
+/**
+ * Where else a desktop close-up's camera may stand (Room.twoShot), as shares of TWO_SHOT's distance
+ * behind the player's head and to its side, each tried over both shoulders, first to last: the
+ * usual shot, then nearer, then round towards the player's side, for a room too tight for it.
+ */
+const TWO_SHOT_SPOTS = [
+  { back: 1, aside: 1 },
+  { back: 0.8, aside: 0.9 },
+  { back: 1, aside: 0.6 },
+  { back: 0.6, aside: 0.9 },
+  { back: 0.6, aside: 1.3 },
+  { back: 0.35, aside: 1 },
+  { back: 0.35, aside: 1.5 },
+  { back: 0, aside: 1.3 },
+  { back: -0.3, aside: 1.7 },
+] as const;
+/** The most of a close-up's clear part that things nearer than the player's head may cover. */
+const COVERED = 0.05;
+/** How far, in metres, a close-up's camera stays off a wall behind it. */
+const OFF_WALL = 0.15;
+/** The rays across and down a close-up's clear part that `Room.covered` casts. */
+const COVER_RAYS = { across: 10, down: 8 };
+/** How far, in metres, either of the two moves before a close-up nothing was clear for is chosen again. */
+const RESTAGED = 0.05;
 
 /** The prefix of a scene's pick-only proxies, parts of a `hit_<node>` that are picked but never drawn. */
 export const PROXY = "proxy_";
@@ -2927,7 +2955,7 @@ export class Room {
     if (on === this.closeUpOn) return;
     const was = this.closeUpOn;
     this.closeUpOn = on;
-    this.shotSide = null;
+    this.cameraAt = null;
     // Out of the close-up, the character turns back to where it looks while idle.
     if (was !== null) this.rest(was);
     this.held = null;
@@ -3669,35 +3697,159 @@ export class Room {
   /** A close-up was cut to or from since the last frame (setCloseUp): the next frame is `panned`. */
   private cut = false;
 
-  /** Which shoulder a close-up looks over, by the hotspot it is on: flipped from the room camera's side (twoShot). */
-  private shotSide: { hotspot: string; flip: boolean; blocked: boolean } | null = null;
+  /**
+   * Where a close-up's camera stands, chosen once per close-up (twoShot): over which shoulder, and
+   * which of TWO_SHOT_SPOTS. `clear` when no wall is in its way and the face shows; `near` and `far` are where the
+   * two's heads were when it was chosen.
+   */
+  private cameraAt: {
+    hotspot: string;
+    flip: boolean;
+    spot: (typeof TWO_SHOT_SPOTS)[number];
+    clear: boolean;
+    near: Vector3;
+    far: Vector3;
+  } | null = null;
 
-  /** Whether anything drawn in the room, but `except`, stands between `from` and `to`. */
-  private blocked(from: Vector3, to: Vector3, except: Object3D[]): boolean {
+  /** What is drawn in the room, but `except`: what can stand in a close-up's way. */
+  private solids(except: Object3D[]): Mesh[] {
+    const found: Mesh[] = [];
+    const walk = (object: Object3D) => {
+      if (!object.visible || object.name === "hit" || object.name.startsWith(PROXY) || except.includes(object)) return;
+      const mesh = object as Mesh;
+      // Not a glow or a pool of light, which is seen through.
+      if (mesh.isMesh && ![mesh.material].flat().every((m) => m.transparent && !m.depthWrite))
+        found.push(mesh);
+      object.children.forEach(walk);
+    };
+    walk(this.scene);
+    return found;
+  }
+
+  /**
+   * The triangles of `solids` within `radius` of `centre`, where they are now, nine numbers each:
+   * what a close-up looks for its camera's spot among, which is far less than the whole room.
+   */
+  private nearby(solids: Mesh[], centre: Vector3, radius: number): number[] {
+    const around = new Sphere(centre, radius);
+    const triangles: number[] = [];
+    const box = new Box3();
+    const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
+    for (const mesh of solids) {
+      if (!around.intersectsBox(box.setFromObject(mesh))) continue;
+      const { index, attributes, groups } = mesh.geometry;
+      const count = index?.count ?? attributes.position?.count ?? 0;
+      const materials = [mesh.material].flat();
+      // A part a model has many of is drawn once per instance, each at its own place.
+      const places =
+        mesh instanceof InstancedMesh
+          ? Array.from({ length: mesh.count }, (_, n) => {
+              const at = new Matrix4();
+              mesh.getMatrixAt(n, at);
+              return at.premultiply(mesh.matrixWorld);
+            })
+          : [mesh.matrixWorld];
+      const corner = (i: number, place: Matrix4, into: Vector3) =>
+        mesh.getVertexPosition(index ? index.getX(i) : i, into).applyMatrix4(place);
+      for (const place of places)
+        for (let i = 0; i + 2 < count; i += 3) {
+          corner(i, place, a);
+          corner(i + 1, place, b);
+          corner(i + 2, place, c);
+          box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+          if (!around.intersectsBox(box)) continue;
+          triangles.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+          const group = groups.find((g) => i >= g.start && i < g.start + g.count);
+          if (materials[group?.materialIndex ?? 0]?.side === DoubleSide)
+            triangles.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z);
+        }
+    }
+    return triangles;
+  }
+
+  /** Whether any of `triangles`, seen from its front, stands between `from` and `to`. */
+  private blocked(from: Vector3, to: Vector3, triangles: number[]): boolean {
     const way = to.clone().sub(from);
-    const far = way.length();
-    if (far < 1e-6) return false;
-    const ray = new Raycaster(from, way.divideScalar(far), 0, far - 0.05);
-    const within = (object: Object3D) => {
-      for (let at: Object3D | null = object; at; at = at.parent)
-        if (except.includes(at)) return true;
-      return false;
-    };
-    const shown = (object: Object3D) => {
-      for (let at: Object3D | null = object; at; at = at.parent)
-        if (!at.visible) return false;
-      return true;
-    };
-    return ray
-      .intersectObjects(this.scene.children, true)
-      .some(
-        (hit) =>
-          (hit.object as Mesh).isMesh &&
-          !hit.object.name.startsWith("hit_") &&
-          !hit.object.name.startsWith(PROXY) &&
-          shown(hit.object) &&
-          !within(hit.object),
-      );
+    const far = way.length() - 0.05;
+    if (far <= 0) return false;
+    const ray = new Ray(from, way.normalize());
+    const [a, b, c, at] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+    for (let i = 0; i < triangles.length; i += 9) {
+      a.fromArray(triangles, i);
+      b.fromArray(triangles, i + 3);
+      c.fromArray(triangles, i + 6);
+      if (ray.intersectTriangle(a, b, c, true, at) && at.distanceTo(from) < far) return true;
+    }
+    return false;
+  }
+
+  /**
+   * How much of the frame `camera` draws clear of the conversation drawer is covered by
+   * `triangles` within `reach` of it: the share of COVER_RAYS that meet one, counted up to `most`.
+   */
+  private covered(
+    camera: PerspectiveCamera,
+    reach: number,
+    triangles: number[],
+    most: number,
+  ): number {
+    const { across, down } = COVER_RAYS;
+    // The lens shift for the drawer (shiftView) puts the frame's middle in the clear part's.
+    const open = 1 - this.aside;
+    const rays: Ray[] = [];
+    for (let j = 0; j < down; j++)
+      for (let i = 0; i < across; i++) {
+        const through = new Vector3(
+          ((2 * (i + 0.5)) / across - 1) * open,
+          (2 * (j + 0.5)) / down - 1,
+          0.5,
+        ).unproject(camera);
+        rays.push(new Ray(camera.position, through.sub(camera.position).normalize()));
+      }
+    const met = new Set<number>();
+    const [a, b, c, at] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
+    const enough = Math.min(most, 1) * rays.length;
+    const toFrame = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse).elements;
+    for (let i = 0; i < triangles.length && met.size < enough; i += 9) {
+      // Only the rays through where it is drawn: all of them for one that passes the camera.
+      let [left, right, low, high] = [Infinity, -Infinity, Infinity, -Infinity];
+      let ahead = 0;
+      for (let k = i; k < i + 9; k += 3) {
+        const [x, y, z] = [triangles[k]!, triangles[k + 1]!, triangles[k + 2]!];
+        const row = (n: number) =>
+          toFrame[n]! * x + toFrame[n + 4]! * y + toFrame[n + 8]! * z + toFrame[n + 12]!;
+        const depth = row(3);
+        if (depth <= 1e-3) continue;
+        ahead++;
+        const column = (across * (row(0) / depth / open + 1)) / 2 - 0.5;
+        const line = (down * (row(1) / depth + 1)) / 2 - 0.5;
+        left = Math.min(left, column);
+        right = Math.max(right, column);
+        low = Math.min(low, line);
+        high = Math.max(high, line);
+      }
+      if (ahead === 0) continue;
+      if (ahead < 3) [left, right, low, high] = [0, across - 1, 0, down - 1];
+      left = Math.max(0, Math.ceil(left - 1e-6));
+      right = Math.min(across - 1, Math.floor(right + 1e-6));
+      low = Math.max(0, Math.ceil(low - 1e-6));
+      high = Math.min(down - 1, Math.floor(high + 1e-6));
+      if (left > right || low > high) continue;
+      a.fromArray(triangles, i);
+      b.fromArray(triangles, i + 3);
+      c.fromArray(triangles, i + 6);
+      for (let y = low; y <= high; y++)
+        for (let x = left; x <= right; x++) {
+          const n = y * across + x;
+          if (met.has(n)) continue;
+          if (
+            rays[n]!.intersectTriangle(a, b, c, true, at) &&
+            at.distanceTo(camera.position) < reach
+          )
+            met.add(n);
+        }
+    }
+    return met.size / rays.length;
   }
 
   private twoShot(hotspot: string): Pose | null {
@@ -3729,25 +3881,95 @@ export class Room {
       );
     this.turn(player, Math.atan2(toward.x, toward.z));
     this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
-    const from = (aside: Vector3) =>
-      near
-        .clone()
-        .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall))
-        .addScaledVector(aside, TWO_SHOT.aside * tall)
-        .add(new Vector3(0, 0.02 * tall, 0));
-    // Over the other shoulder where something in the room (the coach station's map stand) stands
-    // between the camera and the character's face on this side and not on that one; chosen once
-    // per close-up so the shot doesn't jump as someone walks past, re-checking only if both sides
-    // started blocked (e.g. while a behind-the-bar speaker finishes stepping out into the open).
-    if (this.shotSide?.hotspot !== hotspot || this.shotSide.blocked) {
-      const face = this.eyesOf(other, far);
-      const normalBlocked = this.blocked(from(side), face, [player, other]);
-      const flippedBlocked = normalBlocked ? this.blocked(from(side.clone().negate()), face, [player, other]) : false;
-      const flip = normalBlocked && !flippedBlocked;
-      this.shotSide = { hotspot, flip, blocked: normalBlocked && flippedBlocked };
+    // The usual shot, unless something in the room is in its way: a wall behind the player, which
+    // the camera would stand in or beyond, or a thing (the coach station's map stand) before the
+    // character's face or over the frame. Then the first of TWO_SHOT_SPOTS that is clear, over
+    // either shoulder, else the one least in the way. Chosen once per close-up, so the shot
+    // doesn't jump as someone walks past; one with the face
+    // hidden from every spot is chosen again as the two move (e.g. while a behind-the-bar speaker
+    // finishes stepping out into the open).
+    const was = this.cameraAt?.hotspot === hotspot ? this.cameraAt : null;
+    if (
+      was &&
+      (was.clear ||
+        (was.near.distanceTo(near) < RESTAGED && was.far.distanceTo(far) < RESTAGED))
+    )
+      return this.overShoulder(player, other, near, far, toward, side, was);
+    // Told to turn just now, their heads end up elsewhere than when they stood as they were.
+    near.copy(this.turnedHead(player));
+    far.copy(this.turnedHead(other));
+    const face = this.eyesOf(other, far);
+    // As far from the player's head as any of the spots and the wall behind it, and the character.
+    const around = this.nearby(
+      this.solids([player, other]),
+      near,
+      Math.max(
+        apart,
+        ...TWO_SHOT_SPOTS.map((spot) =>
+          Math.hypot(
+            (0.35 * apart + TWO_SHOT.back * tall) * spot.back,
+            TWO_SHOT.aside * tall * spot.aside,
+          ),
+        ),
+      ) +
+        2 * OFF_WALL,
+    );
+    let best: { stand: NonNullable<Room["cameraAt"]>; pose: Pose; worth: number } | null = null;
+    search: for (const spot of TWO_SHOT_SPOTS)
+      for (const flip of [false, true]) {
+        const stand = { hotspot, flip, spot, clear: false, near, far };
+        const pose = this.overShoulder(player, other, near, far, toward, side, stand);
+        // How bad it is: in or beyond a wall, then the face hidden, then how much is covered.
+        // Both ways, as a wall is drawn (and met by a ray) from one side only.
+        const reach = pose.position.distanceTo(near);
+        const behind = pose.position
+          .clone()
+          .addScaledVector(pose.position.clone().sub(near).normalize(), OFF_WALL + 0.05);
+        const walled =
+          this.blocked(near, behind, around) || this.blocked(pose.position, near, around);
+        if (walled && best && best.worth < 4) continue;
+        const hidden = this.blocked(pose.position, face, around);
+        if (hidden && best && best.worth < (walled ? 6 : 2)) continue;
+        const camera = new PerspectiveCamera(pose.fov, this.camera.aspect);
+        camera.position.copy(pose.position);
+        camera.quaternion.copy(pose.quaternion);
+        camera.updateMatrixWorld(true);
+        const so = (walled ? 4 : 0) + (hidden ? 2 : 0);
+        const worth: number =
+          so + this.covered(camera, 0.9 * reach, around, best ? best.worth - so : Infinity);
+        // Clear, or only a little covered: nothing that the two moving on would put right.
+        stand.clear = worth < 2;
+        if (!best || worth < best.worth) best = { stand, pose, worth };
+        if (worth <= COVERED) break search;
+      }
+    if (!best) return null;
+    // Another place than before is a new shot, cut to: not swayed or drifted to from the old one.
+    if (was && (was.flip !== best.stand.flip || was.spot !== best.stand.spot)) {
+      this.held = null;
+      this.drift = null;
     }
-    if (this.shotSide.flip) side.negate();
-    const position = from(side);
+    this.cameraAt = best.stand;
+    return best.pose;
+  }
+
+  /** The close-up over the player's shoulder from `stand`, framed on the two's heads at `near` and `far`. */
+  private overShoulder(
+    player: Object3D,
+    other: Object3D,
+    near: Vector3,
+    far: Vector3,
+    toward: Vector3,
+    usual: Vector3,
+    stand: NonNullable<Room["cameraAt"]>,
+  ): Pose {
+    const apart = Math.hypot(far.x - near.x, far.z - near.z);
+    const tall = Math.max(near.y - player.position.y, 0.1);
+    const side = stand.flip ? usual.clone().negate() : usual;
+    const position = near
+      .clone()
+      .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall) * stand.spot.back)
+      .addScaledVector(side, TWO_SHOT.aside * tall * stand.spot.aside)
+      .add(new Vector3(0, 0.02 * tall, 0));
     // The rule of thirds: the character's eyes where the upper third line of the part of the frame
     // over the conversation panel crosses the third line away from the player, and the player's
     // head towards the other third line. The lens is as long as puts the two heads a third of the
