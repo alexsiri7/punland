@@ -24,8 +24,8 @@ export function thinking(session: GameSession, saying: () => boolean): Thinking 
   let n = 0;
   const wait = () => Math.min(THINK_AFTER_MS * 2 ** n, THINK_MAX_MS);
   session.subscribe((event) => {
-    // Anything said, or a new room, is something going on: the wait starts over, at the same thought.
-    if ((event.type === 'said' && !event.thought) || event.type === 'roomChanged') idle = 0;
+    // Anything said (but a voice calling now and then), or a new room, is something going on: the wait starts over, at the same thought.
+    if ((event.type === 'said' && !event.thought && !event.call) || event.type === 'roomChanged') idle = 0;
   });
   return {
     input() {

@@ -2260,6 +2260,24 @@ export interface Room {
    * room (`goTo`, `goBack`), but has no `pickUp` or `talk`.
    */
   onStart?: Reaction[];
+  /** Voices calling now and then from a part of the room while the player is about in it (schema 1.102). */
+  calls?: RoomCall[];
+}
+
+/**
+ * A voice calling over and over from a hotspot of the room, by a character the room doesn't place
+ * (someone down the back alley going "Pspsps"), until its `when` no longer holds (schema 1.102).
+ * Any other line of that character in the room, such as a cutscene's, comes from there too.
+ */
+export interface RoomCall {
+  by: CharacterId;
+  /** The hotspot it comes from: its lines come up in the middle of it, or at the view's edge on its side. */
+  from: HotspotId;
+  /** What it calls, taken in turn. */
+  say: string[];
+  /** Seconds of play between two calls. */
+  every: number;
+  when?: Condition[];
 }
 
 /**
