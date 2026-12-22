@@ -1,4 +1,5 @@
 import type { BandStatus, Command, Content, GameEvent, GameState, Goal, Hotspot, MemberMood, Offer, Question, World } from '../domain';
+import type { Holding } from './hold';
 
 /** What is new in the online world, which the UI flashes (rules `news`). */
 export interface News {
@@ -11,7 +12,7 @@ export interface News {
 }
 
 /** The game session presentation plays (app/session.ts): it reads the state and sends commands. */
-export interface Session {
+export interface Session extends Holding {
   readonly content: Content;
   readonly state: GameState;
   dispatch(command: Command): readonly GameEvent[];

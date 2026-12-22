@@ -181,3 +181,36 @@ test('Starting from a playtest preset', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
 });
+
+test('Stepping back in a cutscene', async ({ page }) => {
+  // Requirement: Stepping back on the dev site. Back goes to the line or beat before and holds
+  // there, with no Skip button over the scene; Play goes on from there, to where it would have ended.
+  test.slow();
+  await stubDialogue(page, () => ({ line: 'Mind the kerb.', options: [], ended: false }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New game' }).click();
+  const dev = page.getByRole('button', { name: /^Dev mode/ });
+  await dev.click({ timeout: 30_000 });
+  const say = (text: string | RegExp) => expect(game(page)).toHaveAttribute('data-say', text, { timeout: 30_000 });
+  const back = page.getByRole('button', { name: 'Back', exact: false }).and(page.locator('.dev-steps button'));
+  await say(/I want to be a star/);
+  const speech = page.locator('.speech');
+  await expect(async () => {
+    await back.click();
+    await expect(game(page)).toHaveAttribute('data-say', 'Punland! Finally here!', { timeout: 1_000 });
+  }).toPass();
+  // Longer than the line is up for as it plays: it is held.
+  await page.waitForTimeout(4_000);
+  await expect(speech).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Skip the cutscene' })).toBeHidden();
+  await page.screenshot({ path: 'test-results/dev-step-back-line.png' });
+  // The coach is still at the stop, on the beats before it drives off.
+  await page.keyboard.press(',');
+  await page.waitForTimeout(500);
+  await page.keyboard.press(',');
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: 'test-results/dev-step-back-coach.png' });
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await say('Punland! Finally here!');
+  await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
+});

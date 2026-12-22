@@ -32,7 +32,8 @@ export function createSkipButton(doc: Document, session: Session): SkipButton {
     update();
   });
   const update = () => {
-    const playing = session.state.cue !== null;
+    // Held to look at (dev mode's step back), the scene shows without it.
+    const playing = session.state.cue !== null && !session.paused;
     if (element.hidden === playing) element.hidden = !playing;
     const beside = session.state.talking !== undefined || session.state.chat !== undefined;
     if (beside) element.dataset.beside = 'drawer';

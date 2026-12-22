@@ -5515,6 +5515,16 @@ body {
   margin-bottom: 8px;
 }
 
+.dev-steps {
+  display: flex;
+  gap: 6px;
+}
+
+.dev-log-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 .dev-ai-lab-link,
 .dev-log-btn {
   display: inline-block;

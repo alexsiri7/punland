@@ -278,6 +278,8 @@ export interface Renderer {
    * where its way ends (a cutscene's wait skipped, `skipped` with `hurried`).
    */
   hurry?(): void;
+  /** Stops the picture as it is, everyone in it mid-move, or lets it move again (dev mode's Pause). */
+  freeze?(frozen: boolean): void;
   /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
    * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").

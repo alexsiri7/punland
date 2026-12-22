@@ -1257,6 +1257,18 @@ On the dev site, playing a game from Annie with dev mode on, the dev column SHAL
 - WHEN the player presses Report, writes what is wrong and sends it
 - THEN Annie gets the words, the screenshot and the chat's lines, and the box says it was sent
 
+### Requirement: Stepping back on the dev site
+With dev mode on, the dev column SHALL offer Back (also the "," key), which SHALL go back to the line, title card or cutscene beat before the one that is up, or once nothing is up to the last one, and hold the game there: the scene as it was then (who is where, how they pose, the camera, what is held, the chat drawer's lines), with the line staying up. Each press SHALL go back one more, into the rooms before too. A line of a conversation the player is in or was in SHALL NOT be gone back to, and going back SHALL NOT save the game or ask the AI anything. While held, Next (also ".") SHALL go on one line or beat and hold again, and Play SHALL let the game go on from there. Pause SHALL hold the scene as it is at any moment, mid-move included. The Skip button SHALL NOT show while the game is held, so a screenshot has only the scene.
+
+#### Scenario: Stepping back in a cutscene
+- GIVEN dev mode is on and a cutscene is at its third line
+- WHEN the player presses Back
+- THEN the second line is up again with the scene as it was, and stays up until the player presses Next or Play
+
+#### Scenario: Playing on from there
+- WHEN the player presses Play after stepping back
+- THEN the cutscene goes on from that line, and ends as it would have
+
 ### Requirement: A room sets its own lighting
 A room's content MAY name the mood its scene is lit in (`lighting`: street, pub, bright-interior, noir, dream, screen or party), and the game SHALL light the room in that mood. A room that names none SHALL be lit as the game picks for it, the street's indie dusk for a room it doesn't know, and a room in the online world SHALL always be lit as a screen.
 

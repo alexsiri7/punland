@@ -104,7 +104,7 @@ export function notice(
   let speaking: string | null = null;
   const lines = createLineQueue((line) => {
     speaking = line?.by ?? null;
-  });
+  }, session);
   /** Characters on a cutscene's move or through a door, by hotspot: until when, on the clock. */
   const moving = new Map<string, number>();
   /** Characters performing (a `perform` effect): on stage, they keep their eyes on it. */

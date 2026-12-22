@@ -151,7 +151,7 @@ export function frameShots(
     }
     if (line) lastBy = line.by;
     update();
-  });
+  }, session);
 
   session.subscribe((event) => {
     switch (event.type) {
