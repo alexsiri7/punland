@@ -1,12 +1,12 @@
 // Dev mode's "Edit chat" (scenes spec, "Fixing a chat", Alex 2026-12-16): the chat just had, its
 // lines fixed by hand, is kept in Annie as the character's written chat for where the story is now.
 import { describe, expect, it, vi } from 'vitest';
-import { type ActId, type WrittenChats, newGame } from '../../src/domain';
+import { type ActId, type ChatStage, goalAsk, goalTree, type WrittenChats, newGame } from '../../src/domain';
 import { loadContent, readContent } from '../../src/content';
 import { conditionPicker, giftPicker, stageContext } from '../../src/app/chatConditions';
 import { chatEditing, editedStages, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
 import { overlayChats, writtenChats } from '../../src/app/writtenChats';
-import { keptAsIs } from '../../src/presentation/ui';
+import { type EditableLine, type EditedLine, keptAsIs } from '../../src/presentation/ui';
 import shipped from '../../src/content/chats.json';
 
 const content = loadContent();
@@ -195,6 +195,76 @@ describe('Fixing a chat', () => {
     expect(await saving!(lines as never, 'base')).toBeNull();
     expect(await backend.turn('cop', null, [])).toMatchObject({ line: 'Evening, son.' });
     expect((await backend.turn('cop', 'Who are you?', []))?.line).toBe('The law, and proud.');
+  });
+
+  describe('lines the game stores', () => {
+    const ASK = 'Ask: Can you show me on my map where the musicians play?';
+    const HAND = "Hand it here. You are here: the coach station.";
+    const CHAT = [
+      { by: 'player', text: ASK },
+      { by: 'cop', text: HAND },
+      { by: 'player', text: "Thanks! Now I can't get lost." },
+      { by: 'cop', text: 'Anyone can get lost. Just not on my beat.' },
+    ];
+    /** Edits the chat with the cop, each line `rewrite` answers for reworded; what Annie was sent, and what the editor said. */
+    async function edited(rewrite: Record<string, string>, chat = CHAT, refuse = false) {
+      const own = structuredClone(content) as typeof content;
+      const session = { content: own, state: newGame(own), offers: () => [] };
+      const backend = writtenChats(session, { turn: vi.fn() } as never, () => true, async () => chats);
+      const sent: { path: string; body: { was?: string; text?: string; stage?: ChatStage } }[] = [];
+      const fetch = vi.fn(async (url: string, init: RequestInit) => {
+        sent.push({ path: url.split('/game/')[1]!, body: JSON.parse(init.body as string) });
+        return refuse && url.endsWith('/lines') ? new Response('{"error":"No"}', { status: 404 }) : new Response('{}');
+      });
+      let opened: { lines: readonly EditableLine[]; save(lines: readonly EditedLine[], target: string): Promise<string | null> };
+      const saved = vi.fn();
+      const edit = chatEditing(() => ({ content: own, state: session.state, chats: backend.current }), { project: 'p1', token: 't' }, backend.rewrite, (_host, options) => (opened = options), fetch as never);
+      await edit('cop', chat, {} as HTMLElement, false, { state: session.state, saved });
+      const lines = opened!.lines.map(({ by, text, automatic }) => ({ by, was: text, text: rewrite[text] ?? automatic ?? text, ...(automatic !== undefined && { automatic }) }));
+      const answer = await opened!.save(lines, 'base');
+      return { answer, own, opened: opened!, saved, lines: sent.filter((s) => s.path === 'lines').map((s) => s.body), stages: sent.filter((s) => s.path !== 'lines').map((s) => s.body.stage!) };
+    }
+
+    it('sends a question the story answers as it is stored, without its "Ask: "', async () => {
+      const { answer, lines, own } = await edited({ [ASK]: 'Ask: Where do the musicians play? Here is my map.' });
+      expect(answer).toBeNull();
+      expect(lines).toEqual([{ was: 'Can you show me on my map where the musicians play?', text: 'Where do the musicians play? Here is my map.' }]);
+      expect(own.questions.find((q) => q.id === 'where-musicians')?.text).toBe('Where do the musicians play? Here is my map.');
+      // Its "Ask: " taken off is no other question.
+      expect(await edited({ [ASK]: ASK.slice(5) })).toMatchObject({ answer: null, lines: [] });
+    });
+
+    it('fixes a line the game says by itself where it is stored, and keeps it out of the written chat', async () => {
+      const { answer, lines, stages, own, opened, saved } = await edited({ [CHAT[2]!.text]: 'Thanks!', [CHAT[3]!.text]: 'Sure you can, kid. Now scram!' });
+      expect(opened.lines.map((l) => l.automatic !== undefined)).toEqual([false, false, true, true]);
+      expect(opened.lines[2]!.when).toBeUndefined();
+      expect(answer).toBeNull();
+      expect(lines).toEqual([
+        { was: CHAT[2]!.text, text: 'Thanks!' },
+        { was: CHAT[3]!.text, text: 'Sure you can, kid. Now scram!' },
+      ]);
+      expect(stages[0]!.topics[0]).toEqual({ ask: ASK, reply: HAND });
+      expect(JSON.stringify(stages)).not.toMatch(/get lost|Thanks!|scram/);
+      expect(JSON.stringify(own.knowledge)).toContain('Sure you can, kid. Now scram!');
+      expect(saved.mock.calls[0]![0].map((l: { text: string }) => l.text)).toEqual([ASK, HAND, 'Thanks!', 'Sure you can, kid. Now scram!']);
+    });
+
+    it('says what was not saved: a line Annie refuses, one the game says dropped, a question made from an objective', async () => {
+      expect((await edited({ [CHAT[2]!.text]: 'Thanks!' }, CHAT, true)).answer).toMatch(/^The rest of the chat is saved\. “Thanks! Now.*Not saved: No\./);
+      expect((await edited({ [CHAT[2]!.text]: '' })).answer).toMatch(/Not removed: the game says this line by itself/);
+      const goal = content.acts.flatMap((act) => goalTree(act)).find(({ goal }) => goal.ask === undefined)!.goal;
+      const ask = goalAsk(goal);
+      const made = await edited({ [ask]: 'Something else?' }, [{ by: 'player', text: ask }, { by: 'cop', text: 'No idea.' }]);
+      expect(made).toMatchObject({ lines: [], answer: expect.stringMatching(/makes this question from its objective's name/) });
+    });
+
+    it('never offers a line the cat says by himself as a question offline', async () => {
+      const session = { content, state: newGame(content), offers: () => [] };
+      const withLine = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: CHAT[2]!.text, reply: 'Scram!' }, { ask: 'Who are you?', reply: 'The law.' }] }] } };
+      const turn = await writtenChats(session, { turn: vi.fn() } as never, () => true, async () => withLine).turn('cop', null, []);
+      expect(turn?.options.map((o) => o.text)).not.toContain(CHAT[2]!.text);
+      expect(turn?.options.map((o) => o.text)).toContain('Who are you?');
+    });
   });
 
   it('reads a game’s written chats from content/chats.json, refusing a stage for no character', () => {

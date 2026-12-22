@@ -1,35 +1,23 @@
 import { type ActId, allHold, type Content, type Effect, type GameState, goalAsk, goalTree, hintAskPrompt, isGoalShown } from '../domain';
 import { canGive, triggersOf } from '../rules';
+import { storedLines } from './storedLines';
 
 /** What the player says that the story answers, not a written chat, with the effects of it. */
 export interface StoryAsk {
   readonly ask: string;
   readonly effects: readonly Effect[];
+  /** The line as the game stores it, its `{protagonist}` not filled in; null when the game makes the question from an objective's name. */
+  readonly stored: string | null;
 }
 
-/** A question as it is compared: whatever its case, and without an offer's "Ask: ". */
-const plain = (ask: string): string => ask.trim().replace(/^(ask|say):\s*/i, '').toLowerCase();
+/** A question as the game stores it: without the "Ask: " or "Say: " its button has. */
+export const withoutButton = (ask: string): string => ask.trim().replace(/^(ask|say):\s*/i, '');
 
-const spoken = new WeakMap<Content, Map<string, string[]>>();
+/** A question as it is compared: whatever its case, and without its button's "Ask: ". */
+const plain = (ask: string): string => withoutButton(ask).toLowerCase();
 
-/** What the player says to each character in the rooms' scenes (`say` with `to`), by character. */
-function saidTo(content: Content, character: string): readonly string[] {
-  let lines = spoken.get(content);
-  if (!lines) {
-    lines = new Map();
-    const read = (value: unknown): void => {
-      if (typeof value !== 'object' || value === null) return;
-      const { say, to } = value as { say?: unknown; to?: unknown };
-      if (typeof say === 'string' && typeof to === 'string') {
-        lines!.set(to, [...(lines!.get(to) ?? []), say.replaceAll('{protagonist}', content.protagonist.name)]);
-      }
-      Object.values(value).forEach(read);
-    };
-    read(content.rooms);
-    spoken.set(content, lines);
-  }
-  return lines.get(character) ?? [];
-}
+/** Whether two questions are the same one, one of them maybe with its button's "Ask: ". */
+export const sameQuestion = (a: string, b: string): boolean => plain(a) === plain(b);
 
 /**
  * What the player says to the character that the story answers: its triggers, the story's questions
@@ -38,20 +26,24 @@ function saidTo(content: Content, character: string): readonly string[] {
  * offers them when it is time. A hint asked for is one too, except while its objective is open.
  */
 export function storyAsks(content: Content, state: GameState, character: string): StoryAsk[] {
-  const live = triggersOf(content, state, character).flatMap((t) =>
-    t.ask === undefined ? [] : [{ ask: t.ask, effects: t.onFire.find(({ when }) => allHold(content, state, when))?.effects ?? [] }],
-  );
-  const goals = content.acts.flatMap((act) => goalTree(act).flatMap(({ goal }) => (goal.ask === false ? [] : [{ id: goal.id as string, ask: goalAsk(goal), act: act.id as ActId }])));
-  const topics = [...content.questions.map(({ id, text }) => ({ id: id as string, ask: text, act: state.act })), ...goals].map(({ id, ask, act }) => {
+  const goals = content.acts.flatMap((act) => goalTree(act).flatMap(({ goal }) => (goal.ask === false ? [] : [{ id: goal.id as string, ask: goalAsk(goal), stored: typeof goal.ask === 'string' ? goal.ask : null, act: act.id as ActId }])));
+  const topics = [...content.questions.map(({ id, text }) => ({ id: id as string, ask: text, stored: text, act: state.act })), ...goals].map(({ id, ask, stored, act }) => {
     const answer = Object.values(content.knowledge).find((k) => (k.answers as readonly string[]).includes(id) && canGive(content, character, k, act, state));
-    return { ask, effects: answer ? [{ learn: answer.id }] : [] };
+    return { ask, stored, effects: answer ? [{ learn: answer.id }] : [] };
+  });
+  // A trigger's question may be one of the topics', with its button's "Ask: ".
+  const live = triggersOf(content, state, character).flatMap(({ ask, onFire }) => {
+    if (ask === undefined) return [];
+    const topic = storyAsk(topics, ask);
+    return [{ ask, stored: topic ? topic.stored : ask, effects: onFire.find(({ when }) => allHold(content, state, when))?.effects ?? [] }];
   });
   const hints = content.acts.flatMap((act) =>
     goalTree(act)
       .filter((placed) => act.id !== state.act || state.goals.includes(placed.goal.id) || !isGoalShown(state, placed))
-      .map(({ goal }) => ({ ask: hintAskPrompt(goal.name), effects: [] })),
+      .map(({ goal }) => ({ ask: hintAskPrompt(goal.name), stored: null, effects: [] })),
   );
-  return [...live, ...topics, ...hints, ...saidTo(content, character).map((ask) => ({ ask, effects: [] }))];
+  const said = storedLines(content).saidTo(character).map((say) => ({ ask: say.replaceAll('{protagonist}', content.protagonist.name), stored: say, effects: [] }));
+  return [...live, ...topics, ...hints, ...said];
 }
 
-export const storyAsk = (asks: readonly StoryAsk[], ask: string): StoryAsk | undefined => asks.find((a) => plain(a.ask) === plain(ask));
+export const storyAsk = (asks: readonly StoryAsk[], ask: string): StoryAsk | undefined => asks.find((a) => sameQuestion(a.ask, ask));
