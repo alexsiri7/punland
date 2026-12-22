@@ -606,7 +606,7 @@ At each week's results the game SHALL offer the director only the moves its rule
 - AND a member who left is not brought back by the director for two days, and content can gate a rejoin on the `left-<id>` flag the director sets
 
 ### Requirement: Act 1: the first show
-Act 1 SHALL end when the three crows behind the bar of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
+Act 1 SHALL end when the three crows of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
 #### Scenario: Act 1's goals
 - WHEN the cat walks into the pub

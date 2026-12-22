@@ -225,10 +225,10 @@ describe('the map', () => {
     expect(play(map, [activate('co-op')]).state.room).toBe('co-op');
   });
 
-  it('goes to a marked place, or closes back where it was opened', () => {
+  it('goes to a marked place, or closes, the map used again, back where it was opened', () => {
     const opened = play(withMap, [useMap]).state;
     expect(play(opened, [activate('coach-station')]).state.room).toBe('coach-station');
-    const closed = play(opened, [activate('close')]).state;
+    const closed = play(opened, [useMap]).state;
     expect(closed).toMatchObject({ room: 'opening', at: withMap.at });
   });
 
@@ -267,7 +267,7 @@ describe('the map', () => {
       expect(state.room).toBe('map');
       expect(events).toContainEqual({ type: 'worldChanged', world: 'street' });
       expect(state.journey.left[content.rooms[room]!.world]?.room).toBe(room);
-      expect(play(state, [activate('close')]).state).toMatchObject({ room: reality, at: withMap.at });
+      expect(play(state, [useMap]).state).toMatchObject({ room: reality, at: withMap.at });
     }
   });
 });

@@ -95,7 +95,7 @@
                 {
                   "id": "meet-crows",
                   "name": "Talk to the Three Crows",
-                  "description": "Three crows sit at a table in the pub, and they seem to run the place. Time to say hello.",
+                  "description": "Three crows roost round the pub, one at each end and one in the middle, and they seem to run the place. Time to say hello.",
                   "opens": [
                     "convince-sheryl",
                     "convince-edgar",
@@ -105,8 +105,8 @@
                 },
                 {
                   "id": "convince-sheryl",
-                  "name": "Convince the glamorous crow",
-                  "description": "The glamorous one wants something from me before she'll say yes.",
+                  "name": "Convince Sheryl Caw",
+                  "description": "Sheryl Caw has to say yes too. I need to find her and ask what she wants.",
                   "hidden": true,
                   "goals": [
                     {
@@ -179,8 +179,8 @@
                     },
                     {
                       "id": "working-guitar",
-                      "name": "Bring the working guitar to the glamorous crow",
-                      "description": "Once the guitar plays again, the glamorous crow should hear it.",
+                      "name": "Bring the working guitar to Sheryl Caw",
+                      "description": "Once the guitar plays again, Sheryl Caw should hear it.",
                       "hidden": true,
                       "ask": "Can I show Sheryl Caw my working guitar?"
                     }
@@ -189,8 +189,8 @@
                 },
                 {
                   "id": "convince-edgar",
-                  "name": "Convince the gloomy crow",
-                  "description": "The gloomy one isn't impressed by anything. I'll need more than a smile.",
+                  "name": "Convince Edgar Allan Caw",
+                  "description": "Edgar Allan Caw has to say yes too. I need to find him and ask what it takes.",
                   "hidden": true,
                   "goals": [
                     {
@@ -224,8 +224,8 @@
                     },
                     {
                       "id": "own-song",
-                      "name": "Bring the gloomy crow a song of my own",
-                      "description": "The gloomy crow wants to hear something nobody's heard before: a song that's really mine.",
+                      "name": "Bring Edgar Allan Caw a song of my own",
+                      "description": "Edgar Allan Caw wants to hear something nobody's heard before: a song that's really mine.",
                       "hidden": true,
                       "ask": "Can I bring Edgar Allan Caw a song of my own?",
                       "hints": [
@@ -248,7 +248,7 @@
                             "steps": 9,
                             "asks": 3
                           },
-                          "text": "Take the Song Master's flyer off the Co-op noticeboard, bring him a wedge of cheese, then play his lesson for the gloomy crow."
+                          "text": "Take the Song Master's flyer off the Co-op noticeboard, bring him a wedge of cheese, then play his lesson for Edgar Allan Caw."
                         }
                       ]
                     }
@@ -257,8 +257,8 @@
                 },
                 {
                   "id": "convince-russell",
-                  "name": "Convince the gruff crow",
-                  "description": "The gruff one wants proof that I belong in Punland, not just passing through.",
+                  "name": "Convince Russell Caw",
+                  "description": "Russell Caw has to say yes too. I need to find him and ask what he wants.",
                   "hidden": true,
                   "goals": [
                     {

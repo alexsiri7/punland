@@ -209,7 +209,8 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
   await expect(hotspot(page, content.places.mayorsOffice)).toHaveCount(0);
-  await clickHotspot(page, content.closeMap);
+  // No sign to close it by: the Map button beside the bag, pressed again.
+  await page.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
 
   await clickHotspot(page, content.wayOut);

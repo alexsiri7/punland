@@ -1426,6 +1426,12 @@ body {
   }
 }
 
+/* The map open: its button, pressed, closes it. */
+.inventory .inventory-map[aria-pressed='true'] {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
 /* Hotspot reveal overlay (ui/reveal.ts): crisp indie-dusk pill badges over every clickable hotspot. */
 .hotspot-reveal {
   position: absolute;

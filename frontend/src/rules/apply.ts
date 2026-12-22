@@ -2406,6 +2406,10 @@ function useItem(content: Content, state: GameState, item: string, events: GameE
   if (!state.inventory.carried.includes(item)) return state;
   const world = roomOf(content, state.room).world;
   const onUse = Object.hasOwn(content.items, item) ? content.items[item]?.onUse : undefined;
+  // What opened this room (the map) closes it again: back to where it was opened.
+  if (state.back && state.back.room !== state.room && onUse?.some((r) => r.effects.some((e) => 'goTo' in e && e.goTo === state.room))) {
+    return runEffects(content, hush(select(state, null, events), events), [{ goBack: true }], null, events);
+  }
   const reaction = onUse?.find(
     (r) => allHold(content, state, r.when, world) && !(dayActionBlocked(content, state) && hasEndDay(content, r.effects)),
   );
@@ -3472,7 +3476,7 @@ function goesTo(hotspot: Hotspot, room: string): boolean {
 
 /**
  * Whether activating `hotspot` (no item selected) just closes what is open, as the map's Close
- * does: its interaction is a `goBack` and nothing else, which happens at once, with no walk first.
+ * did: its interaction is a `goBack` and nothing else, which happens at once, with no walk first.
  */
 function isClose(content: Content, state: GameState, hotspot: Hotspot): boolean {
   const interaction = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i));

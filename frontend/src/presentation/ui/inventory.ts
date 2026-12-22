@@ -143,6 +143,8 @@ export function createInventoryBar(
     Object.entries(session.content.items).find(([, def]) =>
       (def.onUse ?? []).some((reaction) => reaction.effects.some((effect) => 'goTo' in effect)),
     )?.[0] ?? null;
+  const opensRoom = (item: string, room: string) =>
+    (session.content.items[item]?.onUse ?? []).some((reaction) => reaction.effects.some((effect) => 'goTo' in effect && effect.goTo === room));
   let map: HTMLButtonElement | null = null;
   let mapIconPath: SVGPathElement | null = null;
   if (mapItem !== null || anyWorldMap) {
@@ -339,7 +341,9 @@ export function createInventoryBar(
       element.classList.toggle('inventory-has-map', !map.hidden);
       const label = phoneMode ? 'Phone' : mapItem !== null ? itemName(mapItem) : 'Map';
       map.setAttribute('aria-label', label);
-      map.title = `${label} (M)`;
+      const opened = !phoneMode && mapItem !== null && opensRoom(mapItem, session.state.room);
+      map.title = opened ? `Close the ${label.toLowerCase()} (M)` : `${label} (M)`;
+      map.setAttribute('aria-pressed', String(opened));
       if (mapIconPath) mapIconPath.setAttribute('d', phoneMode ? PHONE : MAP);
     }
     if (selected !== null) {

@@ -323,4 +323,19 @@ describe("close-ups", () => {
     renderer.step(16);
     expect(closeUps()).toEqual([]);
   });
+
+  it("turns the player to whom a cutscene has him speak to, before the chat opens", async () => {
+    // Dev-site report 2026-12-22: he walked up to the beet cop and introduced himself to the wall.
+    const line = "Hi. I want to be a star!";
+    const given = editedRoom("pub", (room) => {
+      room.onStart = [{ effects: [{ say: line, to: "bartender" }, { chat: "bartender" }] }];
+    });
+    await start({ ...newGame(given), room: "pub" }, given);
+    const turned = { method: "face", hotspot: "player", toward: "bartender" };
+    expect(game.state.chat).toBeUndefined();
+    expect(renderer.calls).toContainEqual(turned);
+    await vi.advanceTimersByTimeAsync(speechMs(line) + 500);
+    for (let i = 0; i < 80; i++) renderer.step(100);
+    expect(renderer.calls.filter((c) => c.method === "face" && c.hotspot === "player")).toHaveLength(2);
+  });
 });

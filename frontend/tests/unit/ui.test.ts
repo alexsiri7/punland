@@ -543,6 +543,34 @@ describe('the DOM UI', () => {
     expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
   });
 
+  it('shows a line low in the middle of the scene while the camera is in on a thing and the speaker is out of the shot', () => {
+    // Requirement: A voice from off-screen (scenes spec). Dev-site report 2026-12-22: the cat's lines about the cheese were out of view.
+    const given = editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions[0].effects = [
+        { zoom: 'sign' },
+        { say: 'Tiny print.' },
+        { wait: 4000 },
+        { zoomOut: true },
+        { say: 'A sign.' },
+      ];
+    });
+    const head = { x: 560, y: 300 };
+    const { game, frame } = mount({ given, head });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk || speech.hidden) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('Tiny print.');
+    Object.assign(head, { x: 640, y: 1280 });
+    frame();
+    expect([speech.style.left, speech.style.top]).toEqual(['50%', `${(100 * OFF_SCREEN.y) / 800}%`]);
+    vi.advanceTimersByTime(20_000);
+    Object.assign(head, { x: 560, y: 300 });
+    while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
+    expect(speech.textContent).toBe('A sign.');
+    frame();
+    expect([speech.style.left, speech.style.top]).toEqual([`${(100 * head.x) / 1280}%`, `${(100 * head.y) / 800}%`]);
+  });
+
   describe('on a phone held sideways, where the HUD lies over the scene', () => {
     /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
     const phone = (goals: { left: number; right: number; bottom: number }) => {

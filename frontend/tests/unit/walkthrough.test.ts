@@ -167,8 +167,9 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
       ...travel('mayors-office'),
       ...use('broken-guitar', 'mayor'),
       activate('hairbrush'),
+      // Her door opens the map.
       activate('door'),
-      ...travel('high-street'),
+      activate('high-street'),
       activate('co-op-door'),
       activate('landlord'),
       offerTrigger('landlord', 'answer-landlord-own'),
@@ -240,7 +241,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.goals).toContain('get-approval');
 
     // The Song Master's lesson, which the intercom lets in only with the cheese.
-    state = play(state, [...travel('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;
+    state = play(state, [activate('high-street'), ...use('cheese', 'intercom'), activate('flat-door')]).state;
     expect(state.room).toBe('high-street');
     expect(state.inventory.carried).toContain('master-song');
 

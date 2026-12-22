@@ -1053,11 +1053,15 @@ A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a
 - THEN they step up onto each step and stand on the stage's boards, not sunk into it
 
 ### Requirement: A voice from off-screen
-A line of a character that no present hotspot of the room places SHALL show low in the middle of the scene, as a voice from the camera's side, such as the crowd's, in that character's own colour.
+A line of a character that no present hotspot of the room places SHALL show low in the middle of the scene, as a voice from the camera's side, such as the crowd's, in that character's own colour. So SHALL a line of a speaker who is out of the shot while the camera is zoomed in on something else.
 
 #### Scenario: The crowd cheers
 - WHEN the crowd cheers before and after a song in the Holding Pen
 - THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
+
+#### Scenario: Looking closely at a thing
+- WHEN the cat speaks while the camera is zoomed in on the cheese in the kitchen's pantry, with the cat out of the shot
+- THEN his line shows low in the middle of the scene, and over his head again once the camera is back
 
 ### Requirement: Playing a draft
 The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.
@@ -1151,11 +1155,11 @@ Using the map SHALL open the Map, Punland seen from high above at a slant, where
 - THEN the cat stands next to that place's pin, smaller than in a room
 
 #### Scenario: Closing the map
-- WHEN the player closes the map
+- WHEN the player uses the map again while it is open, by its button beside the bag or the M key
 - THEN the player is back in the room, and on the spot, the map was opened from
 
 ### Requirement: The Three Crows
-The pub SHALL have three crows behind the bar, a pub floor of leather banquettes, round tables and stools that the player walks round, and a Wall of Fame. It SHALL have no stage: the first show is on the Holding Pen's stage downstairs.
+The pub SHALL have three crows spread along it, Edgar Allan Caw in a booth at one end, Sheryl Caw by the fire at the other and Russell Caw in between, a pub floor of leather banquettes, round tables and stools that the player walks round, and a Wall of Fame. It SHALL have no stage: the first show is on the Holding Pen's stage downstairs.
 
 #### Scenario: Looking at the Wall of Fame
 - WHEN the player looks at the Wall of Fame

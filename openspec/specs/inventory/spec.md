@@ -54,6 +54,8 @@ While the cat carries the map, a Map button SHALL sit on the UI bar beside the b
 - GIVEN the cat carries the map, with The Three Crows marked on it
 - WHEN the player presses the Map button beside the bag
 - THEN the Map opens
+- AND WHEN the player presses it again, or M
+- THEN the Map closes, back where it was opened
 - AND WHEN the player is back in a room and presses M
 - THEN the Map opens
 

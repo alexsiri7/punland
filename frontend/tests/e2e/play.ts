@@ -124,7 +124,6 @@ export const content = {
     highStreet: /^high street$/i,
     mayorsOffice: /^mayor's office$/i,
   },
-  closeMap: /close the map/i,
   pubInterior: /pub/,
   pubDoor: /door/i,
   /** A thing to look at: the departures board in the coach station, the chalkboard outside the pub. */
@@ -410,6 +409,8 @@ export async function openMap(page: Page): Promise<void> {
   const saying = ((await game(page).getAttribute('data-say')) ?? '') !== '';
   if (cue || saying || (await game(page).getAttribute('data-close-up'))) await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
+  // Open already (a way out that leads to it): used again it would close.
+  if ((await game(page).getAttribute('data-scene')) === content.map) return;
   await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
 }
