@@ -238,3 +238,37 @@ test('Fixing a line said on picking something up', async ({ page }) => {
   await page.screenshot({ path: '/tmp/punland-lines-saved.png' });
   expect(fixed).toEqual([{ was, text: 'Free map? In Punland, everything costs something.' }]);
 });
+
+test('Fixing a chat that is over', async ({ page }) => {
+  // Requirement: Fixing a finished chat (scenes spec, "Dev mode"). The dev column lists a chat once
+  // it is over; its "Edit chat" opens the same editor, which keeps it in Annie.
+  await annie(page);
+  await stubDialogue(page, (body) =>
+    body.reply === null
+      ? { line: 'What can I get you?', options: [{ text: 'A milk, please.' }], ended: false }
+      : { line: 'Coming right up.', options: [], ended: false },
+  );
+  const saved: Json[] = [];
+  await page.route('https://annie.interstellarai.net/api/projects/p1/game/chats/bartender', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    saved.push(route.request().postDataJSON());
+    return route.fulfill({ headers, json: { ok: true } });
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await conversation(page).getByRole('button', { name: /A milk, please/ }).click();
+  await expect(conversation(page)).toContainText('Coming right up.');
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Dev mode: off' }).click();
+  await page.getByRole('tab', { name: 'Lines' }).click();
+  const log = page.getByRole('region', { name: 'Dev: lines' });
+  await expect(log).toContainText('What can I get you? (and 2 more lines)');
+  await log.getByRole('button', { name: /^Edit chat/ }).click();
+  const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
+  await editor.getByRole('textbox').nth(2).fill('Coming right up, love.');
+  await page.screenshot({ path: '/tmp/punland-past-chat.png' });
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
+  expect(saved[0]!.stage.topics).toEqual(expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.' }]));
+});

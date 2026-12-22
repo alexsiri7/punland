@@ -202,6 +202,25 @@ function withEnds(lines: readonly ChatLine[], stages: readonly ChatStage[], char
   });
 }
 
+/** For a chat edited once it is over (app/spokenLines.ts). */
+export interface PastChat {
+  /** The game as the chat ended: the stages that held then are where it can be kept. */
+  readonly state: GameState;
+  /** Told the chat's lines as fixed once Annie kept them. */
+  saved(lines: readonly ChatLine[]): void;
+}
+
+/** The chat's lines with the fixes in: a line emptied is gone, one that wasn't there to edit stays. */
+export function withFixes(lines: readonly ChatLine[], edited: readonly EditedLine[]): ChatLine[] {
+  const left = [...edited];
+  return lines.flatMap((line) => {
+    const at = left.findIndex((e) => e.by === line.by && e.was === line.text);
+    if (at < 0) return [line];
+    const [fix] = left.splice(at, 1);
+    return fix!.text === '' ? [] : [{ by: line.by, text: fix!.text }];
+  });
+}
+
 /** What "Edit chat" opens with: whom it was with, the names of who spoke, and where it can go. */
 export function chatEditing(
   read: () => { content: Content; state: GameState; chats: () => Promise<WrittenChats> },
@@ -219,14 +238,20 @@ export function chatEditing(
     save(lines: readonly EditedLine[], target: string, others?: readonly EditedOption[]): Promise<string | null>;
   }) => void,
   fetch?: typeof globalThis.fetch,
-): (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean) => Promise<void> {
-  return async (character, lines, host, cutscene = false) => {
-    const { content, state, chats } = read();
+): (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene?: boolean, past?: PastChat) => Promise<void> {
+  return async (character, lines, host, cutscene = false, past) => {
+    const { content, state: now, chats } = read();
+    const state = past?.state ?? now;
+    /** Tells the log of the chat once its fixes are kept. */
+    const kept = (edited: readonly EditedLine[], problem: string | null) => {
+      if (problem === null) past?.saved(withFixes(lines, edited));
+      return problem;
+    };
     const title = nameOf(content, state, character);
     const name = (by: string) => (by === 'player' ? content.protagonist.name : nameOf(content, state, by));
     if (cutscene) {
       // A cutscene's lines are the game's stored lines: each fixed one is fixed where Annie keeps it.
-      open(host, { title, character, name, lines, targets: [], cutscene: true, save: (edited) => saveLinesToAnnie(annie, edited, fetch) });
+      open(host, { title, character, name, lines, targets: [], cutscene: true, save: async (edited) => kept(edited, await saveLinesToAnnie(annie, edited, fetch)) });
       return;
     }
     const written = await chats();
@@ -260,7 +285,7 @@ export function chatEditing(
         }
         // The story's own words for what he asks are the game's: fixed where it keeps them, from the next load.
         const reworded = edited.filter((line) => line.by === 'player' && line.text !== '' && line.text !== line.was.trim() && storyAsk(story, line.was));
-        return reworded.length === 0 ? null : saveLinesToAnnie(annie, reworded, fetch);
+        return kept(edited, reworded.length === 0 ? null : await saveLinesToAnnie(annie, reworded, fetch));
       },
     });
   };

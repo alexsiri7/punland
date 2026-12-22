@@ -8,10 +8,18 @@ export interface LoggedLine {
   readonly stored: string | null;
 }
 
+/** A chat in the log. */
+export interface LoggedChat {
+  /** Says `text` for the chat from now on, and moves it to the top when `up`. */
+  update(text: string, up?: boolean): void;
+}
+
 export interface LineLog {
   readonly element: HTMLElement;
   /** Puts a line at the top; one already in the log moves up instead. */
   add(line: LoggedLine): void;
+  /** Puts a chat that is over at the top, `edit` opening its editor. */
+  addChat(who: string, text: string, edit: () => void): LoggedChat;
 }
 
 /** How many lines the log keeps. */
@@ -20,7 +28,7 @@ export const LINES_KEPT = 100;
 /**
  * Dev mode's Lines log (scenes spec, "Dev mode", "Fixing a spoken line", Alex 2026-12-22): every
  * line said outside a chat, newest first, each stored one with an Edit button that turns it into a
- * box. `save` keeps the line as fixed; it answers null when kept, or why not.
+ * box, and among them each chat once it is over, with an Edit chat button. `save` keeps the line as fixed; it answers null when kept, or why not.
  */
 export function createLineLog(doc: Document, save: (was: string, text: string) => Promise<string | null>): LineLog {
   const element = doc.createElement('section');
@@ -30,7 +38,7 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
   heading.textContent = 'Lines';
   const empty = doc.createElement('p');
   empty.className = 'dev-lines-hint';
-  empty.textContent = 'Lines said in the game show here, newest first.';
+  empty.textContent = 'Lines said and chats had show here, newest first.';
   const list = doc.createElement('ol');
   element.append(heading, empty, list);
   // Keys typed here are the editor's, not the game's.
@@ -40,6 +48,8 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
     line: LoggedLine;
     readonly item: HTMLLIElement;
     editing: boolean;
+    /** A chat's: opens its editor. */
+    readonly edit?: () => void;
   }
   let entries: Entry[] = [];
 
@@ -60,7 +70,11 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
     const text = doc.createElement('p');
     text.textContent = entry.line.text;
     entry.item.replaceChildren(who, text);
-    if (entry.line.stored === null) {
+    if (entry.edit) {
+      const edit = button('Edit chat', entry.edit);
+      edit.setAttribute('aria-label', `Edit chat: ${entry.line.who}`);
+      who.after(edit);
+    } else if (entry.line.stored === null) {
       entry.item.className = 'dev-lines-unstored';
       entry.item.title = 'Put together as you play: no stored line to edit';
     } else {
@@ -134,29 +148,39 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
     box.focus();
   };
 
+  const put = (entry: Entry) => {
+    empty.hidden = true;
+    entries = [entry, ...entries.filter((e) => e !== entry)];
+    show(entry);
+    list.prepend(entry.item);
+    const oldest = entries.length > LINES_KEPT ? [...entries].reverse().find((e) => !e.editing) : undefined;
+    if (oldest) {
+      entries = entries.filter((e) => e !== oldest);
+      oldest.item.remove();
+    }
+  };
+
   return {
     element,
+    addChat(who, text, edit) {
+      const entry: Entry = { line: { who, text, stored: null }, item: doc.createElement('li'), editing: false, edit };
+      put(entry);
+      return {
+        update(words, up = false) {
+          entry.line = { ...entry.line, text: words };
+          if (up) put(entry);
+          else show(entry);
+        },
+      };
+    },
     add(line) {
-      empty.hidden = true;
-      const same = entries.find((e) => e.line.who === line.who && e.line.text === line.text);
+      const same = entries.find((e) => !e.edit && e.line.who === line.who && e.line.text === line.text);
       // A line being edited stays where it is.
       if (same?.editing) return;
       if (same) {
-        entries = [same, ...entries.filter((e) => e !== same)];
         same.line = line;
-        show(same);
-        list.prepend(same.item);
-        return;
-      }
-      const entry: Entry = { line, item: doc.createElement('li'), editing: false };
-      entries.unshift(entry);
-      show(entry);
-      list.prepend(entry.item);
-      const oldest = entries.length > LINES_KEPT ? [...entries].reverse().find((e) => !e.editing) : undefined;
-      if (oldest) {
-        entries = entries.filter((e) => e !== oldest);
-        oldest.item.remove();
-      }
+        put(same);
+      } else put({ line, item: doc.createElement('li'), editing: false });
     },
   };
 }

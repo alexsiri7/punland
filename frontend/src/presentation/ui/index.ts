@@ -50,7 +50,7 @@ import { createWorldSwitcher, type WorldSwitcher } from './worlds';
 
 export type { ChatLine, DialogueBackend } from './dialogue';
 export { type ChatEditTarget, type EditableLine, type EditableOption, type EditedLine, type EditedOption, type OptionChanges, type OptionWhen, type Picker, keptAsIs, openChatEditor } from './chatEditor';
-export { createLineLog, type LineLog, type LoggedLine } from './lineLog';
+export { createLineLog, type LineLog, type LoggedChat, type LoggedLine } from './lineLog';
 export { composeShot, openReport } from './report';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
@@ -116,6 +116,8 @@ export function mountUi(
     turn?(character: string, turn: DialogueTurn): void;
     /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
     editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
+    /** On the dev site: a chat left the drawer, given where to put the editor should it be edited later. */
+    chatOver?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
   },
   dialogue: DialogueBackend,
   /** The pictures of a scene's node (assets/pictures.ts), which a `zoom` on its hotspot opens. */
@@ -168,7 +170,7 @@ export function mountUi(
     (by) => (drawer !== null && !drawer.hidden) || post.takes(by),
   );
   const dev = devStore ? createDevTools(doc, session, devStore, playLog) : null;
-  const { editChat, ...events } = on;
+  const { editChat, chatOver, ...events } = on;
   const conversation = createDialoguePanel(
     doc,
     session,
@@ -204,6 +206,9 @@ export function mountUi(
         });
       },
       hold: () => progress.hold(),
+      ...(chatOver && {
+        chatOver: (character: string, lines: readonly ChatLine[], cutscene: boolean) => chatOver(character, lines, overlay.root, cutscene),
+      }),
       ...(editChat && {
         editChat: (character: string, lines: readonly ChatLine[], cutscene: boolean) => editChat(character, lines, overlay.root, cutscene),
         // Always, on the dev site playing from Annie (Alex 2026-12-21), with dev mode on or off.

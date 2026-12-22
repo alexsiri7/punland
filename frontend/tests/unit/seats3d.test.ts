@@ -106,4 +106,57 @@ describe('the 3D renderer, seats', () => {
     expect(rival.position.x).toBeCloseTo(1, 2);
     expect(r.seats.has('rival')).toBe(false);
   });
+
+  it('lowers a tall sitter onto a low bench using its sit foot lift, and toggles contact shadows cleanly', async () => {
+    const snoop = await character('snoop-hog');
+    const player = await character('protagonist');
+    const lowBenchScene = (): Group => {
+      const s = sceneModel();
+      s.getObjectByName('seat_bench')!.position.set(-0.34, 0.38, -2.44);
+      return s;
+    };
+    const r = await Room.build(
+      {
+        room: 'coach-station',
+        model: 'scene/coach-station',
+        units: 'metres',
+        entities: [
+          {
+            hotspot: 'snoop-hog',
+            model: 'character/snoop-hog',
+            at: { x: -0.34, y: -2.44 },
+            pose: 'sit',
+            seat: 'bench',
+            visible: true,
+          },
+        ],
+        player: { model: 'character/protagonist', at: { x: 0, y: 0 }, visible: true },
+      } as unknown as SceneView,
+      fakeModels({
+        'scene/coach-station': lowBenchScene,
+        'character/protagonist': () => player,
+        'character/snoop-hog': () => snoop,
+      }),
+    );
+    const actor = new Actor(await character('snoop-hog'));
+    expect(actor.sitFootLift()).toBeGreaterThan(0.15);
+    // Lowered far enough to meet the 0.38 m bench without pushing shoes below the floor (clamped by sitFootLift).
+    expect(snoop.position.y).toBeCloseTo(Math.max(-actor.sitFootLift(), 0.38 - actor.seatHeight()!), 2);
+    // Standing player has a visible contact shadow on the floor; seated Snoop Hog hides his standing contact shadow.
+    const shadows = r.scene.getObjectByName('contact_shadows')!;
+    const playerShadow = shadows.getObjectByName('contact_shadow_player')!;
+    const snoopShadow = shadows.getObjectByName('contact_shadow_snoop-hog')!;
+    expect(playerShadow.visible).toBe(true);
+    expect(playerShadow.position.y).toBeGreaterThan(0);
+    expect(playerShadow.position.y).toBeLessThan(0.01);
+    expect(snoopShadow.visible).toBe(false);
+    // Hiding the player for a photo also hides their contact shadow, then restores it.
+    let shadowDuringPhoto = true;
+    r.withoutPlayer(() => {
+      shadowDuringPhoto = playerShadow.visible;
+    });
+    expect(shadowDuringPhoto).toBe(false);
+    expect(playerShadow.visible).toBe(true);
+    r.dispose();
+  });
 });

@@ -125,6 +125,8 @@ export class Actor {
   private pace: number | null = null;
   /** Its hip height in metres, its walk's stride, measured as it is built (0 if it has no `hips` bone). */
   private readonly hips: number;
+  /** Lowest foot bone height above root in standing rest pose, in metres (null without `foot_l`/`foot_r`). */
+  private readonly restFootY: number | null;
   /** Its height in metres, as it is built. */
   private readonly height: number;
 
@@ -143,6 +145,12 @@ export class Actor {
     const base = object.getWorldPosition(new Vector3()).y;
     const hips = object.getObjectByName('hips');
     this.hips = hips ? Math.max(0, hips.getWorldPosition(new Vector3()).y - base) : 0;
+    const footL = object.getObjectByName('foot_l');
+    const footR = object.getObjectByName('foot_r');
+    this.restFootY =
+      footL && footR
+        ? Math.min(footL.getWorldPosition(new Vector3()).y, footR.getWorldPosition(new Vector3()).y) - base
+        : null;
     const box = new Box3().setFromObject(object);
     this.height = box.isEmpty() ? 0 : box.max.y - box.min.y;
     this.upperNames = upperBones(object);
@@ -214,7 +222,10 @@ export class Actor {
     if (this.seatAt !== undefined) return this.seatAt;
     const sit = this.find('sit');
     const hips = this.object.getObjectByName('hips');
-    if (!sit || !hips || this.hips <= 0) return (this.seatAt = null);
+    if (!sit || !hips || this.hips <= 0) {
+      this.sitLift = 0;
+      return (this.seatAt = null);
+    }
     const kept: [Object3D, Vector3, Quaternion, Vector3][] = [];
     // Its bones only: copying the model's own quaternion back would turn its rotation into an
     // equal one with x and z of a half turn, and the next turn (rotation.y alone) would face it
@@ -228,6 +239,14 @@ export class Actor {
     this.object.updateMatrixWorld(true);
     const base = this.object.getWorldPosition(new Vector3()).y;
     const sitting = hips.getWorldPosition(new Vector3()).y - base;
+    const footL = this.object.getObjectByName('foot_l');
+    const footR = this.object.getObjectByName('foot_r');
+    if (this.restFootY !== null && footL && footR) {
+      const sitFoot = Math.min(footL.getWorldPosition(new Vector3()).y, footR.getWorldPosition(new Vector3()).y) - base;
+      this.sitLift = Math.max(0, sitFoot - this.restFootY);
+    } else {
+      this.sitLift = 0;
+    }
     mixer.stopAllAction();
     mixer.uncacheRoot(this.object);
     for (const [node, position, quaternion, scale] of kept) {
@@ -239,7 +258,18 @@ export class Actor {
     return (this.seatAt = sitting - 0.1 * this.hips);
   }
 
+  /**
+   * How far the `sit` clip lifts the character's feet above their standing rest height, in metres:
+   * tall bipeds whose bent knees raise their feet off the floor can be lowered by up to this much
+   * onto a low bench or sofa without sinking their shoes through the floor.
+   */
+  sitFootLift(): number {
+    if (this.sitLift === undefined) this.seatHeight();
+    return this.sitLift ?? 0;
+  }
+
   private seatAt: number | null | undefined;
+  private sitLift: number | undefined;
 
   /** Finishes sitting down or standing up at once (a room drawn with it seated): it plays what comes after. */
   settle(): void {
