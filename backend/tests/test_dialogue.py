@@ -521,6 +521,36 @@ def test_the_dev_site_sees_a_characters_internal_state() -> None:
     assert "debug" not in turn(client, "cop")
 
 
+def test_an_undone_chat_is_forgotten_on_the_dev_site() -> None:
+    # Requirement: Undoing a chat on the dev site. Scenario: The character forgets it.
+    from accounts import signed_in as dev_player
+
+    from punland_api import auth
+
+    model = FakeModel()
+    client = dialogue_client(model)
+    dev = dev_player(site=auth.DEV)
+
+    def say(reply: str | None) -> dict:
+        body = {"character": "cop", "reply": reply}
+        res = client.post("/dialogue/turn", headers=dev, json=body)
+        assert res.status_code == 200
+        return res.json()
+
+    say(None)
+    first = say("I play the harmonica.")
+    second = say("I lost my left shoe.")
+    before = second["debug"]["before"]
+    assert "harmonica" in json.dumps(before) and "shoe" not in json.dumps(before)
+    assert "harmonica" not in json.dumps(first["debug"]["before"])
+
+    body = {"character": "cop", "conversation": before}
+    assert client.post("/dialogue/restore", json=body).status_code == 401
+    assert client.post("/dialogue/restore", headers=PLAYER, json=body).status_code == 403
+    assert client.post("/dialogue/restore", headers=dev, json=body).status_code == 204
+    assert say("What now?")["debug"]["before"] == before
+
+
 def test_built_prompt_never_contains_flag_names_or_values() -> None:
     # Requirement: The game in words (#530, schema 1.44). Scenario: Flags stay out of the prompt.
     # Raw flag names and values must never appear in a built prompt (even when flags exist and

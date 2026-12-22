@@ -71,6 +71,11 @@ export interface DialogueBackend {
    * or null when there are none, and the board's own lines are told instead.
    */
   tellStory?(ask: StoryAsk, facts: GameFacts): Promise<string[] | null>;
+  /**
+   * Puts a character's conversation back to what a turn's `debug.before` said it was, on the dev
+   * site (app/chatUndo.ts); false when it couldn't be.
+   */
+  restore?(character: string, before: unknown): Promise<boolean>;
 }
 
 export interface DialoguePanel {

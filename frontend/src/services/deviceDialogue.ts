@@ -98,7 +98,7 @@ export interface DeviceDialogueOptions {
   /** Optional Annie project ref when playing live from Annie on the dev site. */
   annie?: { project: string; token: string };
   /** Standard server dialogue client used when Server is selected or as fallback. */
-  server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'>;
+  server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'> & Partial<Pick<BackendDialogue, 'restore'>>;
   /** Dev-only backend prompt/evaluate client. */
   api: Pick<AiLabApi, 'prompt' | 'evaluate'>;
   /** Registered providers keyed by ProviderId. */
@@ -112,7 +112,7 @@ export interface DeviceDialogueOptions {
 export class DeviceDialogue {
   private readonly game: string | null;
   private readonly annie?: { project: string; token: string };
-  private readonly server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'>;
+  private readonly server: Pick<BackendDialogue, 'turn' | 'compose' | 'directWeek' | 'composeMemories' | 'tellStory'> & Partial<Pick<BackendDialogue, 'restore'>>;
   private readonly api: Pick<AiLabApi, 'prompt' | 'evaluate'>;
   private readonly providers: Partial<Record<ProviderId, DialogueModelProvider>>;
   private readonly selected: () => ProviderId;
@@ -250,6 +250,10 @@ export class DeviceDialogue {
       ...normalizeEvaluatedTurn(evaluated.outcome),
       source: { model: label },
     };
+  }
+
+  restore(character: string, before: unknown): Promise<boolean> {
+    return this.server.restore?.(character, before) ?? Promise.resolve(false);
   }
 
   compose(picks: readonly SongPick[], facts: GameFacts): Promise<string[] | null> {
