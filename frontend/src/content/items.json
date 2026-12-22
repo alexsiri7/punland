@@ -22,12 +22,12 @@
     },
     "lesson-flyer": {
       "name": "Song Master's flyer",
-      "noUse": "The Song Master's flyer won't help with that.",
+      "noUse": "I don't think it needs to learn how to sing.",
       "model": "object/flyer"
     },
     "map": {
       "name": "Map",
-      "noUse": "The map won't help with that.",
+      "noUse": "I don't think it's lost.",
       "onUse": [
         {
           "when": [
@@ -253,23 +253,23 @@
     },
     "mane-string": {
       "name": "Mayor Mane",
-      "noUse": "A lucky hair the Mayor gave to me. I'll treasure this forever."
+      "noUse": "A very thick hair from the Mayor's brush. Great for a yarnball, not so great for this."
     },
     "guitar": {
       "name": "Guitar",
-      "noUse": "It plays now. Just not for that."
+      "noUse": "I don't think serenading it will help."
     },
     "own-song": {
       "name": "My own song",
-      "noUse": "My song is for the Holding Pen's stage, and its crowd."
+      "noUse": "I wrote this for an audience, not for that."
     },
     "master-song": {
       "name": "The Song Master's song",
-      "noUse": "That song is for the gloomy crow."
+      "noUse": "I don't think it wants to hear my song."
     },
     "repair-ticket": {
       "name": "Repair ticket",
-      "noUse": "The music shop's ticket for my guitar. It's not coming back without a string."
+      "noUse": "That's a receipt for my guitar, not a coupon for everything in Punland."
     },
     "glass-of-milk": {
       "name": "Glass of milk",
@@ -310,7 +310,7 @@
     },
     "mayors-approval": {
       "name": "Mayor's approval",
-      "noUse": "The Mayor's seal of approval. It says I'm a Punlander."
+      "noUse": "I don't think it cares whether I'm a Punlander."
     },
     "mayors-rosette": {
       "name": "Mayor's rosette",
@@ -374,15 +374,15 @@
     },
     "butter": {
       "name": "Butter",
-      "noUse": "Butter goes in the pan. Not on that."
+      "noUse": "I don't think that needs buttering."
     },
     "cheese": {
       "name": "Wedge of cheese",
-      "noUse": "The chef's cheese, borrowed forever."
+      "noUse": "I'm not wasting good stolen cheese on that."
     },
     "herb-omelette": {
       "name": "Herb omelette",
-      "noUse": "Hot, fluffy and for Gordon Ram-sey. Not for that.",
+      "noUse": "It's already cooked. And it doesn't look hungry.",
       "model": "object/herb-omelette"
     },
     "gutter-lane-key": {
@@ -467,12 +467,12 @@
     },
     "backstage-pass": {
       "name": "Backstage pass",
-      "noUse": "SOUND CREW, ACCESS ALL AREAS. One pass with Mr P. Ano's face on it \u2014 we need three passes, which calls for document photos and a guerrilla artist.",
+      "noUse": "SOUND CREW, ACCESS ALL AREAS. One pass with Mr P. Ano's face on it — we need three passes, which calls for document photos and a guerrilla artist.",
       "model": "object/backstage-pass"
     },
     "ingredient-money": {
       "name": "Twenty Punds",
-      "noUse": "Gordon's twenty Punds for omelette ingredients \u2014 though if I can get the ingredients for free, nobody's counting whose twenty this is.",
+      "noUse": "I don't think it takes Punds.",
       "model": "object/ingredient-money"
     },
     "dirty-plate": {
@@ -482,7 +482,7 @@
     },
     "amp-manual": {
       "name": "Amp manual",
-      "noUse": "I can't plug a manual in.",
+      "noUse": "I don't think it needs wiring instructions.",
       "model": "object/amp-manual",
       "onUse": [
         {
@@ -501,12 +501,12 @@
     },
     "woolly-scarf": {
       "name": "Woolly scarf",
-      "noUse": "It's not mine. It goes in the lost and found.",
+      "noUse": "I don't think it's cold.",
       "model": "object/woolly-scarf"
     },
     "found-phone": {
       "name": "Phone",
-      "noUse": "That's not what a phone's for.",
+      "noUse": "It doesn't have a number to call.",
       "model": "object/found-phone"
     },
     "torn-contract": {
@@ -583,15 +583,15 @@
       "noUse": "A chunky chocolate-chip cookie with 'ACCEPT ALL' iced across the top. Surely somebody starving in town wants this.",
       "model": "object/browser-cookie"
     },
-    "photo-old-page": {
-      "name": "Photo: the old page",
-      "noUse": "Starchy's snap of the Song Master's old page. Bark's number one, in the Song Master's hand.",
-      "photo": "pictures/detectives-office/old-page.webp"
-    },
     "photo-paw-print": {
       "name": "Photo: the paw print",
       "noUse": "Starchy's snap of the paw print in the red. A dog's, and a big one.",
       "photo": "pictures/detectives-office/paw-print.webp"
+    },
+    "photo-old-page": {
+      "name": "Photo: the old page",
+      "noUse": "Starchy's snap of the Song Master's old page. Bark's number one, in the Song Master's hand.",
+      "photo": "pictures/detectives-office/old-page.webp"
     },
     "photo-fridge": {
       "name": "Photo: Bark's fridge",
@@ -625,7 +625,7 @@
     },
     "alibi-tape": {
       "name": "Alibi CCTV tape",
-      "noUse": "Timestamped 14:32 \u2014 me strumming under the pink kebab neon all afternoon. Ironclad alibi for Starchy's case board.",
+      "noUse": "Timestamped 14:32 — me strumming under the pink kebab neon all afternoon. Ironclad alibi for Starchy's case board.",
       "model": "object/alibi-tape",
       "photo": "pictures/detectives-office/cctv-alibi.webp"
     }

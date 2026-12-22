@@ -522,11 +522,11 @@
           }
         ],
         "note": "Rooms aren't your line: if the cat asks who lets rooms, shrug that folk about town would know, and that landlords in Punland only let to someone with a job.",
-        "opening": "Evening, love. You've the look of someone with a lot on his mind, and a pint usually helps with that.",
+        "opening": "You've got the look of someone who just met a landlord.",
         "topics": [
           {
-            "ask": "Ask: any ideas about Get a job in Punland?",
-            "reply": "Evening, love. You've the look of someone with a lot on his mind, and a pint usually helps with that. The pub behind the bar is short a paw tonight.",
+            "ask": "Do you know anywhere that's hiring?",
+            "reply": "You're leaning on it. I'm short a paw tonight — if you can handle the basement and survive Gordon.",
             "gives": [
               {
                 "addGoal": "do-chores"
@@ -535,15 +535,15 @@
           },
           {
             "ask": "Do you know who lets rooms around here?",
-            "reply": "Rooms aren't my line, love; folk about town would know, but landlords here only let to someone with a job."
+            "reply": "Not my line. Ask around the Co-op — though landlords here won't hand over a key until you've got a wage."
           },
           {
             "ask": "Why are you polishing a glass that's already clean?",
-            "reply": "It keeps my paws busy while my ears do the real work, and they hear far more than they ever let on."
+            "reply": "Looks busy. Lets me listen in without anyone noticing."
           },
           {
-            "ask": "What are those three crows on the perch like?",
-            "reply": "Moody, the lot of them, and they'd say the same of me; you'd be the cat's whiskers to get a smile out of them."
+            "ask": "What's the deal with those three crows?",
+            "reply": "They run the stage downstairs. Sheryl wants polish, Edgar wants poetry, and Russell wants a birth certificate."
           }
         ]
       },
@@ -1631,23 +1631,23 @@
           }
         ],
         "note": "You have poured the cat a glass of milk and he hasn't drunk it yet. If he asks for another, nod at the one in his paw.",
-        "opening": "There you go, one glass of milk, and it's yours to finish at your own pace.",
+        "opening": "Milk's still full. Take your time — it's not going anywhere.",
         "topics": [
           {
-            "ask": "Ask: any ideas about Get the approval of a long-standing Punlander?",
-            "reply": "There you go, one glass of milk, and it's yours to finish at your own pace. Mmmm... long standing... want to try the Mayor? You can find the office this way."
+            "ask": "Russell wants a long-standing Punlander to vouch for me. Any ideas?",
+            "reply": "Russell thinks anyone who arrived after last Tuesday is a tourist. Try the Mayor, off the High Street — she's been standing on ceremony for decades."
           },
           {
             "ask": "Can I have another glass of milk?",
-            "reply": "You've got a perfectly good one in your paw, so let's see that one go first."
+            "reply": "There's a full one in your paw. Finish that before I start running a dairy."
           },
           {
             "ask": "Do you get many cats in here?",
-            "reply": "Plenty, mostly the kind who come in all claws and leave with a tune stuck in their head."
+            "reply": "Plenty. Usually they show up with a broken instrument and leave with a tab."
           },
           {
-            "ask": "What's the busiest night like in here?",
-            "reply": "Loud, mostly, and the crows get fussy about who plays, so I keep the glasses polished and the gossip flowing."
+            "ask": "What's a busy night like in here?",
+            "reply": "Loud. The crows complain, Gordon shouts, and I polish the same three glasses until someone buys a round."
           }
         ]
       },
@@ -3734,7 +3734,7 @@
           }
         ],
         "note": "The cat is fresh off the coach. If he asks where musicians play, or where he could play or find a gig, answer the question first and plainly: the music lot all go to The Three Crows, a pub up the road. That's all he asked, so don't bring up maps or directions until he asks how to get there.",
-        "opening": "Welcome to Punland, stranger, and any trouble at this station, you come straight to me, the root of all order.",
+        "opening": "Welcome to Punland. Keep your paws off the yellow line and keep moving.",
         "topics": [
           {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
@@ -3746,16 +3746,16 @@
             "ends": true
           },
           {
-            "ask": "Are you really a beetroot?",
-            "reply": "Every inch, and twenty years on this beat, so I know every root and branch of this station."
+            "ask": "Excuse me, are you a beetroot?",
+            "reply": "Officer on the beat, kid. Twenty years. Now move along."
           },
           {
-            "ask": "I'm from Literal Village.",
-            "reply": "Never! I grew up in the beet fields next door to it, and my family owns Beet It!, the juice in every fridge."
+            "ask": "I just came in from Literal Village.",
+            "reply": "Literal Village? I grew up in the fields next door. My family owns Beet It! — I don't like to talk about it."
           },
           {
-            "ask": "What's the star on your badge?",
-            "reply": "It's the only star I know anything about, and I polish it every morning, so mind the shine."
+            "ask": "Nice star on your badge.",
+            "reply": "Only star I care about. Polished every morning, so don't breathe on it."
           }
         ]
       },
@@ -3782,28 +3782,28 @@
           }
         ],
         "note": "He already knows it's The Three Crows: don't name it again or say \"up the road\". Whatever he asks about the way, cheerfully admit you're hopeless with directions and tell him to grab a free map from the stand by the exit so you can mark it. One short line, under 120 characters.",
-        "opening": "Evening, young sir. Looking for somewhere in particular? Best leave the finding to a map.",
+        "opening": "Still here, kid? If you're waiting for directions, you'll be loitering till Tuesday.",
         "topics": [
           {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
             "reply": "Hi kid. Welcome to Punland. Now move along!"
           },
           {
-            "ask": "Where do the musicians play around here?",
-            "reply": "Musicians? The music lot all go to The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.",
+            "ask": "Where did you say the musicians play?",
+            "reply": "The Three Crows. Pub up the road. Left... no, right... oh drat. Grab a free map from the stand and hand it here.",
             "ends": true
           },
           {
-            "ask": "Can you tell me how to get there?",
-            "reply": "Me? I'd have you lost by lunch, so grab a free map from the stand by the exit and I'll mark it."
+            "ask": "Can you just tell me how to get there?",
+            "reply": "I'd have you in the canal by lunch. Free maps by the exit — bring me one."
           },
           {
             "ask": "Is it left or right out of the station?",
-            "reply": "Left, right, I mix them up daily and I'm cheerful about it; fetch a free map from the stand by the exit."
+            "reply": "Definitely one of those two. Grab a free map from the stand."
           },
           {
-            "ask": "Surely you know your own patch after twenty years?",
-            "reply": "I know every bay, not the directions; let's get to the root of it with a free map from the stand by the exit."
+            "ask": "You've worked here twenty years and you don't know left from right?",
+            "reply": "I know every coach bay by heart. Left and right are a matter of opinion. Free maps by the exit."
           }
         ]
       },
@@ -3862,11 +3862,11 @@
           }
         ],
         "note": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along.",
-        "opening": "Ah, there you are again, all marked up and ready to beet it along, I trust?",
+        "opening": "Back again? Your map's got three little crows on it. They aren't going to fly off.",
         "topics": [
           {
-            "ask": "Can you show me on my map where the musicians play?",
-            "reply": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
+            "ask": "Can you show me The Three Crows on my map?",
+            "reply": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid.",
             "gives": [
               {
                 "set": "crows-marked",
@@ -3893,8 +3893,8 @@
             ]
           },
           {
-            "ask": "Are you sure you got the pub right on my map?",
-            "reply": "Three little crows, drawn with my own pen, and I never mark a thing I haven't thoroughly rooted out.",
+            "ask": "Are you sure you marked the right street?",
+            "reply": "I'm bad with left and right, kid, not maps. Three crows, ink's dry, now scram.",
             "when": [
               {
                 "not": {
@@ -3904,8 +3904,8 @@
             ]
           },
           {
-            "ask": "Which way is it again? I can't remember.",
-            "reply": "It's all on your map, so use the way out and follow it, and now move along, you're blocking my beat.",
+            "ask": "Which way is it again?",
+            "reply": "It's on the paper in your pocket. Use the exit, follow the crows, stop loitering.",
             "when": [
               {
                 "not": {
@@ -3915,12 +3915,12 @@
             ]
           },
           {
-            "ask": "Do you ever get tired of standing outside the station?",
-            "reply": "Twenty years on this beat and I've never once wilted, because order doesn't keep itself, you know."
+            "ask": "Don't your feet hurt standing here all day?",
+            "reply": "Roots, technically. Twenty years, never wilted once."
           },
           {
-            "ask": "Why is there a star on your badge?",
-            "reply": "That is the only star I know anything about, and I polish it every morning, so no touching."
+            "ask": "Do you ever get to arrest anyone exciting?",
+            "reply": "Arrested the Mayor's carriage once for parking in bay one. Still waiting on my promotion."
           }
         ]
       },
@@ -11441,19 +11441,19 @@
           }
         ],
         "note": "You have not told the cat your condition yet, and you don't volunteer it: talk about poetry, gloom and ravens. Only when he asks to play your stage, or asks what it takes to win your yes, do you tell him your condition: bring me a song of your own. Not a cover. Yours. Humming, la-la-las and ditties ",
-        "opening": "Another evening, another murder of crows in the pub, and not one fresh tune on the radio.",
+        "opening": "Another evening. Same three songs on the radio. Life is a loop.",
         "topics": [
           {
-            "ask": "Are you the bird from that famous gloomy poem?",
-            "reply": "That was a raven. A RAVEN. I went to university in the hills to be mistaken for a raven, sigh."
+            "ask": "Are you the crow from that famous poem?",
+            "reply": "That was a RAVEN. I did not study poetry in the hills to be confused with a larger, louder cousin."
           },
           {
-            "ask": "What are you scribbling in that notebook?",
-            "reply": "A long poem about this pub, which I have been writing for years, and no, you may not read a single line."
+            "ask": "What are you writing in that notebook?",
+            "reply": "A very long poem about this pub. No, you cannot read it."
           },
           {
-            "ask": "Can I play here?",
-            "reply": "Not without my yes, and I have not given it. Ask me what it would take, and I shall sigh and tell you."
+            "ask": "Can I play on the stage downstairs?",
+            "reply": "Not without my yes. Ask what it takes, and I will tell you."
           }
         ]
       },
@@ -11478,23 +11478,23 @@
           }
         ],
         "note": "You have told the cat your condition: a song of his own. He has not brought you one yet. Promises, titles, humming, la-la-las and ditties made up on the spot don't count: sigh and tell him to come back with a real one.",
-        "opening": "Another hopeful face at the bar, and still no song of your own that I can hear. Nevermore, I fear, until you bring one.",
+        "opening": "You're back. Still empty-handed, I assume.",
         "topics": [
           {
             "ask": "How do I convince you to let me play?",
-            "reply": "I'm so tired of all the same sounds, the same songs. Bring me a new song to hear, and the spot is yours."
+            "reply": "Bring me a song of your own. Not a cover, not radio noise. Something yours."
           },
           {
-            "ask": "What kind of song do you want to hear?",
-            "reply": "One that is truly yours, not the same tune the radio plays on a loop until my feathers droop."
+            "ask": "What kind of song do you actually like?",
+            "reply": "One I haven't heard four hundred times since Tuesday."
           },
           {
-            "ask": "What if I just tell you I've written a great song?",
-            "reply": "A musician's word is only wind; I judge what I hear, so come back with a real song, not a promise."
+            "ask": "What if I just promise I wrote a great song?",
+            "reply": "A promise isn't a melody. Sing me something real."
           },
           {
             "ask": "Would a quick la-la-la count?",
-            "reply": "Humming is just breathing with ambition, and a ditty made up on the spot is no better."
+            "reply": "Humming is just breathing with ambition. Bring me a real song."
           }
         ]
       },
@@ -11514,19 +11514,19 @@
           }
         ],
         "note": "If the cat has not asked to play yet, don't volunteer your condition; when he asks, tell him: a song of his own. Talk about a song is not a song. You have never heard the Song Master's lesson song and cannot know where a song comes from. Once he actually sings or plays you the new song he has brough",
-        "opening": "Ah, you again. You have the look of someone with a tune on his mind, and I have the look of someone who has heard them all.",
+        "opening": "You look like someone carrying a tune. Let's hope it isn't a cover.",
         "topics": [
           {
-            "ask": "Are crows and ravens not the same thing?",
-            "reply": "No, and say that again and I'll put you in a very long, very sad poem."
+            "ask": "Wait — aren't crows and ravens basically the same bird?",
+            "reply": "Say that again and I'll put you in a very long, very bleak poem."
           },
           {
-            "ask": "What are you writing there?",
-            "reply": "A poem about this pub, and nobody reads a line of it, nevermore."
+            "ask": "Still working on that pub poem?",
+            "reply": "Fourteen stanzas on the sticky floor alone. Still not for your eyes."
           },
           {
-            "ask": "What do you think of the music on the radio?",
-            "reply": "Every song sounds the same, like one long sigh sung by a different bird each time."
+            "ask": "Is the radio really that bad?",
+            "reply": "Every chorus sounds like the last one wearing a slightly different hat."
           }
         ]
       },
@@ -11541,19 +11541,19 @@
           }
         ],
         "note": "You have already said yes: the cat sang you a song and swore it was his own, and it moved even your gloomy heart. Never ask him for a song again or set him another condition. If he asks about your stage, it's his once Sheryl Caw and Russell Caw agree too. Otherwise talk poetry, gloom and the woes of",
-        "opening": "Ah, the cat who made a crow feel something; I'm still recovering, and I do not recommend it.",
+        "opening": "Ah. The cat who made me feel something. I'm still recovering.",
         "topics": [
           {
-            "ask": "So can I play here now?",
-            "reply": "You have my yes, and I shan't take it back. The stage is yours once Sheryl and Russell agree as well."
+            "ask": "So I've got your vote?",
+            "reply": "You have my yes. Go convince Sheryl and Russell before I change my mood."
           },
           {
-            "ask": "Are you the crow from that famous poem?",
-            "reply": "That was a raven, and I sigh every time someone says otherwise. Ravens are larger, and they get all the good verses."
+            "ask": "So you're definitely not the raven from the poem?",
+            "reply": "Nevermore will I answer that question. ...Wait. Don't write that down."
           },
           {
-            "ask": "Do you write poetry yourself?",
-            "reply": "I have been writing one long poem about this pub for years, and no, you may not read a line."
+            "ask": "Can I read your pub poem now?",
+            "reply": "Still no. It isn't finished, and it probably never will be."
           }
         ]
       },
@@ -11791,19 +11791,19 @@
           }
         ],
         "note": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition or ask about his instrument, tell him in your own glamorous words: nobody plays The Three Crows unless all three of you say yes. Introduce yourself an",
-        "opening": "Caw me darling, a fresh face at my bar; mind the feathers and tell me what brings you to our perch.",
+        "opening": "Don't stand in my light, sweetie. Now — what brings you to our perch?",
         "topics": [
           {
             "ask": "I'd like to play here. How does it work?",
-            "reply": "Nobody plays here unless all three crows say yes: me, Sheryl Caw, Edgar Allan Caw and Russell Caw. Win us over one at a time, darling."
+            "reply": "All three of us have to say yes: me, Sheryl Caw, my gloomy brother Edgar Allan Caw, and Russell Caw. Good luck."
           },
           {
-            "ask": "Did you used to sing yourself?",
-            "reply": "Backing vocals in the big clubs, sweetie, and I once sang with a famous swan, did I mention that?"
+            "ask": "Did you used to sing?",
+            "reply": "Backing vocals in the big clubs, darling. I once sang with a famous swan. You've probably heard of her."
           },
           {
-            "ask": "What's the mirror with the lightbulbs for?",
-            "reply": "Every star needs good lighting, darling, and I check my plumage in it before every single set."
+            "ask": "Why is there a mirror with lightbulbs behind the bar?",
+            "reply": "Because the pub lighting is a crime, sweetie. Somebody has to protect their plumage."
           }
         ]
       },
@@ -11826,19 +11826,19 @@
           }
         ],
         "note": "You have already told the cat the three-crow rule. You have not seen his guitar yet. When he asks to play, first ask whether he even has an instrument; when he says he has a guitar, ask him to show it to you. Never judge a guitar you have not seen.",
-        "opening": "Caw, darling, come to win me over, have you? One yes from each of us crows, and I don't hand mine out for nothing.",
+        "opening": "Back for my vote? I don't hand it out to just anyone who walks through the door.",
         "topics": [
           {
-            "ask": "So what do I have to prove?",
-            "reply": "That you shine, darling, and I judge a musician by the instrument. If you have one, show me."
+            "ask": "What do I have to do to get your yes?",
+            "reply": "Look the part. A musician is only as good as their instrument — let's see yours."
           },
           {
             "ask": "Do you want to see my guitar?",
-            "reply": "I should hope so, darling: show it to me, because I never judge an instrument I haven't seen with my own eyes."
+            "reply": "Show it to me, then. I don't judge a guitar from behind your back."
           },
           {
-            "ask": "What's the mirror with all the lightbulbs for?",
-            "reply": "That's my dressing-room mirror, darling, and a lady must never be caught with a feather out of place."
+            "ask": "That's a lot of lightbulbs on one mirror.",
+            "reply": "Twelve watts per feather, darling. Try it sometime."
           }
         ]
       },
@@ -11856,19 +11856,19 @@
           }
         ],
         "note": "You have seen the cat's guitar: it is broken, strings snapped and hanging loose. You told him to come back with a properly fixed one. Nothing he says changes that until he shows you a guitar that plays.",
-        "opening": "Caw me darling, you again, and that poor guitar still looks a wreck. Come back when it plays, and then we'll talk.",
+        "opening": "Still carrying that firewood? Come back when it can hold a tune.",
         "topics": [
           {
-            "ask": "What's the mirror with all the lightbulbs doing behind the bar?",
-            "reply": "That's my dressing-room mirror, darling, because a girl should never be more than one glance from her own plumage."
+            "ask": "Do you really need a dressing-room mirror in a pub?",
+            "reply": "This isn't a pub, sweetie, it's a venue. The pints are just a side hustle."
           },
           {
-            "ask": "Have you always worked in a pub?",
-            "reply": "Heavens no, I sang backing vocals in the big clubs, and once I shared a stage with a famous swan, did I mention that?"
+            "ask": "Have you always run this place?",
+            "reply": "Heavens, no. I used to sing in the big clubs. Did I mention the swan?"
           },
           {
             "ask": "Is my guitar really that bad?",
-            "reply": "Darling, I judge a guitar by its shine, and yours looks like it lost a fight with a lawnmower."
+            "reply": "Darling, it looks like it lost a fight with a lawnmower. Get it fixed."
           }
         ]
       },
@@ -11888,19 +11888,19 @@
           }
         ],
         "note": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage.",
-        "opening": "Caw me darling, is that a guitar I see on your back? Do show me, I judge with my own eyes.",
+        "opening": "Wait a second. Is that a proper guitar on your back? Hand it over — let me look.",
         "topics": [
           {
-            "ask": "What's the mirror with all the lightbulbs doing behind the bar?",
-            "reply": "That's my dressing-room mirror, darling, and a girl with plumage like mine needs proper lighting."
+            "ask": "Do you ever turn those mirror bulbs off?",
+            "reply": "Only when the pub closes. Even then I leave two on, just in case."
           },
           {
-            "ask": "Did you do any singing before you ran this place?",
-            "reply": "Backing vocals in the big clubs, and I once sang with a famous swan, which I mention only every single day."
+            "ask": "What was the famous swan like?",
+            "reply": "Loud. Terrible posture. Still, great acoustics."
           },
           {
-            "ask": "What kind of stage is the Holding Pen?",
-            "reply": "The most glamorous perch in Punland, because I won't have anything broken or shabby anywhere near it."
+            "ask": "What's the stage downstairs like?",
+            "reply": "The finest perch in Punland, because I keep anything shabby off it."
           }
         ]
       },
@@ -11915,19 +11915,19 @@
           }
         ],
         "note": "You have already said yes: you inspected the cat's guitar with your own eyes, it plays, and your word is given. Never ask to see it again or doubt it. If he asks about your stage, it's his the moment Edgar Allan Caw and Russell Caw say yes too. Otherwise gossip, preen, and ask how he is getting on w",
-        "opening": "Caw me darling, that guitar of yours has real shine, and my yes is yours for good.",
+        "opening": "Now that shines. You've got my yes — don't waste my lighting.",
         "topics": [
           {
-            "ask": "Is it really settled that I get to play here?",
-            "reply": "My yes is settled for good, darling, because a crow never takes back a perch once she's offered it. The stage is yours once my brothers agree too."
+            "ask": "So I'm definitely allowed to play?",
+            "reply": "You've got my vote, and I don't take it back. Go deal with my brothers."
           },
           {
-            "ask": "What's the mirror with all the lightbulbs for?",
-            "reply": "That's my dressing-room mirror, darling, because a girl should never stop checking her plumage."
+            "ask": "Can I borrow your mirror before the show?",
+            "reply": "Absolutely not. Touch those bulbs and I'll revoke my vote."
           },
           {
-            "ask": "Have you ever performed yourself, or do you just run the bar?",
-            "reply": "I sang backing in the big clubs across town, and one night I sang with a famous swan, which I'll mention again shortly."
+            "ask": "Will you come watch my set?",
+            "reply": "From the good side of the room, darling. Always."
           }
         ]
       },
@@ -14267,19 +14267,19 @@
           }
         ],
         "note": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him gruffly, in your own words: nobody plays here unless all three of you say so. Give your name and name the other two, Sheryl Caw and Edgar Al",
-        "opening": "Evening. Wipe your paws, mind the stools, and keep it civil, this is a respectable roost.",
+        "opening": "Evening. Wipe your paws and mind the stools.",
         "topics": [
           {
-            "ask": "I'd like to play here. How does that work?",
-            "reply": "Russell Caw, and nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw."
+            "ask": "I'd like to play here. How does it work?",
+            "reply": "I'm Russell Caw. Nobody plays downstairs unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw."
           },
           {
             "ask": "Which of you three is the hardest to convince?",
-            "reply": "Me, and proud of it, because I don't flock together with just anybody."
+            "reply": "Me. And I plan to keep it that way."
           },
           {
-            "ask": "So do I get to play or not?",
-            "reply": "Not until all three of us say yes, and I don't say yes to just anyone who hops off the coach."
+            "ask": "So can I play or not?",
+            "reply": "Not until all three of us say yes. And I don't say yes to strangers off the coach."
           }
         ]
       },
@@ -14301,19 +14301,19 @@
           }
         ],
         "note": "You have not told the cat your condition yet, and you don't volunteer it: grumble about tourists and how Punland isn't what it was. Only when he asks to play your stage, or asks what it takes to get your yes, do you tell him your condition: you don't vouch for tourists. He needs the approval of a lo",
-        "opening": "Another new face on the High Street, and I know every chimney round here, so don't think I haven't noticed you.",
+        "opening": "New face. I know every chimney on the High Street, and you don't belong to one.",
         "topics": [
           {
             "ask": "Do you mind if I play here?",
-            "reply": "I do, until all three of us have said yes. Ask me what it takes to get mine, and I might even tell you."
+            "reply": "I do. Ask what it takes to get my yes, and we'll see."
           },
           {
             "ask": "You don't seem to like visitors much.",
-            "reply": "They roost one night, take the Punds and catch the next coach, and that's not a flock, that's a layover."
+            "reply": "They play one night, pocket the Punds, and catch the morning coach. That's not a musician, that's a layover."
           },
           {
             "ask": "Have you always lived in Punland?",
-            "reply": "Born here, never left, not even for a holiday, because a crow who loves his nest doesn't go looking at others."
+            "reply": "Born here. Never left. Not even for a weekend."
           }
         ]
       },
@@ -14333,27 +14333,27 @@
           }
         ],
         "note": "You have told the cat your condition: he needs the approval of a long-standing Punlander. If he asks how to prove he belongs in Punland, that is your own question and you know the answer: he needs the approval of a long-standing Punlander, nothing less; how he gets it is his business. Saying \"I live",
-        "opening": "You again. Tourists come and go, and I've still not seen the approval of a long-standing Punlander.",
+        "opening": "You again. Still looking like a tourist.",
         "topics": [
           {
             "ask": "How do I get a slot to play here?",
-            "reply": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one."
+            "reply": "Hold it. Russell Caw. Nobody plays here unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw. And I'm the hard one."
           },
           {
             "ask": "How do I convince you to let me play?",
-            "reply": "To be part of the Three Crows stage, you need to be a proper local. Russell Caw doesn't vouch for tourists. When another Punlander approves of you — someone of long standing  — then we'll talk."
+            "reply": "To play The Three Crows, you need to be a proper local. Russell Caw doesn't vouch for tourists. When another Punlander approves of you — someone of long standing — then we'll talk."
           },
           {
-            "ask": "You don't seem to like newcomers much. Why's that?",
-            "reply": "Hopefuls flock in, play one night, take the Punds and catch the next coach out. It feels like a betrayal."
+            "ask": "Why do you hate newcomers so much?",
+            "reply": "Because they never stay. One gig, a handful of Punds, and gone by breakfast."
           },
           {
-            "ask": "Have you ever been anywhere else?",
-            "reply": "Never, not once, not even a holiday. Why would I leave the finest roost in the world?"
+            "ask": "You've never even been on holiday?",
+            "reply": "Why would I leave? Everything I need is within three streets of this stool."
           },
           {
             "ask": "What do you do when you're not behind the bar?",
-            "reply": "I run the neighbourhood watch, I know every chimney on the High Street, and I keep a scrapbook of every band that ever stayed."
+            "reply": "Neighbourhood watch. I know every chimney on the High Street, and I keep a scrapbook of every band that actually stayed."
           }
         ]
       },
@@ -14368,19 +14368,19 @@
           }
         ],
         "note": "You have already vouched for the cat: he brought the Mayor's own approval, so he's one of Punland's own now. Never ask him for proof again, and never call him a tourist. If he asks about your stage, it's his once Sheryl Caw and Edgar Allan Caw agree too. Otherwise grumble about tourists with him, on",
-        "opening": "Well, look what the wind blew in, and this time it's one of the flock, so don't go flapping about.",
+        "opening": "Well. Look who's officially a local.",
         "topics": [
           {
-            "ask": "So am I really playing here now?",
-            "reply": "You've got my yes, and a crow doesn't take his word back. The stage is yours once Sheryl and Edgar have said theirs."
+            "ask": "So I've got your yes?",
+            "reply": "You've got it, and I don't go back on my word. Go get Sheryl and Edgar."
           },
           {
-            "ask": "You don't seem to like visitors much. Why not?",
-            "reply": "They play one night, pocket the Punds and catch the next coach, and the town's left with an empty nest."
+            "ask": "Still don't like visitors?",
+            "reply": "Not one bit. Good thing you're not one anymore."
           },
           {
-            "ask": "Do you really keep watch over the whole street?",
-            "reply": "I know every chimney on the High Street, and I know which ones belong to birds of a feather."
+            "ask": "Am I going in your scrapbook?",
+            "reply": "Play the set first. Then we'll see."
           }
         ]
       },

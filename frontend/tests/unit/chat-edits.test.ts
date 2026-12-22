@@ -177,7 +177,7 @@ describe('Fixing a chat', () => {
 
   describe('What the story requires and gives', () => {
     const MILK = 'Could I have glass of milk?';
-    const POURED = 'One milk, no ice. Purr-fectly chilled, and on the house, kid.';
+    const POURED = "One milk, no ice. On the house — just don't tell the crows, they'll start charging rent on the saucer.";
     const { changes } = giftPicker(content);
 
     it('finds what each character does in chats where the game stores it, as it is stored', () => {

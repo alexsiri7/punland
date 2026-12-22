@@ -164,7 +164,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
     }
     system = model.calls[0][0]["content"]
     assert "Just now, this happened:" in system
-    assert "A guitar that works. Caw! Sheryl Caw agrees: you can play." in system
+    assert "Now that's a proper guitar. You've got Sheryl Caw's yes." in system
     assert "Already happened between you and the cat" not in system
 
     # Offline with a fired trigger: returns the trigger's own line instead of canned.
@@ -181,7 +181,7 @@ def test_showing_an_item_on_a_non_first_turn() -> None:
     )
     assert offline_res.status_code == 200
     assert offline_res.json()["line"] == (
-        "A guitar that works. Caw! Sheryl Caw agrees: you can play."
+        "Now that's a proper guitar. You've got Sheryl Caw's yes."
     )
     assert offline_res.json()["reason"] == "unavailable"
 
@@ -335,8 +335,8 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
     )
     _, broken_outcome = scripted(sheryl, Conversation(), broken_prompt)
     assert broken_outcome.line == (
-        "This guitar is broken! Sheryl Caw doesn't do broken, honey. "
-        "Come back when you have a properly fixed one."
+        "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — "
+        "come back when it plays."
     )
     assert broken_outcome.ended is False
     assert broken_outcome.options == ()
@@ -359,7 +359,7 @@ def test_scripted_fired_show_keeps_chat_open_while_triggers_remain() -> None:
         ),
     )
     _, working_outcome = scripted(sheryl, Conversation(), working_prompt)
-    assert working_outcome.line == "A guitar that works. Caw! Sheryl Caw agrees: you can play."
+    assert working_outcome.line == "Now that's a proper guitar. You've got Sheryl Caw's yes."
     assert working_outcome.ended is True
 
 
@@ -490,7 +490,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
     assert ids == ["answer-shop-strings"] and "music shop on the High Street" in system
     ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
-    assert ids == ["answer-meet-mayor"] and "her office is off the High Street" in system
+    assert ids == ["answer-meet-mayor"] and "try the Mayor, off the High Street" in system
     facts = GameFacts(
         act="1",
         flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},

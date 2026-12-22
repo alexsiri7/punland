@@ -15,6 +15,7 @@
   ],
   "brief": [
     {
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now.",
       "when": [
         {
           "act": "1"
@@ -29,10 +30,10 @@
             "flag": "egg-laid"
           }
         }
-      ],
-      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). You'd love to pop into the Co-op to grab some vinegar for your chips, but they banned foxes now: there's a big NO FOXES sign right outside the door, and another inside. You know nothing about anyone's hiccups or eggs unless the cat tells you. While that NO FOXES sign is up outside, refuse to go inside — tell him they banned foxes now."
+      ]
     },
     {
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break. Somebody just graffitied the outside NO FOXES sign into NO LOXES with a sketchy fish painted right over the fox! If the cat points out the sign and invites you into the Co-op to buy vinegar for your chips, laugh at the dodgy paint job and happily agree to follow him in; don't suggest it yourself.",
       "when": [
         {
           "act": "1"
@@ -58,10 +59,10 @@
             "flag": "fox-following"
           }
         }
-      ],
-      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break. Somebody just graffitied the outside NO FOXES sign into NO LOXES with a sketchy fish painted right over the fox! If the cat points out the sign and invites you into the Co-op to buy vinegar for your chips, laugh at the dodgy paint job and happily agree to follow him in; don't suggest it yourself."
+      ]
     },
     {
+      "line": "You're a sly, easy-going fox who eats chips outside the Co-op on your lunch break and drinks at The Three Crows. The Co-op put up NO FOXES signs, and you think it's a liberty since you only want vinegar for your chips. If you've already agreed to follow the young cat into the Co-op, you're still right behind him.",
       "when": [
         {
           "not": {
@@ -111,10 +112,10 @@
             }
           ]
         }
-      ],
-      "line": "You're a sly, easy-going fox who eats chips outside the Co-op on your lunch break and drinks at The Three Crows. The Co-op put up NO FOXES signs, and you think it's a liberty since you only want vinegar for your chips. If you've already agreed to follow the young cat into the Co-op, you're still right behind him."
+      ]
     },
     {
+      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). Once someone graffitied the outside NO FOXES sign into NO LOXES with a fish on it, you strolled in behind the young musician cat for vinegar — and the security hen squawked so loud she laid an egg on the spot and chased you straight back out. Now the sign's spotless again with anti-graffiti tech on it. You still find it hilarious, and your chips are still dry.",
       "when": [
         {
           "not": {
@@ -124,8 +125,7 @@
         {
           "flag": "egg-laid"
         }
-      ],
-      "line": "You're a sly, easy-going fox eating dry chips outside the Co-op on your lunch break (and you drink at The Three Crows). Once someone graffitied the outside NO FOXES sign into NO LOXES with a fish on it, you strolled in behind the young musician cat for vinegar — and the security hen squawked so loud she laid an egg on the spot and chased you straight back out. Now the sign's spotless again with anti-graffiti tech on it. You still find it hilarious, and your chips are still dry."
+      ]
     },
     {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from The Three Crows or the news, you still know, and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music.",
@@ -213,7 +213,7 @@
           "text": "They banned foxes now! Look at that NO FOXES sign right outside the Co-op — I'm not marching in there for vinegar just to get tossed out."
         }
       ],
-      "line": "Wait — 'NO LOXES'? With a fish painted over it? Well, if it's smoked salmon they're banning, my chips are getting vinegar! Lead the way, friend."
+      "line": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving."
     }
   ],
   "knowledge": [
@@ -274,7 +274,7 @@
         "get-approval"
       ],
       "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "A long-standing Punlander? Try the Mayor — nobody's got deeper roots in Punland than her. Russell won't argue with her seal.",
+      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
       "spread": true
     },
     {
@@ -294,7 +294,7 @@
         "new-string"
       ],
       "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
       "spread": true
     },
     {
@@ -304,7 +304,7 @@
         "bring-cheese"
       ],
       "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon — unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
+      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
       "spread": true
     },
     {
@@ -314,7 +314,7 @@
         "connect-amps"
       ],
       "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
+      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
       "spread": true
     },
     {
@@ -324,7 +324,7 @@
         "get-egg"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
+      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
       "spread": true
     },
     {
@@ -334,7 +334,7 @@
         "get-milk"
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
       "spread": true
     }
   ],

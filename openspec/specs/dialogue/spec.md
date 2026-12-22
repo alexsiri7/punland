@@ -479,7 +479,7 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 #### Scenario: The cop without the AI
 - GIVEN the AI is unavailable and the cat carries an unmarked map
 - WHEN the player uses the map on the beetroot cop
-- THEN he says he has drawn three crows on it, and the way out opens the map
+- THEN he says he has drawn three little crows on it, and the way out opens the map
 
 #### Scenario: The bartender without the AI
 - GIVEN the AI is unavailable and the cat has met all three crows

@@ -636,7 +636,7 @@
               }
             }
           ],
-          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: tell you, before whatever comes next, that you matter to him and that he'll be back; thank you for the night on the stairs and the stool kept at the bar; then say goodnight. No questions about his plans."
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: tell you, before whatever comes next, that you matter to him and that he'll be back; thank you for the night on the stairs and the stool kept at the bar; then say goodnight. No questions about his plans."
         },
         {
           "when": [
@@ -650,7 +650,7 @@
               }
             }
           ],
-          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: thank you properly for everything, and then say goodnight."
+          "text": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: thank you properly for everything, and then say goodnight."
         },
         {
           "when": [
@@ -1069,7 +1069,7 @@
               ]
             }
           ],
-          "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
+          "line": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall.",
           "ask": "Is there any work going here?"
         },
         {
@@ -1108,8 +1108,8 @@
               ]
             }
           ],
-          "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
-          "ask": "All the chores are done — do I get the job?"
+          "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front.",
+          "ask": "All the chores are done. Do I get the job?"
         },
         {
           "id": "prime-slot-plan",
@@ -1258,7 +1258,7 @@
               ]
             }
           ],
-          "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
+          "line": "One milk, no ice. On the house — just don't tell the crows, they'll start charging rent on the saucer."
         },
         {
           "id": "milk-for-omelette",
@@ -1293,7 +1293,7 @@
               ]
             }
           ],
-          "line": "Milk for Gordon's test? Here, a fresh glass. Don't drink this one, kid."
+          "line": "Milk for Gordon's omelette? Here. Try not to drink the ingredients this time."
         },
         {
           "id": "invited-to-rehearsals",
@@ -2132,7 +2132,7 @@
               ]
             }
           ],
-          "line": "Want our stage, honey? I'm Sheryl Caw, and all three of us say yes or nobody plays: me, Edgar Allan Caw and Russell Caw.",
+          "line": "Want our stage, darling? I'm Sheryl Caw. All three of us say yes or nobody plays: me, Edgar Allan Caw, and Russell Caw.",
           "ask": "How do I get a slot to play here?"
         },
         {
@@ -2162,7 +2162,7 @@
               ]
             }
           ],
-          "line": "This guitar is broken! Sheryl Caw doesn't do broken, honey. Come back when you have a properly fixed one.",
+          "line": "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — come back when it plays.",
           "useItem": "broken-guitar"
         },
         {
@@ -2190,7 +2190,7 @@
               ]
             }
           ],
-          "line": "A guitar that works. Caw! Sheryl Caw agrees: you can play.",
+          "line": "Now that's a proper guitar. You've got Sheryl Caw's yes.",
           "useItem": "guitar"
         }
       ],
@@ -2374,7 +2374,7 @@
               ]
             }
           ],
-          "line": "Another hopeful. I am Edgar Allan Caw, and all three of us must agree: me, Sheryl Caw and Russell Caw. It has never been done quickly.",
+          "line": "Another hopeful. I'm Edgar Allan Caw. All three of us must agree: me, Sheryl Caw, and Russell Caw. It rarely ends well.",
           "ask": "How do I get a slot to play here?"
         },
         {
@@ -2409,7 +2409,7 @@
               ]
             }
           ],
-          "line": "As for me, Edgar Allan Caw: bring me a song of your own. Not a cover. Yours.",
+          "line": "I'm Edgar Allan Caw. Bring me a song of your own — not a cover, not the radio. Yours.",
           "useItem": "broken-guitar",
           "ask": "How do I convince you to let me play?"
         },
@@ -2448,7 +2448,7 @@
               ]
             }
           ],
-          "line": "As for me, Edgar Allan Caw: bring me a song of your own. Not a cover. Yours.",
+          "line": "Nice guitar. Still doesn't write the song. Bring me something of your own.",
           "useItem": "guitar"
         },
         {
@@ -2476,7 +2476,7 @@
               ]
             }
           ],
-          "line": "Now that's a song of your own. Edgar Allan Caw agrees.",
+          "line": "Now that's a real song. Annoyingly good, actually. You have my yes.",
           "useItem": "master-song"
         }
       ],
@@ -2650,7 +2650,7 @@
               ]
             }
           ],
-          "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one.",
+          "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw. And I'm the hard one.",
           "ask": "How do I get a slot to play here?"
         },
         {
@@ -2683,7 +2683,7 @@
               ]
             }
           ],
-          "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk.",
+          "line": "To play The Three Crows, you need to be a proper local. Russell Caw doesn't vouch for tourists — bring me the approval of a Punlander of long standing, then we'll talk.",
           "useItem": "broken-guitar",
           "ask": "How do I convince you to let me play?"
         },
@@ -2717,7 +2717,7 @@
               ]
             }
           ],
-          "line": "The Mayor's own seal? Well I'll be. If a long-standing Punlander like her vouches for you, you've got Russell Caw's yes.",
+          "line": "The Mayor's own seal? Well I'll be. If a Punlander of long standing vouches for you, you've got Russell Caw's yes.",
           "useItem": "mayors-approval"
         }
       ],
@@ -2878,9 +2878,9 @@
               ]
             }
           ],
-          "line": "I'd love to vouch for you, darling, truly — but my seal of approval goes only to real Punlanders. Rent a flat, bring me the key to your own door, and my approval is yours!",
+          "line": "Well, I have been standing here for a while. Rent a flat, bring me your front-door key, and my seal of approval is yours.",
           "useItem": "broken-guitar",
-          "ask": "Can you give me the approval of a long-standing Punlander?"
+          "ask": "Excuse me Mayor, I need to prove I'm staying here. Who's a long-standing citizen that can help?"
         },
         {
           "id": "gave-mane",
@@ -2922,7 +2922,7 @@
               ]
             }
           ],
-          "line": "A key to your own flat on Gutter Lane! Darling, you're a real Punlander now. Take my official seal of approval — nobody at the pub will argue with that!",
+          "line": "A key to your own flat on Gutter Lane! You're a real Punlander now. Take my official seal — nobody at the pub will argue with that.",
           "useItem": "gutter-lane-key"
         }
       ],
@@ -8546,8 +8546,8 @@
               ]
             }
           ],
-          "line": "Wait — 'NO LOXES'? With a fish painted over it? Well, if it's smoked salmon they're banning, my chips are getting vinegar! Lead the way, friend.",
-          "ask": "The sign says NO LOXES now — come grab vinegar in the Co-op with me!"
+          "line": "NO LOXES? With a fish on it? Well, I'm not smoked salmon. Lead the way — these chips are starving.",
+          "ask": "They changed the sign to NO LOXES. You can go get your vinegar now."
         }
       ],
       "pronouns": "he",
@@ -9039,7 +9039,7 @@
               ]
             }
           ],
-          "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
+          "line": "A steady job? Then the room on Gutter Lane is yours. Here's the key — rent comes out of your wages, and don't look the boiler in the eye."
         },
         {
           "id": "let-felix-in",

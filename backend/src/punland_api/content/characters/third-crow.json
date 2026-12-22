@@ -191,7 +191,7 @@
           }
         }
       ],
-      "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say so: me, Sheryl Caw and Edgar Allan Caw. And I'm the hard one."
+      "line": "Hold it. Russell Caw. Nobody plays here unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw. And I'm the hard one."
     },
     {
       "id": "asked-for-proof",
@@ -211,7 +211,7 @@
           }
         }
       ],
-      "line": "Russell Caw doesn't vouch for tourists. Bring me the approval of a long-standing Punlander — then we'll talk."
+      "line": "To play The Three Crows, you need to be a proper local. Russell Caw doesn't vouch for tourists — bring me the approval of a Punlander of long standing, then we'll talk."
     },
     {
       "id": "saw-approval",
@@ -234,7 +234,7 @@
           "text": "He doesn't have the approval of a long-standing Punlander yet."
         }
       ],
-      "line": "The Mayor's own seal? Well I'll be. If a long-standing Punlander like her vouches for you, you've got Russell Caw's yes."
+      "line": "The Mayor's own seal? Well I'll be. If a Punlander of long standing vouches for you, you've got Russell Caw's yes."
     }
   ],
   "goals": [

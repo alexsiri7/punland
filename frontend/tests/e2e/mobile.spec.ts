@@ -278,7 +278,7 @@ test('Opening the map with a tap', async ({ page }) => {
   await holdItem(page, content.mapItem, 'tap');
   await expect(page.locator('.inventory-held')).toBeVisible();
   await tapHotspot(page, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /three little crows on it/i, { timeout: 15_000 });
   await skipLines(page);
   await expect(game(page)).not.toHaveAttribute('data-cue', 'on', { timeout: 30_000 });
   // Something else held: a tap on the map still opens it.
