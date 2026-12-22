@@ -193,3 +193,34 @@ test('Fixing a cutscene line in dev mode', async ({ page }) => {
   await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
   expect(fixed).toEqual([{ was: 'Evening, kid. Busy night.', text: 'Evening, kid. Quiet night.' }]);
 });
+
+test('Fixing a line said on picking something up', async ({ page }) => {
+  // Requirement: Fixing a spoken line (scenes spec, "Dev mode"). The dev column logs the lines
+  // said in the room, those before dev mode was turned on too; Edit fixes one where Annie stores it.
+  await annie(page, (files) => {
+    delete files['content/rooms/coach-station.json'].onStart;
+  });
+  const fixed: Json[] = [];
+  await page.route('https://annie.interstellarai.net/api/projects/p1/game/lines', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    fixed.push(route.request().postDataJSON());
+    return route.fulfill({ headers, json: { ok: true, changed: 1 } });
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok&room=coach-station');
+  await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
+  await page.getByRole('button', { name: /map stand/i }).first().press('Enter');
+  await expect(page.locator('.speech')).toContainText('free map', { timeout: 20_000 });
+  await page.getByRole('button', { name: 'Dev mode: off' }).click();
+  const log = page.getByRole('region', { name: 'Dev: lines' });
+  await log.getByRole('button', { name: /Edit line: .*free map/ }).click();
+  const box = log.getByRole('textbox');
+  const was = await box.inputValue();
+  await box.fill('Free map? In Punland, everything costs something.');
+  await page.screenshot({ path: '/tmp/punland-lines-edit.png' });
+  await log.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(log.getByRole('status')).toHaveText('Saved to Annie.');
+  await expect(log).toContainText('Free map? In Punland, everything costs something.');
+  await page.screenshot({ path: '/tmp/punland-lines-saved.png' });
+  expect(fixed).toEqual([{ was, text: 'Free map? In Punland, everything costs something.' }]);
+});
