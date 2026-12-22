@@ -12,18 +12,19 @@ const fresh = (): Content => structuredClone(loadContent());
 /** A log over a session that only tells it events. */
 function logged(answer: () => Response, editChat: ReturnType<typeof chatEditing> = vi.fn()) {
   const content = fresh();
-  let tell: (event: GameEvent) => void = () => undefined;
+  let tell: (events: readonly GameEvent[], step: number | null) => void = () => undefined;
   const fetch = vi.fn(async () => answer());
   const state = newGame(content);
   const { element, chatOver } = lineLog(
     document,
-    { content, state, subscribe: (listener) => ((tell = listener), () => undefined) },
+    { content, state },
+    { onPlayed: (listener) => void (tell = listener), onChange: () => undefined, has: () => true, here: () => null, chat: () => null, go: async () => true, rechat: async () => true },
     { project: 'p1', token: 't' },
     editChat,
     fetch as unknown as typeof globalThis.fetch,
   );
   const press = (name: string) => [...element.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
-  return { content, state, chatOver, element, fetch, press, say: (line: string) => tell({ type: 'said', line, by: 'player' }) };
+  return { content, state, chatOver, element, fetch, press, say: (line: string) => tell([{ type: 'said', line, by: 'player' }], null) };
 }
 
 describe('storedLines', () => {

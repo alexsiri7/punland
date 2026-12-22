@@ -451,8 +451,12 @@ export async function playGame(
           (host, options) => openChatEditor(host.ownerDocument, host, options),
         )
       : undefined;
-  // Dev mode, playing from Annie: the dev column logs the lines said and the chats had, each one there to fix.
-  const lines = annie && editChat ? lineLog(container.ownerDocument, session, annie, editChat) : undefined;
+  /** When the room last asked for is drawn. */
+  let drawn: Promise<void> = Promise.resolve();
+  // Dev mode: go back through what just played, and hold it there (app/rewind.ts), from the list of it.
+  const rewind = devStore ? createRewind(session, () => drawn, undo?.chats) : null;
+  // The dev column logs the lines said and the chats had, each one there to go to and, playing from Annie, to fix.
+  const lines = rewind ? lineLog(container.ownerDocument, session, rewind, annie, editChat) : undefined;
   const ui = mountUi(
     container,
     session,
@@ -500,11 +504,8 @@ export async function playGame(
       }),
     );
 
-  /** When the room last asked for is drawn. */
-  let drawn: Promise<void> = Promise.resolve();
-  // Dev mode: step back through what just played, and hold it there (app/rewind.ts).
-  const steps = ui.devTool
-    ? rewindButtons(container.ownerDocument, session, createRewind(session, () => drawn, undo?.chats), {
+  const steps = rewind
+    ? rewindButtons(container.ownerDocument, session, rewind, {
         freeze: (frozen) => renderer.freeze?.(frozen),
         keys: () => devStore?.on() ?? false,
       })

@@ -46,7 +46,14 @@ async function play(talk?: Effect[]) {
   });
   const restore = vi.fn(async () => true);
   await playGame(container, session, renderer, { turn, restore }, {}, { on: () => true, set: () => {} });
+  /** The "," and "." keys' steps back and on, and the dev column's buttons. */
   const press = async (name: RegExp) => {
+    const key = name.source === 'Back' ? ',' : name.source === 'Next' ? '.' : null;
+    if (key) {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await vi.advanceTimersByTimeAsync(0);
+      return;
+    }
     const button = [...document.querySelectorAll<HTMLButtonElement>('.dev-steps button')].find((b) => name.test(b.textContent!))!;
     renderer.step(0);
     expect(button.disabled, `${name} can be pressed`).toBe(false);
@@ -69,7 +76,14 @@ async function play(talk?: Effect[]) {
       renderer.step(50);
     }
   };
-  return { container, session, renderer, save, turn, restore, press, speech, until, run };
+  /** The Lines list's rows, newest first, and its Go (or Replay) by a row. */
+  const rows = () => [...document.querySelectorAll<HTMLLIElement>('.dev-lines li')];
+  const row = (text: string) => rows().find((r) => r.querySelector('p')!.textContent!.startsWith(text))!;
+  const go = async (text: string) => {
+    row(text).querySelector<HTMLButtonElement>('button')!.click();
+    await vi.advanceTimersByTimeAsync(0);
+  };
+  return { rows, row, go, container, session, renderer, save, turn, restore, press, speech, until, run };
 }
 
 describe('stepping back', () => {
@@ -100,8 +114,8 @@ describe('stepping back', () => {
     expect(game.speech()).toBe('One.');
     expect(game.session.state.placed).toEqual({});
     expect(game.save.mock.calls.length).toBe(saves);
-    game.renderer.step(0);
-    expect(document.querySelector<HTMLButtonElement>('.dev-steps button')!.disabled).toBe(true);
+    await game.press(/Back/); // Nothing before it.
+    expect(game.speech()).toBe('One.');
   });
 
   it('goes on a step at a time with Next, held, and plays to the end with Play', async () => {
@@ -175,12 +189,13 @@ describe('stepping back', () => {
     while (game.session.state.flags.greeted) await game.press(/Back/);
     expect(game.session.state.flags).toEqual(before);
     expect(game.session.state.talking).toBeUndefined();
-    expect(game.restore.mock.calls).toEqual([['busker', 'after 0 turns']]);
+    expect(game.restore).not.toHaveBeenCalled(); // Not until there is another turn.
     expect(game.save.mock.calls.length).toBe(saves);
 
     // Had again, then replayed with its line edited meanwhile.
     game.session.dispatch({ type: 'activate', hotspot: 'busker' });
     await meet();
+    expect(game.restore.mock.calls).toEqual([['busker', 'after 0 turns']]);
     const asked = game.turn.mock.calls.length;
     const busker = game.session.content.rooms.street!.hotspots.find((h) => h.id === 'busker')!;
     (busker.interactions[0]!.effects[0] as { say: string }).say = 'Oi, cat.';
@@ -197,5 +212,50 @@ describe('stepping back', () => {
     await game.press(/Replay chat/);
     await meet();
     expect(game.container.querySelector<HTMLElement>('.dialogue')!.textContent).toContain(`Answer ${game.turn.mock.calls.length}.`);
+  });
+
+  it('goes to any step picked from the list, back and on again, until something else happens', async () => {
+    const game = await play();
+    game.until('Four.');
+    expect(game.rows().map((r) => r.querySelector('p')!.textContent)).toEqual([
+      'Four.', 'Fade in', 'Three.', 'Fade to black', 'Two.', expect.stringMatching(/moves$/), 'One.',
+    ]);
+    await game.go('One.');
+    expect(game.speech()).toBe('One.');
+    expect(game.session.paused).toBe(true);
+    expect(game.session.state.placed).toEqual({});
+    expect(game.row('One.').getAttribute('aria-current')).toBe('step');
+    // On again, past where it went back to.
+    await game.go('Three.');
+    expect(game.speech()).toBe('Three.');
+    expect(game.session.state.flags.met).toBe(true);
+    expect(game.row('One.').hasAttribute('aria-current')).toBe(false);
+    expect(game.rows()).toHaveLength(7);
+    // Something new happens: what came after is no more to go to, its lines there to read and fix.
+    await game.go('One.');
+    await game.press(/Next/);
+    expect(game.row('Two.').querySelector('button')).toBeNull();
+    expect(game.rows().map((r) => r.querySelector('p')!.textContent)).not.toContain('Fade to black');
+    game.until('Four.');
+    expect(game.rows()).toHaveLength(7);
+    await game.go('Two.');
+    expect(game.speech()).toBe('Two.');
+  });
+
+  it('has a chat in the list again', async () => {
+    const game = await play([{ set: 'greeted', to: true }, { talk: 'busker' }] as Effect[]);
+    for (let i = 0; i < 20 && game.session.state.cue; i++) game.session.dispatch({ type: 'skip' });
+    game.session.dispatch({ type: 'activate', hotspot: 'busker' });
+    for (let i = 0; i < 200 && game.session.state.talking === undefined; i++) await game.run(50);
+    await vi.advanceTimersByTimeAsync(0);
+    [...game.container.querySelectorAll<HTMLButtonElement>('.dialogue button')].find((b) => b.textContent === 'Leave')!.click();
+    expect(game.session.state.talking).toBeUndefined();
+    // Gone back to before it, and on again to after it: the character has forgotten nothing yet.
+    await game.go('One.');
+    await game.go('Answer 1.');
+    expect(game.session.state.talking).toBe('busker');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(game.turn).toHaveBeenCalledTimes(2);
+    expect(game.restore.mock.calls).toEqual([['busker', 'after 0 turns']]);
   });
 });

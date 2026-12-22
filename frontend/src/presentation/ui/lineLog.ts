@@ -1,34 +1,45 @@
+/** Where an entry of the log goes: the step, and what goes to it (app/rewind.ts); none for what can't be gone to. */
+export interface LoggedStep {
+  readonly step?: number;
+  readonly go?: () => void;
+}
+
 /** A line the game said, for dev mode's Lines log. */
-export interface LoggedLine {
+export interface LoggedLine extends LoggedStep {
   /** Who said it, by name ("Title card" for a caption). */
   readonly who: string;
   /** The line as the player saw it. */
   readonly text: string;
-  /** The line as the game stores it, with any `{band}` not filled in; null when no stored line says it. */
-  readonly stored: string | null;
+  /** The line as the game stores it, with any `{band}` not filled in; null when no stored line says it, left out where none can be edited. */
+  readonly stored?: string | null;
 }
 
 /** A chat in the log. */
 export interface LoggedChat {
-  /** Says `text` for the chat from now on, and moves it to the top when `up`. */
-  update(text: string, up?: boolean): void;
+  /** Says `text` for the chat from now on, and moves it to the top when `up`, to go to `to`. */
+  update(text: string, up?: boolean, to?: LoggedStep): void;
 }
 
 export interface LineLog {
   readonly element: HTMLElement;
   /** Puts a line at the top; one already in the log moves up instead. */
   add(line: LoggedLine): void;
-  /** Puts a chat that is over at the top, `edit` opening its editor. */
-  addChat(who: string, text: string, edit: () => void): LoggedChat;
+  /** Puts a room or a cutscene's beat at the top; it leaves the log once it can't be gone to. */
+  addBeat(beat: LoggedLine): void;
+  /** Puts a chat that is over at the top, `to` having it again and `edit` opening its editor. */
+  addChat(who: string, text: string, to: LoggedStep, edit?: () => void): LoggedChat;
+  /** What can still be gone to, and the step gone to. */
+  mark(has: (step: number) => boolean, here: number | null): void;
 }
 
 /** How many lines the log keeps. */
-export const LINES_KEPT = 100;
+export const LINES_KEPT = 200;
 
 /**
  * Dev mode's Lines log (scenes spec, "Dev mode", "Fixing a spoken line", Alex 2026-12-22): every
  * line said outside a chat, newest first, each stored one with an Edit button that turns it into a
- * box, and among them each chat once it is over, with an Edit chat button. `save` keeps the line as fixed; it answers null when kept, or why not.
+ * box, and among them each chat once it is over, with an Edit chat button, and the rooms and a cutscene's
+ * other beats. What can be gone to has a Go button, and a chat Replay. `save` keeps the line as fixed; it answers null when kept, or why not.
  */
 export function createLineLog(doc: Document, save: (was: string, text: string) => Promise<string | null>): LineLog {
   const element = doc.createElement('section');
@@ -38,16 +49,19 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
   heading.textContent = 'Lines';
   const empty = doc.createElement('p');
   empty.className = 'dev-lines-hint';
-  empty.textContent = 'Lines said and chats had show here, newest first.';
+  empty.textContent = 'Lines said and chats had show here, newest first. Go takes the game to one.';
   const list = doc.createElement('ol');
   element.append(heading, empty, list);
-  // Keys typed here are the editor's, not the game's.
-  element.addEventListener('keydown', (event) => event.stopPropagation());
+  // Keys typed in a box are the editor's, not the game's.
+  element.addEventListener('keydown', (event) => {
+    if ((event.target as HTMLElement).tagName === 'TEXTAREA') event.stopPropagation();
+  });
 
   interface Entry {
     line: LoggedLine;
     readonly item: HTMLLIElement;
     editing: boolean;
+    readonly kind: 'line' | 'chat' | 'beat';
     /** A chat's: opens its editor. */
     readonly edit?: () => void;
   }
@@ -69,18 +83,34 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
     who.textContent = entry.line.who;
     const text = doc.createElement('p');
     text.textContent = entry.line.text;
-    entry.item.replaceChildren(who, text);
+    const buttons = doc.createElement('div');
+    buttons.className = 'dev-lines-buttons';
+    entry.item.className = entry.kind === 'beat' ? 'dev-lines-beat' : '';
+    entry.item.removeAttribute('title');
+    // A beat is one row, short: there is much of it.
+    if (entry.kind === 'beat') entry.item.replaceChildren(text, buttons);
+    else entry.item.replaceChildren(who, buttons, text);
+    const { go } = entry.line;
+    if (go) {
+      const name = entry.kind === 'chat' ? 'Replay' : 'Go';
+      const to = button(name, go);
+      to.setAttribute('aria-label', entry.kind === 'chat' ? `Replay: ${entry.line.who}` : `Go to: ${entry.line.text}`);
+      to.title = entry.kind === 'chat' ? 'Undo this chat and all since, and start it again' : 'Take the game to this, and hold it there';
+      buttons.append(to);
+    }
     if (entry.edit) {
       const edit = button('Edit chat', entry.edit);
       edit.setAttribute('aria-label', `Edit chat: ${entry.line.who}`);
-      who.after(edit);
+      buttons.append(edit);
+    } else if (entry.kind !== 'line' || entry.line.stored === undefined) {
+      // Nothing to edit.
     } else if (entry.line.stored === null) {
       entry.item.className = 'dev-lines-unstored';
       entry.item.title = 'Put together as you play: no stored line to edit';
     } else {
       const edit = button('Edit', () => open(entry));
       edit.setAttribute('aria-label', `Edit line: ${entry.line.text}`);
-      who.after(edit);
+      buttons.append(edit);
     }
     if (note) {
       const status = doc.createElement('p');
@@ -93,7 +123,7 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
 
   const open = (entry: Entry) => {
     const was = entry.line.stored;
-    if (was === null) return;
+    if (was === null || was === undefined) return;
     entry.editing = true;
     const who = doc.createElement('span');
     who.className = 'dev-lines-who';
@@ -162,25 +192,49 @@ export function createLineLog(doc: Document, save: (was: string, text: string) =
 
   return {
     element,
-    addChat(who, text, edit) {
-      const entry: Entry = { line: { who, text, stored: null }, item: doc.createElement('li'), editing: false, edit };
+    addBeat(line) {
+      put({ line, item: doc.createElement('li'), editing: false, kind: 'beat' });
+    },
+    mark(has, here) {
+      for (const entry of [...entries]) {
+        const { step } = entry.line;
+        if (step === undefined) continue;
+        if (!has(step)) {
+          if (entry.kind === 'beat') {
+            entries = entries.filter((e) => e !== entry);
+            entry.item.remove();
+            continue;
+          }
+          const { step: _, go: __, ...line } = entry.line;
+          entry.line = line;
+          if (!entry.editing) show(entry);
+        }
+        if (here !== null && step === here) entry.item.setAttribute('aria-current', 'step');
+        else entry.item.removeAttribute('aria-current');
+      }
+    },
+    addChat(who, text, to, edit) {
+      const entry: Entry = { line: { who, text, ...to }, item: doc.createElement('li'), editing: false, kind: 'chat', ...(edit && { edit }) };
       put(entry);
       return {
-        update(words, up = false) {
-          entry.line = { ...entry.line, text: words };
+        update(words, up = false, step = entry.line) {
+          entry.line = { who, text: words, ...(step.step !== undefined && { step: step.step }), ...(step.go && { go: step.go }) };
           if (up) put(entry);
           else show(entry);
         },
       };
     },
     add(line) {
-      const same = entries.find((e) => !e.edit && e.line.who === line.who && e.line.text === line.text);
+      const same = entries.find((e) => e.kind === 'line' && e.line.who === line.who && e.line.text === line.text);
       // A line being edited stays where it is.
-      if (same?.editing) return;
+      if (same?.editing) {
+        same.line = { ...line, stored: same.line.stored ?? null };
+        return;
+      }
       if (same) {
         same.line = line;
         put(same);
-      } else put({ line, item: doc.createElement('li'), editing: false });
+      } else put({ line, item: doc.createElement('li'), editing: false, kind: 'line' });
     },
   };
 }
