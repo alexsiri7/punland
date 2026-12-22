@@ -370,7 +370,7 @@ describe('showing an item in a conversation (show command)', () => {
       character: 'sheryl-caw',
       item: 'guitar',
       fired: [{ kind: 'trigger', id: 'saw-working-guitar' }],
-      line: 'A guitar that works. Caw! Sheryl Caw agrees: you can play.',
+      line: "Now that's a proper guitar. You've got Sheryl Caw's yes.",
     });
     expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
     expect(state.goals).toContain('working-guitar');

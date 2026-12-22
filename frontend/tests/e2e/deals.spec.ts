@@ -403,7 +403,7 @@ test('Show mid-chat completes an engine show-deal with the AI off', async ({ pag
   // Showing an unrelated item says Map's noUse line and keeps the chat open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
-  await expect(conversation(page)).toContainText("The map won't help with that.");
+  await expect(conversation(page)).toContainText("I don't think it's lost.");
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )lives-here( |$)/);
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
 

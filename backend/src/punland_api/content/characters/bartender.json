@@ -628,7 +628,7 @@
       ]
     },
     {
-      "line": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: tell you, before whatever comes next, that you matter to him and that he'll be back; thank you for the night on the stairs and the stool kept at the bar; then say goodnight. No questions about his plans.",
+      "line": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: tell you, before whatever comes next, that you matter to him and that he'll be back; thank you for the night on the stairs and the stool kept at the bar; then say goodnight. No questions about his plans.",
       "when": [
         {
           "act": "4"
@@ -646,7 +646,7 @@
       ]
     },
     {
-      "line": "Tonight the cat is no longer trying to make it as a musician: he made it, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: thank you properly for everything, and then say goodnight.",
+      "line": "Tonight the cat is no longer trying to make it as a musician: he made it, his name is clear, and his career can wait till morning. What he is trying to do right now, in his options, from the very first: thank you properly for everything, and then say goodnight.",
       "when": [
         {
           "act": "4"
@@ -1052,7 +1052,7 @@
           }
         }
       ],
-      "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at."
+      "line": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall."
     },
     {
       "id": "hired",
@@ -1070,7 +1070,7 @@
           }
         }
       ],
-      "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front."
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front."
     },
     {
       "id": "prime-slot-plan",
@@ -1155,7 +1155,7 @@
           ]
         }
       ],
-      "line": "One milk, no ice. Purr-fectly chilled, and on the house, kid."
+      "line": "One milk, no ice. On the house — just don't tell the crows, they'll start charging rent on the saucer."
     },
     {
       "id": "milk-for-omelette",
@@ -1181,7 +1181,7 @@
           }
         }
       ],
-      "line": "Milk for Gordon's test? Here, a fresh glass. Don't drink this one, kid."
+      "line": "Milk for Gordon's omelette? Here. Try not to drink the ingredients this time."
     },
     {
       "id": "invited-to-rehearsals",
@@ -1418,7 +1418,7 @@
         "prove-local"
       ],
       "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street — though she only signs her approval for real Punlanders with a key to a flat of their own.",
-      "line": "Russell only takes the approval of a long-standing Punlander. Meet the Mayor — her office is off the High Street, though she'll want proof you actually live here.",
+      "line": "Mmmm... long standing... try the Mayor, off the High Street. Fair warning: she treats a front-door key like a knighthood.",
       "own": true
     },
     {
@@ -1427,7 +1427,7 @@
         "ask-job"
       ],
       "fact": "You're short a paw tonight. You'll give the cat a trial: get the empty Holding Pen ready for tonight's show (connect the amps on the stage, clean the bathroom down there), then go through to the kitchen and pass Gordon Ram-sey's cooking test. Do all three and the job is his, with wages.",
-      "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
+      "line": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall.",
       "own": true
     },
     {
@@ -1436,7 +1436,7 @@
         "ask-hired"
       ],
       "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
-      "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front.",
       "own": true
     },
     {
@@ -1466,7 +1466,7 @@
         "own-song"
       ],
       "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. There's a flyer for them pinned on the Co-op's noticeboard.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard.",
+      "line": "Songwriting? There's a fella calling himself the Song Master above the High Street. Pinned a flyer on the Co-op noticeboard, if you can find it under the lost-cat posters.",
       "spread": true
     },
     {
@@ -1503,7 +1503,7 @@
         "bring-cheese"
       ],
       "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon — unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
+      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
       "spread": true
     },
     {
@@ -1513,7 +1513,7 @@
         "connect-amps"
       ],
       "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
+      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
       "spread": true
     }
   ],

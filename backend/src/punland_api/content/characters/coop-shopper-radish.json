@@ -110,7 +110,7 @@
         "get-egg"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
+      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
       "spread": true
     },
     {
@@ -120,7 +120,7 @@
         "get-milk"
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
       "spread": true
     }
   ],

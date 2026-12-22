@@ -805,7 +805,7 @@
         "prove-local"
       ],
       "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street — though she only signs her approval for real Punlanders with a key to a flat of their own.",
-      "line": "Russell only takes the approval of a long-standing Punlander. Meet the Mayor — her office is off the High Street, though she'll want proof you actually live here.",
+      "line": "Mmmm... long standing... try the Mayor, off the High Street. Fair warning: she treats a front-door key like a knighthood.",
       "effects": [
         {
           "learn": "mayor-is-punlander"
@@ -826,7 +826,7 @@
         "where-musicians"
       ],
       "fact": "The music lot all go to The Three Crows, a pub up the road. You never give the way in words: you take the cat's map and mark The Three Crows on it, with three little crows.",
-      "line": "Hand it here. You are here: the coach station. And... there: The Three Crows. I've drawn three crows on it. Accuracy is the law, son.",
+      "line": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid.",
       "common": false,
       "effects": [
         {
@@ -857,7 +857,7 @@
         "ask-job"
       ],
       "fact": "You're short a paw tonight. You'll give the cat a trial: get the empty Holding Pen ready for tonight's show (connect the amps on the stage, clean the bathroom down there), then go through to the kitchen and pass Gordon Ram-sey's cooking test. Do all three and the job is his, with wages.",
-      "line": "A job? Prove it. Connect the amps downstairs, clean the bathroom, then cook Gordon something he won't shout at.",
+      "line": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall.",
       "mentions": [
         "trial chores",
         "cooking test"
@@ -890,7 +890,7 @@
         "ask-hired"
       ],
       "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
-      "line": "Amps humming, bathroom sparkling, and Gordon didn't shout. You're hired, kid. Twenty, up front.",
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front.",
       "effects": [
         {
           "reachGoal": "hired"
@@ -1396,7 +1396,7 @@
         "get-address"
       ],
       "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
-      "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
+      "line": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required — my boiler doesn't run on dreams.",
       "mentions": [
         "rooms on Gutter Lane",
         "lets cheap rooms"
@@ -1455,7 +1455,7 @@
         "own-song"
       ],
       "fact": "Somebody who calls himself the Song Master gives songwriting lessons, up above the High Street. There's a flyer for them pinned on the Co-op's noticeboard.",
-      "line": "A song of your own? The Song Master gives songwriting lessons above the High Street. There's a flyer for them on the Co-op noticeboard.",
+      "line": "Songwriting? There's a fella calling himself the Song Master above the High Street. Pinned a flyer on the Co-op noticeboard, if you can find it under the lost-cat posters.",
       "effects": [
         {
           "learn": "sm-gives-lessons"
@@ -2073,7 +2073,7 @@
         "get-approval"
       ],
       "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "A long-standing Punlander? Try the Mayor — nobody's got deeper roots in Punland than her. Russell won't argue with her seal.",
+      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
       "effects": [
         {
           "learn": "mayor-is-punlander"
@@ -2134,7 +2134,7 @@
         "new-string"
       ],
       "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
       "spread": {
         "among": [
           "snoop-hog",
@@ -2162,7 +2162,7 @@
         "bring-cheese"
       ],
       "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon — unless the munchies hit him! Feed him something cooked with fresh herbs and he'll unchain that cheese himself.",
+      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2184,7 +2184,7 @@
         "connect-amps"
       ],
       "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those Holding Pen amps? Nobody remembers which lead goes where without the diagram — Mr P. Ano keeps an amp manual in his music shop on the High Street.",
+      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
       "spread": {
         "among": [
           "bartender",
@@ -2206,7 +2206,7 @@
         "get-egg"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
+      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
       "spread": {
         "among": [
           "cluck-berry",
@@ -2231,7 +2231,7 @@
         "get-milk"
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
       "spread": {
         "among": [
           "pub-regular-badger",

@@ -281,11 +281,6 @@
       "model": "object/cheese-bell"
     },
     {
-      "id": "cheese-bell-empty",
-      "name": "Empty glass bell",
-      "model": "object/cheese-bell-empty"
-    },
-    {
       "id": "strings-rack-full",
       "name": "String rack",
       "model": "object/strings-rack-full"
@@ -464,6 +459,11 @@
       "id": "balloon-guitar",
       "name": "Balloon guitar",
       "model": "object/balloon-guitar"
+    },
+    {
+      "id": "cheese-bell-empty",
+      "name": "Empty glass bell",
+      "model": "object/cheese-bell-empty"
     },
     {
       "id": "spray-can",

@@ -148,7 +148,7 @@
           "text": "The cat has no job yet, and you only let rooms to working folk."
         }
       ],
-      "line": "A working cat? Then hello: the room on Gutter Lane is yours. Here's the key. Rent comes out of your wages, and don't touch the boiler."
+      "line": "A steady job? Then the room on Gutter Lane is yours. Here's the key — rent comes out of your wages, and don't look the boiler in the eye."
     },
     {
       "id": "let-felix-in",
@@ -201,7 +201,7 @@
         "get-address"
       ],
       "fact": "Lionel Rent-chie lets cheap rooms on Gutter Lane, but only to folk with a job in town.",
-      "line": "Hello, is it a room you're looking for? I let rooms on Gutter Lane, darling. Only to folk with a job, mind.",
+      "line": "A room? I've got a cosy little number on Gutter Lane, darling. Steady job required — my boiler doesn't run on dreams.",
       "own": true
     },
     {

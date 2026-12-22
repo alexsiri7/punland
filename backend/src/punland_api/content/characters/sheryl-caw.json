@@ -206,7 +206,7 @@
           }
         }
       ],
-      "line": "Want our stage, honey? I'm Sheryl Caw, and all three of us say yes or nobody plays: me, Edgar Allan Caw and Russell Caw."
+      "line": "Want our stage, darling? I'm Sheryl Caw. All three of us say yes or nobody plays: me, Edgar Allan Caw, and Russell Caw."
     },
     {
       "id": "saw-broken-guitar",
@@ -226,7 +226,7 @@
           }
         }
       ],
-      "line": "This guitar is broken! Sheryl Caw doesn't do broken, honey. Come back when you have a properly fixed one."
+      "line": "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — come back when it plays."
     },
     {
       "id": "saw-working-guitar",
@@ -244,7 +244,7 @@
           }
         }
       ],
-      "line": "A guitar that works. Caw! Sheryl Caw agrees: you can play."
+      "line": "Now that's a proper guitar. You've got Sheryl Caw's yes."
     }
   ],
   "goals": [

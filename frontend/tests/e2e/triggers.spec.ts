@@ -263,7 +263,7 @@ test('The bartender without the AI', async ({ page }) => {
   await useItemOn(page, content.brokenGuitar, content.bartender);
   await expect(game(page)).toHaveAttribute('data-say', /music shop on the High Street/i, { timeout: 15_000 });
   await useItemOn(page, content.brokenGuitar, content.bartender);
-  await expect(game(page)).toHaveAttribute('data-say', /Meet the Mayor/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /try the Mayor/i, { timeout: 15_000 });
   await openMap(page);
   await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
 });
@@ -309,7 +309,7 @@ test('Without the AI, the map handed to the cop', async ({ page }) => {
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await withAnUnmarkedMap(page);
   await useItemOn(page, content.mapItem, content.cop);
-  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /three little crows on it/i, { timeout: 15_000 });
   await skipLines(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
@@ -385,7 +385,7 @@ test('Without the AI, the Mayor grants her approval when shown the flat key', as
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheMayors(page, ['broken-guitar', 'map', 'gutter-lane-key']);
   await useItemOn(page, /key to gutter lane/i, content.mayor);
-  await expect(game(page)).toHaveAttribute('data-say', /official seal of approval/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /official seal/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /mayor's approval/i)).toBeAttached({ timeout: 15_000 });
 });
 
@@ -482,8 +482,8 @@ test('The cop when the AI is out for the day', async ({ page }) => {
   await expect(conversation(page).getByRole('textbox')).toBeHidden();
   await conversation(page).getByRole('button', { name: 'Show: Map' }).click();
   // What showing it sets off is said in the chat drawer (dialogue spec, "One place for a chat").
-  await expect(game(page)).toHaveAttribute('data-say', /three crows on it/i, { timeout: 15_000 });
-  await expect(conversation(page)).toContainText(/three crows on it/i);
+  await expect(game(page)).toHaveAttribute('data-say', /three little crows on it/i, { timeout: 15_000 });
+  await expect(conversation(page)).toContainText(/three little crows on it/i);
   await skipLines(page);
   await clickHotspot(page, content.wayOut);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 10_000 });
@@ -613,7 +613,7 @@ test('Show mid-chat works with the AI off', async ({ page }) => {
   await expect(conversation(page)).toContainText('show me what you have got');
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
-  await expect(conversation(page)).toContainText('A guitar that works. Caw! Sheryl Caw agrees: you can play.');
+  await expect(conversation(page)).toContainText("Now that's a proper guitar. You've got Sheryl Caw's yes.");
   await expectReached(page, 'working-guitar');
 });
 
@@ -630,7 +630,7 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
   // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
-  await expect(conversation(page)).toContainText("The map won't help with that.");
+  await expect(conversation(page)).toContainText("I don't think it's lost.");
   await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )working-guitar( |$)/);
   await expect(conversation(page)).not.toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
@@ -638,6 +638,6 @@ test('Show unrelated item mid-chat with the AI off says its noUse line and keeps
   // The chat continues: showing the working guitar next still fires saw-working-guitar.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
-  await expect(conversation(page)).toContainText('A guitar that works. Caw! Sheryl Caw agrees: you can play.');
+  await expect(conversation(page)).toContainText("Now that's a proper guitar. You've got Sheryl Caw's yes.");
   await expectReached(page, 'working-guitar');
 });

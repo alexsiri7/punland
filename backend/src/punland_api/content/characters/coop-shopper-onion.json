@@ -129,7 +129,7 @@
         "new-string"
       ],
       "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Only thing tougher than steel in Punland is a strand of the Mayor's golden mane. She keeps a hairbrush by her makeup station in her office.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
       "spread": true
     },
     {
@@ -139,7 +139,7 @@
         "get-egg"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs at the Co-op? The chick guarding them has the hiccups — water won't touch 'em, only a sudden fright will, though she swears she can't even think of a single thing that scares her!",
+      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
       "spread": true
     },
     {
@@ -149,7 +149,7 @@
         "get-milk"
       ],
       "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask the bartender behind the bar at The Three Crows — she pours a glass on the house.",
+      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
       "spread": true
     }
   ],

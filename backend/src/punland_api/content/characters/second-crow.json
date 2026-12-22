@@ -209,7 +209,7 @@
           }
         }
       ],
-      "line": "Another hopeful. I am Edgar Allan Caw, and all three of us must agree: me, Sheryl Caw and Russell Caw. It has never been done quickly."
+      "line": "Another hopeful. I'm Edgar Allan Caw. All three of us must agree: me, Sheryl Caw, and Russell Caw. It rarely ends well."
     },
     {
       "id": "asked-for-song",
@@ -234,7 +234,7 @@
           }
         }
       ],
-      "line": "As for me, Edgar Allan Caw: bring me a song of your own. Not a cover. Yours."
+      "line": "I'm Edgar Allan Caw. Bring me a song of your own — not a cover, not the radio. Yours."
     },
     {
       "id": "asked-for-song-fixed",
@@ -262,7 +262,7 @@
           }
         }
       ],
-      "line": "As for me, Edgar Allan Caw: bring me a song of your own. Not a cover. Yours."
+      "line": "Nice guitar. Still doesn't write the song. Bring me something of your own."
     },
     {
       "id": "heard-own-song",
@@ -280,7 +280,7 @@
           }
         }
       ],
-      "line": "Now that's a song of your own. Edgar Allan Caw agrees."
+      "line": "Now that's a real song. Annoyingly good, actually. You have my yes."
     }
   ],
   "goals": [

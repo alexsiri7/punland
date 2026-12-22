@@ -9,8 +9,8 @@ import { type Command, load, play } from './support/modules';
 // The Song Master lets nobody up without cheese: the first buzz sends the cat looking for some.
 const NO_CHEESE = 'No cheese, no visitors. Good day.';
 const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
-const MAP_NO_USE = "The map won't help with that.";
-const SHERYL_TURNS_IT_DOWN = "This guitar is broken! Sheryl Caw doesn't do broken, honey. Come back when you have a properly fixed one.";
+const MAP_NO_USE = "I don't think it's lost.";
+const SHERYL_TURNS_IT_DOWN = "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — come back when it plays.";
 const FIRST_SHOW = 'All three crows agree. My first show, at The Three Crows!';
 
 async function newGame() {

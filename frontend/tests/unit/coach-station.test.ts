@@ -149,7 +149,7 @@ describe('the coach station', () => {
     // The scripted exchange as before: his line, the cat's thanks, and his last word.
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(said.slice(-3)).toEqual([
-      expect.stringMatching(/three crows on it/i),
+      expect.stringMatching(/three little crows on it/i),
       "Thanks! Now I can't get lost.",
       'Sure you can kid. Now scram!',
     ]);
@@ -157,7 +157,7 @@ describe('the coach station', () => {
     // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.
     let step = apply(content, play(newGame(content), markedMap.slice(0, -1)).state, markedMap.at(-1)!);
     while (step.state.walk && !step.state.cue) step = apply(content, step.state, { type: 'tick', dtMs: 50 });
-    expect(step.state.saying?.line).toMatch(/three crows on it/i);
+    expect(step.state.saying?.line).toMatch(/three little crows on it/i);
     expect(step.state.cue).toMatchObject({ line: true });
     const again = play(state, [{ type: 'select', item: 'map' }, activate('cop')]);
     // Marked already, the map handed to him again only opens his chat (the story's, in Annie).
@@ -544,7 +544,7 @@ describe('the guitar mended at the music shop', () => {
     };
     const { state, events } = play(withKey, [activate('mayor'), leave, { type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
     expect(fired(events)).toEqual(['mayor/gave-mane']);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/official seal of approval/i) }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/official seal/i) }));
     expect(state.inventory.carried).toContain('mayors-approval');
     expect(apply(content, { ...state, talking: 'mayor' }, fire('mayor', 'gave-mane')).events).toEqual([]);
   });
