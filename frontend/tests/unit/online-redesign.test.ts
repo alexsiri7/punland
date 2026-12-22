@@ -82,7 +82,10 @@ describe('Online World Redesign', () => {
     }
 
     // Accepting gives deadpan browser-cookie and crosses into The Bird Place (feed) with unclaimed plot
-    const accepted = play(s, { type: 'choose', option: 0 }).state;
+    const arrived = play(s, { type: 'choose', option: 0 }).state;
+    // Billy Gruff is there, and the chat with him opens (Alex, 2026-12-22).
+    expect(arrived.talking).toBe('pub-regular-goat');
+    const accepted = play(arrived, { type: 'leave' }).state;
     expect(accepted.flags['cookies-accepted']).toBe(true);
     expect(accepted.inventory.carried).toContain('browser-cookie');
     expect(accepted.room).toBe('feed');
@@ -97,7 +100,9 @@ describe('Online World Redesign', () => {
     expect(isPresent(content, accepted, likes)).toBe(false);
 
     // Claiming the plot creates the band page and swaps the empty plot for the finished Band Page
-    const built = play(accepted, { type: 'activate', hotspot: 'create-page' }).state;
+    const building = play(accepted, { type: 'activate', hotspot: 'create-page' }).state;
+    expect(building.talking).toBe('pub-regular-goat');
+    const built = play(building, { type: 'leave' }).state;
     expect(built.flags['page-made']).toBe(true);
     expect(built.goals).toContain('make-page');
     expect(isPresent(content, built, createPlot)).toBe(false);

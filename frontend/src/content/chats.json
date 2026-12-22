@@ -401,7 +401,7 @@
           },
           {
             "ask": "How would I get people following my music?",
-            "reply": "Online's easy, you make yourself a page and folk follow you there, and I might be the first to purr along."
+            "reply": "Online, they tell me. Folk make themselves a page and other folk follow it, and I might be the first to purr along."
           },
           {
             "ask": "What are the crows like today?",
@@ -485,6 +485,9 @@
               "entry": "paws",
               "atMost": 1
             }
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "The cat isn't top of the charts yet, so the prime slot isn't his, however nicely he asks. If he asks how to climb, chat about it the way you'd gossip: acts climb with a proper band behind them, a good look, folk following them online, and songs people remember. You know the ways in this town: rehear",
@@ -634,16 +637,16 @@
         "opening": "Not a bad first night, that. Drink your milk and tell me how high you're aiming.",
         "topics": [
           {
-            "ask": "How do I get the top slot downstairs?",
-            "reply": "Top the Punland Charts on the board down there, past the dog, and it's yours. You'll want a musician in your band first, just one to start."
+            "ask": "What does it take to get noticed in this town?",
+            "reply": "Being findable, for a start. Folk go home humming your song and then they can't find you anywhere."
           },
           {
-            "ask": "What else do I need besides a band?",
-            "reply": "A page online so folk can follow you between shows, with your band name right across the top of it."
+            "ask": "What would I even put on a page?",
+            "reply": "Your name and what you play, I'd have thought. I've never made one, somebody on there will show you."
           },
           {
-            "ask": "I don't have any songs yet. What do I do?",
-            "reply": "Good ones come in dreams, so lie down on your bed. From tomorrow you work my bar nightly, so one big thing a day; now off to Gutter Lane."
+            "ask": "What do I do tomorrow?",
+            "reply": "Your days are your own, but it's one big thing a day, because from tomorrow you're behind this bar every night."
           }
         ]
       },
@@ -662,10 +665,10 @@
             }
           },
           {
-            "flag": "band-name-asked"
+            "shown": "top-charts"
           }
         ],
-        "note": "You have already given the cat your ideas for the prime slot: a musician in the band, a page online, a band name, a new song, then the top of the Punland Charts. Don't repeat the whole list: nudge him, gently and in passing, toward whichever of them he hasn't done yet.",
+        "note": "The cat knows what it takes to get the prime slot now: a musician in the band, a band name, a new song, then the top of the Punland Charts. He heard it online, from Billy Gruff, the goat who sits at your bar. Don't repeat the whole list: nudge him, gently and in passing, toward whichever of them he ",
         "opening": "Back again? Pull up a stool; the crows have been eyeing the door tonight, and a band won't put itself together.",
         "topics": [
           {
@@ -705,6 +708,9 @@
                 "atLeast": 1
               }
             }
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "Still undone: he has nobody in his band yet. The musicians each have a favourite haunt: Elvis Parsley, Frank Sinatrout and Ozzy Owlsbourne like your pub; Bob Marrow busks on the High Street; Mariah Carrot struts up and down the High Street; Jimi Hen-dricks likes Mr P. Ano's music shop; Hare Styles h",
@@ -725,7 +731,7 @@
         ]
       },
       {
-        "id": "brief-20",
+        "id": "before-page",
         "when": [
           {
             "act": "2"
@@ -743,13 +749,22 @@
           },
           {
             "not": {
+              "shown": "top-charts"
+            }
+          },
+          {
+            "not": {
               "goal": "make-page"
             }
           }
         ],
-        "note": "Still undone: he has no page online yet, so folk can't follow him between shows.",
-        "opening": "Evening, love, what'll it be? You look like a cat with a tune in him and nowhere to put it.",
+        "note": "You have told the cat your one idea for getting to the top: a page online. He hasn't made it yet. That is all you have for him: if he asks what else a band needs, tell him to get the page up first, and that somebody online will know the rest. Don't guess at any other steps. He works your bar every e",
+        "opening": "Evening, love. Is that page of yours up yet, or are you still thinking about it?",
         "topics": [
+          {
+            "ask": "What does a band need besides a page?",
+            "reply": "I pour the drinks, love, I don't run the bands. Get the page up, and somebody on there will know."
+          },
           {
             "ask": "Who are all these birds along the bar?",
             "reply": "The Three Crows, the ones who pick who plays downstairs, and they're in a mood tonight, so I'd mind your whiskers."
@@ -761,6 +776,49 @@
           {
             "ask": "Did you always work behind this bar?",
             "reply": "I grew up in the flat upstairs, so it's less a job and more a long-running habit, like purring."
+          }
+        ]
+      },
+      {
+        "id": "page-made",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "goal": "prime-slot"
+            }
+          },
+          {
+            "flag": "band-name-asked"
+          },
+          {
+            "not": {
+              "shown": "top-charts"
+            }
+          },
+          {
+            "goal": "make-page"
+          }
+        ],
+        "note": "The cat has made his page online, and you're proud of him. What a band needs next, you honestly don't know: you pour drinks, you don't run bands. If he asks, tell him to ask around on The Bird Place, where his page is: somebody on there will know. Don't guess at any other steps.",
+        "opening": "There he is, online and everything. I had a regular read your page out to me twice.",
+        "topics": [
+          {
+            "ask": "Do you know what a band needs next?",
+            "reply": "Not a whisker of an idea. Ask around on The Bird Place, there's always somebody on there who knows better."
+          },
+          {
+            "ask": "Did you like my page?",
+            "reply": "It had your name on it and no spelling mistakes, which puts you ahead of half the acts on that wall."
+          },
+          {
+            "ask": "Why don't you have a page?",
+            "reply": "And have the regulars talk to me at home as well? I'd run out of lives."
           }
         ]
       },
@@ -785,6 +843,9 @@
             "not": {
               "bandNamed": true
             }
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "Still undone: his band has no name yet. Tease him that nobody chants for \"the cat and friends\", and tell him to put a name up on his page, right across the top where folk will see it. Don't make up a name for him: that's his to choose.",
@@ -825,6 +886,9 @@
             "not": {
               "flag": "wrote-act2-song"
             }
+          },
+          {
+            "shown": "top-charts"
           }
         ],
         "note": "Still undone: he hasn't written his new song yet. The good ones come in dreams: he should lie down on the bed in his room on Gutter Lane and dream one up.",
@@ -7845,6 +7909,9 @@
         "when": [
           {
             "act": "2"
+          },
+          {
+            "goal": "make-page"
           }
         ],
         "note": "Online you are @OldBridgeBilly, the lad's band's biggest fan: you like and repost everything they put up, usually with a comment about how it's built sturdier than most bridges. You'd never admit to being a fan out loud at the bar, though.",
@@ -7865,6 +7932,111 @@
           {
             "ask": "Who's the leek next to you?",
             "reply": "Talks about his allotment every night, lad, and I nod along because one day he'll bring me the cabbage leaves."
+          }
+        ]
+      },
+      {
+        "id": "bird-place-page",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "visited": "feed"
+          },
+          {
+            "not": {
+              "goal": "make-page"
+            }
+          }
+        ],
+        "note": "You and the cat have run into each other on The Bird Place, online, where you spend half your day as @OldBridgeBilly. There's no stool here, no pint and no beer mats. He's holding a phone exactly like one you used to have. Yours went missing long ago and you've no idea where; the one you've got now ",
+        "opening": "First time over the bridge, lad? I've checked it. It's sound, for a biscuit.",
+        "topics": [
+          {
+            "ask": "Where did you lose your phone?",
+            "reply": "If I knew that, lad, it wouldn't be lost. I put it down, I looked round, and it was gone."
+          },
+          {
+            "ask": "I found this one in a box at the pub. Is it yours?",
+            "reply": "There were hundreds of them about, lad. Somebody will be missing it, mind, so good luck finding them."
+          },
+          {
+            "ask": "What makes a good page?",
+            "reply": "Same as a good bridge. Sound foundations, nothing wobbling, and your name on the front."
+          },
+          {
+            "ask": "Who are all these birds?",
+            "reply": "Folk with opinions. I had a row with six of them before breakfast, and I won."
+          }
+        ]
+      },
+      {
+        "id": "bird-place-plan",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "goal": "make-page"
+          },
+          {
+            "not": {
+              "shown": "top-charts"
+            }
+          },
+          {
+            "not": {
+              "goal": "prime-slot"
+            }
+          }
+        ],
+        "note": "The cat has just put up his page on The Bird Place, on the empty plot in the corner, and you watched him do it. It's sound work and you'd say so, grudgingly. You have watched every band that ever played in The Holding Pen from the same spot for twenty years, so you know exactly which ones stood up a",
+        "opening": "I've inspected that page of yours, lad. No cracks. I'd let a cart over it.",
+        "topics": [
+          {
+            "ask": "How do you know so much about bands?",
+            "reply": "Twenty years I've stood in The Holding Pen watching them, lad. Some stood up. Most fell down."
+          },
+          {
+            "ask": "What brings a band down?",
+            "reply": "One leg. Same as a bridge. You want something on the other side holding it up."
+          },
+          {
+            "ask": "Was that a compliment?",
+            "reply": "You've goat to be joking. It was an inspection."
+          }
+        ]
+      },
+      {
+        "id": "bird-place-after",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "shown": "top-charts"
+          },
+          {
+            "not": {
+              "goal": "prime-slot"
+            }
+          }
+        ],
+        "note": "You have already told the cat what holds a band up: somebody else in the band, a band name, a new song, a tape of himself rehearsing, then the top of the Punland Charts. Don't go through the list again unless he asks. Ask how the building work is going, and be hard to impress. Who might join him, yo",
+        "opening": "How's the building work, lad? And don't say fine, I can hear it from here.",
+        "topics": [
+          {
+            "ask": "Who'd join a band with me?",
+            "reply": "No idea, lad. Ask behind the bar at The Three Crows, she hears everything."
+          },
+          {
+            "ask": "Did you ever find your phone?",
+            "reply": "Never. I'm not over it, and I'll thank you not to butt in."
+          },
+          {
+            "ask": "Are you a fan of ours?",
+            "reply": "A fan? I'm a neighbour with a strong interest in structures."
           }
         ]
       },

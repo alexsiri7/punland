@@ -19,6 +19,8 @@ const act2Online = {
   act: "2",
   day: 1,
   goals: [],
+  // Billy Gruff has told him what a band needs, so clicking him tags him (Alex, 2026-12-22).
+  addedGoals: ["prime-slot", "top-charts"],
   flags: { "page-made": true, "online-open": true },
   stats: { followers: 9, musicians: 0, practice: 0, instruments: 0 },
 };

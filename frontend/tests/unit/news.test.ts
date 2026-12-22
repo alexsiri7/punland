@@ -41,6 +41,8 @@ const online = (room: string, more: Partial<GameState> = {}): GameState => ({
   room,
   at: content.rooms[room]!.start ?? newGame(content).at,
   visited: ["coach-station", room],
+  // Billy Gruff has told him what a band needs, so clicking him tags him (Alex, 2026-12-22).
+  addedGoals: ["prime-slot", "top-charts"],
   ...more,
 });
 
