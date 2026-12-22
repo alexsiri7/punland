@@ -1686,6 +1686,8 @@ function interact(
  */
 /** The player's question to a musician with a band deal (choose: plays), while it is not ready to give (#608). */
 export const JOIN_QUESTION = 'Ask: will you join my band?';
+/** The question of a deal not told yet, that no band is joined by. */
+export const REVEAL_QUESTION = 'Ask: what would it take?';
 
 export function offers(content: Content, state: GameState, character: string): Offer[] {
   const hotspots = roomOf(content, state.room).hotspots.filter(
@@ -1752,7 +1754,7 @@ export function offers(content: Content, state: GameState, character: string): O
         joinAskAdded = true;
         return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: JOIN_QUESTION, joins: true as const }];
       }
-      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: 'Ask: what would it take?' }];
+      return [{ kind: 'deal', deal: deal.id, action: 'reveal', text: REVEAL_QUESTION }];
     }
     // A band deal not ready yet is still asked (#608): the character says what it still wants.
     if (ds === 'stated' && joins) {

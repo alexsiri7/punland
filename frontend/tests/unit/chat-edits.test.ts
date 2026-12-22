@@ -1,12 +1,14 @@
 // Dev mode's "Edit chat" (scenes spec, "Fixing a chat", Alex 2026-12-16): the chat just had, its
 // lines fixed by hand, is kept in Annie as the character's written chat for where the story is now.
 import { describe, expect, it, vi } from 'vitest';
-import { type ActId, type ChatStage, goalAsk, goalTree, type WrittenChats, newGame } from '../../src/domain';
+import { type ActId, type ChatStage, type Condition, type Effect, goalAsk, goalTree, type WrittenChats, newGame } from '../../src/domain';
 import { loadContent, readContent } from '../../src/content';
-import { conditionPicker, giftPicker, stageContext } from '../../src/app/chatConditions';
-import { chatEditing, editedStages, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat } from '../../src/app/chatEdits';
+import { conditionPicker, giftPicker } from '../../src/app/chatConditions';
+import { chatEditing, editedStages, editTargets, fixedChat, NEW_STAGE, saveLinesToAnnie, saveToAnnie, targetStage, withFixedChat, withoutOthersOpening } from '../../src/app/chatEdits';
+import { asStored, momentOf, refOf, ruleAt, storyMoments } from '../../src/app/storyRules';
 import { overlayChats, writtenChats } from '../../src/app/writtenChats';
 import { type EditableLine, type EditedLine, keptAsIs } from '../../src/presentation/ui';
+import { type ChatEditorOptions, withGifts } from '../../src/presentation/ui/chatEditor';
 import shipped from '../../src/content/chats.json';
 
 const content = loadContent();
@@ -72,6 +74,23 @@ describe('Fixing a chat', () => {
     });
   });
 
+  it('keeps a stage’s own opening when the chat opened with another’s, which gets the opening as reworded', () => {
+    const stages: ChatStage[] = [
+      { id: 'before', opening: 'Lost, son?', topics: [] },
+      { id: 'after', opening: 'You again.', topics: [] },
+    ];
+    const lines = (opening: string): EditedLine[] => [
+      { by: 'cop', text: opening, was: 'Lost, son?' },
+      { by: 'player', text: 'Where is the pub?', was: 'Where is the pub?' },
+      { by: 'cop', text: 'There.', was: 'There.' },
+    ];
+    expect(withoutOthersOpening(lines('Lost, son?'), stages, 'after', 'cop')).toEqual({ lines: lines('').slice(1) });
+    expect(withoutOthersOpening(lines('Lost, kid?'), stages, 'after', 'cop').opened).toEqual({ ...stages[0], opening: 'Lost, kid?' });
+    // Its own, or one no stage has (the AI's), stays with the chat.
+    expect(withoutOthersOpening(lines('Lost, kid?'), stages, 'before', 'cop').lines).toHaveLength(3);
+    expect(withoutOthersOpening([{ by: 'cop', text: 'Hm.', was: 'Hm.' }], stages, 'after', 'cop').lines).toHaveLength(1);
+  });
+
   it('offers the stages that hold now, most particular first, and a new stage for this act', () => {
     const state = { ...newGame(content), act: '2' as ActId };
     expect(editTargets(chats, content, state, 'cop').map((t) => t.id)).toEqual(['act-2', 'base', NEW_STAGE]);
@@ -102,12 +121,12 @@ describe('Fixing a chat', () => {
   });
 
   it('keeps what an option gives, told in words', () => {
-    const gifts = giftPicker(content);
-    const pub = gifts.make('place', 'crows-marked');
+    const gifts = giftPicker(content).written;
+    const pub = gifts.make({ kind: 'place', thing: 'crows-marked' });
     expect(pub).toEqual({ set: 'crows-marked', to: true });
-    expect(gifts.describe(pub)).toBe('puts on the map The Three Crows');
+    expect(gifts.describe(pub)).toBe('Puts on the map The Three Crows');
     expect(gifts.read(pub)).toEqual({ kind: 'place', thing: 'crows-marked' });
-    expect(gifts.make('give', 'map')).toEqual({ give: 'map' });
+    expect(gifts.make({ kind: 'give', thing: 'map' })).toEqual({ give: 'map' });
     const stage = { id: 'base', opening: 'Evening.', topics: [{ ask: 'Got a map?', reply: 'Here.', when: [{ act: '1' as ActId }] }] };
     const [kept] = editedStages(stage, [stage], [], [{ ask: 'Got a map?', gives: [pub] }], 'cop');
     expect(kept!.topics).toEqual([{ ...stage.topics[0], gives: [pub] }]);
@@ -117,13 +136,144 @@ describe('Fixing a chat', () => {
     const picker = conditionPicker(content, { ...newGame(content), act: '2' as ActId });
     const member = { not: { inBand: 'hare-styles' } } as never;
     expect(picker.read(member)).toEqual({ kind: 'not:inBand', thing: 'hare-styles' });
-    expect(picker.make('not:inBand', 'hare-styles')).toEqual(member);
+    expect(picker.make({ kind: 'not:inBand', thing: 'hare-styles' })).toEqual(member);
     expect(picker.describe(member)).toBe('not in his band: Hare Styles');
     expect(picker.holds?.(member)).toBe(true);
-    expect(picker.read({ week: { atMost: 1 } })).toBeNull();
+    expect(picker.read({ week: { atMost: 1 } })).toEqual({ kind: 'week:atMost', number: 1 });
     expect(picker.describe({ week: { atMost: 1 } })).toBe('the week: at most 1');
-    expect(stageContext(picker, [])).toBe('any time');
-    expect(stageContext(picker, [{ act: '2' as ActId }])).toBe('it is Act 2: Building the career');
+  });
+
+  it('picks every condition and gift the game uses, and makes the same one again, but for a few told in words', () => {
+    const conditions = conditionPicker(content, newGame(content));
+    const { story, changes } = giftPicker(content);
+    const inWords = new Set<string>();
+    let [asked, given] = [0, 0];
+    const visit = (value: unknown): void => {
+      if (typeof value !== 'object' || value === null) return;
+      for (const [key, held] of Object.entries(value)) {
+        if (Array.isArray(held) && ['when', 'requires', 'opensWhen', 'closesWhen', 'presentWhen'].includes(key))
+          for (const condition of held as Condition[]) {
+            asked += 1;
+            const pick = conditions.read(condition);
+            if (pick) expect(conditions.make(pick)).toEqual(condition);
+            else inWords.add(conditions.describe(condition));
+          }
+        if (Array.isArray(held) && key === 'effects')
+          for (const effect of (held as Effect[]).filter(changes)) {
+            given += 1;
+            const pick = story.read(effect);
+            if (pick) expect(story.make(pick)).toEqual(effect);
+            else inWords.add(story.describe(effect));
+          }
+        visit(held);
+      }
+    };
+    visit(content);
+    expect(asked).toBeGreaterThan(500);
+    expect(given).toBeGreaterThan(300);
+    // Told in words, never as data.
+    expect([...inWords].filter((words) => words.includes('{"'))).toEqual([]);
+  });
+
+  describe('What the story requires and gives', () => {
+    const MILK = 'Could I have glass of milk?';
+    const POURED = 'One milk, no ice. Purr-fectly chilled, and on the house, kid.';
+    const { changes } = giftPicker(content);
+
+    it('finds what each character does in chats where the game stores it, as it is stored', () => {
+      const files = filesOf() as Record<string, never>;
+      /** The list as the files hold it, which is as Annie does. */
+      const stored = ({ kind, id, path }: ReturnType<typeof refOf>): unknown => {
+        const lists = { character: ['characters', 'characters'], knowledge: ['knowledge', 'knowledge'], question: ['knowledge', 'questions'] } as const;
+        type Held = Record<string | number, unknown> & { id?: string }[];
+        const from = kind === 'room' || kind === 'conversation' ? files[`content/${kind}s/${id}.json`] : (files[`content/${lists[kind][0]}.json`]![lists[kind][1]] as Held).find((o) => o.id === id);
+        return path.reduce<unknown>((at, step) => (typeof step === 'object' ? (at as Held).find((o) => o.id === step.id) : (at as Held)[step as number]), from);
+      };
+      let lists = 0;
+      for (const character of Object.keys(content.characters)) {
+        for (const moment of storyMoments(content, newGame(content), character, changes)) {
+          expect(moment.title).not.toBe('');
+          for (const list of moment.lists) {
+            const held = 'conditions' in list ? list.conditions : list.effects;
+            expect(ruleAt(content, refOf(list.key)) ?? []).toEqual(held);
+            expect(stored(refOf(list.key)) ?? [], list.key).toEqual(asStored(content, held));
+            lists += 1;
+          }
+        }
+      }
+      expect(lists).toBeGreaterThan(300);
+    });
+
+    it('tells which of two moments a button set off: the one that happened last', () => {
+      const moments = storyMoments(content, newGame(content), 'bartender', changes);
+      const after = (...fired: string[]) => momentOf(content, { ...newGame(content), fired }, moments, (ask) => ask === MILK)?.fired;
+      expect(after('bartender/serve-milk')).toBe('bartender/serve-milk');
+      expect(after('bartender/serve-milk', 'bartender/milk-for-omelette')).toBe('bartender/milk-for-omelette');
+      expect(after()).toBe('bartender/serve-milk');
+    });
+
+    /** Edits the chat in which he asked the bartender for milk with the game's own button. */
+    async function milk() {
+      const own = structuredClone(content) as typeof content;
+      const state = { ...newGame(own), fired: ['bartender/serve-milk'] };
+      const backend = writtenChats({ content: own, state, offers: () => [] }, { turn: vi.fn() } as never, () => true, async () => ({ chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [] }] } }));
+      const sent: { path: string; body: { edits?: unknown[]; stage?: ChatStage } }[] = [];
+      const fetch = vi.fn(async (url: string, init: RequestInit) => {
+        sent.push({ path: url.split('/game/')[1]!, body: JSON.parse(init.body as string) });
+        return new Response('{}');
+      });
+      let opened: ChatEditorOptions;
+      const edit = chatEditing(() => ({ content: own, state, chats: backend.current }), { project: 'p1', token: 't' }, backend.rewrite, (_host, options) => (opened = options as ChatEditorOptions), fetch as never);
+      await edit('bartender', [{ by: 'bartender', text: 'Evening.' }, { by: 'player', text: MILK }, { by: 'bartender', text: POURED }], {} as HTMLElement);
+      return { own, opened: opened!, sent };
+    }
+
+    it('shows what asking for the milk requires and gives, and that it closes the chat', async () => {
+      const { opened } = await milk();
+      const [, asked, poured] = opened.lines;
+      expect(asked).toMatchObject({ when: 'story', button: true });
+      expect(asked!.story!.lists.map(({ label }) => label)).toEqual(['Requires', 'Gives']);
+      expect(asked!.story!.lists[1]).toMatchObject({ effects: [{ give: 'glass-of-milk' }, { set: 'milk-served', to: true }] });
+      // His answer is the trigger's own line, fixed where it is stored.
+      expect(poured!.automatic).toBe(POURED);
+      expect(opened.story!.some((moment) => moment === asked!.story)).toBe(false);
+      expect(opened.story!.length).toBeGreaterThan(3);
+    });
+
+    it('sends a changed requirement to where the game stores it, plays it from then on, and saves it again', async () => {
+      const { own, opened, sent } = await milk();
+      const [requires] = opened.lines[1]!.story!.lists;
+      const was = structuredClone(ruleAt(own, refOf(requires!.key)));
+      const lines = opened.lines.map(({ by, text, automatic }) => ({ by, text: automatic ?? text, was: text, ...(automatic && { automatic }) }));
+      const now = [{ act: '1' as ActId }];
+      expect(await opened.save(lines, 'base', { rules: [{ key: requires!.key, now }] })).toBeNull();
+      const path = ['triggers', { id: 'serve-milk' }, 'when'];
+      expect(sent.filter((s) => s.path === 'rules')).toEqual([{ path: 'rules', body: { edits: [{ kind: 'character', id: 'bartender', path, was, now }] } }]);
+      // The button and its answer are the game's: no written question is made of them.
+      expect(JSON.stringify(sent)).not.toContain(MILK);
+      expect(ruleAt(own, refOf(requires!.key))).toEqual(now);
+      // Saved again with nothing more changed, it is not sent again; changed again, it is told as it now is.
+      sent.length = 0;
+      expect(await opened.save(lines, 'base', { rules: [{ key: requires!.key, now }] })).toBeNull();
+      expect(sent.filter((s) => s.path === 'rules')).toEqual([]);
+      expect(await opened.save(lines, 'base', { rules: [{ key: requires!.key, now: [] }] })).toBeNull();
+      expect(sent.find((s) => s.path === 'rules')?.body.edits).toEqual([{ kind: 'character', id: 'bartender', path, was: now, now: [] }]);
+    });
+
+    it('keeps when the whole chat plays', async () => {
+      const { opened, sent } = await milk();
+      const stageWhen = [{ has: 'map' }] as never;
+      expect(await opened.save([], 'base', { stageWhen })).toBeNull();
+      expect(sent).toEqual([{ path: 'chats/bartender', body: { stage: { id: 'base', opening: 'Evening.', topics: [], when: stageWhen } } }]);
+    });
+
+    it('leaves what only plays where it is, and gives before the act or the chat ends', () => {
+      const effects = [{ say: 'Here.' }, { give: 'map' }, { wait: 100 }, { set: 'a', to: true }, { reachGoal: 'g' }] as unknown as Effect[];
+      const row = (was: unknown, now = was) => ({ was: was as Effect | null, read: () => now as Effect | null });
+      expect(withGifts(effects, changes, [row(effects[1], { give: 'pick' }), row(effects[4]), row(null, { closeChat: true }), row(null, { give: 'map' })])).toEqual([
+        { say: 'Here.' }, { give: 'pick' }, { wait: 100 }, { give: 'map' }, { reachGoal: 'g' }, { closeChat: true },
+      ]);
+    });
   });
 
   it('keeps only the cat’s and the character’s own lines editable', () => {
@@ -255,7 +405,7 @@ describe('Fixing a chat', () => {
       const goal = content.acts.flatMap((act) => goalTree(act)).find(({ goal }) => goal.ask === undefined)!.goal;
       const ask = goalAsk(goal);
       const made = await edited({ [ask]: 'Something else?' }, [{ by: 'player', text: ask }, { by: 'cop', text: 'No idea.' }]);
-      expect(made).toMatchObject({ lines: [], answer: expect.stringMatching(/makes this question from its objective's name/) });
+      expect(made).toMatchObject({ lines: [], answer: expect.stringMatching(/makes this question from the name of its objective or item/) });
     });
 
     it('never offers a line the cat says by himself as a question offline', async () => {

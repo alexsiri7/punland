@@ -767,6 +767,8 @@ export function createDialoguePanel(
     clearSource();
     options.replaceChildren();
     archive();
+    // It is in the log now: what the offer sets off comes after the player's words, not this again.
+    line.hidden = true;
     said.textContent = withBandName(offerEcho(offer), session.state.bandName);
     said.hidden = false;
     isOver = true;

@@ -128,7 +128,7 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   await expect(editor.getByRole('checkbox', { name: 'Closes the conversation' })).toHaveCount(1);
   await editor.getByRole('checkbox', { name: 'Closes the conversation' }).check();
   // Requirement: Fixing a chat, "Saying when an option shows".
-  await expect(editor).toContainText('Plays when:');
+  await expect(editor).toContainText('This chat plays when');
   await editor.getByRole('combobox', { name: 'When “A milk, please.” shows' }).selectOption('when');
   await editor.getByRole('combobox', { name: 'Condition', exact: true }).first().selectOption('not:has');
   await editor.getByRole('combobox', { name: 'Condition: which' }).first().selectOption('glass-of-milk');
@@ -154,6 +154,51 @@ test('Fixing a chat in dev mode', async ({ page }) => {
     opening: 'What can I get you?',
     topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.', ends: true, when: [{ not: { has: 'glass-of-milk' } }], gives: [{ set: 'crows-marked', to: true }] }]),
   });
+});
+
+test('Changing what the story requires and gives', async ({ page }) => {
+  // Requirement: Changing what the story requires and gives (scenes spec, "Dev mode"). Asking for the
+  // milk is the game's own button, not a written option: what it takes and gives is the bartender's
+  // trigger, shown under it and changed where the game stores it (Alex's report of 2026-12-22).
+  await annie(page);
+  const saved: { path: string; body: Json }[] = [];
+  await page.route('https://annie.interstellarai.net/api/projects/p1/game/{rules,chats/*,lines}', async (route) => {
+    const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers });
+    saved.push({ path: route.request().url().split('/game/')[1]!, body: route.request().postDataJSON() });
+    return route.fulfill({ headers, json: { ok: true } });
+  });
+  await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
+  await page.goto('/#annie=p1&token=annie_pat_ok&act=1&room=pub&talk=bartender');
+  await conversation(page).getByRole('button', { name: /Ask for: Glass of milk/ }).click();
+  await expect(conversation(page)).toContainText('The conversation is over.');
+  await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
+  const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
+  // The opening is there once, then what he asked and what he was told.
+  await expect(editor.getByRole('textbox')).toHaveCount(3);
+  await expect(editor).toContainText('It closes the conversation');
+  const gives = editor.getByRole('region', { name: /^Gives: Could I have/ });
+  await expect(gives.getByRole('combobox', { name: 'Gives: which' }).first()).toHaveValue('glass-of-milk');
+  const requires = editor.getByRole('region', { name: /^Requires: Could I have/ });
+  await expect(requires.getByRole('combobox', { name: 'Condition', exact: true }).first()).toHaveValue('not:flag');
+  await requires.getByRole('button', { name: 'And…' }).click();
+  await requires.getByRole('combobox', { name: 'Condition', exact: true }).last().selectOption('stat');
+  await requires.getByRole('combobox', { name: 'Condition: which' }).last().selectOption('money');
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('spinbutton', { name: /How much/ })).toBeFocused();
+  await editor.getByRole('spinbutton', { name: /How much/ }).fill('2');
+  await editor.screenshot({ path: '/tmp/punland-chat-editor-rules.png' });
+  await editor.getByText(/^What the story does in chats with/).click();
+  await editor.locator('.chat-editor-story li summary').first().click();
+  await editor.locator('.chat-editor-story').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/punland-chat-editor-story.png' });
+  await editor.getByRole('button', { name: 'Save to Annie' }).click();
+  await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
+  const rules = saved.filter((s) => s.path === 'rules');
+  expect(rules).toHaveLength(1);
+  const [edit] = rules[0]!.body.edits;
+  expect(edit).toMatchObject({ kind: 'character', id: 'bartender', path: ['triggers', { id: 'serve-milk' }, 'when'] });
+  expect(edit.now).toEqual([...edit.was, { stat: 'money', atLeast: 2 }]);
 });
 
 test('A written reply closes the conversation', async ({ page }) => {
