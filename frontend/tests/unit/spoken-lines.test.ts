@@ -2,6 +2,7 @@
 // says are logged in the dev column, and one fixed there is fixed in Annie and in this game.
 import { describe, expect, it, vi } from 'vitest';
 import { loadContent } from '../../src/content';
+import { type chatEditing, withFixes } from '../../src/app/chatEdits';
 import { lineLog, storedLines } from '../../src/app/spokenLines';
 import { type Content, type GameEvent, newGame } from '../../src/domain';
 
@@ -9,18 +10,20 @@ const FREE = '"Punland: free map." Free? In Literal Village, even the free thing
 const fresh = (): Content => structuredClone(loadContent());
 
 /** A log over a session that only tells it events. */
-function logged(answer: () => Response) {
+function logged(answer: () => Response, editChat: ReturnType<typeof chatEditing> = vi.fn()) {
   const content = fresh();
   let tell: (event: GameEvent) => void = () => undefined;
   const fetch = vi.fn(async () => answer());
-  const element = lineLog(
+  const state = newGame(content);
+  const { element, chatOver } = lineLog(
     document,
-    { content, state: newGame(content), subscribe: (listener) => ((tell = listener), () => undefined) },
+    { content, state, subscribe: (listener) => ((tell = listener), () => undefined) },
     { project: 'p1', token: 't' },
+    editChat,
     fetch as unknown as typeof globalThis.fetch,
   );
   const press = (name: string) => [...element.querySelectorAll('button')].find((b) => b.textContent === name)!.click();
-  return { content, element, fetch, press, say: (line: string) => tell({ type: 'said', line, by: 'player' }) };
+  return { content, state, chatOver, element, fetch, press, say: (line: string) => tell({ type: 'said', line, by: 'player' }) };
 }
 
 describe('storedLines', () => {
@@ -68,5 +71,39 @@ describe('The Lines log', () => {
     await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Not saved: No stored line says that.'));
     expect(element.querySelector('textarea')!.value).toBe('Fixed.');
     expect(JSON.stringify(content.rooms['coach-station'])).toContain('even the free things');
+  });
+});
+
+describe('Chats in the Lines log', () => {
+  const chat = [{ by: 'cop', text: 'Evening.' }, { by: 'player', text: 'Who are you?' }, { by: 'cop', text: 'The law.' }];
+
+  it('logs a chat once it is over, to edit as it was then, and shows it as fixed', () => {
+    const editChat = vi.fn<ReturnType<typeof chatEditing>>(async () => undefined);
+    const { element, chatOver, press, state } = logged(() => new Response('{}'), editChat);
+    const host = document.createElement('div');
+    chatOver('cop', chat, host, false);
+    expect(element.querySelector('li p')?.textContent).toBe('Evening. (and 2 more lines)');
+    press('Edit chat');
+    const [character, lines, at, cutscene, past] = editChat.mock.calls[0]!;
+    expect([character, lines, at, cutscene, past!.state]).toEqual(['cop', chat, host, false, state]);
+    past!.saved([{ by: 'cop', text: 'Evening, son.' }]);
+    expect(element.querySelector('li p')?.textContent).toBe('Evening, son.');
+    press('Edit chat');
+    expect(editChat.mock.calls[1]![1]).toEqual([{ by: 'cop', text: 'Evening, son.' }]);
+  });
+
+  it('keeps one entry for a chat put up again, the longest of it', () => {
+    const { element, chatOver } = logged(() => new Response('{}'));
+    const host = document.createElement('div');
+    chatOver('cop', chat.slice(0, 1), host, false);
+    chatOver('cop', chat, host, false);
+    expect([...element.querySelectorAll('li p')].map((p) => p.textContent)).toEqual(['Evening. (and 2 more lines)']);
+    chatOver('bartender', chat.slice(0, 1), host, false);
+    expect(element.querySelectorAll('li')).toHaveLength(2);
+  });
+
+  it('puts the fixes in the chat: a line emptied goes, one not there to edit stays', () => {
+    const fixes = [{ by: 'cop', text: '', was: 'Evening.' }, { by: 'cop', text: 'The law, son.', was: 'The law.' }];
+    expect(withFixes(chat, fixes)).toEqual([{ by: 'player', text: 'Who are you?' }, { by: 'cop', text: 'The law, son.' }]);
   });
 });

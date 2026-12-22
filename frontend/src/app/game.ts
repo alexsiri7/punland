@@ -451,6 +451,8 @@ export async function playGame(
           (host, options) => openChatEditor(host.ownerDocument, host, options),
         )
       : undefined;
+  // Dev mode, playing from Annie: the dev column logs the lines said and the chats had, each one there to fix.
+  const lines = annie && editChat ? lineLog(container.ownerDocument, session, annie, editChat) : undefined;
   const ui = mountUi(
     container,
     session,
@@ -470,6 +472,7 @@ export async function playGame(
       photo: (file) => {
         container.dataset.photo = file;
       },
+      ...(lines && { chatOver: lines.chatOver }),
       ...(editChat && {
         editChat: (character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean) => void editChat(character, lines, host, cutscene),
       }),
@@ -483,8 +486,7 @@ export async function playGame(
     playLog,
   );
   await renderer.mount(container);
-  // Dev mode, playing from Annie: the dev column logs the lines said, each one there to fix.
-  if (annie) ui.devSection?.(lineLog(container.ownerDocument, session, annie), 'Lines');
+  if (lines) ui.devSection?.(lines.element, 'Lines');
   // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
   if (annie)
     ui.devTool?.(

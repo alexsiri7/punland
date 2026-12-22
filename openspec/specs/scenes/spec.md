@@ -1315,6 +1315,14 @@ On the dev site, playing a game from Annie with dev mode on, the dev column SHAL
 - WHEN the player presses Edit by it
 - THEN the box shows the line with `{band}` in it
 
+### Requirement: Fixing a finished chat
+On the dev site, playing a game from Annie with dev mode on, the dev column's log of lines SHALL list each chat and cutscene exchange once it is over, with "Edit chat", which SHALL open it in the same editor as the chat drawer's. It SHALL be kept where it could have been when it ended, whatever has happened since. Once saved, the log SHALL hold the chat as fixed.
+
+#### Scenario: Fixing a chat that is over
+- GIVEN the game is played from Annie with dev mode on, and the player has left a chat
+- WHEN the player presses "Edit chat" by it in the dev column, rewrites a line and picks "Save to Annie"
+- THEN the stage with the rewritten line is sent to Annie, and the editor says it is saved
+
 ### Requirement: Reporting from the dev site
 On the dev site, playing a game from Annie with dev mode on, the dev column SHALL offer "Report", which SHALL take a screenshot of the game as it is, the chat drawer included, and then ask what is wrong. Sending SHALL keep the report in Annie with the browser's token: the words, the screenshot unless left out, and where the player is (room, act, the chat open with its lines, the dev log's tail, a save), never the token. When Annie refuses, the box SHALL say why.
 
