@@ -148,6 +148,7 @@ frontend/
                         characterAi.ts (the Character AI choice: Server, or a model on the device, each turn wrapped in
                         services/deviceDialogue.ts with the server as fallback),
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),
+                        calls.ts (voices calling now and then from a hotspot of the room, a room's `calls`, schema 1.102: the alley's "Pspsps"),
                         think.ts (left standing about, the cat thinks of the goal to work on now: a `think` after 45 s with no input),
                         rewind.ts (dev mode's Back, Pause and Next: steps back through lines and cutscene beats by drawing the
                         room anew and telling its events again, and holds the game there; presentation/hold.ts is time that stops meanwhile;

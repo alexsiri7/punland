@@ -3316,5 +3316,40 @@
       "minX": -11,
       "maxX": 11
     }
-  }
+  },
+  "calls": [
+    {
+      "by": "baa-nksy",
+      "from": "alley",
+      "say": [
+        "Pspspsps.",
+        "PSST! Pspsps.",
+        "Psss... pspspspsps."
+      ],
+      "every": 12,
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "alley-psst-heard"
+        },
+        {
+          "not": {
+            "flag": "baanksy-fled"
+          }
+        },
+        {
+          "not": {
+            "has": "spray-can"
+          }
+        },
+        {
+          "not": {
+            "flag": "egg-laid"
+          }
+        }
+      ]
+    }
+  ]
 }

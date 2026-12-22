@@ -154,8 +154,10 @@ export interface Manifest {
  * And 100 the dances `dance`, `disco` and `twist`, as a placement's `pose` or a `perform`, which any
  * biped does; and a room's `lighting` of `party`: low light and coloured lights going round the floor.
  * And 101 a written chat topic's `ends`: the conversation is over once its reply is said.
+ * And 102 a room's `calls`: a voice calling now and then from one of its hotspots, by a character
+ * not placed there, while its `when` holds (the "Pspsps" from the back alley).
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 101 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 102 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

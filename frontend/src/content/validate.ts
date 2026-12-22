@@ -83,6 +83,7 @@ import {
   type PropState,
   type PropStateChange,
   type QueueConfig,
+  type RoomCall,
   type RoomProp,
   type SeatId,
   type Serves,
@@ -2860,6 +2861,29 @@ function readRoom(room: Field, everywhere: Known): Room {
         ]),
       ),
     );
+  const calls = room.get("calls").optional((field) =>
+    field.list((entry): RoomCall => {
+      const by = entry.get("by").id("character", known.character);
+      const from = entry.get("from");
+      const hotspot = from.text();
+      if (hotspot && !hotspots.some((h) => h.id === hotspot))
+        from.problem(`"${hotspot}" is no hotspot of the room`);
+      const say = entry.get("say").list((line) => named(line.text(), everywhere));
+      if (say.length === 0) entry.get("say").problem("must have a line");
+      const every = entry.get("every").number();
+      if (every < 1) entry.get("every").problem("must be at least 1 second");
+      const when = entry
+        .get("when")
+        .optional((list) => conditions(list, known));
+      return {
+        by,
+        from: hotspot as HotspotId,
+        say,
+        every,
+        ...(when !== undefined && { when }),
+      };
+    }),
+  );
   return {
     world,
     model,
@@ -2878,6 +2902,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(seatGroups !== undefined && { seatGroups }),
     ...(props !== undefined && { props }),
     ...(onStart !== undefined && { onStart }),
+    ...(calls !== undefined && { calls }),
   };
 }
 

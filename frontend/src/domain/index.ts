@@ -207,6 +207,7 @@ export {
   type PropState,
   type Worn,
   type PropStateChange,
+  type RoomCall,
   type RoomProp,
   type SeatId,
   type PromptOption,

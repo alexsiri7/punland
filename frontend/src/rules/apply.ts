@@ -715,6 +715,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return devStat(content, state, command.stat, command.value, events);
     case 'think':
       return think(content, state, command.n, events);
+    case 'call':
+      return call(content, state, command.call, command.n, events);
     case 'skip': {
       // In a cutscene, the wait under way ends now, and the cutscene goes on: one that holds a
       // line up, or one that waits for something to play out (a walk, a door, a fade, a title
@@ -4536,9 +4538,30 @@ function say(
  * line over his head, a thought, only while nothing else goes on.
  */
 function think(content: Content, state: GameState, n: number, events: GameEvent[]): GameState {
-  const busy =
+  if (state.walk !== null || occupied(state)) return state;
+  const thought = thoughtOf(content, state, n);
+  if (thought === undefined) return state;
+  const line = withBandName(thought, state.bandName);
+  events.push({ type: 'said', line, by: 'player', thought: true });
+  return { ...state, saying: { line, by: 'player' } };
+}
+
+/**
+ * A voice calls from a part of the room (scenes spec, "Voices calling from a part of the room"):
+ * the `n`th line in turn of the room's call numbered `index`, while its conditions hold.
+ */
+function call(content: Content, state: GameState, index: number, n: number, events: GameEvent[]): GameState {
+  const voice = content.rooms[state.room]?.calls?.[index];
+  if (!voice || occupied(state) || !(voice.when ?? []).every((c) => holds(content, state, c))) return state;
+  const line = withBandName(voice.say[n % voice.say.length]!, state.bandName);
+  events.push({ type: 'said', line, by: voice.by, call: true });
+  return { ...state, saying: { line, by: voice.by } };
+}
+
+/** Whether a cutscene, a conversation or a panel has the player: no thought or call comes in on it. */
+function occupied(state: GameState): boolean {
+  return (
     state.cue !== null ||
-    state.walk !== null ||
     state.hidden ||
     state.talking !== undefined ||
     state.chat !== undefined ||
@@ -4549,13 +4572,8 @@ function think(content: Content, state: GameState, n: number, events: GameEvent[
     state.prompting !== undefined ||
     state.connecting !== undefined ||
     state.composing !== undefined ||
-    state.weekClosing !== undefined;
-  if (busy) return state;
-  const thought = thoughtOf(content, state, n);
-  if (thought === undefined) return state;
-  const line = withBandName(thought, state.bandName);
-  events.push({ type: 'said', line, by: 'player', thought: true });
-  return { ...state, saying: { line, by: 'player' } };
+    state.weekClosing !== undefined
+  );
 }
 
 function hush(state: GameState, events: GameEvent[]): GameState {
