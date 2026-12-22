@@ -2537,6 +2537,11 @@ body {
   max-width: 100%;
 }
 
+.chat-editor-lines .chat-editor-hint {
+  grid-column: 2;
+  margin: 0;
+}
+
 .chat-editor-ends {
   display: flex;
   grid-column: 2;
