@@ -1,0 +1,210 @@
+import type { GameEvent, GameState } from '../domain';
+import type { GameSession } from './session';
+
+/**
+ * Stepping back through what just played (scenes spec, "Stepping back on the dev site", Alex
+ * 2026-12-22): dev mode's Back goes to the line or beat before, in a cutscene or out of one, and
+ * holds the game there, to look at or take a screenshot of.
+ *
+ * What the scene looks like is not all in the game's state: poses, faces, the camera and what is
+ * held come from the events. So the way back is the room drawn anew as the player came into it,
+ * then every event since told again at once, up to the step gone back to.
+ */
+
+/** A command's outcome: the state after it and the events it made. */
+interface Moment {
+  readonly state: GameState;
+  events: readonly GameEvent[];
+  /** Whether it can be gone back to. */
+  readonly step: boolean;
+}
+
+/** The rooms' worth of moments kept: how far back one can go. */
+export const ROOMS_KEPT = 8;
+
+/** Events that ask the AI for something or open a panel that waits for the player: never told again. */
+const NOT_AGAIN: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
+  'conversationStarted',
+  'itemShown',
+  'fellBack',
+  'choiceOffered',
+  'chosen',
+  'songRequested',
+  'weekDirectorRequested',
+  'boardShown',
+  'stringsShown',
+  'stringTied',
+  'stringSnapped',
+  'stringUntied',
+  'stringsSolved',
+  'storyRequested',
+  'storyTold',
+]);
+
+/** Whether a panel over the room, which only the player closes, is open: there is no stepping back from under it. */
+function panelOpen(state: GameState): boolean {
+  return Boolean(state.board ?? state.connecting ?? state.namingBand ?? state.prompting ?? state.composing ?? state.weekClosing);
+}
+
+/** Whether these events led to something to go back to: a line, a title card, or a cutscene's next beat. */
+function isStep(state: GameState, events: readonly GameEvent[], before: GameState): boolean {
+  if (panelOpen(state) || state.talking !== undefined || state.choosing) return false;
+  if (events.some((e) => (e.type === 'said' && !e.thought) || e.type === 'captioned')) return true;
+  return state.cue !== null && state.cue.effects !== before.cue?.effects;
+}
+
+/** The index of the last of `list` that `ok` takes, or -1. */
+function lastIndex<T>(list: readonly T[], ok: (item: T, i: number) => boolean): number {
+  for (let i = list.length - 1; i >= 0; i--) if (ok(list[i]!, i)) return i;
+  return -1;
+}
+
+const isWalk = (events: readonly GameEvent[]) => events.every((e) => e.type === 'moved');
+const roomIn = (events: readonly GameEvent[]) => lastIndex(events, (e) => e.type === 'roomChanged');
+
+/** The events as told again: on the way to the step (`passing`), with no sounds and no news of items. */
+function again(events: readonly GameEvent[], passing: boolean): GameEvent[] {
+  return events.flatMap((event): GameEvent[] => {
+    if (NOT_AGAIN.has(event.type)) return [];
+    if (!passing) return [event];
+    if (event.type === 'sounded') return [];
+    // The bag and what the cat carries follow the state on any of these; only this one is no news.
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') return [{ type: 'itemRemoved', item: event.item }];
+    return [event];
+  });
+}
+
+export interface Rewind {
+  /** Whether there is a step to go back to now. */
+  canBack(): boolean;
+  /** Goes back a step and holds the game there; false when there is none, or one is under way. */
+  back(): Promise<boolean>;
+}
+
+/** Follows `session` from now on. `drawn` is when the room last asked for is drawn (app/game.ts). */
+export function createRewind(session: GameSession, drawn: () => Promise<void>): Rewind {
+  const start = session.state;
+  let moments: Moment[] = [];
+  /** The moment gone back to, while nothing has happened since. */
+  let landed: Moment | null = null;
+  let going = false;
+
+  session.watchCommands((_command, events, before) => {
+    if (events.length === 0) return;
+    const { state } = session;
+    const last = moments.at(-1);
+    const step = isStep(state, events, before);
+    // A walk is a step a frame: only where it got to is kept.
+    if (last && !last.step && !step && isWalk(events) && isWalk(last.events)) moments.pop();
+    moments.push({ state, events, step });
+    if (roomIn(events) < 0) return;
+    const rooms = moments.flatMap((m, i) => (roomIn(m.events) >= 0 ? [i] : []));
+    if (rooms.length > ROOMS_KEPT) moments = moments.slice(rooms[rooms.length - ROOMS_KEPT]);
+  });
+
+  /** The step before the one that is up now; once nothing is up, the last one. */
+  const target = (): number => {
+    const last = lastIndex(moments, (m) => m.step);
+    const up = last >= 0 && (session.state.cue !== null || moments[last] === landed) && !session.state.talking;
+    return up ? lastIndex(moments, (m, i) => m.step && i < last) : last;
+  };
+
+  return {
+    canBack: () => !going && !panelOpen(session.state) && target() >= 0,
+    async back() {
+      const to = target();
+      if (going || panelOpen(session.state) || to < 0) return false;
+      going = true;
+      session.pause(true);
+      const from = lastIndex(moments, (m, i) => i <= to && roomIn(m.events) >= 0);
+      try {
+        await session.replay(async (play) => {
+          // The fade outlives a room, and is told only as it changes: as it was before this room.
+          const { fade } = moments[from - 1]?.state ?? start;
+          const cleared: GameEvent[] = [
+            { type: 'skipped', hurried: true },
+            { type: 'faded', fade: fade ? 'out' : 'in', colour: fade ?? 'black', ms: 0 },
+          ];
+          const first = moments[from];
+          if (first) play(first.state, [...cleared, ...again(first.events.slice(roomIn(first.events)), from < to)]);
+          else play(start, [...cleared, { type: 'roomChanged', room: start.room, at: start.at }]);
+          await drawn();
+          for (let i = from + 1; i <= to; i++) {
+            const { state, events } = moments[i]!;
+            // What came before is over at once: its lines, however many were waiting, its walks and fades.
+            const lines = moments[i - 1]?.events.filter((e) => e.type === 'said').length ?? 0;
+            const over = Array.from({ length: Math.max(1, lines) }, (): GameEvent => ({ type: 'skipped', hurried: true }));
+            play(state, [...over, ...again(events, i < to)]);
+            // What listeners put off until a command's events are all in happens before the next one's.
+            await Promise.resolve();
+          }
+        });
+        moments = moments.slice(0, to + 1);
+        landed = moments[to]!;
+      } finally {
+        going = false;
+      }
+      return true;
+    },
+  };
+}
+
+/**
+ * Dev mode's buttons for it: Back (or ","), Pause and Play, and Next (or "."), which goes on to the
+ * next line or beat, held too while the game is. `freeze` stops the picture itself, as Pause does;
+ * a step gone to plays out its moves and then stays.
+ */
+export function rewindButtons(
+  doc: Document,
+  session: GameSession,
+  rewind: Rewind,
+  on: { freeze(frozen: boolean): void; keys(): boolean },
+): { element: HTMLElement; frame(): void } {
+  const element = doc.createElement('div');
+  element.className = 'dev-steps';
+  element.setAttribute('role', 'group');
+  element.setAttribute('aria-label', 'Dev: step through the scene');
+  const button = (text: string, title: string, press: () => void) => {
+    const b = doc.createElement('button');
+    b.type = 'button';
+    b.className = 'dev-log-btn';
+    b.textContent = text;
+    b.title = title;
+    b.addEventListener('click', press);
+    element.append(b);
+    return b;
+  };
+  const goBack = () => {
+    on.freeze(false);
+    void rewind.back();
+  };
+  const back = button('◀ Back', 'Back to the line or beat before, and hold there (,)', goBack);
+  const hold = button('Pause', 'Hold the scene as it is, or let it play on', () => {
+    const paused = !session.paused;
+    session.pause(paused);
+    on.freeze(paused);
+  });
+  const next = button('Next ▶', 'On to the next line or beat (.)', () => session.dispatch({ type: 'skip' }));
+  session.onPause((paused) => {
+    hold.textContent = paused ? 'Play' : 'Pause';
+    if (!paused) on.freeze(false);
+  });
+  session.watchCommands((command) => {
+    if (command.type === 'skip') on.freeze(false);
+  });
+  doc.addEventListener('keydown', (event) => {
+    const target = event.target as HTMLElement | null;
+    if (event.key !== ',' || event.ctrlKey || event.metaKey || event.altKey || !on.keys()) return;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+    goBack();
+  });
+  return {
+    element,
+    frame() {
+      const can = rewind.canBack();
+      if (back.disabled === can) back.disabled = !can;
+      const more = session.state.cue !== null;
+      if (next.disabled === more) next.disabled = !more;
+    },
+  };
+}

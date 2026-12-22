@@ -110,6 +110,8 @@ export class Three3dRenderer implements Renderer {
   private changing = 0;
   /** The time since the room was last moved on (Room.animate), in ms. */
   private undrawnMs = 0;
+  /** The picture is held as it is (`freeze`). */
+  private frozen = false;
   /** Lowers the pixel ratio on a device that can't draw the room at the full rate. */
   private readonly pace = new Pace();
   /** Until when, on the animation loop's clock, frames don't count towards the pace. */
@@ -183,7 +185,7 @@ export class Three3dRenderer implements Renderer {
       last = time;
       // The game runs every frame; the room is drawn only as often as it needs to be, and its
       // clips, trips and camera move on by the time since it was last drawn when it is.
-      this.undrawnMs += dtMs;
+      if (!this.frozen) this.undrawnMs += dtMs;
       const before = this.drawnAt;
       const moving = time < this.changing;
       const drawing = this.due(time);
@@ -296,6 +298,11 @@ export class Three3dRenderer implements Renderer {
   hurry(): void {
     this.changed();
     this.room?.hurry();
+  }
+
+  freeze(frozen: boolean): void {
+    this.frozen = frozen;
+    this.changed();
   }
 
   play(who: string, clip: AnimationName): void {

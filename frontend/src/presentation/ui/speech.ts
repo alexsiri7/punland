@@ -1,5 +1,6 @@
 import { type Speaker, speechMs } from '../../domain';
 import { createVoiceBurst, type SoundPlayer } from '../audio';
+import { type Holding, playTimeout } from '../hold';
 import type { Renderer, ScenePoint } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -24,16 +25,17 @@ export interface LineQueue {
 /**
  * Lines said one after another, as in a cutscene: each is up for its time, then the next.
  * `show` gets each line as it comes up, with the one waiting after it if any, and null once none is.
+ * While `game` is held (hold.ts), the line up stays up.
  */
-export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLine) => void): LineQueue {
+export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLine) => void, game: Holding = {}): LineQueue {
   const waiting: SpokenLine[] = [];
   let up = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel = () => {};
   const next = () => {
     const line = waiting.shift();
     up = line !== undefined;
     show(line ?? null, waiting[0]);
-    if (line) timer = setTimeout(next, speechMs(line.text));
+    if (line) cancel = playTimeout(game, next, speechMs(line.text));
   };
   return {
     say(text, by, thought) {
@@ -41,14 +43,14 @@ export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLin
       if (!up) next();
     },
     hush() {
-      clearTimeout(timer);
+      cancel();
       waiting.length = 0;
       up = false;
       show(null);
     },
     skip() {
       if (!up) return;
-      clearTimeout(timer);
+      cancel();
       next();
     },
   };
@@ -216,7 +218,7 @@ export function createSpeech(
       return;
     }
     show(line, true);
-  });
+  }, session);
   session.subscribe((event) => {
     if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();

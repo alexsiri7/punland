@@ -46,6 +46,10 @@ export class GameSession {
   private readonly listeners = new Set<Listener>();
   private readonly commandListeners = new Set<CommandListener>();
 
+  private readonly pauseListeners = new Set<(paused: boolean) => void>();
+  private held = false;
+  private replays = false;
+
   constructor(
     readonly content: Content,
     private current: GameState,
@@ -69,7 +73,51 @@ export class GameSession {
    */
   bystanders: (except: string) => FloorPoint[] = () => [];
 
+  /** Whether the game is held still (dev mode's step back, app/rewind.ts): no frame's tick is sent meanwhile. */
+  get paused(): boolean {
+    return this.held;
+  }
+
+  /** Whether what the listeners hear now is a replay of what they heard before (`replay`). */
+  get replaying(): boolean {
+    return this.replays;
+  }
+
+  /** Holds the game still, or lets it go on. */
+  pause(on: boolean): void {
+    if (this.held === on) return;
+    this.held = on;
+    for (const listener of [...this.pauseListeners]) listener(on);
+  }
+
+  onPause(listener: (paused: boolean) => void): () => void {
+    this.pauseListeners.add(listener);
+    return () => {
+      this.pauseListeners.delete(listener);
+    };
+  }
+
+  /**
+   * Goes back to states the game was in: `run` gets a `play` that makes a state the current one and
+   * tells the listeners the events that led to it. Nothing is saved, and commands are refused until
+   * it is done.
+   */
+  async replay(run: (play: (state: GameState, events: readonly GameEvent[]) => void) => Promise<void>): Promise<void> {
+    this.replays = true;
+    try {
+      await run((state, events) => {
+        this.current = state;
+        for (const event of events) for (const listener of this.listeners) listener(event);
+      });
+    } finally {
+      this.replays = false;
+    }
+  }
+
   dispatch(command: Command): readonly GameEvent[] {
+    if (this.replays) return [];
+    // Anything the player does but going on to the next line lets a held game go on.
+    if (this.held && command.type !== 'tick' && command.type !== 'skip') this.pause(false);
     if (command.type === 'activate') {
       const near = command.near === undefined ? this.locate(command.hotspot) : null;
       const bystanders = command.bystanders === undefined ? this.bystanders(command.hotspot) : [];

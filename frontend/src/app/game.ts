@@ -33,6 +33,7 @@ import { createMirror } from './mirror';
 import { notice } from './notice';
 import { thinking } from './think';
 import { patrols } from './patrol';
+import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
 import { soundtrack } from './sound';
 
@@ -488,6 +489,20 @@ export async function playGame(
       }),
     );
 
+  /** When the room last asked for is drawn. */
+  let drawn: Promise<void> = Promise.resolve();
+  // Dev mode: step back through what just played, and hold it there (app/rewind.ts).
+  const steps = ui.devTool
+    ? rewindButtons(container.ownerDocument, session, createRewind(session, () => drawn), {
+        freeze: (frozen) => renderer.freeze?.(frozen),
+        keys: () => devStore?.on() ?? false,
+      })
+    : null;
+  if (steps) {
+    ui.devTool?.(steps.element);
+    renderer.frame(() => steps.frame());
+  }
+
   // Only the latest room drawn takes input: one asked for since replaces it.
   let latest = 0;
   // Into a room through a door (schema 1.40): drawn coming in through it once the room is shown.
@@ -521,7 +536,7 @@ export async function playGame(
     } else if (event.type === 'roomChanged') {
       last = session.state.at;
       arriving = null;
-      void show();
+      drawn = show();
     } else if (event.type === 'wentThrough') {
       if (event.who === 'player' && event.way === 'in') arriving = { door: event.door, path: [event.front, session.state.at] };
       else renderer.through?.(event.who, event.door, event.way, event.way === 'in' ? [event.front] : [], DOOR_MS);
@@ -728,11 +743,11 @@ export async function playGame(
   });
   renderer.frame((dtMs) => {
     // While a phone held upright is asked to be turned sideways, the game waits.
-    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused()) {
+    if ((session.state.walk || session.state.cue || !isTownClockPaused(session.state)) && !ui.paused() && !session.paused) {
       const others = session.state.walk && !session.state.cue ? rounds.walkers(session.state.walk.then?.hotspot) : undefined;
       session.dispatch({ type: 'tick', dtMs, ...(others && others.length > 0 ? { others } : {}) });
     }
-    if (!ui.paused()) {
+    if (!ui.paused() && !session.paused) {
       rounds.frame(dtMs);
       noticing.frame(dtMs);
       thoughts.frame(dtMs);

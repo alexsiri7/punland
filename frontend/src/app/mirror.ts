@@ -49,7 +49,7 @@ export function createMirror(container: HTMLElement, session: GameSession): View
   data.playerAnimation = 'idle';
   const lines = createLineQueue((line) => {
     data.say = line?.text ?? '';
-  });
+  }, session);
   /** A floor point of the current room as the mirror writes it: whole pixels, or metres to the centimetre. */
   const written = (at: FloorPoint) => {
     const metres = session.content.rooms[session.state.room]?.units === 'metres';

@@ -314,6 +314,8 @@ export function trackPlay(
 
   note('start', { mode: start, ...where(), ...screen() });
   session.subscribe((event) => {
+    // Dev mode's step back plays what was noted already.
+    if (session.replaying) return;
     const play = playEvent(event);
     if (play) note(...play);
     else if (verbose && event.type === 'said' && !event.thought && event.line) {
