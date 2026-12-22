@@ -1312,6 +1312,7 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 - GIVEN the game is played from Annie, and the player has chatted with a character
 - WHEN the player opens "Edit chat"
 - THEN each option can be given an item, an objective to add or complete, a place on the map, a fact or a story flag, kept with it by "Save to Annie", and an option the story sets off says what the story gives for it
+- AND while a condition or a gift is not picked yet, "Save to Annie" saves nothing and asks for it
 
 #### Scenario: Fixing a cutscene's line
 - GIVEN the game is played from Annie, and a cutscene's exchange has played in the drawer

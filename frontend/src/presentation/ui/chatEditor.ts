@@ -134,6 +134,7 @@ function pickList<T>(doc: Document, picker: Picker<T>, what: string, start: read
       fillSelect(kind, picker.kinds.map(({ id, label }) => ({ value: id, text: label })));
       kind.value = pick.kind;
       const thing = doc.createElement('select');
+      thing.className = 'chat-editor-thing';
       thing.setAttribute('aria-label', `${what}: which`);
       const fill = (chosen: string) => {
         const things = picker.kinds.find(({ id }) => id === kind.value)!.things;
@@ -375,6 +376,14 @@ export function openChatEditor(doc: Document, host: HTMLElement, options: ChatEd
   panel.addEventListener('keydown', (event) => event.stopPropagation());
   cancel.addEventListener('click', close);
   save.addEventListener('click', () => {
+    // A condition or gift still on "Choose…" would be lost: ask for it first.
+    const open = [...panel.querySelectorAll<HTMLSelectElement>('select.chat-editor-thing')].find((s) => s.value === '' && !s.closest('[hidden]'));
+    if (open) {
+      status.textContent = 'Not saved yet: pick what goes in “Choose…”, or remove it with ×.';
+      if (others.contains(open)) others.open = true;
+      open.focus();
+      return;
+    }
     const lines: EditedLine[] = boxes.flatMap(({ line, box, ends, option }) => {
       if (box === null) return [];
       const { when, gives, changes } = option?.read() ?? {};
