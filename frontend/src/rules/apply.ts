@@ -2869,9 +2869,13 @@ function run(
       events.push({ type: 'moved', at });
       next = { ...next, at };
     }
-    if (!next.hidden) return next;
-    events.push({ type: 'playerShown' });
-    return { ...next, hidden: false };
+    if (next.hidden) {
+      events.push({ type: 'playerShown' });
+      next = { ...next, hidden: false };
+    }
+    // Put there, not walking there: they stand once they are.
+    if (effect.at) events.push({ type: 'arrived' });
+    return next;
   }
   if ('say' in effect) {
     const spoken = say(content, state, effect.say, effect.by ?? 'player', events, effect);
@@ -4123,7 +4127,7 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
     if (!dayConfig) {
       return settle(content, state, afterStart, events, roomOf(content, afterStart.room));
     }
-    const sequence = buildDaySequence(dayConfig, startWithEffects, onMorningEffects, false);
+    const sequence = buildDaySequence(content, dayConfig, startWithEffects, onMorningEffects, false);
     return startDaySequence(content, state, afterStart, sequence, events);
   }
 
@@ -4161,7 +4165,7 @@ function runPendingDay(content: Content, state: GameState, events: GameEvent[]):
   if (!dayConfig) {
     return settle(content, state, afterEnd, events, roomOf(content, afterEnd.room));
   }
-  const sequence = buildDaySequence(dayConfig, onEndEffects, onMorningEffects, pending === 'end');
+  const sequence = buildDaySequence(content, dayConfig, onEndEffects, onMorningEffects, pending === 'end');
   return startDaySequence(content, state, afterEnd, sequence, events);
 }
 
@@ -4179,8 +4183,11 @@ function buildEveSequence(day: WeekDayConfig, eve: WeekDayEve, onArrive: readonl
 
 /** How long the protagonist lies in bed after the view fades in on a morning, before getting up (schema 1.96). */
 export const WAKE_MS = 1500;
+/** How long they take to stand up from it (`stand_up` runs 0.75 s), before they walk to where the day starts. */
+export const GET_UP_MS = 900;
 
 function buildDaySequence(
+  content: Content,
   day: WeekDayConfig,
   beforeSleepEffects: readonly Effect[],
   onMorningEffects: readonly Effect[],
@@ -4193,16 +4200,28 @@ function buildDaySequence(
   const fadeOpts = day.fadeMs !== undefined ? { ms: day.fadeMs } : {};
   // Asleep on the seat `lie` (schema 1.96): the view fades in on the protagonist lying there, and they get up.
   const lie = day.sleep?.lie;
+  const at = day.sleep?.at;
+  // Beside the bed: where its hotspot is walked to, so they get up there and walk from it to `at`.
+  const bedside =
+    day.sleep !== undefined && lie !== undefined
+      ? content.rooms[day.sleep.room]?.hotspots.find((h) => 'node' in h.target && h.target.node === lie)?.walkTo
+      : undefined;
+  const wakeAt = bedside ?? at;
   const sleep: Effect[] = [
     { fade: 'out', ...fadeOpts },
-    ...(day.sleep !== undefined ? [{ goTo: day.sleep.room, ...(day.sleep.at !== undefined && { at: day.sleep.at }) }] : []),
+    ...(day.sleep !== undefined ? [{ goTo: day.sleep.room, ...(wakeAt !== undefined && { at: wakeAt }) }] : []),
     ...(lie !== undefined ? [{ lie }] : []),
     { fade: 'in', ...fadeOpts },
   ];
   const morning: Effect[] = [
-    // Up out of bed, and a step off it to where the day starts (the sleep spot's `at`).
+    // Up out of bed, and a walk to where the day starts (the sleep spot's `at`).
     ...(lie !== undefined
-      ? [{ wait: WAKE_MS }, { stand: true as const }, ...(day.sleep?.at !== undefined ? [{ show: 'player' as const, at: day.sleep.at }] : [])]
+      ? [
+          { wait: WAKE_MS },
+          { stand: true as const },
+          { wait: GET_UP_MS },
+          ...(at !== undefined ? [{ move: 'player' as const, to: at }] : []),
+        ]
       : []),
     ...(day.morningLine !== undefined ? [{ say: day.morningLine }] : []),
     ...onMorningEffects,

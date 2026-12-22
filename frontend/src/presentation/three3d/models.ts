@@ -92,6 +92,8 @@ function toonScene(gltf: GLTF, isActor = false): Object3D {
   gltf.scene.animations = gltf.animations;
   gltf.scene.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    // Ground marked `unshadowed` (asset contract): a node of several materials loads as a group of meshes.
+    if (object.parent?.userData['unshadowed']) object.userData['unshadowed'] = true;
     const materials: Material | Material[] = object.material;
     object.material = Array.isArray(materials)
       ? materials.map((m) => toon(m, isActor))
@@ -209,7 +211,7 @@ export function merged(model: Object3D): void {
     // A skinned body's parts merge only where they share a node, a skeleton and a bind.
     const key = skinned
       ? `skin|${object.parent!.uuid}|${object.skeleton.uuid}|${object.bindMatrix.elements.join(',')}|${object.bindMode}`
-      : `${holder.uuid}|${object.castShadow}|${object.receiveShadow}|${cell(object)}`;
+      : `${holder.uuid}|${object.castShadow}|${object.receiveShadow}|${Boolean(object.userData['unshadowed'])}|${cell(object)}`;
     const group = groups.get(key) ?? { holder: skinned ? object.parent! : holder, meshes: [] };
     group.meshes.push(object);
     groups.set(key, group);
@@ -242,6 +244,7 @@ export function merged(model: Object3D): void {
     mesh.name = `${holder === model ? 'model' : holder.name}-merged`;
     mesh.castShadow = first.castShadow;
     mesh.receiveShadow = first.receiveShadow;
+    if (first.userData['unshadowed']) mesh.userData['unshadowed'] = true;
     mesh.frustumCulled = first.frustumCulled;
     // Rays still meet the parts themselves, as before (picking, the ground under a foot): they stay,
     // undrawn, and the merged mesh is drawn and never picked.

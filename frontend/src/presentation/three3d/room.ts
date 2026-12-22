@@ -332,7 +332,6 @@ const SHIMMER_MATERIALS = new Set([
 const UP_AXIS = new Vector3(0, 1, 0);
 /** Gentle spin rates (rad/s) for freestanding rotating display props (`hit_stories`). */
 const STORIES_SPIN_RAD_S = 0.42;
-const STORIES_HOVER_SPIN_RAD_S = 0.1;
 
 /** Deterministic 0..1 seed from an id so idle breathing and blink timings stay staggered yet repeatable. */
 function seedOf(id: string): number {
@@ -781,7 +780,8 @@ export class Room {
     });
     if (model) {
       model.traverse((object) => {
-        if (object instanceof Mesh) object.receiveShadow = true;
+        // Ground marked `unshadowed` (asset contract) takes no shadow.
+        if (object instanceof Mesh) object.receiveShadow = !object.userData["unshadowed"];
         // A pick-only proxy of a hotspot (asset contract): picked, never drawn.
         if (object.name.startsWith(PROXY)) object.visible = false;
       });
@@ -2528,17 +2528,15 @@ export class Room {
       this.doomFocus !== null
         ? (belt.stations.find((s) => s.id === this.doomFocus && s.node.visible) ?? null)
         : null;
-    const hoveringStation =
-      this.hoveredOn !== null && belt.stations.some((s) => s.id === this.hoveredOn);
-    // Hold the stations steady while hovered (so clicking never slips off) or while Paws walks over and inspects one.
+    // Pointing at a station never stops the feed; it holds steady only while Paws walks over to one and inspects it.
     const stationSlow =
-      focused || hoveringStation
+      focused
         ? 0
         : this.closeUpOn !== null || this.zoomOn !== null
           ? 0.25
           : 1;
     const beltMps = 0.56 * speed;
-    const chevronRate = focused ? 0.12 : hoveringStation ? 0.25 : 1;
+    const chevronRate = focused ? 0.12 : 1;
     belt.chevronPhase = (belt.chevronPhase + beltMps * chevronRate * dtS) % 0.5;
     belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
 
@@ -2643,15 +2641,12 @@ export class Room {
     );
   }
 
-  /** Drives subtle continuous prop motion (e.g., slowing the spinning story rack slightly while hovered). */
+  /** Drives subtle continuous prop motion (the spinning story rack). */
   private animateProps(dtMs: number): void {
     const rack = this.storiesRack;
     if (!rack || !rack.node.visible || dtMs <= 0) return;
-    const speed =
-      this.hoveredOn === "stories"
-        ? STORIES_HOVER_SPIN_RAD_S
-        : STORIES_SPIN_RAD_S;
-    rack.angle = (rack.angle + speed * (dtMs / 1000)) % (Math.PI * 2);
+    rack.angle =
+      (rack.angle + STORIES_SPIN_RAD_S * (dtMs / 1000)) % (Math.PI * 2);
     const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
     const s = rack.scrollScale;
     rack.node.scale.setScalar(s);
