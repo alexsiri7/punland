@@ -325,7 +325,9 @@ test('AI unavailable', async ({ page }) => {
   await expect(conversation(page)).toContainText('Sorry, kid, my head is somewhere else tonight.');
   await expect(conversation(page).getByRole('textbox')).toHaveCount(0);
   // The three crows still bar the door until all have been talked to; a hotspot shows the
-  // player is not stuck instead.
+  // player is not stuck instead, once Leave has put the drawer and its close-up away.
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
   await clickHotspot(page, content.wallOfFame);
   await expect(game(page)).toHaveAttribute('data-say', /wall of fame/i);
 });
@@ -338,7 +340,9 @@ test('Limit reached', async ({ page }) => {
   await expect(conversation(page)).toContainText("That's enough chat for tonight, kid.");
   await expect(conversation(page).getByRole('textbox')).toHaveCount(0);
   // The three crows still bar the door until all have been talked to; a hotspot shows the
-  // player is not stuck instead.
+  // player is not stuck instead, once Leave has put the drawer and its close-up away.
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toBeHidden();
   await clickHotspot(page, content.wallOfFame);
   await expect(game(page)).toHaveAttribute('data-say', /wall of fame/i);
 });
