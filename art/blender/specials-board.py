@@ -210,7 +210,7 @@ def main() -> None:
     board = body.finish("specials-board")
     t1 = add_text_mesh("HOUSE SPECIAL", BOARD_Y + 0.178, 0.032, body.materials["chalk-gold"])
     t2 = add_text_mesh("MILKTINI", BOARD_Y + 0.072, 0.062, body.materials["chalk"])
-    t3 = add_text_mesh("ON THE HOUSE", BOARD_Y - 0.200, 0.024, body.materials["chalk-gold"])
+    t3 = add_text_mesh("5 PUNDS", BOARD_Y - 0.200, 0.028, body.materials["chalk-gold"])
 
     bpy.ops.object.select_all(action="DESELECT")
     for o in (board, t1, t2, t3):
