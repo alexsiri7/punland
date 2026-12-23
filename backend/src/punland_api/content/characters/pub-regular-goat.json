@@ -52,7 +52,7 @@
           "act": "1"
         },
         {
-          "goal": "wash-plates"
+          "flag": "plate-cleaned"
         }
       ]
     },
@@ -150,7 +150,7 @@
         },
         {
           "not": {
-            "goal": "wash-plates"
+            "flag": "plate-cleaned"
           }
         }
       ],
@@ -338,7 +338,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

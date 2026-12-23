@@ -35,8 +35,8 @@ describe('what a character still holds for the player without the AI', () => {
   it('offers milk at the bar, and the broken guitar and the question it answers once the bartender has a tip for it', () => {
     const before = talking('bartender', 'pub', ['broken-guitar']);
     expect(offers(content, before, 'bartender')).toEqual([
-      { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
       { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
+      { kind: 'say', trigger: 'serve-milk', text: 'Could I get a Milktini?' },
     ]);
     const met = {
       ...before,
@@ -45,8 +45,8 @@ describe('what a character still holds for the player without the AI', () => {
     };
     expect(offers(content, met, 'bartender')).toEqual([
       { kind: 'show', item: 'broken-guitar', name: 'Broken guitar' },
-      { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
       { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
+      { kind: 'say', trigger: 'serve-milk', text: 'Could I get a Milktini?' },
       // The player's open question, which she can answer (docs/CONVERSATIONS.md, "Asking around").
       { kind: 'say', trigger: 'answer-shop-strings', text: 'Where do I get a string for my guitar?' },
     ]);
@@ -94,7 +94,7 @@ describe('milk at the bar', () => {
     expect(after.inventory.carried).toEqual(['glass-of-milk']);
     expect(after.flags['milk-served']).toBe(true);
     expect(after.fired).toEqual(['bartender/serve-milk']);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'bartender', line: expect.stringContaining('One milk') }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'bartender', line: expect.stringContaining('One house Milktini') }));
   });
 
   it('pours it when the AI sets her trigger off, once a game', () => {
@@ -113,6 +113,6 @@ describe('milk at the bar', () => {
     const { state, events } = apply(content, settled, { type: 'useItem', item: 'glass-of-milk' });
     expect(state.inventory.carried).toEqual([]);
     expect(state.flags['drank-milk']).toBe(true);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'player', line: expect.stringContaining('milk moustache') }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'player', line: expect.stringContaining('signature drink') }));
   });
 });

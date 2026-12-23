@@ -207,7 +207,6 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
         'get-approval',
         'connect-amps',
         'clean-bathroom',
-        'get-egg',
       ],
       addedGoals: [
         'become-star',
@@ -217,7 +216,6 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
         'get-job',
         'do-chores',
         'cook-for-chef',
-        'get-herbs',
       ],
       flags: { ...base.flags, 'chef-briefed': true, 'job-offered': true },
       known: ['herbs-coop-lead'],
@@ -227,7 +225,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
       state,
       pan: { left: false, right: true },
       boundsOf: (id) =>
-        id === 'bob-marrow' || id === 'busking-pitch'
+        id === 'bob-marrow' || id === 'busking-pitch' || id === 'passer-fox'
           ? { x: 1450, y: 300, width: 70, height: 120 } // off-screen right!
           : { x: 500, y: 300, width: 60, height: 80 },
     });
@@ -265,24 +263,22 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     const base = newGame(realContent);
     const parents = ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'fix-guitar', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef'];
 
-    // 1. In the Kitchen: shop-mend (earlier in act) is blocked without string/money, and
-    //    cook-omelette is blocked (shadowed stove interaction missing egg/herbs).
-    //    get-butter (behind pantry-closed) and wash-plates (sink pickup) are RIGHT HERE unblocked!
+    // 1. In the Kitchen: shop-mend (earlier in act) is blocked without string/money, so the
+    //    chef's test is what there is to get on with.
     const inKitchenNearPantry: GameState = {
       ...base,
       act: '1',
       room: 'kitchen',
       at: { x: 3.7, y: -1.8 }, // right beside pantry-closed (x: 3.9)
       goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom'],
-      addedGoals: [...parents, 'shop-mend', 'get-butter', 'wash-plates', 'get-egg', 'get-herbs', 'get-milk', 'cook-omelette'],
+      addedGoals: [...parents, 'shop-mend'],
       flags: { ...base.flags, 'chef-briefed': true, 'job-offered': true, 'string-sold-out': true },
       inventory: { carried: ['map', 'broken-guitar'], pickedUp: ['map'] },
     };
-    const pantryHint = nextHintOf(realContent, inKitchenNearPantry);
-    expect(pantryHint?.actionable).toBe(true);
-    expect(pantryHint?.goal.id).toBe('get-butter');
-    expect(pantryHint?.target).toEqual({ kind: 'hotspot', id: 'pantry-closed' });
-    expect(thoughtOf(realContent, inKitchenNearPantry, 0)).toBe('I should get some butter.');
+    const kitchenHint = nextHintOf(realContent, inKitchenNearPantry);
+    expect(kitchenHint?.actionable).toBe(true);
+    expect(kitchenHint?.goal.id).toBe('cook-for-chef');
+    expect(thoughtOf(realContent, inKitchenNearPantry, 0)).toBe("I should pass Gordon's cooking test.");
 
     // 2. Same room, physical proximity: in Mayor's Office with both hairbrush (x: -1.91, new-string)
     //    and Mayor (x: 2.3, get-approval / gave-mane) unblocked, pick whichever is closer to Paws.
@@ -313,17 +309,17 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     expect(thoughtOf(realContent, mayorsRight, 0)).toMatch(/long-standing Punlander/i);
 
     // 3. Adjacent door (1 hop) beats Town Map (2+ hops): in Kitchen with dirty-plate ready to give
-    //    to the goat in the pub right through the kitchen door, while get-egg is over in the Co-op.
+    //    to the goat in the pub right through the kitchen door.
     const kitchenDone: GameState = {
       ...inKitchenNearPantry,
       at: { x: -2.0, y: -1.0 },
-      goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom', 'get-butter'],
+      goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'connect-amps', 'clean-bathroom'],
       flags: { ...inKitchenNearPantry.flags, 'pantry-open': true },
       inventory: { carried: ['map', 'broken-guitar', 'butter', 'dirty-plate'], pickedUp: ['map', 'butter', 'dirty-plate'] },
     };
     const doorHint = nextHintOf(realContent, kitchenDone);
     expect(doorHint?.actionable).toBe(true);
-    expect(['wash-plates', 'get-milk']).toContain(doorHint?.goal.id);
+    expect(doorHint?.goal.id).toBe('cook-for-chef');
     expect(doorHint?.target).toEqual({ kind: 'hotspot', id: 'door' });
   });
 });

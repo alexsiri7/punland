@@ -272,8 +272,8 @@
       "noUse": "That's a receipt for my guitar, not a coupon for everything in Punland."
     },
     "glass-of-milk": {
-      "name": "Glass of milk",
-      "noUse": "That's a waste of good milk. It's for drinking.",
+      "name": "Milktini",
+      "noUse": "Shaken frothy cream, a whisper of vermouth, and a tiny anchovy on a stick. Too good to waste on that.",
       "onUse": [
         {
           "when": [
@@ -282,13 +282,13 @@
             },
             {
               "not": {
-                "goal": "serve-dish"
+                "goal": "cook-for-chef"
               }
             }
           ],
           "effects": [
             {
-              "say": "Paws off. This milk's going in the chef's omelette."
+              "say": "Paws off. This Milktini's going in the chef's omelette."
             }
           ]
         },
@@ -302,7 +302,7 @@
               "to": true
             },
             {
-              "say": "Lap, lap, lap... Ahh. A milk moustache: every rock star needs a signature look."
+              "say": "Sip, sip... Frothy cream, a hint of vermouth, and one salty little anchovy. Every rock star needs a signature drink."
             }
           ]
         }
@@ -467,7 +467,7 @@
     },
     "backstage-pass": {
       "name": "Backstage pass",
-      "noUse": "SOUND CREW, ACCESS ALL AREAS. One pass with Mr P. Ano's face on it — we need three passes, which calls for document photos and a guerrilla artist.",
+      "noUse": "SOUND CREW, ACCESS ALL AREAS. Sadly, I look nothing like a stack of peas.",
       "model": "object/backstage-pass"
     },
     "ingredient-money": {
@@ -570,7 +570,7 @@
     },
     "booth-photo": {
       "name": "Three document photos",
-      "noUse": "Starchy stone-faced, Husk tongue-out, and Felix Purrlitzer in thick glasses. Needs a guerrilla artist to turn these and Mr P. Ano's pass into three passes.",
+      "noUse": "Starchy stone-faced, Husk tongue-out, and me in fake glasses. We look like the world's worst boyband.",
       "model": "object/booth-photo"
     },
     "stall-key": {
@@ -580,7 +580,7 @@
     },
     "browser-cookie": {
       "name": "Cookie",
-      "noUse": "A chunky chocolate-chip cookie with 'ACCEPT ALL' iced across the top. Surely somebody starving in town wants this.",
+      "noUse": "A chocolate-chip cookie with 'ACCEPT ALL' iced on top. Very funny, internet. Still not eating it.",
       "model": "object/browser-cookie"
     },
     "photo-paw-print": {
@@ -620,14 +620,204 @@
     },
     "cctv-monitor": {
       "name": "CCTV monitor",
-      "noUse": "Rent-chie's stolen security monitor, still warm from watching Flat 4. Needs a corner CCTV camera to plug into.",
+      "noUse": "Rent-chie's security monitor. Still warm. No idea what I'd plug it into here.",
       "model": "object/cctv-monitor"
     },
     "alibi-tape": {
       "name": "Alibi CCTV tape",
-      "noUse": "Timestamped 14:32 — me strumming under the pink kebab neon all afternoon. Ironclad alibi for Starchy's case board.",
-      "model": "object/alibi-tape",
+      "noUse": "Me strumming under the kebab neon at 14:32. Terrible posture, ironclad alibi.",
       "photo": "pictures/detectives-office/cctv-alibi.webp"
+    },
+    "recipe-card": {
+      "name": "Chef's recipe",
+      "noUse": "I can't cook with a piece of paper. Though it probably tastes better than my toast.",
+      "model": "object/recipe-card"
+    },
+    "mixing-bowl": {
+      "name": "Mixing bowl",
+      "noUse": "I don't think that belongs in the omelette.",
+      "model": "object/mixing-bowl",
+      "uses": [
+        {
+          "item": "egg",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "egg"
+            },
+            {
+              "set": "bowl-egg",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Still warm — I'll try not to think about it."
+            }
+          ]
+        },
+        {
+          "item": "herbs",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-herbs"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "herbs"
+            },
+            {
+              "set": "bowl-herbs",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "In go the herbs. Smells like the High Street."
+            }
+          ]
+        },
+        {
+          "item": "butter",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "butter"
+            },
+            {
+              "set": "bowl-butter",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "I hope one knob is enough."
+            }
+          ]
+        },
+        {
+          "item": "glass-of-milk",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-milk"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "glass-of-milk"
+            },
+            {
+              "set": "bowl-milk",
+              "to": true
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "I'll remove the stick first."
+            }
+          ]
+        }
+      ],
+      "onUse": [
+        {
+          "when": [
+            {
+              "flag": "bowl-egg"
+            },
+            {
+              "flag": "bowl-herbs"
+            },
+            {
+              "flag": "bowl-butter"
+            },
+            {
+              "flag": "bowl-milk"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everything's in the bowl — egg, herbs, butter, and a splash of Milktini. Ready for the stove."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The mixing bowl. Still needs an egg."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-herbs"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The mixing bowl. Still needs fresh herbs."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The mixing bowl. Still needs butter."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-milk"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The mixing bowl. Still needs milk."
+            }
+          ]
+        }
+      ]
     }
   }
 }

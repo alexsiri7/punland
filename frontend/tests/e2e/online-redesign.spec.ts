@@ -49,6 +49,9 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
 
   // Create Band Page -> Taz Devil whirlwind builds the corner!
   await clickHotspot(page, 'Empty plot');
+  const naming = page.getByRole('dialog', { name: 'Name your band' });
+  await naming.getByLabel('Band name').fill('The Alley Cats');
+  await naming.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('[data-hotspot="page"]')).toBeAttached({ timeout: 20_000 });
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'test-results/online-bird-place-taz.png' });

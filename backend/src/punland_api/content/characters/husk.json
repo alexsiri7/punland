@@ -141,7 +141,7 @@
         "find-suspect"
       ],
       "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
-      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking.",
+      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — good luck getting them off him without a distraction.",
       "spread": true
     }
   ],
@@ -224,7 +224,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

@@ -61,7 +61,7 @@
     },
     {
       "x": 5.65,
-      "z": -2.0
+      "z": -2
     },
     {
       "x": 5.65,
@@ -1140,6 +1140,35 @@
             },
             {
               "zoomOut": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "specials-board",
+      "name": "Specials chalkboard",
+      "verb": "Look at",
+      "target": {
+        "entity": "specials-board",
+        "at": {
+          "x": 1.01,
+          "z": -3.89
+        }
+      },
+      "walkTo": {
+        "x": 1.01,
+        "z": -1.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A chalkboard on the wall, in neat white chalk: \"House special: Milktini — shaken frothy cream, a whisper of dry vermouth, tiny anchovy on a stick.\""
+            },
+            {
+              "learn": "milk-at-bar"
             }
           ]
         }

@@ -211,7 +211,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(barkLines.some((l) => /great rehearsal space/i.test(l))).toBe(true);
 
     // Without Bark's flyer, his lifted print and the notepad rubbing, the case board opens with
-    // gaps where they go, and each gap adds the hunt for it (Alex 2026-12-16)
+    // gaps where they go, the gaps showing what is still to find
     const officeNoPass: GameState = {
       ...base,
       act: '3',
@@ -225,8 +225,6 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(noPassLines).toEqual([]);
     expect(noPassRes.state.connecting?.missing?.map((p) => p.id)).toEqual(['bark-print', 'flyer', 'notepad', 'alibi']);
     expect(noPassRes.state.connecting?.pins.map((p) => p.id)).not.toContain('flyer');
-    for (const hunt of ['hunt-bark-print', 'hunt-flyer', 'hunt-rubbing', 'hunt-alibi'])
-      expect(noPassRes.events).toContainEqual({ type: 'goalAdded', goal: hunt });
 
     // With the launch flyer, Bark's print, the rubbing, and the CCTV alibi, looking at case-board opens the board
     const officeWithPass: GameState = {

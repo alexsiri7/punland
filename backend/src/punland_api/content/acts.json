@@ -224,10 +224,10 @@
                     },
                     {
                       "id": "own-song",
-                      "name": "Bring Edgar Allan Caw a song of my own",
-                      "description": "Edgar Allan Caw wants to hear something nobody's heard before: a song that's really mine.",
+                      "name": "Bring Edgar Allan Caw an original song",
+                      "description": "Edgar Allan Caw wants to hear something nobody here has heard before: an original song.",
                       "hidden": true,
-                      "ask": "Can I bring Edgar Allan Caw a song of my own?",
+                      "ask": "Can I bring Edgar Allan Caw an original song?",
                       "hints": [
                         {
                           "after": {
@@ -356,244 +356,101 @@
                             },
                             {
                               "id": "cook-for-chef",
-                              "name": "Cook something for the chef",
-                              "description": "The chef wants a dish cooked for him. I'll need ingredients first.",
+                              "name": "Pass Gordon's cooking test",
+                              "description": "Gordon wants a herb omelette cooked to his recipe and served on a clean plate. Check his recipe card and grab the mixing bowl on the kitchen counter.",
                               "hidden": true,
-                              "goals": [
+                              "onReach": [
                                 {
-                                  "id": "get-egg",
-                                  "name": "Get an egg",
-                                  "description": "No omelette without an egg.",
-                                  "hidden": true,
-                                  "hints": [
+                                  "effects": [
                                     {
-                                      "after": {
-                                        "steps": 3,
-                                        "asks": 1
-                                      },
-                                      "text": "The Co-op hens lay the town's eggs. Only the security chick by the door is due, and she has the hiccups."
+                                      "say": "Mmph. Is there any more?",
+                                      "by": "gordon-ram-sey"
                                     },
                                     {
-                                      "after": {
-                                        "steps": 6,
-                                        "asks": 2
-                                      },
-                                      "text": "Water and milk won't shift hiccups. A sudden fright will — and Foxy Chipps outside the Co-op won't step past that NO FOXES sign unless it says something else."
+                                      "say": "Now I've got the bloody munchies.",
+                                      "by": "gordon-ram-sey",
+                                      "gesture": "panicked"
                                     },
                                     {
-                                      "after": {
-                                        "steps": 9,
-                                        "asks": 3
-                                      },
-                                      "text": "Grab the spray can from the back alley off the High Street, graffiti the NO FOXES sign outside the Co-op into NO LOXES, then invite Foxy Chipps inside for vinegar."
+                                      "wait": 1000
+                                    },
+                                    {
+                                      "closeChat": true
+                                    },
+                                    {
+                                      "move": "gordon-ram-sey",
+                                      "to": {
+                                        "x": 3.85,
+                                        "z": -1.95
+                                      }
+                                    },
+                                    {
+                                      "set": "pantry-open",
+                                      "to": true
+                                    },
+                                    {
+                                      "sound": "sfx/door"
+                                    },
+                                    {
+                                      "say": "CHEESE!!",
+                                      "by": "gordon-ram-sey"
+                                    },
+                                    {
+                                      "zoom": "cheese-bell"
+                                    },
+                                    {
+                                      "sound": "sfx/door-release"
+                                    },
+                                    {
+                                      "set": "cheese-unchained",
+                                      "to": true
+                                    },
+                                    {
+                                      "say": "Mmmph. Mmmmmph.",
+                                      "by": "gordon-ram-sey",
+                                      "gesture": "nod"
+                                    },
+                                    {
+                                      "zoomOut": true
+                                    },
+                                    {
+                                      "move": "gordon-ram-sey",
+                                      "to": {
+                                        "x": -1,
+                                        "z": -2
+                                      }
+                                    },
+                                    {
+                                      "say": "Right. Back to work. Nobody saw that.",
+                                      "by": "gordon-ram-sey"
+                                    },
+                                    {
+                                      "say": "He left the chain hanging loose on that cheese bell..."
                                     }
                                   ]
+                                }
+                              ],
+                              "hints": [
+                                {
+                                  "after": {
+                                    "steps": 3,
+                                    "asks": 1
+                                  },
+                                  "text": "Follow Gordon's recipe card: grab the mixing bowl by the dish rack, and add an egg, fresh herbs, butter from the pantry, and real milk (not oat milk)."
                                 },
                                 {
-                                  "id": "get-herbs",
-                                  "name": "Get some herbs",
-                                  "description": "A good omelette needs herbs.",
-                                  "hidden": true,
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 3,
-                                        "asks": 1
-                                      },
-                                      "text": "The Co-op produce shelf is empty, with a sign telling shoppers to ask the produce."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 6,
-                                        "asks": 2
-                                      },
-                                      "text": "The busking vegetable out on the High Street always smells of fresh basil and thyme."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 9,
-                                        "asks": 3
-                                      },
-                                      "text": "Bring a working guitar to the High Street and jam with the busking marrow for a bag of herbs."
-                                    }
-                                  ]
+                                  "after": {
+                                    "steps": 6,
+                                    "asks": 2
+                                  },
+                                  "text": "The Co-op has a cow strike and a hiccuping security chick; try the bar for a Milktini, Billy Gruff for a clean plate, and the busking marrow on the High Street for herbs."
                                 },
                                 {
-                                  "id": "get-butter",
-                                  "name": "Get some butter",
-                                  "description": "Something to cook it in: butter.",
-                                  "hidden": true,
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 2,
-                                        "asks": 1
-                                      },
-                                      "text": "Open the chef's pantry in the pub kitchen and grab the butter dish from the shelf."
-                                    }
-                                  ]
-                                },
-                                {
-                                  "id": "get-milk",
-                                  "name": "Get some milk",
-                                  "description": "A splash of milk makes it fluffy.",
-                                  "hidden": true,
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 2,
-                                        "asks": 1
-                                      },
-                                      "text": "Somebody behind the pub bar pours milk on the house."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 5,
-                                        "asks": 2
-                                      },
-                                      "text": "Ask the bartender at The Three Crows for a glass of milk."
-                                    }
-                                  ]
-                                },
-                                {
-                                  "id": "wash-plates",
-                                  "name": "Wash a plate to serve it on",
-                                  "description": "Every plate in the kitchen is filthy. The chef won't eat off one of those.",
-                                  "hidden": true,
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 3,
-                                        "asks": 1
-                                      },
-                                      "text": "Somebody in this pub will eat anything at all."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 6,
-                                        "asks": 2
-                                      },
-                                      "text": "The goat in the pub would lick that plate clean."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 9,
-                                        "asks": 3
-                                      },
-                                      "text": "Try handing the dirty plate to Billy Gruff the goat — he'll lick it spotless."
-                                    }
-                                  ]
-                                },
-                                {
-                                  "id": "cook-omelette",
-                                  "name": "Cook the herb omelette",
-                                  "description": "Once I have the ingredients and a clean plate, cook the herb omelette on the kitchen stove.",
-                                  "hidden": true,
-                                  "opens": [
-                                    "serve-dish"
-                                  ],
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 2,
-                                        "asks": 1
-                                      },
-                                      "text": "Check the stove once you have every ingredient and a clean plate."
-                                    },
-                                    {
-                                      "after": {
-                                        "steps": 5,
-                                        "asks": 2
-                                      },
-                                      "text": "Use the kitchen stove to cook the herb omelette."
-                                    }
-                                  ]
-                                },
-                                {
-                                  "id": "serve-dish",
-                                  "name": "Serve the omelette to the chef",
-                                  "description": "The herb omelette is cooked and plated. Hand it to Chef Gordon.",
-                                  "hidden": true,
-                                  "onReach": [
-                                    {
-                                      "effects": [
-                                        {
-                                          "say": "Mmph. Is there any more?",
-                                          "by": "gordon-ram-sey"
-                                        },
-                                        {
-                                          "say": "Now I've got the bloody munchies.",
-                                          "by": "gordon-ram-sey",
-                                          "gesture": "panicked"
-                                        },
-                                        {
-                                          "wait": 1000
-                                        },
-                                        {
-                                          "closeChat": true
-                                        },
-                                        {
-                                          "move": "gordon-ram-sey",
-                                          "to": {
-                                            "x": 3.85,
-                                            "z": -1.95
-                                          }
-                                        },
-                                        {
-                                          "set": "pantry-open",
-                                          "to": true
-                                        },
-                                        {
-                                          "sound": "sfx/door"
-                                        },
-                                        {
-                                          "say": "CHEESE!!",
-                                          "by": "gordon-ram-sey"
-                                        },
-                                        {
-                                          "zoom": "cheese-bell"
-                                        },
-                                        {
-                                          "sound": "sfx/door-release"
-                                        },
-                                        {
-                                          "set": "cheese-unchained",
-                                          "to": true
-                                        },
-                                        {
-                                          "say": "Mmmph. Mmmmmph.",
-                                          "by": "gordon-ram-sey",
-                                          "gesture": "nod"
-                                        },
-                                        {
-                                          "zoomOut": true
-                                        },
-                                        {
-                                          "move": "gordon-ram-sey",
-                                          "to": {
-                                            "x": -1,
-                                            "z": -2
-                                          }
-                                        },
-                                        {
-                                          "say": "Right. Back to work. Nobody saw that.",
-                                          "by": "gordon-ram-sey"
-                                        },
-                                        {
-                                          "say": "He left the chain hanging loose on that cheese bell..."
-                                        }
-                                      ]
-                                    }
-                                  ],
-                                  "hints": [
-                                    {
-                                      "after": {
-                                        "steps": 2,
-                                        "asks": 1
-                                      },
-                                      "text": "Hand the cooked herb omelette to Chef Gordon in the kitchen."
-                                    }
-                                  ]
+                                  "after": {
+                                    "steps": 9,
+                                    "asks": 3
+                                  },
+                                  "text": "Combine the egg, Bob's herbs, pantry butter, and Nina's Milktini in the mixing bowl, cook on the stove once Billy Gruff has licked a plate clean, and hand the omelette to Gordon."
                                 }
                               ]
                             }
@@ -1763,107 +1620,21 @@
             },
             {
               "id": "talk-case",
-              "name": "Put the case on the board",
-              "description": "I've got clues all over the place. Time to pin them up and see what's missing.",
+              "name": "Build the case on Starchy's board",
+              "description": "Starchy's corkboard shows every piece of evidence we've got — and the empty slots show what we still need to hunt down.",
               "hidden": true,
               "hints": [
                 {
                   "after": {
                     "asks": 1
                   },
-                  "text": "Starchy and Husk's board is at their office. Pin up what you've got and the gaps show what's still out there."
+                  "text": "Check Starchy and Husk's case board at their office — every empty slot shows a missing clue to hunt down."
                 },
                 {
                   "after": {
                     "asks": 2
                   },
-                  "text": "Once every gap on the board is filled, tie together the photos that say the same thing, and Starchy tells the story they make."
-                }
-              ]
-            },
-            {
-              "id": "hunt-bark-print",
-              "name": "Match the print to Bark's paw",
-              "description": "There's a dog's print in the red at the Song Master's. I need Bark's own paw print to hold up next to it.",
-              "hidden": true,
-              "hints": [
-                {
-                  "after": {
-                    "asks": 1
-                  },
-                  "text": "Bark's paws are all over his own things. Something in his flat he handles every day."
-                },
-                {
-                  "after": {
-                    "asks": 2
-                  },
-                  "text": "His guitar shows his paw if you dust it, and something sticky lifts a print. The Co-op bakery and the High Street might help."
-                },
-                {
-                  "after": {
-                    "asks": 3
-                  },
-                  "text": "Dust Bark's guitar with the sugar doughnut from the Co-op bakery, then lift the print with the loose police tape on the High Street."
-                }
-              ]
-            },
-            {
-              "id": "hunt-flyer",
-              "name": "Find out what Bark's up to tonight",
-              "description": "Bark's launching something tonight. Folk round town must have seen it advertised.",
-              "hidden": true,
-              "hints": [
-                {
-                  "after": {
-                    "asks": 1
-                  },
-                  "text": "A launch gets advertised. Look at the noticeboards in town."
-                },
-                {
-                  "after": {
-                    "asks": 2
-                  },
-                  "text": "Bark's launch party flyer is on the Co-op noticeboard."
-                }
-              ]
-            },
-            {
-              "id": "hunt-rubbing",
-              "name": "Read what was on Bark's notepad",
-              "description": "The top sheet's torn off Bark's notepad, but whatever was written on it pressed through.",
-              "hidden": true,
-              "hints": [
-                {
-                  "after": {
-                    "asks": 1
-                  },
-                  "text": "What's pressed into a page comes up if you shade over it."
-                },
-                {
-                  "after": {
-                    "asks": 2
-                  },
-                  "text": "Rub Starchy's pencil over Bark's notepad."
-                }
-              ]
-            },
-            {
-              "id": "hunt-alibi",
-              "name": "Find my alibi for the afternoon",
-              "description": "The cop thinks I grabbed the Song Master. I need hard proof I was nowhere near his flat that afternoon.",
-              "hidden": true,
-              "hints": [
-                {
-                  "after": {
-                    "asks": 1
-                  },
-                  "text": "Think back to where you spent the afternoon rehearsing before you left town — and who was filming you the whole time."
-                },
-                {
-                  "after": {
-                    "asks": 2
-                  },
-                  "text": "Go back to your old room on Gutter Lane, talk your way past Lionel Rent-chie's velvet rope, and watch your looping CCTV monitor."
+                  "text": "The missing pieces are Bark's own paw print (doughnut + police tape on his guitar), his launch flyer (Co-op noticeboard), his notepad rubbing (Starchy's pencil), and your CCTV alibi (your old room on Gutter Lane)."
                 }
               ]
             },

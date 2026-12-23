@@ -160,7 +160,10 @@ test('Changing what the story requires and gives', async ({ page }) => {
   // Requirement: Changing what the story requires and gives (scenes spec, "Dev mode"). Asking for the
   // milk is the game's own button, not a written option: what it takes and gives is the bartender's
   // trigger, shown under it and changed where the game stores it (Alex's report of 2026-12-22).
-  await annie(page);
+  // Without the bartender's own words for ordering it, the order is one of the game's buttons.
+  await annie(page, (files) => {
+    delete files['content/characters.json'].characters.find((c: Json) => c.id === 'bartender').triggers.find((t: Json) => t.id === 'serve-milk').ask;
+  });
   const saved: { path: string; body: Json }[] = [];
   await page.route('https://annie.interstellarai.net/api/projects/p1/game/{rules,chats/*,lines}', async (route) => {
     const headers = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Authorization, Content-Type' };
@@ -170,7 +173,7 @@ test('Changing what the story requires and gives', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto('/#annie=p1&token=annie_pat_ok&act=1&room=pub&talk=bartender');
-  await conversation(page).getByRole('button', { name: /Ask for: Glass of milk/ }).click();
+  await conversation(page).getByRole('button', { name: /Ask for: Milktini/ }).click();
   await expect(conversation(page)).toContainText('The conversation is over.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
   const editor = page.getByRole('dialog', { name: /^Edit chat with/ });

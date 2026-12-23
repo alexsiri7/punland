@@ -917,7 +917,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "BUN INTENDED. Shelves of loaves, every one with a pun iced on top. This town takes its wordplay very seriously."
+              "say": "BUN INTENDED. Shelves of loaves with jokes iced on top. Why would you write a joke on bread? You're just going to eat it."
             }
           ]
         }
@@ -2247,7 +2247,7 @@
           "act": "1"
         },
         {
-          "shown": "get-egg"
+          "flag": "chef-briefed"
         },
         {
           "not": {
@@ -2409,12 +2409,9 @@
           "by": "coop-shopper-radish"
         },
         {
-          "gesture": "point",
-          "by": "coop-shopper-radish"
-        },
-        {
           "say": "Love the outfit! Quick selfie for the feed? You look like a proper star!",
-          "by": "coop-shopper-radish"
+          "by": "coop-shopper-radish",
+          "gesture": "point"
         },
         {
           "sound": "sfx/camera-shutter"
@@ -2493,12 +2490,9 @@
           "by": "coop-shopper-radish"
         },
         {
-          "gesture": "clap",
-          "by": "coop-shopper-radish"
-        },
-        {
           "say": "Oi! The busking cat! Half the High Street's been whistling your riff since Tuesday!",
-          "by": "pub-regular-fox"
+          "by": "pub-regular-fox",
+          "gesture": "clap"
         },
         {
           "say": "My kids won't stop singing the chorus you played by the shop! Here, for the guitar case!",
@@ -2576,12 +2570,9 @@
           "by": "pub-regular-fox"
         },
         {
-          "gesture": "wave",
-          "by": "pub-regular-fox"
-        },
-        {
           "say": "Wait a minute—I know you! Heard you busking outside the music shop. Proper street sound, that.",
-          "by": "pub-regular-fox"
+          "by": "pub-regular-fox",
+          "gesture": "wave"
         },
         {
           "sound": "sfx/coins"
@@ -2670,12 +2661,9 @@
           "by": "coop-shopper-radish"
         },
         {
-          "gesture": "point",
-          "by": "coop-shopper-radish"
-        },
-        {
           "say": "Don't move—SELFIE! You've been all over my feed all week! Hold up a paw!",
-          "by": "coop-shopper-radish"
+          "by": "coop-shopper-radish",
+          "gesture": "point"
         },
         {
           "sound": "sfx/camera-shutter"
@@ -2758,12 +2746,9 @@
           "by": "pub-regular-fox"
         },
         {
-          "gesture": "clap",
-          "by": "pub-regular-fox"
-        },
-        {
           "say": "Look at the state of that jacket and shades! Everybody on the High Street's copying your look now.",
-          "by": "pub-regular-fox"
+          "by": "pub-regular-fox",
+          "gesture": "clap"
         },
         {
           "changeStat": "followers",
@@ -3120,12 +3105,9 @@
           "by": "pub-regular-fox"
         },
         {
-          "gesture": "point",
-          "by": "pub-regular-fox"
-        },
-        {
           "say": "Hold still, star. One for the chip shop wall.",
-          "by": "pub-regular-fox"
+          "by": "pub-regular-fox",
+          "gesture": "point"
         },
         {
           "sound": "sfx/ui-click"
@@ -3310,13 +3292,6 @@
       ]
     }
   ],
-  "camera": {
-    "follow": true,
-    "bounds": {
-      "minX": -11,
-      "maxX": 11
-    }
-  },
   "calls": [
     {
       "by": "baa-nksy",
@@ -3351,5 +3326,12 @@
         }
       ]
     }
-  ]
+  ],
+  "camera": {
+    "follow": true,
+    "bounds": {
+      "minX": -11,
+      "maxX": 11
+    }
+  }
 }

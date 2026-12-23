@@ -2,7 +2,7 @@
   "ambience": "ambience/mayors-office",
   "world": "street",
   "model": "scene/detectives-office",
-  "label": "PUNLAND \u00b7 STARCHY & HUSK, INVESTIGATIONS",
+  "label": "PUNLAND · STARCHY & HUSK, INVESTIGATIONS",
   "place": {
     "verb": "In",
     "name": "Starchy & Husk's office"
@@ -390,8 +390,7 @@
                       "flag": "clue-bark-print"
                     }
                   ],
-                  "missing": "Whose paw is it? We need Bark's own to match.",
-                  "hunt": "hunt-bark-print"
+                  "missing": "Whose paw is it? We need Bark's own to match."
                 },
                 {
                   "id": "carton",
@@ -421,8 +420,7 @@
                       "has": "launch-flyer"
                     }
                   ],
-                  "missing": "Bark's got something on tonight. What is it?",
-                  "hunt": "hunt-flyer"
+                  "missing": "Bark's got something on tonight. What is it?"
                 },
                 {
                   "id": "notepad",
@@ -434,8 +432,7 @@
                       "flag": "clue-rubbing"
                     }
                   ],
-                  "missing": "Something's pressed into Bark's notepad. What did it say?",
-                  "hunt": "hunt-rubbing"
+                  "missing": "Something's pressed into Bark's notepad. What did it say?"
                 },
                 {
                   "id": "song",
@@ -459,8 +456,7 @@
                       "flag": "clue-alibi"
                     }
                   ],
-                  "missing": "The cop thinks YOU did it. We need your alibi.",
-                  "hunt": "hunt-alibi"
+                  "missing": "The cop thinks YOU did it. We need your alibi."
                 }
               ],
               "links": [
@@ -564,8 +560,8 @@
               "story": {
                 "by": "starchy",
                 "right": [
-                  "That puddle's no blood. Broken wine glass and Beet It! \u2014 his evening tipple, all over the floor.",
-                  "And the paw in it matches the paw on Bark's guitar \u2014 while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
+                  "That puddle's no blood. Broken wine glass and Beet It! — his evening tipple, all over the floor.",
+                  "And the paw in it matches the paw on Bark's guitar — while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
                   "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
                   "Half a chorus on that notepad, and a new single launched tonight. He's still writing.",
                   "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."
@@ -1406,8 +1402,7 @@
                   "flag": "clue-bark-print"
                 }
               ],
-              "missing": "Whose paw is it? We need Bark's own to match.",
-              "hunt": "hunt-bark-print"
+              "missing": "Whose paw is it? We need Bark's own to match."
             },
             {
               "id": "carton",
@@ -1437,8 +1432,7 @@
                   "pickedUp": "launch-flyer"
                 }
               ],
-              "missing": "Bark's got something on tonight. What is it?",
-              "hunt": "hunt-flyer"
+              "missing": "Bark's got something on tonight. What is it?"
             },
             {
               "id": "notepad",
@@ -1450,8 +1444,7 @@
                   "flag": "clue-rubbing"
                 }
               ],
-              "missing": "Something's pressed into Bark's notepad. What did it say?",
-              "hunt": "hunt-rubbing"
+              "missing": "Something's pressed into Bark's notepad. What did it say?"
             },
             {
               "id": "song",
@@ -1475,8 +1468,7 @@
                   "flag": "clue-alibi"
                 }
               ],
-              "missing": "The cop thinks YOU did it. We need your alibi.",
-              "hunt": "hunt-alibi"
+              "missing": "The cop thinks YOU did it. We need your alibi."
             }
           ],
           "links": [
@@ -1580,8 +1572,8 @@
           "story": {
             "by": "starchy",
             "right": [
-              "That puddle's no blood. Broken wine glass and Beet It! \u2014 his evening tipple, all over the floor.",
-              "And the paw in it matches the paw on Bark's guitar \u2014 while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
+              "That puddle's no blood. Broken wine glass and Beet It! — his evening tipple, all over the floor.",
+              "And the paw in it matches the paw on Bark's guitar — while Rent-chie's timestamped CCTV puts you rehearsing at home all afternoon. Bark was there, not you.",
               "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
               "Half a chorus on that notepad, and a new single launched tonight. He's still writing.",
               "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."

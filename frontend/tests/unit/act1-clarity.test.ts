@@ -40,11 +40,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const expectedIds = [
       'shop-mend',
       'new-string',
-      'get-egg',
-      'get-herbs',
-      'get-butter',
-      'get-milk',
-      'serve-dish',
+      'cook-for-chef',
       'bring-cheese',
       'own-song',
       'get-approval',
@@ -72,9 +68,6 @@ describe('Act 1 clarity and hinting upgrades', () => {
         prevAsks = a;
       }
     }
-
-    const getEgg = findGoal(act1.goals, 'get-egg')!;
-    expect(getEgg.hints!.at(-1)!.after.asks).toBe(3);
   });
 
   it('plucks mane-string from the Mayor\'s hairbrush, gates Mayor\'s approval on gutter-lane-key, and has Mr P. Ano cue "strong as wire"', () => {
@@ -137,7 +130,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(state.goals).toContain('first-show');
   });
 
-  it('renames kitchen.cheese-bell when unchained and cues Paws in serve-dish.onReach', () => {
+  it('renames kitchen.cheese-bell when unchained and cues Paws in cook-for-chef.onReach', () => {
     const base = newGame(content);
     const cheeseBell = content.rooms.kitchen!.hotspots.find((h) => h.id === 'cheese-bell')!;
     const lockedState: GameState = { ...base, act: '1', room: 'kitchen', flags: { ...base.flags, 'pantry-open': true } };
@@ -150,8 +143,8 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(hotspotName(content, unchainedState, cheeseBell)).toBe('Unchained cheese');
 
     const act1 = content.acts.find((a) => a.id === '1')!;
-    const serveDish = findGoal(act1.goals, 'serve-dish')!;
-    const lines = serveDish.onReach![0]!.effects.filter((e) => 'say' in e).map((e) => e.say);
+    const cook = findGoal(act1.goals, 'cook-for-chef')!;
+    const lines = cook.onReach![0]!.effects.filter((e) => 'say' in e).map((e) => e.say);
     expect(lines.some((l) => /chain hanging loose/i.test(l))).toBe(true);
 
     // Taking the unchained cheese swaps cheese-bell for cheese-bell-empty (no Act 1 or Act 3 red herring).
@@ -172,8 +165,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
       act: '3',
       room: 'kitchen',
       at: { ...content.rooms.kitchen!.start },
-      flags: { ...base.flags, 'job-offered': true, 'cheese-taken': true },
-      pastGoals: ['get-butter'],
+      flags: { ...base.flags, 'job-offered': true, 'cheese-taken': true, 'got-butter': true },
     };
     const opened = play(act3Kitchen, [{ type: 'activate', hotspot: 'pantry-closed' }]);
     const openLines = opened.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
@@ -222,7 +214,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(hotspotName(content, state, stall)).toBe('Stall door (shut)');
   });
 
-  it('points at a fright on Eggy Pop, the NO FOXES sign by the door, and Co-op herb guidance', () => {
+  it("points at Eggy Pop's hiccups, the NO FOXES sign by the door, and Co-op herb guidance", () => {
     const base = newGame(content);
     const state0: GameState = {
       ...base,
@@ -231,7 +223,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
       at: { ...content.rooms['co-op']!.start },
       flags: { ...base.flags, 'guitar-at-shop': true },
       inventory: { carried: ['repair-ticket', 'glass-of-milk'], pickedUp: [] },
-      addedGoals: ['get-egg'],
+      addedGoals: ['cook-for-chef'],
     };
     const signRes = play(state0, [{ type: 'activate', hotspot: 'no-foxes-sign' }]);
     const signLines = signRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
@@ -242,32 +234,28 @@ describe('Act 1 clarity and hinting upgrades', () => {
       { type: 'activate', hotspot: 'eggy-pop' },
     ]);
     const milkLines = milkRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(milkLines.some((l) => /good fright/i.test(l))).toBe(true);
+    expect(milkLines.some((l) => /HIC/.test(l))).toBe(true);
 
     const herbsCoop = content.knowledge['herbs-coop-lead'];
-    expect(herbsCoop?.answers).toContain('get-herbs');
+    expect(herbsCoop?.answers).toContain('cook-for-chef');
     expect(herbsCoop?.spread?.among).toContain('henny-lennox');
   });
 
-  it('splits cooking and serving the omelette into hidden sequential subobjectives', () => {
+  it('cooks the omelette from a full mixing bowl, and leaves serving it to the chef', () => {
     const base = newGame(content);
     const state0: GameState = {
       ...base,
       act: '1',
       room: 'kitchen',
       at: { ...content.rooms.kitchen!.start },
-      flags: { ...base.flags, 'chef-briefed': true },
-      inventory: { carried: ['egg', 'herbs', 'butter', 'glass-of-milk'], pickedUp: [] },
-      addedGoals: ['cook-for-chef', 'get-egg', 'get-herbs', 'get-butter', 'get-milk', 'wash-plates', 'cook-omelette'],
-      goals: ['get-egg', 'get-herbs', 'get-butter', 'get-milk', 'wash-plates'],
+      flags: { ...base.flags, 'chef-briefed': true, 'bowl-egg': true, 'bowl-herbs': true, 'bowl-butter': true, 'bowl-milk': true, 'plate-cleaned': true },
+      inventory: { carried: ['mixing-bowl'], pickedUp: [] },
+      addedGoals: ['cook-for-chef'],
     };
-    const { state } = play(state0, [{ type: 'activate', hotspot: 'stove' }]);
+    const { state } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
     expect(state.inventory.carried).toContain('herb-omelette');
-    expect(state.goals).toContain('cook-omelette');
-    expect(state.addedGoals).toContain('serve-dish');
-    expect(state.goals).not.toContain('serve-dish');
-    const act1 = content.acts.find((a) => a.id === '1')!;
-    expect(findGoal(act1.goals, 'serve-dish')!.name).toBe('Serve the omelette to the chef');
+    expect(state.inventory.carried).not.toContain('mixing-bowl');
+    expect(state.goals).not.toContain('cook-for-chef');
   });
 
   it('chains Act 1 questions step by step without spoiling later discoveries', () => {
@@ -284,7 +272,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(qIds(heardMayor)).toContain('where-mayor');
 
     // 2. Egg chain: where-egg -> eggy-hiccups -> cure-hiccups.
-    const eggStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'get-egg'] };
+    const eggStart: GameState = { ...base, act: '1', addedGoals: parents, flags: { ...base.flags, 'chef-briefed': true } };
     expect(qIds(eggStart)).toContain('where-egg');
     expect(qIds(eggStart)).not.toContain('cure-hiccups');
     const eggHiccups: GameState = { ...eggStart, known: ['eggy-hiccups'] };

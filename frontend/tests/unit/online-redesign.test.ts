@@ -100,7 +100,8 @@ describe('Online World Redesign', () => {
     expect(isPresent(content, accepted, likes)).toBe(false);
 
     // Claiming the plot creates the band page and swaps the empty plot for the finished Band Page
-    const building = play(accepted, { type: 'activate', hotspot: 'create-page' }).state;
+    const claimed = play(accepted, { type: 'activate', hotspot: 'create-page' }).state;
+    const building = play(claimed, { type: 'setBandName', name: 'The Strays' }).state;
     expect(building.talking).toBe('pub-regular-goat');
     const built = play(building, { type: 'leave' }).state;
     expect(built.flags['page-made']).toBe(true);

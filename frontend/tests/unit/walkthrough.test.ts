@@ -11,6 +11,8 @@ import { apply, offers } from '../../src/rules';
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
+/** Everything on Gordon's recipe card into the mixing bowl. */
+const BOWL_UP: Command[] = ['egg', 'herbs', 'butter', 'glass-of-milk'].map((item) => ({ type: 'combine', item, on: 'mixing-bowl' }));
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
 const leave: Command = { type: 'leave' };
 /** The Holding Pen's amps wired as the shop's manual says. */
@@ -188,7 +190,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.inventory.carried).not.toContain('cheese');
     // The goat at the bar licks the plate clean, and the bartender pours the milk.
     state = play(state, [activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
-    expect(state.goals).toContain('wash-plates');
+    expect(state.flags['plate-cleaned']).toBe(true);
     state = play(state, [activate('bartender'), offerTrigger('bartender', 'serve-milk'), leave]).state;
 
     // The Holding Pen, and out by its steps to the street.
@@ -218,7 +220,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
       activate('door'),
     ]).state;
     expect(state.inventory.carried).toContain('egg');
-    state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('stove')]).state;
+    state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('dish-rack'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
     expect(state.inventory.carried).toContain('herb-omelette');
     // The omelette gives Gordon the munchies: he unchains the cheese, and a slice goes missing.
     state = play(state, [...use('herb-omelette', 'gordon-ram-sey'), activate('cheese-bell')]).state;

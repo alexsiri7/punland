@@ -176,8 +176,14 @@ describe('Fixing a chat', () => {
   });
 
   describe('What the story requires and gives', () => {
-    const MILK = 'Could I have glass of milk?';
-    const POURED = "One milk, no ice. On the house — just don't tell the crows, they'll start charging rent on the saucer.";
+    const MILK = 'Could I have milktini?';
+    /** The game without the bartender's own words for ordering, so each order is one of the game's own buttons. */
+    const withButtons = (): typeof content => {
+      const own = structuredClone(content) as typeof content;
+      for (const trigger of own.characters.bartender!.triggers ?? []) if (trigger.id === 'serve-milk' || trigger.id === 'milk-for-omelette') delete (trigger as { ask?: string }).ask;
+      return own;
+    };
+    const POURED = "One house Milktini — shaken frothy, whisper of vermouth, anchovy on a stick. Put your money away, kid — I like your face.";
     const { changes } = giftPicker(content);
 
     it('finds what each character does in chats where the game stores it, as it is stored', () => {
@@ -205,8 +211,9 @@ describe('Fixing a chat', () => {
     });
 
     it('tells which of two moments a button set off: the one that happened last', () => {
-      const moments = storyMoments(content, newGame(content), 'bartender', changes);
-      const after = (...fired: string[]) => momentOf(content, { ...newGame(content), fired }, moments, (ask) => ask === MILK)?.fired;
+      const own = withButtons();
+      const moments = storyMoments(own, newGame(own), 'bartender', changes);
+      const after = (...fired: string[]) => momentOf(own, { ...newGame(own), fired }, moments, (ask) => ask === MILK)?.fired;
       expect(after('bartender/serve-milk')).toBe('bartender/serve-milk');
       expect(after('bartender/serve-milk', 'bartender/milk-for-omelette')).toBe('bartender/milk-for-omelette');
       expect(after()).toBe('bartender/serve-milk');
@@ -214,7 +221,7 @@ describe('Fixing a chat', () => {
 
     /** Edits the chat in which he asked the bartender for milk with the game's own button. */
     async function milk() {
-      const own = structuredClone(content) as typeof content;
+      const own = withButtons();
       const state = { ...newGame(own), fired: ['bartender/serve-milk'] };
       const backend = writtenChats({ content: own, state, offers: () => [] }, { turn: vi.fn() } as never, () => true, async () => ({ chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [] }] } }));
       const sent: { path: string; body: { edits?: unknown[]; stage?: ChatStage } }[] = [];

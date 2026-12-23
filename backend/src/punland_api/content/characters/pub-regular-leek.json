@@ -77,7 +77,7 @@
       "id": "goat-licks-plates",
       "answers": [
         "how-clean-plate",
-        "wash-plates"
+        "cook-for-chef"
       ],
       "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
       "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
@@ -137,10 +137,10 @@
       "id": "milk-at-bar",
       "answers": [
         "where-milk",
-        "get-milk"
+        "cook-for-chef"
       ],
-      "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
+      "fact": "Because of the cow strike, the Co-op only has oat milk. The bartender at The Three Crows still pours her house Milktini behind the bar (it's on the specials chalkboard inside).",
+      "line": "Real milk? During a cow strike? Only dairy left in town is the house Milktini at The Three Crows — check the specials board inside.",
       "spread": true
     }
   ],
@@ -223,7 +223,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",
