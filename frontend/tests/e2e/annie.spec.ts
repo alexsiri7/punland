@@ -219,7 +219,9 @@ test('A written reply closes the conversation', async ({ page }) => {
   await expect(conversation(page)).toContainText(reply);
   await expect(conversation(page)).toContainText('The conversation is over.');
   await expect(conversation(page).locator('.dialogue-options button')).toHaveCount(0);
-  // The line stays in sight on the folded card, not squeezed out of it.
+  // The drawer keeps its height (dialogue spec, "The drawer stays until Leave"), the line in sight in it.
+  const drawer = (await conversation(page).boundingBox())!;
+  expect(drawer.height).toBeGreaterThan(page.viewportSize()!.height / 2);
   const card = (await conversation(page).locator('.dialogue-talk').boundingBox())!;
   const line = (await conversation(page).locator('.dialogue-line').boundingBox())!;
   expect(card.height).toBeGreaterThanOrEqual(line.height);

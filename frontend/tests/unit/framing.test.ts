@@ -148,7 +148,7 @@ describe("close-ups", () => {
     expect(renderer.calls).toContainEqual({ method: "face", hotspot: "player", toward: "bartender" });
   });
 
-  it("goes back to the room when the character ends the conversation", async () => {
+  it("holds the close-up when the character ends the conversation, until Leave", async () => {
     container?.remove();
     container = document.createElement("div");
     document.body.append(container);
@@ -168,6 +168,8 @@ describe("close-ups", () => {
     game.dispatch({ type: "activate", hotspot: "bartender" });
     await walk();
     await vi.advanceTimersByTimeAsync(0);
+    expect(closeUps()).toEqual(["bartender"]);
+    container.querySelector<HTMLButtonElement>(".dialogue-leave")!.click();
     expect(closeUps()).toEqual(["bartender", null]);
   });
 

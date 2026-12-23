@@ -176,12 +176,12 @@ export function offerEcho(offer: Offer): string {
  * nothing: only the panel and Leave are played. The backend answers every turn, with a canned
  * line of the character's and the reason when the AI didn't answer; a reply that
  * sets off one of the character's triggers dispatches `trigger`, and one that ends it dispatches
- * `leave` (the room is the player's again, the last line staying up until they walk, with "The
- * conversation is over." under it) and goes to `on.ended`. A turn the AI didn't answer says why
+ * `leave` (the drawer stays as it was, the talk up with "The conversation is over." under it and
+ * only Leave to pick, until they leave or walk off; `on.ended` once it goes). A turn the AI didn't answer says why
  * under the line (FALLBACK_NOTES) and offers what the character still holds for the player
  * (session `offers`: "Show: <item>", "Ask for: <item>"), keeping the conversation open while there
  * is any (dialogue spec, "Never silent while a character holds what you need"); picking one
- * dispatches `offer`, closes the panel and goes to `on.ended`. Number keys pick a reply, Escape
+ * dispatches `offer`, the conversation over. Number keys pick a reply, Escape
  * leaves; leaving, with Escape or Leave, dispatches `leave` and goes to `on.left`.
  */
 export function createDialoguePanel(
@@ -709,7 +709,10 @@ export function createDialoguePanel(
     delete sourceBadge.dataset.model;
   };
 
-  const close = () => {
+  /** `taken`: a chat that has just started takes the drawer over, its close-up already on. */
+  const close = (taken = false) => {
+    // A conversation that was over held its close-up while the drawer was up.
+    if (!panel.hidden && isOver && !taken) on.ended?.();
     if (!panel.hidden && on.chatOver) {
       const lines = transcript();
       if (lines.length > 0) on.chatOver(character, lines, scripted);
@@ -778,7 +781,6 @@ export function createDialoguePanel(
     note.hidden = false;
     panel.classList.add('over');
     fromPanel(() => dispatchOffer(offer));
-    on.ended?.();
   };
   const dispatchOffer = (offer: Offer) => {
     if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
@@ -912,7 +914,6 @@ export function createDialoguePanel(
     updateShowButton();
     if (over) {
       if (session.state.talking === character) session.dispatch({ type: 'leave' });
-      on.ended?.();
     }
     // A reply may also leave, or hold up an item the cat carries (dialogue spec, "Options that
     // leave or show"); a show of an item no longer carried is a plain reply.
@@ -1216,7 +1217,7 @@ export function createDialoguePanel(
         line.textContent = '';
         line.hidden = true;
       } else openingLine = undefined;
-    } else close();
+    } else close(true);
     character = id;
     const title = nameOf(session.content, session.state, id);
     name.textContent = title;
@@ -1235,10 +1236,10 @@ export function createDialoguePanel(
     if (mine !== undefined && item === undefined && openingLine === undefined) void reply(mine);
     else void reply(null, item !== undefined ? { item, fired: [] } : undefined, false, openingLine);
   };
-  const script = (id: string) => {
+  const script = (id: string, started = false) => {
     const carried = carries(id);
     if (carried) carryOn();
-    else close();
+    else close(started);
     scripted = true;
     editButton.hidden = !(on.editChat && on.canEditChat?.());
     character = id;
@@ -1295,7 +1296,7 @@ export function createDialoguePanel(
         updateShowButton();
         if (!showTray.hidden) renderTray();
       }
-    } else if (event.type === 'chatStarted') script(event.character);
+    } else if (event.type === 'chatStarted') script(event.character, true);
     else if (event.type === 'named') {
       if (event.character === character && !panel.hidden) {
         const title = nameOf(session.content, session.state, event.character);
