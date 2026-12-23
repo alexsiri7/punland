@@ -780,6 +780,31 @@ describe('the DOM UI', () => {
     expect(items).toEqual(['Guitar', 'Flyer']);
   });
 
+  it('keeps the inventory panel open when selecting or clicking Use on… for an item that combines in the bag', () => {
+    const { game, button } = mount({
+      state: { ...newGame(content), inventory: { carried: ['guitar', 'flyer', 'string'], pickedUp: [] } },
+    });
+    const bag = container.querySelector<HTMLButtonElement>('.inventory-bag')!;
+    const panel = container.querySelector<HTMLElement>('.inventory-panel')!;
+
+    bag.click();
+    expect(panel.hidden).toBe(false);
+    // String can combine with Guitar in the bag, so clicking Use on… keeps the panel open.
+    container.querySelector<HTMLButtonElement>('button[aria-label="Use String on…"]')!.click();
+    expect(game.state.selected).toBe('string');
+    expect(panel.hidden).toBe(false);
+
+    // Combining closes the panel.
+    button('Inventory', 'Guitar').click();
+    expect(game.state.selected).toBeNull();
+    expect(panel.hidden).toBe(true);
+
+    // Flyer has no combinable partner in the bag, so clicking it closes the panel.
+    bag.click();
+    button('Inventory', 'Flyer').click();
+    expect(panel.hidden).toBe(true);
+  });
+
   it('uses an item on its own when the story gives it a use, and selects one it gives none', () => {
     const given = edited({
       items: (file) => {

@@ -216,20 +216,30 @@ export function createInventoryBar(
     true,
   );
 
+  /** Whether `id` can combine with another item currently in the bag. */
+  const canCombineInBag = (id: string) =>
+    session.state.inventory.carried.some((other) => other !== id && together(id, other));
+
   const select = (id: string) => {
     on.click?.();
     const { selected } = session.state;
     // The held item on this one; else this one on its own (the rules select it, or put it away if
     // it was the one held, when it has no use of its own that holds).
-    if (selected !== null && selected !== id && (!usable(id) || together(selected, id)))
+    if (selected !== null && selected !== id && (!usable(id) || together(selected, id))) {
       session.dispatch({ type: 'combine', item: selected, on: id });
-    else session.dispatch({ type: 'useItem', item: id });
+      close();
+      return;
+    }
+    session.dispatch({ type: 'useItem', item: id });
+    // Stay open when picking an item that can combine with another carried item (e.g. ingredients -> mixing bowl).
+    if (session.state.selected === id && canCombineInBag(id)) return;
     close();
   };
-  /** Holds the item, to use on a hotspot or a character: an item with a use of its own's second button. */
+  /** Holds the item, to use on a hotspot, a character, or another item in the bag. */
   const hold = (id: string) => {
     on.click?.();
     session.dispatch({ type: 'select', item: id });
+    if (canCombineInBag(id)) return;
     close();
   };
   /** Starts with the SVG icon and upgrades to the cached 3D thumbnail when available; an instant photo shows its picture. */
