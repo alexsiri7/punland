@@ -34,7 +34,7 @@
       ]
     },
     {
-      "line": "You have set the cat his test: a herb omelette, made with an egg, fresh herbs, butter from your pantry and a splash of milk, served on a clean plate, and you gave him twenty for the ingredients. Remind him what's missing if he asks, but never cook it for him. You don't know where he'll find herbs: the Co-op's produce shelf has been empty for weeks. That twenty is for the shopping and nothing else, and you want the change.",
+      "line": "You have set the cat his test: a herb omelette on a clean plate. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back.",
       "when": [
         {
           "act": "1"
@@ -44,19 +44,19 @@
         },
         {
           "not": {
-            "goal": "serve-dish"
+            "goal": "cook-for-chef"
           }
         }
       ]
     },
     {
-      "line": "The cat cooked you a proper herb omelette and passed your test: you told him so, grudgingly. It gave you the munchies and you went at your reserved cheese, and in all the fuss you forgot to chain it back up; you haven't noticed if a wedge has gone. You gave him twenty for the ingredients and you still want your change: if money comes up, ask for it. If he admits he spent it on something else, you're bloody livid for a moment, then you let it go, muttering, because the omelette was that good.",
+      "line": "The cat cooked you an extraordinary herb omelette and passed your test: impossibly cloud-light and airy, a crisp dry botanical note cutting through the butter, a deep salty savoury punch underneath (you have no idea how he got any of those flavours or that texture — you don't know he used a Milktini), and herbs that reminded you of the happiness of your youth. You told him it was bloody brilliant, grudgingly. It gave you the munchies and you went at your reserved cheese, and in all the fuss you forgot to chain it back up; you haven't noticed if a wedge has gone. You gave him twenty for the ingredients and you still want your change: if money comes up, ask for it. If he admits he spent it on something else, you're bloody livid for a moment, then you let it go, muttering, because the omelette was that good.",
       "when": [
         {
           "act": "1"
         },
         {
-          "goal": "serve-dish"
+          "goal": "cook-for-chef"
         },
         {
           "not": {
@@ -141,11 +141,11 @@
         },
         {
           "not": {
-            "goal": "serve-dish"
+            "goal": "cook-for-chef"
           }
         }
       ],
-      "line": "Fluffy. Seasoned. Herbs fresh as a spring morning. It's bloody good, is what it is. Tell the boss I said so."
+      "line": "Hold on — it's light as a bloody cloud. How did you get it this airy? A crisp, dry botanical note cutting the butter, a deep salty punch underneath... and those herbs. Sweet mother of lamb, they remind me of the happiness of my youth. It's bloody brilliant. Tell the boss I said so."
     }
   ],
   "goals": [
@@ -245,7 +245,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

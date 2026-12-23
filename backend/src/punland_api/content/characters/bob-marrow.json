@@ -266,9 +266,9 @@
       "id": "herbs-lead",
       "answers": [
         "ask-bob-herbs",
-        "get-herbs"
+        "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow all over Bob Marrow's rind (basil, thyme, a bit of mint), and he gives a bag of them to anyone who jams a song with him at the busking pitch on the High Street, on a guitar that plays.",
+      "fact": "Fresh herbs grow right on Bob Marrow. If the cat brings a working guitar and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
       "line": "Herbs? They grow right on me, brother. Bring a guitar that plays, jam a song with me at the pitch, and a bag's yours.",
       "spread": true
     },
@@ -324,7 +324,7 @@
       "id": "hiccups-cure",
       "answers": [
         "cure-hiccups",
-        "get-egg"
+        "cook-for-chef"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
       "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
@@ -410,7 +410,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

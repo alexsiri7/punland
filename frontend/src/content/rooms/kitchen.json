@@ -29,7 +29,7 @@
         },
         {
           "not": {
-            "goal": "serve-dish"
+            "goal": "cook-for-chef"
           }
         },
         {
@@ -45,11 +45,11 @@
         },
         {
           "not": {
-            "goal": "serve-dish"
+            "goal": "cook-for-chef"
           }
         }
       ],
-      "text": "An omelette for Gordon: an egg, herbs, butter and a splash of milk, and a clean plate to serve it on."
+      "text": "Check Gordon's recipe card, mix everything in a bowl, and cook it on the stove."
     }
   ],
   "start": {
@@ -100,7 +100,7 @@
             {
               "goTo": "pub",
               "at": {
-                "x": 6.0,
+                "x": 6,
                 "z": -1.8
               },
               "via": "kitchen"
@@ -127,7 +127,7 @@
           "item": "egg",
           "effects": [
             {
-              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+              "say": "Better mix everything in the bowl first."
             }
           ]
         },
@@ -136,7 +136,7 @@
           "item": "herbs",
           "effects": [
             {
-              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+              "say": "Better mix everything in the bowl first."
             }
           ]
         },
@@ -145,7 +145,7 @@
           "item": "butter",
           "effects": [
             {
-              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+              "say": "Better mix everything in the bowl first."
             }
           ]
         },
@@ -154,15 +154,158 @@
           "item": "glass-of-milk",
           "effects": [
             {
-              "say": "Everything goes in at once. I'll start cooking when I've got it all."
+              "say": "Better mix everything in the bowl first."
             }
           ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet — the mixing bowl's still missing an ingredient. I'll check the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-herbs"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet — the mixing bowl's still missing an ingredient. I'll check the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet — the mixing bowl's still missing an ingredient. I'll check the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-milk"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not yet — the mixing bowl's still missing an ingredient. I'll check the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "not": {
+                "flag": "plate-cleaned"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everything's mixed, but there isn't a clean plate in this kitchen to serve it on."
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "item": "mixing-bowl",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "flag": "bowl-egg"
+            },
+            {
+              "flag": "bowl-herbs"
+            },
+            {
+              "flag": "bowl-butter"
+            },
+            {
+              "flag": "bowl-milk"
+            },
+            {
+              "flag": "plate-cleaned"
+            }
+          ],
+          "effects": [
+            {
+              "learn": "gordon-wants-omelette"
+            },
+            {
+              "move": "gordon-ram-sey",
+              "to": {
+                "x": 0.45,
+                "z": -1.85
+              }
+            },
+            {
+              "face": "player",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "I hope you used a fresh egg.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "The freshest."
+            },
+            {
+              "take": "mixing-bowl"
+            },
+            {
+              "wait": 1500
+            },
+            {
+              "say": "It's still in the pan. It's actually still in the pan!"
+            },
+            {
+              "say": "One herb omelette, à la Literal Village."
+            },
+            {
+              "give": "herb-omelette"
+            }
+          ],
+          "clip": "use"
         },
         {
           "verb": "look",
           "when": [
             {
-              "goal": "serve-dish"
+              "goal": "cook-for-chef"
             }
           ],
           "effects": [
@@ -206,14 +349,92 @@
           "verb": "look",
           "when": [
             {
+              "flag": "chef-briefed"
+            },
+            {
               "not": {
-                "has": "egg"
+                "has": "mixing-bowl"
               }
             }
           ],
           "effects": [
             {
-              "say": "No egg, no omelette."
+              "say": "I'll need a mixing bowl first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "No egg in the bowl, no omelette."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-herbs"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still need fresh herbs in the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-butter"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still need butter in the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "bowl-milk"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still need milk in the bowl."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "plate-cleaned"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Everything's mixed, but there isn't a clean plate in this kitchen."
             }
           ]
         },
@@ -224,67 +445,22 @@
               "flag": "chef-briefed"
             },
             {
-              "not": {
-                "has": "herbs"
-              }
-            }
-          ],
-          "effects": [
+              "has": "mixing-bowl"
+            },
             {
-              "say": "Gordon was very clear about the herbs."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
+              "flag": "bowl-egg"
+            },
             {
-              "not": {
-                "has": "butter"
-              }
-            }
-          ],
-          "effects": [
+              "flag": "bowl-herbs"
+            },
             {
-              "say": "Butter first, then the egg."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
+              "flag": "bowl-butter"
+            },
             {
-              "not": {
-                "has": "glass-of-milk"
-              }
-            }
-          ],
-          "effects": [
+              "flag": "bowl-milk"
+            },
             {
-              "say": "A splash of milk makes it fluffy. I haven't got any milk."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "not": {
-                "goal": "wash-plates"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Everything's ready, but there isn't a clean plate in this kitchen."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "flag": "chef-briefed"
+              "flag": "plate-cleaned"
             }
           ],
           "effects": [
@@ -292,16 +468,25 @@
               "learn": "gordon-wants-omelette"
             },
             {
-              "take": "butter"
+              "move": "gordon-ram-sey",
+              "to": {
+                "x": 0.45,
+                "z": -1.85
+              }
             },
             {
-              "take": "egg"
+              "face": "player",
+              "by": "gordon-ram-sey"
             },
             {
-              "take": "glass-of-milk"
+              "say": "I hope you used a fresh egg.",
+              "by": "gordon-ram-sey"
             },
             {
-              "take": "herbs"
+              "say": "The freshest."
+            },
+            {
+              "take": "mixing-bowl"
             },
             {
               "wait": 1500
@@ -314,9 +499,6 @@
             },
             {
               "give": "herb-omelette"
-            },
-            {
-              "reachGoal": "cook-omelette"
             }
           ],
           "clip": "use"
@@ -339,11 +521,11 @@
           "verb": "look",
           "when": [
             {
-              "shown": "wash-plates"
+              "flag": "chef-briefed"
             },
             {
               "not": {
-                "goal": "wash-plates"
+                "flag": "plate-cleaned"
               }
             },
             {
@@ -389,11 +571,71 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "has": "mixing-bowl"
+              }
+            },
+            {
+              "not": {
+                "has": "herb-omelette"
+              }
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A heavy stoneware mixing bowl on the counter. That'll do for Gordon's omelette."
+            },
+            {
+              "give": "mixing-bowl"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
             }
           ]
+        }
+      ],
+      "names": [
+        {
+          "when": [
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "has": "mixing-bowl"
+              }
+            },
+            {
+              "not": {
+                "has": "herb-omelette"
+              }
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "name": "Mixing bowl & dish rack"
         }
       ]
     },
@@ -541,23 +783,24 @@
           "verb": "look",
           "when": [
             {
-              "shown": "get-butter"
+              "flag": "chef-briefed"
             },
             {
               "not": {
-                "goal": "get-butter"
+                "flag": "got-butter"
               }
             }
           ],
           "effects": [
             {
-              "say": "A china butter dish. Butter for the omelette: Gordon said it was in here."
+              "say": "A china butter dish. Fresh butter — that's one thing off the recipe."
             },
             {
               "give": "butter"
             },
             {
-              "reachGoal": "get-butter"
+              "set": "got-butter",
+              "to": true
             }
           ],
           "clip": "reach_mid"
@@ -566,7 +809,7 @@
           "verb": "look",
           "when": [
             {
-              "goal": "get-butter"
+              "flag": "got-butter"
             }
           ],
           "effects": [
@@ -853,7 +1096,7 @@
           "when": [
             {
               "not": {
-                "goal": "serve-dish"
+                "goal": "cook-for-chef"
               }
             }
           ],
@@ -873,15 +1116,23 @@
               "by": "gordon-ram-sey"
             },
             {
-              "say": "Fluffy. Seasoned. Herbs fresh as a spring morning. It's... it's bloody good, is what it is.",
+              "say": "Hold on. That texture — it's light as a bloody cloud. How the hell did you get an omelette this airy?",
               "by": "gordon-ram-sey"
             },
             {
-              "say": "Go on, tell the boss I said so.",
+              "say": "And there's a crisp, dry botanical note cutting straight through the butter... and a deep, salty, savoury punch right underneath it. What on earth did you put in here?",
               "by": "gordon-ram-sey"
             },
             {
-              "reachGoal": "serve-dish"
+              "say": "And those herbs... sweet mother of lamb. I haven't tasted herbs like that since I was a kid. Reminds me of the happiest summers of my youth.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "It's bloody brilliant, is what it is. Go on, tell the boss I said so.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "reachGoal": "cook-for-chef"
             }
           ],
           "clip": "give"
@@ -891,7 +1142,7 @@
           "item": "ingredient-money",
           "when": [
             {
-              "goal": "serve-dish"
+              "goal": "cook-for-chef"
             }
           ],
           "effects": [
@@ -954,11 +1205,11 @@
               "say": "I've cooked... things. Toast. Fish fingers. A fish once, by accident."
             },
             {
-              "say": "An omelette. That's the test. An egg, fresh herbs, butter and a splash of milk, served on a clean plate. Not a dirty one. A CLEAN one.",
+              "say": "Lovely. An omelette, then. Follow my recipe to the letter, serve it on a CLEAN plate, and don't burn my kitchen down.",
               "by": "gordon-ram-sey"
             },
             {
-              "say": "Butter's in my pantry. The rest you buy. Here's twenty for the ingredients, and I want the change.",
+              "say": "Here's the recipe card, and twenty Punds for the shopping. I want the change.",
               "by": "gordon-ram-sey",
               "gesture": "give"
             },
@@ -966,29 +1217,11 @@
               "give": "ingredient-money"
             },
             {
-              "say": "Twenty for ingredients. Not for me. Not for anything else."
+              "give": "recipe-card"
             },
             {
               "set": "chef-briefed",
               "to": true
-            },
-            {
-              "addGoal": "get-egg"
-            },
-            {
-              "addGoal": "get-herbs"
-            },
-            {
-              "addGoal": "get-butter"
-            },
-            {
-              "addGoal": "get-milk"
-            },
-            {
-              "addGoal": "wash-plates"
-            },
-            {
-              "addGoal": "cook-omelette"
             }
           ]
         },

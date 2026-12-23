@@ -10,13 +10,12 @@ state:
   strangers: [egg-sheeran]
   objectives:
     - {id: get-job, name: Get the job at The Three Crows}
-    - {id: cook-for-chef, name: Cook something for Gordon Ram-sey}
-    - {id: get-egg, name: Get an egg}
-  here: [get-egg]
+    - {id: cook-for-chef, name: Pass Gordon's cooking test}
+  here: [cook-for-chef]
   spent: []
   pending: []
   story:
-    active: [Get the job at The Three Crows, Cook something for Gordon Ram-sey, Get an egg]
+    active: [Get the job at The Three Crows, Pass Gordon's cooking test]
     carrying: [Broken guitar, Map]
     at: The Co-op
 openingOptionsMustSay: ["\\beggs?\\b"]

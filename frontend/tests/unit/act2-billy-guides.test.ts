@@ -75,7 +75,7 @@ describe('Billy Gruff guides Act 2', () => {
   });
 
   it('gets the rest of the goals from Billy once the page is made', () => {
-    const page = play(met().state, { type: 'leave' }, activate('create-page')).state;
+    const page = play(met().state, { type: 'leave' }, activate('create-page'), { type: 'setBandName', name: 'The Strays' }).state;
     expect(page.goals).toContain('make-page');
     expect(page.talking).toBe(BILLY);
     for (const goal of REST) expect(shown(page, goal), goal).toBe(false);
@@ -87,7 +87,7 @@ describe('Billy Gruff guides Act 2', () => {
   });
 
   it('can still ask Billy after walking away from him, there or at the pub', () => {
-    const away = play(met().state, { type: 'leave' }, activate('create-page'), { type: 'leave' }).state;
+    const away = play(met().state, { type: 'leave' }, activate('create-page'), { type: 'setBandName', name: 'The Strays' }, { type: 'leave' }).state;
     expect(play(away, activate('superfan')).state.talking).toBe(BILLY);
     const pub = play({ ...away, room: 'pub', at: { ...content.rooms.pub!.start } }, activate('regular-goat')).state;
     expect(says(pub, BILLY)).toContain('billy-plan');

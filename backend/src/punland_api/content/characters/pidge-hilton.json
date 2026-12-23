@@ -171,7 +171,7 @@
         "meet-detectives"
       ],
       "fact": "There is an ad in the feed online, under Suggested for you, for Starchy & Husk, a pair of private detectives, a potato and a husky, who find people for a living and answer messages in the inbox.",
-      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox.",
+      "line": "Looking for a missing person? There's an ad in the feed — Starchy & Husk, private detectives. A potato and a husky. Don't ask, just message their inbox.",
       "spread": true
     }
   ],
@@ -254,7 +254,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

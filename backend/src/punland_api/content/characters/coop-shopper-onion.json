@@ -86,7 +86,7 @@
       "id": "eggs-lead",
       "answers": [
         "where-egg",
-        "get-egg"
+        "cook-for-chef"
       ],
       "fact": "No fresh eggs at the Co-op today: the other hens are off-lay, and the only one due, the little security chick by the door (Eggy Pop), has had the hiccups since breakfast, so nothing's come yet.",
       "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
@@ -106,7 +106,7 @@
       "id": "herbs-coop-lead",
       "answers": [
         "where-herbs",
-        "get-herbs"
+        "cook-for-chef"
       ],
       "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
       "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
@@ -136,7 +136,7 @@
       "id": "hiccups-cure",
       "answers": [
         "cure-hiccups",
-        "get-egg"
+        "cook-for-chef"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
       "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
@@ -146,10 +146,10 @@
       "id": "milk-at-bar",
       "answers": [
         "where-milk",
-        "get-milk"
+        "cook-for-chef"
       ],
-      "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
+      "fact": "Because of the cow strike, the Co-op only has oat milk. The bartender at The Three Crows still pours her house Milktini behind the bar (it's on the specials chalkboard inside).",
+      "line": "Real milk? During a cow strike? Only dairy left in town is the house Milktini at The Three Crows — check the specials board inside.",
       "spread": true
     }
   ],
@@ -232,7 +232,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

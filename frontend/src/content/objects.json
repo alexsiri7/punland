@@ -489,6 +489,11 @@
       "id": "alibi-tape",
       "name": "Alibi CCTV tape",
       "model": "object/alibi-tape"
+    },
+    {
+      "id": "specials-board",
+      "name": "Specials chalkboard",
+      "model": "object/specials-board"
     }
   ]
 }

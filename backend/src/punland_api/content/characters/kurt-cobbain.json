@@ -179,7 +179,7 @@
         "interview-kurt-cobbain"
       ],
       "fact": "Kurt Cobb-ain plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
-      "line": "Bark used to write about bins. Now it's feelings, and annoyingly good, better every week. Nobody gets better that fast without help. New song tonight at the Holding Pen. He won't play it for us. Supposedly there's a great rehearsal room in his flat. We've never been allowed in.",
+      "line": "Bark used to write about bins. Now it's feelings, and annoyingly good. New song tonight at the Holding Pen — he won't even play it for us. Supposedly he's got a great rehearsal room in his flat, too. Not that we're invited.",
       "spread": true
     }
   ],
@@ -262,7 +262,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

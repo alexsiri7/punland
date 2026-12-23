@@ -39,14 +39,14 @@ test('Carrying anything', async ({ page }) => {
     expect(side!.x).toBeGreaterThanOrEqual(scene!.x + scene!.width - 1);
   }).toPass();
   const items = page.getByRole('region', { name: 'Dev: items' });
-  const box = items.getByRole('checkbox', { name: 'Glass of milk' });
+  const box = items.getByRole('checkbox', { name: 'Milktini' });
   await expect(box).not.toBeChecked();
   await box.check();
   await openInventory(page);
-  await expect(inventoryItem(page, /glass of milk/i)).toBeVisible();
+  await expect(inventoryItem(page, /milktini/i)).toBeVisible();
   await page.keyboard.press('Escape');
   await box.uncheck();
-  await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(0);
+  await expect(inventoryItem(page, /milktini/i)).toHaveCount(0);
   // Remembered: on again after a reload.
   await page.reload();
   await page.getByRole('button', { name: 'Continue' }).click();
@@ -114,13 +114,13 @@ test('Going from one tab to another', async ({ page }) => {
   await page.getByRole('button', { name: /^Dev mode/ }).click();
   const items = page.getByRole('region', { name: 'Dev: items' });
   const back = page.locator('.dev-steps button').first();
-  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toBeVisible();
+  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toBeVisible();
   await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/dev-mode-tabs.png' });
   const act = page.getByRole('combobox', { name: 'Show' });
   await act.selectOption({ label: 'Act 3' });
   await expect(items.getByRole('checkbox', { name: 'Pumpkin' })).toBeVisible();
-  await expect(items.getByRole('checkbox', { name: 'Dirty plate' })).toHaveCount(0);
+  await expect(items.getByRole('checkbox', { name: 'Amp manual' })).toHaveCount(0);
   await devTab(page, 'Goals');
   await page.screenshot({ path: 'test-results/dev-mode-tabs-act3.png' });
   await devTab(page, 'Band');

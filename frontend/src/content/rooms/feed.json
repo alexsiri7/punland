@@ -197,6 +197,9 @@
           "verb": "look",
           "effects": [
             {
+              "nameBand": true
+            },
+            {
               "set": "page-made",
               "to": true
             },
@@ -207,7 +210,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "say": "{protagonist}. Musician. From Literal Village. Not much, but it's mine."
+              "say": "{band}. From Literal Village. Not much yet, but it's ours."
             },
             {
               "say": "Ping! A follower already. Hare Styles, like he promised."
@@ -225,9 +228,6 @@
             },
             {
               "reachGoal": "make-page"
-            },
-            {
-              "say": "And a banner across the top that just says THE BAND. I can click it whenever I think of a proper name."
             },
             {
               "wait": 3500

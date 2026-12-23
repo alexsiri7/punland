@@ -31,8 +31,8 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       ...newGame(content),
       act: '1',
       room: 'high-street',
-      addedGoals: ['become-star', 'play-crows', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef', 'get-egg'],
-      flags: { arrived: true, 'crows-marked': true },
+      addedGoals: ['become-star', 'play-crows', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef'],
+      flags: { arrived: true, 'crows-marked': true, 'chef-briefed': true },
     };
 
     // Before graffiti: follow-to-coop is blocked (not yet ready) and clean sign is visible.
@@ -208,8 +208,8 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       ...newGame(content),
       act: '1',
       room: 'high-street',
-      addedGoals: ['become-star', 'play-crows', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef', 'get-egg'],
-      flags: { arrived: true, 'crows-marked': true },
+      addedGoals: ['become-star', 'play-crows', 'convince-russell', 'get-job', 'do-chores', 'cook-for-chef'],
+      flags: { arrived: true, 'crows-marked': true, 'chef-briefed': true },
     };
     const psst = play(start, [{ type: 'begin' }]);
     expect(psst.state.flags['alley-psst-heard']).toBe(true);

@@ -185,7 +185,7 @@ def test_she_knows_a_repeat_order(monkeypatch: pytest.MonkeyPatch) -> None:
     holding = system(act="1", flags={"milk-served": True}, carrying=["glass-of-milk"])
     assert "nod at the one in his paw" in holding
     drunk = system(act="1", flags={"milk-served": True, "drank-milk": True})
-    assert "the cow's on her break" in drunk and "Pour nothing more" in drunk
+    assert "the cows are on strike" in drunk and "Pour nothing more" in drunk
 
 
 def test_asked_for_milk_she_sets_off_serve_milk() -> None:

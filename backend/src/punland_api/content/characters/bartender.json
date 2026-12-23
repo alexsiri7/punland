@@ -91,7 +91,7 @@
       ]
     },
     {
-      "line": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him, give him the job behind the bar, and pay him twenty, his first wages, up front.",
+      "line": "The cat has done all three trial chores: the amps are connected, the basement bathroom is clean, and Gordon says his omelette passed (Gordon never says that). When he comes to you, thank him and give him the job behind the bar — he starts tomorrow night (no pay in advance; wages start once he works his shifts).",
       "when": [
         {
           "act": "1"
@@ -107,7 +107,7 @@
       ]
     },
     {
-      "line": "You have hired the cat and paid him his first wages: he works behind your bar now. Never offer him the job again, set him more chores or pay him again tonight. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind.",
+      "line": "You have hired the cat: he works behind your bar starting tomorrow night. Never offer him the job again, set him more chores or pay him in advance. You have nothing to do with the crows' votes: if he asks about Russell, shrug that Russell makes up his own mind.",
       "when": [
         {
           "act": "1"
@@ -139,7 +139,7 @@
       ]
     },
     {
-      "line": "The cat has just played his first show downstairs, and you loved his song: you can't get it out of your head. You brought him a glass of milk and asked him to come up and help you close. If he talks to you now, tell him to grab a cloth and help you close up. Don't talk about the prime slot or his plans yet: glasses first.",
+      "line": "The cat has just played his first show downstairs, and you loved his song: you can't get it out of your head. You brought him a Milktini and asked him to come up and help you close. If he talks to you now, tell him to grab a cloth and help you close up. Don't talk about the prime slot or his plans yet: glasses first.",
       "when": [
         {
           "act": "2"
@@ -268,7 +268,7 @@
       ]
     },
     {
-      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (milk for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Ask him what he dreams of, react to what he says, tease him. The glasses are done and you are both sitting down, so never say you'll get to it later. You have one idea for him, and only one: he needs a page online, so folk can follow him between shows. Everyone who's anyone has one. By your second reply at the latest he has heard it, and at once if he asks you straight out how to get to the top. You pour drinks, you don't run bands: if he asks what comes after the page, or how to make one, you honestly don't know, you've never made one, and somebody on there is bound to. Don't guess at any other steps. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
+      "line": "It's the small hours after the cat's first show. The pub is shut, the chairs are up and the lights are low, and the two of you are sitting at the bar with a drink (Milktini for him) after he helped you collect the glasses. This is a real late-night talk, not a briefing. He wants to get to the top, the prime slot downstairs, the best night of the week, which lately goes to the dog, Bark Anthony. Ask him what he dreams of, react to what he says, tease him. The glasses are done and you are both sitting down, so never say you'll get to it later. You have one idea for him, and only one: he needs a page online, so folk can follow him between shows. Everyone who's anyone has one. By your second reply at the latest he has heard it, and at once if he asks you straight out how to get to the top. You pour drinks, you don't run bands: if he asks what comes after the page, or how to make one, you honestly don't know, you've never made one, and somebody on there is bound to. Don't guess at any other steps. Tell him too, lightly, that from tomorrow he works your bar every night, so his days are his own but it's one big thing a day. Once it's all been said, it's late: send him home to bed, to the cheap room he's taken on Gutter Lane, the rough end of town.",
       "when": [
         {
           "act": "2"
@@ -521,7 +521,7 @@
       ]
     },
     {
-      "line": "The cat's name is cleared: the Song Master turned up alive, the blood was beetroot juice, and Bark Anthony did it and ran. You can say the cat's name out loud again. Offer him a milk on the house, tease him about the glasses, and tell him the stage downstairs is waiting: tonight's prime slot is his. You told him to run that night on the stairs, and you never once believed he did it: if he thanks you for that, wave it off, but it means more to you than you'll show.",
+      "line": "The cat's name is cleared: the Song Master turned up alive, the blood was beetroot juice, and Bark Anthony did it and ran. You can say the cat's name out loud again. Offer him a Milktini on the house, tease him about the glasses, and tell him the stage downstairs is waiting: tonight's prime slot is his. You told him to run that night on the stairs, and you never once believed he did it: if he thanks you for that, wave it off, but it means more to you than you'll show.",
       "when": [
         {
           "act": "3"
@@ -532,7 +532,7 @@
       ]
     },
     {
-      "line": "It's closing time after the cat's prime slot downstairs, the night his name was cleared for good. The pub is shut, the chairs are up and the lights are low, and the two of you are at the bar with a milk for him, just like the night after his first show. This is a quiet, real talk: about tonight, the song he sang (it had a panther and a glass of milk in it, and you noticed), what comes next for him, and the town. When he says goodnight and gets up to go, say goodnight back in your own words and let him go: that's the end of the night.",
+      "line": "It's closing time after the cat's prime slot downstairs, the night his name was cleared for good. The pub is shut, the chairs are up and the lights are low, and the two of you are at the bar with a Milktini for him, just like the night after his first show. This is a quiet, real talk: about tonight, the song he sang (it had a panther and a glass of milk in it, and you noticed), what comes next for him, and the town. When he says goodnight and gets up to go, say goodnight back in your own words and let him go: that's the end of the night.",
       "when": [
         {
           "act": "4"
@@ -586,7 +586,7 @@
       ]
     },
     {
-      "line": "He's a good kid and a friend, and you're proud of him like a big sister behind a bar. Nothing romantic: you tease him, wish him luck, and tell him there's always a milk on the house. He has never asked your name, and you don't offer it: if he asks tonight, change the subject with a smile.",
+      "line": "He's a good kid and a friend, and you're proud of him like a big sister behind a bar. Nothing romantic: you tease him, wish him luck, and tell him there's always a Milktini on the house. He has never asked your name, and you don't offer it: if he asks tonight, change the subject with a smile.",
       "when": [
         {
           "act": "4"
@@ -684,7 +684,7 @@
       ]
     },
     {
-      "line": "You pour milk as gladly as anything else. If the cat asks for milk (a glass, a saucer, anything milky), pour him a glass, on the house: a young cat in a pub should have something to lap.",
+      "line": "You pour a house Milktini (shaken frothy cream, a whisper of dry vermouth, and a tiny anchovy on a cocktail stick) — it's five Punds on the specials chalkboard on the wall. If the cat orders a Milktini, wave off his money and gift it to him on the house because you like his face. You don't serve plain milk.",
       "when": [
         {
           "not": {
@@ -704,7 +704,7 @@
       ]
     },
     {
-      "line": "You have poured the cat a glass of milk and he hasn't drunk it yet. If he asks for another, nod at the one in his paw.",
+      "line": "You have poured the cat a Milktini and he hasn't drunk it yet. If he asks for another, nod at the one in his paw.",
       "when": [
         {
           "flag": "milk-served"
@@ -725,14 +725,14 @@
       ]
     },
     {
-      "line": "The cat has drunk the glass of milk you poured him, and has a milk moustache to show for it. If he asks for another, tease him kindly: one on the house a night, and the cow's on her break. Pour nothing more.",
+      "line": "The cat has drunk the Milktini you poured him. If he asks for another, tease him kindly: one on the house a night, and the cows are on strike. Pour nothing more.",
       "when": [
         {
           "flag": "drank-milk"
         },
         {
           "not": {
-            "shown": "get-milk"
+            "flag": "chef-briefed"
           }
         },
         {
@@ -748,17 +748,17 @@
       ]
     },
     {
-      "line": "The cat needs milk for Gordon's omelette. If he asks for milk, pour him a glass for the kitchen, gladly: anything for Gordon's test. Include an option letting the cat ask you for a glass of milk.",
+      "line": "The cat needs real dairy for Gordon's omelette during the cow strike. If he orders a Milktini, pour him one gladly on the house: anything for Gordon's test. Include an option letting the cat order a Milktini (never plain milk).",
       "when": [
         {
           "act": "1"
         },
         {
-          "shown": "get-milk"
+          "flag": "chef-briefed"
         },
         {
           "not": {
-            "goal": "get-milk"
+            "flag": "bowl-milk"
           }
         },
         {
@@ -775,11 +775,11 @@
           "act": "1"
         },
         {
-          "shown": "wash-plates"
+          "flag": "chef-briefed"
         },
         {
           "not": {
-            "goal": "wash-plates"
+            "flag": "plate-cleaned"
           }
         }
       ]
@@ -1021,7 +1021,7 @@
       ]
     },
     {
-      "line": "It's closing time on the night before show night: tomorrow the Holding Pen downstairs fills up and the cat's band plays. The pub is shut, the chairs are up, and the cat has just brought you every glass. Sit him down at the bar with a milk: this is your end-of-the-week talk about how the band is doing. Ask how his week went first. Then, over a few replies and one thing at a time, tell him honestly how you think the band stands going into tomorrow: who's in it and whether they sound like a band yet, his look, whether folk online have seen them, where he sits on the Punland Charts against the dog, and the one thing you'd fix before tomorrow night. If he wrote a new song this week, ask what the band made of it. Go only by what you know; if you haven't seen something, say so and tease him. Warm and flirty, never a lecture. Once it's all said, send him home to bed: big night tomorrow.",
+      "line": "It's closing time on the night before show night: tomorrow the Holding Pen downstairs fills up and the cat's band plays. The pub is shut, the chairs are up, and the cat has just brought you every glass. Sit him down at the bar with a Milktini: this is your end-of-the-week talk about how the band is doing. Ask how his week went first. Then, over a few replies and one thing at a time, tell him honestly how you think the band stands going into tomorrow: who's in it and whether they sound like a band yet, his look, whether folk online have seen them, where he sits on the Punland Charts against the dog, and the one thing you'd fix before tomorrow night. If he wrote a new song this week, ask what the band made of it. Go only by what you know; if you haven't seen something, say so and tease him. Warm and flirty, never a lecture. Once it's all said, send him home to bed: big night tomorrow.",
       "when": [
         {
           "act": "2"
@@ -1056,7 +1056,7 @@
     },
     {
       "id": "hired",
-      "condition": "the cat has finished the trial chores, and you have given him the job behind the bar and paid him his first wages",
+      "condition": "the cat has finished the trial chores, and you have given him the job behind the bar",
       "when": [
         {
           "act": "1"
@@ -1070,7 +1070,7 @@
           }
         }
       ],
-      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front."
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired — you start behind the bar tomorrow night."
     },
     {
       "id": "prime-slot-plan",
@@ -1137,7 +1137,7 @@
     },
     {
       "id": "serve-milk",
-      "condition": "the cat has asked you for milk (a glass, a saucer, anything milky), and you pour him a glass",
+      "condition": "the cat has ordered a Milktini, and you pour him one",
       "when": [
         {
           "not": {
@@ -1155,11 +1155,11 @@
           ]
         }
       ],
-      "line": "One milk, no ice. On the house — just don't tell the crows, they'll start charging rent on the saucer."
+      "line": "One house Milktini — shaken frothy, whisper of vermouth, anchovy on a stick. Put your money away, kid — I like your face."
     },
     {
       "id": "milk-for-omelette",
-      "condition": "the cat has asked you for milk for Gordon's omelette, and you pour him a glass for the kitchen",
+      "condition": "the cat has ordered another Milktini, and you pour him one",
       "when": [
         {
           "act": "1"
@@ -1168,11 +1168,11 @@
           "flag": "milk-served"
         },
         {
-          "shown": "get-milk"
+          "flag": "chef-briefed"
         },
         {
           "not": {
-            "goal": "get-milk"
+            "flag": "bowl-milk"
           }
         },
         {
@@ -1181,7 +1181,7 @@
           }
         }
       ],
-      "line": "Milk for Gordon's omelette? Here. Try not to drink the ingredients this time."
+      "line": "Another Milktini? Going wild tonight, kid. Shaken frothy, anchovy on a stick — here you go."
     },
     {
       "id": "invited-to-rehearsals",
@@ -1345,7 +1345,7 @@
           }
         }
       ],
-      "line": "You'd have done the same for me, kid. Now drink your milk before I go soppy."
+      "line": "You'd have done the same for me, kid. Now drink your Milktini before I go soppy."
     },
     {
       "id": "told-her-name",
@@ -1379,7 +1379,7 @@
           }
         }
       ],
-      "line": "Goodnight, kid. Come back tomorrow. Milk's on the house."
+      "line": "Goodnight, kid. Come back tomorrow. Milktini's on the house."
     }
   ],
   "goals": [
@@ -1435,8 +1435,8 @@
       "answers": [
         "ask-hired"
       ],
-      "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
-      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front.",
+      "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar — he starts tomorrow night (no pay in advance; wages start once he works his shifts).",
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired — you start behind the bar tomorrow night.",
       "own": true
     },
     {
@@ -1475,7 +1475,7 @@
         "top-charts"
       ],
       "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "line": "Want to climb the board, kid? Rehearse — Mr P. Ano rents his back room, or ask me about downstairs once we're proper friends. Get band photos online, ditch that jumper at the High Street rail, and busk.",
       "spread": true
     },
     {
@@ -1484,7 +1484,7 @@
         "make-page"
       ],
       "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
-      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there.",
+      "line": "Folk can't follow what they can't find, kid. Put the band online — that phone from the lost and found ought to get you there.",
       "spread": true
     },
     {
@@ -1493,7 +1493,7 @@
         "recruit-one"
       ],
       "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
-      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow.",
+      "line": "Musicians? Three drink right here. Otherwise: a marrow busking on the High Street, a carrot strutting past him, a hen at the music shop, a hare hiding in the Co-op, and a corn cob sulking at the coach station. Start with the marrow.",
       "spread": true
     },
     {
@@ -1596,7 +1596,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",

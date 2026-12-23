@@ -268,11 +268,11 @@ describe('dev mode (ui)', () => {
       pick.dispatchEvent(new Event('change'));
     };
     const items = () => [...dev.column.querySelectorAll('.dev-items label')].map((l) => l.textContent!.trim());
-    expect(items()).toEqual(expect.arrayContaining(['Dirty plate', 'Map', 'Broken guitar']));
+    expect(items()).toEqual(expect.arrayContaining(['Amp manual', 'Map', 'Broken guitar']));
     expect(items()).not.toContain('Pumpkin');
     filter('3');
     expect(items()).toEqual(expect.arrayContaining(['Pumpkin', 'Map', 'Broken guitar']));
-    expect(items()).not.toContain('Dirty plate');
+    expect(items()).not.toContain('Amp manual');
     const goals = dev.column.querySelector('.dev-goals')!;
     expect(goals.querySelector('h3')!.textContent).toContain('Act 3');
     expect([...goals.querySelectorAll('input')].every((box) => box.disabled)).toBe(true);

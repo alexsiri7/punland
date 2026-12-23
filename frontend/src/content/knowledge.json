@@ -526,7 +526,7 @@
           "act": "1"
         },
         {
-          "shown": "get-egg"
+          "flag": "chef-briefed"
         },
         {
           "not": {
@@ -540,7 +540,7 @@
         },
         {
           "not": {
-            "goal": "get-egg"
+            "flag": "got-egg"
           }
         }
       ],
@@ -554,7 +554,7 @@
               "has": "egg"
             },
             {
-              "goal": "get-egg"
+              "flag": "got-egg"
             }
           ]
         }
@@ -568,7 +568,7 @@
           "act": "1"
         },
         {
-          "shown": "get-egg"
+          "flag": "chef-briefed"
         },
         {
           "known": "eggy-hiccups"
@@ -580,7 +580,7 @@
         },
         {
           "not": {
-            "goal": "get-egg"
+            "flag": "got-egg"
           }
         },
         {
@@ -596,7 +596,7 @@
               "has": "egg"
             },
             {
-              "goal": "get-egg"
+              "flag": "got-egg"
             },
             {
               "known": "hiccups-cure"
@@ -613,7 +613,7 @@
           "act": "1"
         },
         {
-          "shown": "get-herbs"
+          "flag": "chef-briefed"
         },
         {
           "not": {
@@ -632,7 +632,7 @@
         },
         {
           "not": {
-            "goal": "get-herbs"
+            "flag": "bowl-herbs"
           }
         }
       ],
@@ -649,7 +649,7 @@
               "has": "herbs"
             },
             {
-              "goal": "get-herbs"
+              "flag": "bowl-herbs"
             }
           ]
         }
@@ -663,7 +663,7 @@
           "act": "1"
         },
         {
-          "shown": "get-herbs"
+          "flag": "chef-briefed"
         },
         {
           "known": "herbs-coop-lead"
@@ -680,7 +680,7 @@
         },
         {
           "not": {
-            "goal": "get-herbs"
+            "flag": "bowl-herbs"
           }
         }
       ],
@@ -694,7 +694,7 @@
               "has": "herbs"
             },
             {
-              "goal": "get-herbs"
+              "flag": "bowl-herbs"
             }
           ]
         }
@@ -702,13 +702,13 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?",
+      "text": "Where can I get some real milk?",
       "opensWhen": [
         {
           "act": "1"
         },
         {
-          "shown": "get-milk"
+          "flag": "chef-briefed"
         },
         {
           "not": {
@@ -717,7 +717,7 @@
         },
         {
           "not": {
-            "goal": "get-milk"
+            "flag": "bowl-milk"
           }
         },
         {
@@ -733,7 +733,7 @@
               "has": "glass-of-milk"
             },
             {
-              "goal": "get-milk"
+              "flag": "bowl-milk"
             },
             {
               "known": "milk-at-bar"
@@ -750,11 +750,11 @@
           "act": "1"
         },
         {
-          "shown": "wash-plates"
+          "flag": "chef-briefed"
         },
         {
           "not": {
-            "goal": "wash-plates"
+            "flag": "plate-cleaned"
           }
         },
         {
@@ -767,7 +767,7 @@
         {
           "any": [
             {
-              "goal": "wash-plates"
+              "flag": "plate-cleaned"
             },
             {
               "known": "goat-licks-plates"
@@ -889,8 +889,8 @@
       "answers": [
         "ask-hired"
       ],
-      "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar and pay him twenty, his first wages, up front.",
-      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired. Twenty Punds, up front.",
+      "fact": "The cat has done all three trial chores: amps connected, basement bathroom clean, and Gordon passed his omelette. You give him the job behind the bar — he starts tomorrow night (no pay in advance; wages start once he works his shifts).",
+      "line": "Amps work, bathroom's clean, and Gordon's still speaking. You're hired — you start behind the bar tomorrow night.",
       "effects": [
         {
           "reachGoal": "hired"
@@ -898,13 +898,6 @@
         {
           "set": "kitchen-job",
           "to": true
-        },
-        {
-          "changeStat": "money",
-          "by": 20
-        },
-        {
-          "say": "Twenty! My first Punland wages."
         }
       ]
     },
@@ -1431,9 +1424,9 @@
       "id": "herbs-lead",
       "answers": [
         "ask-bob-herbs",
-        "get-herbs"
+        "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow all over Bob Marrow's rind (basil, thyme, a bit of mint), and he gives a bag of them to anyone who jams a song with him at the busking pitch on the High Street, on a guitar that plays.",
+      "fact": "Fresh herbs grow right on Bob Marrow. If the cat brings a working guitar and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
       "line": "Herbs? They grow right on me, brother. Bring a guitar that plays, jam a song with me at the pitch, and a bag's yours.",
       "effects": [
         {
@@ -1479,7 +1472,7 @@
       "id": "eggs-lead",
       "answers": [
         "where-egg",
-        "get-egg"
+        "cook-for-chef"
       ],
       "fact": "No fresh eggs at the Co-op today: the other hens are off-lay, and the only one due, the little security chick by the door (Eggy Pop), has had the hiccups since breakfast, so nothing's come yet.",
       "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
@@ -1558,7 +1551,7 @@
       "id": "goat-licks-plates",
       "answers": [
         "how-clean-plate",
-        "wash-plates"
+        "cook-for-chef"
       ],
       "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
       "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
@@ -1624,7 +1617,7 @@
         "find-suspect"
       ],
       "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
-      "line": "Sealed and locked, kid. The beet cop sealed it, so the keys are on his belt, down at the coach station. Husk can keep him talking.",
+      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — good luck getting them off him without a distraction.",
       "effects": [
         {
           "learn": "cop-has-keys"
@@ -1772,7 +1765,7 @@
         "interview-ozzy-owlsbourne"
       ],
       "fact": "Ozzy Owlsbourne plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
-      "line": "Bark used to howl about bins. Now it's feelings, better every night, like somebody's whispering them to him. New song tonight at the Holding Pen. Nobody's heard it. And he's got a rehearsal space in his flat, apparently. We're not allowed in.",
+      "line": "Bark used to howl about bins, mate. Now it's all feelings, sharper every week. New song tonight at the Holding Pen — none of us have heard it. Apparently he's got a rehearsal room in his flat, too, though we're never allowed in.",
       "effects": [
         {
           "learn": "bark-songs-changed"
@@ -1862,7 +1855,7 @@
         "interview-kurt-cobbain"
       ],
       "fact": "Kurt Cobb-ain plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
-      "line": "Bark used to write about bins. Now it's feelings, and annoyingly good, better every week. Nobody gets better that fast without help. New song tonight at the Holding Pen. He won't play it for us. Supposedly there's a great rehearsal room in his flat. We've never been allowed in.",
+      "line": "Bark used to write about bins. Now it's feelings, and annoyingly good. New song tonight at the Holding Pen — he won't even play it for us. Supposedly he's got a great rehearsal room in his flat, too. Not that we're invited.",
       "effects": [
         {
           "learn": "bark-songs-changed"
@@ -1908,7 +1901,7 @@
         "meet-detectives"
       ],
       "fact": "There is an ad in the feed online, under Suggested for you, for Starchy & Husk, a pair of private detectives, a potato and a husky, who find people for a living and answer messages in the inbox.",
-      "line": "Someone to find people? There's an ad in the feed, under Suggested for you. Starchy & Husk, a potato and a husky, private detectives. They answer in the inbox.",
+      "line": "Looking for a missing person? There's an ad in the feed — Starchy & Husk, private detectives. A potato and a husky. Don't ask, just message their inbox.",
       "effects": [
         {
           "learn": "detectives-advertise"
@@ -1932,7 +1925,7 @@
         "top-charts"
       ],
       "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb, kid? Rehearse with your band (at Mr P. Ano's for fifteen Punds, or downstairs for free once we're proper friends), get a band photo at the booth online, smarten up from the rail on the High Street, and busk. It all counts on the board.",
+      "line": "Want to climb the board, kid? Rehearse — Mr P. Ano rents his back room, or ask me about downstairs once we're proper friends. Get band photos online, ditch that jumper at the High Street rail, and busk.",
       "effects": [
         {
           "learn": "ways-to-climb"
@@ -1952,7 +1945,7 @@
         "make-page"
       ],
       "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
-      "line": "Folk can't follow what they can't find, kid. Put the band on a page online. That phone from the lost and found will get you there.",
+      "line": "Folk can't follow what they can't find, kid. Put the band online — that phone from the lost and found ought to get you there.",
       "effects": [
         {
           "learn": "found-lost-phone"
@@ -1979,7 +1972,7 @@
         "recruit-one"
       ],
       "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
-      "line": "Musicians? Three of them drink right here. There's a marrow busking on the High Street and a carrot strutting along it, a hen at the music shop, a hare hiding in the Co-op and a corn cob sulking at the coach station. They wander by day, mind. Start with the marrow.",
+      "line": "Musicians? Three drink right here. Otherwise: a marrow busking on the High Street, a carrot strutting past him, a hen at the music shop, a hare hiding in the Co-op, and a corn cob sulking at the coach station. Start with the marrow.",
       "effects": [
         {
           "learn": "musicians-haunts"
@@ -2043,7 +2036,7 @@
       "id": "herbs-coop-lead",
       "answers": [
         "where-herbs",
-        "get-herbs"
+        "cook-for-chef"
       ],
       "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
       "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
@@ -2203,7 +2196,7 @@
       "id": "hiccups-cure",
       "answers": [
         "cure-hiccups",
-        "get-egg"
+        "cook-for-chef"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
       "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
@@ -2228,10 +2221,10 @@
       "id": "milk-at-bar",
       "answers": [
         "where-milk",
-        "get-milk"
+        "cook-for-chef"
       ],
-      "fact": "The bartender at The Three Crows keeps fresh milk behind the bar and pours a glass on the house for staff or musicians.",
-      "line": "Milk? Ask behind the bar at The Three Crows. She pours a glass on the house if you don't make a fuss.",
+      "fact": "Because of the cow strike, the Co-op only has oat milk. The bartender at The Three Crows still pours her house Milktini behind the bar (it's on the specials chalkboard inside).",
+      "line": "Real milk? During a cow strike? Only dairy left in town is the house Milktini at The Three Crows — check the specials board inside.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2244,7 +2237,7 @@
         ],
         "holders": 4,
         "pointers": 2,
-        "refer": "Fresh milk? Ask {name}, they know who keeps a jug handy. Try {where}."
+        "refer": "Real milk? Ask {name}, they know who still has a stash during the cow strike. Try {where}."
       }
     },
     {

@@ -398,7 +398,7 @@
             },
             {
               "not": {
-                "goal": "get-egg"
+                "flag": "got-egg"
               }
             }
           ],
@@ -408,12 +408,12 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Ta, love. I've had water, held my breath, stood on my head by the tins — everything short of a good fright. HIC!",
+              "say": "Ta, love. Tried water, held my breath, stood on my head — which, for an egg, is a mistake. HIC!",
               "by": "eggy-pop",
               "gesture": "headshake"
             },
             {
-              "say": "Keep your milk. HIC!",
+              "say": "Keep your Milktini. HIC!",
               "by": "eggy-pop"
             }
           ]
@@ -426,7 +426,7 @@
             },
             {
               "not": {
-                "goal": "get-egg"
+                "flag": "got-egg"
               }
             }
           ],
@@ -436,11 +436,11 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Move along, nothing to s- HIC! I've tried water, holding my breath, standing on my head. Everything short of a good fright! HIC!",
+              "say": "Move along, nothing to s- HIC! Tried water. Holding my breath. Standing on my head — which, for an egg, is a mistake. HIC!",
               "by": "eggy-pop"
             },
             {
-              "say": "What could scare me? Can't even think of a single thing. Brain's a complete blank. I'm security! HIC!",
+              "say": "Nothing rattles me. I'm security! HIC!",
               "by": "eggy-pop",
               "gesture": "smug"
             }
@@ -552,7 +552,8 @@
               "sound": "sfx/pickup"
             },
             {
-              "reachGoal": "get-egg"
+              "set": "got-egg",
+              "to": true
             }
           ],
           "clip": "pickup"
@@ -575,7 +576,7 @@
         },
         {
           "not": {
-            "goal": "get-egg"
+            "flag": "got-egg"
           }
         }
       ]
@@ -1021,11 +1022,11 @@
               "act": "1"
             },
             {
-              "shown": "get-egg"
+              "flag": "chef-briefed"
             },
             {
               "not": {
-                "goal": "get-egg"
+                "flag": "got-egg"
               }
             }
           ],
@@ -1034,10 +1035,10 @@
               "learn": "coop-out-of-cheese"
             },
             {
-              "say": "Tins, milk, bread, cat food. The egg tray's empty. A sign: FRESH EGGS DELAYED. STAFF ISSUE."
+              "say": "Tins, bread, cat food. The egg tray's empty. A sign: FRESH EGGS DELAYED. STAFF ISSUE."
             },
             {
-              "say": "The cheese shelf is bare. A sign: SORRY, NO CHEESE. A CUSTOMER BOUGHT IT ALL. AGAIN."
+              "say": "The cheese shelf is bare. A sign: SORRY, NO CHEESE. COW STRIKE — AND A CUSTOMER BOUGHT THE LAST OF IT."
             }
           ]
         },
@@ -1048,7 +1049,7 @@
               "learn": "coop-out-of-cheese"
             },
             {
-              "say": "Tins, milk, bread, cat food. Straw on the floor by the eggs. I'm not asking about the eggs either."
+              "say": "Tins, bread, cat food. Straw on the floor by the eggs. I'm not asking about the eggs either."
             },
             {
               "say": "The cheese shelf is bare. A sign: SORRY, NO CHEESE. A CUSTOMER BOUGHT IT ALL. AGAIN."
@@ -1401,6 +1402,25 @@
           "effects": [
             {
               "say": "I've got one. Any more and I'd drink it."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "learn": "coop-out-of-cheese"
+            },
+            {
+              "say": "A sign on the dairy fridge: NO DAIRY — COWS ON STRIKE. OAT MILK ONLY."
+            },
+            {
+              "say": "Oat milk. You can't milk an oat. I have principles."
             }
           ]
         },
@@ -2285,7 +2305,7 @@
         },
         {
           "not": {
-            "goal": "get-egg"
+            "flag": "got-egg"
           }
         },
         {
@@ -2382,11 +2402,11 @@
           "act": "1"
         },
         {
-          "shown": "get-egg"
+          "flag": "chef-briefed"
         },
         {
           "not": {
-            "goal": "get-egg"
+            "flag": "got-egg"
           }
         },
         {

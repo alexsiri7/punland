@@ -96,7 +96,7 @@
           }
         }
       ],
-      "line": "That? Private VIP client's cheese — strict NDA, can't say who! Every night, twenty kilos on the nose, straight to their flat in the van, and tonight I'm twelve kilos short!"
+      "line": "VIP cheese order — strict NDA, my heart will go on without naming names! Twenty kilos on the nose every night, straight to their flat, and tonight I'm twelve kilos short."
     }
   ],
   "goals": [
@@ -207,7 +207,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get a splash of milk?"
+      "text": "Where can I get some real milk?"
     },
     {
       "id": "how-clean-plate",
