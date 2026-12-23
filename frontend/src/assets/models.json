@@ -1804,6 +1804,30 @@
         "placeholder": false
       },
       "status": "final"
+    },
+    {
+      "id": "object/specials-board",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/specials-board.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/mixing-bowl",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/mixing-bowl.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/recipe-card",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/recipe-card.glb",
+        "placeholder": false
+      }
     }
   ]
 }

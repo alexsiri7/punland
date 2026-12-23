@@ -433,7 +433,7 @@
     },
     "object/glass-of-milk": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-23",
       "previews": "docs/screenshots/blender/glass-of-milk"
     },
     "object/glass-tray": {
@@ -1080,6 +1080,21 @@
       "status": "passed",
       "date": "2026-12-21",
       "previews": "docs/screenshots/blender/alibi-tape"
+    },
+    "object/specials-board": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/specials-board",
+      "date": "2026-12-23"
+    },
+    "object/mixing-bowl": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/mixing-bowl",
+      "date": "2026-12-23"
+    },
+    "object/recipe-card": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/recipe-card",
+      "date": "2026-12-23"
     }
   }
 }
