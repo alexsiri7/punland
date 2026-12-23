@@ -189,7 +189,7 @@ test('Without the AI, the crows ask for their conditions and agree to the items 
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.secondCrow);
-  await expect(game(page)).toHaveAttribute('data-say', /song of your own/i, { timeout: 15_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /an original song/i, { timeout: 15_000 });
   await expect(goal(page, goalNamed('own-song'))).not.toBeChecked();
   await useItemOn(page, content.brokenGuitar, content.thirdCrow);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for tourists/i, { timeout: 15_000 });
@@ -538,29 +538,29 @@ test('Ordering milk', async ({ page }) => {
   await expect(conversation(page)).toContainText('Purr-fectly chilled');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   // The inventory is inert during a conversation, out of the accessibility tree until it ends.
-  await expect(inventoryItem(page, /glass of milk/i)).toBeAttached();
-  await clickItem(page, /glass of milk/i);
-  await expect(game(page)).toHaveAttribute('data-say', /milk moustache/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(0);
+  await expect(inventoryItem(page, /milktini/i)).toBeAttached();
+  await clickItem(page, /milktini/i);
+  await expect(game(page)).toHaveAttribute('data-say', /signature drink/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /milktini/i)).toHaveCount(0);
 });
 
 test('Milk without the AI', async ({ page }) => {
   // Requirement: Milk at the bar, and Never silent while a character holds what you need. The
-  // player's AI turns for the day are used up: "Ask for: Glass of milk" pours it, said as written.
+  // player's AI turns for the day are used up: her Milktini can still be ordered, said as written.
   test.setTimeout(90_000);
   await stubDialogue(page, withoutTheModel('The bartender flicks her tail: busy night, kid.', 'turns'));
   await inThePub(page, []);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/all your improvised chat for today/i);
-  await conversation(page).getByRole('button', { name: 'Ask for: Glass of milk' }).click();
-  await expect(game(page)).toHaveAttribute('data-say', /one milk/i, { timeout: 15_000 });
-  await expect(inventoryItem(page, /glass of milk/i)).toBeAttached();
+  await conversation(page).getByRole('button', { name: 'Could I get a Milktini?' }).click();
+  await expect(game(page)).toHaveAttribute('data-say', /one house milktini/i, { timeout: 15_000 });
+  await expect(inventoryItem(page, /milktini/i)).toBeAttached();
   // A repeat order: no second glass. (She may still have the job to offer, so the talk can go on.)
   await skipLines(page);
   await talkToBartender(page);
   await expect(conversation(page)).toContainText(/busy night, kid/i);
-  await expect(conversation(page).getByRole('button', { name: /Ask for/ })).toHaveCount(0);
-  await expect(inventoryItem(page, /glass of milk/i)).toHaveCount(1);
+  await expect(conversation(page).getByRole('button', { name: /Milktini/ })).toHaveCount(0);
+  await expect(inventoryItem(page, /milktini/i)).toHaveCount(1);
 });
 
 test('Show mid-chat fires Sheryl saw-working-guitar without the AI judging it', async ({ page }) => {

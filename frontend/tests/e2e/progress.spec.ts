@@ -46,14 +46,14 @@ test.use({ actionTimeout: 5_000 });
 const STATS = content.newStats;
 
 /** Chats with the bartender until she sets off `trigger` (dialogue spec, "Objectives and triggers"), then leaves. */
-async function fireBartenderTrigger(page: Page, trigger: string): Promise<void> {
+async function fireTrigger(page: Page, character: RegExp, trigger: string): Promise<void> {
   await stubDialogue(page, (body) => ({
     line: body.reply ? 'Fine, you win.' : '',
     options: [{ text: 'Go on.' }],
     ended: false,
     ...(body.reply ? { fired: trigger } : {}),
   }));
-  await clickHotspot(page, content.bartender);
+  await clickHotspot(page, character);
   // The walk round to the bar in the 27 m pub, and the close-up, before the conversation opens.
   await conversation(page).getByRole('button', { name: 'Go on.' }).click({ timeout: 20_000 });
   await expect(conversation(page)).toContainText('Fine, you win.');
@@ -138,15 +138,15 @@ test('Continue drops what the content no longer has', async ({ page }) => {
 
 test('A stat changes', async ({ page }) => {
   // Requirement: Career stats. Followers, musicians and money are tracked and shown. In Act 1,
-  // the bartender hiring the cat after his kitchen trial changes them: his first wages, and fans.
+  // paying Mr P. Ano to mend the guitar changes them: twenty Punds gone.
   await seedSave(page, {
-    room: 'pub',
+    room: 'music-shop',
     act: '1',
-    goals: [...content.act1Goals.slice(0, 1), 'do-chores'],
-    addedGoals: ['get-job', 'do-chores'],
-    stats: STATS,
-    flags: { 'talked-third-crow': true, 'job-offered': true, 'milk-served': true },
-    inventory: { items: ['guitar'], pickedUp: [] },
+    goals: content.act1Goals.slice(0, 1),
+    addedGoals: ['fix-guitar', 'shop-mend'],
+    stats: { ...STATS, money: 20 },
+    flags: { 'guitar-strung': true, 'guitar-at-shop': true, 'string-sold-out': true },
+    inventory: { items: ['repair-ticket'], pickedUp: [] },
   });
   await continueGame(page);
   // The money stat is shown by its name, Punds.
@@ -154,7 +154,7 @@ test('A stat changes', async ({ page }) => {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);
-  await fireBartenderTrigger(page, 'hired');
+  await fireTrigger(page, /^Mr P\. Ano$/, 'mended-guitar');
   await expect.poll(() => statValues(page)).not.toEqual(before);
   const after = await statValues(page);
 
