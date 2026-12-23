@@ -134,17 +134,26 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 /** The most replies offered at once (Alex 2026-12-21): more is a wall of chips to read. */
 export const MAX_SUGGESTIONS = 4;
 
-type Suggestion = readonly [string, () => void, string?];
+type Suggestion = readonly [string, () => void, (string | undefined)?, ('aside' | 'hint' | undefined)?];
 
 /**
  * The replies and buttons to offer, at most MAX_SUGGESTIONS, in their order. What moves the talk
  * on keeps its place first: what the character holds or a deal's face (`shows`), then a reply that
  * shows an item, then a goodbye (every turn offers one), then plain replies in the order given.
+ * A hint never takes their place: one comes before the replies that only add colour (`aside`),
+ * and more only fill what room is left.
  */
 export function suggested(replies: readonly Suggestion[], shows: readonly Suggestion[]): readonly Suggestion[] {
   const all = [...replies, ...shows];
   if (all.length <= MAX_SUGGESTIONS) return all;
-  const rank = (s: Suggestion, i: number) => (i >= replies.length ? 0 : s[2]?.startsWith('Show:') ? 1 : s[2] === 'Leave' ? 2 : 3);
+  const hint = shows.find((s) => s[3] === 'hint');
+  const rank = (s: Suggestion, i: number) => {
+    if (s[3] === 'hint') return s === hint ? 4 : 6;
+    if (i >= replies.length) return 0;
+    if (s[2]?.startsWith('Show:')) return 1;
+    if (s[2] === 'Leave') return 2;
+    return s[3] === 'aside' ? 5 : 3;
+  };
   const kept = new Set(
     all
       .map((s, i) => ({ i, r: rank(s, i) }))
@@ -795,6 +804,19 @@ export function createDialoguePanel(
       });
     } else session.dispatch({ type: 'offer', character, trigger: offer.trigger });
   };
+  // A hint keeps the chat going: the question and its answer join the talk, and the replies stay.
+  const pickHint = (offer: Offer) => {
+    closeTray();
+    voice.stop();
+    clearSource();
+    archive();
+    line.hidden = true;
+    said.textContent = withBandName(offerEcho(offer), session.state.bandName);
+    said.hidden = false;
+    note.hidden = true;
+    fromPanel(() => dispatchOffer(offer));
+    toFoot();
+  };
 
   const answered = (
     answer: DialogueTurn | null,
@@ -919,11 +941,11 @@ export function createDialoguePanel(
     // leave or show"); a show of an item no longer carried is a plain reply.
     const replies = over
       ? []
-      : turn.options.map((option): readonly [string, () => void, string?] => {
+      : turn.options.map((option): Suggestion => {
           const shown = option.show === undefined ? undefined : carriedItem(option.show);
           if (shown !== undefined) return [sub(option.text), () => void showItem(shown, option.text), `Show: ${itemName(shown)}`];
           if (option.leave === true && !staying()) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
-          return [sub(option.text), () => void reply(option.text)];
+          return [sub(option.text), () => void reply(option.text), undefined, option.aside ? 'aside' : undefined];
         });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
     // asked of a musician, and Ask to join once they are ready, not left to free typing.
@@ -942,8 +964,17 @@ export function createDialoguePanel(
       }
       pick(offer);
     };
+    const asksOf = (offer: Offer) => (offer.kind === 'hint' ? (session.state.hintAsks?.[offer.target] ?? 0) : 0);
     const shows = [
-      ...offered.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pick(offer)]),
+      // Hints asked least come first, so the one that fits when there's little room takes turns.
+      ...[...offered]
+        .sort((a, b) => asksOf(a) - asksOf(b))
+        .map((offer): Suggestion => [
+          sub(offerText(offer)),
+          () => (offer.kind === 'hint' ? pickHint(offer) : pick(offer)),
+          undefined,
+          offer.kind === 'hint' ? 'hint' : undefined,
+        ]),
       ...faces.map((offer): readonly [string, () => void, string?] => [sub(offerText(offer)), () => pickFace(offer)]),
     ];
     options.replaceChildren(...suggested(replies, shows).map(([text, onClick, mark], i) => button(text, onClick, i, mark)));

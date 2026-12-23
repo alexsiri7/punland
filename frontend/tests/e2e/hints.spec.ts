@@ -116,11 +116,8 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await expect(game(page)).toHaveAttribute('data-say', /Folk on the High Street mend broken instruments\./i, {
     timeout: 15_000,
   });
-  await skipLines(page);
 
-  // 2nd ask: asks reaches 2 -> bartender gives step 2 as a canned line.
-  await talkTo(page, content.bartender);
-  await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
+  // 2nd ask, in the same conversation: asks reaches 2 -> bartender gives step 2 as a canned line.
   await conversation(page)
     .getByRole('button', { name: /Any ideas about Fix the guitar\?/i })
     .click();
@@ -129,6 +126,7 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
     /Take it to Mr P\. Ano at the music shop with a new string\./i,
     { timeout: 15_000 },
   );
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await skipLines(page);
 
   // Non-hint-giver (Sheryl Caw) never offers the hint button.

@@ -529,7 +529,23 @@
             "reply": "You're leaning on it. I'm short a paw tonight — if you can handle the basement and survive Gordon.",
             "gives": [
               {
+                "set": "job-offered",
+                "to": true
+              },
+              {
+                "addGoal": "get-job"
+              },
+              {
                 "addGoal": "do-chores"
+              },
+              {
+                "addGoal": "connect-amps"
+              },
+              {
+                "addGoal": "clean-bathroom"
+              },
+              {
+                "addGoal": "cook-for-chef"
               }
             ]
           },
