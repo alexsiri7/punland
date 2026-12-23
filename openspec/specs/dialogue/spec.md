@@ -700,6 +700,8 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver
 - THEN the conversation offers "Any ideas about <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
+- AND the conversation goes on, with the same replies to pick from
+- AND hints never take the place of a reply that moves the story on: with more to offer than fits, one hint comes before the replies that only add colour, and no more
 
 ### Requirement: Everyone's pronouns
 A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.87). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.

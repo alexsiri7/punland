@@ -192,12 +192,12 @@ describe('talk-spot & meeting-pair optimization (unobstructed conversations)', (
     session.bystanders = (except) => rounds.bystanders(except);
     rounds.shown();
 
-    // Advance the pub simulation until the bartender walks over toward bar-stool-2 (behind regular-goat).
+    // Advance the pub simulation until the bartender walks over toward bar-stool-2 (behind regular-leek).
     let reachedBlockedSpot = false;
     for (let i = 0; i < 400; i++) {
       rounds.frame(100);
       const pos = rounds.where('bartender');
-      if (pos && pos.x < 2.2) {
+      if (pos && pos.x < 1.7) {
         reachedBlockedSpot = true;
         break;
       }

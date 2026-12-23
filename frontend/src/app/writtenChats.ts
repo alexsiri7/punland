@@ -94,10 +94,11 @@ export function writtenChats(
     // a line the cat says by himself is no question at all.
     const story = storyAsks(session.content, session.state, character);
     const stored = storedLines(session.content);
-    const left = topics.filter((t) => !storyAsk(story, t.ask) && stored.automatic('player', t.ask) === null && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons)).slice(0, CHAT_TOPICS_SHOWN);
+    const left = topics.filter((t) => !storyAsk(story, t.ask) && stored.automatic('player', t.ask) === null && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons));
+    const shown = new Set([...left.filter((t) => t.gives), ...left.filter((t) => !t.gives)].slice(0, CHAT_TOPICS_SHOWN));
     return [
       ...sayings(character).map((s) => ({ text: s.text })),
-      ...left.map((t) => ({ text: t.ask })),
+      ...left.filter((t) => shown.has(t)).map((t) => ({ text: t.ask, ...(!t.gives && { aside: true }) })),
       ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
     ];
   };

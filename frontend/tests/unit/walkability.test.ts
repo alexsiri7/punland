@@ -230,7 +230,7 @@ describe('NPC walkability and stuck-detection across rooms', () => {
     expect(res.offFloorWalkFramesByNpc.get('melonia') ?? 0).toBe(0);
 
     // Bartender serves bar stools behind the bar, while Dolly serves the floor tables.
-    expect(res.placesServed).toEqual(expect.arrayContaining(['bar-stool-2', 'bar-stool-3', 'banquette-1', 'booth_4', 'fireside_2']));
+    expect(res.placesServed).toEqual(expect.arrayContaining(['bar-stool-1', 'bar-stool-2', 'banquette-1', 'booth_4', 'fireside_2']));
     expect(res.gesturesByNpc.get('bartender') ?? []).toContain('give');
     expect(res.gesturesByNpc.get('dolly-partridge') ?? []).toContain('give');
 

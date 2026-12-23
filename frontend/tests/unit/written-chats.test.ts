@@ -53,7 +53,7 @@ describe('Written chats', () => {
     const first = await offline.turn('cop', null, []);
     expect(first).toEqual({
       line: 'Evening.',
-      options: [{ text: 'Who are you?' }, { text: 'See you around.', leave: true }],
+      options: [{ text: 'Who are you?', aside: true }, { text: 'See you around.', leave: true }],
       ended: false,
       reason: 'scripted',
     });
