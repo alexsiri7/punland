@@ -347,6 +347,45 @@ describe('Fixing a chat', () => {
     expect((await backend.turn('cop', 'Who are you?', []))?.line).toBe('The law, and proud.');
   });
 
+  // An answer that moves the story on is saved after it, while a replay asks it where it was had.
+  describe('a line reworded or emptied', () => {
+    const OLD = { opening: 'Evening.', topics: [{ ask: 'Who are you?', reply: 'The law, son.' }] };
+    async function saved(rewrite: Record<string, string>) {
+      const two: WrittenChats = { chats: { cop: [{ id: 'base', ...OLD }, { id: 'later', when: [{ flag: 'crows-marked' }], opening: 'Back?', topics: [] }] } };
+      const state = { ...newGame(content), flags: { 'crows-marked': true } };
+      const session = { content, state, offers: () => [] };
+      const backend = writtenChats(session, { turn: vi.fn() } as never, () => true, async () => two);
+      let opened!: ChatEditorOptions;
+      const edit = chatEditing(() => ({ content, state: session.state, chats: backend.current }), { project: 'p1', token: 't' }, backend.rewrite, (_host, options) => (opened = options as ChatEditorOptions), vi.fn(async () => new Response('{}')) as never);
+      const chat = [
+        { by: 'cop', text: 'Evening.' },
+        { by: 'player', text: 'Who are you?' },
+        { by: 'cop', text: 'The law, son.' },
+      ];
+      await edit('cop', chat, {} as HTMLElement);
+      const answer = await opened.save(chat.map(({ by, text }) => ({ by, was: text, text: rewrite[text] ?? text })), 'later', {});
+      const stages = (await backend.current()).chats.cop!;
+      return { answer, base: stages.find((s) => s.id === 'base')! };
+    }
+
+    it('is reworded in the stage it was had in too', async () => {
+      const { answer, base } = await saved({ 'The law, son.': 'The law, and proud.' });
+      expect(answer).toBeNull();
+      expect(base.topics).toEqual([{ ask: 'Who are you?', reply: 'The law, and proud.' }]);
+    });
+
+    it('drops the question and its answer when a line of them is emptied', async () => {
+      expect((await saved({ 'The law, son.': '' })).base.topics).toEqual([]);
+      expect((await saved({ 'Who are you?': '' })).base.topics).toEqual([]);
+    });
+
+    it('says so when the first line is emptied, which stays', async () => {
+      const { answer, base } = await saved({ 'Evening.': '' });
+      expect(answer).toMatch(/Evening\.”: Not removed/);
+      expect(base.opening).toBe('Evening.');
+    });
+  });
+
   describe('lines the game stores', () => {
     const ASK = 'Ask: Can you show me on my map where the musicians play?';
     const HAND = "Hand it here. You are here: the coach station.";
