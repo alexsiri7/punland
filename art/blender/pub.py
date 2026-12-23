@@ -1623,6 +1623,9 @@ class Pub:
         leaf = door.finish("kitchen-door")
         room.hotspot("kitchen", leaf, plaque)
         room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
+        # Someone going in comes round the end of the bar (x 5.4) and behind it: the point beyond
+        # the door stands left of its middle, so the way there goes through the doorway.
+        bpy.data.objects["spawn_kitchen"].location.x = 4.0
 
     def stairs_to_holding_pen(self) -> None:
         """The interior basement stairwell (`hit_stairs`, `spawn_stairs`) down to The Holding Pen,

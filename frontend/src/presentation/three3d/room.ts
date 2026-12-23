@@ -12,6 +12,7 @@ import {
   Group,
   HemisphereLight,
   InstancedMesh,
+  type Intersection,
   Light,
   LinearFilter,
   MathUtils,
@@ -147,6 +148,9 @@ export const PROXY = "proxy_";
 
 /** How many rays `hotspotNear` casts round each ring about a point a finger touched. */
 const RAYS = 12;
+
+/** How far under the floor, in metres, a part must be for the floor to hide it from a click. */
+const UNDER_FLOOR = 0.05;
 
 /**
  * A close-up on a phone (Room.setBand), where the conversation panel covers the frame's foot: how
@@ -4391,10 +4395,7 @@ export class Room {
     const hits: { hotspot: string; distance: number }[] = [];
     for (const [hotspot, object] of this.hotspots) {
       if (this.hidden.has(hotspot)) continue;
-      const hit = this.raycaster.intersectObjects(
-        this.hitArea(hotspot, object),
-        true,
-      )[0];
+      const hit = this.seenHit(hotspot, object);
       if (hit) hits.push({ hotspot, distance: hit.distance });
     }
     if (hits.length > 0) return chooseHit(hits, options);
@@ -4463,10 +4464,7 @@ export class Room {
           view,
         );
         for (const [hotspot, object] of small) {
-          const hit = this.raycaster.intersectObjects(
-            this.hitArea(hotspot, object),
-            true,
-          )[0];
+          const hit = this.seenHit(hotspot, object);
           if (hit) ringHits.push({ hotspot, distance: hit.distance });
         }
       }
@@ -4951,7 +4949,10 @@ export class Room {
     if (!object) return null;
     object.updateMatrixWorld(true);
     const box = new Box3().setFromObject(object);
-    return box.isEmpty() ? null : this.projectBox(box, view);
+    if (box.isEmpty()) return null;
+    // What goes down through the floor (a stairwell) is not seen under it.
+    if (this.floorMesh && box.max.y > 0) box.min.y = Math.max(box.min.y, 0);
+    return this.projectBox(box, view);
   }
 
   private projectBox(box: Box3, view: PerspectiveCamera = this.view): Rect {
@@ -4999,6 +5000,18 @@ export class Room {
         (box.min.z + box.max.z) / 2,
       ),
     );
+  }
+
+  /**
+   * Where the ray aimed now meets a hotspot's hit area, unless the floor is in the way: a click on
+   * the boards in front of a stairwell is a walk, not the stairs that go down behind them.
+   */
+  private seenHit(hotspot: string, object: Object3D): Intersection | null {
+    const hit = this.raycaster.intersectObjects(this.hitArea(hotspot, object), true)[0];
+    if (!hit) return null;
+    const floor = this.floorMesh && this.raycaster.intersectObject(this.floorMesh, true)[0];
+    if (floor && floor.distance < hit.distance && hit.point.y < floor.point.y - UNDER_FLOOR) return null;
+    return hit;
   }
 
   /**
