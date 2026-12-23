@@ -124,6 +124,9 @@
       ],
       "presentWhen": [
         {
+          "flag": "baanksy-fled"
+        },
+        {
           "not": {
             "has": "spray-can"
           }
@@ -527,9 +530,19 @@
           "by": "baa-nksy"
         },
         {
-          "say": "Baa—! Narcs! Caught in the wool— gotta hoof it!",
+          "say": "Psst. Cat. Hold this.",
           "by": "baa-nksy",
-          "gesture": "panicked"
+          "gesture": "give"
+        },
+        {
+          "give": "spray-can"
+        },
+        {
+          "sound": "sfx/pickup"
+        },
+        {
+          "say": "If anyone asks, it's yours.",
+          "by": "baa-nksy"
         },
         {
           "move": "baa-nksy-act1",
@@ -544,7 +557,7 @@
           "to": true
         },
         {
-          "say": "Well, they bolted fast. Left their spray can behind, though."
+          "say": "Mine?"
         }
       ]
     }

@@ -205,11 +205,10 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.addedGoals).toContain('working-guitar');
 
-    // An egg from a Co-op hen: grab the spray can from the alley, graffiti the outside NO FOXES sign into NO LOXES, then invite the fox inside to startle her out of her hiccups.
+    // An egg from a Co-op hen: take the spray can Baa-nksy hands over in the alley, graffiti the outside NO FOXES sign into NO LOXES, then invite the fox inside to startle her out of her hiccups.
     state = play(state, [
       activate('alley'),
-      activate('spray-can'),
-      activate('door'),
+        activate('door'),
       ...use('spray-can', 'no-foxes-outside-clean'),
       activate('passer-fox'),
       { type: 'trigger', character: 'pub-regular-fox', trigger: 'follow-to-coop' },
