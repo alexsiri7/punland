@@ -270,6 +270,8 @@ export async function holdItem(page: Page, name: string | RegExp, by: 'click' | 
   const useOn = useOnButton(page, name);
   const target = (await useOn.count()) > 0 ? useOn : inventoryItem(page, name);
   await (by === 'tap' ? target.tap() : target.click());
+  // When another carried item can combine with this one, the panel stays open; close it for room use.
+  if (await inventory(page).isVisible()) await page.keyboard.press('Escape');
   await expect(inventory(page)).toBeHidden();
 }
 export const worlds = (page: Page): Locator => page.getByRole('navigation', { name: 'Worlds' });
