@@ -125,7 +125,7 @@ export type Offer =
    * answered with its holding `notYet` (#608).
    */
   | { kind: 'deal'; deal: string; action: 'reveal' | 'give' | 'ask'; text: string; choice?: string; joins?: true; endsDay?: true }
-  /** A hint ladder's offline face (schema 1.55, #553): "Ask: any ideas about <goal>?". */
+  /** A hint ladder's offline face (schema 1.55, #553): "Any ideas about <goal>?". */
   | { kind: 'hint'; target: string; text: string };
 
 /**

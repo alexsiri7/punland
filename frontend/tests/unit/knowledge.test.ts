@@ -111,8 +111,8 @@ describe('a character who knows the answer', () => {
     const c = given();
     const state = talking(c, { flags: { 'mayor-lead': true } });
     const offered = offers(c, state, 'bartender');
-    expect(offered).toContainEqual({ kind: 'say', trigger: 'answer-mayor-office', text: 'Ask: Where do I find the Mayor?' });
-    expect(offered).toContainEqual({ kind: 'say', trigger: 'answer-string-shop', text: 'Ask: Where do I get a string?' });
+    expect(offered).toContainEqual({ kind: 'say', trigger: 'answer-mayor-office', text: 'Where do I find the Mayor?' });
+    expect(offered).toContainEqual({ kind: 'say', trigger: 'answer-string-shop', text: 'Where do I get a string?' });
     const asked = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'answer-string-shop' }]);
     expect(lines(asked.events)).toContain('bartender: Try the music shop.');
     expect(asked.state.known).toEqual(['string-shop']);
@@ -444,7 +444,7 @@ describe('act-limited common knowledge (#532)', () => {
     expect(offers(c, talking(c, { act: 'one' }), 'bartender')).toContainEqual({
       kind: 'say',
       trigger: 'answer-shop-strings',
-      text: 'Ask: Where do I get a string?',
+      text: 'Where do I get a string?',
     });
 
     // Act two: stops applying even though bartender has no doesNotKnow.

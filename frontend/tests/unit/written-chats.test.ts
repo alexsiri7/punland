@@ -104,7 +104,7 @@ describe('Written chats', () => {
   });
 
   it('offers a hint kept in a chat only while its objective is open', async () => {
-    const hint = 'Ask: any ideas about Get the approval of a long-standing Punlander?';
+    const hint = 'Any ideas about Get the approval of a long-standing Punlander?';
     const kept: WrittenChats = { chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [{ ask: hint, reply: 'Try the Mayor.' }] }] } };
     const start = { ...newGame(content), act: '1' as ActId };
     const asks = async (state: typeof start) =>

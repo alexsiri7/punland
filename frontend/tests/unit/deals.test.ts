@@ -726,7 +726,7 @@ describe('deals in play (#546): reveal, Show, Say, Ask, settledness, save', () =
       inventory: { carried: ['mayors-rosette'], pickedUp: ['mayors-rosette'] },
     });
     expect(offers(content, start, 'third-crow')).toEqual([
-      { kind: 'deal', deal: 'vouch', action: 'reveal', text: 'Ask: what would it take?' },
+      { kind: 'deal', deal: 'vouch', action: 'reveal', text: 'What would it take?' },
     ]);
     const asked = apply(content, start, { type: 'offer', character: 'third-crow', deal: 'vouch', action: 'reveal' });
     expect(asked.state.stated).toEqual(['third-crow/vouch']);
@@ -759,7 +759,7 @@ describe('deals in play (#546): reveal, Show, Say, Ask, settledness, save', () =
 
     // Offline Say face.
     expect(offers(content, start, 'mayor')).toEqual([
-      { kind: 'deal', deal: 'rosette', action: 'give', text: "Say: I'm staying in Punland for good." },
+      { kind: 'deal', deal: 'rosette', action: 'give', text: "I'm staying in Punland for good." },
     ]);
     const offline = apply(content, start, { type: 'offer', character: 'mayor', deal: 'rosette', action: 'give' });
     expect(offline.state.inventory.carried).toContain('mayors-rosette');
@@ -815,7 +815,7 @@ describe('deal options for RECRUIT and FAVOUR (#552): choose and repeat', () => 
     const low = stateAt(content, { talking: 'elvis', stats: { fame: 100, skill: 1 } });
     expect(dealState(content, low, 'elvis', elvisJoin)).toBe('stated');
     expect(offers(content, low, 'elvis')).toEqual([
-      { kind: 'deal', deal: 'join', action: 'ask', text: 'Ask: will you join my band?', joins: true },
+      { kind: 'deal', deal: 'join', action: 'ask', text: 'Will you join my band?', joins: true },
     ]);
 
     // At threshold: ready, offline offers all 3 instruments.
@@ -907,7 +907,7 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
   });
 
   // Dialogue spec, "Deals in play": with the AI answering, the join question is a button too (#608).
-  it('offers "Ask: will you join my band?" as a button while the AI answers', async () => {
+  it('offers "Will you join my band?" as a button while the AI answers', async () => {
     const content = loadDeals();
     const session = new GameSession(content, stateAt(content, { stats: { fame: 100, skill: 1 } }), { save: async () => {} });
     const panel = createDialoguePanel(
@@ -921,7 +921,7 @@ describe('multi-fire in frontend dialogue panel and service (#536)', () => {
     document.body.append(panel.element);
     session.dispatch({ type: 'begin', talk: 'elvis' as never });
     const texts = () => [...panel.element.querySelectorAll('.dialogue-options button')].map((b) => b.textContent);
-    await vi.waitFor(() => expect(texts()).toEqual(['1Nice quiff.', '2Ask: will you join my band?']));
+    await vi.waitFor(() => expect(texts()).toEqual(['1Nice quiff.', '2Will you join my band?']));
     panel.element.remove();
   });
 
@@ -1096,7 +1096,7 @@ describe('band-joining ergonomics (already-ready join deals, fixed-instrument jo
     const low = stateAt(content, { talking: 'elvis', stats: { fame: 100, skill: 1 } });
     expect(dealState(content, low, 'elvis', elvisJoin)).toBe('unrevealed');
     expect(offers(content, low, 'elvis')).toEqual([
-      { kind: 'deal', deal: 'join', action: 'reveal', text: 'Ask: will you join my band?', joins: true },
+      { kind: 'deal', deal: 'join', action: 'reveal', text: 'Will you join my band?', joins: true },
     ]);
 
     // Already at threshold: skips the outdated refusal/reveal step and offers joining immediately.
@@ -1137,10 +1137,10 @@ describe('band-joining ergonomics (already-ready join deals, fixed-instrument jo
       ];
     });
 
-    // Below threshold: ONE deduplicated "Ask: will you join my band?" button with joins: true.
+    // Below threshold: ONE deduplicated "Will you join my band?" button with joins: true.
     const low = stateAt(content, { talking: 'elvis', stats: { fame: 50, skill: 1 } });
     expect(offers(content, low, 'elvis')).toEqual([
-      { kind: 'deal', deal: 'join-bass', action: 'reveal', text: 'Ask: will you join my band?', joins: true },
+      { kind: 'deal', deal: 'join-bass', action: 'reveal', text: 'Will you join my band?', joins: true },
     ]);
 
     // At threshold: offers both fixed instruments with joins: true.
@@ -1151,7 +1151,7 @@ describe('band-joining ergonomics (already-ready join deals, fixed-instrument jo
     ]);
   });
 
-  it('keeps the live AI conversation open when clicking "Ask: will you join my band?" before ready', async () => {
+  it('keeps the live AI conversation open when clicking "Will you join my band?" before ready', async () => {
     const content = loadDeals((raw) => {
       const elvis = raw['content/characters.json'].characters.find((c: { id: string }) => c.id === 'elvis');
       elvis.deals[0].reveal = { effects: [], line: 'Get famous first, kid.' };
@@ -1180,7 +1180,7 @@ describe('band-joining ergonomics (already-ready join deals, fixed-instrument jo
     session.dispatch({ type: 'begin', talk: 'elvis' as never });
     const joinBtn = () =>
       [...panel.element.querySelectorAll<HTMLButtonElement>('.dialogue-options button')].find((b) =>
-        b.textContent?.includes('Ask: will you join my band?'),
+        b.textContent?.includes('Will you join my band?'),
       );
     await vi.waitFor(() => expect(joinBtn()).toBeTruthy());
     joinBtn()!.click();

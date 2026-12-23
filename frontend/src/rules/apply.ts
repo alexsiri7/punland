@@ -1685,9 +1685,9 @@ function interact(
  * with `ask` is offered in those words).
  */
 /** The player's question to a musician with a band deal (choose: plays), while it is not ready to give (#608). */
-export const JOIN_QUESTION = 'Ask: will you join my band?';
+export const JOIN_QUESTION = 'Will you join my band?';
 /** The question of a deal not told yet, that no band is joined by. */
-export const REVEAL_QUESTION = 'Ask: what would it take?';
+export const REVEAL_QUESTION = 'What would it take?';
 
 export function offers(content: Content, state: GameState, character: string): Offer[] {
   const hotspots = roomOf(content, state.room).hotspots.filter(
@@ -1786,17 +1786,17 @@ export function offers(content: Content, state: GameState, character: string): O
           kind: 'deal',
           deal: deal.id,
           action: 'give',
-          text: label ? `Ask to join: on ${label.toLowerCase()}` : deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}`,
+          text: label ? `Ask to join: on ${label.toLowerCase()}` : deal.say ?? `Ask: ${deal.asks}`,
           joins: true,
           ...(endsDay && { endsDay }),
         },
       ];
     }
     if (deal.judge === 'model' && deal.say !== undefined) {
-      return [{ kind: 'deal', deal: deal.id, action: 'give', text: `Say: ${deal.say}`, ...(endsDay && { endsDay }) }];
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say, ...(endsDay && { endsDay }) }];
     }
     if (deal.judge === 'engine' && !deal.show?.length) {
-      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say ? `Say: ${deal.say}` : `Ask: ${deal.asks}`, ...(endsDay && { endsDay }) }];
+      return [{ kind: 'deal', deal: deal.id, action: 'give', text: deal.say ?? `Ask: ${deal.asks}`, ...(endsDay && { endsDay }) }];
     }
     return [];
   });
@@ -2124,7 +2124,7 @@ export function openGoals(content: Content, state: GameState): Goal[] {
  */
 function openTopics(content: Content, state: GameState): { id: string; asked: string; ask: string }[] {
   return [
-    ...openQuestions(content, state).map((q) => ({ id: q.id, asked: `"${q.text}"`, ask: `Ask: ${q.text}` })),
+    ...openQuestions(content, state).map((q) => ({ id: q.id, asked: `"${q.text}"`, ask: q.text })),
     ...openGoals(content, state).map((g) => ({ id: g.id, asked: `about "${g.name}"`, ask: goalAsk(g) })),
   ];
 }

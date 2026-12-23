@@ -46,7 +46,7 @@ export function highestUnlockedHint(
 /** Offline button label for asking a hint-giver about a goal or deal (#553). */
 export function hintAskPrompt(label: string): string {
   const question = label.endsWith('?') ? label : `${label}?`;
-  return `Ask: any ideas about ${question}`;
+  return `Any ideas about ${question}`;
 }
 
 /** Prompt-plan line for one unlocked hint (#553). */

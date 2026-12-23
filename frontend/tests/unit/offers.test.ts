@@ -48,7 +48,7 @@ describe('what a character still holds for the player without the AI', () => {
       { kind: 'ask', trigger: 'serve-milk', item: 'glass-of-milk', name: 'Glass of milk' },
       { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
       // The player's open question, which she can answer (docs/CONVERSATIONS.md, "Asking around").
-      { kind: 'say', trigger: 'answer-shop-strings', text: 'Ask: Where do I get a string for my guitar?' },
+      { kind: 'say', trigger: 'answer-shop-strings', text: 'Where do I get a string for my guitar?' },
     ]);
   });
 
@@ -69,7 +69,7 @@ describe('what a character still holds for the player without the AI', () => {
     expect(offers(content, state, 'cop')).toEqual([
       { kind: 'show', item: 'map', name: 'Map' },
       // The player's open question, which the cop answers by marking the map (docs/CONVERSATIONS.md).
-      { kind: 'say', trigger: 'answer-crows-pub', text: 'Ask: Can you show me on my map where the musicians play?' },
+      { kind: 'say', trigger: 'answer-crows-pub', text: 'Can you show me on my map where the musicians play?' },
     ]);
     const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
     expect(after.flags['crows-marked']).toBe(true);
