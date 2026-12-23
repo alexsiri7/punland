@@ -3751,7 +3751,7 @@
           },
           {
             "ask": "I just came in from Literal Village.",
-            "reply": "Literal Village? Explains a lot. I grew up in the fields next door — family owns Beet It!, though I left to get to the root of real police work."
+            "reply": "Literal Village? Explains a lot. I left the fields myself — wanted to get to the root of real police work."
           },
           {
             "ask": "Nice star on your badge.",
@@ -3787,11 +3787,6 @@
           {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
             "reply": "Still not looking any brighter, kid. Grab a map and move along."
-          },
-          {
-            "ask": "Where did you say the musicians play?",
-            "reply": "The Three Crows. Pub up the road. Left... no, right... oh drat. Grab a free map from the stand and hand it here.",
-            "ends": true
           },
           {
             "ask": "Can you just tell me how to get there?",
@@ -3865,40 +3860,8 @@
         "opening": "Back again? Your map's got three little crows on it. They aren't going to fly off.",
         "topics": [
           {
-            "ask": "Can you show me on my map where the musicians play?",
-            "reply": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid."
-          },
-          {
-            "ask": "Can you show me The Three Crows on my map?",
-            "reply": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid.",
-            "gives": [
-              {
-                "set": "crows-marked",
-                "to": true
-              }
-            ]
-          },
-          {
             "ask": "Thanks! Now I can't get lost.",
             "reply": "Sure you can, kid. Now move along.",
-            "when": [
-              {
-                "act": "crows"
-              }
-            ]
-          },
-          {
-            "ask": "Thanks! Can't wait to be a star!",
-            "reply": "Great! Now get out of here kid, you're loitering.",
-            "when": [
-              {
-                "act": "crows"
-              }
-            ]
-          },
-          {
-            "ask": "Are you sure you marked the right street?",
-            "reply": "I'm bad with left and right, kid, not maps. Three crows, ink's dry — off you go.",
             "when": [
               {
                 "not": {
@@ -3908,8 +3871,8 @@
             ]
           },
           {
-            "ask": "Which way is it again?",
-            "reply": "It's on the paper in your pocket. Use the exit, follow the crows, stop loitering.",
+            "ask": "Are you sure you marked the right street?",
+            "reply": "I'm bad with left and right, kid, not maps. Three crows, ink's dry — off you go.",
             "when": [
               {
                 "not": {
@@ -3941,75 +3904,20 @@
           }
         ],
         "note": "You marked The Three Crows on the cat's map long ago, and word on the beat is he has played a show there. Never ask for his map again. Congratulate him, gruffly, remind him that noise after hours is an offence, and tell him to move along.",
-        "opening": "Well, well, the musical cat. Mind the noise after hours, that's an offence, and I'll be the one to write it down.",
+        "opening": "Heard you played a set at The Three Crows, kid. Not bad. Keep the volume down after ten or I'll have to write you up.",
         "topics": [
           {
-            "ask": "So you heard about the show?",
-            "reply": "Twenty years on this beat, and nothing gets past me, not even a rumour with a guitar.",
-            "when": [
-              {
-                "any": [
-                  {
-                    "act": "1"
-                  },
-                  {
-                    "act": "2"
-                  }
-                ]
-              }
-            ]
+            "ask": "Did you actually come to the show?",
+            "reply": "On duty, kid. Heard it from the High Street — which is technically a noise violation, so don't push your luck."
           },
           {
-            "ask": "Was the noise a problem?",
-            "reply": "Noise after hours is an offence, young cat, so keep it down, or I'll have to get to the root of it.",
-            "when": [
-              {
-                "any": [
-                  {
-                    "act": "1"
-                  },
-                  {
-                    "act": "2"
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "ask": "Any advice for me now?",
-            "reply": "Keep your nose clean, your tune tidy, and beet it along, there's a good lad, this is a busy station."
+            "ask": "Still guarding the yellow line?",
+            "reply": "Somebody has to. Move along, superstar."
           }
         ]
       },
       {
         "id": "brief-6",
-        "when": [
-          {
-            "act": "3"
-          },
-          {
-            "goal": "clear-name"
-          }
-        ],
-        "note": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, and the blood in his flat was beetroot juice: Beet It!, your own family's juice, the very business you walked out on. Three months you chased the wrong cat over a puddle of the family product, and you never thought to tas",
-        "opening": "You're free to go, lad, and don't look at me like that, because I'll catch that dog if it's the last thing I do.",
-        "topics": [
-          {
-            "ask": "So you really don't think it was me any more?",
-            "reply": "Three months I chased you over a puddle of juice, so no, I don't, and I'm not saying sorry twice."
-          },
-          {
-            "ask": "Are you all right? You look a bit shaken.",
-            "reply": "That blood was Beet It!, my own family's juice, and in three months I never once thought to taste it."
-          },
-          {
-            "ask": "Which dog are you going to catch?",
-            "reply": "Bark Anthony, and he's slipped off for now, but I'll get to the root of him yet."
-          }
-        ]
-      },
-      {
-        "id": "brief-7",
         "when": [
           {
             "act": "3"
@@ -4023,12 +3931,16 @@
             "has": "incognito-glasses"
           }
         ],
-        "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting ",
-        "opening": "Halt there. Reporter from the Echo, are you? Twenty years on this beat and nobody ever writes about the officer behind the badge.",
+        "note": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, and the blood in his flat was beetroot juice: Beet It!, your own family's juice, the very business you walked out on. Three months you chased the wrong cat over a puddle of the family product, and you never thought to tas",
+        "opening": "Move along, sir. Keep your nose out of police business — ongoing investigation.",
         "topics": [
           {
-            "ask": "Is that the cat whose face is on all the lamp posts?",
-            "reply": "The very one, wanted over the Song Master's vanishing, and I'll get to the root of it if it takes another twenty years."
+            "ask": "Can you tell me anything about the Song Master case?",
+            "reply": "No comment. Ongoing investigation. Move along."
+          },
+          {
+            "ask": "That's a very shiny badge. How long have you been on the force?",
+            "reply": "Twenty years on this beat, son. Never took a sick day, never wilted once."
           },
           {
             "ask": "What are those keys on your belt?",
@@ -4045,17 +3957,25 @@
                 "learn": "cop-has-keys"
               }
             ]
+          }
+        ]
+      },
+      {
+        "id": "brief-7",
+        "when": [
+          {
+            "act": "3"
           },
           {
-            "ask": "Could I put you in my piece for the Echo?",
-            "reply": "Write that this station runs like clockwork thanks to one officer, and that's Beet with two Es, if you please.",
-            "when": [
-              {
-                "not": {
-                  "has": "cop-keys"
-                }
-              }
-            ]
+            "goal": "clear-name"
+          }
+        ],
+        "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting ",
+        "opening": "Beetroot juice. My own family's product. Three months and I didn't even smell it. You're free to go, kid.",
+        "topics": [
+          {
+            "ask": "No hard feelings, officer?",
+            "reply": "Speak for yourself. I'm catching that dog if it's the last thing I do. Now move along — you've got a show to play."
           }
         ]
       },
@@ -5546,6 +5466,131 @@
             "reply": "I know plates, not songs, but eat something first, because nobody plays well on an empty stomach."
           }
         ]
+      },
+      {
+        "id": "act1-stranger",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "not": {
+              "shown": "cook-for-chef"
+            }
+          }
+        ],
+        "opening": "OUT of my kitchen! Unless the boss sent you, you're standing in my service line.",
+        "topics": [
+          {
+            "ask": "What's cooking?",
+            "reply": "Lamb stew, and if you don't move your tail it's going to be cat-hair stew. Out!"
+          },
+          {
+            "ask": "Are you hiring?",
+            "reply": "Do I look like I do the rota? Ask the bartender."
+          }
+        ]
+      },
+      {
+        "id": "act1-testing",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "flag": "chef-briefed"
+          },
+          {
+            "not": {
+              "goal": "cook-for-chef"
+            }
+          }
+        ],
+        "opening": "Still empty-handed? Read the bloody recipe card, whisk it in the bowl, and use my stove. And bring me a clean plate.",
+        "topics": [
+          {
+            "ask": "Have you got any butter back here?",
+            "reply": "Pantry. Top shelf — and don't touch my reserved cheese or I'll roast your ears."
+          },
+          {
+            "ask": "Where do I get fresh herbs around here?",
+            "reply": "Not my problem. Co-op produce shelf's been bare for weeks. Figure it out."
+          }
+        ]
+      },
+      {
+        "id": "act1-passed",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "goal": "cook-for-chef"
+          }
+        ],
+        "opening": "Still thinking about that bloody omelette. Light as a cloud. Don't let it go to your head — and don't forget my change.",
+        "topics": [
+          {
+            "ask": "So I passed?",
+            "reply": "Passed? I practically wept into the butter, kid. Tell the boss I signed off."
+          }
+        ]
+      },
+      {
+        "id": "act2-gordon",
+        "when": [
+          {
+            "act": "2"
+          }
+        ],
+        "opening": "Look who's too famous for the washing-up now. Don't get comfortable — the stove's still mine.",
+        "topics": [
+          {
+            "ask": "How's the kitchen holding up?",
+            "reply": "Chaos, as usual. Three burnt pies and a goat trying to lick the pass. How's the band?"
+          }
+        ]
+      },
+      {
+        "id": "act3-gordon-felix",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "opening": "Press? In my kitchen? Keep your notebook off the chopping board, Felix.",
+        "topics": [
+          {
+            "ask": "Did you know that cat on the wanted posters?",
+            "reply": "Passed my omelette test in one go. Nobody who cooks like that is a bloody murderer — print that if you like."
+          }
+        ]
+      },
+      {
+        "id": "act3-gordon-cleared",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "clear-name"
+          }
+        ],
+        "opening": "Bloody knew it! Anyone who makes an omelette like that is no murderer. Now get out of my kitchen and go play your set!",
+        "topics": [
+          {
+            "ask": "Thanks, Chef. Save me a plate?",
+            "reply": "Play a good show and I might not throw it at the wall. Go on!"
+          }
+        ]
       }
     ],
     "hare-styles": [
@@ -6456,6 +6501,135 @@
           {
             "ask": "What did you think of the song?",
             "reply": "I howled! I didn't mean to! It was so sad, and then I thought about the words, and I howled again!"
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-early",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "meet-detectives"
+          },
+          {
+            "not": {
+              "goal": "find-suspect"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "I still can't believe I'm working a case with YOU! Sorry — staying professional. Ready to sniff out the crime scene?",
+        "topics": [
+          {
+            "ask": "You've actually been to my shows?",
+            "reply": "Front row at the Holding Pen! I hummed your chorus on three stakeouts. Starchy threatened to dock my biscuits."
+          },
+          {
+            "ask": "Are you sure these glasses fool everyone?",
+            "reply": "Fooled me until you took them off! You look just like a very tired journalist."
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-cheese",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "find-suspect"
+          },
+          {
+            "not": {
+              "flag": "bark-flat-entered"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "My nose never lies — that red puddle smelled like salad, and the trail smells like cheddar. Follow the cheese!",
+        "topics": [
+          {
+            "ask": "Do you really think the Co-op has a lead?",
+            "reply": "If somebody's buying cheese by the crate, Celery Dion's seen 'em. Let's go!"
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-bark-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-flat-entered"
+          },
+          {
+            "not": {
+              "goal": "talk-case"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "Bark Anthony's flat! A whole fridge of cheese and handcuffs! ...Also, thanks for that icing-sugar doughnut earlier.",
+        "topics": [
+          {
+            "ask": "You ate the evidence, Husk.",
+            "reply": "Only AFTER we dusted the guitar! Waste not, want not."
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-show",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "talk-case"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "Big night! Once we get past that Dobermann on the stairs, Bark's got nowhere left to hide.",
+        "topics": [
+          {
+            "ask": "Think you can sign my guitar after this?",
+            "reply": "Wait — I'm supposed to ask YOU for an autograph! Deal!"
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-cleared",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "clear-name"
+          }
+        ],
+        "opening": "We cracked it! Lost Bark in the rotten onions behind the yard, which is annoying, but you're FREE! I'm saving a spot in the front row!",
+        "topics": [
+          {
+            "ask": "Thanks for believing in me, Husk.",
+            "reply": "Always! Now go play that prime slot — I'll be the dog howling in tune!"
           }
         ]
       }
@@ -8081,6 +8255,158 @@
             "reply": "Fix it? And ruin the Basin of Betrayal? That drip is worth ten Punds a ticket on its own!"
           }
         ]
+      },
+      {
+        "id": "act1-no-job",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "not": {
+              "goal": "hired"
+            }
+          },
+          {
+            "not": {
+              "flag": "room-rented"
+            }
+          }
+        ],
+        "opening": "Hello... is it rent you're looking for? I've got one room on Gutter Lane, but no wage, no lease.",
+        "topics": [
+          {
+            "ask": "Can I rent the room on credit?",
+            "reply": "My heart says yes, my ledger says come back when someone's paying you."
+          },
+          {
+            "ask": "What's Gutter Lane like?",
+            "reply": "Cosy. Damp in the corners, character in the ceiling, and a boiler with strong opinions."
+          }
+        ]
+      },
+      {
+        "id": "act1-hired",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "goal": "hired"
+          },
+          {
+            "not": {
+              "flag": "room-rented"
+            }
+          }
+        ],
+        "opening": "Heard you landed a job at The Three Crows. Suddenly my room on Gutter Lane is singing your name.",
+        "topics": [
+          {
+            "ask": "Can I rent the room on Gutter Lane?",
+            "reply": "Easy like Sunday morning. Tell me you're ready and the key's yours."
+          }
+        ]
+      },
+      {
+        "id": "tenant",
+        "when": [
+          {
+            "flag": "room-rented"
+          },
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Ah, my favourite paying tenant. How's the damp treating you?",
+        "topics": [
+          {
+            "ask": "The boiler keeps making a knocking noise.",
+            "reply": "That's just rhythm, baby. Some landlords charge extra for percussion."
+          },
+          {
+            "ask": "Doing your weekly shop?",
+            "reply": "Even a silver-tongued landlord needs tinned soup. Keep the rent rolling in."
+          }
+        ]
+      },
+      {
+        "id": "act3-tour-closed",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "not": {
+              "flag": "rentchie-let-in"
+            }
+          }
+        ],
+        "opening": "Welcome to The Killer Cat's Lair, Mr Purrlitzer! Fifty Punds at the velvet rope — strictly no touching the haunted mattress.",
+        "topics": [
+          {
+            "ask": "You turned his flat into a museum?",
+            "reply": "Three months overdue on the rent, Felix. A landlord has to improvise."
+          },
+          {
+            "ask": "Did you really have to put up velvet ropes?",
+            "reply": "Class costs extra, baby. Fifty Punds, or give me a reason to wave the press through."
+          }
+        ]
+      },
+      {
+        "id": "act3-tour-open",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "rentchie-let-in"
+          }
+        ],
+        "opening": "Step right in, Felix! Take all the notes you like — just spell Lionel Rent-chie right in the headline.",
+        "topics": [
+          {
+            "ask": "Are those museum plaques even accurate?",
+            "reply": "They're dramatic, baby. Accuracy never sold a single ticket."
+          }
+        ]
+      },
+      {
+        "id": "act3-cleared",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "clear-name"
+          }
+        ],
+        "opening": "Hello... is it rent you're paying? Glad you're cleared, kid — though you did ruin my best tourist season.",
+        "topics": [
+          {
+            "ask": "Are you taking the velvet rope down?",
+            "reply": "Already folded it. Your mattress is back to being just regular damp."
+          }
+        ]
       }
     ],
     "mariah-carrot": [
@@ -8755,6 +9081,122 @@
           {
             "ask": "What do you expect from me tonight?",
             "reply": "A song that Punland can call its own, and perhaps a reason for you to unpack your bags for good."
+          }
+        ]
+      },
+      {
+        "id": "act1-before-seal",
+        "when": [
+          {
+            "not": {
+              "flag": "mane-given"
+            }
+          },
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Welcome to Town Hall! Always room in my diary for an artist — provided they actually live in my constituency.",
+        "topics": [
+          {
+            "ask": "Have you been Mayor for long?",
+            "reply": "Long enough to outlast three town clocks and a very stubborn parsnip. I'm a mare of my word."
+          },
+          {
+            "ask": "Nice portrait on the wall.",
+            "reply": "Painted from my good profile. Every mare needs a bit of mane-tenance."
+          }
+        ]
+      },
+      {
+        "id": "act1-after-seal",
+        "when": [
+          {
+            "flag": "mane-given"
+          },
+          {
+            "not": {
+              "flag": "first-show-played"
+            }
+          },
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "A proper Punlander with a gold seal in his pocket! How is the music coming along?",
+        "topics": [
+          {
+            "ask": "Any advice for playing The Three Crows?",
+            "reply": "Keep your chin up, your strings tight, and never let a crow talk over your chorus."
+          }
+        ]
+      },
+      {
+        "id": "act2-mayor",
+        "when": [
+          {
+            "flag": "first-show-played"
+          },
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Our newest local star! I heard the applause all the way from Town Hall. How is the band shaping up?",
+        "topics": [
+          {
+            "ask": "Got any songwriting ideas, Mayor?",
+            "reply": "I wouldn't dream of interfering with an artist, darling — though a ballad about a certain famous mane wouldn't go amiss."
+          }
+        ]
+      },
+      {
+        "id": "act3-mayor-felix",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "opening": "The Punland Echo! Felix, isn't it? Please tell your readers that Town Hall remains calm, dignified, and impeccably groomed.",
+        "topics": [
+          {
+            "ask": "What's your view on Bark Anthony?",
+            "reply": "Very loud, very shiny, and constantly blocking the High Street with his fans. Still, he pays his rates."
+          },
+          {
+            "ask": "You gave that missing cat your official seal, didn't you?",
+            "reply": "A painful chapter, Felix. I stamped his papers in good faith. Next question, please."
+          }
+        ]
+      },
+      {
+        "id": "act3-mayor-cleared",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "clear-name"
+          }
+        ],
+        "opening": "I never doubted a Punlander who carries my seal of approval! Not for a single moment!",
+        "topics": [
+          {
+            "ask": "Thank you, Mayor. Will you be at tonight's show?",
+            "reply": "Front row, darling. I've already had the sash pressed."
           }
         ]
       }
@@ -11548,7 +11990,7 @@
         "topics": [
           {
             "ask": "So I've got your vote?",
-            "reply": "You have my yes. Go convince Sheryl and Russell before I change my mood."
+            "reply": "You have my yes. Leave me with my feelings before I change my mood."
           },
           {
             "ask": "So you're definitely not the raven from the poem?",
@@ -11569,26 +12011,15 @@
           }
         ],
         "note": "The cat played his first show downstairs, and the song he sang at the end was truly his own. Your yes was given long ago: never ask him for a song, and never set him a condition. Tell him, gloomily, that it was almost not terrible, which from you is high praise, and ask what he will write next.",
-        "opening": "Hm. That last song of yours was almost not terrible, which from me is practically a parade.",
+        "opening": "That song you played at the end of your first show was almost not terrible. Don't let it go to your head.",
         "topics": [
           {
-            "ask": "Did you really like it?",
-            "reply": "I said almost not terrible, which I have never said about anything, so frame it and weep.",
-            "when": [
-              {
-                "week": {
-                  "atMost": 1
-                }
-              }
-            ]
+            "ask": "Coming from you, is that a compliment?",
+            "reply": "It's the closest I get without breaking character. Keep writing your own lines."
           },
           {
-            "ask": "Do you write songs of your own too?",
-            "reply": "I write poems, long ones, and no, you may not read a line of them."
-          },
-          {
-            "ask": "Why does everything on the radio sound the same?",
-            "reply": "Because nobody dares to be gloomy anymore, it's all sunshine and four chords, nevermore I say."
+            "ask": "How's the pub poem going?",
+            "reply": "Stanza nineteen. The floorboards creaked in iambic pentameter. Nobody else noticed."
           }
         ]
       },
@@ -11599,28 +12030,15 @@
             "act": "3"
           },
           {
-            "not": {
-              "goal": "clear-name"
-            }
-          },
-          {
-            "has": "incognito-glasses"
+            "goal": "clear-name"
           }
         ],
         "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that ",
-        "opening": "Another visitor to the bar of doom: mind the scarf, it's in mourning, and so am I, nevermore.",
+        "opening": "Cleared of murder, and the Song Master was in the bathroom the whole time. I find this almost not tragic.",
         "topics": [
           {
-            "ask": "What do you think of Bark Anthony's songs?",
-            "reply": "Every song of his sounds like the one before it, and I have already heard that one twice."
-          },
-          {
-            "ask": "Do you think that cat on the lamp posts really made the Song Master vanish?",
-            "reply": "The cat I knew was a nervous thing with a guitar, more likely to lose a sandwich than a Song Master."
-          },
-          {
-            "ask": "Do you write much yourself?",
-            "reply": "A long poem about this pub, and no, you may not read a line. Also, I'm a crow, not a raven, so print that."
+            "ask": "Are you coming to tonight's show?",
+            "reply": "I'll be in the back corner, scowling approvingly."
           }
         ]
       },
@@ -11671,6 +12089,33 @@
           {
             "ask": "What would you open with?",
             "reply": "Something bleak, then something bleaker. But they never put a crow in the prime slot, so play what you like."
+          }
+        ]
+      },
+      {
+        "id": "brief-7",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "opening": "A reporter from the Echo. Felix, isn't it? Another chronicler of Punland's decline.",
+        "topics": [
+          {
+            "ask": "What do you think of Bark Anthony's music?",
+            "reply": "Derivative howl-pop. Every chorus sounds like he borrowed it from a smarter animal."
+          },
+          {
+            "ask": "Did you know the missing Song Master?",
+            "reply": "Only by reputation. A rare soul who actually wrote his own melodies. Which makes this whole mess twice as bleak."
           }
         ]
       }
@@ -11926,7 +12371,7 @@
         "topics": [
           {
             "ask": "So I'm definitely allowed to play?",
-            "reply": "You've got my vote, and I don't take it back. Go deal with my brothers."
+            "reply": "You've got my vote, and I don't take it back. Just don't waste my lighting."
           },
           {
             "ask": "Can I borrow your mirror before the show?",
@@ -11952,35 +12397,15 @@
           }
         ],
         "note": "The cat played his first show on your stage, downstairs in The Holding Pen, with a song of his own. Your yes was given long ago and his guitar plays: never ask to see it, and never talk as if he still had to win you over. Ask how his band is coming along, and tell him a cat with a proper band could ",
-        "opening": "Well, caw me darling, there's my stage's own cat. So how is the band coming along?",
+        "opening": "Look who survived their first set. Keep climbing that chart, darling — the prime slot doesn't hand itself out.",
         "topics": [
           {
-            "ask": "Did you actually like my song?",
-            "reply": "Liked it? You had a shine to you that nearly rivalled my mirror, and I don't say that lightly.",
-            "when": [
-              {
-                "week": {
-                  "atMost": 1
-                }
-              }
-            ]
+            "ask": "How do I get the prime slot downstairs?",
+            "reply": "Top the Punland Charts, sweetie. Climb the board and the spotlight's yours."
           },
           {
-            "ask": "Do I really need a band?",
-            "reply": "A solo is a lovely canapé, darling, but a proper band is the banquet, and a cat with a banquet could climb all the way to the prime slot.",
-            "when": [
-              {
-                "not": {
-                  "bandSize": {
-                    "atLeast": 1
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "ask": "What's that mirror with the lightbulbs behind the bar?",
-            "reply": "My dressing-room mirror, darling; a perch isn't a perch until you can check your plumage between songs."
+            "ask": "Did you like the set?",
+            "reply": "Good lighting, decent guitar, and you didn't trip on the cables. I've seen worse."
           }
         ]
       },
@@ -11995,19 +12420,11 @@
           }
         ],
         "note": "The cat topped the Punland Charts and has the prime slot downstairs tonight. Be proud of him, glamorously, and take a little credit for spotting him first. Your yes was given long ago: never ask to see his guitar.",
-        "opening": "Well, look who topped the charts, darling, and to think I spotted that plumage first.",
+        "opening": "Top of the charts, darling! I always knew I had an eye for talent. Don't forget who spotted you first.",
         "topics": [
           {
-            "ask": "So I really get the prime slot downstairs tonight?",
-            "reply": "Prime perch in the house, darling, and I've had the spotlight polished until even I can see my reflection."
-          },
-          {
-            "ask": "Did you really spot me first?",
-            "reply": "Of course, I knew the moment you walked in, and a bird like me never misses a rising star."
-          },
-          {
-            "ask": "Any advice before I go on tonight?",
-            "reply": "Chin up, chest out and let that crowd see you shine, because I do not do dull on my stage."
+            "ask": "Ready for tonight's prime slot?",
+            "reply": "My mirror bulbs are already warmed up, sweetie. Don't keep the room waiting."
           }
         ]
       },
@@ -12018,28 +12435,15 @@
             "act": "3"
           },
           {
-            "not": {
-              "goal": "clear-name"
-            }
-          },
-          {
-            "has": "incognito-glasses"
+            "goal": "clear-name"
           }
         ],
         "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that ",
-        "opening": "Caw, a new face at my bar, darling, and in glasses that thick you must be hunting for something worth seeing.",
+        "opening": "Cleared! And those glasses had me fooled for a whole week, darling. Tonight's prime slot is yours.",
         "topics": [
           {
-            "ask": "Why is that cat's face on every lamp post in town?",
-            "reply": "That cat has the Holding Pen for keeps, and his guitar shone beautifully, so I'll not believe a word of those posters."
-          },
-          {
-            "ask": "What do you make of Bark Anthony?",
-            "reply": "A voice like velvet, darling, but I've seen better plumage on a pigeon, and you can print that."
-          },
-          {
-            "ask": "Is that a dressing-room mirror behind the bar?",
-            "reply": "It is, darling, and it has watched me sing backing for a famous swan, so do put that in your piece."
+            "ask": "Glad to have me back?",
+            "reply": "Always, honey. Now go tune up — I'm not wasting twelve watts per feather on an empty stage."
           }
         ]
       },
@@ -12105,6 +12509,33 @@
           {
             "ask": "Couldn't you just take my word for it?",
             "reply": "I took a swan's word once, darling. Lovely neck, dreadful liar."
+          }
+        ]
+      },
+      {
+        "id": "brief-8",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "opening": "Punland Echo, darling? Make sure you get my good side — both of them, actually.",
+        "topics": [
+          {
+            "ask": "What do you make of Bark Anthony?",
+            "reply": "Flashy collar, loud bark, zero class. He's lucky the charts don't grade on taste."
+          },
+          {
+            "ask": "Did you know that cat from Literal Village?",
+            "reply": "Sweet guitar, terrible timing. I still don't buy half the gossip — though it did sell drinks."
           }
         ]
       }
@@ -13721,6 +14152,52 @@
             "reply": "Dream up a night you missed home, then set it next to something warm from here. Same house, different rooms."
           }
         ]
+      },
+      {
+        "id": "act2-before-song",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "not": {
+              "flag": "wrote-act2-song"
+            }
+          }
+        ],
+        "opening": "Still singing the one from Literal Village, kid? Good song. One song. A house with one room is a shed.",
+        "topics": [
+          {
+            "ask": "How do I write a better song?",
+            "reply": "Lie down, dream three memories that actually belong in the same room. Don't toss three strangers in a hallway and call it a chorus."
+          },
+          {
+            "ask": "What's in your basket?",
+            "reply": "Cheese. And don't ask about the glass — it's for the voice."
+          }
+        ]
+      },
+      {
+        "id": "act2-after-song",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "flag": "wrote-act2-song"
+          }
+        ],
+        "opening": "Heard the new one, kid. Good bones. Tighter than last time — though half of it still sounds like you're writing for the cheer.",
+        "topics": [
+          {
+            "ask": "What makes a song truly great?",
+            "reply": "Three memories that pull in the same direction, kid. Write it for yourself, not the charts. A chart isn't a song."
+          },
+          {
+            "ask": "Is it at least good enough for the show?",
+            "reply": "Good enough for the crowd? Sure. Good enough for you? Come back when you've dreamed one that hurts a little."
+          }
+        ]
       }
     ],
     "starchy": [
@@ -14158,6 +14635,135 @@
             "reply": "Same as with any lock. Find out who's been walking about looking pleased with himself."
           }
         ]
+      },
+      {
+        "id": "act3-early",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "meet-detectives"
+          },
+          {
+            "not": {
+              "goal": "find-suspect"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "Every case needs three things, kid: a suspect, a motive, and the object. Start with the crime scene.",
+        "topics": [
+          {
+            "ask": "How do we get past the beet cop?",
+            "reply": "Nobody ever interviews a beat cop, kid. Flatter his badge, get him talking, and let Husk work the camera."
+          },
+          {
+            "ask": "Why are you helping me?",
+            "reply": "Because Husk has your poster above his kennel, and our bank account is mostly cobwebs."
+          }
+        ]
+      },
+      {
+        "id": "act3-cheese",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "find-suspect"
+          },
+          {
+            "not": {
+              "flag": "bark-flat-entered"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "Big dog's paw print, yellow-stained sheet music, and a cheese smear straight out the door. Follow the cheese, kid.",
+        "topics": [
+          {
+            "ask": "Where do we start following a cheese trail?",
+            "reply": "I'd start at the Co-op. Nobody in Punland buys cheese by the kilo without leaving a receipt."
+          }
+        ]
+      },
+      {
+        "id": "act3-bark-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "flag": "bark-flat-entered"
+          },
+          {
+            "not": {
+              "goal": "talk-case"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "A fridge full of cheese, a pair of handcuffs, and Bark's own notepad. Now we've got a prime suspect.",
+        "topics": [
+          {
+            "ask": "What do we do with all these clues?",
+            "reply": "Pin everything up on the board back at the office once we're done snooping. Let the red string do the talking."
+          }
+        ]
+      },
+      {
+        "id": "act3-show-night",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "talk-case"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "The case is airtight on the board, kid. Now we crash Bark's launch downstairs and find the Song Master.",
+        "topics": [
+          {
+            "ask": "Any ideas on getting past that Dobermann?",
+            "reply": "He checks passes and photos, not press badges. We need a pass — and a face on it that matches yours."
+          }
+        ]
+      },
+      {
+        "id": "act3-cleared",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "clear-name"
+          }
+        ],
+        "opening": "Case closed. Beetroot juice, a bathroom stall, and a guilty dog in the bins. Not bad for a Tuesday.",
+        "topics": [
+          {
+            "ask": "Couldn't have done it without you two.",
+            "reply": "Put that in writing for the Echo, kid. Now get on that stage before Sheryl dims the bulbs."
+          }
+        ]
       }
     ],
     "third-crow": [
@@ -14343,10 +14949,6 @@
         "opening": "You again. Still looking like a tourist.",
         "topics": [
           {
-            "ask": "How do I get a slot to play here?",
-            "reply": "Hold it. Russell Caw. Nobody plays here unless all three of us say yes: me, Sheryl Caw, and Edgar Allan Caw. And I'm the hard one."
-          },
-          {
             "ask": "How do I convince you to let me play?",
             "reply": "To play The Three Crows, you need to be a proper local. Russell Caw doesn't vouch for tourists. When another Punlander approves of you — someone of long standing — then we'll talk."
           },
@@ -14379,7 +14981,7 @@
         "topics": [
           {
             "ask": "So I've got your yes?",
-            "reply": "You've got it, and I don't go back on my word. Go get Sheryl and Edgar."
+            "reply": "You've got it, and I don't go back on my word. Try not to make me regret it."
           },
           {
             "ask": "Still don't like visitors?",
@@ -14405,30 +15007,15 @@
           }
         ],
         "note": "The cat played his first show downstairs. He is a Punlander and you vouched for him: never ask him for proof, and never call him a tourist. Grumble, proudly, that Punland makes its own stars, and ask how his band is shaping up.",
-        "opening": "Punland makes its own stars, kid, and I vouched for this one. How's that band of yours shaping up?",
+        "opening": "Good set, kid. Punland makes its own stars — always said so. How's the band shaping up?",
         "topics": [
           {
-            "ask": "So you really liked the show?",
-            "reply": "Liked it? Punland makes its own stars, and I'll peck anyone who says we needed to import one.",
-            "when": [
-              {
-                "week": {
-                  "atMost": 1
-                }
-              }
-            ]
+            "ask": "Did I make it into your scrapbook?",
+            "reply": "Page twelve. Right after the bassoonist who moved in above the bakery."
           },
           {
-            "ask": "Why did you vouch for me?",
-            "reply": "Because you've got the look of a bird who's roosting here, not just passing through."
-          },
-          {
-            "ask": "What's it like running the neighbourhood watch?",
-            "reply": "Tiring, I know every chimney on the High Street and half of them are up to something."
-          },
-          {
-            "ask": "Do you keep anything about the bands that play here?",
-            "reply": "A scrapbook, and you're going in it, so don't make me regret the page."
+            "ask": "What do you make of the Punland Charts?",
+            "reply": "Too many tourists on it. Get a proper band together and knock 'em off."
           }
         ]
       },
@@ -14443,19 +15030,11 @@
           }
         ],
         "note": "The cat topped the Punland Charts and has the prime slot downstairs tonight: a Punlander, top of the town. Brag gruffly that you vouched for him first, and grumble about the tourists who'll come to gawp.",
-        "opening": "Well, look who's roosting here now: top of the charts, and I said he'd go far before the other two did.",
+        "opening": "Top of the charts, and one of Punland's own. I vouched for you first, mind — don't let Sheryl tell you different.",
         "topics": [
           {
-            "ask": "Did you really vouch for me first?",
-            "reply": "Before Sheryl, before Edgar, I said that cat's a keeper, and a crow doesn't say that twice."
-          },
-          {
-            "ask": "What's wrong with tourists coming to hear me play?",
-            "reply": "They'll turn up to gawp, clap once, and be on the next coach, while the rest of us stay put."
-          },
-          {
-            "ask": "So am I a Punlander now?",
-            "reply": "Top of the charts, the Holding Pen is yours for good, and that makes you one of the flock."
+            "ask": "Big crowd downstairs tonight?",
+            "reply": "Half of 'em look like day-trippers, which I resent on principle. Still, go show 'em how locals play."
           }
         ]
       },
@@ -14466,28 +15045,15 @@
             "act": "3"
           },
           {
-            "not": {
-              "goal": "clear-name"
-            }
-          },
-          {
-            "has": "incognito-glasses"
+            "goal": "clear-name"
           }
         ],
         "note": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. Whatever you knew of that cat before, you still know (you vouched for him once), and if asked about him you talk about him as the cat you kn",
-        "opening": "Evening. Another stranger with a notebook, by the look of you; wipe your feet, this is a roost, not a coach station.",
+        "opening": "Always knew a proper Punlander wouldn't do a thing like that. And that dog was a tourist from day one.",
         "topics": [
           {
-            "ask": "Why is that face on every lamp post outside?",
-            "reply": "That's the cat from Literal Village, wanted since the Song Master vanished; I vouched for him once, so it stings."
-          },
-          {
-            "ask": "What was he like, the cat on the posters?",
-            "reply": "Polite, took everything literally, and played like he meant it; I'd have sworn he was a Punland bird at heart."
-          },
-          {
-            "ask": "Who are the other two crows behind the bar?",
-            "reply": "Sheryl Caw and Edgar Allan Caw; we three keep the pecking order here, and I keep an eye on the chimneys."
+            "ask": "Still keeping my spot in the scrapbook?",
+            "reply": "Double-page spread now. Don't make me regret it."
           }
         ]
       },
@@ -14519,6 +15085,33 @@
           {
             "ask": "So I really do get the prime slot tonight?",
             "reply": "It's yours for good, no strings, and I'll be in the front row with my scrapbook, grumbling the whole time."
+          }
+        ]
+      },
+      {
+        "id": "brief-7",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          }
+        ],
+        "opening": "Punland Echo? Felix, is it? Never heard of you. You look like an out-of-towner to me.",
+        "topics": [
+          {
+            "ask": "What do you know about Bark Anthony?",
+            "reply": "Loud dog, shiny shoes, never lived on the High Street a day in his life. Tourist behaviour."
+          },
+          {
+            "ask": "Didn't you vouch for that cat on the posters?",
+            "reply": "I vouched for a local musician with the Mayor's seal. Whatever happened after that is police business, not newspaper gossip."
           }
         ]
       }
@@ -15195,6 +15788,29 @@
           {
             "ask": "My colleague here is a potato.",
             "reply": "I can see that. It says so on the pass."
+          }
+        ]
+      },
+      {
+        "id": "act3-door",
+        "when": [
+          {
+            "act": "3"
+          }
+        ],
+        "opening": "Crew and band only. List is closed.",
+        "topics": [
+          {
+            "ask": "I'm with the Punland Echo — can I go downstairs?",
+            "reply": "Press isn't on the list. Pass with your photo on it, or no stairs."
+          },
+          {
+            "ask": "What if I borrow someone's pass?",
+            "reply": "I trust photos, not faces. Somebody else's picture on a pass is no pass. Move along."
+          },
+          {
+            "ask": "You're taking this clipboard very seriously.",
+            "reply": "Bark pays me to be immovable. I'm very good at my job."
           }
         ]
       }

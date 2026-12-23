@@ -29,6 +29,11 @@
         },
         {
           "not": {
+            "goal": "find-suspect"
+          }
+        },
+        {
+          "not": {
             "goal": "clear-name"
           }
         }
@@ -63,6 +68,11 @@
         },
         {
           "flag": "bark-flat-entered"
+        },
+        {
+          "not": {
+            "goal": "talk-case"
+          }
         },
         {
           "not": {
@@ -224,7 +234,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get some real milk?"
+      "text": "Where can I get some milk?"
     },
     {
       "id": "how-clean-plate",

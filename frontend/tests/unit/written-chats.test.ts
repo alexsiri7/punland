@@ -149,7 +149,7 @@ describe('Written chats', () => {
     expect(topic('eggy-pop', 'brief-1', 'Are you all right? You keep jumping.').gives).toEqual([{ learn: 'eggy-hiccups' }]);
     expect(stage('eggy-pop', 'brief-1').when).toContainEqual({ not: { flag: 'egg-laid' } });
     // The beet cop tells where the keys are, and has none to show once the cat took them.
-    const keys = topic('cop', 'brief-7', 'What are those keys on your belt?');
+    const keys = topic('cop', 'brief-6', 'What are those keys on your belt?');
     expect(keys.gives).toEqual([{ learn: 'cop-has-keys' }]);
     expect(keys.when).toContainEqual({ not: { has: 'cop-keys' } });
     // Mr P. Ano judges the band only once it has rehearsed.
