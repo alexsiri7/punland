@@ -171,6 +171,59 @@ function otherOptions(lines: readonly ChatLine[], topics: readonly ChatTopic[], 
     .map(({ ask, when, gives }) => ({ ask, when: when ?? [], gives: gives ?? [] }));
 }
 
+/** A question of the chat and its answer, as they were and as fixed; emptied, either is ''. */
+interface Answered {
+  readonly wasAsk: string;
+  readonly wasReply: string;
+  readonly ask: string;
+  readonly reply: string;
+}
+
+/** The chat's answered questions that were changed, a line emptied included. */
+function changedAnswers(lines: readonly EditedLine[], character: string): Answered[] {
+  const asked: { wasAsk: string; ask: string; was: string[]; now: string[] }[] = [];
+  for (const line of lines) {
+    if (line.by === 'player') asked.push({ wasAsk: line.was, ask: line.text, was: [], now: [] });
+    else if (line.by === character) {
+      asked.at(-1)?.was.push(line.was);
+      if (line.text !== '') asked.at(-1)?.now.push(line.text);
+    }
+  }
+  return asked
+    .map(({ wasAsk, ask, was, now }) => ({ wasAsk, ask, wasReply: was.join(' '), reply: now.join(' ') }))
+    .filter((a) => a.wasReply !== '' && (a.ask !== a.wasAsk.trim() || a.reply !== a.wasReply.trim()));
+}
+
+/**
+ * The stage with each changed answer fixed, or dropped when a line of it was emptied, wherever it
+ * has that question with those words; the same stage when it has none. An answer that moved the
+ * story on was had in a stage that no longer holds, which would else go on saying the old line.
+ */
+export function withChangedAnswers(stage: ChatStage, changed: readonly Answered[]): ChatStage {
+  let hit = false;
+  const topics = stage.topics.flatMap((topic) => {
+    const answer = changed.find((a) => sameQuestion(a.wasAsk, topic.ask) && a.wasReply === topic.reply);
+    if (!answer) return [topic];
+    hit = true;
+    if (answer.ask === '' || answer.reply === '') return [];
+    return [{ ...topic, ask: sameQuestion(answer.ask, answer.wasAsk) ? topic.ask : answer.ask, reply: answer.reply }];
+  });
+  return hit ? { ...stage, topics } : stage;
+}
+
+/** Why a line emptied in the chat can't be dropped, for each one that can't. */
+function notDropped(lines: readonly EditedLine[], story: readonly StoryAsk[], character: string): string[] {
+  const problems: string[] = [];
+  let asked: EditedLine | undefined;
+  for (const line of lines) {
+    if (line.by === 'player') asked = line;
+    if (line.text !== '') continue;
+    if (!asked && line.by === character) problems.push(`“${short(line.was)}”: Not removed: a chat’s first line can be reworded here, not dropped.`);
+    else if (asked && storyAsk(story, asked.was)) problems.push(`“${short(line.was)}”: Not removed: the story asks this question, so it and its answer can be reworded here, not dropped.`);
+  }
+  return problems;
+}
+
 /** The stage a target names, or a new one for the act being played (an id the character has no stage by). */
 export function targetStage(chats: WrittenChats, state: GameState, character: string, target: string, today: string): ChatStage {
   const stages = Object.hasOwn(chats.chats, character) ? chats.chats[character]! : [];
@@ -416,7 +469,15 @@ export function chatEditing(
         const aimed = stageWhen ? { ...always, ...(stageWhen.length > 0 && { when: stageWhen }) } : found;
         const every = Object.hasOwn(latest.chats, character) ? latest.chats[character]! : [];
         const chatOnly = withoutOthersOpening(written, every, aimed.id, character);
-        const stages = editedStages(aimed, chatStages(latest, content, state, character), chatOnly.lines, others, character);
+        problems.push(...notDropped(written, story, character));
+        const changed = changedAnswers(chatOnly.lines, character).filter((a) => (a.ask !== '' && a.reply !== '') || !storyAsk(story, a.wasAsk));
+        const stages = editedStages(aimed, chatStages(latest, content, state, character), chatOnly.lines, others, character).map((stage) => withChangedAnswers(stage, changed));
+        // The same question and answer kept in any other stage, the one it was had in included.
+        for (const stage of every) {
+          if (stages.some(({ id }) => id === stage.id)) continue;
+          const fixed = withChangedAnswers(stage, changed);
+          if (fixed !== stage) stages.push(fixed);
+        }
         const { opened } = chatOnly;
         if (opened) {
           const at = stages.findIndex(({ id }) => id === opened.id);

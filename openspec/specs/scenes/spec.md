@@ -1296,6 +1296,12 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 - WHEN the player opens "Edit chat", rewrites a line and picks "Save to Annie"
 - THEN the stage with the rewritten line is sent to Annie with the browser's token, and the editor says it is saved
 
+#### Scenario: A fixed answer that moved the story on
+- GIVEN the player asked a written question whose answer moved the story on, so the stage it is in no longer holds
+- WHEN the player opens "Edit chat", rewords the answer, or empties it, and picks "Save to Annie"
+- THEN the stage it was asked in is fixed too, or loses the question, so that having the chat again doesn't say the old line
+- AND a line that can't be dropped, the chat's first or one of a question the story asks, is named in the editor as not removed
+
 #### Scenario: Marking a reply as closing the conversation
 - GIVEN the game is played from Annie, and a character has answered the player in a chat
 - WHEN the player opens "Edit chat", ticks "Closes the conversation" under the answer and picks "Save to Annie"
