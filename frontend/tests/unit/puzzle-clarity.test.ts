@@ -38,10 +38,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     // Before graffiti: follow-to-coop is blocked (not yet ready) and clean sign is visible.
     expect(offers(content, start, 'pub-regular-fox').some((o) => o.kind === 'say' && o.trigger === 'follow-to-coop')).toBe(false);
 
-    // Go down the alley, pick up spray-can, return to High Street, spray the outside sign.
+    // Go down the alley, Baa-nksy hands over the spray-can, return to High Street, spray the outside sign.
     const sprayed = play(start, [
       { type: 'activate', hotspot: 'alley' },
-      { type: 'activate', hotspot: 'spray-can' },
       { type: 'activate', hotspot: 'door' },
       { type: 'select', item: 'spray-can' },
       { type: 'activate', hotspot: 'no-foxes-outside-clean' },
@@ -204,7 +203,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(joinOffer?.kind === 'deal' && joinOffer.endsDay).toBe(true);
   });
 
-  it('Act 1: High Street pspsps hook draws Paws into alley where Baa-nksy flees leaving spray-can & sheep mural', () => {
+  it('Act 1: High Street pspsps hook draws Paws into alley where Baa-nksy hands over the spray-can, flees & leaves the sheep mural', () => {
     const start: GameState = {
       ...newGame(content),
       act: '1',
@@ -222,11 +221,11 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const alley = play(psst.state, [
       { type: 'activate', hotspot: 'alley' },
       { type: 'activate', hotspot: 'mural' },
-      { type: 'activate', hotspot: 'spray-can' },
     ]);
     expect(alley.state.room).toBe('alley');
     expect(alley.state.flags['baanksy-fled']).toBe(true);
     expect(alley.state.inventory.carried).toContain('spray-can');
+    expect(alley.events).toContainEqual(expect.objectContaining({ type: 'said', line: 'Psst. Cat. Hold this.' }));
     expect(alley.events.some((e) => e.type === 'said' && /sheep/i.test(e.line))).toBe(true);
     const back = play(alley.state, [{ type: 'activate', hotspot: 'door' }]);
     expect(back.state.room).toBe('high-street');

@@ -3326,7 +3326,7 @@
         "PSST! Pspsps.",
         "Psss... pspspspsps."
       ],
-      "every": 12,
+      "every": 6,
       "when": [
         {
           "act": "1"
