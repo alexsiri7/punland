@@ -37,9 +37,11 @@ describe('Asking the bartender for work once the job is on the goals list', () =
     expect(suggested(replies, hints).map(([text]) => text)).toContain('Is there any work going here?');
   });
 
-  it('gives every chore when she says she is short a paw', () => {
+  it('gives every chore once the trial goal shows, however it got there', () => {
     const topic = chatNow(WRITTEN_CHATS, content, state, 'bartender')!.topics.find((t) => t.ask === "Do you know anywhere that's hiring?")!;
-    const next = apply(content, state, { type: 'gifts', character: 'bartender', gives: topic.gives! }).state;
+    const told = apply(content, state, { type: 'gifts', character: 'bartender', gives: topic.gives! }).state;
+    // A watch's effects wait for the chat to be over.
+    const next = apply(content, told, { type: 'leave' }).state;
     expect(next.flags['job-offered']).toBe(true);
     expect(next.addedGoals).toEqual(expect.arrayContaining(['do-chores', 'connect-amps', 'clean-bathroom', 'cook-for-chef']));
   });
