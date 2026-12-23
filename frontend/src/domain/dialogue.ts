@@ -23,6 +23,8 @@ export interface DialogueOption {
   text: string;
   leave?: boolean;
   show?: string;
+  /** A written question that only adds colour: with more to offer than fits, it gives way first, to a hint too. */
+  aside?: boolean;
 }
 
 /** Persistent per-NPC relational attitude toward Paws across turns and return visits. */

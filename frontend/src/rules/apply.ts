@@ -1884,6 +1884,7 @@ function show(content: Content, state: GameState, character: string, item: strin
 /**
  * The player picks one of `offers` in the conversation panel: the conversation ends, and the item
  * is used on the character, or the trigger or deal face fires with its line said, as without a conversation.
+ * A hint is the exception: it is said and the conversation goes on.
  */
 function offer(content: Content, state: GameState, command: Extract<Command, { type: 'offer' }>, events: GameEvent[]): GameState {
   // Not while a cutscene's wait runs, such as a goal's `onReach` that may yet take the player away.
@@ -1902,12 +1903,12 @@ function offer(content: Content, state: GameState, command: Extract<Command, { t
   const tail = state.improv?.after ?? [];
   const after = endTalk(state);
   if (picked.kind === 'hint') {
+    // A hint is only advice: it is said and the conversation goes on, so what the player came for stays in reach.
     const bumped = bumpHintAsk(state, picked.target);
     const unlocked = unlockedHints(content, bumped, command.character).find((h) => h.id === picked.target);
-    if (!unlocked) return after;
-    const closed = talkedTo(content, endTalk(bumped), command.character);
+    if (!unlocked) return state;
     const line: Effect[] = [{ say: unlocked.text, by: command.character as CharacterId }];
-    return runEffects(content, closed, exchange([...line, ...tail]), null, events, 0, 0, state);
+    return runEffects(content, bumped, line, null, events, 0, 0, state);
   }
   if (picked.kind === 'deal') {
     const deal = dealsOf(content, command.character).find((d) => d.id === picked.deal);

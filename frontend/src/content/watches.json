@@ -1400,6 +1400,40 @@
           "reachGoal": "hunt-alibi"
         }
       ]
+    },
+    {
+      "id": "bartender-trial-chores",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "do-chores"
+        },
+        {
+          "not": {
+            "flag": "job-offered"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "job-offered",
+          "to": true
+        },
+        {
+          "addGoal": "get-job"
+        },
+        {
+          "addGoal": "connect-amps"
+        },
+        {
+          "addGoal": "clean-bathroom"
+        },
+        {
+          "addGoal": "cook-for-chef"
+        }
+      ]
     }
   ]
 }

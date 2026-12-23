@@ -287,7 +287,8 @@ describe('hint ladders (schema 1.55, #553)', () => {
     // 1st offline pick: asks becomes 1 -> bartender says step 1.
     const first = apply(content, unlockedState, { type: 'offer', character: 'bartender', hint: 'guitar' });
     expect(first.state.hintAsks).toEqual({ guitar: 1 });
-    expect(first.state.talking).toBeUndefined();
+    // A hint is only advice: the conversation goes on.
+    expect(first.state.talking).toBe('bartender');
     expect(first.events).toContainEqual({
       type: 'said',
       by: 'bartender',
@@ -297,7 +298,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
     // 2nd offline pick: asks becomes 2 -> bartender says step 2.
     const second = apply(
       content,
-      { ...first.state, talking: 'bartender' },
+      first.state,
       { type: 'offer', character: 'bartender', hint: 'guitar' },
     );
     expect(second.state.hintAsks).toEqual({ guitar: 2 });
@@ -394,6 +395,8 @@ describe('hint ladders (schema 1.55, #553)', () => {
       hintBtn!.click();
       expect(sessionAtSpot.state.saying).toEqual({ by: 'bartender', line: 'Step two hint.' });
       expect(sessionAtSpot.state.hintAsks).toEqual({ guitar: 3 });
+      expect(sessionAtSpot.state.talking).toBe('bartender');
+      expect(panel3.element.querySelector('.dialogue-options button')).not.toBeNull();
     } finally {
       panel3.element.remove();
     }
