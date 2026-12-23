@@ -27,7 +27,7 @@ const texts = (state: GameState) =>
 describe('the studio in Act 4', () => {
   it('offers to sing, later, and the contract, in the chat with the Colonel', () => {
     expect(texts(inStudio(['pike-contract']))).toEqual(
-      expect.arrayContaining(["Say: Yes, I'm ready.", 'Say: Later.', "Show: The Colonel's contract"]),
+      expect.arrayContaining(["Yes, I'm ready.", 'Later.', "Show: The Colonel's contract"]),
     );
   });
 

@@ -1369,9 +1369,9 @@ In a chat, the editor SHALL send a changed line the game stores to Annie, to fix
 - THEN the stored line is sent to Annie as rewritten, and the written chat kept has no such question
 
 #### Scenario: Rewording a question the story answers
-- GIVEN the game is played from Annie, and the player has asked "Ask: Can you show me on my map where the musicians play?"
+- GIVEN the game is played from Annie, and the player has asked "Can you show me on my map where the musicians play?"
 - WHEN the player rewords it in "Edit chat" and picks "Save to Annie"
-- THEN the stored question is sent to Annie as reworded, without "Ask: "
+- THEN the stored question is sent to Annie as reworded
 
 ### Requirement: Fixing a finished chat
 On the dev site, playing a game from Annie with dev mode on, the dev column's log of lines SHALL list each chat and cutscene exchange once it is over, with "Edit chat", which SHALL open it in the same editor as the chat drawer's. It SHALL be kept where it could have been when it ended, whatever has happened since. Once saved, the log SHALL hold the chat as fixed.

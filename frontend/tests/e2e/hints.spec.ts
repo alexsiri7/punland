@@ -15,7 +15,7 @@ import {
 } from './play';
 
 // Acceptance test for dialogue spec, "Hints" (#553, schema 1.55):
-// - Offline, a hint-giver offers "Ask: any ideas about <goal>?" once a hint step is unlocked,
+// - Offline, a hint-giver offers "Any ideas about <goal>?" once a hint step is unlocked,
 //   saying the highest unlocked step as a canned line and advancing asks to unlock step 2.
 // - Non-hint-givers never offer hints.
 
@@ -81,7 +81,7 @@ async function openPubHints(page: Page, steps: number): Promise<void> {
 test('Hint without the AI: bartender offers unlocked hint steps and advances on asks; non-hint-givers never do', async ({
   page,
 }) => {
-  // Requirement: Hints (#553) — "Ask: any ideas about <goal>?" offline for hint-givers only.
+  // Requirement: Hints (#553) — "Any ideas about <goal>?" offline for hint-givers only.
   test.setTimeout(120_000);
   // The pub is busy (patrons order, the waitress serves the tables in front of the bar), so the
   // characters are talked to through their buttons, as play.ts's talkTo does, not a canvas click,
@@ -98,16 +98,16 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await talkTo(page, content.bartender);
   await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
   await expect(
-    conversation(page).getByRole('button', { name: /Ask: any ideas about Fix the guitar\?/i }),
+    conversation(page).getByRole('button', { name: /Any ideas about Fix the guitar\?/i }),
   ).toHaveCount(0);
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
 
-  // After 5 story steps: step 1 is unlocked -> bartender offers "Ask: any ideas about Fix the guitar?".
+  // After 5 story steps: step 1 is unlocked -> bartender offers "Any ideas about Fix the guitar?".
   await openPubHints(page, 5);
   await talkTo(page, content.bartender);
   await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
   const hintButton = conversation(page).getByRole('button', {
-    name: /Ask: any ideas about Fix the guitar\?/i,
+    name: /Any ideas about Fix the guitar\?/i,
   });
   await expect(hintButton).toBeVisible();
 
@@ -122,7 +122,7 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await talkTo(page, content.bartender);
   await expect(conversation(page)).toHaveAccessibleName(content.bartender, { timeout: 30_000 });
   await conversation(page)
-    .getByRole('button', { name: /Ask: any ideas about Fix the guitar\?/i })
+    .getByRole('button', { name: /Any ideas about Fix the guitar\?/i })
     .click();
   await expect(game(page)).toHaveAttribute(
     'data-say',
@@ -135,6 +135,6 @@ test('Hint without the AI: bartender offers unlocked hint steps and advances on 
   await talkTo(page, /sheryl caw/i);
   await expect(conversation(page)).toHaveAccessibleName(/sheryl caw/i, { timeout: 30_000 });
   await expect(
-    conversation(page).getByRole('button', { name: /Ask: any ideas about Fix the guitar\?/i }),
+    conversation(page).getByRole('button', { name: /Any ideas about Fix the guitar\?/i }),
   ).toHaveCount(0);
 });

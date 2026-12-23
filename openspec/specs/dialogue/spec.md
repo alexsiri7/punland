@@ -155,7 +155,7 @@ The player SHALL have open questions, from game state or an `ask` effect, listed
 
 #### Scenario: Asking without the AI
 - GIVEN an open question and a character who can answer it, when the AI does not answer
-- THEN the conversation offers "Ask: <question>"
+- THEN the conversation offers "<question>"
 - AND picking it, or using one of the item's `useItems` on a character with the item in its own `knows`, has the character say the item's line and gives it as the AI would
 
 #### Scenario: A character who doesn't know
@@ -176,7 +176,7 @@ A knowledge item that is not common MAY be `spread` (schema 1.58). From the game
 
 #### Scenario: Someone knows who knows
 - GIVEN a spread item and a character this game made one of its pointers
-- WHEN the player asks it the question, with the AI or by the "Ask: <question>" offer without it
+- WHEN the player asks it the question, with the AI or by the "<question>" offer without it
 - THEN the character says it doesn't know, naming the holder and where to find them, the question stays open, and the goals panel lists "Try <holder>." by it
 
 #### Scenario: Most people shrug
@@ -669,7 +669,7 @@ A deal SHALL be stated and given through the character in a conversation, or wit
 - THEN the panel offers Ask while unrevealed, Show for a ready engine-judged deal, and Say for a ready model-judged deal, and picking each face plays the reveal or give with its authored line
 
 ### Requirement: Deals with a choice
-A deal MAY let the player choose what it gives from what the character plays; the character SHALL agree to the choice in conversation, or the player SHALL be able to pick it without the AI. With or without the AI, the panel SHALL offer such a band deal as buttons: "Ask: will you join my band?" until it is ready, answered with the deal's reveal or its first holding `notYet`, then "Ask to join: on <instrument>". A repeatable deal SHALL be able to be given again.
+A deal MAY let the player choose what it gives from what the character plays; the character SHALL agree to the choice in conversation, or the player SHALL be able to pick it without the AI. With or without the AI, the panel SHALL offer such a band deal as buttons: "Will you join my band?" until it is ready, answered with the deal's reveal or its first holding `notYet`, then "Ask to join: on <instrument>". A repeatable deal SHALL be able to be given again.
 
 #### Scenario: Recruiting a musician on a chosen instrument
 - GIVEN a musician character with a `choose` deal drawn from what they play
@@ -678,7 +678,7 @@ A deal MAY let the player choose what it gives from what the character plays; th
 
 #### Scenario: Asking a musician to join
 - GIVEN a musician character with a `choose` band deal that is not ready yet, in a conversation where the AI answers
-- WHEN the player picks "Ask: will you join my band?"
+- WHEN the player picks "Will you join my band?"
 - THEN the musician says the deal's first holding `notYet` text and does not join, and once the deal is ready the panel offers "Ask to join: on <instrument>"
 
 #### Scenario: A repeatable deal
@@ -698,7 +698,7 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 
 #### Scenario: Hint without the AI
 - GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver
-- THEN the conversation offers "Ask: any ideas about <goal>?"
+- THEN the conversation offers "Any ideas about <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 
 ### Requirement: Everyone's pronouns

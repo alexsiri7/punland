@@ -121,7 +121,7 @@ function dealMoments(content: Content, character: string, deal: Deal): StoryMome
     buttons: [
       ...items.map((item) => shownAs(content, item)),
       ...(joins ? instruments.flatMap((name) => [`Ask to join: on ${name.toLowerCase()}`, `Ask to switch: to ${name.toLowerCase()}`]) : []),
-      deal.say !== undefined ? `Say: ${deal.say}` : `Ask: ${deal.asks}`,
+      deal.say ?? `Ask: ${deal.asks}`,
     ],
     lines: present([deal.gives.line]),
     fired: firedKey(character, deal.id),
@@ -157,7 +157,7 @@ function factMoment(content: Content, character: Character | undefined, id: stri
   });
   return {
     title: `Tells him: ${fact.fact}`,
-    asks: topics.map((topic) => ('question' in topic ? `Ask: ${topic.question.text}` : goalAsk(topic.goal))),
+    asks: topics.map((topic) => ('question' in topic ? topic.question.text : goalAsk(topic.goal))),
     buttons: [],
     lines: present([fact.line]),
     fired: firedKey(id, `${ANSWER_PREFIX}${fact.id}`),

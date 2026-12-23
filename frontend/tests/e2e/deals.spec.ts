@@ -312,12 +312,12 @@ test('Deals in play (#546) offline Ask -> Show and Say faces without the AI', as
 
   // First talk offline: offers Ask (for unrevealed vouch) and Say (for ready model deal rosette).
   await clickHotspot(page, /deal crow/i);
-  await expect(conversation(page).getByRole('button', { name: /Ask: what would it take\?/i })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: /What would it take\?/i })).toBeVisible();
   await expect(
-    conversation(page).getByRole('button', { name: /Say: I'm staying in Punland for good\./i }),
+    conversation(page).getByRole('button', { name: /I'm staying in Punland for good\./i }),
   ).toBeVisible();
 
-  await conversation(page).getByRole('button', { name: /Ask: what would it take\?/i }).click();
+  await conversation(page).getByRole('button', { name: /What would it take\?/i }).click();
   await expect(game(page)).toHaveAttribute('data-say', /Show me proof/i, { timeout: 15_000 });
   await skipLines(page);
 
@@ -391,8 +391,8 @@ test('Show mid-chat completes an engine show-deal with the AI off', async ({ pag
 
   // First reveal vouch offline so it becomes ready.
   await clickHotspot(page, /deal crow/i);
-  await expect(conversation(page).getByRole('button', { name: /Ask: what would it take\?/i })).toBeVisible();
-  await conversation(page).getByRole('button', { name: /Ask: what would it take\?/i }).click();
+  await expect(conversation(page).getByRole('button', { name: /What would it take\?/i })).toBeVisible();
+  await conversation(page).getByRole('button', { name: /What would it take\?/i }).click();
   await expect(game(page)).toHaveAttribute('data-say', /Show me proof/i, { timeout: 15_000 });
   await skipLines(page);
 

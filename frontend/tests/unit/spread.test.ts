@@ -97,7 +97,7 @@ describe('knowledge spread around town', () => {
     expect(canGive(c, 'busker', item(c), state.act, state)).toBe(false);
     // Without a game, nobody but the characters with it in their knows can give it.
     expect(canGive(c, 'bartender', item(c))).toBe(false);
-    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-mayor-office', text: 'Ask: Where do I find the Mayor?' });
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'answer-mayor-office', text: 'Where do I find the Mayor?' });
     const asked = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'answer-mayor-office' }]);
     expect(asked.state.known).toEqual(['mayor-office']);
     expect(asked.state.flags['office-marked']).toBe(true);
@@ -109,7 +109,7 @@ describe('knowledge spread around town', () => {
     const state = talk(c, townWhere(c, 'busker'), 'bartender');
     expect(referrals(c, state, 'bartender').map((t) => t.id)).toEqual(['refer-mayor-office']);
     expect(referrals(c, state, 'busker')).toEqual([]);
-    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'refer-mayor-office', text: 'Ask: Where do I find the Mayor?' });
+    expect(offers(c, state, 'bartender')).toContainEqual({ kind: 'say', trigger: 'refer-mayor-office', text: 'Where do I find the Mayor?' });
     expect(offers(c, state, 'bartender')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-mayor-office' }));
     expect(whereIs(c, state, 'busker')).toBe('the pub');
     const asked = play(c, state, [{ type: 'offer', character: 'bartender', trigger: 'refer-mayor-office' }]);

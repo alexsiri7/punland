@@ -156,12 +156,12 @@ A new content file, `content/knowledge.json`, holds two lists:
 ```
 
 - The game's seed (`GameState.weekSeed`, saved) picks the holders and pointers (domain/spread.ts), so a save keeps its town.
-- A **holder** gives the item as if it were in its `knows`: answer trigger, "Ask:" offer, effects.
+- A **holder** gives the item as if it were in its `knows`: answer trigger, question offer, effects.
 - A **pointer** gets a `refer-<knowledge>` trigger while a question the item answers is open: it names the holder and where they are, with the model's words or the `refer` line offline. Nothing becomes known, and the goals panel adds "Try <name>." to the question.
 - Anyone else in `among` shrugs, as any character without the answer does.
 - The backend gets `holds` and `refers` (ids) for the character talked to; Annie's export puts a spread item on each `among` character's sheet with `spread: true`, and the backend names the holder from its sheet.
 
-**Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Ask: Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
+**Offline fallback, per question.** Without the AI, a character who knows the answer to an open question offers it as a choice, "Where do I find the Mayor?". Picking it says the item's `line`, in that character's voice or a per-NPC override, and runs the same effects. A character who doesn't know says its personality's shrug line. The game stays playable with no AI, and the answer is written once, on the knowledge item.
 
 **How the prompt is built.** For an improv turn, the backend builds the prompt from parts. It no longer uses hand-written briefs:
 1. The character's `personality`.
@@ -262,7 +262,7 @@ Each step is its own PR, or a punland and Annie pair, and keeps main green and t
   - `content/knowledge.json`;
   - `GameState.known` and the open questions derived from state;
   - the `ask` effect and the `answer` outcome;
-  - the offline "Ask:" choices.
+  - the offline question choices.
 - **Backend:** builds the prompt from personality, the NPC's goals, the questions it can answer and what's done.
 - **Annie:**
   - editors for knowledge items, questions, and who knows what (a matrix of characters by knowledge);
