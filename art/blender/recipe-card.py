@@ -121,8 +121,8 @@ def main() -> None:
         add_flat_text("1 FRESH EGG", -W + 0.028, -D + 0.044, 0.0095, body.materials["ink"]),
         add_flat_text("FRESH HERBS", -W + 0.028, -D + 0.0625, 0.0095, body.materials["ink"]),
         add_flat_text("BUTTER", -W + 0.028, -D + 0.081, 0.0095, body.materials["ink"]),
-        add_flat_text("REAL MILK", -W + 0.028, -D + 0.0995, 0.0095, body.materials["ink"]),
-        add_flat_text("MIX IN BOWL - STOVE - CLEAN PLATE", 0.0, D - 0.013, 0.0072, body.materials["red"], align_x="CENTER"),
+        add_flat_text("MILK", -W + 0.028, -D + 0.0995, 0.0095, body.materials["ink"]),
+        add_flat_text("WHISK IN BOWL - COOK ON STOVE", 0.0, D - 0.013, 0.0076, body.materials["red"], align_x="CENTER"),
     ]
 
     bpy.ops.object.select_all(action="DESELECT")
