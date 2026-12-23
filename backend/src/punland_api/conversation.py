@@ -196,8 +196,9 @@ MET_BEFORE = (
 # look until he hears it, so the character says it once, and his options never use it before then.
 NAME_UNKNOWN = (
     "The cat doesn't know your name yet: introduce yourself naturally once (unless your notes "
-    "say not to); until then, his options NEVER use your name or invent a made-up name or "
-    "nickname for you."
+    "say not to, or the cat already addressed you by name in this message — never awkwardly "
+    "re-introduce yourself after being called by name); until then, his options NEVER use your "
+    "name or invent a made-up name or nickname for you."
 )
 
 # An option asking a stranger's name is marked as it is made, so picking it is known to bring the
