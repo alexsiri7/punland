@@ -25,7 +25,7 @@ Every line of a chat SHALL show in the chat drawer, none over the speakers: the 
 - THEN both lines follow the answer in the drawer, not over the speakers
 
 ### Requirement: A chat's drawer until the player moves on
-A cutscene's chat that a talk with the same character follows SHALL stay in the drawer's log as the talk opens. Once a chat is over, its drawer SHALL stay up, folded to its card, until the player walks or does something else; lines said after that, such as the cat's goodbye as he leaves, SHALL show in the room.
+A cutscene's chat that a talk with the same character follows SHALL stay in the drawer's log as the talk opens. Once a chat is over, its drawer SHALL stay up as it was, with the close-up held, until the player leaves, walks or does something else; lines said after that, such as the cat's goodbye as he leaves, SHALL show in the room.
 
 #### Scenario: A cutscene's chat that turns into a talk
 - WHEN a cutscene's chat with a crow ends in a talk with the same crow
@@ -583,11 +583,15 @@ Before answering a turn without the model, the backend SHALL ask it once more af
 - THEN the backend asks it once more; if that fails too, the character gives its canned line with the reason "unavailable", and both failures are in the backend's log
 
 ### Requirement: The end of a conversation is clear
-When a conversation ends, because the character ended it or the AI didn't answer and the character holds nothing more for the player, its last line SHALL stay up with "The conversation is over." under it, and the suggested replies and the reply box SHALL go, leaving Leave.
+When a conversation ends, because the character ended it or the AI didn't answer and the character holds nothing more for the player, its last line SHALL stay up with "The conversation is over." under it, and the suggested replies and the reply box SHALL go, leaving Leave. The drawer SHALL keep its size and the talk so far, and the close-up SHALL hold while it is up.
 
 #### Scenario: The character ends it
 - WHEN a turn ends the conversation
 - THEN the character's line stays up, "The conversation is over." shows under it, and only Leave is left
+
+#### Scenario: The drawer stays until Leave
+- WHEN a conversation is over
+- THEN the drawer is as tall and wide as it was, with the talk in it, and Leave closes it
 
 ### Requirement: Milk at the bar
 The bartender SHALL pour the cat a glass of milk, on the house, when he asks her for milk (her trigger `serve-milk`), once a game; without the AI the conversation offers "Ask for: Glass of milk". Using the glass on its own SHALL drink it, leaving a milk moustache. Asked for another, she SHALL pour nothing: she nods at the glass he holds or, once it's drunk, teases him that it's one a night. Nothing in the story needs it.

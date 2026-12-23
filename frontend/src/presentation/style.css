@@ -2221,48 +2221,10 @@ body {
   opacity: 0.85;
 }
 
-/*
- * Over, the room is the player's again: the drawer folds to a card at the foot of its column, over
- * the UI bar, with the last line, the note and Leave; clicks go through it to the room.
- */
-.dialogue.over {
-  top: auto;
-  bottom: 0;
-  height: auto;
-  max-height: calc(var(--ui-bar-height) * var(--s));
-  pointer-events: none;
-}
-
-.dialogue.over button {
-  pointer-events: auto;
-}
-
-.dialogue.over .dialogue-log,
-.dialogue.over .dialogue-said,
+/* Over: the drawer stays as it was, the talk still up, with only Leave to pick. */
 .dialogue.over .dialogue-options,
 .dialogue.over .dialogue-own {
   display: none;
-}
-
-/* The card is only as tall as what is in it, so the last line takes its own room rather than what is left. */
-.dialogue.over .dialogue-talk {
-  flex: 0 1 auto;
-  height: auto;
-  min-height: 0;
-}
-
-.dialogue.over .dialogue-name {
-  font-size: calc(20px * var(--s));
-}
-
-.dialogue.over {
-  gap: calc(6px * var(--s));
-  padding-top: calc(10px * var(--s));
-  padding-bottom: calc(10px * var(--s));
-}
-
-.dialogue.over .dialogue-line {
-  font-size: calc(15px * var(--s));
 }
 
 /* The replies to pick, as chips that wrap. */
@@ -3576,11 +3538,6 @@ body {
   padding-right: max(10px, env(safe-area-inset-right));
   gap: 6px;
   border-left: 1px solid var(--divider);
-}
-
-.ui.phone .dialogue.over {
-  top: auto;
-  max-height: 45vh;
 }
 
 .ui.phone .dialogue-name {

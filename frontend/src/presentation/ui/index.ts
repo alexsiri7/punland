@@ -86,7 +86,7 @@ export interface Ui {
  * part is created here and appended to the overlay's root. The overlay lines up with the
  * renderer's canvas. A phone held upright is asked to be turned sideways, over the whole
  * `container`. The name of the hotspot under the pointer goes to `on.hover`, and the player leaving a
- * conversation (Leave or Escape) to `on.left`, the character ending it to `on.ended`.
+ * conversation (Leave or Escape) to `on.left`, the drawer of one the character ended going to `on.ended`.
  */
 export function mountUi(
   container: HTMLElement,

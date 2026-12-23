@@ -464,7 +464,7 @@ export async function playGame(
     container,
     session,
     renderer,
-    // A conversation the character ends goes back to the room's view, where the way out is.
+    // One the character ended keeps its close-up until the drawer goes, then the room's view.
     {
       hover: mirror.hover,
       left,
