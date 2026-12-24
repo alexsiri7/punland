@@ -69,10 +69,10 @@ export function writtenChats(
   online: DialogueBackend,
   offline: () => boolean,
   load: () => Promise<WrittenChats> = gameChats(session.content),
+  asked: Map<string, Set<string>> = new Map(),
 ): WrittenChatsBackend {
   let loaded: Promise<WrittenChats> | null = null;
   /** The questions asked and triggers set off so far in each character's conversation, which aren't offered again. */
-  const asked = new Map<string, Set<string>>();
   const done = (character: string) => {
     if (!asked.has(character)) asked.set(character, new Set());
     return asked.get(character)!;
