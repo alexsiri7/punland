@@ -36,11 +36,15 @@ import { fileURLToPath } from 'node:url';
 import { readContent } from '../frontend/src/content/validate.ts';
 import {
   type Command,
+  DEAL_REVEAL_PREFIX,
   type DialogueTurn,
   type GameEvent,
   type GameState,
+  type Offer,
+  type WrittenChats,
   gameFacts,
   newGame,
+  withBandName,
 } from '../frontend/src/domain/index.ts';
 import {
   apply,
@@ -55,7 +59,8 @@ import {
 } from '../frontend/src/rules/index.ts';
 import { GameSession } from '../frontend/src/app/session.ts';
 import { startState } from '../frontend/src/app/draft.ts';
-import { writtenChats } from '../frontend/src/app/writtenChats.ts';
+import { loadWrittenChats, overlayChats, writtenChats } from '../frontend/src/app/writtenChats.ts';
+import { offerText, suggested } from '../frontend/src/presentation/ui/dialogue.ts';
 import { BackendDialogue } from '../frontend/src/services/dialogue.ts';
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -225,6 +230,94 @@ function formatEvents(content: LoadedContent, events: readonly GameEvent[]): str
   return lines;
 }
 
+type UiChoice =
+  | { kind: 'reply'; text: string; replyText: string; mark?: string }
+  | { kind: 'show-option'; text: string; item: string; replyText: string; mark?: string }
+  | { kind: 'leave'; text: string; mark?: string }
+  | { kind: 'offer'; text: string; offer: Offer }
+  | { kind: 'join-face'; text: string; offer: Offer };
+
+/**
+ * Computes the exact numbered dialogue buttons the browser UI renders
+ * (`frontend/src/presentation/ui/dialogue.ts` lines 933-984), including
+ * `suggested(replies, shows)` priority ordering and `MAX_SUGGESTIONS` cap.
+ */
+function buildUiChoices(
+  content: LoadedContent,
+  s: GameState,
+  chId: string,
+  turn: DialogueTurn | null,
+): { over: boolean; choices: UiChoice[] } {
+  if (!turn) return { over: false, choices: [] };
+  const reason = turn.reason ?? undefined;
+  const sub = (text: string) => withBandName(text, s.bandName);
+  const allOffers = offers(content, s, chId);
+  const offered =
+    reason && !(reason === 'scripted' && turn.ended)
+      ? allOffers.filter(
+          (o) => reason !== 'scripted' || o.kind !== 'say' || !turn.options.some((opt) => opt.text === o.text),
+        )
+      : [];
+  const over = Boolean(turn.ended && offered.length === 0);
+  if (over) return { over: true, choices: [] };
+
+  const choiceByTag = new Map<string, UiChoice>();
+  let seq = 0;
+  const tagChoice = (choice: UiChoice): string => {
+    const id = `c${seq++}`;
+    choiceByTag.set(id, choice);
+    return id;
+  };
+
+  type Sugg = readonly [string, () => void, (string | undefined)?, ('aside' | 'hint' | 'opener' | undefined)?];
+  const makeSugg = (
+    choice: UiChoice,
+    mark?: string,
+    kind?: 'aside' | 'hint' | 'opener',
+  ): Sugg => {
+    const id = tagChoice(choice);
+    const noop = () => {};
+    (noop as unknown as { __choiceId: string }).__choiceId = id;
+    return [choice.text, noop, mark, kind];
+  };
+
+  const replies: Sugg[] = turn.options.map((opt) => {
+    const shown = opt.show !== undefined && s.inventory.carried.includes(opt.show) ? opt.show : undefined;
+    if (shown !== undefined) {
+      const itemName = content.items[shown]?.name ?? shown;
+      const mark = `Show: ${itemName}`;
+      return makeSugg({ kind: 'show-option', text: sub(opt.text), item: shown, replyText: opt.text, mark }, mark);
+    }
+    if (opt.leave === true && !s.stay) {
+      return makeSugg({ kind: 'leave', text: sub(opt.text), mark: 'Leave' }, 'Leave');
+    }
+    return makeSugg(
+      { kind: 'reply', text: sub(opt.text), replyText: opt.text },
+      undefined,
+      opt.aside ? 'aside' : opt.opener ? 'opener' : undefined,
+    );
+  });
+
+  const faces = reason ? [] : allOffers.filter((o) => o.kind === 'deal' && o.joins === true);
+  const asksOf = (offer: Offer) => (offer.kind === 'hint' ? (s.hintAsks?.[offer.target] ?? 0) : 0);
+  const shows: Sugg[] = [
+    ...[...offered]
+      .sort((a, b) => asksOf(a) - asksOf(b))
+      .map((offer) =>
+        makeSugg(
+          { kind: 'offer', text: sub(offerText(offer)), offer },
+          undefined,
+          offer.kind === 'hint' ? 'hint' : undefined,
+        ),
+      ),
+    ...faces.map((offer) => makeSugg({ kind: 'join-face', text: sub(offerText(offer)), offer })),
+  ];
+
+  const picked = suggested(replies, shows);
+  const choices = picked.map(([, fn]) => choiceByTag.get((fn as unknown as { __choiceId: string }).__choiceId)!);
+  return { over: false, choices };
+}
+
 function describeRoom(content: LoadedContent, p: Persisted) {
   const s = p.state;
   const room = content.rooms[s.room];
@@ -333,34 +426,31 @@ function describeRoom(content: LoadedContent, p: Persisted) {
     const chName = content.characters[chId]?.name ?? chId;
     console.log(`\n[IN CONVERSATION WITH: ${chName} (${chId})]`);
     if (p.lastTurn) {
-      if (p.lastTurn.line) console.log(`  [${chName}]: ${p.lastTurn.line}`);
-      if (p.lastTurn.ended) {
+      if (p.lastTurn.line) console.log(`  [${chName}]: ${withBandName(p.lastTurn.line, s.bandName)}`);
+      const { over, choices } = buildUiChoices(content, s, chId, p.lastTurn);
+      if (over) {
         console.log('  (Conversation ended. Run: leave)');
       } else {
         console.log('  Options:');
-        p.lastTurn.options.forEach((o, i) => {
-          const extra = o.show ? ` [shows ${o.show}]` : o.leave ? ' [leave]' : '';
-          console.log(`    ${i + 1}. ${o.text}${extra}`);
+        choices.forEach((c, i) => {
+          const tag =
+            c.kind === 'show-option'
+              ? ` [${c.mark}]`
+              : c.kind === 'leave'
+                ? ' [leave]'
+                : c.kind === 'offer'
+                  ? ` [${c.offer.kind}]`
+                  : c.kind === 'join-face'
+                    ? ' [deal]'
+                    : '';
+          console.log(`    ${i + 1}. ${c.text}${tag}`);
         });
       }
     }
-    const offs = offers(content, s, chId);
-    if (offs.length > 0) {
-      console.log('  Story action buttons:');
-      offs.forEach((o, i) => {
-        if (o.kind === 'show') console.log(`    [show ${o.item}] Show: ${o.name}`);
-        else if (o.kind === 'ask') console.log(`    [ask ${o.trigger}] Ask for: ${o.name}`);
-        else if (o.kind === 'say') console.log(`    [say-offer ${i + 1}] ${o.text}`);
-        else if (o.kind === 'deal') {
-          const choices = (o as unknown as { choices?: string[] }).choices;
-          console.log(`    [deal ${i + 1}${choices ? ` <${choices.join('|')}>` : ''}] ${o.text} (deal=${o.deal}, action=${o.action})`);
-        }
-      });
-    }
     console.log(
       p.mode === 'ai'
-        ? '  Use: say "<your message>" | pick <num> | show <item-id> | deal <num> [choice] | leave'
-        : '  Use: pick <num> | show <item-id> | ask <question-id> | say-offer <num> | deal <num> [choice] | leave',
+        ? '  Use: say "<your message>" | pick <num> | show <item-id> | leave'
+        : '  Use: pick <num> | show <item-id> | leave',
     );
     return;
   }
@@ -409,27 +499,59 @@ function describeRoom(content: LoadedContent, p: Persisted) {
   }
 }
 
-function makeBackend(content: LoadedContent, apiBase: string, p: Persisted) {
+function loadChatsForDir(contentDir: string, content: LoadedContent): () => Promise<WrittenChats> {
+  const root = resolveContentRoot(contentDir);
+  const chatsPath = path.join(root, 'chats.json');
+  const openersPath = path.join(root, 'openers.json');
+  return async () => {
+    const shipped = await loadWrittenChats();
+    const baseChats: WrittenChats = fs.existsSync(chatsPath)
+      ? {
+          ...(JSON.parse(fs.readFileSync(chatsPath, 'utf8')) as WrittenChats),
+          openers: fs.existsSync(openersPath)
+            ? (JSON.parse(fs.readFileSync(openersPath, 'utf8')) as WrittenChats['openers'])
+            : shipped.openers,
+        }
+      : shipped;
+    return content.chats ? overlayChats(baseChats, content.chats) : baseChats;
+  };
+}
+
+function makeBackend(content: LoadedContent, contentDir: string, apiBase: string, p: Persisted) {
   const session = new GameSession(content, p.state, { save: async () => {} });
   const online = new BackendDialogue({
     game: null,
     base: apiBase,
     headers: (): Record<string, string> => (p.token ? { Authorization: `Bearer ${p.token}` } : {}),
   });
-  const chats = writtenChats(session, online, () => p.mode === 'offline');
-  return { session, online, chats };
+  const askedMap = new Map<string, Set<string>>(
+    Object.entries(p.askedOffline ?? {}).map(([k, v]) => [k, new Set(v)]),
+  );
+  const chats = writtenChats(
+    session,
+    online,
+    () => p.mode === 'offline',
+    loadChatsForDir(contentDir, content),
+    askedMap,
+  );
+  const syncAsked = () => {
+    p.askedOffline = Object.fromEntries([...askedMap.entries()].map(([k, v]) => [k, [...v]]));
+  };
+  return { session, online, chats, syncAsked };
 }
 
 async function doDialogueTurn(
   content: LoadedContent,
+  contentDir: string,
   apiBase: string,
   p: Persisted,
   character: string,
   reply: string | null,
   showing?: string,
   fired?: string,
+  said?: string,
 ): Promise<void> {
-  const { chats } = makeBackend(content, apiBase, p);
+  const { chats, syncAsked } = makeBackend(content, contentDir, apiBase, p);
   const oq = openQuestions(content, p.state).map((q) => q.id);
   const cq = closedQuestions(content, p.state).map((q) => q.id);
   const og = openGoals(content, p.state);
@@ -442,7 +564,8 @@ async function doDialogueTurn(
     character,
   });
 
-  const turn = await chats.turn(character, reply, p.state.inventory.carried, facts, showing, fired);
+  const turn = await chats.turn(character, reply, p.state.inventory.carried, facts, showing, fired, said, p.state.stay);
+  syncAsked();
   p.lastTurn = turn;
   if (!turn) return;
 
@@ -473,7 +596,8 @@ async function doDialogueTurn(
     const res = runCommand(content, p.state, { type: 'heard', line: turn.line });
     p.state = res.state;
   }
-  if (turn.ended && p.state.talking) {
+  const { over } = buildUiChoices(content, p.state, character, turn);
+  if (over && p.state.talking) {
     const res = runCommand(content, p.state, { type: 'leave' });
     p.state = res.state;
   }
@@ -553,7 +677,17 @@ async function main() {
     if (lines.length) console.log(lines.join('\n'));
     if (p.state.talking) {
       const lead = began.events.find((e) => e.type === 'said' && e.to === p.state.talking);
-      await doDialogueTurn(content, opts.apiBase, p, p.state.talking, lead && lead.type === 'said' ? lead.line : null);
+      await doDialogueTurn(
+        content,
+        opts.contentDir,
+        opts.apiBase,
+        p,
+        p.state.talking,
+        null,
+        undefined,
+        undefined,
+        lead && lead.type === 'said' ? lead.line : undefined,
+      );
     }
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
@@ -575,7 +709,18 @@ async function main() {
     const lines = formatEvents(content, res.events);
     if (lines.length) console.log(lines.join('\n'));
     if (p.state.talking) {
-      await doDialogueTurn(content, opts.apiBase, p, p.state.talking, null);
+      const lead = res.events.find((e) => e.type === 'said' && e.by === p.state.talking);
+      await doDialogueTurn(
+        content,
+        opts.contentDir,
+        opts.apiBase,
+        p,
+        p.state.talking,
+        null,
+        undefined,
+        undefined,
+        lead && lead.type === 'said' ? lead.line : undefined,
+      );
     }
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
@@ -615,7 +760,18 @@ async function main() {
         const lines = formatEvents(content, [...sel.events, ...act.events]);
         if (lines.length) console.log(lines.join('\n'));
         if (p.state.talking) {
-          await doDialogueTurn(content, opts.apiBase, p, p.state.talking, null);
+          const lead = act.events.find((e) => e.type === 'said' && e.by === p.state.talking);
+          await doDialogueTurn(
+            content,
+            opts.contentDir,
+            opts.apiBase,
+            p,
+            p.state.talking,
+            null,
+            undefined,
+            undefined,
+            lead && lead.type === 'said' ? lead.line : undefined,
+          );
         }
       }
     } else if (item === 'recipe-card' && p.state.inventory.carried.includes('recipe-card')) {
@@ -640,7 +796,7 @@ async function main() {
   if (cmd === 'say') {
     if (!p.state.talking) throw new Error('Not in a conversation.');
     const text = args.join(' ');
-    await doDialogueTurn(content, opts.apiBase, p, p.state.talking, text);
+    await doDialogueTurn(content, opts.contentDir, opts.apiBase, p, p.state.talking, text);
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
     return;
@@ -648,23 +804,84 @@ async function main() {
 
   if (cmd === 'pick') {
     if (!p.state.talking || !p.lastTurn) throw new Error('Not in a conversation.');
+    const ch = p.state.talking;
+    const { choices } = buildUiChoices(content, p.state, ch, p.lastTurn);
     const idx = Number(args[0]) - 1;
-    const opt = p.lastTurn.options[idx];
-    if (!opt) throw new Error(`Invalid option number ${args[0]}`);
-    if (opt.leave) {
+    const choice = choices[idx];
+    if (!choice) throw new Error(`Invalid option number ${args[0]}`);
+    if (choice.kind === 'leave') {
       const res = runCommand(content, p.state, { type: 'leave' });
       p.state = res.state;
       p.lastTurn = null;
-    } else if (opt.show) {
-      const ch = p.state.talking;
-      const itemName = content.items[opt.show]?.name ?? opt.show;
-      const off = runCommand(content, p.state, { type: 'offer', character: ch, item: opt.show });
+    } else if (choice.kind === 'show-option') {
+      const itemName = content.items[choice.item]?.name ?? choice.item;
+      const off = runCommand(content, p.state, { type: 'offer', character: ch, item: choice.item });
       p.state = off.state;
       const lines = formatEvents(content, off.events);
       if (lines.length) console.log(lines.join('\n'));
-      if (p.state.talking) await doDialogueTurn(content, opts.apiBase, p, ch, opt.text, itemName);
+      if (p.state.talking) {
+        await doDialogueTurn(content, opts.contentDir, opts.apiBase, p, ch, choice.replyText, itemName);
+      }
+    } else if (choice.kind === 'offer') {
+      const o = choice.offer;
+      let offerCmd: Command;
+      if (o.kind === 'show') offerCmd = { type: 'offer', character: ch, item: o.item };
+      else if (o.kind === 'hint') offerCmd = { type: 'offer', character: ch, hint: o.target };
+      else if (o.kind === 'deal') {
+        offerCmd = {
+          type: 'offer',
+          character: ch,
+          deal: o.deal,
+          action: o.action,
+          ...(o.choice !== undefined ? { choice: o.choice } : {}),
+        };
+      } else {
+        offerCmd = { type: 'offer', character: ch, trigger: o.trigger };
+      }
+      const res = runCommand(content, p.state, offerCmd);
+      p.state = res.state;
+      const lines = formatEvents(content, res.events);
+      if (lines.length) console.log(lines.join('\n'));
+      if (o.kind !== 'hint' && p.state.talking) {
+        const left = runCommand(content, p.state, { type: 'leave' });
+        p.state = left.state;
+        p.lastTurn = null;
+      }
+    } else if (choice.kind === 'join-face') {
+      const o = choice.offer;
+      if (o.kind === 'deal' && (o.action === 'reveal' || o.action === 'ask')) {
+        if (o.action === 'reveal') {
+          const rev = runCommand(content, p.state, {
+            type: 'trigger',
+            character: ch,
+            trigger: `${DEAL_REVEAL_PREFIX}${o.deal}`,
+          });
+          p.state = rev.state;
+          const lines = formatEvents(content, rev.events);
+          if (lines.length) console.log(lines.join('\n'));
+        }
+        if (p.state.talking) {
+          await doDialogueTurn(content, opts.contentDir, opts.apiBase, p, ch, 'Will you join my band?');
+        }
+      } else if (o.kind === 'deal') {
+        const res = runCommand(content, p.state, {
+          type: 'offer',
+          character: ch,
+          deal: o.deal,
+          action: o.action,
+          ...(o.choice !== undefined ? { choice: o.choice } : {}),
+        });
+        p.state = res.state;
+        const lines = formatEvents(content, res.events);
+        if (lines.length) console.log(lines.join('\n'));
+        if (p.state.talking) {
+          const left = runCommand(content, p.state, { type: 'leave' });
+          p.state = left.state;
+          p.lastTurn = null;
+        }
+      }
     } else {
-      await doDialogueTurn(content, opts.apiBase, p, p.state.talking, opt.text);
+      await doDialogueTurn(content, opts.contentDir, opts.apiBase, p, ch, choice.replyText);
     }
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
@@ -682,7 +899,7 @@ async function main() {
     const lines = formatEvents(content, res.events);
     if (lines.length) console.log(lines.join('\n'));
     if (p.mode === 'ai' && p.state.talking) {
-      await doDialogueTurn(content, opts.apiBase, p, ch, `Here, look at this (${itemName}).`, itemName);
+      await doDialogueTurn(content, opts.contentDir, opts.apiBase, p, ch, `Here, look at this (${itemName}).`, itemName);
     }
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
@@ -771,7 +988,18 @@ async function main() {
     const lines = formatEvents(content, res.events);
     if (lines.length) console.log(lines.join('\n'));
     if (p.state.talking) {
-      await doDialogueTurn(content, opts.apiBase, p, p.state.talking, null);
+      const lead = res.events.find((e) => e.type === 'said' && e.by === p.state.talking);
+      await doDialogueTurn(
+        content,
+        opts.contentDir,
+        opts.apiBase,
+        p,
+        p.state.talking,
+        null,
+        undefined,
+        undefined,
+        lead && lead.type === 'said' ? lead.line : undefined,
+      );
     }
     savePersisted(opts.stateFile, p);
     describeRoom(content, p);
