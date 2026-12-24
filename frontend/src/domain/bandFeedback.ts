@@ -207,7 +207,7 @@ export function bandCritiqueLine(
       const name = characterName(content, unhappy.character);
       parts.push(
         want
-          ? `${name}'s looking restless—they ${want}.`
+          ? `${name}'s looking restless—they ${want.replace(/^wants\b/, 'want')}.`
           : `${name}'s been a bit quiet lately, kid. Glad you got them down here to jam.`,
       );
     }
