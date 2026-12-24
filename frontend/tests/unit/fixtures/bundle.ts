@@ -1,4 +1,3 @@
-import station from '../../../src/content/rooms/coach-station.json';
 import { modelFiles } from '../support/files';
 
 // The Lighthouse, a small second game as a bundle (the same one the bundle-loading e2e tests
@@ -13,7 +12,6 @@ export const MANIFEST_URL = `${SITE}bundles/lighthouse/manifest.json`;
 
 /** Bundle files by their URL; `edit` changes the bundle's files before the manifest lists them. */
 export function lighthouse(edit?: (json: Json) => void, version = '1.0'): Map<string, Json | Uint8Array> {
-  const board = station.hotspots.find((spot) => spot.id === 'board');
   const json: Json = {
     'content/worlds.json': { worlds: [{ id: 'island', name: 'Island', start: 'jetty' }] },
     'content/items.json': { start: [], items: { lamp: { name: 'Lamp', noUse: 'Not the lamp.' } } },
@@ -27,10 +25,24 @@ export function lighthouse(edit?: (json: Json) => void, version = '1.0'): Map<st
       label: 'THE JETTY',
       place: { verb: 'On', name: 'the jetty' },
       hint: 'Look around.',
-      start: station.start,
-      walkable: station.walkable,
+      start: { x: -1.25, z: -0.39 },
+      walkable: [
+        { x: -3.97, z: -2.55 },
+        { x: 0.35, z: -2.71 },
+        { x: 2.48, z: -2.71 },
+        { x: 4.43, z: -2.61 },
+        { x: 3.46, z: 0 },
+        { x: -3.46, z: 0 },
+      ],
       hotspots: [
-        { ...board, name: 'Tide table', interactions: [{ verb: 'look', effects: [{ say: 'High tide at nine.' }] }] },
+        {
+          id: 'board',
+          name: 'Tide table',
+          verb: 'Look at',
+          target: { node: 'board' },
+          walkTo: { x: -0.2, z: -2.52 },
+          interactions: [{ verb: 'look', effects: [{ say: 'High tide at nine.' }] }],
+        },
       ],
     },
     'assets/models.json': {
