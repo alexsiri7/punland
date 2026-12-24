@@ -783,7 +783,7 @@
     },
     "scene/mayors-office": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-24",
       "previews": "docs/screenshots/blender/mayors-office"
     },
     "scene/music-shop": {
@@ -1095,6 +1095,21 @@
       "status": "passed",
       "previews": "docs/screenshots/blender/recipe-card",
       "date": "2026-12-23"
+    },
+    "scene/city-hall": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/city-hall",
+      "date": "2026-12-24"
+    },
+    "object/busking-permit": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/busking-permit",
+      "date": "2026-12-24"
+    },
+    "object/omelette-pan": {
+      "status": "passed",
+      "previews": "docs/screenshots/blender/omelette-pan",
+      "date": "2026-12-24"
     }
   }
 }

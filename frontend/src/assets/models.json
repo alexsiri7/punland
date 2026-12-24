@@ -1828,6 +1828,30 @@
         "file": "models/objects/recipe-card.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/city-hall",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/city-hall.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/busking-permit",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/busking-permit.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/omelette-pan",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/omelette-pan.glb",
+        "placeholder": false
+      }
     }
   ]
 }
