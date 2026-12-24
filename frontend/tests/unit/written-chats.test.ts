@@ -78,6 +78,25 @@ describe('Written chats', () => {
     expect(await offline.turn('cop', "Hi, I'm Paws Anka!", [])).toMatchObject({ line: 'Evening.', opened: true });
   });
 
+  it('answers a question still on a button after the reply before it moved the story to another stage', async () => {
+    const session = { content, state: { ...newGame(content), act: '1' as ActId }, offers: () => [] };
+    const moving: WrittenChats = {
+      chats: {
+        cop: [
+          { id: 'before', when: [{ act: '1' as ActId }], opening: 'Evening.', topics: [{ ask: 'Who are you?', reply: 'The law, son.' }, { ask: 'Been here long?', reply: 'Since the first frost.' }] },
+          chats.chats.cop![1]!,
+        ],
+      },
+    };
+    const offline = writtenChats(session, online(), () => true, async () => moving);
+    await offline.turn('cop', null, []);
+    await offline.turn('cop', 'Who are you?', []);
+    session.state = { ...session.state, act: '2' as ActId };
+    const answered = await offline.turn('cop', 'Been here long?', []);
+    expect(answered?.line).toBe('Since the first frost.');
+    expect(answered?.options.map((o) => o.text)).toEqual(['How is the beat?', 'See you around.']);
+  });
+
   it('leaves out a question that asks for what one of the game buttons does', () => {
     const offers = [
       { kind: 'ask', trigger: 'milk', item: 'milk', name: 'Glass of milk' },

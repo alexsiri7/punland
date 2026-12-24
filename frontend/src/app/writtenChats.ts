@@ -64,12 +64,17 @@ export interface WrittenChatsBackend extends DialogueBackend {
   rewrite(character: string, stage: ChatStage): void;
 }
 
+/**
+ * `asked` holds what was asked in each character's conversation, and `offered` the questions on its
+ * buttons since its last turn; the playtest harness keeps both between its commands.
+ */
 export function writtenChats(
   session: Pick<GameSession, 'content' | 'state' | 'offers'>,
   online: DialogueBackend,
   offline: () => boolean,
   load: () => Promise<WrittenChats> = gameChats(session.content),
   asked: Map<string, Set<string>> = new Map(),
+  offered: Map<string, readonly ChatTopic[]> = new Map(),
 ): WrittenChatsBackend {
   let loaded: Promise<WrittenChats> | null = null;
   /** The questions asked and triggers set off so far in each character's conversation, which aren't offered again. */
@@ -96,6 +101,7 @@ export function writtenChats(
     const stored = storedLines(session.content);
     const left = topics.filter((t) => !storyAsk(story, t.ask) && stored.automatic('player', t.ask) === null && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons));
     const shown = new Set([...left.filter((t) => t.gives), ...left.filter((t) => !t.gives)].slice(0, CHAT_TOPICS_SHOWN));
+    offered.set(character, [...shown]);
     return [
       ...sayings(character).map((s) => ({ text: s.text })),
       ...left.filter((t) => shown.has(t)).map((t) => ({ text: t.ask, ...(!t.gives && { aside: true }) })),
@@ -150,7 +156,8 @@ export function writtenChats(
         if (written) done(character).add(written.ask);
         return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
-      const topic = now.topics.find((t) => t.ask === reply);
+      // The reply before may have moved the story to another stage: a question still on a button is answered all the same.
+      const topic = [...now.topics, ...(offered.get(character) ?? [])].find((t) => t.ask === reply);
       // The line the cat walked up with starts the chat: the opening answers it.
       if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
       done(character).add(topic.ask);
