@@ -158,6 +158,32 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(repo, 'notes/ignored.txt'))).toBe(false);
   });
 
+  it("lays Annie's chat stages over the repo's by id, keeping the rest and their notes", async () => {
+    const { writeBundle } = await loadScript();
+    const repo = makeTempRepo();
+    const chats = join(repo, 'frontend/src/content/chats.json');
+    mkdirSync(join(repo, 'frontend/src/content'), { recursive: true });
+    const stage = (id: string, more: object) => ({ id, opening: id, topics: [], ...more });
+    writeFileSync(
+      chats,
+      JSON.stringify({ chats: { cop: [stage('base', { note: 'n' }), stage('later', {})] } }),
+      'utf8',
+    );
+    const items = { path: 'content/items.json', content: '{}' };
+
+    writeBundle(
+      { files: [items, { path: 'content/chats.json', content: JSON.stringify({ chats: { cop: [stage('base', { opening: 'Fixed.' }), stage('new', {})] } }) }] },
+      repo,
+    );
+    expect(JSON.parse(readFileSync(chats, 'utf8'))).toEqual({
+      chats: { cop: [stage('base', { opening: 'Fixed.', note: 'n' }), stage('later', {}), stage('new', {})] },
+    });
+
+    // No chat fixed in Annie: the export has no chats, and the repo's are not pruned.
+    expect(writeBundle({ files: [items] }, repo).deleted).toEqual([]);
+    expect(existsSync(chats)).toBe(true);
+  });
+
   it('writes a bundle file to every matching mapping and keeps matchTarget backwards-compatible', async () => {
     const { matchTarget, matchTargets, parseBundleMap, writeBundle } = await loadScript();
     const pairs = parseBundleMap(DEFAULT_MAP);

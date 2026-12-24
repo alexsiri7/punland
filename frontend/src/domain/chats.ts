@@ -5,7 +5,7 @@ import type { GameState } from './state';
 /**
  * Written chats (the Settings menu's Character AI "Offline", Alex 2026-12-15): what characters say
  * without the AI. Each character has stages, written from its prompt (the sheet, a `situation` part,
- * or a `brief` entry, whose `when` the stage keeps). A stage opens with a line and holds topics:
+ * or a `brief` entry, whose `when` the stage keeps). A stage holds topics:
  * a question the cat can pick and the character's reply. Mostly colour, unless a topic `gives` something: what else moves the story
  * on stays on the game's own buttons (rules `offers`: Show, Ask for, deals, answers, hints).
  */
@@ -32,17 +32,16 @@ export interface ChatStage {
   readonly when?: readonly Condition[];
   /** The prompt text the stage was written from, for whoever edits it (never shown in the game). */
   readonly note?: string;
+  /**
+   * What the character answers when the cat walks up with a line of his own (a `say` with `to`).
+   * Never said otherwise: the player speaks first, with one of the topics (Alex 2026-12-24).
+   */
   readonly opening: string;
   readonly topics: readonly ChatTopic[];
 }
 
 export interface WrittenChats {
   readonly chats: Readonly<Record<string, readonly ChatStage[]>>;
-  /**
-   * What the player can say first, by character and stage id (content/openers.json): the character
-   * says nothing until one is picked, then answers it with that stage's opening (Alex 2026-12-24).
-   */
-  readonly openers?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 }
 
 /** The most topics offered at once, besides goodbye. */
@@ -65,7 +64,7 @@ export function chatStages(chats: WrittenChats, content: Content, state: GameSta
 }
 
 /**
- * What the character can say now: its opening line and every topic whose own conditions hold, most
+ * What the character can say now: every topic whose own conditions hold, most
  * particular first, each question once.
  */
 export function chatNow(
@@ -73,7 +72,7 @@ export function chatNow(
   content: Content,
   state: GameState,
   character: string,
-): { opening: string; openers: readonly string[]; topics: ChatTopic[] } | null {
+): { opening: string; topics: ChatTopic[] } | null {
   const stages = chatStages(chats, content, state, character);
   if (stages.length === 0) return null;
   const seen = new Set<string>();
@@ -87,6 +86,5 @@ export function chatNow(
       topics.push(topic);
     }
   }
-  const openers = chats.openers?.[character]?.[stages[0]!.id] ?? [];
-  return { opening: stages[0]!.opening, openers, topics };
+  return { opening: stages[0]!.opening, topics };
 }

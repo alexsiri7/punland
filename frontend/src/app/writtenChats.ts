@@ -7,10 +7,7 @@ import { sameQuestion, storyAsk, storyAsks } from './storyAsks';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
 export const loadWrittenChats = (): Promise<WrittenChats> =>
-  Promise.all([import('../content/chats.json'), import('../content/openers.json')]).then(([chats, openers]) => ({
-    ...(chats.default as WrittenChats),
-    openers: openers.default,
-  }));
+  import('../content/chats.json').then((m) => m.default as WrittenChats);
 
 /**
  * The characters' turns without the AI, when the player picks "Offline" in Settings > Character AI:
@@ -49,7 +46,7 @@ export function overlayChats(base: WrittenChats, over: WrittenChats['chats']): W
     const byId = new Map(stages.map((stage) => [stage.id, stage]));
     chats[character] = [...own.map((stage) => byId.get(stage.id) ?? stage), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
   }
-  return { ...base, chats };
+  return { chats };
 }
 
 /**
@@ -128,31 +125,22 @@ export function writtenChats(
     current: () => (loaded ??= load()),
     rewrite(character, stage) {
       const before = loaded ?? load();
-      loaded = before.then((was) => {
-        const { chats } = was;
+      loaded = before.then(({ chats }) => {
         const stages = Object.hasOwn(chats, character) ? chats[character]! : [];
         const at = stages.findIndex((s) => s.id === stage.id);
         const next = at >= 0 ? stages.map((s, i) => (i === at ? stage : s)) : [...stages, stage];
-        return { ...was, chats: { ...chats, [character]: next } };
+        return { chats: { ...chats, [character]: next } };
       });
     },
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();
       const chats = await loaded;
-      const now = chatNow(chats, session.content, session.state, character) ?? { opening: '', openers: [], topics: [] };
+      const now = chatNow(chats, session.content, session.state, character) ?? { opening: '', topics: [] };
       const opening = reply === null && showing === undefined && fired === undefined;
       if (opening) asked.set(character, new Set());
-      if (opening) {
-        // The player speaks first: unless a line leading in has been said, the character waits for one.
-        if (said !== undefined || now.openers.length === 0) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
-        const starts = [
-          ...now.openers.map((text) => ({ text, opener: true as const })),
-          ...sayings(character).map((s) => ({ text: s.text })),
-          ...(stay === true ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
-        ];
-        return { ...scripted('', starts), silent: true };
-      }
+      // The player speaks first: the character says nothing until something is picked.
+      if (opening) return { ...scripted('', optionsOf(character, now.topics, stay === true)), silent: true };
       // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
       if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
       const saying = sayings(character).find((s) => s.text === reply);
@@ -163,7 +151,7 @@ export function writtenChats(
         return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       const topic = now.topics.find((t) => t.ask === reply);
-      // Anything else starts the chat (an opener, or the line the cat walked up with): the opening answers it.
+      // The line the cat walked up with starts the chat: the opening answers it.
       if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
       done(character).add(topic.ask);
       return { ...answer(topic.reply, character, now.topics, stay === true, topic.ends), ...(topic.gives && { gives: topic.gives }) };

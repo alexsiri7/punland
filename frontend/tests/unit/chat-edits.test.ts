@@ -350,7 +350,7 @@ describe('Fixing a chat', () => {
       { by: 'cop', text: 'The law, and proud.', was: 'The law, son.' },
     ];
     expect(await saving!(lines as never, 'base')).toBeNull();
-    expect(await backend.turn('cop', null, [])).toMatchObject({ line: 'Evening, son.' });
+    expect((await backend.turn('cop', "Hi, I'm Paws Anka!", []))?.line).toBe('Evening, son.');
     expect((await backend.turn('cop', 'Who are you?', []))?.line).toBe('The law, and proud.');
   });
 

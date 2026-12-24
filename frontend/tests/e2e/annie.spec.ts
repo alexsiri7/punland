@@ -173,14 +173,12 @@ test('Changing what the story requires and gives', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto('/#annie=p1&token=annie_pat_ok&act=1&room=pub&talk=bartender');
-  // The cat speaks first: the bartender says nothing until a way in is picked.
-  await conversation(page).locator('.dialogue-options button').first().click();
   await conversation(page).getByRole('button', { name: /Ask for: Milktini/ }).click();
   await expect(conversation(page)).toContainText('The conversation is over.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
   const editor = page.getByRole('dialog', { name: /^Edit chat with/ });
-  // The opening is there once, then what he asked and what he was told.
-  await expect(editor.getByRole('textbox')).toHaveCount(3);
+  // What he asked and what he was told: the character said nothing before it.
+  await expect(editor.getByRole('textbox')).toHaveCount(2);
   await expect(editor).toContainText('It closes the conversation');
   const gives = editor.getByRole('region', { name: /^Gives: Could I have/ });
   await expect(gives.getByRole('combobox', { name: 'Gives: which' }).first()).toHaveValue('glass-of-milk');
@@ -220,7 +218,6 @@ test('A written reply closes the conversation', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto('/#annie=p1&token=annie_pat_ok&act=star&room=coach-station&talk=cop');
-  await conversation(page).locator('.dialogue-options button').first().click();
   await conversation(page).getByRole('button', { name: ask }).click();
   await expect(conversation(page)).toContainText(reply);
   await expect(conversation(page)).toContainText('The conversation is over.');

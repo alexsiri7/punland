@@ -39,7 +39,7 @@ function online(): DialogueBackend & { turn: ReturnType<typeof vi.fn> } {
 describe('Written chats', () => {
   it('opens with the line of the stage that holds, most particular first, and offers every question once', () => {
     const state = newGame(content);
-    expect(chatNow(chats, content, state, 'cop')).toEqual({ opening: 'Evening.', openers: [], topics: [chats.chats.cop![0]!.topics[0]] });
+    expect(chatNow(chats, content, state, 'cop')).toEqual({ opening: 'Evening.', topics: [chats.chats.cop![0]!.topics[0]] });
     const later = { ...state, act: '2' as ActId };
     expect(chatNow(chats, content, later, 'cop')?.opening).toBe('You again.');
     expect(chatNow(chats, content, later, 'cop')?.topics.map((t) => t.ask)).toEqual(['How is the beat?', 'Who are you?']);
@@ -52,10 +52,11 @@ describe('Written chats', () => {
     const offline = writtenChats(session, backend, () => true, async () => chats);
     const first = await offline.turn('cop', null, []);
     expect(first).toEqual({
-      line: 'Evening.',
+      line: '',
       options: [{ text: 'Who are you?', aside: true }, { text: 'See you around.', leave: true }],
       ended: false,
       reason: 'scripted',
+      silent: true,
     });
     const second = await offline.turn('cop', 'Who are you?', []);
     expect(second?.line).toBe('The law, son.');
@@ -66,28 +67,15 @@ describe('Written chats', () => {
     expect((await offline.turn('cop', null, []))?.options).toHaveLength(2);
   });
 
-  it('waits for the player to speak first, and answers the way in picked with the opening (dialogue spec, "The player speaks first")', async () => {
+  it('says nothing until the player picks one of the chat\'s own questions (dialogue spec, "Starting a written chat")', async () => {
     const session = { content, state: newGame(content), offers: () => [] };
-    const starts: WrittenChats = { ...chats, openers: { cop: { base: ['Hello, officer!', 'Busy day?'] } } };
-    const offline = writtenChats(session, online(), () => true, async () => starts);
-    expect(await offline.turn('cop', null, [])).toEqual({
-      line: '',
-      options: [{ text: 'Hello, officer!', opener: true }, { text: 'Busy day?', opener: true }, { text: 'See you around.', leave: true }],
-      ended: false,
-      reason: 'scripted',
-      silent: true,
-    });
-    const first = await offline.turn('cop', 'Busy day?', []);
-    expect(first).toMatchObject({ line: 'Evening.', opened: true });
-    expect(first?.options.map((o) => o.text)).toEqual(['Who are you?', 'See you around.']);
-    // A line the room has the character say leading in is answered as it was.
-    expect((await offline.turn('cop', null, [], undefined, undefined, undefined, 'Oi.'))?.line).toBe('Evening.');
-  });
-
-  it('ships ways to begin for the written chats', async () => {
-    const openers = (await import('../../src/content/openers.json')).default as Record<string, Record<string, string[]>>;
-    const stages = Object.entries(WRITTEN_CHATS.chats).flatMap(([c, all]) => all.map((s) => openers[c]?.[s.id]));
-    expect(stages.filter((o) => o?.length === 3).length).toBeGreaterThan(stages.length * 0.95);
+    const offline = writtenChats(session, online(), () => true, async () => chats);
+    const silent = { line: '', silent: true, options: [{ text: 'Who are you?', aside: true }, { text: 'See you around.', leave: true }] };
+    expect(await offline.turn('cop', null, [])).toMatchObject(silent);
+    // Nor after a line the room has the character say leading in, which stays up.
+    expect(await offline.turn('cop', null, [], undefined, undefined, undefined, 'Oi.')).toMatchObject(silent);
+    // A line the cat walks up with is answered.
+    expect(await offline.turn('cop', "Hi, I'm Paws Anka!", [])).toMatchObject({ line: 'Evening.', opened: true });
   });
 
   it('leaves out a question that asks for what one of the game buttons does', () => {
