@@ -406,7 +406,7 @@
           "item": "backstage-pass",
           "effects": [
             {
-              "say": "Nice lanyard — Sound Crew, Access All Areas. I can turn one pass into three, easy, but I need fresh document photos of all three of you first. Try that photo studio online.",
+              "say": "Nice lanyard — Sound Crew, Access All Areas. I can turn one pass into three, easy, but I need fresh document photos of all three of you first.",
               "by": "baa-nksy"
             }
           ]

@@ -3,7 +3,24 @@
     {
       "id": "street",
       "name": "Reality",
-      "start": "coach-station"
+      "start": "coach-station",
+      "press": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "act3-dreaming"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm in the zone, I want to finish it."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "online",
@@ -34,6 +51,21 @@
         }
       ],
       "press": [
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "act3-dreaming"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm in the zone, I want to finish it."
+            }
+          ]
+        },
         {
           "when": [
             {
@@ -120,7 +152,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+              "say": "I told Nina I'd clear these tables first — I'm not drifting off on her."
             }
           ]
         },
@@ -140,7 +172,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+              "say": "Nina just poured me a Milktini — I'm not nodding off on her now."
             }
           ]
         },
@@ -152,7 +184,7 @@
           ],
           "effects": [
             {
-              "say": "No time to write a song. I need to clear my name."
+              "say": "My head's too full of wanted posters to dream up a song right now."
             }
           ]
         },

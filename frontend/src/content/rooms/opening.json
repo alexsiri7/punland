@@ -101,21 +101,16 @@
             },
             {
               "not": {
-                "flag": "pass-photo"
-              }
-            },
-            {
-              "not": {
                 "goal": "clear-name"
               }
             }
           ],
           "effects": [
             {
-              "say": "A rope across the steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. CREW AND BAND ONLY."
+              "say": "A rope across the outside steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. ENTRY THROUGH THE PUB ONLY."
             },
             {
-              "say": "No pass, no show."
+              "say": "No way in from out here."
             }
           ]
         },
@@ -136,7 +131,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. The prime slot can wait one more hour. First the Song Master hears it from me: top of the charts."
+              "say": "I want the Song Master to hear it from me first — top of the charts."
             }
           ]
         },

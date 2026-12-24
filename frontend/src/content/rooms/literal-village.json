@@ -155,7 +155,7 @@
           "verb": "go",
           "effects": [
             {
-              "say": "Mum's downstairs. If I go down, she'll ask how the music's going. Not yet. Not till I've worked out what's going on."
+              "say": "Mum's downstairs. If I go down now, she'll ask how the music's going."
             }
           ]
         }
@@ -464,7 +464,7 @@
           ],
           "effects": [
             {
-              "say": "My old school glasses. Thick frames, held together with tape. Might come in handy once I know who's helping me in Punland."
+              "say": "My old school glasses. Thick frames, held together with tape. Too wonky to wear around the house."
             }
           ]
         },

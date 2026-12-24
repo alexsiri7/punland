@@ -1429,7 +1429,7 @@
               "says": "Bark's flyer from the Co-op. A brand-new single, launched tonight.",
               "when": [
                 {
-                  "pickedUp": "launch-flyer"
+                  "has": "launch-flyer"
                 }
               ],
               "missing": "Bark's got something on tonight. What is it?"

@@ -249,7 +249,7 @@ describe('the map', () => {
     expect(inPub.room).toBe('pub');
     const notYet = play(inPub, [useMap]);
     expect(notYet.state.room).toBe('pub');
-    expect(notYet.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/^Not yet/) }));
+    expect(notYet.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/hearing all three crows out/) }));
     const waiting = { ...inPub, act: '1', room: 'holding-pen', at: { ...content.rooms['holding-pen']!.start }, addedGoals: ['become-star', 'play-crows', 'first-show'],
       flags: { ...inPub.flags, 'talked-sheryl-caw': true, 'talked-second-crow': true, 'talked-third-crow': true } };
     expect(play(waiting, [useMap]).state.room).toBe('holding-pen');

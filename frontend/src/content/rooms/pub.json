@@ -23,7 +23,7 @@
           }
         }
       ],
-      "text": "Every glass on every table, all the way along the pub."
+      "text": "Quiet, closed, and every glass on every table is waiting to be cleared."
     },
     {
       "when": [
@@ -39,7 +39,20 @@
           }
         }
       ],
-      "text": "Ask the bartender how to get the band to the top."
+      "text": "Nina just poured me a Milktini — she wants to hear my plans for the band."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "Warm, loud, and tonight's crowd is all here for Bark Anthony."
     }
   ],
   "start": {
@@ -168,7 +181,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I walk out that door."
             }
           ]
         },
@@ -183,7 +196,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I walk out that door."
             }
           ]
         },
@@ -198,7 +211,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I walk out that door."
             }
           ]
         },
@@ -219,7 +232,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+              "say": "I told Nina I'd help clear up — I'm not slipping out while there's still stuff on the tables."
             }
           ]
         },
@@ -240,7 +253,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -1200,7 +1213,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+              "say": "I told Nina I'd help clear up — I'm not ducking into the kitchen while there's still stuff on the tables."
             }
           ]
         },
@@ -1221,7 +1234,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -1270,7 +1283,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+              "say": "I told Nina I'd help clear up — I'm not heading downstairs while there's still stuff on the tables."
             }
           ]
         },
@@ -1291,7 +1304,30 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "bark-on-stage"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A rope across the steps, and a sign: TONIGHT, BARK ANTHONY. SOUNDCHECK IN PROGRESS. CLOSED UNTIL SHOWTIME."
             }
           ]
         },
@@ -1391,6 +1427,11 @@
             },
             {
               "flag": "pass-photo"
+            },
+            {
+              "not": {
+                "flag": "bark-show-seen"
+              }
             }
           ],
           "effects": [
@@ -1442,7 +1483,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. The prime slot can wait one more hour. First the Song Master hears it from me: top of the charts."
+              "say": "I want the Song Master to hear it from me first — top of the charts."
             }
           ]
         },

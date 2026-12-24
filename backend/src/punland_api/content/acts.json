@@ -1958,6 +1958,18 @@
         },
         {
           "flag": "rehearsal-video-recorded"
+        },
+        {
+          "flag": "bark-took-bob-marrow"
+        },
+        {
+          "flag": "bark-took-mariah-carrot"
+        },
+        {
+          "flag": "bark-took-kurt-cobbain"
+        },
+        {
+          "flag": "went-home"
         }
       ],
       "start": {
