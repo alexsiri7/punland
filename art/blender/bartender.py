@@ -1531,7 +1531,7 @@ def main() -> None:
     towel(body)
     body.finish("bartender-body", rig.object)
     anchors(rig, BIPED)
-    clips(rig, BIPED)
+    clips(rig, BIPED, scale=SCALE)
     sit_clip(rig, BIPED)
     # Built on the cat's frame, then grown to a young panther's size: tall enough that her
     # shoulders clear the bar she stands behind.

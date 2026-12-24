@@ -5,17 +5,21 @@ knurled brass knobs, pitch/mod wheels, 3-octave recessed keybed, and angled wire
 rest for The Holding Pen's full-band stage (#392, #631).
 
 Built from scratch every run, <= 2,000 triangles, origin at base centre (y = 0), glTF axes
-(+Y up, +Z front).
+(+Y up). +Z is the audience's side, the back of the keyboard; its player stands behind it at -Z,
+facing +Z, as object/drum-kit's does.
 
     blender -b --factory-startup --python art/blender/keyboard-stand.py -- \\
         --out frontend/public/models/objects/keyboard-stand.glb \\
         [--previews docs/screenshots/blender/keyboard-stand]
 """
 
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from mathutils import Matrix
 
 from lib.build import Body, limb
 from lib.export import arguments, empty_scene, export_glb
@@ -185,6 +189,8 @@ def main() -> None:
     args = arguments("Build the keyboard stand prop (object/keyboard-stand).")
     empty_scene()
     obj = build().finish("keyboard-stand")
+    # build() lays the keys out on +Z; the player's side is -Z.
+    obj.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
     export_glb(os.path.abspath(args.out))
     if args.previews:
         from lib.preview import object_previews

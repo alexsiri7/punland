@@ -1,11 +1,16 @@
 """Frames of a built character's clips (#497), from its glb as the game loads it: for each clip
 named, one row of `--count` frames evenly through it, seen from the front three-quarters (or `--angle`), as
 `<out>/<clip>.png`. Flat colours (each material's base colour, unlit), rendered by Cycles on the
-CPU, so it needs no GPU. Not shipped.
+CPU, so it needs no GPU. `--with` an instrument's glb, stood `--ahead` metres in front, shows the
+hands on it (docs/ARCHITECTURE.md section 8 has the distances). Not shipped.
 
     blender -b --factory-startup --python art/blender/examples/clip-frames.py -- \\
         --model frontend/public/models/characters/protagonist.glb --clips give,sit_down,lean \\
         --out docs/screenshots/blender/protagonist/clips
+    blender -b --factory-startup --python art/blender/examples/clip-frames.py -- \\
+        --model frontend/public/models/characters/kurt-cobbain.glb --clips drum \\
+        --with frontend/public/models/objects/drum-kit.glb --ahead 0.40 \\
+        --out docs/screenshots/blender/kurt-cobbain/clips
 """
 
 import argparse
@@ -25,6 +30,8 @@ def args() -> argparse.Namespace:
     parser.add_argument("--clips", required=True, help="clip names, comma separated")
     parser.add_argument("--count", type=int, default=5, help="frames a clip")
     parser.add_argument("--angle", type=float, default=35, help="degrees round from the front, to its right")
+    parser.add_argument("--with", dest="instrument", help="an instrument's glb to stand in front")
+    parser.add_argument("--ahead", type=float, default=0.0, help="metres from the character to the instrument's origin")
     parser.add_argument("--out", required=True, help="the folder for <clip>.png")
     return parser.parse_args(sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else [])
 
@@ -35,6 +42,15 @@ def flat() -> None:
         if bsdf:
             bsdf.inputs["Emission Color"].default_value = bsdf.inputs["Base Color"].default_value
             bsdf.inputs["Emission Strength"].default_value = 1.0
+
+
+def stand(path: str, ahead: float) -> None:
+    """The glb at `path` on the floor, `ahead` metres in front of the origin (glTF +Z, Blender's -Y)."""
+    old = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=os.path.abspath(path))
+    for o in set(bpy.data.objects) - old:
+        if o.parent is None:
+            o.location.y -= ahead
 
 
 def floor(size: float) -> None:
@@ -68,13 +84,15 @@ def main() -> None:
     opts = args()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=os.path.abspath(opts.model))
-    flat()
     rig = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     meshes = [o for o in bpy.data.objects if o.type == "MESH" and not o.name.startswith("worn_")]
     for o in bpy.data.objects:
-        if o.name.startswith("worn_"):
+        if o.name.startswith(("worn_", "carried_", "face_mouth_open")):
             o.hide_render = True
     height = max((o.matrix_world @ Vector(c)).z for o in meshes for c in o.bound_box)
+    if opts.instrument:
+        stand(opts.instrument, opts.ahead)
+    flat()
     floor(height * 4)
 
     scene = bpy.context.scene
