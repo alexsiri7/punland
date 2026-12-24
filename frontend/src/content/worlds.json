@@ -81,6 +81,18 @@
               "enterWorld": "online"
             }
           ]
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm not slipping out without saying goodnight."
+            }
+          ]
         }
       ]
     },
@@ -141,6 +153,18 @@
           "effects": [
             {
               "say": "No time to write a song. I need to clear my name."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm not slipping out without saying goodnight."
             }
           ]
         }

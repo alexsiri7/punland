@@ -39,6 +39,8 @@ const hotspot = (room: Json, id: string): Json => room.hotspots.find((h: Json) =
 const written = (room: Json, pixels: { x: number; y: number }, metres = { x: 0, z: -60 }) =>
   'z' in room.start ? metres : pixels;
 const roomFile = (path: string): Json => files[path] as Json;
+/** The map's first use of its own that names a world as its first condition; the story adds uses ahead of it. */
+const MAP_IN_STREET = (files[ITEMS] as Json).items.map.onUse.findIndex((use: Json) => use.when?.[0]?.world !== undefined);
 /**
  * Gives the first character a trigger with two `onFire` reactions and returns them, for testing
  * reaction effect validation.
@@ -739,8 +741,8 @@ describe('content validation', () => {
     {
       problem: 'an unknown world to use an item in',
       file: ITEMS,
-      edit: (file) => (file.items.map.onUse[5].when[0].world = 'moon'),
-      field: 'items.map.onUse[5].when[0].world',
+      edit: (file) => (file.items.map.onUse[MAP_IN_STREET].when[0].world = 'moon'),
+      field: `items.map.onUse[${MAP_IN_STREET}].when[0].world`,
       message: /"moon" is not a known world/,
     },
     {

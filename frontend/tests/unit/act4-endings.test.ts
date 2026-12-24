@@ -21,17 +21,33 @@ function play(state: GameState, ...commands: Command[]): GameState {
   return state;
 }
 
-/** The ending `preset` leads to, just begun, by way of closing time with the map in the bag. */
-function ending(preset: string): GameState {
+/** Closing time as `preset` sets it, with the map in the bag. */
+function closingTime(preset: string): GameState {
   const result = presetState(content, presetsOf(content).find((p) => p.id === preset)!);
   if ('problem' in result) throw new Error(result.problem);
   const { state } = result;
   const carried = [...new Set([...state.inventory.carried, 'map', 'empty-glass'])];
-  const night = play({ ...state, inventory: { ...state.inventory, carried } }, { type: 'begin', ...result.begin });
-  return play(night, { type: 'trigger', character: 'bartender', trigger: 'said-goodnight' }, { type: 'leave' });
+  return play(
+    { ...state, inventory: { ...state.inventory, carried }, flags: { ...state.flags, 'crows-marked': true, 'online-open': true, 'dream-open': true } },
+    { type: 'begin', ...result.begin },
+    { type: 'leave' },
+  );
+}
+
+/** The ending `preset` leads to, just begun, by way of closing time. */
+function ending(preset: string): GameState {
+  return play(closingTime(preset), { type: 'activate', hotspot: 'bartender' }, { type: 'trigger', character: 'bartender', trigger: 'said-goodnight' }, { type: 'leave' });
 }
 
 describe('The endings of Act 4', () => {
+  it('stays in the closed pub till goodnight', () => {
+    const night = closingTime('act4-band');
+    expect([night.act, night.room, night.talking]).toEqual(['4', 'pub-closed', undefined]);
+    expect(play(night, { type: 'useItem', item: 'map' }).room).toBe('pub-closed');
+    expect(play(night, { type: 'enterWorld', world: 'online' }).room).toBe('pub-closed');
+    expect(play(night, { type: 'enterWorld', world: 'dream' }).room).toBe('pub-closed');
+  });
+
   it.each(['studio', 'star', 'online', 'songwriter', 'band'])('keeps the player where the %s ending plays', (id) => {
     const start = ending(`act4-${id}`);
     expect(start.act).toBe(`4-${id}`);

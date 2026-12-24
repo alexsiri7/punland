@@ -32,6 +32,18 @@
         {
           "when": [
             {
+              "act": "4"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm not slipping out without saying goodnight."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {
