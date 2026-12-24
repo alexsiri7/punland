@@ -18,7 +18,7 @@ Take colours from `src/presentation/theme.ts` and the CSS variables, not new hex
 
 | Part | Tech | Hosted |
 | --- | --- | --- |
-| `frontend/` | Three.js + Vite + TypeScript. Title screen is DOM; rooms are drawn in 3D on a canvas in a `#game` container, with a DOM UI over it. | Cloudflare Pages project `punland`, git-connected: every push to `main` deploys https://punland.interstellarai.net, and PR branches get preview URLs (`<branch>.punland.pages.dev`). Root dir `frontend`, build `npm run build`, output `dist`. The build first runs `tests/unit/shippable.test.ts`: a commit whose content or models don't hold together with its code fails to build, and the site stays on the last good deploy. |
+| `frontend/` | Three.js + Vite + TypeScript. Title screen is DOM; rooms are drawn in 3D on a canvas in a `#game` container, with a DOM UI over it. | Cloudflare Pages project `punland`, git-connected: every push to `main` deploys https://punland.interstellarai.net, and PR branches get preview URLs (`<branch>.punland.pages.dev`). Root dir `frontend`, build `npm run build`, output `dist`. The build first runs `tests/unit/content/shippable.test.ts`: a commit whose content or models don't hold together with its code fails to build, and the site stays on the last good deploy. |
 | `backend/` | Python 3.12, FastAPI, uvicorn. | Railway project `punland`, service `api`, root dir `/backend`, deploys `main` from GitHub (Dockerfile + `railway.toml`, healthcheck `/health`). Public at https://punland-api.interstellarai.net. |
 | Database (from #10) | Postgres on the shared Supabase projects, one schema + role per app: `punland` on Prod (`goxtnasdisqkfrldtbej`), `punland_staging` on Staging (`xhcfolmrdctmtqgqqxec`). Accessed only by the backend, never from the browser. | — |
 | AI dialogue (from #6) | Requesty (OpenAI-compatible router), called only by the backend. | — |
@@ -50,6 +50,10 @@ punland-api           # uvicorn on $PORT (default 8000)
 ```
 
 CI (`.github/workflows/ci.yml`) runs all of the above plus audits for known vulnerabilities (`uv audit` on the whole backend lock, `npm audit` on the frontend's shipped dependencies, high severity and up), a Docker build of the backend with a `/health` probe, the unsafe-change checker's own tests, and `openspec validate --specs --strict` (`openspec.yml`). All must be green to merge. The Annie snapshots workflow (`annie-snapshots.yml`) runs after merge, on main, and is not a gate.
+
+## Story sync
+
+The story is authored in Annie and synced here by one standing job: `annie-watch.yml` looks hourly for a new version of the game and starts a Claude scheduled task, which opens a `story-sync-<timestamp>` PR that merges when CI is green (no owner gate). To start it by hand: `gh workflow run annie-watch.yml -R alexsiri7/punland`. The rest of the procedure is in [`story/annie/README.md`](story/annie/README.md).
 
 ## Conversations: docs/CONVERSATIONS.md
 
@@ -197,7 +201,8 @@ frontend/
   public/textures/grain.svg  the 3D renderer's grain overlay
   public/title/poster.jpg  the title screen's backdrop (style.css)
   public/_headers       production CSP and security headers (Cloudflare Pages)
-  tests/unit/           vitest (jsdom); architecture.test.ts enforces the layers (support/layers.ts holds the layer table);
+  tests/unit/           vitest (jsdom); content/ holds the tests of the real story, and every other unit test runs on
+                        fixtures/ (story-free.test.ts enforces it); architecture.test.ts enforces the layers (support/layers.ts holds the layer table);
                         fakes/renderer.ts is a Renderer that records calls, for app tests; renderer.acceptance.test.ts
                         swaps two renderers behind the interface
   tests/e2e/            Playwright; fixtures.ts fails any test on page errors, console errors, CSP violations
@@ -214,6 +219,7 @@ backend/
   src/punland_api/song.py    POST /song/compose: the dream's song from the player's picks, by the dialogue's model and
                              budgets (PUNLAND_SONG_MAX_TOKENS); {"lines": null} when the model can't, and the game composes it
   tests/                     pytest
+scripts/story-sync.mjs  writes Annie's game export into the repo as .annie-bundle maps it (story/annie/README.md)
 art/blender/            the Blender sources: <id>.py builds a model from scratch with bpy and exports its glb to
                         frontend/public/models/ (protagonist.py and opening.py so far), lib/ the helpers they share (rig.py: a
                         biped's armature and anchors from its joints; clips.py: the five clips for it; scene.py: a
