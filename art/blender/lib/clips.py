@@ -8,13 +8,17 @@ action carries its glTF extras as custom properties: `speed` (m/s) on `walk` and
 
 Turns are angles (degrees about the model's own axes), so they fit any biped as they are; hip
 translations are metres, scaled with `biped.leg_length / PILOT_LEG`. Poses name bones a biped may
-not have (ears, tail); a rig without them ignores them cleanly.
+not have (ears, tail); a rig without them ignores them cleanly. `drum` and `keys` play instruments
+that stand on the floor at a size of their own, so `stand_clips` solves their arms for each biped.
 """
 
 import math
 from dataclasses import dataclass
 
-from .build import Point, Rig
+import bpy
+from mathutils import Matrix, Vector
+
+from .build import Point, Rig, blender, gltf
 from .rig import Biped
 
 #: The hip height the moves below were tuned on: the protagonist's.
@@ -101,7 +105,8 @@ def idle_pose(k: float, style: "Style") -> dict:
     }
 
 
-def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
+def clips(rig: Rig, biped: Biped, style: Style | None = None, scale: float = 1.0) -> None:
+    """Every shared clip but `sit_clip`'s. `scale` is what the finished rig is scaled by afterwards."""
     style = style or Style()
     k = biped.leg_length / PILOT_LEG
     hx, hy, hz = style.head
@@ -442,8 +447,8 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
     }
     rig.clip("panicked", {0: panic_l, 12: panic_r, 24: panic_l})
 
-    # 8. Stage performance loops (`strum`, `sing`, `drum`, `keys`) — 32f rhythmic grooves so any
-    #    character in the cast can play guitar/bass, lead vocals, drums, or keyboards on stage.
+    # 8. Stage performance loops (`strum`, `sing`) — 32f rhythmic grooves so any character in the
+    #    cast can play guitar/bass or lead vocals on stage; `stand_clips` adds `drum` and `keys`.
     strum_down = {
         **legs(-10 * stride, 22 * knee, -12 * stride, -10 * stride, 22 * knee, -12 * stride),
         "hips": {"move": (0.010 * k, -0.022 * k, 0), "turn": (0, -5, 2)},
@@ -541,85 +546,150 @@ def clips(rig: Rig, biped: Biped, style: Style | None = None) -> None:
         {0: {**sing_a, **mic}, 8: {**sing_belt, **mic}, 16: {**sing_groove, **mic}, 24: {**sing_belt, **mic}, 32: {**sing_a, **mic}},
     )
 
-    drum_l = {
-        **legs(-16 * stride, 30 * knee, -14 * stride, -16 * stride, 30 * knee, -14 * stride),
-        "hips": {"move": (-0.008 * k, -0.022 * k, 0), "turn": (0, 5, -2)},
-        "spine": {"turn": (8, 4, -1)},
-        "chest": {"turn": (5, 5, 0)},
-        "head": {"turn": (hx + 7, hy - 4, hz - 2)},
-        "upper_arm_l": {"turn": (-40, 0, 14)},
-        "forearm_l": {"turn": (-38, 0, -8)},
-        "upper_arm_r": {"turn": (-54, 0, -16)},
-        "forearm_r": {"turn": (-74, 0, 8)},
-        "tail_1": {"turn": (14, 0, -8)},
-    }
-    drum_r = {
-        **legs(-12 * stride, 24 * knee, -12 * stride, -12 * stride, 24 * knee, -12 * stride),
-        "hips": {"move": (0.008 * k, -0.014 * k, 0), "turn": (0, -5, 2)},
-        "spine": {"turn": (6, -4, 1)},
-        "chest": {"turn": (4, -5, 0)},
-        "head": {"turn": (hx - 2, hy + 4, hz + 2)},
-        "upper_arm_l": {"turn": (-54, 0, 16)},
-        "forearm_l": {"turn": (-74, 0, -8)},
-        "upper_arm_r": {"turn": (-40, 0, -14)},
-        "forearm_r": {"turn": (-38, 0, 8)},
-        "tail_1": {"turn": (14, 0, 8)},
-    }
-    drum_crash = {
-        **legs(-18 * stride, 34 * knee, -16 * stride, -18 * stride, 34 * knee, -16 * stride),
-        "hips": {"move": (0.010 * k, -0.026 * k, 0), "turn": (0, -7, 3)},
-        "spine": {"turn": (9, -6, 2)},
-        "chest": {"turn": (6, -7, 0)},
-        "head": {"turn": (hx + 8, hy + 6, hz + 3)},
-        "upper_arm_l": {"turn": (-42, 0, 12)},
-        "forearm_l": {"turn": (-40, 0, -6)},
-        "upper_arm_r": {"turn": (-64, 0, -26)},
-        "forearm_r": {"turn": (-46, 0, 12)},
-        "tail_1": {"turn": (18, 0, 10)},
-    }
-    rig.clip("drum", {0: drum_l, 8: drum_r, 16: drum_crash, 24: drum_r, 32: drum_l})
-
-    keys_l = {
-        **legs(-8 * stride, 16 * knee, -8 * stride, -8 * stride, 16 * knee, -8 * stride),
-        "hips": {"move": (-0.014 * k, -0.014 * k, 0), "turn": (0, 5, -2)},
-        "spine": {"turn": (6, 4, -2)},
-        "chest": {"turn": (4, 5, 0)},
-        "head": {"turn": (hx + 5, hy + 8, hz - 3)},
-        "upper_arm_l": {"turn": (-42, 0, 14)},
-        "forearm_l": {"turn": (-54, 0, 6)},
-        "upper_arm_r": {"turn": (-44, 0, -10)},
-        "forearm_r": {"turn": (-68, 0, -4)},
-        "tail_1": {"turn": (10, 0, -8)},
-    }
-    keys_mid = {
-        **legs(-6 * stride, 12 * knee, -6 * stride, -6 * stride, 12 * knee, -6 * stride),
-        "hips": {"move": (0.0, -0.006 * k, 0), "turn": (0, 0, 0)},
-        "spine": {"turn": (4, 0, 0)},
-        "chest": {"turn": (2, 0, 0)},
-        "head": {"turn": (hx - 3, hy, hz)},
-        "upper_arm_l": {"turn": (-44, 0, 10)},
-        "forearm_l": {"turn": (-66, 0, 4)},
-        "upper_arm_r": {"turn": (-42, 0, -14)},
-        "forearm_r": {"turn": (-52, 0, -6)},
-        "tail_1": {"turn": (8, 0, 0)},
-    }
-    keys_r = {
-        **legs(-8 * stride, 16 * knee, -8 * stride, -8 * stride, 16 * knee, -8 * stride),
-        "hips": {"move": (0.014 * k, -0.014 * k, 0), "turn": (0, -5, 2)},
-        "spine": {"turn": (6, -4, 2)},
-        "chest": {"turn": (4, -5, 0)},
-        "head": {"turn": (hx + 5, hy - 8, hz + 3)},
-        "upper_arm_l": {"turn": (-44, 0, 10)},
-        "forearm_l": {"turn": (-68, 0, 4)},
-        "upper_arm_r": {"turn": (-42, 0, -14)},
-        "forearm_r": {"turn": (-54, 0, -6)},
-        "tail_1": {"turn": (10, 0, 8)},
-    }
-    rig.clip("keys", {0: keys_l, 8: keys_mid, 16: keys_r, 24: keys_mid, 32: keys_l})
-
+    stand_clips(rig, biped, style, scale)
     band_clips(rig, k, style)
     gesture_clips(rig, k, style)
     living_clips(rig, biped, k, style)
+
+
+#: Where a performer stands to an instrument on the floor, in metres: its origin straight ahead of
+#: theirs, unturned (docs/ARCHITECTURE.md section 8).
+KIT_AHEAD = 0.40
+KEYS_AHEAD = 0.42
+#: How far the middle of a hand is over what it touches, in metres.
+PALM = 0.03
+#: How much of its length an arm straightens to at most, so the elbow never locks.
+STRETCH = 0.985
+#: object/drum-kit's struck faces (centre, radius) from its origin, by hand: the first in reach is played.
+DRUMS = {
+    "l": (((0.34, 0.646, 0.02), 0.13), ((0.125, 0.769, -0.043), 0.07), ((0.44, 0.874, -0.18), 0.12)),
+    "r": (((-0.34, 0.576, -0.08), 0.15), ((-0.265, 1.02, 0.148), 0.19)),
+}
+#: The top of object/keyboard-stand's white keys, and the middle of their length from its origin.
+KEYS_TOP = 0.91
+KEYS_MIDDLE = -0.12
+
+
+def arm_points(biped: Biped, side: str) -> tuple[Vector, Vector, Vector]:
+    """The shoulder, elbow and middle of the hand (its anchor) at rest."""
+    x = 1 if side == "l" else -1
+    hand = biped.hand or tuple((a + b) / 2 for a, b in zip(biped.arm[2], biped.arm[3], strict=True))
+    return tuple(Vector((x * p[0], p[1], p[2])) for p in (*biped.arm[:2], hand))
+
+
+def posed_shoulder(rig: Rig, pose: dict, side: str) -> tuple[Vector, Matrix]:
+    """The shoulder in `pose`, and the chest's turn from rest (Blender's axes)."""
+    rig.pose(pose)
+    bpy.context.view_layer.update()
+    chest = rig.object.pose.bones["chest"]
+    turn = chest.matrix.to_3x3() @ chest.bone.matrix_local.to_3x3().inverted()
+    return rig.object.pose.bones[f"upper_arm_{side}"].head.copy(), turn
+
+
+def as_turn(m: Matrix) -> dict:
+    """A rotation (Blender's axes) as a pose's `turn`."""
+    columns = [gltf(m @ blender(axis)) for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
+    return {"turn": tuple(math.degrees(v) for v in Matrix(columns).transposed().to_euler("XYZ"))}
+
+
+def reach(rig: Rig, biped: Biped, pose: dict, side: str, at: Point) -> dict:
+    """`pose` with the arm on `side` bent (two-bone inverse kinematics) so the middle of its hand is
+    at `at`, or as near as it goes."""
+    start, chest = posed_shoulder(rig, pose, side)
+    shoulder, elbow, hand = arm_points(biped, side)
+    upper, fore = blender(elbow - shoulder), blender(hand - elbow)
+    a, b = upper.length, fore.length
+    way = blender(at) - start
+    d = min(max(way.length, abs(a - b) + 0.01), (a + b) * STRETCH)
+    way.normalize()
+    # The elbow bends down, out and a little back.
+    pole = blender((0.7 if side == "l" else -0.7, -1.0, -0.3))
+    pole = (pole - pole.dot(way) * way).normalized()
+    cos = (a * a + d * d - b * b) / (2 * a * d)
+    to_elbow = way * (a * cos) + pole * (a * math.sqrt(max(0.0, 1 - cos * cos)))
+    to_hand = way * d - to_elbow
+    upper_turn = (chest @ upper).rotation_difference(to_elbow).to_matrix() @ chest
+    fore_turn = (upper_turn @ fore).rotation_difference(to_hand).to_matrix() @ upper_turn
+    return {
+        **pose,
+        f"upper_arm_{side}": as_turn(chest.inverted() @ upper_turn),
+        f"forearm_{side}": as_turn(upper_turn.inverted() @ fore_turn),
+        f"hand_{side}": {"turn": (0, 0, 0)},
+    }
+
+
+def stand_clips(rig: Rig, biped: Biped, style: Style, scale: float) -> None:
+    """`drum` and `keys` (32f loops): the hands land on object/drum-kit `KIT_AHEAD` and
+    object/keyboard-stand `KEYS_AHEAD` in front, whatever the biped's size. Positions are metres in
+    the game, so they are divided by `scale`. `keys` leaves the hips alone: the game plays it over
+    the idle's."""
+    hx, hy, hz = style.head
+    leg = biped.leg[0][1] - biped.leg[2][1]
+
+    def crouch(sway: float, nod: float) -> dict:
+        return {
+            **legs(-26, 50, -24, -26, 50, -24),
+            "hips": {"move": (0.0, -0.094 * leg, 0.0), "turn": (0, 2 * sway, 0)},
+            "spine": {"turn": (13, 2 * sway, 0)},
+            "chest": {"turn": (12, 3 * sway, 0)},
+            "head": {"turn": (hx - 12 + nod, hy - 3 * sway, hz)},
+            "tail_1": {"turn": (14, 0, -8 * sway)},
+        }
+
+    def struck(side: str) -> Vector:
+        """The point nearest the shoulder, in from the rim, of the first face in reach (else the nearest face)."""
+        start = gltf(posed_shoulder(rig, crouch(0, 0), side)[0])
+        shoulder, elbow, hand = arm_points(biped, side)
+        length = ((elbow - shoulder).length + (hand - elbow).length) * STRETCH
+        points = []
+        for (x, y, z), radius in DRUMS[side]:
+            centre = Vector((x, y + PALM, z + KIT_AHEAD)) / scale
+            inward = Vector((start.x - centre.x, 0, start.z - centre.z))
+            points.append(centre + inward.normalized() * min(inward.length, (radius - 0.03) / scale))
+        near = min(points, key=lambda p: (p - start).length)
+        return next((p for p in points if (p - start).length <= length), near)
+
+    faces = {side: struck(side) for side in "lr"}
+
+    def hit(left_up: float, right_up: float, sway: float, nod: float) -> dict:
+        pose = crouch(sway, nod)
+        for side, up in (("l", left_up), ("r", right_up)):
+            pose = reach(rig, biped, pose, side, faces[side] + Vector((0, 0.16, -0.05)) * up / scale)
+        return pose
+
+    right, left = hit(1, 0, -1, 8), hit(0, 1, 1, 8)
+    to_left, to_right = hit(0.6, 0.8, -0.3, 0), hit(0.8, 0.6, 0.3, 0)
+    beat = (right, to_left, left, to_right)
+    rig.clip("drum", {4 * i: beat[i % 4] for i in range(9)})
+
+    def press(left_x: float, right_x: float, left_up: float, right_up: float, sway: float) -> dict:
+        pose = {
+            **legs(-4, 8, -4, -4, 8, -4),
+            "spine": {"turn": (9, 2 * sway, -1.5 * sway)},
+            "chest": {"turn": (8, 2 * sway, -1.5 * sway)},
+            "head": {"turn": (hx - 4 + 3 * abs(sway), hy - 6 * sway, hz + 2 * sway)},
+            "tail_1": {"turn": (10, 0, 8 * sway)},
+        }
+        for side, x, up in (("l", left_x, left_up), ("r", right_x, right_up)):
+            at = Vector((x, KEYS_TOP + PALM + 0.05 * up, KEYS_AHEAD + KEYS_MIDDLE)) / scale
+            pose = reach(rig, biped, pose, side, at)
+        return pose
+
+    first = press(0.24, -0.12, 0, 1, 1)
+    rig.clip(
+        "keys",
+        {
+            0: first,
+            4: press(0.24, -0.12, 1, 0, 0.7),
+            8: press(0.19, -0.17, 0, 1, 0),
+            12: press(0.19, -0.17, 1, 0, -0.5),
+            16: press(0.13, -0.24, 0, 1, -1),
+            20: press(0.13, -0.24, 1, 0, -0.7),
+            24: press(0.19, -0.17, 0, 1, 0),
+            28: press(0.19, -0.17, 1, 0, 0.5),
+            32: first,
+        },
+    )
 
 
 def band_clips(rig: Rig, k: float, style: Style) -> None:
