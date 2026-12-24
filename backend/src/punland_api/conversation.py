@@ -22,7 +22,7 @@ chat; and when what is settled changes, the talk before it is kept as past, not 
 
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -1792,6 +1792,82 @@ def _cat_known_ledger(character: Character, facts: GameFacts, hide_name: bool) -
     return out
 
 
+def _standing_rules(character: Character, facts: GameFacts, sub: Callable[[str], str]) -> list[str]:
+    """What the character must say this turn, and what it knows right now."""
+    rules = [
+        f"MANDATORY THIS TURN — You must say this, in your own words: {sub(must.line)}"
+        for must in character.must_say
+        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
+    ]
+    rules.extend(
+        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
+    )
+    return rules
+
+
+def _just_fired_rule(just_fired: Trigger, sub: Callable[[str], str]) -> str:
+    """The turn's order to react to the trigger that has just fired."""
+    said_line = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
+    return (
+        f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
+        "Voice your reaction in character now."
+    )
+
+
+def _with_history(
+    system: list[str],
+    character: Character,
+    conv: Conversation,
+    facts: GameFacts,
+    reply: str | None,
+    showing: str | None,
+    said: str | None,
+    just_fired: Trigger | None,
+    sub: Callable[[str], str],
+    *,
+    compact: bool,
+    history_sent: int,
+) -> list[dict[str, Any]]:
+    """The messages: the system prompt closed off with the past talk and pronouns, then this
+    chat's history and the cat's turn."""
+    current = [entry for entry in conv.history if not entry.get("past")]
+    past = [entry for entry in conv.history if entry.get("past")]
+    if past:
+        summary = _past_summary(past, compact=compact)
+        system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
+    told_pronouns = pronouns_brief(
+        character,
+        "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""]),
+        strangers=facts.strangers,
+    )
+    if told_pronouns:
+        system.append(told_pronouns)
+    messages = [{"role": "system", "content": "\n".join(system)}]
+    for entry in current[-2 * history_sent :] if history_sent > 0 else ():
+        role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
+        messages.append({"role": role, "content": entry["text"]})
+    if showing:
+        # Showing is an engine fact (dialogue spec, "Showing a character an item"): on any turn
+        # mid-chat or when a trigger fired, the cat holds the item up; on a room use-item opening
+        # with no prior history and no trigger, the cat walks up showing it.
+        if reply is not None or conv.history or just_fired is not None:
+            content = show_fact(showing, reply)
+        else:
+            content = f"(The cat walks up to you and shows you: {showing}.)"
+        messages.append({"role": "user", "content": content})
+    elif reply is not None:
+        messages.append({"role": "user", "content": reply})
+    elif said:
+        messages.append({"role": "user", "content": "(The cat is with you.)"})
+        messages.append({"role": "assistant", "content": sub(said)})
+        messages.append({"role": "user", "content": "(The cat is about to answer you.)"})
+    elif conv.history:
+        messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
+    else:
+        messages.append({"role": "user", "content": "(The cat walks up to you.)"})
+    return messages
+
+
 def build_messages(
     character: Character,
     conv: Conversation,
@@ -1921,24 +1997,11 @@ def build_messages(
 
     # Section 4: High-priority turn-specific instructions (at the very end for recency).
     priority: list[str] = []
-    priority.extend(
-        f"MANDATORY THIS TURN — You must say this, in your own words: {sub(must.line)}"
-        for must in character.must_say
-        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
-    )
-    priority.extend(
-        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
-    )
+    priority.extend(_standing_rules(character, facts, sub))
     priority.extend(deals_brief(character, facts, just_fired=just_fired))
     priority.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
-        said_line = (
-            f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
-        )
-        priority.append(
-            f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
-            "Voice your reaction in character now."
-        )
+        priority.append(_just_fired_rule(just_fired, sub))
     if offered:
         priority.append(triggers_brief(offered, band))
     not_yet = not_yet_brief(character, facts, just_fired=just_fired)
@@ -1957,43 +2020,19 @@ def build_messages(
         system.append("### PRIORITY RULES FOR THIS TURN")
         system.extend(priority)
 
-    current = [entry for entry in conv.history if not entry.get("past")]
-    past = [entry for entry in conv.history if entry.get("past")]
-    if past:
-        summary = _past_summary(past, compact=compact)
-        system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
-    told_pronouns = pronouns_brief(
+    return _with_history(
+        system,
         character,
-        "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""]),
-        strangers=facts.strangers,
+        conv,
+        facts,
+        reply,
+        showing,
+        said,
+        just_fired,
+        sub,
+        compact=compact,
+        history_sent=min(HISTORY_SENT, COMPACT_HISTORY_SENT) if compact else HISTORY_SENT,
     )
-    if told_pronouns:
-        system.append(told_pronouns)
-    messages = [{"role": "system", "content": "\n".join(system)}]
-    history_sent = min(HISTORY_SENT, COMPACT_HISTORY_SENT) if compact else HISTORY_SENT
-    for entry in current[-2 * history_sent :] if history_sent > 0 else ():
-        role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
-        messages.append({"role": role, "content": entry["text"]})
-    if showing:
-        # Showing is an engine fact (dialogue spec, "Showing a character an item"): on any turn
-        # mid-chat or when a trigger fired, the cat holds the item up; on a room use-item opening
-        # with no prior history and no trigger, the cat walks up showing it.
-        if reply is not None or conv.history or just_fired is not None:
-            content = show_fact(showing, reply)
-        else:
-            content = f"(The cat walks up to you and shows you: {showing}.)"
-        messages.append({"role": "user", "content": content})
-    elif reply is not None:
-        messages.append({"role": "user", "content": reply})
-    elif said:
-        messages.append({"role": "user", "content": "(The cat is with you.)"})
-        messages.append({"role": "assistant", "content": sub(said)})
-        messages.append({"role": "user", "content": "(The cat is about to answer you.)"})
-    elif conv.history:
-        messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
-    else:
-        messages.append({"role": "user", "content": "(The cat walks up to you.)"})
-    return messages
 
 
 NPC_ONLY_PUNS = (
@@ -2189,24 +2228,11 @@ def build_npc_messages(
         system.extend(mem_lines)
 
     priority: list[str] = []
-    priority.extend(
-        f"MANDATORY THIS TURN — You must say this, in your own words: {sub(must.line)}"
-        for must in character.must_say
-        if must.unless_carrying not in facts.carrying and all_hold(facts, must.when)
-    )
-    priority.extend(
-        f"Right now: {sub(brief.line)}" for brief in character.brief if all_hold(facts, brief.when)
-    )
+    priority.extend(_standing_rules(character, facts, sub))
     priority.extend(deals_brief(character, facts, just_fired=just_fired, include_options=False))
     priority.extend(hints_brief(character, facts, hints))
     if just_fired is not None:
-        said_line = (
-            f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
-        )
-        priority.append(
-            f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
-            "Voice your reaction in character now."
-        )
+        priority.append(_just_fired_rule(just_fired, sub))
     if offered:
         t_lines = [NPC_TRIGGERS_HEAD]
         carried_names = (
@@ -2256,39 +2282,19 @@ def build_npc_messages(
     system.append("### PRIORITY RULES FOR THIS TURN")
     system.extend(priority)
 
-    current = [entry for entry in conv.history if not entry.get("past")]
-    past = [entry for entry in conv.history if entry.get("past")]
-    if past:
-        summary = _past_summary(past, compact=False)
-        system.append(f"{PAST_TALK} {summary}" if summary else PAST_TALK)
-    told_pronouns = pronouns_brief(
+    return _with_history(
+        system,
         character,
-        "\n".join([*system, *(str(e.get("text", "")) for e in current), reply or ""]),
-        strangers=facts.strangers,
+        conv,
+        facts,
+        reply,
+        showing,
+        said,
+        just_fired,
+        sub,
+        compact=False,
+        history_sent=HISTORY_SENT,
     )
-    if told_pronouns:
-        system.append(told_pronouns)
-    messages = [{"role": "system", "content": "\n".join(system)}]
-    for entry in current[-2 * HISTORY_SENT :] if HISTORY_SENT > 0 else ():
-        role = "user" if entry["speaker"] in ("cat", "engine") else "assistant"
-        messages.append({"role": role, "content": entry["text"]})
-    if showing:
-        if reply is not None or conv.history or just_fired is not None:
-            content = show_fact(showing, reply)
-        else:
-            content = f"(The cat walks up to you and shows you: {showing}.)"
-        messages.append({"role": "user", "content": content})
-    elif reply is not None:
-        messages.append({"role": "user", "content": reply})
-    elif said:
-        messages.append({"role": "user", "content": "(The cat is with you.)"})
-        messages.append({"role": "assistant", "content": sub(said)})
-        messages.append({"role": "user", "content": "(The cat is about to answer you.)"})
-    elif conv.history:
-        messages.append({"role": "user", "content": "(The cat comes back to talk to you again.)"})
-    else:
-        messages.append({"role": "user", "content": "(The cat walks up to you.)"})
-    return messages
 
 
 def _remaining_trigger_ids(
