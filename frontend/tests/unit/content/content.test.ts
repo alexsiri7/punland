@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { type ContentFiles, loadContent, readContent, validateContent } from '../../../src/content';
-import { PROTAGONIST } from '../../../src/content/protagonist';
 import { contentFiles as files } from './files';
 
 // Content is checked as it loads (architecture spec, "Validated content"): each problem names
@@ -54,7 +53,7 @@ describe('content validation', () => {
   });
 
   it('reads {protagonist} in a line or a hint as his name', () => {
-    const { rooms, acts } = loadContent();
+    const { rooms, acts, protagonist } = loadContent();
     // Lines of the acts (acts.json) that name him, and the map's hint.
     const written = JSON.stringify((files['content/acts.json'] as Json).acts);
     const hint = (files['content/rooms/map.json'] as Json).hint as string;
@@ -62,8 +61,8 @@ describe('content validation', () => {
     expect(hint).toContain('{protagonist}');
     const story = JSON.stringify(acts);
     expect(story).not.toContain('{protagonist}');
-    expect(story.split(PROTAGONIST.name).length).toBeGreaterThanOrEqual(written.split('{protagonist}').length);
-    expect(rooms.map?.hint).toBe(hint.replaceAll('{protagonist}', PROTAGONIST.name));
+    expect(story.split(protagonist!.name).length).toBeGreaterThanOrEqual(written.split('{protagonist}').length);
+    expect(rooms.map?.hint).toBe(hint.replaceAll('{protagonist}', protagonist!.name));
   });
 
   it('ignores a stray legacy onGoal on a character with a warning so old bundles still load', () => {
