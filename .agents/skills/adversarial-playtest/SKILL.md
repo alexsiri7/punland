@@ -14,7 +14,7 @@ Your goal is **not** to speedrun or "beat" an act. Never reward rushing to compl
 1. **Puzzle spoilers:** Any line telling the player where an item is, who to talk to, or what to do next ("go do this").
 2. **Lore contradictions:** Lines that clash with Punland's world, timeline, or established room/character facts.
 3. **Premature or stale lines:** Untimed content missing `when` / `presentWhen` gates (mentioning things before the player encounters them, or repeating solved problems).
-4. **Omniscience / 4th-wall breaks:** Characters knowing things they didn't witness or couldn't plausibly hear, or referencing game mechanics.
+4. **Omniscience / 4th-wall breaks / designer-voice blockers:** Characters knowing things they didn't witness or couldn't plausibly hear, referencing game mechanics, or giving refusals that sound like the game blocking the player (*"I can't wake up until I finish this song"*) instead of the character's own motivation (*"I'm in the zone, I want to finish it"*).
 5. **Comedy / tone slips:** Locals winking at or explaining puns, Paws breaking his Literal → Catching on arc, or exposition dumps longer than 1–2 sentences.
 6. **Missing reactions to "wrong" actions:** Unhandled out-of-order attempts, wrong item combinations, or silent/generic fallbacks where a funny or clarifying reaction is expected.
 
@@ -24,7 +24,7 @@ Always read `story/WRITING_RULES.md` before starting either pass.
 
 ## Pass 1 — Static Full-Corpus Audit
 
-Inspect every player-facing string in the target content directory (default `frontend/src/content/`, or an Annie export directory) against all 6 rules in `story/WRITING_RULES.md`:
+Inspect every player-facing string in the target content directory (default `frontend/src/content/`, or an Annie export directory) against all 7 rules in `story/WRITING_RULES.md`:
 
 - `knowledge.json` — every `questions` entry and every character's `knows` / `hints` lines
 - `chats.json` — all written offline chat stages, replies, and options
