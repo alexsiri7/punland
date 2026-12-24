@@ -33,16 +33,16 @@ export interface ChatStage {
   /** The prompt text the stage was written from, for whoever edits it (never shown in the game). */
   readonly note?: string;
   readonly opening: string;
+  /**
+   * What the player can say first (schema 1.104): the character says nothing until one is picked,
+   * then answers it with the opening (Alex 2026-12-24).
+   */
+  readonly openers?: readonly string[];
   readonly topics: readonly ChatTopic[];
 }
 
 export interface WrittenChats {
   readonly chats: Readonly<Record<string, readonly ChatStage[]>>;
-  /**
-   * What the player can say first, by character and stage id (content/openers.json): the character
-   * says nothing until one is picked, then answers it with that stage's opening (Alex 2026-12-24).
-   */
-  readonly openers?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 }
 
 /** The most topics offered at once, besides goodbye. */
@@ -87,6 +87,7 @@ export function chatNow(
       topics.push(topic);
     }
   }
-  const openers = chats.openers?.[character]?.[stages[0]!.id] ?? [];
+  // A stage with none of its own (new in Annie) starts with the next one's.
+  const openers = stages.find((s) => s.openers?.length)?.openers ?? [];
   return { opening: stages[0]!.opening, openers, topics };
 }

@@ -68,7 +68,10 @@ describe('Written chats', () => {
 
   it('waits for the player to speak first, and answers the way in picked with the opening (dialogue spec, "The player speaks first")', async () => {
     const session = { content, state: newGame(content), offers: () => [] };
-    const starts: WrittenChats = { ...chats, openers: { cop: { base: ['Hello, officer!', 'Busy day?'] } } };
+    const starts: WrittenChats = { chats: { cop: [{ ...chats.chats.cop![0]!, openers: ['Hello, officer!', 'Busy day?'] }, chats.chats.cop![1]!] } };
+    // A stage with none of its own starts with the next one's; a fixed stage keeps the shipped ones.
+    expect(chatNow(starts, content, { ...session.state, act: '2' as ActId }, 'cop')?.openers).toEqual(['Hello, officer!', 'Busy day?']);
+    expect(overlayChats(starts, { cop: [chats.chats.cop![0]!] }).chats.cop![0]!.openers).toEqual(['Hello, officer!', 'Busy day?']);
     const offline = writtenChats(session, online(), () => true, async () => starts);
     expect(await offline.turn('cop', null, [])).toEqual({
       line: '',
@@ -84,10 +87,9 @@ describe('Written chats', () => {
     expect((await offline.turn('cop', null, [], undefined, undefined, undefined, 'Oi.'))?.line).toBe('Evening.');
   });
 
-  it('ships ways to begin for the written chats', async () => {
-    const openers = (await import('../../src/content/openers.json')).default as Record<string, Record<string, string[]>>;
-    const stages = Object.entries(WRITTEN_CHATS.chats).flatMap(([c, all]) => all.map((s) => openers[c]?.[s.id]));
-    expect(stages.filter((o) => o?.length === 3).length).toBeGreaterThan(stages.length * 0.95);
+  it('ships ways to begin for the written chats', () => {
+    const stages = Object.values(WRITTEN_CHATS.chats).flat();
+    expect(stages.filter((s) => s.openers?.length === 3).length).toBeGreaterThan(stages.length * 0.95);
   });
 
   it('leaves out a question that asks for what one of the game buttons does', () => {

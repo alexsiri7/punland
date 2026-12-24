@@ -137,6 +137,37 @@ function isExistingSymlink(absPath) {
   }
 }
 
+/** The written chats: Annie holds only the stages fixed there, the repo all of them. */
+const CHATS_BUNDLE_PATH = 'content/chats.json';
+
+/**
+ * Annie's chat stages laid over the repo's by character and stage id, so a sync keeps every stage
+ * Annie doesn't hold. A stage Annie holds takes the repo stage's place, keeping the repo's `note`
+ * and `openers` where Annie's has none.
+ */
+export function mergeChats(repoText, bundleText) {
+  const merged = JSON.parse(repoText);
+  for (const [character, stages] of Object.entries(JSON.parse(bundleText).chats ?? {})) {
+    const own = (merged.chats[character] ??= []);
+    for (const stage of stages) {
+      const at = own.findIndex((s) => s.id === stage.id);
+      if (at < 0) {
+        own.push(stage);
+        continue;
+      }
+      const { note, openers, topics, ...rest } = stage;
+      const kept = own[at];
+      own[at] = {
+        ...rest,
+        ...((note ?? kept.note) !== undefined && { note: note ?? kept.note }),
+        ...((openers ?? kept.openers) !== undefined && { openers: openers ?? kept.openers }),
+        topics,
+      };
+    }
+  }
+  return `${JSON.stringify(merged, null, 2)}\n`;
+}
+
 function walkPrune(realRepo, dir, writtenAbs, extensions, deleted) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isSymbolicLink()) continue;
@@ -214,7 +245,10 @@ export function writeBundle(bundle, repoDir, options = {}) {
       planned.push({
         rel: toPosix(path.relative(realRepo, destAbs)),
         destAbs,
-        content: entry.content,
+        content:
+          entry.path === CHATS_BUNDLE_PATH && existsSync(destAbs)
+            ? mergeChats(readFileSync(destAbs, 'utf8'), entry.content)
+            : entry.content,
       });
     }
   }
@@ -231,6 +265,12 @@ export function writeBundle(bundle, repoDir, options = {}) {
     if (ext) extensions.add(ext);
     written.push(item.rel);
     log(item.rel);
+  }
+
+  // A game with no chat fixed exports no chats at all: the repo's stay.
+  for (const { rel } of matchTargets(pairs, CHATS_BUNDLE_PATH)) {
+    const kept = resolveInside(realRepo, rel);
+    if (kept !== null && existsSync(kept)) writtenAbs.add(realpathSync(kept));
   }
 
   const deleted = [];

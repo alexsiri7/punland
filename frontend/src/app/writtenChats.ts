@@ -7,10 +7,7 @@ import { sameQuestion, storyAsk, storyAsks } from './storyAsks';
 
 /** The written chats the game ships (content/chats.json), made from the character prompts: fetched as their own chunk, only offline. */
 export const loadWrittenChats = (): Promise<WrittenChats> =>
-  Promise.all([import('../content/chats.json'), import('../content/openers.json')]).then(([chats, openers]) => ({
-    ...(chats.default as WrittenChats),
-    openers: openers.default,
-  }));
+  import('../content/chats.json').then((m) => m.default as WrittenChats);
 
 /**
  * The characters' turns without the AI, when the player picks "Offline" in Settings > Character AI:
@@ -47,9 +44,15 @@ export function overlayChats(base: WrittenChats, over: WrittenChats['chats']): W
   for (const [character, stages] of Object.entries(over)) {
     const own = chats[character] ?? [];
     const byId = new Map(stages.map((stage) => [stage.id, stage]));
-    chats[character] = [...own.map((stage) => byId.get(stage.id) ?? stage), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
+    // A stage fixed without its own ways to begin keeps the shipped ones.
+    const over = (stage: ChatStage): ChatStage => {
+      const fixed = byId.get(stage.id);
+      if (!fixed) return stage;
+      return !fixed.openers && stage.openers ? { ...fixed, openers: stage.openers } : fixed;
+    };
+    chats[character] = [...own.map(over), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
   }
-  return { ...base, chats };
+  return { chats };
 }
 
 /**
@@ -128,12 +131,11 @@ export function writtenChats(
     current: () => (loaded ??= load()),
     rewrite(character, stage) {
       const before = loaded ?? load();
-      loaded = before.then((was) => {
-        const { chats } = was;
+      loaded = before.then(({ chats }) => {
         const stages = Object.hasOwn(chats, character) ? chats[character]! : [];
         const at = stages.findIndex((s) => s.id === stage.id);
         const next = at >= 0 ? stages.map((s, i) => (i === at ? stage : s)) : [...stages, stage];
-        return { ...was, chats: { ...chats, [character]: next } };
+        return { chats: { ...chats, [character]: next } };
       });
     },
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
@@ -147,8 +149,9 @@ export function writtenChats(
         // The player speaks first: unless a line leading in has been said, the character waits for one.
         if (said !== undefined || now.openers.length === 0) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
         const starts = [
-          ...now.openers.map((text) => ({ text, opener: true as const })),
+          // What moves the story on comes first: with few buttons, it is the further ways in that go.
           ...sayings(character).map((s) => ({ text: s.text })),
+          ...now.openers.map((text) => ({ text, opener: true as const })),
           ...(stay === true ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
         ];
         return { ...scripted('', starts), silent: true };

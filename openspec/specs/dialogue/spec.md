@@ -235,7 +235,7 @@ A conversation SHALL open with no line from the character: the view moves in and
 #### Scenario: Starting a written chat
 - GIVEN Character AI "Offline"
 - WHEN the player talks to a character
-- THEN the character says nothing yet, and the player is offered ways to begin (`content/openers.json`)
+- THEN the character says nothing yet, and the player is offered ways to begin (the chat stage's `openers`)
 - AND the character answers the one picked with the chat's opening line
 
 #### Scenario: A character who has just said a line opens the talk
