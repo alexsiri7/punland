@@ -1,6 +1,6 @@
 # Punland Writing, Comedy & Puzzle Rules
 
-Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these six rules.
+Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these seven rules.
 
 ---
 
@@ -77,6 +77,18 @@ Every line must make sense inside Punland's lived-in reality. Check that throwaw
 
 ---
 
+## 7. In-character blockers (never show the game's seams)
+
+Whenever a door, map, world-switch, or action is blocked to protect story flow or prevent a softlock, the refusal must sound like **the character's own desire or motivation in the moment** — never like the game designer enforcing a rule or explaining a quest constraint.
+
+- **Before:** *"Not yet — I can't wake up until I finish this song."* (Sounds like the game blocking the player until a flag flips.)
+- **After:** *"I'm in the zone, I want to finish it."* (Sounds like Paws actually wanting to stay and finish what he's doing.)
+
+- **Before:** *"I can't leave this room until I talk to everyone."*
+- **After:** Give a concrete, in-character reason Paws wants to stay right now.
+
+---
+
 ## Quick Audit Checklist
 
 1. **Deadpan?** Any italicized pun, wink, or self-explanation?
@@ -85,3 +97,4 @@ Every line must make sense inside Punland's lived-in reality. Check that throwaw
 4. **Timely?** Properly `when`-gated — neither premature nor stale?
 5. **Punchy?** 1–2 sentences max, no exposition dump or checklist?
 6. **No spoilers & coherent lore?** No "go to X / check Y / talk to Z" hand-holding, and consistent with Punland's world?
+7. **In-character blockers?** Do refusals and locked exits sound like Paws's own impulse, not the game enforcing a rule?
