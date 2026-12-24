@@ -38,6 +38,11 @@ export interface ChatStage {
 
 export interface WrittenChats {
   readonly chats: Readonly<Record<string, readonly ChatStage[]>>;
+  /**
+   * What the player can say first, by character and stage id (content/openers.json): the character
+   * says nothing until one is picked, then answers it with that stage's opening (Alex 2026-12-24).
+   */
+  readonly openers?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
 }
 
 /** The most topics offered at once, besides goodbye. */
@@ -68,7 +73,7 @@ export function chatNow(
   content: Content,
   state: GameState,
   character: string,
-): { opening: string; topics: ChatTopic[] } | null {
+): { opening: string; openers: readonly string[]; topics: ChatTopic[] } | null {
   const stages = chatStages(chats, content, state, character);
   if (stages.length === 0) return null;
   const seen = new Set<string>();
@@ -82,5 +87,6 @@ export function chatNow(
       topics.push(topic);
     }
   }
-  return { opening: stages[0]!.opening, topics };
+  const openers = chats.openers?.[character]?.[stages[0]!.id] ?? [];
+  return { opening: stages[0]!.opening, openers, topics };
 }

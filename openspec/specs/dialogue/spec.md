@@ -232,6 +232,12 @@ A conversation SHALL open with no line from the character: the view moves in and
 - WHEN the player talks to a character
 - THEN the character says nothing yet, and the player picks or types the first line
 
+#### Scenario: Starting a written chat
+- GIVEN Character AI "Offline"
+- WHEN the player talks to a character
+- THEN the character says nothing yet, and the player is offered ways to begin (`content/openers.json`)
+- AND the character answers the one picked with the chat's opening line
+
 #### Scenario: A character who has just said a line opens the talk
 - GIVEN a cutscene where the character says a line just before the conversation starts (an interviewer's first question)
 - WHEN the conversation opens

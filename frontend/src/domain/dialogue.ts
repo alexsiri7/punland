@@ -20,6 +20,8 @@ import { whereIs } from './whereabouts';
  * item the cat carries, held up as the cat says it.
  */
 export interface DialogueOption {
+  /** One of the ways to begin a written chat: the first of them always has a button. */
+  opener?: true;
   text: string;
   leave?: boolean;
   show?: string;
@@ -54,6 +56,10 @@ export interface DialogueTurn {
    * this turn, in order (up to 3, #536). A single string is accepted for back-compatibility.
    */
   fired?: string | string[] | null;
+  /** A written chat waiting for the player to speak first: no line, and no fallback's either. */
+  silent?: true;
+  /** The character's written opening, answering what the player picked to start with. */
+  opened?: true;
   /** What a written reply gives the player (`scripted` turns only, schema 1.103). */
   gives?: readonly ChatGift[];
   /** For a fired deal with a choice (`give:<deal>`), the chosen value (e.g. instrument id), keyed by fired id (#552). */

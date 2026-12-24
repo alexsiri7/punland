@@ -134,7 +134,7 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 /** The most replies offered at once (Alex 2026-12-21): more is a wall of chips to read. */
 export const MAX_SUGGESTIONS = 4;
 
-type Suggestion = readonly [string, () => void, (string | undefined)?, ('aside' | 'hint' | undefined)?];
+type Suggestion = readonly [string, () => void, (string | undefined)?, ('aside' | 'hint' | 'opener' | undefined)?];
 
 /**
  * The replies and buttons to offer, at most MAX_SUGGESTIONS, in their order. What moves the talk
@@ -147,7 +147,10 @@ export function suggested(replies: readonly Suggestion[], shows: readonly Sugges
   const all = [...replies, ...shows];
   if (all.length <= MAX_SUGGESTIONS) return all;
   const hint = shows.find((s) => s[3] === 'hint');
+  const opener = replies.find((s) => s[3] === 'opener');
   const rank = (s: Suggestion, i: number) => {
+    // A written chat's opening is only heard by starting it: one way in keeps its place before all.
+    if (s === opener) return -1;
     if (s[3] === 'hint') return s === hint ? 4 : 6;
     if (i >= replies.length) return 0;
     if (s[2]?.startsWith('Show:')) return 1;
@@ -541,11 +544,13 @@ export function createDialoguePanel(
       const spoken = lineOf(text, mine);
       entry.dataset.by = spoken.by;
       entry.dataset.text = spoken.text;
+      if (text.dataset.opener) entry.dataset.opener = text.dataset.opener;
       log.append(entry);
     }
     for (const text of [said, line]) {
       delete text.dataset.by;
       delete text.dataset.text;
+      delete text.dataset.opener;
     }
   };
   /**
@@ -560,7 +565,7 @@ export function createDialoguePanel(
   };
   /** The chat so far, in order: the log, then what is up now. */
   const transcript = (): ChatLine[] => {
-    const lines: ChatLine[] = [...log.querySelectorAll<HTMLElement>('li')].map((entry) => ({
+    const lines: ChatLine[] = [...log.querySelectorAll<HTMLElement>('li:not([data-opener])')].map((entry) => ({
       by: entry.dataset.by ?? (entry.classList.contains('dialogue-log-mine') ? 'player' : character),
       text: entry.dataset.text ?? entry.textContent ?? '',
     }));
@@ -568,7 +573,7 @@ export function createDialoguePanel(
       [said, true],
       [line, false],
     ] as const) {
-      if (slot.hidden || (!mine && slot.classList.contains('thinking'))) continue;
+      if (slot.hidden || slot.dataset.opener || (!mine && slot.classList.contains('thinking'))) continue;
       const now = lineOf(slot, mine);
       if (now.text && now.text !== '…') lines.push(now);
     }
@@ -744,6 +749,7 @@ export function createDialoguePanel(
     // Nothing of this conversation carries into the next one's log.
     said.textContent = '';
     said.hidden = true;
+    delete said.dataset.opener;
     line.textContent = '';
     line.hidden = true;
     panel.hidden = true;
@@ -852,7 +858,7 @@ export function createDialoguePanel(
       ? sub(openingLine)
       : turn.line
         ? sub(turn.line)
-        : reason
+        : reason && !turn.silent
           ? character === 'song-master' && session.state.act === '2' && session.state.flags['wrote-act2-song'] === true
             ? songMasterCritique(session.content, session.state)
             : `${who} seems lost in thought for a moment.`
@@ -861,6 +867,8 @@ export function createDialoguePanel(
     if (turn.attitude !== undefined) {
       showAttitude(turn.attitude, Boolean(turn.attitude_changed) && !alreadySpoke);
     }
+    // What the player started with isn't one of the chat's written lines: Edit chat leaves it out.
+    if (turn.opened) said.dataset.opener = 'true';
     on.turn?.(character, turn, alreadySpoke, said.hidden ? undefined : said.textContent || undefined);
     if (streamedAny && finalLine && !keptScripted && reason === undefined) {
       feedStream(finalLine, true);
@@ -895,7 +903,7 @@ export function createDialoguePanel(
     }
     leave.hidden = staying();
     fellBackLine = false;
-    if (reason && !alreadyEnded) {
+    if (reason && !alreadyEnded && !turn.silent) {
       // The improv node's own fallback, once (docs/CONVERSATIONS.md): its line, and maybe the rest
       // of the conversation, which takes the panel over.
       const asked = conversation;
@@ -945,7 +953,7 @@ export function createDialoguePanel(
           const shown = option.show === undefined ? undefined : carriedItem(option.show);
           if (shown !== undefined) return [sub(option.text), () => void showItem(shown, option.text), `Show: ${itemName(shown)}`];
           if (option.leave === true && !staying()) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
-          return [sub(option.text), () => void reply(option.text), undefined, option.aside ? 'aside' : undefined];
+          return [sub(option.text), () => void reply(option.text), undefined, option.aside ? 'aside' : option.opener ? 'opener' : undefined];
         });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
     // asked of a musician, and Ask to join once they are ready, not left to free typing.

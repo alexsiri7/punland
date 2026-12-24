@@ -173,6 +173,8 @@ test('Changing what the story requires and gives', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto('/#annie=p1&token=annie_pat_ok&act=1&room=pub&talk=bartender');
+  // The cat speaks first: the bartender says nothing until a way in is picked.
+  await conversation(page).locator('.dialogue-options button').first().click();
   await conversation(page).getByRole('button', { name: /Ask for: Milktini/ }).click();
   await expect(conversation(page)).toContainText('The conversation is over.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
@@ -218,6 +220,7 @@ test('A written reply closes the conversation', async ({ page }) => {
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
   await page.goto('/#annie=p1&token=annie_pat_ok&act=star&room=coach-station&talk=cop');
+  await conversation(page).locator('.dialogue-options button').first().click();
   await conversation(page).getByRole('button', { name: ask }).click();
   await expect(conversation(page)).toContainText(reply);
   await expect(conversation(page)).toContainText('The conversation is over.');
