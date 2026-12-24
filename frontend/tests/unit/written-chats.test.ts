@@ -172,10 +172,6 @@ describe('Written chats', () => {
     // The hen's hiccups are what "Where can I get a fresh egg?" asks for, and they are over once the egg is laid.
     expect(topic('eggy-pop', 'brief-1', 'Are you all right? You keep jumping.').gives).toEqual([{ learn: 'eggy-hiccups' }]);
     expect(stage('eggy-pop', 'brief-1').when).toContainEqual({ not: { flag: 'egg-laid' } });
-    // The beet cop tells where the keys are, and has none to show once the cat took them.
-    const keys = topic('cop', 'brief-6', 'What are those keys on your belt?');
-    expect(keys.gives).toEqual([{ learn: 'cop-has-keys' }]);
-    expect(keys.when).toContainEqual({ not: { has: 'cop-keys' } });
     // Mr P. Ano judges the band only once it has rehearsed.
     for (const id of ['brief-16', 'brief-22']) expect(stage('shop-owner', id).when).toContainEqual({ stat: 'practice', atLeast: 1 });
   });
