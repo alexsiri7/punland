@@ -2456,7 +2456,7 @@
           },
           {
             "ask": "What's going on downstairs tonight?",
-            "reply": "Bark Anthony's big launch. Sold out, crew and band only — that Dobermann on the stairs isn't budging for anyone."
+            "reply": "Bark Anthony's big launch. Sold out, crew and band only — that badger on the stairs isn't budging without a badge."
           }
         ]
       },
@@ -16411,8 +16411,8 @@
         "opening": "Sold out, crew and band only. We're not getting past that clipboard on charm alone, kid.",
         "topics": [
           {
-            "ask": "How do we get past the Dobermann?",
-            "reply": "If he only trusts passes with matching photos, then we need a real pass to work from — and somebody in town who knows their way around a stencil."
+            "ask": "How do we get past the badger?",
+            "reply": "If he only trusts badges with matching photos, then we need a real pass to work from — and somebody in town who knows their way around a stencil."
           }
         ]
       },
@@ -17257,7 +17257,7 @@
         "topics": [
           {
             "ask": "Will the doorman buy these passes?",
-            "reply": "If a dobermann can spot a laminate edge under dim pub bulbs, I'll eat my hood.",
+            "reply": "If a badger can spot a laminate edge under dim pub bulbs, I'll eat my hood.",
             "when": [
               {
                 "not": {
@@ -17805,19 +17805,19 @@
             "act": "3"
           }
         ],
-        "opening": "Crew and band only. List is closed.",
+        "opening": "Crew and band only. No badge, no stairs.",
         "topics": [
           {
             "ask": "I'm with the Punland Echo — can I go downstairs?",
-            "reply": "Press isn't on the list. Pass with your photo on it, or no stairs."
+            "reply": "Press isn't on the list. Badge with your photo on it, or no stairs."
           },
           {
-            "ask": "What if I borrow someone's pass?",
-            "reply": "I trust photos, not faces. Somebody else's picture on a pass is no pass. Move along."
+            "ask": "What if I borrow someone's badge?",
+            "reply": "I trust photos, not faces. Somebody else's picture on a badge is no badge. Move along."
           },
           {
-            "ask": "You're taking this clipboard very seriously.",
-            "reply": "Bark pays me to be immovable. I'm very good at my job."
+            "ask": "You're taking these badges very seriously.",
+            "reply": "I'm a badger. It's in the job description."
           }
         ]
       }
