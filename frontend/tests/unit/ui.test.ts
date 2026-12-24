@@ -1247,33 +1247,6 @@ describe('the DOM UI', () => {
         expect(log()).toEqual(['Torn in four.']);
       });
 
-      it('the cat says hello first when the character would otherwise open the chat (dialogue spec, "The cat speaks first")', async () => {
-        const { game, panel, log, talkTo } = pub([]);
-        talkTo();
-        await answer(turn('Evening.'));
-        expect(game.state.talking).toBe('bartender');
-        expect(panel.querySelector('.dialogue-said')?.textContent).toBe('Hi there.');
-        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Evening.');
-        expect(log()).toEqual([]);
-      });
-
-      it("the cat says hello before the character's line leading into the chat", async () => {
-        const { log, panel, talkTo, game } = pub([{ say: 'What can I get you?', by: 'bartender' }]);
-        talkTo();
-        while (game.state.cue) game.dispatch({ type: 'tick', dtMs: 100 });
-        await answer(turn(''));
-        expect(log()).toEqual(['Hi there.']);
-        expect(panel.querySelector('.dialogue-line')?.textContent).toBe('What can I get you?');
-      });
-
-      it('an opening with no line of the character\'s gets no hello: the cat picks how to begin', async () => {
-        const { panel, log, talkTo } = pub([]);
-        talkTo();
-        await answer(turn(''));
-        expect(panel.querySelector<HTMLElement>('.dialogue-said')?.hidden).toBe(true);
-        expect(log()).toEqual([]);
-      });
-
       it("a trigger's lines mid-chat follow the answer in the drawer", async () => {
         const { game, panel, speech, log, talkTo } = pub(
           [],
@@ -1329,7 +1302,7 @@ describe('the DOM UI', () => {
         await Promise.resolve();
         expect(game.state.talking).toBe('bartender');
         expect(panel.hidden).toBe(false);
-        expect(log()).toEqual(['Hi there.', 'Evening.', 'Hi.']);
+        expect(log()).toEqual(['Evening.', 'Hi.']);
       });
 
       it('talking again after a chat that is over starts the new chat', async () => {
@@ -1860,10 +1833,9 @@ describe('the DOM UI', () => {
       panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
       // The cat's thanks, and what plays after it, wait for the bartender's line.
       for (let i = 0; i < 100; i += 1) game.dispatch({ type: 'tick', dtMs: 100 });
-      expect(talk()).toEqual(['Hi there.', 'Evening.', '(Shows: Guitar)', '…']);
+      expect(talk()).toEqual(['Evening.', '(Shows: Guitar)', '…']);
       await answer(turn('Hand it here. Lovely strings, son.'));
       expect(talk()).toEqual([
-        'Hi there.',
         'Evening.',
         '(Shows: Guitar)',
         'Hand it here. Lovely strings, son.',

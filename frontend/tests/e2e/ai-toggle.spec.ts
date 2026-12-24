@@ -195,7 +195,11 @@ test('Talking offline with written chats', async ({ page }) => {
   const panel = conversation(page);
   await expect(panel).toBeVisible();
   const openings = written.map((stage) => stage.opening);
-  // The character opens with the written line for where the story is (no AI asked).
+  // The cat speaks first: nothing from the character until a way in is picked, then the written
+  // opening for where the story is answers it (no AI asked).
+  await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
+  await expect(panel.locator('.dialogue-line')).toBeHidden();
+  await panel.locator('.dialogue-options button').first().click();
   await expect.poll(async () => openings.includes(((await panel.locator('.dialogue-line').textContent()) ?? '').trim())).toBe(true);
   await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();
 

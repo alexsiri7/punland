@@ -1,0 +1,2702 @@
+{
+ "baa-no": {
+  "base": [
+   "Hello there! I just got to Punland today.",
+   "Whatcha got in your paws? Looks like lots of paper.",
+   "Are you talking to me? I'm happy to listen!"
+  ],
+  "brief-1": [
+   "Hello there! Nice jacket, and wow, nice sunglasses.",
+   "What are you handing out on the street today?",
+   "Excuse me, sir, can I ask what you're up to?"
+  ],
+  "brief-2": [
+   "Hello! I love your jacket.",
+   "What's that you're muttering to yourself?",
+   "Is it nearly time? I'm ready when you are!"
+  ],
+  "first-show": [
+   "Hello! Are you the one hosting tonight?",
+   "Wow, so many people are here already!",
+   "I'm ready, I think! Is it time?"
+  ],
+  "act-2": [
+   "Hello again! Handing out more leaflets today?",
+   "Hey, it's good to see you on the High Street!",
+   "Do you remember me from the show?"
+  ],
+  "prime-slot-night": [
+   "Hello! I'm so nervous about tonight.",
+   "Are you the one announcing me tonight?",
+   "I can't believe I actually got the big slot!"
+  ],
+  "after-song": [
+   "Hi! That song got quite a reaction from the crowd.",
+   "Everything all right? You look a little bothered.",
+   "Hey, I'm really enjoying the show so far!"
+  ],
+  "act1-2-baano": [
+   "Hi there! Nice sunglasses and jacket.",
+   "What are you doing out here on the street?",
+   "Excuse me, can I get past, or are you busy?"
+  ],
+  "act3-baano-felix": [
+   "Hi there! Nice jacket. What's going on here?",
+   "Excuse me, what are you handing out?",
+   "Hello! Is business any good today?"
+  ],
+  "act3-baano-cleared": [
+   "Hello again! Everyone seems really excited today.",
+   "What's got you so fired up out here?",
+   "I'm a bit nervous, but I'm really keen to get going!"
+  ]
+ },
+ "bartender": {
+  "base": [
+   "Hi there! Is this seat taken?",
+   "Wow, this place is loud and cozy all at once.",
+   "Hello! I'm new in town and kind of lost."
+  ],
+  "brief-2": [
+   "Hello! This pub looks really lively tonight.",
+   "What are you polishing there?",
+   "Excuse me, I'm new in town. Can you help me?"
+  ],
+  "brief-3": [
+   "Hi there! This place is really lively.",
+   "Is this seat free? I'm new in town.",
+   "Did I just hear a free peanut offer?"
+  ],
+  "brief-4": [
+   "Hi there! This place looks really lively.",
+   "Is it okay if I sit here?",
+   "I've never been in a pub like this before."
+  ],
+  "brief-5": [
+   "Hi again! Busy night in here, isn't it?",
+   "You're polishing those glasses again, aren't you?",
+   "I'm back! Anything I can do to help out?"
+  ],
+  "brief-6": [
+   "Hi! I did all three jobs you wanted.",
+   "Is this a good time? I've got news.",
+   "Do I get to start working here now?"
+  ],
+  "brief-7": [
+   "Hi! Is it okay if I stand back here with you?",
+   "How am I doing so far?",
+   "Does it look alright on me?"
+  ],
+  "brief-8": [
+   "Hello! Is this a good pub to start in?",
+   "Busy night? It sounds lively in here.",
+   "Do I look that lost? I only just got here."
+  ],
+  "brief-9": [
+   "Hi, Nina. Thanks for the milk.",
+   "Is this where I'm meant to be?",
+   "The pub looks different with everyone gone."
+  ],
+  "brief-10": [
+   "Hi again! Busy afternoon?",
+   "That glass looks clean enough already.",
+   "I'm back! Can I get a seat at the bar?"
+  ],
+  "brief-11": [
+   "Hello! This place is really lively, isn't it?",
+   "Is it all right if I sit here for a minute?",
+   "Those glasses look pretty clean already to me."
+  ],
+  "brief-12": [
+   "Hi again! Busy night in here, isn't it?",
+   "How's the pub treating you today?",
+   "Got a minute? I could use a friendly face."
+  ],
+  "brief-13": [
+   "Evening! Busy night in here, isn't it?",
+   "What are you polishing there?",
+   "Hello! Is this the place where all the big acts play?"
+  ],
+  "brief-14": [
+   "Hi there! Busy afternoon in here?",
+   "Is something going on? Everyone's looking at me.",
+   "Evening! Can I get a milk, please?"
+  ],
+  "brief-15": [
+   "Hi! Busy night in here, isn't it?",
+   "You're still polishing glasses that look clean already.",
+   "Is it true everyone's talking about tonight?"
+  ],
+  "brief-16": [
+   "Hi. Is it that obvious?",
+   "Can I get something to calm my nerves?",
+   "I've had a really rough afternoon."
+  ],
+  "brief-17": [
+   "Thanks for letting me help with the glasses.",
+   "Is it always this quiet after closing?",
+   "I still can't believe I played on that stage tonight."
+  ],
+  "brief-18": [
+   "Hi again! Nice to be back in here.",
+   "Busy night? The pub sounds full.",
+   "I'm ready to get going tonight!"
+  ],
+  "brief-19": [
+   "Evening! Busy night in here, isn't it?",
+   "What are you polishing that glass for? It looks clean.",
+   "I'm hoping to get somewhere in this town. Any tips?"
+  ],
+  "before-page": [
+   "Evening! Busy night tonight, isn't it?",
+   "Hi again. Pouring a lot of pints today?",
+   "Hello! Anything I can do to help around here?"
+  ],
+  "page-made": [
+   "Hi! Busy night at the pub?",
+   "Is that a bar towel? You look very official.",
+   "I finally did it. I'm on the internet now!"
+  ],
+  "brief-21": [
+   "Hello again! Got a minute for a hopeful musician?",
+   "I've been looking at the charts. How do I climb them?",
+   "Be honest: is my band's page missing anything?"
+  ],
+  "brief-22": [
+   "Hi there. Busy night in here, isn't it?",
+   "Could I get some advice from you?",
+   "Evening! Mind if I hang around the bar a bit?"
+  ],
+  "brief-23": [
+   "Hi! Busy night at the bar?",
+   "Everyone seems to be talking about me. Is that right?",
+   "Got any news for me today?"
+  ],
+  "brief-24": [
+   "Hi there! Is this seat taken?",
+   "Busy night at the pub, isn't it?",
+   "Everyone keeps looking at me. Is my fur sticking up?"
+  ],
+  "brief-25": [
+   "Evening. Is it always this hushed in here?",
+   "Can I sit at the bar for a minute?",
+   "Why is everyone muttering in the corners?"
+  ],
+  "brief-26": [
+   "Hi Nina! It's good to be back in here.",
+   "Is it okay if I come in and sit at the bar?",
+   "Wow, the pub looks busy tonight, doesn't it?"
+  ],
+  "brief-27": [
+   "Wow, it's so quiet in here now.",
+   "Closing up already? What a night.",
+   "Is that milk for me? You didn't have to."
+  ],
+  "brief-28": [
+   "Hi, Nina's place again. It feels like home, honestly.",
+   "Evening! Mind if I sit here for a bit?",
+   "Hey, you. I was hoping you'd be working tonight."
+  ],
+  "brief-29": [
+   "Hello, you. How's the evening been?",
+   "I could stand here all night, just watching you work.",
+   "Is it always this slow once the music's done?"
+  ],
+  "brief-30": [
+   "Hi there. Is it okay if I sit for a bit?",
+   "You're polishing those glasses again, aren't you?",
+   "I made it through another day in Punland."
+  ],
+  "brief-31": [
+   "Hi there! Busy night in here, isn't it?",
+   "Is it all right if I sit at the bar a minute?",
+   "I'm a bit nervous tonight, to be honest."
+  ],
+  "brief-32": [
+   "Quiet in here now, isn't it?",
+   "Is it all right if I keep you company a bit?",
+   "I didn't feel like going home just yet."
+  ],
+  "brief-33": [
+   "Hi again. I didn't really want to leave yet.",
+   "That glass looks pretty clean to me.",
+   "Is it closing time? The night went so fast."
+  ],
+  "brief-34": [
+   "Hello. The pub's gone quiet, hasn't it?",
+   "Still polishing? Those glasses look clean to me.",
+   "I wanted to find you before the night was over."
+  ],
+  "brief-35": [
+   "Hi, Nina. Quiet in here for once, isn't it?",
+   "I think tonight went pretty well, didn't it?",
+   "I just wanted to stop by before I head off."
+  ],
+  "brief-37": [
+   "Hello! Is this seat free?",
+   "Busy night, huh?",
+   "This place looks amazing. Can I sit here?"
+  ],
+  "brief-38": [
+   "Hi again! This place is really warm and loud.",
+   "What are you polishing now?",
+   "I'm a bit nervous, to be honest."
+  ],
+  "brief-39": [
+   "Hello again! That milk was really something.",
+   "Why are you smiling at me like that?",
+   "Is there something funny on my face?"
+  ],
+  "brief-40": [
+   "Evening! This pub is really something.",
+   "Hi! Could I have a Milktini, please?",
+   "Is it always this loud in here?"
+  ],
+  "brief-41": [
+   "Hi there! Nice pub you've got.",
+   "Busy night, huh? What are you up to?",
+   "Hope you don't mind me wandering over."
+  ],
+  "brief-42": [
+   "Hi! Quiet night behind the bar?",
+   "That glass looks pretty shiny already.",
+   "Anything I can do before the crowd comes in?"
+  ],
+  "brief-43": [
+   "Hi there! Nice bar you've got.",
+   "Busy night, huh? Is it always this loud?",
+   "Hope there's a free stool for a keen cat."
+  ],
+  "brief-44": [
+   "Hi there! Mind if I sit at the bar for a bit?",
+   "You're always polishing those glasses, aren't you?",
+   "I've got a story if you've got a minute!"
+  ],
+  "brief-45": [
+   "Hi there! Quiet in here today, isn't it?",
+   "What are you up to behind the bar?",
+   "Is it always this calm before the music starts?"
+  ],
+  "brief-46": [
+   "Hi! Quiet in here today, isn't it?",
+   "Mind if I sit? My paws are tired from walking around.",
+   "You always keep those glasses so shiny?"
+  ],
+  "brief-47": [
+   "Hi again! Busy night at the bar?",
+   "Did I miss anything while I was downstairs?",
+   "Hello! I'm ready for a drink and a sit."
+  ],
+  "brief-48": [
+   "Evening! Busy night at The Three Crows, isn't it?",
+   "How's the bar tonight? Anything fun going on?",
+   "Hi! Can I just hang about here for a bit?"
+  ],
+  "brief-49": [
+   "Hi there! Busy night behind the bar?",
+   "Got a minute? I could use a friendly face.",
+   "I made it back in one piece. Miss me?"
+  ],
+  "brief-50": [
+   "Evening! Busy night at The Three Crows?",
+   "What's it like pouring pints for so many stars?",
+   "Got a minute? I could use some advice."
+  ],
+  "brief-51": [
+   "Hi there! Busy night at the bar?",
+   "What are you polishing the glasses for?",
+   "Was I being too loud back there?"
+  ],
+  "brief-52": [
+   "Last glass is on the bar. Anything else?",
+   "Is it always this quiet after closing?",
+   "Finally done! My paws are tired."
+  ],
+  "act2-nina-closing": [
+   "Hello! Have you got a minute to chat?",
+   "Are you still serving, or is it all over for tonight?",
+   "Is there anything I can do to help around here?"
+  ],
+  "act2-nina-climbing": [
+   "Hi again! Busy night in here?",
+   "Is that glass still not clean yet?",
+   "I'm back! Did you miss me?"
+  ],
+  "act2-nina-prime": [
+   "Hi! How's the pub tonight?",
+   "Heard any gossip about me lately?",
+   "I've got the prime slot booked. I'm so nervous!"
+  ],
+  "act3-nina-felix": [
+   "Hello! This is a really cosy pub.",
+   "Wow, it's packed in here tonight, isn't it?",
+   "Excuse me, have you got a minute for a thirsty cat?"
+  ],
+  "act3-nina-cleared": [
+   "Hi again! I made it back in one piece.",
+   "Guess what? Things finally went my way out there!",
+   "Did you miss me? I think I'm ready for the stage."
+  ]
+ },
+ "bob-marrow": {
+  "base": [
+   "Hi there! That sounds really nice from over here.",
+   "What are you playing on that little guitar?",
+   "Can I listen for a bit? I'm new around here."
+  ],
+  "situation-1": [
+   "Hello there! Nice hat, and nice ukulele.",
+   "That sounds lovely. What are you playing?",
+   "Mind if I stop and listen for a bit?"
+  ],
+  "brief-1": [
+   "Hi there! Nice hat, and that ukulele sounds great.",
+   "Something smells really good over here. What's going on?",
+   "Mind if I listen for a bit? I'm a musician too."
+  ],
+  "brief-2": [
+   "Hello there! Lovely music you're making.",
+   "Is this your spot on the High Street?",
+   "Can I listen for a bit? I'm new in Punland."
+  ],
+  "brief-3": [
+   "Hello again! Good to see you on your corner.",
+   "Thanks again for the herbs, I've got news!",
+   "Got any new tunes today? I'm keen to hear one."
+  ],
+  "brief-4": [
+   "Hi there! Mind if I stop and listen for a bit?",
+   "That's a lovely little ukulele you've got there.",
+   "Is this a good spot for playing music?"
+  ],
+  "brief-6": [
+   "Hey Bob, how's your day going?",
+   "Got a minute before we rehearse?",
+   "Shall we play something together out here?"
+  ],
+  "brief-8": [
+   "Hello! Mind if I stop and listen for a bit?",
+   "That ukulele sounds really good from over here.",
+   "Can I hang about here for a minute? I'm trying to keep quiet."
+  ],
+  "brief-9": [
+   "Hi there! Mind if I stop and listen a minute?",
+   "Got a minute to chat? I'd love to hear your side.",
+   "Nice ukulele! You look like you're having a good day."
+  ],
+  "brief-10": [
+   "Hi there! Lovely day for a sit on the High Street.",
+   "That's a nice ukulele. Have you played it long?",
+   "Why is everybody in such a hurry today?"
+  ],
+  "brief-11": [
+   "Hi there! That ukulele sounds lovely today.",
+   "Has the news reached the High Street yet?",
+   "Everything finally turned out right for me today!"
+  ],
+  "after-jam": [
+   "Hi again! That was great fun out here.",
+   "Did we sound alright together just now?",
+   "My paws are still buzzing from all that music!"
+  ],
+  "after-song-on-stage": [
+   "Well, that was quite a song, wasn't it?",
+   "Are you all right? You look a bit stunned.",
+   "Hi there! How are you feeling after that one?"
+  ],
+  "cleared-on-stage": [
+   "Hi. Can I talk to you for a second?",
+   "The stage went quiet all of a sudden. You okay?",
+   "It's me! I think I owe you an explanation."
+  ],
+  "act1-bob-before-jam": [
+   "Hello there! That sounds really nice.",
+   "How's your day going so far?",
+   "Can I listen for a bit? I love music."
+  ],
+  "act1-bob-after-jam": [
+   "Hey again! That duet was really fun.",
+   "How's the busking going today?",
+   "Miss me? I'm back for more music!"
+  ],
+  "act2-bob-street": [
+   "Hi there! Your ukulele sounds really lovely.",
+   "Is this your corner? It's a great spot for music.",
+   "Hey, I'm a musician too, you know!"
+  ],
+  "act2-bob-in-band": [
+   "Hey, good to see you! How's it going?",
+   "That groove sounds really good today.",
+   "Ready to make some noise with me?"
+  ],
+  "act3-bob-felix": [
+   "Hello! I'm a reporter. Could I chat with you a minute?",
+   "Nice playing! I'm writing a piece on street musicians.",
+   "Press here! Any chance of an interview for the paper?"
+  ],
+  "act3-bob-cleared": [
+   "Hello again! Folks round here have got me all wrong.",
+   "Lovely tune. I could use some wise words today.",
+   "I'm trying to set things straight. Wish me luck?"
+  ]
+ },
+ "broody-mars": {
+  "base": [
+   "Hello there! Is this the bakery counter?",
+   "Wow, that's a lot of bread. Is it all yours?",
+   "Sorry, am I standing too close?"
+  ],
+  "brief-1": [
+   "Hello there! That smells amazing from over here.",
+   "Excuse me, is this the bakery counter?",
+   "I was hoping you could help me out a bit."
+  ],
+  "brief-2": [
+   "Hello! That bread smells amazing from over here.",
+   "Why are you sitting on all the loaves?",
+   "Is it me, or is everyone in a good mood today?"
+  ],
+  "a-year-on": [
+   "Wow, it smells amazing back here!",
+   "Hi! Is it busy at the bakery today?",
+   "Why are you sitting on all that bread?"
+  ]
+ },
+ "bruce-sproutsteen": {
+  "base": [
+   "Hi there! That's a lot of suitcases.",
+   "Looks like a busy night. Need a paw?",
+   "Is that your trolley? It looks heavy."
+  ],
+  "brief-1": [
+   "Evening! Busy night at the station?",
+   "Whoa, that's a lot of bags. Need a paw?",
+   "Is that your trolley? It looks well loved."
+  ],
+  "brief-2": [
+   "Evening! Busy night at the coach bay?",
+   "Hey, you look like you've been waiting for me.",
+   "What's the word around the station tonight?"
+  ],
+  "act1-2-bruce": [
+   "Hi there! Busy night at the coach station?",
+   "Wow, that's a lot of bags. Do you carry all of them?",
+   "Excuse me, am I standing in your way?"
+  ],
+  "act3-bruce-felix": [
+   "Hi there! Is this where the coaches come in?",
+   "Looks like a lot of luggage. Is it a busy day?",
+   "Excuse me, can I squeeze past with you here?"
+  ],
+  "act3-bruce-cleared": [
+   "Hi there! Still hauling bags tonight?",
+   "I think things might finally go my way today.",
+   "Wish me luck? I've got something big to do."
+  ]
+ },
+ "bug-walker": {
+  "base": [
+   "Hello there! That's a lot of leads you've got.",
+   "Whoa, are those all bugs on the leads?",
+   "Can I help? It looks pretty tangled from here."
+  ],
+  "brief-1": [
+   "Hello! Looks like you've got your claws full.",
+   "Whoa, what's going on with all those leads?",
+   "Can I squeeze past? I'm in a bit of a hurry."
+  ],
+  "brief-2": [
+   "Hello! That's a lot of bugs you've got there.",
+   "Whoa, are all those leads tangled up?",
+   "Hi! Is it okay if I say hello to the snail?"
+  ]
+ },
+ "charli-d-emu-lio": {
+  "base": [
+   "Hi there! You look like you're having fun.",
+   "Whoa, are you dancing right now?",
+   "Hey, can I stand here and watch for a bit?"
+  ],
+  "brief-1": [
+   "Hi! Wow, you move really fast.",
+   "What are you doing? You're never still!",
+   "Can I watch? That looks really fun."
+  ],
+  "brief-2": [
+   "Hi! Your feet haven't stopped once since I walked up.",
+   "Hey, what's got you so excited today?",
+   "Anything big happening online today?"
+  ]
+ },
+ "cluck-berry": {
+  "base": [
+   "Hi there! Is this the checkout?",
+   "Wow, that's a fancy hairdo you've got!",
+   "Excuse me, can I come through? I'm new here."
+  ],
+  "brief-1": [
+   "Hello there! Is this the checkout by the door?",
+   "Busy day at the Co-op today?",
+   "Mind if I come through your till?"
+  ],
+  "brief-2": [
+   "Hello there! Busy morning at the checkout?",
+   "Hey, you look like you've been expecting me!",
+   "Morning! Anything exciting going on today?"
+  ],
+  "a-year-on": [
+   "Hello! How's the checkout treating you today?",
+   "Hi there! Does the shop have a bit of everything?",
+   "Hey! What's been on your mind lately?"
+  ]
+ },
+ "colonel": {
+  "base": [
+   "Hello there! Nice hat, it's really wide.",
+   "Excuse me, do you work around here?",
+   "Hi! I just got here and I'm hoping to find my way."
+  ],
+  "tea-break": [
+   "Hello! Is this your studio?",
+   "Is this a tea break?",
+   "Mind if I just stand here a moment?"
+  ]
+ },
+ "coop-shopper-onion": {
+  "base": [
+   "Hello there! Is that a deerstalker hat?",
+   "Why is everyone in here so serious about bread?",
+   "Hi! Do you come to the Co-op a lot?"
+  ],
+  "situation-1": [
+   "Hello there! Are you looking for something?",
+   "Is something wrong with the shelf behind me?",
+   "Excuse me, can I ask what you're up to?"
+  ],
+  "brief-1": [
+   "Hello there! Nice hat. Are you shopping too?",
+   "You look busy. What are you up to in here?",
+   "Excuse me, is it just me or is it very quiet today?"
+  ],
+  "brief-2": [
+   "Hello there! Is that a magnifying glass?",
+   "Evening! Everyone's been talking about today.",
+   "Excuse me, why are you squeezing that loaf?"
+  ],
+  "a-year-on": [
+   "Hello again! Still squeezing the loaves?",
+   "You look very serious today. What are you up to?",
+   "Anything exciting happening in the shop today?"
+  ]
+ },
+ "coop-shopper-radish": {
+  "base": [
+   "Hi there! Busy day at the Co-op?",
+   "Excuse me, am I in your way?",
+   "Wow, you look like you're in a hurry!"
+  ],
+  "brief-1": [
+   "Hello there! That's quite a full basket you've got.",
+   "Sorry, am I in your way? You look very busy.",
+   "Excuse me, is the soup any good in this shop?"
+  ],
+  "brief-2": [
+   "Hello! Looks like you've got lots to buy today.",
+   "Do you always shop with such a full basket?",
+   "Morning! Have you heard what's been going on in the village?"
+  ]
+ },
+ "cop": {
+  "base": [
+   "Hello, officer! Is everything all right here?",
+   "Are you keeping an eye on the whole station?",
+   "Excuse me, can I ask you something?"
+  ],
+  "brief-1": [
+   "Hello there! Is this Punland?",
+   "What's the yellow line for?",
+   "Excuse me, can I stop here a moment?"
+  ],
+  "brief-2": [
+   "Hello again, officer! Still guarding the station?",
+   "Is it a busy day on the beat?",
+   "I'm trying to get somewhere. Can you help me?"
+  ],
+  "brief-3": [
+   "Hello again, officer! I picked up a map.",
+   "I'm still trying to get to The Three Crows.",
+   "Guess where I've just been, officer?"
+  ],
+  "brief-4": [
+   "Hello again, officer! Still guarding the station?",
+   "I'm just checking I'm headed the right way.",
+   "Is it okay if I ask you something else?"
+  ],
+  "brief-5": [
+   "Hello again, officer! Nice to see you.",
+   "Quiet day at the station?",
+   "Word travels fast around here, doesn't it?"
+  ],
+  "brief-6": [
+   "Hello, officer! Nice hat you've got there.",
+   "What's going on around here, officer?",
+   "Mind if I hang about the station for a bit?"
+  ],
+  "brief-7": [
+   "Officer, I promise I didn't do anything wrong!",
+   "Any news about my flat on the High Street?",
+   "Go on, ask me anything. I've got nothing to hide."
+  ],
+  "prime-slot-night": [
+   "Hello again! Still guarding the station?",
+   "How's the beat tonight? Anything going on?",
+   "Evening! Everyone seems to be heading somewhere."
+  ],
+  "chatty": [
+   "Hello again! Mind if I stop and chat a while?",
+   "What are you up to today, officer?",
+   "I've got all afternoon, if you feel like talking."
+  ],
+  "after-photo": [
+   "Hello again, officer! Still guarding the station?",
+   "That photo shoot was fun. You looked very important!",
+   "Hope all that posing didn't tire you out, officer."
+  ]
+ },
+ "dolly-partridge": {
+  "base": [
+   "Hi there! You look really busy.",
+   "Wow, that's a lot of plates you've got!",
+   "Excuse me, can I talk to you for a second?"
+  ],
+  "brief-1": [
+   "Hello there! Looks like you're run off your feet.",
+   "Excuse me, miss, have you got a second to talk?",
+   "Whoa, that's a lot of plates! Need a paw?"
+  ],
+  "brief-2": [
+   "Hi there! I'm not in trouble anymore, you know.",
+   "Did you hear? It was Bark Anthony all along!",
+   "Look at me, a free cat with a big show tonight!"
+  ],
+  "act1-2-dolly": [
+   "Hi there! Looks like you're really busy.",
+   "Wow, that's a lot of plates. Need a hand?",
+   "Excuse me, do you have a second to talk?"
+  ],
+  "act3-dolly-felix": [
+   "Good evening, ma'am! Mind if I take a few notes?",
+   "Hello! I'm doing a big story on this pub.",
+   "Don't mind me, I'm just here on official business."
+  ],
+  "act3-dolly-cleared": [
+   "Hi there! I think it's all sorted out now.",
+   "Have you heard? Nobody's blaming me anymore!",
+   "Did you see all that fuss tonight? It's finally over!"
+  ]
+ },
+ "egg-sheeran": {
+  "base": [
+   "Hello! Sorry, did I walk up at a bad moment?",
+   "Is that a tiny guitar on your back?",
+   "Wow, this is a big shop. Can I look around?"
+  ],
+  "brief-1": [
+   "Hello! I'm new around here, just having a look.",
+   "That's a tiny guitar on your back. Do you play?",
+   "Just a regular shopper here, nothing to see!"
+  ],
+  "brief-2": [
+   "Hello! Busy day at the shelves?",
+   "Hi! I've had quite a day, I can tell you.",
+   "Hey, I'm finally off the hook. It feels brilliant!"
+  ],
+  "a-year-on": [
+   "Hello again! Still stacking shelves, I see.",
+   "Is it a busy day in the middle aisle?",
+   "Sorry, am I in your way?"
+  ]
+ },
+ "eggy-pop": {
+  "base": [
+   "Hello! Is it okay if I come in?",
+   "Whoa, you look very serious about guarding that door.",
+   "Excuse me, I'm new in town. Can I just walk past?"
+  ],
+  "brief-1": [
+   "Hello there! I'm new in Punland.",
+   "Wow, you look very serious standing by the door.",
+   "Is it okay if I come in and look around?"
+  ],
+  "brief-2": [
+   "Hello there! Is it a busy night at the Co-op?",
+   "Do you stand by this door all day long?",
+   "I only came in to look around, is that all right?"
+  ],
+  "brief-3": [
+   "Hi! Good news, everyone knows I didn't do it now.",
+   "Still guarding the door? I've had a wild few days.",
+   "I'm playing the big slot tonight, can you believe it?"
+  ],
+  "egg-laid": [
+   "Whoa, are you all right?",
+   "Hi! You look a bit shaken up.",
+   "That was some jump, even for a guard!"
+  ],
+  "a-year-on": [
+   "Hello! Is it okay if I come in?",
+   "You look very serious standing there.",
+   "Is something wrong? You stopped me."
+  ],
+  "act1-hiccups": [
+   "Hi there! Do you work here?",
+   "Why are you standing by the door?",
+   "Excuse me, can I come in and look around?"
+  ],
+  "act1-after-egg": [
+   "Sorry, did I give you a fright?",
+   "Whoa, you jumped a mile just then!",
+   "Are you all right? You look a bit rattled."
+  ],
+  "act2-eggy": [
+   "Hello! Nice vest. Do you work here?",
+   "Um, am I in trouble?",
+   "Whoa, you look like you take this very seriously."
+  ],
+  "act3-eggy-felix": [
+   "Hello! Mind if I ask you a few questions?",
+   "That looks like a tough job, guarding the door.",
+   "Don't mind me, I'm just having a look around."
+  ],
+  "act3-eggy-cleared": [
+   "Hello there. You look a bit worked up.",
+   "Seen anything odd around the shop today?",
+   "I'm trying to clear my name. Can you help?"
+  ]
+ },
+ "elvis-parsley": {
+  "base": [
+   "Hello there! Nice quiff you've got.",
+   "Is this stool taken? You look comfy.",
+   "You look like you've been here a long while."
+  ],
+  "situation-1": [
+   "Hi there! Nice shades, by the way.",
+   "What are you up to over here at the end of the bar?",
+   "Excuse me, you look like you've got a lot to say."
+  ],
+  "brief-1": [
+   "Evening! Is this stool taken?",
+   "That's a very shiny quiff you've got there.",
+   "Hi! Do you sit here a lot?"
+  ],
+  "brief-2": [
+   "Hello! Could I have a word with you?",
+   "That's a great quiff. You look like someone famous.",
+   "I heard you joined a band. What's that like?"
+  ],
+  "brief-3": [
+   "Hi there! Mind if I sit with you a minute?",
+   "What's it like on that stool, watching the bar?",
+   "Everyone in here seems awfully excited about something."
+  ],
+  "brief-4": [
+   "Hello! Things turned out all right in the end.",
+   "I'm cleared! Everyone knows the truth now.",
+   "Bark Anthony did it and ran off. Can you believe it?"
+  ],
+  "in-your-band": [
+   "Morning! Did you sleep okay?",
+   "You look ready for a big day.",
+   "Hey, how are you holding up?"
+  ],
+  "after-song-on-stage": [
+   "Hello again! Have you got a minute to chat?",
+   "Whoa, what a gig! Did that really just happen?",
+   "You look like you need a sit-down after that."
+  ],
+  "cleared-on-stage": [
+   "Hello again! You're still up here on the stage.",
+   "Why is it so quiet up here all of a sudden?",
+   "Are you all right standing up here all by yourself?"
+  ],
+  "act1-2-elvis": [
+   "Hi there! Nice shades. Is this seat taken?",
+   "You look like you've seen a lot of nights in here.",
+   "Excuse me, are you the singer on the poster?"
+  ],
+  "act3-elvis-felix": [
+   "Good evening, sir. I'm from the newspaper.",
+   "Excuse me, could I interview you for the paper?",
+   "Press here! Got a minute for a few questions?"
+  ],
+  "act3-elvis-cleared": [
+   "Hello again! How's the bar been treating you?",
+   "Did I miss anything while I was out?",
+   "I think I'm nearly ready to play on that stage."
+  ]
+ },
+ "frank-sinatrout": {
+  "base": [
+   "Hello there! Is this seat taken?",
+   "That's a really nice hat you've got on.",
+   "You look like you've seen a lot of nights in here."
+  ],
+  "situation-1": [
+   "Hello there! Is this seat taken?",
+   "That's a very fancy hat you've got on.",
+   "Excuse me, you look like you've been here a while."
+  ],
+  "brief-1": [
+   "Evening! Is anyone sitting at this table?",
+   "Nice hat. Do you always sit here alone?",
+   "Hi! Got a minute to chat with a stranger?"
+  ],
+  "brief-2": [
+   "Hello! Got a minute to talk?",
+   "That's a really smooth hat you're wearing.",
+   "I'd love to hear your side of the story."
+  ],
+  "brief-3": [
+   "Evening. Busy night in here, isn't it?",
+   "Why is everyone whispering over their drinks?",
+   "Mind if I sit a minute? My paws are tired."
+  ],
+  "brief-4": [
+   "Evening! Mind if I sit down for a minute?",
+   "You look like you're having a quiet night.",
+   "I made it through the day, and I could use a friendly face."
+  ],
+  "in-your-band": [
+   "Morning, Frank! Ready for another day?",
+   "What are you up to over here?",
+   "Hey, I've been working on our sound all day!"
+  ],
+  "after-song-on-stage": [
+   "Hi, that was some song, wasn't it?",
+   "How are you holding up in there?",
+   "Are you ready for the next one?"
+  ],
+  "cleared-on-stage": [
+   "Hello again. You're still up here on stage.",
+   "Hey, it's me! Did you miss me?",
+   "Everyone else went off. Why are you still here?"
+  ],
+  "act1-2-frank": [
+   "Hi there. Is it okay if I come over?",
+   "That's a fancy hat for a fish in a bowl.",
+   "You look like you've got a lot on your mind."
+  ],
+  "act3-frank-felix": [
+   "Evening, sir. I'm here for the paper. Got a minute?",
+   "I'm writing about Punland's great singers. Can I sit?",
+   "You look like somebody famous. Mind if I get your story?"
+  ],
+  "act3-frank-cleared": [
+   "Evening! That's a fine hat you've got on.",
+   "Quiet night here. Mind if I drink to it with you?",
+   "I'm doing this my own way, whatever anyone says."
+  ]
+ },
+ "gordon-ram-sey": {
+  "base": [
+   "Hello! Wow, that smells really good in here.",
+   "What are you cooking? It looks amazing!",
+   "Sorry to barge in, I just walked in through the door."
+  ],
+  "brief-2": [
+   "Hello! Sorry, is it okay if I come in?",
+   "Wow, something smells really good in here!",
+   "I've never seen a kitchen this busy before!"
+  ],
+  "brief-3": [
+   "Hi! Wow, this kitchen smells amazing.",
+   "Is that your pantry over there?",
+   "Can I just have a quick look around in here?"
+  ],
+  "brief-4": [
+   "Hi, chef! Your kitchen smells amazing.",
+   "Are you shouting at the pots again?",
+   "I'm ready to start. Any last words?"
+  ],
+  "brief-5": [
+   "Chef, did you like the omelette?",
+   "Hi again! Is the kitchen always this busy?",
+   "Can I stay and watch you cook for a bit?"
+  ],
+  "brief-6": [
+   "Hi, chef! Here's your twenty.",
+   "Is the kitchen quiet now that the omelette's done?",
+   "I didn't need the money, so I'm bringing it back!"
+  ],
+  "brief-7": [
+   "Hi, chef! Can I come in for a second?",
+   "Sounds like the kitchen's loud tonight!",
+   "What's all that clattering about back here?"
+  ],
+  "brief-8": [
+   "Hello! Is this the kitchen? It smells amazing.",
+   "What are you cooking so fast over there?",
+   "Sorry, I just wandered in. Can I watch for a bit?"
+  ],
+  "brief-9": [
+   "Hi, chef! Did you hear the news?",
+   "Is it true I'm off the hook now?",
+   "You're shouting less than usual. What's going on?"
+  ],
+  "act1-stranger": [
+   "Hi there! That's a very tall hat.",
+   "Sorry, am I in the way?",
+   "Wow, it smells amazing in here!"
+  ],
+  "act1-testing": [
+   "Hi again, chef! Is the kitchen always this busy?",
+   "I'm back. How's the cooking going today?",
+   "Chef, I really want to get this right. Any advice?"
+  ],
+  "act1-passed": [
+   "Hello again! How's the kitchen going?",
+   "You look deep in thought, chef.",
+   "Got a minute? I'm keen to hear what you think."
+  ],
+  "act2-gordon": [
+   "Hi again! Smells busy in here.",
+   "Is it okay if I stand around in the kitchen?",
+   "Wow, you're really the boss in here, huh?"
+  ],
+  "act3-gordon-felix": [
+   "Hello! It smells amazing in here.",
+   "What's cooking today? It looks really busy.",
+   "Can I just have a quick look around your kitchen?"
+  ],
+  "act3-gordon-cleared": [
+   "Chef, I promise I didn't do it. I'm innocent!",
+   "Hi again, Chef! Everyone's talking about me, huh?",
+   "So, Chef, what's the verdict on me?"
+  ]
+ },
+ "hare-styles": {
+  "base": [
+   "Hello! Are you here for the gig tonight?",
+   "Wow, quite a crowd out here, isn't there?",
+   "Excuse me, is this a good spot to watch from?"
+  ],
+  "situation-1": [
+   "Hi! Are you here for the show too?",
+   "Great turnout tonight, huh?",
+   "Is this a good spot to watch from?"
+  ],
+  "situation-2": [
+   "Hi there! Are you waiting for the show to start?",
+   "Excuse me, what are you doing over here?",
+   "That's a very fancy pink boa you've got on!"
+  ],
+  "brief-1": [
+   "Hi there! Nice boa. Is it new?",
+   "What are you up to over by the lettuce?",
+   "Excuse me, you look like you're waiting for something."
+  ],
+  "brief-2": [
+   "Hello there! Nice suit, it's very pastel.",
+   "Excuse me, is that a real feather boa?",
+   "Hi! Sorry to bother you, I'm new around here."
+  ],
+  "brief-3": [
+   "Hello there! Are you waiting for something?",
+   "Lots of people here tonight, aren't there?",
+   "You look like you're having a good evening!"
+  ],
+  "brief-4": [
+   "Hello there! Busy night, isn't it?",
+   "Why's everyone buzzing around the place tonight?",
+   "Excuse me, is there something big happening?"
+  ],
+  "brief-5": [
+   "Hello. Do I look familiar to you?",
+   "What a night. Are you holding up okay?",
+   "You're staring at me. Have I got something on my face?"
+  ],
+  "brief-6": [
+   "Hello again! That basement show was something, wasn't it?",
+   "I think I owe you a confession about the basement.",
+   "You're giving me a funny look. Have I got something on my face?"
+  ],
+  "in-your-band": [
+   "Morning! Did you sleep okay?",
+   "You look like you're in a good mood today.",
+   "Hey! Ready for another busy day?"
+  ],
+  "after-song-on-stage": [
+   "Hi! I saw you up there just now.",
+   "Are you heading back on already?",
+   "That was something, wasn't it?"
+  ],
+  "after-song-in-crowd": [
+   "Hello! Are you all right?",
+   "You look a bit teary. What happened?",
+   "Were you dancing just now?"
+  ],
+  "act1-2-hare": [
+   "Hi there! Nice boa, it's really pink.",
+   "What are you doing with all that lettuce?",
+   "Excuse me, are you hiding from someone?"
+  ],
+  "act3-hare-felix": [
+   "Hello there! I'm from the local paper. Got a minute?",
+   "What brings you to this shop? I'm writing it up for the paper.",
+   "Could I get a quick interview for the paper, please?"
+  ],
+  "act3-hare-cleared": [
+   "Hello again! Is it all right if I come over?",
+   "Did it work? Does anybody know it's me?",
+   "I'm back! Are you nervous about tonight?"
+  ]
+ },
+ "henny-lennox": {
+  "base": [
+   "Hello! I'm new in town. Is this the place to be?",
+   "You look very busy up there at that window.",
+   "Excuse me, is it all right if I come up the steps?"
+  ],
+  "brief-1": [
+   "Hello! Are you the manager here?",
+   "Is this the shop's front window?",
+   "Excuse me, can I come in and look around?"
+  ],
+  "brief-2": [
+   "Hello! Is this the Co-op manager's window?",
+   "Excuse me, is it all right if I come up the steps?",
+   "This place looks busy. Is it always like this?"
+  ],
+  "brief-3": [
+   "Hello! Is this the manager's window?",
+   "Busy day at the Co-op?",
+   "Hi! You look like you've got news for me."
+  ],
+  "a-year-on": [
+   "Hello! Are you the manager of this place?",
+   "How's everything running at the shop today?",
+   "Everything here seems so neat and on time!"
+  ]
+ },
+ "husk": {
+  "base": [
+   "Hi there! You spotted me fast.",
+   "Wow, you have really good ears!",
+   "Hello! Are you waiting for somebody?"
+  ],
+  "brief-1": [
+   "Hello! Is this the detective office?",
+   "You look very busy in here. What's going on?",
+   "Can I come in? I think I need some help."
+  ],
+  "brief-2": [
+   "Hello! You must be one of the detectives.",
+   "You look very excited about something.",
+   "Are you the ones who are helping me?"
+  ],
+  "brief-3": [
+   "Hello! Are you two working on something?",
+   "You look busy. Found anything yet?",
+   "Any luck with the case, detective?"
+  ],
+  "brief-4": [
+   "Hello! You two look busy. Any luck today?",
+   "You seem excited. What have you been sniffing out?",
+   "Can I help with anything? I'm good at looking around!"
+  ],
+  "brief-5": [
+   "Hi there! You look busy today.",
+   "What are you two up to right now?",
+   "Is it a good day to be a detective?"
+  ],
+  "brief-6": [
+   "You're back! You shot out of there like a rocket.",
+   "Are you alright? You look a bit out of breath.",
+   "Well, that's been quite a day, hasn't it?"
+  ],
+  "brief-7": [
+   "Hi there! You look a bit out of breath.",
+   "What happened to you? You're covered in bits.",
+   "Evening! Are you out on a case?"
+  ],
+  "bark-flat": [
+   "Husk? What are you doing in here?",
+   "Hello, Husk! Didn't expect to see you here.",
+   "Whoa, this place is a mess. Have you looked around?"
+  ],
+  "after-song": [
+   "Hello there! Are you having a good night?",
+   "What are you doing down here?",
+   "Excuse me, did you hear something just now?"
+  ],
+  "act3-husk-early": [
+   "Hello! Nice cap. You look like a real detective.",
+   "So, what happens now, detective?",
+   "I'm ready to get started whenever you are!"
+  ],
+  "act3-husk-cheese": [
+   "Hi there! You look like you're on to something.",
+   "What are you sniffing around for?",
+   "Can I help you look for whatever it is?"
+  ],
+  "act3-husk-bark-flat": [
+   "Hi there! You look like you're on to something.",
+   "What have you been getting up to today?",
+   "Found any good clues lately?"
+  ],
+  "act3-husk-show": [
+   "Evening! You two look like you're up to something.",
+   "What's got you so wound up tonight?",
+   "Any news on the case, detective?"
+  ],
+  "act3-husk-cleared": [
+   "Hi there! Any luck with my case yet?",
+   "Please tell me you've got some good news!",
+   "You look busy. Did the detective work pay off?"
+  ]
+ },
+ "jimi-hendricks": {
+  "base": [
+   "Hi there! That looks like quite a performance.",
+   "Whoa, what are you doing with your wings?",
+   "Can I watch? You look like you're having a great time."
+  ],
+  "situation-1": [
+   "Hello! You look like you're having a great time.",
+   "Whoa, what are you doing with your wings?",
+   "Mind if I stand next to you? This place is loud!"
+  ],
+  "situation-2": [
+   "Hi there! You look like you're really rocking out.",
+   "Whoa, what are you doing with your wings?",
+   "Hey, can I watch? I'm new in town."
+  ],
+  "brief-1": [
+   "Hi there! You look like you're really rocking out.",
+   "Whoa, what are you doing with your wings?",
+   "Mind if I watch? I'm new in town."
+  ],
+  "brief-2": [
+   "Hi there! That's some wild air guitar.",
+   "What are you up to out here?",
+   "Wow, you look like you're really feeling it!"
+  ],
+  "brief-3": [
+   "Hi! You look like you're really rocking out.",
+   "Whoa, what's that you're doing?",
+   "Can I watch? I love music!"
+  ],
+  "brief-4": [
+   "Hi! I saw you rocking out from across the street.",
+   "Is it true you've joined a band lately?",
+   "Got a minute? The paper wants your side of it."
+  ],
+  "brief-5": [
+   "Hi there! You look like you're really rocking out.",
+   "What are you playing? I can't hear a guitar.",
+   "Is something going on in town today?"
+  ],
+  "brief-6": [
+   "Hi again. Remember me from the basement?",
+   "Wild night, huh? I saw the whole thing.",
+   "Do I look a bit familiar to you now?"
+  ],
+  "brief-7": [
+   "Hi there! Good to see you again.",
+   "I guess you've got something to say to me.",
+   "Okay, I can explain everything, honest!"
+  ],
+  "in-your-band": [
+   "Morning! How's the day treating you?",
+   "Hey! What are you up to over here?",
+   "Ready for another big day, are you?"
+  ],
+  "after-song-on-stage": [
+   "Hello! I watched the whole show just now.",
+   "You looked like you were having a great time up there.",
+   "Have you got a minute for a quick chat?"
+  ],
+  "after-song-in-crowd": [
+   "Hi! That was quite a show, wasn't it?",
+   "Were you playing along just now?",
+   "You were really going for it with that air guitar!"
+  ],
+  "act1-2-jimi-pawned": [
+   "Hi! Your air guitar looks really loud.",
+   "What are you doing over here by the shop?",
+   "Wow, you play so fast! Can I watch?"
+  ],
+  "act2-jimi-lead": [
+   "Hi! You look like you're in a great mood today.",
+   "How's the playing going these days?",
+   "You look ready to rock the whole village!"
+  ],
+  "act3-jimi-felix": [
+   "Hello! I'm from the local paper. Nice air guitar!",
+   "Excuse me, I'm a reporter. What are you playing there?",
+   "Can I interview you for the paper? It'd be great!"
+  ],
+  "act3-jimi-cleared": [
+   "Hi! Can I tell you what really happened?",
+   "I think there's been a big mix-up about me.",
+   "You won't believe the day I've had!"
+  ]
+ },
+ "kale-ie-jenner": {
+  "base": [
+   "Hi there! Is that a camera you're holding?",
+   "Wow, you look really glamorous. Can I say hello?",
+   "Hey, am I standing in the way of something?"
+  ],
+  "brief-1": [
+   "Hi there! Sorry, am I interrupting something?",
+   "Is that a camera you're holding up?",
+   "Wow, you look really glossy. Can I say hello?"
+  ],
+  "brief-2": [
+   "Hi! Wow, you really are glowing today.",
+   "What's everyone talking about online today?",
+   "Are you filming right now? Can I watch?"
+  ]
+ },
+ "kim-kar-dachshund": {
+  "base": [
+   "Hi there! Sorry, am I interrupting something?",
+   "Wow, are you getting your picture taken?",
+   "Excuse me, can I stand here for a moment?"
+  ],
+  "brief-1": [
+   "Hello! Could I ask you a few things?",
+   "Are you in the middle of a photo shoot?",
+   "I'd love to hear your story, if you'll tell it!"
+  ],
+  "brief-2": [
+   "Hello! Your coat looks really fancy.",
+   "Were you at the festival last night?",
+   "I'm so glad I found you! Everyone's talking about you."
+  ]
+ },
+ "kurt-cobbain": {
+  "base": [
+   "Hi there! You look like you've got a lot on your mind.",
+   "Hey, is that wall giving you any trouble?",
+   "Nice cardigan! Did something nibble on it?"
+  ],
+  "situation-1": [
+   "Hi there! Mind if I stand over here?",
+   "You look like you're having a rough night.",
+   "Wow, this place is loud! Do you come here a lot?"
+  ],
+  "situation-2": [
+   "Hi there! You look like you're having a day.",
+   "Are you just hanging around here?",
+   "Hey, mind if I come over and say hello?"
+  ],
+  "brief-1": [
+   "Hi again! How's your day going?",
+   "You look like you're doing a lot of nothing.",
+   "Mind if I stand here with you for a bit?"
+  ],
+  "brief-2": [
+   "Hey, it's good to see you again.",
+   "What have you heard about me lately?",
+   "Any news from The Kernels?"
+  ],
+  "brief-3": [
+   "Hi there! Could I ask you a couple of things?",
+   "You look like someone with a really good story.",
+   "Hello! What's it like being you around here?"
+  ],
+  "brief-4": [
+   "Hi there! You look like you're waiting for something.",
+   "Sorry, am I bothering you? I just wanted to say hello.",
+   "Hey, can I talk to you for a second?"
+  ],
+  "brief-5": [
+   "Hi there. You look like you're having a day.",
+   "What's everyone being so loud about around here?",
+   "Mind if I stand here a minute? It's busy today."
+  ],
+  "brief-6": [
+   "Hey. That was a pretty wild show down there.",
+   "Are you okay? You look kind of stuck up here.",
+   "Okay, I can explain about the glasses."
+  ],
+  "brief-7": [
+   "Hey, you were down in the basement too, weren't you?",
+   "You look like you've been thinking about something.",
+   "Hi again! You seem a bit different to me now."
+  ],
+  "in-your-band": [
+   "Hey, there you are! How's your day going?",
+   "You look like you've been thinking about something.",
+   "I was hoping I'd run into you today!"
+  ],
+  "after-song-on-stage": [
+   "Hello again! I caught that last song from the crowd.",
+   "How are you feeling after that one?",
+   "You look moody. Is that a good moody or a bad one?"
+  ],
+  "after-song-in-crowd": [
+   "Hi there! That was some crowd, wasn't it?",
+   "You're not clapping. Is something up?",
+   "Mind if I squeeze in next to you?"
+  ],
+  "act1-2-kurt": [
+   "Hi there! You look like you're having a day.",
+   "Excuse me, is everything okay?",
+   "I'm new in town. Can I say hello?"
+  ],
+  "act3-kurt-felix": [
+   "Hi there! Have you got a minute for a few questions?",
+   "Mind if I ask what it's like being in a band?",
+   "Any words for the readers at home?"
+  ],
+  "act3-kurt-cleared": [
+   "Hey, how's it going?",
+   "I'm nearly ready to play. Any words for me?",
+   "Still sulking, or is that just how you look?"
+  ]
+ },
+ "landlord": {
+  "base": [
+   "Hello there! Nice cardigan.",
+   "Are you looking for something in here?",
+   "Excuse me, sir, you look a bit stuck!"
+  ],
+  "situation-1": [
+   "Hi there! Nice cardigan. Are you doing your shopping?",
+   "Excuse me, you look like you're searching for something.",
+   "Hello! Is this a good shop? I'm new in town."
+  ],
+  "brief-2": [
+   "Hello there! Do you live around here?",
+   "Excuse me, you look like you're busy shopping.",
+   "Hi! I'm new in Punland and I'm looking for a place."
+  ],
+  "brief-3": [
+   "Hi there! Nice cardigan, are you doing your shopping?",
+   "Excuse me, are you looking for something in particular?",
+   "Hello! I'm new in town, and this shop looks very busy."
+  ],
+  "brief-4": [
+   "Oh, hello! Fancy meeting you in the Co-op.",
+   "Doing your weekly shop?",
+   "Excuse me, is this where you buy your cardigans?"
+  ],
+  "brief-6": [
+   "Oh, hello there! Do you shop here a lot?",
+   "Everyone's staring at me. Is something going on?",
+   "Nice cardigan! You look like you own the place."
+  ],
+  "brief-5": [
+   "Hello! That's a very smart cardigan.",
+   "What's the velvet rope for?",
+   "Is it all right if I come in and look around?"
+  ],
+  "brief-5-let-in": [
+   "Hello there! Is it all right if I come in?",
+   "Is this place yours? It's really something.",
+   "Mind if I have a good look around in here?"
+  ],
+  "act1-no-job": [
+   "Hi there! Do you work here at the Co-op?",
+   "Excuse me, sir, nice cardigan! Got a minute?",
+   "I'm new in town and kind of lost. Can you help?"
+  ],
+  "act1-hired": [
+   "Hello! That's a very smart cardigan.",
+   "Doing your weekly shop? Anything good in the Co-op?",
+   "Big news around here: I finally got a job!"
+  ],
+  "tenant": [
+   "Hello again! Fancy seeing you in the Co-op.",
+   "Is that you, landlord? I live on your street now!",
+   "Excuse me, I just wanted to say hi."
+  ],
+  "act3-tour-closed": [
+   "Good day, sir! I'm just a perfectly ordinary visitor.",
+   "Hello! What's going on here, then?",
+   "Can I come in and have a look around?"
+  ],
+  "act3-tour-open": [
+   "Good day! Could I have a moment of your time?",
+   "Hello! Would it be all right if I came in?",
+   "I'd love to ask you a few things, if that's okay."
+  ],
+  "act3-cleared": [
+   "Hello! Nice cardigan, you look very comfy.",
+   "Doing your weekly shop? Is the Co-op any good?",
+   "Hi there! Got a minute to chat with a cat?"
+  ]
+ },
+ "mariah-carrot": {
+  "base": [
+   "Wow, that's a lot of singing. Hello!",
+   "Are you doing scales or something?",
+   "Excuse me, I couldn't help hearing you from over there!"
+  ],
+  "situation-1": [
+   "Hi there! That's some warm-up you're doing.",
+   "Whoa, are you singing right now?",
+   "Excuse me, can I listen for a second?"
+  ],
+  "situation-2": [
+   "Wow, you look amazing in that sparkly gown!",
+   "Sorry, am I interrupting something?",
+   "Can I listen? I love music more than anything!"
+  ],
+  "brief-1": [
+   "Hello! You look really fancy. Are you famous?",
+   "Sorry, am I standing too close?",
+   "Excuse me, can I talk to you for a second?"
+  ],
+  "brief-2": [
+   "Wow, that's a fancy gown. Are you singing soon?",
+   "Excuse me, is that you making that amazing noise?",
+   "Can I listen? I love hearing someone warm up."
+  ],
+  "brief-3": [
+   "Hello! Your gown is really sparkly.",
+   "Excuse me, could I ask you a few things?",
+   "Wow, you look famous. Are you famous?"
+  ],
+  "brief-4": [
+   "Wow, are you warming up? That's a lot of voice!",
+   "Hi! You look amazing in that sparkly gown.",
+   "Excuse me, is it okay if I stand and listen?"
+  ],
+  "brief-5": [
+   "Hi there! I saw the whole thing from down here.",
+   "Well, that ended sooner than anyone expected, didn't it?",
+   "Remember me? We've met before, sort of."
+  ],
+  "brief-6": [
+   "Hello! You look amazing in that gown.",
+   "Um, I think we've met before, haven't we?",
+   "Were you down in the basement earlier?"
+  ],
+  "in-your-band": [
+   "Morning! Ready for another day?",
+   "What are you up to today?",
+   "Everyone's looking at you. Did I miss something?"
+  ],
+  "after-song-on-stage": [
+   "Hi! Have you got a second to talk?",
+   "Your voice up there was unbelievable!",
+   "Are you all heading back on stage soon?"
+  ],
+  "after-song-in-crowd": [
+   "Hi! You look amazing in that gown.",
+   "Wow, what a show. Were you watching too?",
+   "Excuse me, are you a singer as well?"
+  ],
+  "act1-2-mariah": [
+   "Wow, that's a sparkly gown. Hi there!",
+   "Are you warming up? You sound really loud.",
+   "Can I stand here and watch you for a bit?"
+  ],
+  "act3-mariah-felix": [
+   "Excuse me, could I ask you a few questions?",
+   "Hello! Have you got a minute to talk about your career?",
+   "I'd love to hear the whole story of how you got famous!"
+  ],
+  "act3-mariah-cleared": [
+   "Hello! Have you heard the rumours going round about me?",
+   "Someone's been telling fibs about me, and it's not fair.",
+   "I'm just trying to clear my name. Got a minute to talk?"
+  ]
+ },
+ "mayor": {
+  "base": [
+   "Hello! Is it okay if I come in?",
+   "This is a big office. Do you work here?",
+   "I just got to town. Can you help me?"
+  ],
+  "brief-1": [
+   "Hello! Is this the mayor's office?",
+   "Wow, that's a very long mane you've got!",
+   "I'm a musician, and I just got to town!"
+  ],
+  "brief-2": [
+   "Hello again! Nice to see you.",
+   "Is this a busy day at the office?",
+   "I'm hoping to play my first show soon!"
+  ],
+  "brief-3": [
+   "Hello again! Your office looks lovely today.",
+   "Is everything all right in town today?",
+   "I hoped I'd find you in. Got a minute?"
+  ],
+  "brief-4": [
+   "Hello! Is it all right if I come in for a moment?",
+   "Wow, this office is really grand. Are you the Mayor?",
+   "Knock knock! I hope I'm not interrupting anything."
+  ],
+  "brief-5": [
+   "Hello, Mayor! It's good to see you again.",
+   "Is that a new sash, or have I just never looked properly?",
+   "I've got big news, and I think you'll like it!"
+  ],
+  "act1-before-seal": [
+   "Hello! Are you the Mayor of this whole town?",
+   "This office is huge! Is it okay if I come in?",
+   "I'm a musician, and I'd love a minute of your time."
+  ],
+  "act1-after-seal": [
+   "Hello again, Madam Mayor! Lovely to see you.",
+   "Is it a busy day for a mayor?",
+   "I'm working hard to make it here in Punland!"
+  ],
+  "act2-mayor": [
+   "Hello, Mayor! Your office is really grand.",
+   "Did you hear us play? I think it went okay!",
+   "Hi! Is there anything I can do for Punland today?"
+  ],
+  "act3-mayor-felix": [
+   "Good day, Madam Mayor! Have you got a minute?",
+   "How are things at Town Hall today?",
+   "Any big news from Town Hall for me, ma'am?"
+  ],
+  "act3-mayor-cleared": [
+   "Hello, Mayor! I hope you know I'm not a bad cat.",
+   "Mayor, have you heard the rumours about me?",
+   "Do you still trust me, Mayor, after all the fuss?"
+  ]
+ },
+ "melonia": {
+  "base": [
+   "Hello! That's a lovely hat you're wearing.",
+   "Is this seat free? It's a bit crowded in here.",
+   "Wow, is this really the best table in the place?"
+  ],
+  "brief-1": [
+   "Good evening, ma'am. This is a very fancy table!",
+   "Is this seat free? My paws are awfully tired.",
+   "Wow, that's the biggest hat I've ever seen!"
+  ],
+  "brief-2": [
+   "Hello there! Everyone's looking at me tonight.",
+   "What's all the buzzing about?",
+   "Good evening! That's a very fancy hat."
+  ],
+  "act1-2-melonia": [
+   "Wow, that's a fancy hat. Hello!",
+   "Is that a handbag on your lap?",
+   "Excuse me, ma'am, may I stand here a moment?"
+  ],
+  "act3-melonia-felix": [
+   "Good evening, ma'am! I'm a reporter, you know.",
+   "Excuse me, could I ask you a few questions for the news?",
+   "You look very important! Could I write about you?"
+  ],
+  "act3-melonia-cleared": [
+   "Hello! That's quite a fancy table you've got.",
+   "Hi there! I'm hoping to make it as a musician.",
+   "Do you come here a lot? Everyone seems to know you."
+  ]
+ },
+ "ozzy-owlsbourne": {
+  "base": [
+   "Oh, sorry! Did I wake you up?",
+   "Hi there! You look like you're dozing off.",
+   "Excuse me, can I talk to you for a minute?"
+  ],
+  "situation-1": [
+   "Hi there! Sorry, did I wake you?",
+   "Is this a good spot for a nap?",
+   "Excuse me, you look really comfy up there."
+  ],
+  "situation-2": [
+   "Hi there! Sorry, did I wake you?",
+   "Excuse me, are you okay over there?",
+   "Wow, that's a great cape! Can I say hello?"
+  ],
+  "brief-1": [
+   "Hi there! Sorry, did I wake you?",
+   "You look really comfy over there.",
+   "Excuse me, is this a good spot for a nap?"
+  ],
+  "brief-2": [
+   "Hello there! Am I bothering you?",
+   "You look like you were just resting your eyes.",
+   "Excuse me, is this a good spot to stop and chat?"
+  ],
+  "brief-3": [
+   "Hello there! Do you have a minute to talk?",
+   "I'd really like to hear your side of the story.",
+   "That's a great cape! Can I ask you a few things?"
+  ],
+  "brief-4": [
+   "Hello there! You look very wide awake.",
+   "What's going on in town tonight?",
+   "Excuse me, is everybody hooting about something?"
+  ],
+  "brief-5": [
+   "Hello again. Remember me?",
+   "I was down in the basement too, you know.",
+   "Got a minute? I'd like to talk about tonight."
+  ],
+  "brief-6": [
+   "Hello again! I saw you down in the basement.",
+   "Did you have a good time at the basement show?",
+   "Do I look a bit familiar to you?"
+  ],
+  "act2-hungry": [
+   "Hello there! You look a bit glum.",
+   "What's happening over here?",
+   "Excuse me, can I talk to you for a minute?"
+  ],
+  "act2-fed": [
+   "Whoa, you just flipped out of the dark!",
+   "Hi there! Was that a cookie you just ate?",
+   "Got a minute? I've got something to ask."
+  ],
+  "in-your-band": [
+   "Morning! Did you get some rest?",
+   "You look comfy. Am I interrupting?",
+   "Wake up, we've got a busy day ahead!"
+  ],
+  "after-song-on-stage": [
+   "That was loud! Are you all right?",
+   "Hello! Were you playing up there just now?",
+   "You seem busy. What happens next?"
+  ],
+  "after-song-in-crowd": [
+   "Hi there! Are you enjoying the show?",
+   "You look pretty comfy in that cape.",
+   "Were you sleeping just now?"
+  ],
+  "act3-ozzy-felix": [
+   "Hello there! Do you have a minute to talk?",
+   "Excuse me, could I ask you a few questions?",
+   "Wow, that's a great cape! Who are you?"
+  ],
+  "act3-ozzy-cleared": [
+   "Hi there! How's your day going so far?",
+   "Are you awake, or just resting your eyes?",
+   "Hello! I'm a musician. Hope I'm not bothering you."
+  ]
+ },
+ "pew-die-pie": {
+  "base": [
+   "Hi there! Is it okay if I come over?",
+   "Whoa, what are you up to up here?",
+   "Wow, that's a lot of cables! Am I interrupting?"
+  ],
+  "brief-1": [
+   "Hello! That's quite a headset you've got there.",
+   "What are you up to here, with all those cables?",
+   "Mind if I hang around and watch? I'm new in town."
+  ],
+  "brief-2": [
+   "Hello up there! It's been quite a week for me.",
+   "Hi! Have you heard what's been going on lately?",
+   "You look like someone who knows all the news."
+  ]
+ },
+ "pidge-hilton": {
+  "base": [
+   "Hi there! Lovely sunglasses.",
+   "Is this a fancy place? It looks fancy.",
+   "Oh, sorry, am I standing on something?"
+  ],
+  "situation-1": [
+   "Hi there! Your sunglasses are really big.",
+   "Whoa, it looks busy in here. What's going on?",
+   "Hello! Can I come in and have a look around?"
+  ],
+  "brief-1": [
+   "Hello! Nice sunglasses. Are you staying here?",
+   "Excuse me, is this a hotel or something?",
+   "Wow, this looks fancy. Can I come in?"
+  ],
+  "brief-2": [
+   "Hello! Those sunglasses are really big and really shiny.",
+   "What are you up to today, just relaxing?",
+   "Hi! Is there any news around Punland today?"
+  ],
+  "interview": [
+   "Hello, and thanks for having me on the show.",
+   "I'm a bit nervous with all these cameras pointing at me.",
+   "I brushed my best whiskers just for the telly."
+  ]
+ },
+ "pub-patron-badger": {
+  "base": [
+   "Hello! Is this seat taken?",
+   "Sorry, am I in your way by the window?",
+   "Wow, this pub is so cozy. Can I sit here?"
+  ],
+  "brief-1": [
+   "Hello! Is it all right if I come over for a minute?",
+   "What are you two up to over here by the window?",
+   "Nice jacket! Is it always this quiet in here?"
+  ],
+  "brief-2": [
+   "Hello there! Is this seat taken?",
+   "You two look like you're having a good chat.",
+   "Heard I've had quite a day, haven't I?"
+  ]
+ },
+ "pub-patron-celery": {
+  "base": [
+   "Hello there! Is this seat taken?",
+   "Whatcha got there, some kind of puzzle?",
+   "Excuse me, you look like you're thinking hard."
+  ],
+  "brief-1": [
+   "Hello there. Is this seat taken?",
+   "You look very busy. What are you up to?",
+   "Mind if I sit near you for a bit?"
+  ],
+  "brief-2": [
+   "Hello! Is it all right if I stop by your table?",
+   "I'm off the hook now. Everyone knows it wasn't me!",
+   "I bet you've heard all about me by now, huh?"
+  ]
+ },
+ "pub-patron-goat": {
+  "base": [
+   "Hi there! Is this seat taken?",
+   "Wow, you look very comfy over there!",
+   "Mind if I come and sit with you?"
+  ],
+  "brief-1": [
+   "Hello there! Is this seat free?",
+   "Hi! What are you up to over here in the corner?",
+   "Mind if I come and say hello?"
+  ],
+  "brief-2": [
+   "Hi there! Have you heard anything today?",
+   "Hey, you look pretty happy about something!",
+   "Is everyone in here talking about me or what?"
+  ]
+ },
+ "pub-patron-grey-fox": {
+  "base": [
+   "Hello! That's a very fancy chair you've got.",
+   "Is this spot by the fire taken, or can I stand here?",
+   "Sorry, am I in your way? I'm new here."
+  ],
+  "brief-1": [
+   "Hello there! Is this seat by the fire taken?",
+   "Sorry, am I in your way? I only wanted to say hi.",
+   "You look like you run this whole place. Do you?"
+  ],
+  "brief-2": [
+   "Hello there! Everyone's looking at me tonight.",
+   "Is the whole pub talking about something?",
+   "Good evening! Mind if I sit by your fire a moment?"
+  ]
+ },
+ "pub-patron-onion": {
+  "base": [
+   "Hello there! Is this seat taken?",
+   "Are you all right over there?",
+   "Nice pub, isn't it? Do you come here a lot?"
+  ],
+  "brief-1": [
+   "Hello! Is it all right if I come over?",
+   "That's a lovely green coat. Is this seat free?",
+   "Hi! Is this your usual spot by the window?"
+  ],
+  "brief-2": [
+   "Hello! It's nice to see a friendly face in here.",
+   "Good evening! Is this a good spot for watching the street?",
+   "Things are looking up for me today, you know!"
+  ]
+ },
+ "pub-patron-parsnip": {
+  "base": [
+   "Hi there! This seems like a cozy spot.",
+   "You look really busy over there.",
+   "Can I sit with you for a minute?"
+  ],
+  "brief-1": [
+   "Good evening! Mind if I stop and say hello?",
+   "That pint's lasted a long time. Is it a good one?",
+   "Hi! Can I ask you something about this place?"
+  ],
+  "brief-2": [
+   "Evening! Mind if I come and say hello?",
+   "That's a lot of notebooks. Have you been here long?",
+   "Anything exciting going on tonight? I'm dying to know!"
+  ]
+ },
+ "pub-regular-badger": {
+  "base": [
+   "Hello there! Mind if I come over?",
+   "That stew smells amazing. Is it good?",
+   "Is this seat by the window taken?"
+  ],
+  "brief-1": [
+   "Evening! That stew smells really good.",
+   "Is this seat free by the window?",
+   "What are you having there, if you don't mind me asking?"
+  ],
+  "brief-2": [
+   "Evening! Looks like word got around about last night.",
+   "Is that a pint you're raising at me?",
+   "Mind if I sit a minute by the window?"
+  ]
+ },
+ "pub-regular-fox": {
+  "base": [
+   "Hello there! Busy evening in here, isn't it?",
+   "Are those chips any good? They smell great.",
+   "Excuse me, are you keeping an eye on something?"
+  ],
+  "act1-before-graffiti": [
+   "Hello! Are those chips any good?",
+   "What are you up to out here?",
+   "Is that your lunch? It looks a bit plain."
+  ],
+  "act1-after-graffiti": [
+   "Hello there! Nice afternoon for chips, isn't it?",
+   "Are you looking at the Co-op sign too?",
+   "Excuse me, did something about that sign catch your eye?"
+  ],
+  "situation-1": [
+   "Hello there! Mind if I say hi?",
+   "Those look like good chips. Is it a busy night?",
+   "Excuse me, you seem to know your way around here."
+  ],
+  "brief-1": [
+   "Hello there! Mind if I sit nearby?",
+   "Looks like you're having a nice evening.",
+   "Excuse me, is this a good spot for a quiet drink?"
+  ],
+  "brief-2": [
+   "Evening! This place sure is lively tonight.",
+   "Heard any good gossip lately?",
+   "Everyone's staring at me. What's the talk in here?"
+  ],
+  "following": [
+   "Thanks for coming along with me!",
+   "Ready when you are. It's just over here.",
+   "Think you can keep up with me?"
+  ],
+  "after-egg": [
+   "Evening! Did you hear that hen squawking too?",
+   "Hello! I think that hen really doesn't like me.",
+   "Hi there! You look like you've had a rough night."
+  ],
+  "act1-dry-chips": [
+   "Hello! How's your evening going?",
+   "Those chips look good. How are they?",
+   "Is everything all right, mister?"
+  ],
+  "act1-2-after-egg": [
+   "Hello! You look like you're in a good mood.",
+   "What's so funny over here?",
+   "Wow, that was a lot of fuss earlier, wasn't it?"
+  ],
+  "act2-fox": [
+   "Hello there! Nice waistcoat.",
+   "What are you up to over here?",
+   "Mind if I say hi? I'm new around here."
+  ],
+  "act3-fox-felix": [
+   "Good evening! I'm a reporter from the Punland Echo.",
+   "Mind if I ask a few questions for the Echo, sir?",
+   "Excuse me! I'm writing a big story for the Punland Echo!"
+  ],
+  "act3-fox-cleared": [
+   "Hello again! Do you recognize me?",
+   "Evening! Bet you can't tell who I am.",
+   "Was I easy to spot tonight?"
+  ]
+ },
+ "pub-regular-goat": {
+  "base": [
+   "Hello there! Is this a good pub?",
+   "Sorry, am I in your way?",
+   "Nice hat! Have you been sitting here long?"
+  ],
+  "situation-1": [
+   "Evening! Mind if I squeeze in at the bar?",
+   "Is this seat taken? It's been a long day.",
+   "You look like you know everything about this place."
+  ],
+  "bird-place-page": [
+   "Hello! Fancy seeing you in here.",
+   "What are you up to on here today?",
+   "Were you looking for me? I'm still new here."
+  ],
+  "bird-place-plan": [
+   "Did you see me put that page up just now?",
+   "Hello there! Mind if I ask what you think?",
+   "You were watching me, weren't you?"
+  ],
+  "bird-place-after": [
+   "Hello again! Is that the same stool as before?",
+   "What are you up to over there?",
+   "Can I tell you how it's all going?"
+  ],
+  "brief-1": [
+   "Hello there! Is this seat taken?",
+   "What are you chewing on over there?",
+   "Excuse me, you look like you know this pub well."
+  ],
+  "brief-2": [
+   "Hello again! You look pleased with yourself.",
+   "You've got a big grin on your face. Good evening?",
+   "Evening! Is this stool taken, or is it just yours?"
+  ],
+  "brief-3": [
+   "Evening! Busy night at the bar, isn't it?",
+   "Mind if I squeeze in next to you?",
+   "You look like you've had a long day, friend."
+  ],
+  "brief-4": [
+   "Evening! Have you heard what happened today?",
+   "It's all sorted, the Song Master's fine and I'm cleared!",
+   "I'm playing the prime slot tonight. Bit nervous, honestly."
+  ],
+  "act1-billy": [
+   "Hello there! Is this seat taken?",
+   "What are you up to over there?",
+   "Hi! Is this pub any good?"
+  ],
+  "act1-billy-cleaned": [
+   "Hello! How's your evening going?",
+   "That plate's spotless. Was it any good?",
+   "You look very pleased with yourself!"
+  ],
+  "act2-billy-feed": [
+   "Hello there! Mind if I come and say hi?",
+   "Excuse me, who are you? You look like a regular.",
+   "You seem to know this pub well. Got a minute?"
+  ],
+  "act2-billy-after-page": [
+   "Hello there! Do you drink here a lot?",
+   "I've just finished my page. What do you think?",
+   "Any advice for a new cat in Punland?"
+  ],
+  "act3-billy-felix": [
+   "Evening! Could I have a quick word with you?",
+   "Mind if I ask you a few questions about the town?",
+   "I'm after a big story. Got any for me?"
+  ],
+  "act3-billy-cleared": [
+   "Hello again! Good news, the trouble's all sorted out.",
+   "Did you hear? Nobody's blaming me anymore!",
+   "I did it, I'm in the clear at last!"
+  ]
+ },
+ "pub-regular-leek": {
+  "base": [
+   "Hello there! Mind if I come over?",
+   "You two look like you're having a good chat.",
+   "That red wine looks nice. Is it any good?"
+  ],
+  "brief-1": [
+   "Evening! Is this stool taken?",
+   "You two look deep in conversation.",
+   "Mind if I butt in? You sound very excited."
+  ],
+  "brief-2": [
+   "Hello there! You look cheerful this evening.",
+   "Is that a glass of red you've got there?",
+   "Have you got a minute for me?"
+  ]
+ },
+ "second-crow": {
+  "base": [
+   "Hello! Is it alright if I come in?",
+   "Wow, it's really dim in here, isn't it?",
+   "I've come a long way. Is this the place?"
+  ],
+  "situation-1": [
+   "Hello! This place looks cozy, even in the drizzle.",
+   "You seem a bit sad. Is it a slow night?",
+   "Is that music on the radio something you like?"
+  ],
+  "situation-2": [
+   "Hello there! Is it all right if I come over?",
+   "You look like you've had a long day.",
+   "Is this where the music happens around here?"
+  ],
+  "situation-3": [
+   "Hi there! I'm glad I get to play here tonight.",
+   "Is it always this quiet behind the bar?",
+   "You look like you've had a long day."
+  ],
+  "brief-1": [
+   "Hello there! Nice pub you've got here.",
+   "You look like you're deep in thought. What's on your mind?",
+   "Excuse me, is this where the music happens?"
+  ],
+  "brief-2": [
+   "Hi there! You look like you're thinking hard.",
+   "How's your evening going so far?",
+   "Is it always this quiet in here?"
+  ],
+  "brief-3": [
+   "Hello again! I'm still working on it.",
+   "You look gloomier than before. Is that possible?",
+   "I'm back! Please say today's my lucky day."
+  ],
+  "brief-4": [
+   "Hi there! Nice pub you've got here.",
+   "Are you the ones who pick who plays here?",
+   "I came a long way hoping to play somewhere. Any chance?"
+  ],
+  "brief-5": [
+   "Hi again! You look like you're thinking hard.",
+   "Are you feeling all right? You look a bit pale.",
+   "That was quite a song, wasn't it?"
+  ],
+  "brief-6": [
+   "Hi there! Did you catch my show last night?",
+   "You were sitting behind the bar. What did you think?",
+   "Hey, I was hoping I'd find you here!"
+  ],
+  "brief-8": [
+   "Hello again. Have you heard any news lately?",
+   "I know what the posters say, but I'm innocent.",
+   "You look gloomier than usual. What's happened?"
+  ],
+  "brief-9": [
+   "Hello again! You look gloomier than ever.",
+   "Wow, what a day it's been, hasn't it?",
+   "Can you believe how it all turned out?"
+  ],
+  "prime-slot-night": [
+   "Hello again, Edgar! Big night tonight, isn't it?",
+   "You look gloomier than usual. Is that a good sign?",
+   "I'm all set for the stage. Any last words?"
+  ],
+  "brief-7": [
+   "Good evening! Mind if I ask you a few questions?",
+   "Hello there! Can you guess who I am?",
+   "Hi! I'm here to take a good look around the pub."
+  ]
+ },
+ "sheryl-caw": {
+  "base": [
+   "Hello! This place looks really fancy.",
+   "Excuse me, do you work here?",
+   "Wow, are you the ones who pick the acts?"
+  ],
+  "situation-1": [
+   "Hello! This place looks really fancy.",
+   "Evening! Are you busy right now?",
+   "Hi there! I just got to Punland today."
+  ],
+  "situation-2": [
+   "Hi! Thank you for letting me in tonight.",
+   "You all look so fancy back here. Is it always like this?",
+   "I'm a bit nervous, but I'm ready. What happens now?"
+  ],
+  "brief-1": [
+   "Hello! This place looks really fancy.",
+   "Sorry, am I in the way?",
+   "Excuse me, can I talk to you for a second?"
+  ],
+  "brief-2": [
+   "Hello again! Lovely evening at the pub.",
+   "Is it okay if I come over and talk to you?",
+   "I'm back! I've been thinking about what you said."
+  ],
+  "brief-3": [
+   "Hello again! I'm back at the bar.",
+   "Any chance I could play here tonight?",
+   "Wow, this pub still looks amazing up close."
+  ],
+  "brief-4": [
+   "Hello! Is this where musicians come to play?",
+   "You look very glamorous behind that bar.",
+   "Can I ask you something, please?"
+  ],
+  "brief-5": [
+   "Hi again! Thanks for looking at my guitar.",
+   "You look so glamorous behind that bar today.",
+   "Was it okay that I came back to see you?"
+  ],
+  "brief-6": [
+   "Hello again! Nice to see you behind the bar.",
+   "Did you catch any of the show last night?",
+   "I'm feeling pretty good after that first set!"
+  ],
+  "brief-7": [
+   "Hi! You look wonderful tonight.",
+   "Everyone keeps talking about the charts today!",
+   "Can you believe how this week has gone?"
+  ],
+  "brief-9": [
+   "Hello again! The place looks as shiny as ever.",
+   "Have you heard what people are saying about me?",
+   "Is there any room on the stage tonight?"
+  ],
+  "brief-10": [
+   "Hello again! Good to see you.",
+   "You look like you're expecting someone tonight.",
+   "Wow, the pub looks great. Busy evening?"
+  ],
+  "guitar-at-shop": [
+   "Hello again! Can I ask you something?",
+   "Is it alright if I have another go at the pub?",
+   "I'm back! Do I look any different?"
+  ],
+  "brief-8": [
+   "Good evening! Could I have a moment of your time?",
+   "You look like someone with a great story to tell.",
+   "Do you mind if I take a few notes about this place?"
+  ]
+ },
+ "shop-owner": {
+  "base": [
+   "Hello! Is this the music shop?",
+   "Wow, so many instruments! Is it a busy day?",
+   "Excuse me, could you help me with something?"
+  ],
+  "situation-1": [
+   "Hello! Is this the music shop?",
+   "Whoa, that's a lot of instruments in here!",
+   "Hi! Can I have a look around?"
+  ],
+  "brief-1": [
+   "Hello! What a lovely shop you've got here.",
+   "I've just got to Punland. Can I come in and look around?",
+   "Hi! Is this the place for music people?"
+  ],
+  "brief-2": [
+   "Hello! Is this the music shop?",
+   "That dog was in a big hurry, wasn't he?",
+   "I've come a long way. Are you open?"
+  ],
+  "brief-3": [
+   "Hi there! This looks like a lovely shop.",
+   "What kind of shop is this? Is it all music?",
+   "Hello! I'm new in town and I'm looking for work."
+  ],
+  "brief-4": [
+   "Hello again! How's business today?",
+   "Any strings in the shop yet?",
+   "I'm still hunting for a string, you know."
+  ],
+  "brief-5": [
+   "Hello! I came to see how my guitar's getting on.",
+   "Is it ready yet? I've been counting the hours!",
+   "Busy day in the shop? It smells like polish in here."
+  ],
+  "brief-6": [
+   "Hello! Is this the music shop?",
+   "What are you working on there?",
+   "Can you help me? I really want to play music."
+  ],
+  "brief-7": [
+   "Hello again! I'm still trying to get my guitar working.",
+   "Have you had any luck finding strings since I last came?",
+   "I haven't given up on being a musician, you know!"
+  ],
+  "brief-8": [
+   "Hello! I came back to the shop.",
+   "Is it all right if I come in?",
+   "Is she ready yet? I've been so excited!"
+  ],
+  "brief-9": [
+   "Hello again! I'm back in your shop.",
+   "Is that my guitar you're listening to?",
+   "I've been playing it all over the place!"
+  ],
+  "brief-10": [
+   "Hi there! Good to see the shop again.",
+   "Hello! Has it been a busy day in here?",
+   "I've got news, and I think you'll like it!"
+  ],
+  "brief-11": [
+   "Hello! Is this the music shop?",
+   "Mind if I come in and have a look around?",
+   "Wow, so many instruments! Can I poke around?"
+  ],
+  "brief-12": [
+   "Hello! Is this the music shop?",
+   "Wow, what a lot of instruments you've got in here!",
+   "Excuse me, could I have a look around?"
+  ],
+  "brief-13": [
+   "Hi there! This looks like a great shop.",
+   "Is this door always so tricky to get through?",
+   "Wow, so many instruments! Can I look around?"
+  ],
+  "brief-14": [
+   "Hello! Is it okay that we use your back room?",
+   "Hi! You've got a lovely shop here.",
+   "Do you ever get any peace in here?"
+  ],
+  "brief-15": [
+   "Hello! Is it all right if I come in and look around?",
+   "Wow, so many instruments! Can I have a peek inside?",
+   "Hi! My band needs some help getting good. Any ideas?"
+  ],
+  "brief-16": [
+   "Hi there! Is this your shop?",
+   "What are you working on there?",
+   "Wow, so many instruments! Can I look around?"
+  ],
+  "brief-17": [
+   "Hello! Is this your music shop?",
+   "Wow, so many instruments. Do you mend them all?",
+   "Mind if I have a look around in here?"
+  ],
+  "brief-18": [
+   "Hello! Is this the music shop?",
+   "Sorry, am I in the way in here?",
+   "Wow, there are so many instruments in here!"
+  ],
+  "brief-19": [
+   "Hello! Is this the music shop?",
+   "Wow, so many instruments. Do you mend them all?",
+   "Can I have a look around, please?"
+  ],
+  "brief-20": [
+   "Hello! Is this the music shop?",
+   "Wow, so many instruments! Can I come in?",
+   "Hi there! Is it okay if I have a look around?"
+  ],
+  "brief-21": [
+   "Hello! Is this the music shop everyone talks about?",
+   "Wow, so many instruments. Do you play them all?",
+   "Hi there! Can I have a look around your shop?"
+  ],
+  "brief-22": [
+   "Hello! Is this the music shop?",
+   "Wow, so many instruments! Do you fix them all?",
+   "Can I look around? I'm trying to make it as a musician."
+  ],
+  "brief-23": [
+   "Morning! Busy day in the shop?",
+   "Hi! What are you up to out front?",
+   "Hello! Mind if I come in for a minute?"
+  ],
+  "brief-24": [
+   "Hello! Is it all right if I have a look around?",
+   "Hi there! I'm a musician, and I'm after something to play.",
+   "Wow, look at all the instruments! Are you open?"
+  ],
+  "brief-25": [
+   "Hello! Is this your music shop?",
+   "You look busy. What are you up to?",
+   "Wow, that's a lot of buttons on your coat!"
+  ],
+  "brief-26": [
+   "Hello! Is this your music shop?",
+   "Are you looking for something in your coat?",
+   "Hi! I'm new in town and I love music."
+  ],
+  "brief-27": [
+   "Hello! Quite a day on the High Street, isn't it?",
+   "I'm finally in the clear, and I can hardly believe it!",
+   "The whole town's buzzing. Heard any good gossip?"
+  ],
+  "prime-slot-night": [
+   "Hi! Busy night in the shop?",
+   "You seem awfully cheerful tonight!",
+   "I'm a bit nervous about tonight, to be honest."
+  ],
+  "after-song": [
+   "Hello! Fancy seeing you here.",
+   "What are you up to out here?",
+   "Is this a good time to talk?"
+  ]
+ },
+ "snoop-hog": {
+  "base": [
+   "Hi there! Mind if I come over?",
+   "You look really comfortable on that bench.",
+   "Is it okay if I stop for a minute?"
+  ],
+  "brief-1": [
+   "Hi there! Is this bench free?",
+   "You look really comfy lying there.",
+   "Mind if I sit down for a minute?"
+  ],
+  "brief-2": [
+   "Hi there! You look comfy on that bench.",
+   "What are you up to today?",
+   "Do you have a minute? I could use a friendly face."
+  ],
+  "act1-2-snoop": [
+   "Hi there! Mind if I stop by for a minute?",
+   "You look comfy. Is this a good bench?",
+   "Hey, are you in a rush to get somewhere?"
+  ],
+  "act3-snoop-felix": [
+   "Hello! I'm with the press, just passing through.",
+   "Got a minute? I'm a reporter looking for stories.",
+   "Nobody suspicious here, just a regular press person."
+  ],
+  "act3-snoop-cleared": [
+   "Hi again! Things are finally looking up for me.",
+   "Still on the bench? I'm feeling really good today.",
+   "Wish me luck, I think this is my big moment!"
+  ]
+ },
+ "song-master": {
+  "base": [
+   "Hello! Is this the right place up the stairs?",
+   "Whoa, that's a big old piano. Do you play it?",
+   "Sorry I'm late, I think? Am I in the right flat?"
+  ],
+  "brief-1": [
+   "Hello there! Do you have a minute?",
+   "Are you doing your shopping?",
+   "Excuse me, I think I've seen you around town."
+  ],
+  "brief-2": [
+   "Hello again! I think I've got something this time.",
+   "Is this a bad time? I wrote something new.",
+   "I've been working hard since I last saw you."
+  ],
+  "act2-before-song": [
+   "Hello again! I've been out playing all over Punland.",
+   "Got a minute? I'm still trying to make it as a musician.",
+   "Hi! Bet you can't guess how my music's going."
+  ],
+  "act2-after-song": [
+   "Hi again! I finished a new song.",
+   "You've been listening in, haven't you?",
+   "I'm back! Did you hear what I wrote?"
+  ]
+ },
+ "starchy": {
+  "base": [
+   "Hello there! Nice hat.",
+   "What are you two doing out here?",
+   "Do you always stand around in the street like that?"
+  ],
+  "situation-1": [
+   "Hello there! Is this the detective office?",
+   "Wow, nice trench coat. Are you busy right now?",
+   "Excuse me, can I come in and have a look around?"
+  ],
+  "brief-1": [
+   "Hello there. Is this the detectives' office?",
+   "Excuse me, are you the one in the trench coat?",
+   "Can I come in? I saw the sign outside."
+  ],
+  "brief-2": [
+   "Hello again. Good to see you both.",
+   "Is that Husk humming one of my tunes?",
+   "Any luck with the case so far?"
+  ],
+  "brief-3": [
+   "Hi again! Have you got anywhere with the case?",
+   "What's your next move, detective?",
+   "I'm keen to crack this. What have you worked out?"
+  ],
+  "brief-4": [
+   "Looks like you two have been busy.",
+   "Is that the case board you're working on?",
+   "I found some odd things at that flat. Any luck?"
+  ],
+  "brief-5": [
+   "Hi again. Did you get anything out of them?",
+   "You look like you've been thinking hard.",
+   "So, are we done talking to the band?"
+  ],
+  "brief-6": [
+   "Hello again, you two. Any news on the case?",
+   "You've got that look. What's the plan now?",
+   "I'm ready for anything. Where do we start?"
+  ],
+  "brief-7": [
+   "Hello again, detective. You look pleased with yourself.",
+   "So, is that it, then? All wrapped up?",
+   "I can't believe how tonight turned out."
+  ],
+  "bark-flat": [
+   "This flat is really fancy, isn't it?",
+   "Are we sure we're allowed to be in here?",
+   "I've never snooped around someone's flat before!"
+  ],
+  "after-song": [
+   "Hello! Were you out there for the show?",
+   "Did you hear that song just now?",
+   "Go on, admit it, that song was pretty good."
+  ],
+  "act3-early": [
+   "Hi! Are you the detectives I've heard about?",
+   "I think I'm in a mess. Where would a detective begin?",
+   "Got any detective wisdom for a cat in a jam?"
+  ],
+  "act3-cheese": [
+   "Hi, detective. Found anything while I was away?",
+   "I need to find a suspect. Have you got any leads?",
+   "Come on, detective, tell me you've dug something up."
+  ],
+  "act3-bark-flat": [
+   "Hi again. Looks like you've been busy in here.",
+   "Spotted anything strange in this flat?",
+   "Ooh, I bet you've found something. Go on, tell me!"
+  ],
+  "act3-show-night": [
+   "Hello again. How's the case coming along?",
+   "You look like you've worked something out.",
+   "Please tell me we're close to cracking it!"
+  ],
+  "act3-cleared": [
+   "Hello again! Any luck with the case?",
+   "You look like you've been busy today.",
+   "Go on then, what did you find out?"
+  ],
+  "act3-show-pass": [
+   "Hi again. You two look like you're casing the place.",
+   "Is it open? I'm dying to get in there.",
+   "What's the plan, then? Are we going in?"
+  ]
+ },
+ "third-crow": {
+  "base": [
+   "Hello! Is this the pub where bands play?",
+   "You look like you're keeping a close eye on things.",
+   "Excuse me, I'm new here. Can you spare a minute?"
+  ],
+  "situation-1": [
+   "Hello there! I just got to town.",
+   "Are you keeping an eye on me already?",
+   "Wow, this pub looks great. Is it always so busy?"
+  ],
+  "situation-2": [
+   "Hello again! Is this your usual stool?",
+   "Oh, sorry, did I take your seat?",
+   "Evening! Do you sit behind this bar all night?"
+  ],
+  "brief-1": [
+   "Hello! Is this the pub everyone talks about?",
+   "Good evening! You three look very busy.",
+   "Hi there! Mind if I come in and look around?"
+  ],
+  "brief-2": [
+   "Hello there! This looks like a great pub.",
+   "What are you three doing up behind the bar?",
+   "Hi! I just got to town. Is it always this busy?"
+  ],
+  "brief-3": [
+   "Hello again! I'm still around.",
+   "Is that a scrapbook behind the bar?",
+   "I've been walking all over town today."
+  ],
+  "brief-4": [
+   "Hello again! Is it okay if I sit at the bar?",
+   "You three always sit behind the bar, don't you?",
+   "I got the Mayor's note sorted. How do I look?"
+  ],
+  "brief-5": [
+   "Hello again! Did you catch my set?",
+   "Evening! Anything exciting happening at the bar?",
+   "I finally played here! How did it go?"
+  ],
+  "brief-6": [
+   "Evening! Do you remember me from before?",
+   "Hello again. How's the pub treating you tonight?",
+   "Any news about tonight? I'm a bit nervous."
+  ],
+  "brief-8": [
+   "Hello again. Have you seen those posters of me?",
+   "Everyone says I took the Song Master. Do you?",
+   "I just need one person here to believe me."
+  ],
+  "brief-9": [
+   "Hello again. What a day it's been in Punland.",
+   "Everyone's talking about the Song Master. What are they saying?",
+   "You've been keeping an eye on the whole town, haven't you?"
+  ],
+  "brief-7": [
+   "Good evening! I'm a reporter from the local paper.",
+   "I'm writing about this pub for the paper. Got a minute?",
+   "Press here! Could I get a quick word with you?"
+  ]
+ },
+ "tina-turnip": {
+  "base": [
+   "Hello! Is this the coach station?",
+   "That's a very big teapot you've got there.",
+   "Excuse me, I've only just got here. Can you help me?"
+  ],
+  "situation-1": [
+   "Hello! Is this the best place to wait for a coach?",
+   "Wow, that's a big teapot. What are you selling?",
+   "Hi there! I just got here. Anything I should know?"
+  ],
+  "brief-1": [
+   "Hello! That's a lot of teapot you've got there.",
+   "Is business good at the coach station today?",
+   "Excuse me, is this the place to get a drink?"
+  ],
+  "brief-2": [
+   "Hello again! It's nice to see a friendly face.",
+   "Guess what? I'm in the clear now, and I feel brilliant!",
+   "That teapot looks like just what I need today."
+  ],
+  "act-2": [
+   "Morning! Busy at the coach station today?",
+   "Hello again! Is that tea I can smell?",
+   "Hi! Just thought I'd stop by and say hello."
+  ],
+  "act1-2-tina": [
+   "Hello! This looks like a busy place.",
+   "What are you selling over there?",
+   "Excuse me, that teapot smells wonderful!"
+  ],
+  "act3-tina-felix": [
+   "Hello! That's quite a kiosk you've got here.",
+   "What's it like running a tea stall at the station?",
+   "Excuse me, I'd like to ask a few things about this place."
+  ],
+  "act3-tina-cleared": [
+   "Hello again! How's the kiosk doing today?",
+   "I hope nobody here thinks I'm a troublemaker.",
+   "That tea smells great. Any chance of a cup?"
+  ]
+ },
+ "bunny-taylor": {
+  "base": [
+   "Hello! You look like you're someone important.",
+   "Excuse me, are you singing out here in the wind?",
+   "Wow, your hair is amazing! Can I say hi?"
+  ],
+  "brief-1": [
+   "Hello! Lovely evening for standing on the High Street.",
+   "Excuse me, is that a wind machine I can hear?",
+   "Wow, your hair is amazing. Can I say hi?"
+  ],
+  "brief-2": [
+   "Hello! You look like a proper rock star.",
+   "Hi again! Do you know who I am?",
+   "Surprise! Did you think I'd show up?"
+  ],
+  "act-2": [
+   "Hello again! Nice evening for it, isn't it?",
+   "Oh, it's you! You're still out on the High Street.",
+   "Hi! Do I look different or something?"
+  ],
+  "act1-2-bunny": [
+   "Hi there! Is that a wind machine?",
+   "Wow, your hair is amazing! What are you up to?",
+   "Excuse me, are you getting ready for something?"
+  ],
+  "act3-bunny-felix": [
+   "Hello! Do you have a minute to talk?",
+   "Can I ask you a few things, please?",
+   "Wow, that hair! Are you somebody famous?"
+  ],
+  "act3-bunny-cleared": [
+   "Hello! I'm a bit nervous about what's coming up.",
+   "Got any words of encouragement for a young cat?",
+   "Wow, great jacket! How's your evening going?"
+  ]
+ },
+ "baa-nksy": {
+  "base": [
+   "Hi there! Nice alley you've got.",
+   "What are you doing back here all alone?",
+   "Whoa, is that wall wet? It looks amazing!"
+  ],
+  "forged": [
+   "Hello again! How's the razor work going?",
+   "Is it all ready? I'm dying to get to that show.",
+   "Hi! Any luck with that thing I asked about?"
+  ],
+  "passes": [
+   "Hello! Did you paint that sheep with the flowers?",
+   "I think you might be able to help me out.",
+   "Mind if I watch? I've never seen a wall like this."
+  ],
+  "after-song": [
+   "Hi again! I'm finally back out of there.",
+   "That sheep with the flowers still looks great.",
+   "You won't believe the night I've just had!"
+  ],
+  "act2-baanksy": [
+   "Hi there! What are you up to back here?",
+   "Whoa, is that paint still wet on the wall?",
+   "Hey, nice hoodie! Do you live around here?"
+  ],
+  "act3-baanksy-early": [
+   "Hi there! Is this your alley?",
+   "That sheep with the flowers is amazing!",
+   "Why are you wearing a hood?"
+  ],
+  "act3-baanksy-forge": [
+   "Hi there! Is that your mural?",
+   "What are you up to back here?",
+   "Wow, that sheep looks amazing. Did you make it?"
+  ],
+  "act3-baanksy-done": [
+   "Hello! That sheep mural looks brilliant.",
+   "What are you up to back here in the alley?",
+   "I'm hoping you can help me get past some security."
+  ]
+ },
+ "coop-worker": {
+  "flap": [
+   "Hello! Is this the Co-op?",
+   "Looks like you're busy. What are you up to?",
+   "Excuse me, have you got a minute?"
+  ],
+  "short-sack": [
+   "Hello again! How's the sack coming along?",
+   "You look busy. Is everything all right tonight?",
+   "I'm still trying to help with that sack, you know."
+  ],
+  "sack-gone": [
+   "Hello! I just saw the van drive off.",
+   "You look like you've had a really busy night.",
+   "You seem awfully happy all of a sudden!"
+  ],
+  "act1-2-celery": [
+   "Hello! Are you busy?",
+   "What are you up to there?",
+   "Excuse me, could I talk to you a sec?"
+  ],
+  "act3-celery-before-sack": [
+   "Hello! You look really busy tonight.",
+   "What are you working on so late?",
+   "Can I get past, or am I in your way?"
+  ],
+  "act3-celery-sack": [
+   "Hi there! You look really busy tonight.",
+   "What are you working on so hard?",
+   "Is everything all right? You look a bit worried."
+  ],
+  "act3-celery-done": [
+   "Hi again! How's your shift going?",
+   "So, is the sack all sorted now?",
+   "I think I helped you out a lot tonight!"
+  ]
+ },
+ "dobermann": {
+  "no-pass": [
+   "Hi there! Are you guarding the stairs?",
+   "What's down those stairs?",
+   "Excuse me, I'd love to go down there!"
+  ],
+  "wrong-photo": [
+   "Hello! Quite a night, isn't it?",
+   "Is this the way down to the stairs?",
+   "Excuse me, can I please go down there?"
+  ],
+  "passes-in-order": [
+   "Evening! Nice jacket. Very official.",
+   "Are you the one who watches these stairs?",
+   "I think I'm all ready to go downstairs now."
+  ],
+  "act3-door": [
+   "Hi there! Are you guarding these stairs?",
+   "What's going on down those stairs?",
+   "Excuse me, can I just go down there?"
+  ]
+ },
+ "stall-voice": {
+  "knocking": [
+   "Hello? Is somebody in there?",
+   "I heard a noise from this stall. What's going on?",
+   "Hi! Sorry to bother you, I'm just passing through."
+  ]
+ }
+}
