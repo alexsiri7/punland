@@ -1424,6 +1424,38 @@
           "addGoal": "cook-for-chef"
         }
       ]
+    },
+    {
+      "id": "plate-licked-before",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "plate-cleaned"
+        },
+        {
+          "flag": "gordon-demanded-plate"
+        },
+        {
+          "has": "omelette-pan"
+        },
+        {
+          "not": {
+            "has": "clean-plate"
+          }
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "give": "clean-plate"
+        }
+      ]
     }
   ]
 }

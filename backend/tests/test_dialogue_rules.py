@@ -118,6 +118,7 @@ def test_character_content_loads() -> None:
         ("trial-job", True),
         ("job-hired", True),
         ("prime-slot-ideas", True),
+        ("mayor-office", False),
         ("crows-named", False),
         ("lessons-lead", False),
         ("climb-lead", False),

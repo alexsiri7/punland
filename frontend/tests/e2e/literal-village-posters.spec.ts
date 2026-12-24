@@ -16,15 +16,15 @@ test('The cat star posters in the Literal Village room can be looked at', async 
   } as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'literal-village');
-  for (const name of [/Purrince/, /Meowdonna/, /Caty Purry/]) {
+  for (const name of [/Purrince/, /Meowdonna/, /Katty Purry/]) {
     await expect(hotspot(page, name)).toBeAttached({ timeout: 30_000 });
   }
   await page.screenshot({ path: '/tmp/punland-posters-room.png' });
   await clickHotspot(page, /Meowdonna/);
   await expect(game(page)).toHaveAttribute('data-say', /Meowdonna/, { timeout: 30_000 });
   await page.screenshot({ path: '/tmp/punland-posters-meowdonna.png' });
-  await clickHotspot(page, /Caty Purry/);
-  await expect(game(page)).toHaveAttribute('data-say', /Caty Purry/, { timeout: 30_000 });
+  await clickHotspot(page, /Katty Purry/);
+  await expect(game(page)).toHaveAttribute('data-say', /Katty Purry/, { timeout: 30_000 });
   await clickHotspot(page, /Purrince/);
   await expect(game(page)).toHaveAttribute('data-say', /Purrince/, { timeout: 30_000 });
 });

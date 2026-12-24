@@ -81,24 +81,24 @@ function ready(): GameState {
   state = play(state, [activate('third-crow'), leave, ...use('broken-guitar', 'third-crow')]).state;
   expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
-  // The bartender's answers: the music shop and the Mayor (who wants proof of a Punland flat).
-  state = play(state, [
-    activate('bartender'),
-    offerTrigger('bartender', 'answer-shop-strings'),
-    activate('bartender'),
-    offerTrigger('bartender', 'answer-meet-mayor'),
-  ]).state;
-  expect(state.flags['mayor-lead']).toBe(true);
+  // The bartender's answer: the music shop. Nobody names the Mayor.
+  state = play(state, [activate('bartender'), offerTrigger('bartender', 'answer-shop-strings')]).state;
+  expect(state.flags['mayor-lead']).toBeUndefined();
 
-  // Visit the Mayor's office: she explains you need a flat key (opening get-address),
-  // and Paws plucks a golden hair straight from her hairbrush beside the makeup station.
+  // Bob Marrow won't have the cat busk without a permit, and marks City Hall on his map. The permit
+  // is on its counter, and the Mayor's office through its grand door: she explains you need a flat key
+  // (opening get-address), and Paws plucks a golden hair straight from her hairbrush.
   // Then Lionel in the Co-op explains he only rents to folk with a job (opening get-job).
+  state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), offerTrigger('bob-marrow', 'mark-city-hall'), leave]).state;
+  expect(state.flags['mayor-lead']).toBe(true);
   state = play(state, [
-    activate('door'),
     ...travel('mayors-office'),
+    activate('permits-counter'),
+    activate('mayors-door'),
     ...use('broken-guitar', 'mayor'),
     activate('hairbrush'),
-    // Her door opens the map, where the map item would only put it away again.
+    // Her door leads to City Hall, whose own opens the map.
+    activate('door'),
     activate('door'),
     activate('high-street'),
     activate('co-op-door'),
@@ -109,17 +109,16 @@ function ready(): GameState {
     activate('bartender'),
     offerTrigger('bartender', 'answer-trial-job'),
   ]).state;
-  expect(state.inventory.carried).toContain('mane-string');
+  expect(state.inventory.carried).toEqual(expect.arrayContaining(['mane-string', 'busking-permit']));
   expect(state.flags['mane-plucked']).toBe(true);
 
-  // The kitchen: Gordon's brief (and 20 for the ingredients), the pantry's butter (the cheese is
-  // chained up), and a dirty plate from the sink.
-  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink')]).state;
-  expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'dirty-plate', 'ingredient-money']));
+  // The kitchen: Gordon's brief (and 20 for the ingredients) and the pantry's butter (the cheese is
+  // chained up). The sink gives no plate before Gordon asks for one.
+  state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
+  expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'ingredient-money']));
   expect(state.inventory.carried).not.toContain('cheese');
-  // The goat at the bar licks the plate clean, and the bartender pours the milk.
-  state = play(state, [activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
-  expect(state.flags['plate-cleaned']).toBe(true);
+  expect(state.inventory.carried).not.toContain('dirty-plate');
+  // The bartender pours the milk.
   state = play(state, [activate('bartender'), offerTrigger('bartender', 'serve-milk'), leave]).state;
 
   // The Holding Pen, and out by its steps to the street.
@@ -150,6 +149,11 @@ function ready(): GameState {
   ]).state;
   expect(state.inventory.carried).toContain('egg');
   state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('dish-rack'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
+  expect(state.inventory.carried).toContain('omelette-pan');
+  // Straight from the pan won't do for Gordon: a dirty plate from the sink, which the goat at the bar licks clean.
+  state = play(state, [...use('omelette-pan', 'gordon-ram-sey'), activate('sink'), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
+  expect(state.flags['plate-cleaned']).toBe(true);
+  state = play(state, [{ type: 'combine', item: 'omelette-pan', on: 'clean-plate' }, activate('kitchen')]).state;
   expect(state.inventory.carried).toContain('herb-omelette');
   // The omelette gives Gordon the munchies: he unchains the cheese, and a slice goes missing.
   state = play(state, [...use('herb-omelette', 'gordon-ram-sey'), activate('cheese-bell')]).state;
@@ -166,7 +170,7 @@ function ready(): GameState {
   expect(state.flags['room-rented']).toBe(true);
 
   // Back to the Mayor's office: showing her the flat key earns her official seal of approval.
-  state = play(state, [...travel('mayors-office'), ...use('gutter-lane-key', 'mayor'), activate('door')]).state;
+  state = play(state, [...travel('mayors-office'), activate('mayors-door'), ...use('gutter-lane-key', 'mayor'), activate('door'), activate('door')]).state;
   expect(state.inventory.carried).toContain('mayors-approval');
   expect(state.goals).toContain('get-approval');
 
@@ -236,7 +240,7 @@ describe("a character's spent triggers", () => {
 
 /**
  * Whether none of a character's triggers is left for the cat: each spent, or neither able to fire
- * now nor reaching a goal still to reach (the backend's objective_done).
+ * now, nor reaching a goal still to reach, nor held back by a `notYet` (the backend's objective_done).
  */
 function objectiveDone(character: string, state: GameState): boolean {
   const triggers = content.characters[character]?.triggers ?? [];
@@ -245,7 +249,7 @@ function objectiveDone(character: string, state: GameState): boolean {
     triggers.length > 0 &&
     triggers.every((t) => {
       const k = key(character, t.id);
-      return spent.includes(k) || (!pending.includes(k) && !allHold(content, state, t.when));
+      return spent.includes(k) || (!pending.includes(k) && !allHold(content, state, t.when) && !(t.notYet ?? []).some((n) => allHold(content, state, n.when)));
     })
   );
 }
@@ -263,7 +267,9 @@ describe('improvised characters after their objective', () => {
   for (const [id] of improv) {
     (gaps.has(id) ? it.fails : it)(`${id} has a brief for every state after its objective, and none of its asks`, () => {
       const asking = new Set(seen.filter((s) => !objectiveDone(id, s)).flatMap((s) => briefsAt(id, s)));
-      const done = seen.filter((s) => objectiveDone(id, s));
+      // After it: a character whose part in the story hasn't come up yet isn't done with it.
+      const begun = seen.findIndex((s) => !objectiveDone(id, s));
+      const done = seen.filter((s, i) => i > begun && objectiveDone(id, s));
       for (const state of done) {
         const briefs = briefsAt(id, state);
         expect(briefs.length, `${id} has no brief in act ${state.act}, room ${state.room}`).toBeGreaterThan(0);

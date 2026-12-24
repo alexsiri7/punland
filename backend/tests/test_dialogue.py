@@ -466,8 +466,8 @@ def test_talking_to_a_crow() -> None:
 def test_the_bartender_tells_as_you_chat() -> None:
     # Requirement: Act 1 conversations. What the bartender knows comes out as the cat chats,
     # as answers to his open questions (the music shop once Sheryl Caw has sent him for a string,
-    # the Mayor once Russell Caw won't vouch for him; the game opens the questions), never on the
-    # opening turn.
+    # how long she has stood once Russell Caw won't vouch for him; the game opens the questions),
+    # never on the opening turn.
     bartender = load_characters()["bartender"]
 
     def offered(
@@ -490,7 +490,7 @@ def test_the_bartender_tells_as_you_chat() -> None:
     ids, system = offered({"talked-sheryl-caw": True}, ["broken-guitar"], ("where-string",))
     assert ids == ["answer-shop-strings"] and "music shop on the High Street" in system
     ids, system = offered({"talked-third-crow": True}, ["broken-guitar"], ("prove-local",))
-    assert ids == ["answer-meet-mayor"] and "try the Mayor, off the High Street" in system
+    assert ids == ["answer-meet-mayor"] and "more of a leaning citizen" in system
     facts = GameFacts(
         act="1",
         flags={"talked-sheryl-caw": True, "milk-served": True, "job-offered": True},

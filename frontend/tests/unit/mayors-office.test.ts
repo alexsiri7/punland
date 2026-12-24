@@ -5,7 +5,8 @@ import { type Command, type GameEvent, type GameState, newGame } from '../../src
 import { apply, isPresent } from '../../src/rules';
 
 // Scenes spec, "Exits", scenario "The Mayor's office, by the map": no door on the High Street,
-// her pin on the map once the bartender has let her slip, and the office's door out opens the map.
+// City Hall's pin on the map once Bob Marrow has marked it, her office through its grand door, and
+// City Hall's own door out opens the map.
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
@@ -40,18 +41,22 @@ describe("the Mayor's office, by the map", () => {
     for (const room of ['coach-station', 'opening', 'high-street']) expect(goesTo(room)).not.toContain('mayors-office');
   });
 
-  it('is on the map only once the bartender has let the Mayor slip, and its pin takes the cat in', () => {
+  it('is through City Hall, on the map only once it is marked', () => {
     expect(isPresent(content, onMap({}), pin)).toBe(false);
     const marked = onMap({ 'mayor-lead': true });
     expect(isPresent(content, marked, pin)).toBe(true);
-    expect(play(marked, [activate('mayors-office')]).state.room).toBe('mayors-office');
+    const hall = play(marked, [activate('mayors-office')]).state;
+    expect(hall.room).toBe('city-hall');
+    expect(play(hall, [activate('mayors-door')]).state.room).toBe('mayors-office');
   });
 
-  it('opens the map from its door out, and closing the map goes back in', () => {
-    const inside = play(onMap({ 'mayor-lead': true }), [activate('mayors-office')]).state;
+  it('leads back to City Hall, whose door out opens the map, and closing the map goes back in', () => {
+    const office = play(onMap({ 'mayor-lead': true }), [activate('mayors-office'), activate('mayors-door')]).state;
+    const inside = play(office, [activate('door')]).state;
+    expect(inside.room).toBe('city-hall');
     const { state: out, events } = play(inside, [activate('door')]);
     expect(out.room).toBe('map');
     expect(events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/check my map/) }));
-    expect(play(out, [{ type: 'useItem', item: 'map' }]).state.room).toBe('mayors-office');
+    expect(play(out, [{ type: 'useItem', item: 'map' }]).state.room).toBe('city-hall');
   });
 });

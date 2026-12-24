@@ -237,25 +237,50 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(milkLines.some((l) => /HIC/.test(l))).toBe(true);
 
     const herbsCoop = content.knowledge['herbs-coop-lead'];
-    expect(herbsCoop?.answers).toContain('cook-for-chef');
+    expect(herbsCoop?.answers).toContain('where-herbs');
     expect(herbsCoop?.spread?.among).toContain('henny-lennox');
   });
 
-  it('cooks the omelette from a full mixing bowl, and leaves serving it to the chef', () => {
+  it('cooks the omelette from a full mixing bowl, and leaves plating and serving it', () => {
     const base = newGame(content);
     const state0: GameState = {
       ...base,
       act: '1',
       room: 'kitchen',
       at: { ...content.rooms.kitchen!.start },
-      flags: { ...base.flags, 'chef-briefed': true, 'bowl-egg': true, 'bowl-herbs': true, 'bowl-butter': true, 'bowl-milk': true, 'plate-cleaned': true },
+      flags: { ...base.flags, 'chef-briefed': true, 'bowl-egg': true, 'bowl-herbs': true, 'bowl-butter': true, 'bowl-milk': true },
       inventory: { carried: ['mixing-bowl'], pickedUp: [] },
       addedGoals: ['cook-for-chef'],
     };
     const { state } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
-    expect(state.inventory.carried).toContain('herb-omelette');
+    expect(state.inventory.carried).toContain('omelette-pan');
     expect(state.inventory.carried).not.toContain('mixing-bowl');
-    expect(state.goals).not.toContain('cook-for-chef');
+    // Straight from the pan, Gordon only asks for a plate.
+    const served = play(state, [{ type: 'select', item: 'omelette-pan' }, { type: 'activate', hotspot: 'gordon-ram-sey' }]).state;
+    expect(served.flags['gordon-demanded-plate']).toBe(true);
+    expect(served.goals).not.toContain('cook-for-chef');
+    const plated = play({ ...served, inventory: { ...served.inventory, carried: [...served.inventory.carried, 'clean-plate'] } }, [
+      { type: 'combine', item: 'omelette-pan', on: 'clean-plate' },
+    ]).state;
+    expect(plated.inventory.carried).toContain('herb-omelette');
+    expect(plated.inventory.carried).not.toContain('omelette-pan');
+  });
+
+  it('gives the clean plate to a game saved after the goat licked it, before the goat handed one back', () => {
+    const base = newGame(content);
+    const { state } = play(
+      {
+        ...base,
+        act: '1',
+        room: 'kitchen',
+        at: { ...content.rooms.kitchen!.start },
+        flags: { ...base.flags, 'chef-briefed': true, 'plate-cleaned': true },
+        inventory: { carried: ['omelette-pan'], pickedUp: [] },
+        addedGoals: ['cook-for-chef'],
+      },
+      [{ type: 'select', item: 'omelette-pan' }, { type: 'activate', hotspot: 'gordon-ram-sey' }],
+    );
+    expect(state.inventory.carried).toContain('clean-plate');
   });
 
   it('chains Act 1 questions step by step without spoiling later discoveries', () => {
@@ -263,13 +288,14 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const qIds = (s: GameState) => openQuestions(content, s).map((q) => q.id);
     const parents = ['become-star', 'play-crows', 'convince-russell', 'convince-edgar', 'convince-sheryl', 'fix-guitar', 'get-job', 'do-chores', 'cook-for-chef'];
 
-    // 1. Russell approval: who-punlander opens first; where-mayor only opens after learning mayor-is-punlander.
+    // 1. Russell approval: no question points at the Mayor (the written chats' "Are you a long-standing
+    // citizen?" is asked instead), whatever the cat has heard.
     const approvalStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'get-approval'] };
-    expect(qIds(approvalStart)).toContain('who-punlander');
+    expect(qIds(approvalStart)).not.toContain('who-punlander');
     expect(qIds(approvalStart)).not.toContain('where-mayor');
     const heardMayor: GameState = { ...approvalStart, known: ['mayor-is-punlander'] };
     expect(qIds(heardMayor)).not.toContain('who-punlander');
-    expect(qIds(heardMayor)).toContain('where-mayor');
+    expect(qIds(heardMayor)).not.toContain('where-mayor');
 
     // 2. Egg chain: where-egg -> eggy-hiccups -> cure-hiccups.
     const eggStart: GameState = { ...base, act: '1', addedGoals: parents, flags: { ...base.flags, 'chef-briefed': true } };
@@ -289,11 +315,10 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const gordonHas: GameState = { ...coopOut, known: ['coop-out-of-cheese', 'gordon-has-cheese'] };
     expect(qIds(gordonHas)).toContain('how-unlock-cheese');
 
-    // 4. Guitar string chain: strings-sold-out -> strong-as-wire -> mayor-mane-rumor unlocks where-mayor.
+    // 4. Guitar string chain: strings-sold-out -> strong-as-wire -> mayor-mane-rumor.
     const soldOut: GameState = { ...base, act: '1', addedGoals: [...parents, 'new-string'], known: ['strings-sold-out'] };
     expect(qIds(soldOut)).toContain('strong-as-wire');
     const maneRumor: GameState = { ...soldOut, known: ['strings-sold-out', 'mayor-mane-rumor'] };
     expect(qIds(maneRumor)).not.toContain('strong-as-wire');
-    expect(qIds(maneRumor)).toContain('where-mayor');
   });
 });

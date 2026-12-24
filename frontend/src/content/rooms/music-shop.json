@@ -7,7 +7,7 @@
     "verb": "Inside",
     "name": "The music shop"
   },
-  "hint": "Guitars on every wall, and strings on the rack.",
+  "hint": "Guitars on every wall, and a string rack by the counter.",
   "hints": [
     {
       "when": [
@@ -1012,11 +1012,8 @@
               "say": "One crew pass — with Mr P. Ano's little green face on it. Problem: there's three of us."
             },
             {
-              "say": "The doorman'll never buy three of us on one pea's face, kid. Get document photos of all three of us at the photo studio online.",
+              "say": "The doorman'll never buy three of us on one pea's face, kid.",
               "by": "starchy"
-            },
-            {
-              "say": "And then we'll need someone in town who knows guerrilla art to turn one pass and three photos into three proper passes."
             }
           ]
         }
@@ -1472,11 +1469,11 @@
           "by": "rival"
         },
         {
-          "say": "Well, well. The kitty from Literal Village. Still playing that thing strung with a horse's hair?",
+          "say": "Well, well. The kitty from Literal Village. Still dragging that battered old box around?",
           "by": "rival"
         },
         {
-          "say": "It's a lucky mane. And it's working."
+          "say": "It's a lucky guitar. And it's working."
         },
         {
           "say": "Cute. I'm climbing the Punland Charts, kitty. Look me up. Bring a ladder.",
@@ -2315,12 +2312,12 @@
         },
         {
           "say": "I heard you lot through the wall yesterday. Stopped mending to listen. I never stop mending.",
-          "by": "shop-owner",
-          "gesture": "nod"
+          "by": "shop-owner"
         },
         {
           "say": "That's a proper band, love. Everyone in tune, everyone in time.",
-          "by": "shop-owner"
+          "by": "shop-owner",
+          "gesture": "nod"
         },
         {
           "set": "pano-advice",

@@ -214,7 +214,7 @@
           "known": "gordon-wants-omelette"
         }
       ],
-      "text": "The cat has found out: Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk, served on a clean plate."
+      "text": "The cat has found out: Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk."
     },
     {
       "when": [
@@ -383,6 +383,14 @@
         }
       ],
       "text": "The cat has found out: The Mayor is the most long-standing Punlander in town — Russell Caw would never argue with her approval."
+    },
+    {
+      "when": [
+        {
+          "known": "punlander-is-mayor"
+        }
+      ],
+      "text": "The cat has found out: When the cat asks 'Are you a long-standing citizen?', answer with a deadpan pun about literally standing, sitting, or leaning. NEVER mention the Mayor or tell the cat who to go ask."
     },
     {
       "when": [

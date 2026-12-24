@@ -122,10 +122,14 @@ export const content = {
     coachStation: /^coach station$/i,
     pub: /^the three crows$/i,
     highStreet: /^high street$/i,
-    mayorsOffice: /^mayor's office$/i,
+    cityHall: /^city hall$/i,
   },
   pubInterior: /pub/,
   pubDoor: /door/i,
+  /** City Hall's grand door in to the Mayor, its own door out, and the Mayor's door back to it. */
+  mayorsDoor: /^mayor's office$/i,
+  cityHallExit: /^exit to town$/i,
+  backToCityHall: /^back to city hall$/i,
   /** A thing to look at: the departures board in the coach station, the chalkboard outside the pub. */
   board: /tonight|board/i,
   /** The beetroot cop outside the coach station: the first character to talk to. */

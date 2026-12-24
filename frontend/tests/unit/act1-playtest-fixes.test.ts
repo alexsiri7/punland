@@ -103,17 +103,22 @@ describe('Act 1 & Act 3 playtest fixes', () => {
     );
   });
 
-  it('using Guitar on Busking pitch in Act 1 jams with Bob Marrow and grants herbs', () => {
+  it('using Guitar on Busking pitch in Act 1 jams with Bob Marrow and grants herbs, once he has a busking permit', () => {
     const state: GameState = {
       ...newGame(content),
       act: '1',
       room: 'high-street',
       inventory: { carried: ['guitar'], pickedUp: ['guitar'] },
     };
-    const next = play(state, [
+    const busk: Command[] = [
       { type: 'select', item: 'guitar' },
       { type: 'activate', hotspot: 'busking-pitch' },
-    ]);
+    ];
+    // Without one, Bob marks City Hall on the map, where they are to be had.
+    const refused = play(state, busk);
+    expect(refused.inventory.carried).not.toContain('herbs');
+    expect(refused.flags['mayor-lead']).toBe(true);
+    const next = play({ ...state, inventory: { ...state.inventory, carried: ['guitar', 'busking-permit'] } }, busk);
     expect(next.inventory.carried).toContain('herbs');
     expect(next.flags['busked-with-bob']).toBe(true);
   });

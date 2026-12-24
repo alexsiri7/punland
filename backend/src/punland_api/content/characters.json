@@ -470,7 +470,7 @@
               "flag": "wrote-act2-song"
             }
           ],
-          "text": "He has done everything he was told to: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (Mr P. Ano rents his back room for fifteen Punds and has a sharp ear, or you've got the empty basement downstairs for close friends); a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too."
+          "text": "If the cat asks how to climb the Punland Charts, offer one casual suggestion at a time (rehearsing tight, looking the part, building buzz on the street or online) — never rattle off a mechanical checklist or quote prices."
         },
         {
           "when": [
@@ -750,16 +750,16 @@
             },
             {
               "not": {
-                "flag": "bowl-milk"
+                "has": "glass-of-milk"
               }
             },
             {
               "not": {
-                "has": "glass-of-milk"
+                "flag": "bowl-milk"
               }
             }
           ],
-          "text": "The cat needs real dairy for Gordon's omelette during the cow strike. If he orders a Milktini, pour him one gladly on the house: anything for Gordon's test. Include an option letting the cat order a Milktini (never plain milk)."
+          "text": "You serve a house Milktini behind the bar (it's on the specials chalkboard inside). Do NOT bring it up unprompted and do NOT assume you know what Gordon asked the cat to cook. Only if the cat specifically orders a Milktini, pour him one on the house because you like his face."
         },
         {
           "when": [
@@ -767,7 +767,14 @@
               "act": "1"
             },
             {
-              "flag": "chef-briefed"
+              "any": [
+                {
+                  "flag": "gordon-demanded-plate"
+                },
+                {
+                  "has": "dirty-plate"
+                }
+              ]
             },
             {
               "not": {
@@ -775,7 +782,7 @@
               }
             }
           ],
-          "text": "The cat needs a clean plate for Gordon. You have none to give: washing up is the kitchen's job, and while he's on trial that means his job, so if he asks you for a clean plate, tell him so, teasing. And tell him every plate in this pub gets washed, even one that looks spotless, because Billy Gruff the goat licks plates until they shine: a shiny plate here proves nothing. Say it as a grumble about the goat, not as advice."
+          "text": "If the cat asks about cleaning a dirty plate, say you haven't got any clean ones to spare — and grumble deadpan that Billy Gruff the goat at the bar licks any plate with gravy on it clean before you can blink."
         },
         {
           "when": [
@@ -4533,7 +4540,7 @@
               }
             }
           ],
-          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. If the cat mentions herbs, cooking or Gordon's omelette, tell him so: bring a guitar that plays and strike up at the busking pitch right beside you, and the herbs are his. If his guitar is still broken, tell him to get it mended first."
+          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map."
         },
         {
           "when": [
@@ -4549,7 +4556,7 @@
               "has": "guitar"
             }
           ],
-          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. Invite him to jam with you: he only has to play at the busking pitch next to you, or show you the guitar."
+          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you."
         },
         {
           "when": [
@@ -4689,6 +4696,35 @@
       ],
       "triggers": [
         {
+          "id": "mark-city-hall",
+          "condition": "you have told the cat he needs a busking permit from City Hall to busk on the High Street and marked City Hall on his map",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "mayor-lead"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "mayor-lead",
+                  "to": true
+                },
+                {
+                  "say": "Bob marked City Hall on my map."
+                }
+              ]
+            }
+          ],
+          "line": "Easy, brother — you want to busk on the High Street, you'll need a busking permit from City Hall first. Here, let me mark City Hall on your map.",
+          "ask": "Can I busk here with you?"
+        },
+        {
           "id": "jammed",
           "condition": "the cat has played his working guitar with you, here on the High Street",
           "when": [
@@ -4699,12 +4735,25 @@
               "has": "guitar"
             },
             {
+              "has": "busking-permit"
+            },
+            {
               "not": {
                 "flag": "busked-with-bob"
               }
             }
           ],
           "notYet": [
+            {
+              "when": [
+                {
+                  "not": {
+                    "has": "busking-permit"
+                  }
+                }
+              ],
+              "text": "The cat doesn't have a busking permit from City Hall yet."
+            },
             {
               "when": [
                 {
@@ -5071,7 +5120,7 @@
               }
             }
           ],
-          "text": "Following the anonymous cheese sack dropped you straight into Bark Anthony's flat — what a surprise! Now Bark Anthony is your prime suspect: a fridge stuffed with cheese, a notepad with greasy yellow stains, and a pair of handcuffs. It all goes on the case board."
+          "text": "Following the anonymous cheese sack dropped you straight into Bark Anthony's flat — what a surprise! Now Bark Anthony is your prime suspect. Never list specific clues inside the flat until the cat has actually found them; just tell him to search the flat thoroughly and pin what he finds onto the case board back at the office."
         },
         {
           "when": [
@@ -5237,7 +5286,7 @@
               }
             }
           ],
-          "text": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! His flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive."
+          "text": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! Never list specific clues inside the flat until the cat has actually found them; just urge him to search the place thoroughly and pin what he finds on the case board back at the office."
         },
         {
           "when": [
@@ -7421,7 +7470,7 @@
               }
             }
           ],
-          "text": "You have set the cat his test: a herb omelette on a clean plate. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back."
+          "text": "You have set the cat his test: a proper herb omelette. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. Do NOT mention plates unless he actually tries to hand you the omelette straight from the pan (in which case snap: \"On a plate! Presentation is key.\"). If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back."
         },
         {
           "when": [
@@ -7504,6 +7553,35 @@
       ],
       "triggers": [
         {
+          "id": "demanded-plate",
+          "condition": "the cat tried to hand you his omelette straight from the pan, and you snapped at him to put it on a plate because presentation is key",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "omelette-pan"
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "set": "gordon-demanded-plate",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "On a plate! Presentation is key.",
+          "useItem": "omelette-pan"
+        },
+        {
           "id": "tasted-omelette",
           "condition": "the cat has actually handed you his herb omelette (not just talked about it), you have tasted it, and you have told him it passes",
           "when": [
@@ -7562,6 +7640,11 @@
             {
               "not": {
                 "flag": "got-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
               }
             }
           ],
@@ -8714,6 +8797,9 @@
                   "take": "dirty-plate"
                 },
                 {
+                  "give": "clean-plate"
+                },
+                {
                   "set": "plate-cleaned",
                   "to": true
                 },
@@ -9207,6 +9293,7 @@
           "show": [
             "torn-contract"
           ],
+          "say": "I quit.",
           "gives": {
             "effects": [
               {
@@ -9234,7 +9321,7 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Pike in a white suit"
+      "stranger": "Pike in a purple suit"
     },
     {
       "id": "paws-trending",

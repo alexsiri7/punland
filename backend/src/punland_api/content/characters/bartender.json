@@ -447,7 +447,7 @@
       ]
     },
     {
-      "line": "He has done everything he was told to: a musician in the band, a page online, a band name ({band}), a new song. All that's left is to climb the Punland Charts on the board downstairs, past the dog; whoever is top gets the prime slot. If he asks how, the best day's work is rehearsing the band on the new song (Mr P. Ano rents his back room for fifteen Punds and has a sharp ear, or you've got the empty basement downstairs for close friends); a band photo shoot, a sharper look from the clothes rail on the High Street, and more musicians all help too.",
+      "line": "If the cat asks how to climb the Punland Charts, offer one casual suggestion at a time (rehearsing tight, looking the part, building buzz on the street or online) — never rattle off a mechanical checklist or quote prices.",
       "when": [
         {
           "act": "2"
@@ -748,34 +748,41 @@
       ]
     },
     {
-      "line": "The cat needs real dairy for Gordon's omelette during the cow strike. If he orders a Milktini, pour him one gladly on the house: anything for Gordon's test. Include an option letting the cat order a Milktini (never plain milk).",
+      "line": "You serve a house Milktini behind the bar (it's on the specials chalkboard inside). Do NOT bring it up unprompted and do NOT assume you know what Gordon asked the cat to cook. Only if the cat specifically orders a Milktini, pour him one on the house because you like his face.",
       "when": [
         {
           "act": "1"
         },
         {
           "flag": "chef-briefed"
-        },
-        {
-          "not": {
-            "flag": "bowl-milk"
-          }
         },
         {
           "not": {
             "has": "glass-of-milk"
           }
+        },
+        {
+          "not": {
+            "flag": "bowl-milk"
+          }
         }
       ]
     },
     {
-      "line": "The cat needs a clean plate for Gordon. You have none to give: washing up is the kitchen's job, and while he's on trial that means his job, so if he asks you for a clean plate, tell him so, teasing. And tell him every plate in this pub gets washed, even one that looks spotless, because Billy Gruff the goat licks plates until they shine: a shiny plate here proves nothing. Say it as a grumble about the goat, not as advice.",
+      "line": "If the cat asks about cleaning a dirty plate, say you haven't got any clean ones to spare — and grumble deadpan that Billy Gruff the goat at the bar licks any plate with gravy on it clean before you can blink.",
       "when": [
         {
           "act": "1"
         },
         {
-          "flag": "chef-briefed"
+          "any": [
+            {
+              "flag": "gordon-demanded-plate"
+            },
+            {
+              "has": "dirty-plate"
+            }
+          ]
         },
         {
           "not": {
@@ -1415,10 +1422,11 @@
     {
       "id": "meet-mayor",
       "answers": [
+        "who-punlander",
         "prove-local"
       ],
-      "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street — though she only signs her approval for real Punlanders with a key to a flat of their own.",
-      "line": "Mmmm... long standing... try the Mayor, off the High Street. Fair warning: she treats a front-door key like a knighthood.",
+      "fact": "When the cat asks 'Are you a long-standing citizen?' or how to prove he lives here for Russell Caw, answer deadpan that you're more of a leaning citizen — your feet hurt after six o'clock. NEVER mention the Mayor, City Hall, or flat keys.",
+      "line": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
       "own": true
     },
     {
@@ -1449,6 +1457,15 @@
       "own": true
     },
     {
+      "id": "mayor-office",
+      "answers": [
+        "where-mayor"
+      ],
+      "fact": "The Mayor is mad about the arts and soft on musicians. Never direct the cat to her office or tell him how to find her.",
+      "line": "The Mayor? Couldn't tell you where she is, love — always on her hooves somewhere.",
+      "spread": true
+    },
+    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -1474,8 +1491,8 @@
       "answers": [
         "top-charts"
       ],
-      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb the board, kid? Rehearse — Mr P. Ano rents his back room, or ask me about downstairs once we're proper friends. Get band photos online, look sharp from the High Street rail, and busk.",
+      "fact": "Climbing the Punland Charts takes work: rehearse tight, look the part, build buzz online and on the High Street. Don't rattle off a mechanical checklist of prices and rooms.",
+      "line": "Want to climb the board, kid? Sound tight, look the part, and keep folk talking about you — on the street and online.",
       "spread": true
     },
     {
@@ -1483,8 +1500,8 @@
       "answers": [
         "make-page"
       ],
-      "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
-      "line": "Folk can't follow what they can't find, kid. Put the band online — that phone from the lost and found ought to get you there.",
+      "fact": "A band needs a page online so folk can follow it between shows. You don't know if the cat owns a phone — mention only that folks are forever leaving phones behind in the pub's lost and found if he doesn't have one.",
+      "line": "Folk can't follow what they can't find, kid. Get the band online — if you haven't got a phone, half of Punland's left one in my lost and found.",
       "spread": true
     },
     {
@@ -1492,8 +1509,8 @@
       "answers": [
         "recruit-one"
       ],
-      "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
-      "line": "Musicians? Three drink right here. Otherwise: a marrow busking on the High Street, a carrot strutting past him, a hen at the music shop, a hare hiding in the Co-op, and a corn cob sulking at the coach station. Start with the marrow.",
+      "fact": "Punland's musicians hang around the pub, the High Street, the music shop, the Co-op, and the coach station. Don't give a step-by-step shopping list or tell the cat who to recruit first.",
+      "line": "Musicians? Half of 'em drink right here. The rest drift between the High Street, the music shop, the Co-op, and the coach station.",
       "spread": true
     },
     {
@@ -1502,8 +1519,8 @@
         "how-unlock-cheese",
         "bring-cheese"
       ],
-      "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
+      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
+      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
       "spread": true
     },
     {
@@ -1512,8 +1529,8 @@
         "how-wire-amps",
         "connect-amps"
       ],
-      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
+      "fact": "The Holding Pen runs shows every night, so the amps work fine — the last sound hand just quit before tonight's gig, which is why nobody's plugged them in yet. They're an odd old rig from Mr P. Ano's shop on the High Street. Never say nobody has wired them since 2012, and never tell the cat to go get a manual.",
+      "line": "Amps downstairs? They worked fine last night — the old sound hand just walked out this morning. Odd old rig from Mr P. Ano's shop, though.",
       "spread": true
     }
   ],
@@ -1552,7 +1569,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

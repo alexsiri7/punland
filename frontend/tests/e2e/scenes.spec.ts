@@ -209,7 +209,7 @@ test('The map', async ({ page }) => {
   await expect(hotspot(page, content.places.coachStation)).toBeAttached();
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   await expect(hotspot(page, content.places.highStreet)).toHaveCount(0);
-  await expect(hotspot(page, content.places.mayorsOffice)).toHaveCount(0);
+  await expect(hotspot(page, content.places.cityHall)).toHaveCount(0);
   // No sign to close it by: the Map button beside the bag, pressed again.
   await page.getByRole('button', { name: 'Map', exact: true }).click();
   await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
@@ -242,7 +242,7 @@ test('Clicking a place’s building', async ({ page }) => {
   await expect(hotspot(page, content.places.pub)).toBeAttached();
   const townHall = sceneNodePoint(content.map, 'hit_mayors-office');
   await pointAt(page, townHall);
-  await expect(game(page)).not.toHaveAttribute('data-hover', /mayor/i);
+  await expect(game(page)).not.toHaveAttribute('data-hover', /city hall/i);
   const pub = sceneNodePoint(content.map, 'hit_pub');
   await pointAt(page, pub);
   await expect(game(page)).toHaveAttribute('data-hover', /the three crows/i);
@@ -321,9 +321,9 @@ test('The rival plays his song on stage', async ({ page }) => {
   await expect(game(page)).not.toHaveAttribute('data-clips', /(^| )rival:[^ ]*strum/, { timeout: 60_000 });
 });
 
-test('The map marks the Mayor’s office once the bartender has given the lead', async ({ page }) => {
-  // Requirement: The map. The Mayor's office is marked only once the bartender points the cat
-  // to her.
+test('The map marks City Hall once Bob Marrow has given the lead', async ({ page }) => {
+  // Requirement: The map. City Hall is marked only once Bob Marrow has told the cat about its
+  // busking permits; the Mayor's office is through its grand door.
   const flags = { arrived: true, 'crows-marked': true, 'mayor-lead': true };
   await seedSave(page, {
     room: 'coach-station',
@@ -336,8 +336,10 @@ test('The map marks the Mayor’s office once the bartender has given the lead',
   await continueGame(page);
   await clickItem(page, content.mapItem);
   await expect(game(page)).toHaveAttribute('data-scene', content.map);
-  await clickHotspot(page, content.places.mayorsOffice);
-  await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office');
+  await clickHotspot(page, content.places.cityHall);
+  await expect(game(page)).toHaveAttribute('data-scene', 'city-hall');
+  await clickHotspot(page, content.mayorsDoor);
+  await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office', { timeout: 15_000 });
 });
 
 test('Walking', async ({ page }) => {
@@ -604,7 +606,7 @@ test('The High Street, by the map', async ({ page }) => {
   for (const name of [content.musicShop, content.intercom]) {
     await expect(hotspot(page, name)).toBeAttached();
   }
-  await expect(hotspot(page, /three crows|mayor/i)).toHaveCount(0);
+  await expect(hotspot(page, /three crows|city hall/i)).toHaveCount(0);
   await expect(hotspot(page, content.lessonFlyer)).toHaveCount(0);
   await lookToward(page, content.coOp, 'right');
   await talkTo(page, content.coOp);

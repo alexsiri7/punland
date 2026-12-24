@@ -489,8 +489,13 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 
 #### Scenario: The bartender without the AI
 - GIVEN the AI is unavailable and the cat has met all three crows
-- WHEN the player uses the broken guitar on the bartender, and then again
-- THEN she points him to the music shop on the High Street, then lets the Mayor slip, and the map marks the Mayor's office
+- WHEN the player uses the broken guitar on the bartender
+- THEN she points him to the music shop on the High Street
+
+#### Scenario: Bob Marrow without the AI
+- GIVEN the AI is unavailable
+- WHEN the player asks Bob Marrow whether he can busk with him, or plays at his pitch without a busking permit
+- THEN he says it takes a permit from City Hall, and the map marks City Hall
 
 #### Scenario: The Mayor and Mr P. Ano without the AI
 - GIVEN the AI is unavailable
@@ -513,14 +518,14 @@ The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL 
 - AND the first time he talks to any of them, that crow first explains in a cutscene's chat that all three must agree, and the cat answers "Three yeses. Got it."
 
 ### Requirement: The bartender's hints
-The bartender SHALL give what she knows as the cat chats, a little at a time, never as a direct answer: the music shop once he has met Sheryl Caw, the Mayor once he has met Russell Caw (marking her office on the map), and a kitchen job and a word with Russell once he shows her the guitar strung with the Mayor's hair. Each SHALL be a trigger whose item sets it off without the AI.
+The bartender SHALL give what she knows as the cat chats, a little at a time, never as a direct answer: the music shop once he has met Sheryl Caw, and a kitchen job and a word with Russell once he shows her the guitar strung with the Mayor's hair. Each SHALL be a trigger whose item sets it off without the AI.
 
 #### Scenario: The bartender lets it slip as the cat chats
 - GIVEN the cat has met Russell Caw
 - WHEN he makes small talk with the bartender
 - THEN she gossips, and says nothing of the Mayor
-- AND WHEN he brings up Russell not vouching for him
-- THEN she lets slip that the Mayor is mad about the arts and her office is off the High Street, and the map marks the Mayor's office
+- AND WHEN he asks whether she is a long-standing citizen
+- THEN she says she is more of a leaning citizen, and still names nobody he should ask
 
 ### Requirement: Characters remember
 Characters SHALL remember earlier conversations with the player in the same game.

@@ -47,6 +47,22 @@
           "not": {
             "goal": "cook-for-chef"
           }
+        },
+        {
+          "has": "omelette-pan"
+        }
+      ],
+      "text": "The omelette's cooked in the pan. Better serve it to Gordon."
+    },
+    {
+      "when": [
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
         }
       ],
       "text": "Check Gordon's recipe card, mix everything in a bowl, and cook it on the stove."
@@ -128,6 +144,22 @@
           "effects": [
             {
               "say": "Better mix everything in the bowl first."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "has": "omelette-pan"
+            },
+            {
+              "flag": "chef-briefed"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The omelette's cooked and still sizzling in the pan. Gordon's waiting."
             }
           ]
         },
@@ -227,22 +259,6 @@
           "item": "mixing-bowl",
           "when": [
             {
-              "not": {
-                "flag": "plate-cleaned"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Everything's mixed, but there isn't a clean plate in this kitchen to serve it on."
-            }
-          ]
-        },
-        {
-          "verb": "use",
-          "item": "mixing-bowl",
-          "when": [
-            {
               "flag": "chef-briefed"
             },
             {
@@ -256,9 +272,6 @@
             },
             {
               "flag": "bowl-milk"
-            },
-            {
-              "flag": "plate-cleaned"
             }
           ],
           "effects": [
@@ -296,7 +309,7 @@
               "say": "One herb omelette, à la Literal Village."
             },
             {
-              "give": "herb-omelette"
+              "give": "omelette-pan"
             }
           ],
           "clip": "use"
@@ -427,21 +440,6 @@
           "verb": "look",
           "when": [
             {
-              "not": {
-                "flag": "plate-cleaned"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Everything's mixed, but there isn't a clean plate in this kitchen."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
               "flag": "chef-briefed"
             },
             {
@@ -458,9 +456,6 @@
             },
             {
               "flag": "bowl-milk"
-            },
-            {
-              "flag": "plate-cleaned"
             }
           ],
           "effects": [
@@ -498,7 +493,7 @@
               "say": "One herb omelette, à la Literal Village."
             },
             {
-              "give": "herb-omelette"
+              "give": "omelette-pan"
             }
           ],
           "clip": "use"
@@ -521,7 +516,7 @@
           "verb": "look",
           "when": [
             {
-              "flag": "chef-briefed"
+              "flag": "gordon-demanded-plate"
             },
             {
               "not": {
@@ -589,6 +584,11 @@
               "not": {
                 "goal": "cook-for-chef"
               }
+            },
+            {
+              "not": {
+                "has": "omelette-pan"
+              }
             }
           ],
           "effects": [
@@ -606,9 +606,22 @@
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "flag": "chef-briefed"
+            }
+          ],
           "effects": [
             {
-              "say": "Plates drying in a rack. Mostly saucers. Somebody here knows what a cat likes."
+              "say": "Tiny teacup saucers and chipped mugs drying in a rack. Nothing big enough for an omelette."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Tiny teacup saucers and chipped mugs drying in a rack. Somebody here knows what a cat likes."
             }
           ]
         }
@@ -627,6 +640,11 @@
             {
               "not": {
                 "has": "herb-omelette"
+              }
+            },
+            {
+              "not": {
+                "has": "omelette-pan"
               }
             },
             {
@@ -1092,6 +1110,35 @@
       "interactions": [
         {
           "verb": "use",
+          "item": "omelette-pan",
+          "when": [
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Chef. Your omelette."
+            },
+            {
+              "face": "player",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "say": "On a plate! Presentation is key.",
+              "by": "gordon-ram-sey"
+            },
+            {
+              "set": "gordon-demanded-plate",
+              "to": true
+            }
+          ],
+          "clip": "give"
+        },
+        {
+          "verb": "use",
           "item": "herb-omelette",
           "when": [
             {
@@ -1205,7 +1252,7 @@
               "say": "I've cooked... things. Toast. Fish fingers. A fish once, by accident."
             },
             {
-              "say": "Lovely. An omelette, then. Follow my recipe to the letter, serve it on a CLEAN plate, and don't burn my kitchen down.",
+              "say": "Lovely. An omelette, then. Follow my recipe to the letter, and don't burn my kitchen down.",
               "by": "gordon-ram-sey"
             },
             {

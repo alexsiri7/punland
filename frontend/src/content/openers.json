@@ -336,6 +336,16 @@
    "Hi again! I made it back in one piece.",
    "Guess what? Things finally went my way out there!",
    "Did you miss me? I think I'm ready for the stage."
+  ],
+  "act1-nina-default": [
+   "Hello! Got a minute between glasses?",
+   "It's nice and warm in here. Mind if I sit?",
+   "Hi again! Heard anything interesting tonight?"
+  ],
+  "act2-nina-after-close": [
+   "Phew! Is that the last of the glasses?",
+   "It's so quiet with everyone gone.",
+   "Got a minute before you lock up?"
   ]
  },
  "bob-marrow": {
@@ -973,6 +983,11 @@
    "Chef, I promise I didn't do it. I'm innocent!",
    "Hi again, Chef! Everyone's talking about me, huh?",
    "So, Chef, what's the verdict on me?"
+  ],
+  "act1-passed-returned": [
+   "Hello again! How's the kitchen going?",
+   "You look deep in thought, chef.",
+   "Got a minute? I'm keen to hear what you think."
   ]
  },
  "hare-styles": {
@@ -1154,6 +1169,11 @@
    "Hi there! Any luck with my case yet?",
    "Please tell me you've got some good news!",
    "You look busy. Did the detective work pay off?"
+  ],
+  "act3-husk-after-flat": [
+   "Good sniffing in there, Husk!",
+   "Did we find enough, do you think?",
+   "That was exciting! What now?"
   ]
  },
  "jimi-hendricks": {
@@ -1840,6 +1860,11 @@
    "Evening! Looks like word got around about last night.",
    "Is that a pint you're raising at me?",
    "Mind if I sit a minute by the window?"
+  ],
+  "act1-2-badger": [
+   "Hello there! Mind if I come over?",
+   "That stew smells amazing. Is it good?",
+   "Is this seat by the window taken?"
   ]
  },
  "pub-regular-fox": {
@@ -2001,6 +2026,11 @@
    "Hello there! You look cheerful this evening.",
    "Is that a glass of red you've got there?",
    "Have you got a minute for me?"
+  ],
+  "act1-2-leek": [
+   "Hello there! Mind if I come over?",
+   "That's a cosy corner you've got.",
+   "Evening! How's the bitter?"
   ]
  },
  "second-crow": {
@@ -2145,6 +2175,11 @@
    "Good evening! Could I have a moment of your time?",
    "You look like someone with a great story to tell.",
    "Do you mind if I take a few notes about this place?"
+  ],
+  "brief-6-early": [
+   "Hello again, Sheryl!",
+   "Were you listening the other night?",
+   "I'm feeling pretty good after that first set!"
   ]
  },
  "shop-owner": {
@@ -2448,6 +2483,11 @@
    "Hi again. You two look like you're casing the place.",
    "Is it open? I'm dying to get in there.",
    "What's the plan, then? Are we going in?"
+  ],
+  "act3-after-flat": [
+   "That was quite a flat, wasn't it?",
+   "So, what happens next?",
+   "My paws are still shaking. Did we do well?"
   ]
  },
  "third-crow": {

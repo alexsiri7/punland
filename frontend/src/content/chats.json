@@ -248,7 +248,7 @@
             "has": "incognito-glasses"
           }
         ],
-        "opening": "Take a leaflet, friend — actually, take two, it's a slow week on the High Street.",
+        "opening": "Punland Echo? Take a leaflet anyway, friend — big launch night for Bark Anthony tonight.",
         "topics": [
           {
             "ask": "Hosting Bark Anthony's launch tonight?",
@@ -586,6 +586,23 @@
         "note": "Rooms aren't your line: if the cat asks who lets rooms, shrug that folk about town would know, and that landlords in Punland only let to someone with a job.",
         "opening": "You've got the look of someone who needs a roof and a wage.",
         "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
           {
             "ask": "Do you know anywhere that's hiring?",
             "reply": "You're leaning on it. I'm short a paw tonight — if you can handle the basement and survive Gordon.",
@@ -1689,6 +1706,23 @@
         "opening": "Milktini's still full. Take your time — it's not going anywhere.",
         "topics": [
           {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
+          {
             "ask": "What's actually in a Milktini?",
             "reply": "Cream, dry vermouth, and one anchovy for courage."
           },
@@ -2361,6 +2395,9 @@
             "goal": "help-close"
           },
           {
+            "shown": "top-charts"
+          },
+          {
             "not": {
               "flag": "prime-slot-booked"
             }
@@ -2438,6 +2475,75 @@
           {
             "ask": "Thanks for believing in me.",
             "reply": "Always, kid. Now go play — I'll be listening from the top of the stairs."
+          }
+        ]
+      },
+      {
+        "id": "act1-nina-default",
+        "when": [
+          {
+            "act": "1"
+          }
+        ],
+        "opening": "Pull up a stool, kid. What's on your mind?",
+        "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "What's the deal with those three crows?",
+            "reply": "They run the stage downstairs. Three birds, three opinions, none of them cheap."
+          },
+          {
+            "ask": "Why are you polishing a glass that's already clean?",
+            "reply": "Looks busy. Lets me listen in without anyone noticing."
+          }
+        ]
+      },
+      {
+        "id": "act2-nina-after-close",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "goal": "help-close"
+          },
+          {
+            "not": {
+              "shown": "top-charts"
+            }
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "opening": "Glasses are done and the lights are low. Pull up a stool, kid.",
+        "topics": [
+          {
+            "ask": "What comes after setting up a page online?",
+            "reply": "I pour drinks, kid, I don't run bands. Get your page up first — somebody online will know the rest.",
+            "when": [
+              {
+                "flag": "band-name-asked"
+              }
+            ]
           }
         ]
       }
@@ -2916,7 +3022,7 @@
         "topics": [
           {
             "ask": "What's growing on your rind?",
-            "reply": "Basil, thyme, a little mint. Jam a proper tune with me at the pitch beside me and a bag's yours, brother."
+            "reply": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me — a bag's yours, brother."
           }
         ]
       },
@@ -2930,11 +3036,20 @@
             "flag": "busked-with-bob"
           }
         ],
-        "opening": "Still humming that duet, brother! How'd those fresh herbs treat the kitchen?",
+        "opening": "Still humming that duet, brother! Put those fresh herbs to good use.",
         "topics": [
           {
             "ask": "Gordon loved them.",
-            "reply": "One love, brother. Good herbs, good groove — never fails."
+            "reply": "One love, brother. Good herbs, good groove — never fails.",
+            "when": [
+              {
+                "goal": "cook-for-chef"
+              }
+            ]
+          },
+          {
+            "ask": "Nice playing with you, Bob.",
+            "reply": "Any time, brother. Street's always better with two guitars."
           }
         ]
       },
@@ -3609,13 +3724,12 @@
     "colonel": [
       {
         "id": "base",
-        "when": [],
         "note": "",
-        "opening": "Well now, a fresh face in the neighbourhood, and with a guitar case too, I see.",
+        "opening": "Well now. Fresh face, guitar case, and the look of somebody who hasn't read the small print yet.",
         "topics": [
           {
             "ask": "Who are you, exactly?",
-            "reply": "Colonel Tom Pike, kitten, owner and operator of Pike Sound Studios, where product becomes legend and legend becomes invoice.",
+            "reply": "Colonel Tom Pike, kitten. Pike Sound Studios — where talent becomes product, and product becomes an invoice.",
             "when": [
               {
                 "not": {
@@ -3626,21 +3740,22 @@
           },
           {
             "ask": "Are you really a colonel? What army?",
-            "reply": "Now, kitten, that's a long and dull tale, so tell me instead what your act is worth to you."
+            "reply": "Ancient history, kitten. More importantly, what's your act worth to you?"
           },
           {
-            "ask": "What's it like running a studio around here?",
-            "reply": "Smooth waters, kitten, and I swim them lightly; every unit that leaves my door brings a few customers back to it."
+            "ask": "What's it like running a studio?",
+            "reply": "Smooth waters, kitten. Everything that leaves my booth comes back with interest."
           },
           {
-            "ask": "What do you think of music?",
-            "reply": "Music's a fine thing, kitten, but it's the business that keeps the lights on and the hat clean."
+            "ask": "Do you even like music?",
+            "reply": "Love it, kitten. Especially the bit where the cheques clear."
           },
           {
-            "ask": "Why are you dressed all in white?",
-            "reply": "A man in white looks honest from across the room, kitten, and I never mind the extra distance."
+            "ask": "Why the sharp suit?",
+            "reply": "A fish in a purple suit looks honest from across the room. I prefer to keep a little distance."
           }
-        ]
+        ],
+        "when": []
       },
       {
         "id": "tea-break",
@@ -4082,7 +4197,7 @@
         "topics": [
           {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
-            "reply": "Are you sure, kid? You don't look too bright. Now beet it!"
+            "reply": "Are you sure, kid? You don't look too bright."
           },
           {
             "ask": "Where do the musicians play around here?",
@@ -4129,8 +4244,12 @@
         "opening": "Still here, kid? If you're waiting for directions, you'll be loitering till Tuesday.",
         "topics": [
           {
+            "ask": "Where do the musicians play around here?",
+            "reply": "Musicians? The music lot all go to The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map."
+          },
+          {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
-            "reply": "Still not looking any brighter, kid. Grab a map and move along."
+            "reply": "Are you sure, kid? You don't look too bright."
           },
           {
             "ask": "Can you just tell me how to get there?",
@@ -4203,6 +4322,10 @@
         "note": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along.",
         "opening": "Back again? Your map's got three little crows on it. They aren't going to fly off.",
         "topics": [
+          {
+            "ask": "Can you show me on my map where the musicians play?",
+            "reply": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid."
+          },
           {
             "ask": "Thanks! Now I can't get lost.",
             "reply": "Sure you can, kid. Now move along.",
@@ -4527,6 +4650,23 @@
         ],
         "opening": "Watch the tray, sugar — three hot plates and a verse I haven't finished rhyming yet.",
         "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Honey, I haven't stood still since half past five. Ask someone whose feet aren't barking.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
           {
             "ask": "Are you writing a song on your order pad?",
             "reply": "Working nine to five and table four still wants extra gravy. Practically writes itself, sugar."
@@ -4925,7 +5065,12 @@
           },
           {
             "ask": "Isn't a sudden fright supposed to cure hiccups?",
-            "reply": "I'm Co-op security — HIC! Nothing scares me. Literally can't think of a single thing."
+            "reply": "I'm Co-op security — HIC! Nothing scares me. Literally can't think of a single thing.",
+            "when": [
+              {
+                "known": "hiccups-cure"
+              }
+            ]
           }
         ]
       },
@@ -6134,7 +6279,7 @@
             }
           }
         ],
-        "opening": "Still empty-handed? Read the bloody recipe card, whisk it in the bowl, and use my stove. And bring me a clean plate.",
+        "opening": "Don't just stand there — read the bloody recipe card, whisk it in the bowl, and use my stove.",
         "topics": [
           {
             "ask": "Have you got any butter back here?",
@@ -6154,6 +6299,11 @@
           },
           {
             "goal": "cook-for-chef"
+          },
+          {
+            "not": {
+              "flag": "returned-chef-money"
+            }
           }
         ],
         "opening": "Still thinking about that bloody omelette. Light as a cloud. Don't let it go to your head — and don't forget my change.",
@@ -6217,6 +6367,27 @@
           {
             "ask": "Thanks, Chef. Save me a plate?",
             "reply": "Play a good show and I might not throw it at the wall. Go on!"
+          }
+        ]
+      },
+      {
+        "id": "act1-passed-returned",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "goal": "cook-for-chef"
+          },
+          {
+            "flag": "returned-chef-money"
+          }
+        ],
+        "opening": "Still can't believe you brought me change. Twenty years in kitchens and nobody's ever handed back a penny.",
+        "topics": [
+          {
+            "ask": "So I passed?",
+            "reply": "Passed? Best omelette in Punland, and free to boot. Tell the boss I signed off."
           }
         ]
       }
@@ -7265,6 +7436,11 @@
           },
           {
             "not": {
+              "goal": "find-motive"
+            }
+          },
+          {
+            "not": {
               "goal": "talk-case"
             }
           },
@@ -7274,11 +7450,11 @@
             }
           }
         ],
-        "opening": "Bark Anthony's flat! A whole fridge of cheese and handcuffs! ...Also, thanks for that icing-sugar doughnut earlier.",
+        "opening": "Bark Anthony's flat! My nose is going wild in here — check every corner before he comes back!",
         "topics": [
           {
-            "ask": "You ate the evidence, Husk.",
-            "reply": "Only AFTER we dusted the guitar! Waste not, want not."
+            "ask": "What should we be looking for?",
+            "reply": "Anything that ties Bark to the Song Master — then we pin it all on the board back at the office!"
           }
         ]
       },
@@ -7320,6 +7496,34 @@
           {
             "ask": "Thanks for believing in me, Husk.",
             "reply": "Always! Now go play that prime slot — I'll be the dog howling in tune!"
+          }
+        ]
+      },
+      {
+        "id": "act3-husk-after-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "find-motive"
+          },
+          {
+            "not": {
+              "goal": "talk-case"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "We've got the clues from Bark's flat! Let's get back to the office and pin everything up on the board!",
+        "topics": [
+          {
+            "ask": "Think Starchy's got enough to build the case?",
+            "reply": "Red string's already out! Head back to Starchy & Husk and let's put it together!"
           }
         ]
       }
@@ -9997,7 +10201,7 @@
             }
           }
         ],
-        "opening": "Welcome to Town Hall! Always room in my diary for an artist — provided they actually live in my constituency.",
+        "opening": "Welcome to City Hall! Always room in my diary for an artist — provided they actually live in my constituency.",
         "topics": [
           {
             "ask": "Have you been Mayor for long?",
@@ -10046,7 +10250,7 @@
             }
           }
         ],
-        "opening": "Our newest local star! I heard the applause all the way from Town Hall. How is the band shaping up?",
+        "opening": "Our newest local star! I heard the applause all the way from City Hall. How is the band shaping up?",
         "topics": [
           {
             "ask": "Got any songwriting ideas, Mayor?",
@@ -10069,7 +10273,7 @@
             "has": "incognito-glasses"
           }
         ],
-        "opening": "The Punland Echo! Felix, isn't it? Please tell your readers that Town Hall remains calm, dignified, and impeccably groomed.",
+        "opening": "The Punland Echo! Felix, isn't it? Please tell your readers that City Hall remains calm, dignified, and impeccably groomed.",
         "topics": [
           {
             "ask": "What's your view on Bark Anthony?",
@@ -10225,6 +10429,23 @@
         ],
         "opening": "Mind the pearls, darling — my caterpillar is resting, and I only speak to folk with artistic promise.",
         "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Standing? Darling, I have never stood a day in my life. That's what velvet booths are for.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
           {
             "ask": "Do you come to The Three Crows often?",
             "reply": "Every evening, darling. A great patron of the arts must be seen at the best table."
@@ -11936,6 +12157,40 @@
             "reply": "Wouldn't miss it, I'll sit still and let the floor tell me if you're any good, that's brock and roll."
           }
         ]
+      },
+      {
+        "id": "act1-2-badger",
+        "when": [
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Pint's cold, stool's warm. That's all a badger asks of Punland.",
+        "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Me? I've been sitting on this stool since Tuesday. Wouldn't stand if the pub caught fire.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "How's the music downstairs?",
+            "reply": "Loud enough to rattle my pint, which is how you know it's decent."
+          }
+        ]
       }
     ],
     "pub-regular-fox": [
@@ -12247,6 +12502,23 @@
         "opening": "Dry chips, my friend. A tragedy. They put a NO FOXES sign on the Co-op and now a gentleman can't even buy vinegar.",
         "topics": [
           {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? Only while I'm waiting outside the Co-op for vinegar, my friend. Otherwise I prefer a barstool.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
+          {
             "ask": "Why did they ban foxes from the Co-op?",
             "reply": "One misunderstanding near the poultry aisle and suddenly we're all barred. I only wanted malt vinegar!"
           }
@@ -12266,6 +12538,23 @@
         ],
         "opening": "Still laughing about that security chick, my friend. One glance at a fox and she laid breakfast on the linoleum. Chips are still dry, though.",
         "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? Only while I'm waiting outside the Co-op for vinegar, my friend. Otherwise I prefer a barstool.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
           {
             "ask": "Did you ever get your vinegar?",
             "reply": "Not a drop. They armoured the sign in chrome before I finished chewing."
@@ -12913,6 +13202,40 @@
           {
             "ask": "Will you come and watch me play tonight?",
             "reply": "Wouldn't miss it, bach, I'll be at the front, first tenor and proud as a prize marrow."
+          }
+        ]
+      },
+      {
+        "id": "act1-2-leek",
+        "when": [
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Quiet corner, half a bitter. Don't mind me, lad.",
+        "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Long-standing? I've got roots, lad, not legs. Mostly I just lean against the bar.",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Have you lived in Punland long?",
+            "reply": "Long enough to remember when the Holding Pen was a coal cellar. Better acoustics now."
           }
         ]
       }
@@ -13602,6 +13925,9 @@
             "act": "2"
           },
           {
+            "shown": "top-charts"
+          },
+          {
             "not": {
               "flag": "prime-slot-booked"
             }
@@ -13747,6 +14073,31 @@
           {
             "ask": "Did you know that cat from Literal Village?",
             "reply": "Sweet guitar, terrible timing. I still don't buy half the gossip — though it did sell drinks."
+          }
+        ]
+      },
+      {
+        "id": "brief-6-early",
+        "when": [
+          {
+            "act": "2"
+          },
+          {
+            "not": {
+              "shown": "top-charts"
+            }
+          },
+          {
+            "not": {
+              "flag": "prime-slot-booked"
+            }
+          }
+        ],
+        "opening": "Look who survived their first set. Don't let it go to your head, darling — one show doesn't make a star.",
+        "topics": [
+          {
+            "ask": "Did you like the set?",
+            "reply": "Good lighting, decent guitar, and you didn't trip on the cables. I've seen worse."
           }
         ]
       }
@@ -15980,6 +16331,11 @@
           },
           {
             "not": {
+              "goal": "find-motive"
+            }
+          },
+          {
+            "not": {
               "goal": "talk-case"
             }
           },
@@ -15989,10 +16345,10 @@
             }
           }
         ],
-        "opening": "A fridge full of cheese, a pair of handcuffs, and Bark's own notepad. Now we've got a prime suspect.",
+        "opening": "We're inside Bark Anthony's flat, kid. Search every corner — we need motive, method, and proof before we pin this on the board.",
         "topics": [
           {
-            "ask": "What do we do with all these clues?",
+            "ask": "What do we do with the clues we find?",
             "reply": "Pin everything up on the board back at the office once we're done snooping. Let the red string do the talking."
           }
         ]
@@ -16066,6 +16422,34 @@
           {
             "ask": "How do we get past the Dobermann?",
             "reply": "If he only trusts passes with matching photos, then we need a real pass to work from — and somebody in town who knows their way around a stencil."
+          }
+        ]
+      },
+      {
+        "id": "act3-after-flat",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "goal": "find-motive"
+          },
+          {
+            "not": {
+              "goal": "talk-case"
+            }
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          }
+        ],
+        "opening": "We've got the motive and the clues from Bark's flat, kid. Head back to the office and pin the whole case on the board.",
+        "topics": [
+          {
+            "ask": "What do we do with the clues we found?",
+            "reply": "Pin everything up on the board back at the office. Let the red string do the talking."
           }
         ]
       }

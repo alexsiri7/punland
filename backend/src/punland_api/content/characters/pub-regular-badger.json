@@ -44,15 +44,6 @@
       "spread": true
     },
     {
-      "id": "mayor-office",
-      "answers": [
-        "where-mayor"
-      ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "spread": true
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -76,21 +67,10 @@
     {
       "id": "goat-licks-plates",
       "answers": [
-        "how-clean-plate",
-        "cook-for-chef"
+        "how-clean-plate"
       ],
-      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
-      "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
-      "spread": true
-    },
-    {
-      "id": "punlander-is-mayor",
-      "answers": [
-        "who-punlander",
-        "get-approval"
-      ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
+      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick stray gravy clean off any unattended crockery until it shines. NEVER tell the cat to hand him a plate.",
+      "line": "A clean plate? Wouldn't leave one unattended near that goat at the bar — he'll lick stray gravy clean off the crockery till it shines. Disgusting.",
       "spread": true
     },
     {
@@ -109,8 +89,8 @@
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": true
     },
     {
@@ -119,8 +99,8 @@
         "how-unlock-cheese",
         "bring-cheese"
       ],
-      "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
+      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
+      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
       "spread": true
     },
     {
@@ -129,18 +109,17 @@
         "how-wire-amps",
         "connect-amps"
       ],
-      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
+      "fact": "The Holding Pen runs shows every night, so the amps work fine — the last sound hand just quit before tonight's gig, which is why nobody's plugged them in yet. They're an odd old rig from Mr P. Ano's shop on the High Street. Never say nobody has wired them since 2012, and never tell the cat to go get a manual.",
+      "line": "Amps downstairs? They worked fine last night — the old sound hand just walked out this morning. Odd old rig from Mr P. Ano's shop, though.",
       "spread": true
     },
     {
       "id": "hiccups-cure",
       "answers": [
-        "cure-hiccups",
-        "cook-for-chef"
+        "cure-hiccups"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
+      "line": "A chick's hiccups? Water won't touch 'em. Only a proper sudden fright shifts hiccups like that — though Eggy swears nothing scares her.",
       "spread": true
     },
     {
@@ -149,8 +128,8 @@
         "where-milk",
         "cook-for-chef"
       ],
-      "fact": "Because of the cow strike, the Co-op only has oat milk. The bartender at The Three Crows still pours her house Milktini behind the bar (it's on the specials chalkboard inside).",
-      "line": "Real milk? During a cow strike? Only dairy left in town is the house Milktini at The Three Crows — check the specials board inside.",
+      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves. NEVER mention the Milktini, the specials chalkboard, or telling the cat to order a drink at the pub.",
+      "line": "Real milk? During a cow strike? Co-op's only got oat milk — half the town's switched to cocktails till the picket breaks.",
       "spread": true
     }
   ],
@@ -189,7 +168,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

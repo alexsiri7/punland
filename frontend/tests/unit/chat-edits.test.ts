@@ -400,7 +400,7 @@ describe('Fixing a chat', () => {
       { by: 'player', text: ASK },
       { by: 'cop', text: HAND },
       { by: 'player', text: "Thanks! Now I can't get lost." },
-      { by: 'cop', text: 'Sure you can kid. Now scram!' },
+      { by: 'cop', text: 'Sure you can kid. Beet it!' },
     ];
     /** Edits the chat with the cop, each line `rewrite` answers for reworded; what Annie was sent, and what the editor said. */
     async function edited(rewrite: Record<string, string>, chat = CHAT, refuse = false) {
