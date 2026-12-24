@@ -232,6 +232,12 @@ A conversation SHALL open with no line from the character: the view moves in and
 - WHEN the player talks to a character
 - THEN the character says nothing yet, and the player picks or types the first line
 
+#### Scenario: The cat says hello when the character would open
+- GIVEN the player walks up to a character whose first line would open the chat (a written chat's opening with Character AI "Offline", or a line the room has them say)
+- WHEN the chat opens
+- THEN the cat's "Hi there." comes before the character's line
+- AND Edit chat does not count that hello as one of the chat's lines
+
 #### Scenario: A character who has just said a line opens the talk
 - GIVEN a cutscene where the character says a line just before the conversation starts (an interviewer's first question)
 - WHEN the conversation opens
