@@ -14,7 +14,7 @@
 //   --fps <n>          frames per second (default 30)
 //   --height <px>      the video's height, 16:9 (default 1080; 720 for a quicker take)
 //   --hud              keep the HUD in a promo (its clips hide it)
-//   --overlays         keep the full-screen button (hidden by default; the cursor is never captured)
+//   --overlays         keep the full-screen button and dev tools (hidden by default; the cursor is never captured)
 //   --gpu / --no-gpu   draw WebGL on the GPU (default: on, except under CI, which has none)
 //   --only <clip,...>  record only these clips of the list
 //
@@ -183,12 +183,12 @@ function scriptedTurn(script, character, reply, asked) {
 
 // ---------------------------------------------------------------- the capture
 
-/** CSS for the recording: no full-screen button, and in a promo no HUD, only the scene, its lines and the chats. */
+/** CSS for the recording: no full-screen button or dev tools, and in a promo no HUD, only the scene, its lines and the chats. */
 function captureCss(opts, promo) {
-  let css = opts.overlays ? '' : '.fullscreen-toggle { visibility: hidden !important; }\n';
+  let css = opts.overlays ? '' : '.fullscreen-toggle, .dev { visibility: hidden !important; }\n';
   if (promo && !opts.hud) {
     // Hidden by opacity, not display, so the script can still click what a player would.
-    css += `.goals, .goals-news, .stats, .worlds, .inventory, .ui-bar, .hotspots, .dialogue-own, .dialogue-leave, .menu, .title-problem, .title-live { opacity: 0 !important; }\n`;
+    css += `.goals, .goals-news, .stats, .worlds, .inventory, .inventory-bag, .ui-bar, .hotspots, .dialogue-own, .dialogue-leave, .dialogue-show, .reveal-toggle, .audio-settings-toggle, .mute-toggle, .skip-cutscene, .scroll-hints, .signed-in, .menu, .title-problem, .title-live { opacity: 0 !important; }\n`;
   }
   return css;
 }
