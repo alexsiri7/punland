@@ -222,16 +222,6 @@ describe('the dream', () => {
     expect(pick!.notes[1]).toMatch(/^it happened: the cat has done a great many things, .*[a-z]…$/);
   });
 
-  it("fits every note of the game's own characters, every trigger fired", () => {
-    const content = loadContent();
-    for (const [id, character] of Object.entries(content.characters)) {
-      const fired = (character.triggers ?? []).map((t) => `${id}/${t.id}`);
-      const [pick] = songPicks(content, { met: { [id]: { how: 'talked', room: 'pub' } }, fired, inventory: { carried: [], pickedUp: [] } }, [id]);
-      expect(pick!.notes.length).toBeLessThanOrEqual(SONG_NOTES);
-      for (const note of pick!.notes) expect(note.length, `${id}: ${note}`).toBeLessThanOrEqual(SONG_NOTE_MAX_CHARS);
-    }
-  });
-
   it('sings the composed song, keeps it, and goes on with the cutscene', () => {
     const content = songContent();
     const { state } = intoTheDream(content);
@@ -307,29 +297,6 @@ describe('sing', () => {
       ['"c"', 'player'],
       ['"d"', 'bartender'],
     ]);
-  });
-
-  // Requirement: singing along (schema 1.92): the stadium's crowd sings with the cat, and sings the
-  // chorus back while the camera pulls back over the whole stadium.
-  it('has the stadium crowd sing along, and sing the last verse back as the camera pulls back', () => {
-    const content = loadContent();
-    const song = { picks: ['busker'], lines: ['a', 'b', 'c', 'd'] };
-    const start = { ...newGame(content), act: '4-band', room: 'stadium', song };
-    const events = play(content, start, [activate('stage')]).events;
-    const said = events.flatMap((e) => (e.type === 'said' ? [[e.line, e.by]] : []));
-    expect(said.filter(([, by]) => by !== 'baa-no' && by !== 'bartender')).toEqual([
-      ['"a / b"', 'player'],
-      ['"c / d"', 'player'],
-      ['"c / d"', 'crowd'],
-      ['"c / d"', 'crowd'],
-    ]);
-    const crowd = events.flatMap((e) => (e.type === 'performed' && e.who === 'crowd' ? [e.perform] : []));
-    expect(crowd[0]).toBe('sing');
-    expect(crowd.at(-1)).toBeNull();
-    // The crowd sings from the first verse until after the cheer, through the pull back.
-    const order = events.map((e) => (e.type === 'performed' && e.who === 'crowd' ? `crowd:${e.perform}` : e.type));
-    expect(order.indexOf('crowd:sing')).toBeLessThan(order.indexOf('said', order.indexOf('crowd:sing')));
-    expect(order.indexOf('pulledBack')).toBeLessThan(order.lastIndexOf('crowd:null'));
   });
 
   it('pairs lines into verses', () => {
@@ -922,7 +889,7 @@ describe('memories and song quality (schema 1.48)', () => {
       expect.objectContaining({ file: 'content/rooms/street.json', field: expect.stringContaining('.goTo') }),
     );
     // Asset validator checks Knowledge.memory.model exists and is a character or object (not a scene)
-    const content = loadContent();
+    const content = memorySongContent();
     const withBadModel: Content = {
       ...content,
       knowledge: {

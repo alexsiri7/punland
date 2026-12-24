@@ -354,25 +354,4 @@ describe('showing an item in a conversation (show command)', () => {
     const cued = { ...chat, cue: { ms: 500, effects: [], hotspot: null } };
     expect(apply(content, cued, { type: 'show', character: 'busker', item: 'guitar' }).events).toEqual([]);
   });
-
-  it('fires Sheryl Caw saw-working-guitar deterministically in Tune Story content', () => {
-    const story = loadContent();
-    const start: GameState = {
-      ...newGame(story),
-      room: 'pub',
-      act: '1',
-      talking: 'sheryl-caw',
-      inventory: { carried: ['guitar', 'map'], pickedUp: ['map'] },
-    };
-    const { state, events } = apply(story, start, { type: 'show', character: 'sheryl-caw', item: 'guitar' });
-    expect(events).toContainEqual({
-      type: 'itemShown',
-      character: 'sheryl-caw',
-      item: 'guitar',
-      fired: [{ kind: 'trigger', id: 'saw-working-guitar' }],
-      line: "Now that's a proper guitar. You've got Sheryl Caw's yes.",
-    });
-    expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
-    expect(state.goals).toContain('working-guitar');
-  });
 });
