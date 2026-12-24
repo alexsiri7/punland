@@ -3420,6 +3420,20 @@ function intoWorld(content: Content, state: GameState, id: string, events: GameE
   return arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
 }
 
+/** Why the player can't leave where they are yet, and who says so; null when they can. */
+function exitGate(state: GameState): { line: string; by: Parameters<typeof say>[3] } | null {
+  if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+    return {
+      line: "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
+      by: 'cookie-badger',
+    };
+  }
+  if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
+    return { line: 'I should read some more.', by: 'player' };
+  }
+  return null;
+}
+
 /**
  * Opens (or closes when already on it) the current world's map/home screen (e.g. the Phone screen
  * when Online), respecting story locks such as the Cookie-Bridge and Act 3 doomscrolling.
@@ -3429,18 +3443,8 @@ function openWorldMap(content: Content, state: GameState, events: GameEvent[]): 
   const mapRoom = worldMapOf(content, world);
   if (!mapRoom) return state;
   const cleared = hush(select(state, null, events), events);
-  if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
-    return say(
-      content,
-      cleared,
-      "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
-      'cookie-badger',
-      events,
-    );
-  }
-  if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
-    return say(content, cleared, 'I should read some more.', 'player', events);
-  }
+  const gate = exitGate(state);
+  if (gate) return say(content, cleared, gate.line, gate.by, events);
   if (state.room === mapRoom) {
     return runEffects(content, cleared, [{ goBack: true }], null, events);
   }
@@ -3453,19 +3457,10 @@ function openWorldMap(content: Content, state: GameState, events: GameEvent[]): 
  */
 function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
   if (id !== worldOf(content, state.room).id) {
-    if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+    const gate = exitGate(state);
+    if (gate) {
       const cleared = hush(select(state, null, events), events);
-      return say(
-        content,
-        cleared,
-        "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
-        'cookie-badger',
-        events,
-      );
-    }
-    if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
-      const cleared = hush(select(state, null, events), events);
-      return say(content, cleared, 'I should read some more.', 'player', events);
+      return say(content, cleared, gate.line, gate.by, events);
     }
   }
   const world = content.worlds.find((w) => w.id === id);
