@@ -3,7 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { RUN_STEP_MS, soundtrack, WALK_STEP_MS } from '../../src/app/sound';
 import { readOgg, readSounds, sounds, validateSounds } from '../../src/assets/sounds';
 import soundsFile from '../../src/assets/sounds.json';
-import { loadContent, validateContent } from '../../src/content';
+import { validateContent } from '../../src/content';
 import { type Content, type GameState, MUSIC_FADE_MS, newGame } from '../../src/domain';
 import type { SoundPlayer } from '../../src/presentation/audio';
 import { createInventoryBar } from '../../src/presentation/ui/inventory';
@@ -184,16 +184,6 @@ describe('the soundtrack (app)', () => {
     }
     const runSteps = calls.splice(0).filter((c) => c === 'play sfx/footstep').length;
     expect(runSteps).toBeGreaterThanOrEqual(2);
-  });
-});
-
-describe('room soundscape coverage', () => {
-  it('wires music or ambience into every playable room', () => {
-    const builtIn = loadContent();
-    const silent = Object.entries(builtIn.rooms)
-      .filter(([, room]) => !room.music && !room.ambience)
-      .map(([id]) => id);
-    expect(silent).toEqual([]);
   });
 });
 

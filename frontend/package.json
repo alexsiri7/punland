@@ -6,7 +6,7 @@
   "description": "Tune Story (Punland): browser point-and-click adventure, Three.js + Vite",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vitest run tests/unit/shippable.test.ts && vite build",
+    "build": "tsc --noEmit && vitest run tests/unit/content/shippable.test.ts && vite build",
     "build:app": "PUNLAND_APP=1 npm run build && npx cap sync android",
     "build:app:dev": "PUNLAND_APP=1 PUNLAND_APP_DEV=1 npm run build && PUNLAND_APP=1 PUNLAND_APP_DEV=1 npx cap sync android",
     "preview": "npm run build && node tests/serve.mjs 4173",
