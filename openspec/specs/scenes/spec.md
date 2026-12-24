@@ -246,11 +246,11 @@ Rooms SHALL have exits that take the player to other rooms. The outdoor places (
 - AND the Song Master's flyer is inside the music shop, by the counter near Mr P. Ano
 - AND the way back to The Three Crows is the map
 
-#### Scenario: The Mayor's office, by the map
-- GIVEN the bartender has let the Mayor slip, so her office is marked on the map
-- WHEN the player opens the map and picks the Mayor's office
-- THEN the cat is in the Mayor's office
-- AND its door out opens the map, and the High Street has no door to it
+#### Scenario: City Hall, by the map
+- GIVEN Bob Marrow has told the cat about busking permits, so City Hall is marked on the map
+- WHEN the player opens the map and picks City Hall
+- THEN the cat is in City Hall, with its permits counter and the grand door in to the Mayor's office
+- AND the Mayor's door out leads back to City Hall, whose own door out opens the map, and the High Street has no door to either
 
 ### Requirement: Room cutscenes
 A room's cutscene SHALL play whenever its conditions hold as the player comes into the room: when play starts there, through an exit, by entering a world, or at the end of another room's cutscene. Its conditions, not the engine, SHALL decide whether it plays again. A cutscene MAY end by leaving the room.
@@ -1151,7 +1151,7 @@ Using the map SHALL open the Map, Punland seen from high above at a slant, where
 #### Scenario: Places marked once known
 - WHEN the player opens the map
 - THEN the High Street is marked only once the player has been outside The Three Crows, which is on it
-- AND the Mayor's office is marked only once the bartender has let her slip
+- AND City Hall is marked only once Bob Marrow has told the cat he needs a busking permit from it
 - AND the Co-op is marked only once the player has been in it
 
 #### Scenario: Going to a place
@@ -1165,7 +1165,7 @@ Using the map SHALL open the Map, Punland seen from high above at a slant, where
 
 #### Scenario: Pins with icons
 - WHEN the player opens the map
-- THEN each marked place's pin stands over its building and carries the place's icon: a bus on the Coach station's, a crow on The Three Crows', a mare on the Mayor's office's
+- THEN each marked place's pin stands over its building and carries the place's icon: a bus on the Coach station's, a crow on The Three Crows', a mare on City Hall's
 
 #### Scenario: The cat by his place's pin
 - WHEN the player opens the map from a place that is marked on it, such as outside The Three Crows

@@ -1,0 +1,152 @@
+{
+  "ambience": "ambience/mayors-office",
+  "world": "street",
+  "model": "scene/city-hall",
+  "label": "PUNLAND · CITY HALL",
+  "place": {
+    "verb": "In",
+    "name": "City Hall"
+  },
+  "hint": "Marble floors, a permits counter, and a grand door marked MAYOR.",
+  "start": {
+    "x": -2.2,
+    "z": -0.9
+  },
+  "walkable": [
+    {
+      "x": -4.1,
+      "z": -2.4
+    },
+    {
+      "x": -1.8,
+      "z": -2.4
+    },
+    {
+      "x": -1.7,
+      "z": -2.05
+    },
+    {
+      "x": 1,
+      "z": -2.05
+    },
+    {
+      "x": 1.15,
+      "z": -2.4
+    },
+    {
+      "x": 4.1,
+      "z": -2.4
+    },
+    {
+      "x": 3.4,
+      "z": 0
+    },
+    {
+      "x": -3.4,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "door",
+      "name": "Exit to town",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.2,
+        "z": -2.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Right. Where to? I'll check my map."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "permits-counter",
+      "name": "Permits counter",
+      "verb": "Use",
+      "target": {
+        "node": "permits-counter"
+      },
+      "walkTo": {
+        "x": -0.35,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "A brass bell, a rubber stamp, and a stack of blank Busking Permits. Nobody's behind the counter — there's a sign: 'Self-service. Please stamp responsibly.'"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "busking-permit"
+            },
+            {
+              "say": "Stamped. I'm officially licensed to busk in Punland."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Permits & Licensing counter. I've already got my busking permit."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mayors-door",
+      "name": "Mayor's office",
+      "verb": "Go in",
+      "target": {
+        "node": "mayors-door"
+      },
+      "walkTo": {
+        "x": 2.6,
+        "z": -2.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "mayors-office"
+            }
+          ]
+        }
+      ],
+      "door": true
+    }
+  ]
+}

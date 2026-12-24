@@ -34,7 +34,7 @@
       ]
     },
     {
-      "line": "You have set the cat his test: a herb omelette on a clean plate. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back.",
+      "line": "You have set the cat his test: a proper herb omelette. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. Do NOT mention plates unless he actually tries to hand you the omelette straight from the pan (in which case snap: \"On a plate! Presentation is key.\"). If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back.",
       "when": [
         {
           "act": "1"
@@ -130,6 +130,24 @@
   ],
   "triggers": [
     {
+      "id": "demanded-plate",
+      "condition": "the cat tried to hand you his omelette straight from the pan, and you snapped at him to put it on a plate because presentation is key",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "has": "omelette-pan"
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        }
+      ],
+      "line": "On a plate! Presentation is key."
+    },
+    {
       "id": "tasted-omelette",
       "condition": "the cat has actually handed you his herb omelette (not just talked about it), you have tasted it, and you have told him it passes",
       "when": [
@@ -201,7 +219,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

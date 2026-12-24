@@ -100,11 +100,13 @@
               "act": "3"
             },
             {
-              "flag": "bark-on-stage"
+              "not": {
+                "flag": "pass-photo"
+              }
             },
             {
               "not": {
-                "has": "backstage-pass"
+                "goal": "clear-name"
               }
             }
           ],

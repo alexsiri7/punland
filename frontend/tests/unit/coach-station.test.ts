@@ -151,7 +151,7 @@ describe('the coach station', () => {
     expect(said.slice(-3)).toEqual([
       expect.stringMatching(/three little crows on it/i),
       "Thanks! Now I can't get lost.",
-      'Sure you can kid. Now scram!',
+      'Sure you can kid. Beet it!',
     ]);
     expect(state.flags['crows-marked']).toBe(true);
     // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.

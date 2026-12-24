@@ -400,6 +400,11 @@
               "not": {
                 "flag": "got-egg"
               }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
             }
           ],
           "effects": [
@@ -408,7 +413,7 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Ta, love. Tried water, held my breath, stood on my head — which, for an egg, is a mistake. HIC!",
+              "say": "Ta, love. Tried water, held my breath, stood on my head — which, in a security cap, is a mistake. HIC!",
               "by": "eggy-pop",
               "gesture": "headshake"
             },
@@ -428,6 +433,11 @@
               "not": {
                 "flag": "got-egg"
               }
+            },
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
             }
           ],
           "effects": [
@@ -436,7 +446,7 @@
               "by": "eggy-pop"
             },
             {
-              "say": "Move along, nothing to s- HIC! Tried water. Holding my breath. Standing on my head — which, for an egg, is a mistake. HIC!",
+              "say": "Move along, nothing to s- HIC! Tried water. Holding my breath. Standing on my head — which, in a security cap, is a mistake. HIC!",
               "by": "eggy-pop"
             },
             {
@@ -1414,9 +1424,6 @@
           ],
           "effects": [
             {
-              "learn": "coop-out-of-cheese"
-            },
-            {
               "say": "A sign on the dairy fridge: NO DAIRY — COWS ON STRIKE. OAT MILK ONLY."
             },
             {
@@ -2347,12 +2354,9 @@
           "by": "eggy-pop"
         },
         {
-          "gesture": "panicked",
-          "by": "eggy-pop"
-        },
-        {
           "say": "F-F-FOX! SQUAAAWK! OUT! GET OUT!",
-          "by": "eggy-pop"
+          "by": "eggy-pop",
+          "gesture": "panicked"
         },
         {
           "sound": "sfx/plop"
@@ -2715,12 +2719,9 @@
           "by": "egg-sheeran"
         },
         {
-          "gesture": "wave",
-          "by": "egg-sheeran"
-        },
-        {
           "say": "No way, it's the cat from my timeline! Quick, selfie by the eggs! Tag me!",
-          "by": "egg-sheeran"
+          "by": "egg-sheeran",
+          "gesture": "wave"
         },
         {
           "sound": "sfx/camera-shutter"
@@ -2799,12 +2800,9 @@
           "by": "cluck-berry"
         },
         {
-          "gesture": "nod",
-          "by": "cluck-berry"
-        },
-        {
           "say": "Looking sharp, star. Half the aisle stopped shopping just to admire that stage gear.",
-          "by": "cluck-berry"
+          "by": "cluck-berry",
+          "gesture": "nod"
         },
         {
           "changeStat": "followers",
@@ -3076,12 +3074,9 @@
           "by": "egg-sheeran"
         },
         {
-          "gesture": "point",
-          "by": "egg-sheeran"
-        },
-        {
           "say": "Can I get a selfie? Bob won't believe it.",
-          "by": "egg-sheeran"
+          "by": "egg-sheeran",
+          "gesture": "point"
         },
         {
           "sound": "sfx/ui-click"

@@ -7,7 +7,7 @@
     "verb": "In",
     "name": "The Mayor's office"
   },
-  "hint": "A portrait, a flag, a vanity station, and a very long mane.",
+  "hint": "A tall standing desk, zero chairs, a vanity station, and a very long mane.",
   "start": {
     "x": -2.35,
     "z": -0.59
@@ -33,7 +33,7 @@
   "hotspots": [
     {
       "id": "door",
-      "name": "Door",
+      "name": "Back to City Hall",
       "verb": "Go out",
       "target": {
         "node": "door"
@@ -47,18 +47,37 @@
           "verb": "go",
           "effects": [
             {
-              "say": "Right. Where to? I'll check my map."
-            },
-            {
               "sound": "sfx/door"
             },
             {
-              "goTo": "map"
+              "goTo": "city-hall"
             }
           ]
         }
       ],
       "door": true
+    },
+    {
+      "id": "standing-desk",
+      "name": "Standing desk",
+      "verb": "Look at",
+      "target": {
+        "node": "desk"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.5
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "No chairs. I guess the Mayor prefers standing."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "makeup-station",
@@ -154,13 +173,13 @@
       "target": {
         "entity": "mayor",
         "at": {
-          "x": 2.3,
-          "z": -1.65
+          "x": 0,
+          "z": -3.25
         }
       },
       "walkTo": {
-        "x": 1.39,
-        "z": -1.03
+        "x": 0,
+        "z": -1.5
       },
       "interactions": [
         {

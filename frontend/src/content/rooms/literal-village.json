@@ -387,7 +387,7 @@
     },
     {
       "id": "poster-caty-purry",
-      "name": "Caty Purry poster",
+      "name": "Katty Purry poster",
       "verb": "Look at",
       "target": {
         "node": "poster-caty-purry"
@@ -401,7 +401,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Caty Purry. When she sang \"Roar\" on the radio, three farmers barricaded the barn."
+              "say": "Katty Purry. When she sang \"Roar\" on the radio, three farmers barricaded the barn."
             }
           ]
         }

@@ -210,15 +210,6 @@
       "spread": true
     },
     {
-      "id": "mayor-office",
-      "answers": [
-        "where-mayor"
-      ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "spread": true
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -228,16 +219,6 @@
       "acts": [
         "star"
       ]
-    },
-    {
-      "id": "punlander-is-mayor",
-      "answers": [
-        "who-punlander",
-        "get-approval"
-      ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
-      "spread": true
     },
     {
       "id": "pub-hiring",
@@ -294,7 +275,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

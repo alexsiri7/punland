@@ -242,7 +242,7 @@ test('A working guitar', async ({ page }) => {
   // each step by its trigger's item (dialogue spec, "Triggers without the AI").
   test.setTimeout(240_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
-  // The bartender's lead to the Mayor (needing Russell Caw met first) and the three crows'
+  // Bob Marrow's lead to City Hall and the three crows'
   // leave to go back out the pub door are prerequisites of their own puzzles, not this one.
   await seedSave(page, {
     room: content.highStreet,
@@ -276,14 +276,18 @@ test('A working guitar', async ({ page }) => {
   await expect(inventoryItem(page, content.brokenGuitar)).toHaveCount(0);
   await clickHotspot(page, content.pubDoor);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet);
-  // The Mayor's office is on the map, once the bartender has let her slip.
-  await travel(page, content.places.mayorsOffice, 'mayors-office');
+  // City Hall is on the map, once Bob Marrow has marked it, with the Mayor's office through its grand door.
+  await travel(page, content.places.cityHall, 'city-hall');
+  await clickHotspot(page, content.mayorsDoor);
+  await expect(game(page)).toHaveAttribute('data-scene', 'mayors-office', { timeout: 15_000 });
   // Pluck a gleaming golden hair straight from her hairbrush beside the makeup station.
   await clickHotspot(page, /hairbrush/i);
   await expect(inventoryItem(page, content.maneString)).toBeAttached({ timeout: 20_000 });
   await skipLines(page);
-  // The Mayor's door out opens the map (scenes spec, "The Mayor's office, by the map"): to the High Street.
-  await clickHotspot(page, content.pubDoor);
+  // Back through City Hall, whose door out opens the map (scenes spec, "City Hall, by the map"): to the High Street.
+  await clickHotspot(page, content.backToCityHall);
+  await expect(game(page)).toHaveAttribute('data-scene', 'city-hall', { timeout: 15_000 });
+  await clickHotspot(page, content.cityHallExit);
   await expect(game(page)).toHaveAttribute('data-scene', content.map, { timeout: 15_000 });
   await clickHotspot(page, content.places.highStreet);
   await expect(game(page)).toHaveAttribute('data-scene', content.highStreet, { timeout: 15_000 });

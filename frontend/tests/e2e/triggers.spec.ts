@@ -206,10 +206,12 @@ test('Without the AI, the Mayor\'s approval shown to Russell', async ({ page }) 
   await expectReached(page, 'convince-russell');
 });
 
-/** In the pub, all three crows talked to, the pub marked on the map: what the bartender's hints need. */
-async function atTheBar(page: Page, flags: Record<string, boolean> = {}): Promise<void> {
+const BOB = /^bob marrow$/i;
+
+/** In the pub (or `room`), all three crows talked to, the pub marked on the map: what the bartender's and Bob Marrow's hints need. */
+async function atTheBar(page: Page, flags: Record<string, boolean> = {}, room = 'pub'): Promise<void> {
   await seedSave(page, {
-    room: 'pub',
+    room,
     act: '1',
     goals: ['arrival', 'go-crows', 'meet-crows'],
     addedGoals: ['become-star', 'go-crows', 'play-crows', 'convince-sheryl', 'convince-edgar', 'convince-russell', 'fix-guitar', 'lives-here'],
@@ -227,45 +229,46 @@ async function atTheBar(page: Page, flags: Record<string, boolean> = {}): Promis
   await continueGame(page);
 }
 
-test('The bartender lets it slip as the cat chats', async ({ page }) => {
-  // Requirement: Objectives and triggers. The bartender gives what she knows as the cat chats, not
-  // as a direct answer: small talk first, then, once he brings up Russell Caw, she lets the Mayor
-  // slip, answering his open question (docs/CONVERSATIONS.md), and the map marks the Mayor's office.
+test('Bob Marrow marks City Hall as the cat chats', async ({ page }) => {
+  // Requirement: Objectives and triggers. Small talk with Bob Marrow gives nothing away; once the
+  // cat asks to busk, he says it takes a permit from City Hall, and marks it on the map.
   test.setTimeout(120_000);
-  const gossip = "Russell won't vouch for a tourist. Want to be a local? Meet the Mayor: she's mad about the arts. Her office is off the High Street.";
+  const lead = "Easy, brother. You'll need a busking permit from City Hall first. Let me mark it on your map.";
   await stubDialogue(page, (body) => {
     const reply = body.reply ?? '';
     const options = ['Go on.', 'Really?', 'Thanks.'].map((text) => ({ text }));
     if (body.reply === null) return { line: '', options, ended: false };
-    if (/russell/i.test(reply)) return { line: gossip, options, ended: false, fired: 'answer-meet-mayor' };
-    return { line: 'Loud tonight. Edgar\'s been reciting again.', options, ended: false };
+    if (/busk/i.test(reply)) return { line: lead, options, ended: false, fired: 'mark-city-hall' };
+    return { line: 'Sun is out, strings are warm.', options, ended: false };
   });
-  await atTheBar(page, { 'shop-lead': true });
-  await clickHotspot(page, content.bartender);
-  await expect(conversation(page)).toHaveAccessibleName(content.bartender);
-  await say(page, 'Busy night?');
-  await expect(conversation(page)).toContainText("Edgar's been reciting again.");
-  await say(page, "Russell Caw won't vouch for me. How do I prove I belong here?");
-  await expect(conversation(page)).toContainText('Her office is off the High Street.');
-  await page.screenshot({ path: test.info().outputPath('bartender-chat.png') });
+  await atTheBar(page, {}, content.highStreet);
+  await talkTo(page, BOB);
+  await expect(conversation(page)).toHaveAccessibleName(BOB);
+  await say(page, 'Nice day?');
+  await expect(conversation(page)).toContainText('strings are warm');
+  await say(page, 'Can I busk here with you?');
+  await expect(conversation(page)).toContainText('busking permit from City Hall');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await skipLines(page);
   await openMap(page);
-  await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
-  await page.screenshot({ path: test.info().outputPath('map-with-mayor.png') });
+  await expect(hotspot(page, content.places.cityHall)).toBeAttached();
 });
 
-test('The bartender without the AI', async ({ page }) => {
+test('The bartender and Bob Marrow without the AI', async ({ page }) => {
   // Requirement: Triggers without the AI. The broken guitar used on the bartender sets off her
-  // hints one after the other: the music shop, then the Mayor, whom the map then marks.
-  test.setTimeout(120_000);
+  // hint, the music shop. Bob Marrow's panel offers asking to busk, and the map then marks City Hall.
+  test.setTimeout(180_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));
   await atTheBar(page);
   await useItemOn(page, content.brokenGuitar, content.bartender);
   await expect(game(page)).toHaveAttribute('data-say', /music shop on the High Street/i, { timeout: 15_000 });
-  await useItemOn(page, content.brokenGuitar, content.bartender);
-  await expect(game(page)).toHaveAttribute('data-say', /try the Mayor/i, { timeout: 15_000 });
+  await atTheBar(page, {}, content.highStreet);
+  await talkTo(page, BOB);
+  await conversation(page).getByRole('button', { name: /Can I busk here with you\?/ }).click();
+  await expect(game(page)).toHaveAttribute('data-say', /busking permit from City Hall/i, { timeout: 15_000 });
+  await skipLines(page);
   await openMap(page);
-  await expect(hotspot(page, content.places.mayorsOffice)).toBeAttached();
+  await expect(hotspot(page, content.places.cityHall)).toBeAttached();
 });
 
 /** In the coach station after the Arrival, a free map taken from the stand, not marked yet. */

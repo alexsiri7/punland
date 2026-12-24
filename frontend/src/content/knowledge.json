@@ -12,11 +12,23 @@
         },
         {
           "has": "broken-guitar"
+        },
+        {
+          "not": {
+            "has": "mane-string"
+          }
         }
       ],
       "closesWhen": [
         {
-          "flag": "shop-lead"
+          "any": [
+            {
+              "flag": "shop-lead"
+            },
+            {
+              "has": "mane-string"
+            }
+          ]
         }
       ]
     },
@@ -33,6 +45,11 @@
         {
           "not": {
             "goal": "lives-here"
+          }
+        },
+        {
+          "not": {
+            "shown": "get-approval"
           }
         }
       ],
@@ -152,14 +169,7 @@
           "act": "1"
         },
         {
-          "any": [
-            {
-              "known": "mayor-is-punlander"
-            },
-            {
-              "known": "mayor-mane-rumor"
-            }
-          ]
+          "flag": "mayor-lead"
         },
         {
           "not": {
@@ -169,7 +179,7 @@
       ],
       "closesWhen": [
         {
-          "flag": "mayor-lead"
+          "act": "1"
         }
       ]
     },
@@ -209,23 +219,13 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?",
+      "text": "Who counts as a long-standing citizen?",
       "opensWhen": [
         {
           "act": "1"
         },
         {
-          "shown": "get-approval"
-        },
-        {
-          "not": {
-            "goal": "get-approval"
-          }
-        },
-        {
-          "not": {
-            "known": "mayor-is-punlander"
-          }
+          "flag": "mayor-lead"
         },
         {
           "not": {
@@ -235,17 +235,7 @@
       ],
       "closesWhen": [
         {
-          "any": [
-            {
-              "known": "mayor-is-punlander"
-            },
-            {
-              "flag": "mayor-lead"
-            },
-            {
-              "goal": "get-approval"
-            }
-          ]
+          "act": "1"
         }
       ]
     },
@@ -750,7 +740,7 @@
           "act": "1"
         },
         {
-          "flag": "chef-briefed"
+          "flag": "gordon-demanded-plate"
         },
         {
           "not": {
@@ -802,23 +792,11 @@
     {
       "id": "meet-mayor",
       "answers": [
+        "who-punlander",
         "prove-local"
       ],
-      "fact": "Russell Caw only vouches for someone who has the approval of a long-standing Punlander, and he would never argue with the Mayor. Her office is off the High Street — though she only signs her approval for real Punlanders with a key to a flat of their own.",
-      "line": "Mmmm... long standing... try the Mayor, off the High Street. Fair warning: she treats a front-door key like a knighthood.",
-      "effects": [
-        {
-          "learn": "mayor-is-punlander"
-        },
-        {
-          "set": "mayor-lead",
-          "to": true
-        }
-      ],
-      "useItems": [
-        "broken-guitar",
-        "repair-ticket"
-      ]
+      "fact": "When the cat asks 'Are you a long-standing citizen?' or how to prove he lives here for Russell Caw, answer deadpan that you're more of a leaning citizen — your feet hurt after six o'clock. NEVER mention the Mayor, City Hall, or flat keys.",
+      "line": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six."
     },
     {
       "id": "crows-pub",
@@ -843,7 +821,7 @@
           "say": "Thanks! Now I can't get lost."
         },
         {
-          "say": "Sure you can kid. Now scram!",
+          "say": "Sure you can kid. Beet it!",
           "by": "cop"
         }
       ],
@@ -1260,7 +1238,7 @@
     {
       "id": "gordon-wants-omelette",
       "answers": [],
-      "fact": "Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk, served on a clean plate.",
+      "fact": "Gordon Ram-sey's cooking test is a herb omelette: egg, herbs, butter and milk.",
       "mentions": [
         "herb omelette",
         "Gordon's omelette"
@@ -1347,39 +1325,13 @@
       "answers": [
         "where-mayor"
       ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "effects": [
-        {
-          "set": "mayor-lead",
-          "to": true
-        }
-      ],
+      "fact": "The Mayor is mad about the arts and soft on musicians. Never direct the cat to her office or tell him how to find her.",
+      "line": "The Mayor? Couldn't tell you where she is, love — always on her hooves somewhere.",
       "spread": {
         "among": [
-          "snoop-hog",
-          "tina-turnip",
-          "bruce-sproutsteen",
-          "bob-marrow",
-          "baa-no",
-          "bug-walker",
-          "dolly-partridge",
-          "melonia",
-          "henny-lennox",
-          "egg-sheeran",
-          "eggy-pop",
-          "cluck-berry",
-          "broody-mars",
-          "coop-shopper-radish",
-          "coop-shopper-onion",
-          "pub-regular-badger",
-          "pub-regular-fox",
-          "pub-regular-goat",
-          "pub-regular-leek"
+          "bartender"
         ],
-        "holders": 6,
-        "pointers": 8,
-        "refer": "The Mayor's office? Couldn't tell you, love. But {name} would know. Try {where}."
+        "holders": 1
       }
     },
     {
@@ -1426,8 +1378,8 @@
         "ask-bob-herbs",
         "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow right on Bob Marrow. If the cat brings a working guitar and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
-      "line": "Herbs? They grow right on me, brother. Bring a guitar that plays, jam a song with me at the pitch, and a bag's yours.",
+      "fact": "Fresh herbs grow right on Bob Marrow. If the cat has a Punland busking permit from City Hall and a working guitar, and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
+      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch — a bag's yours.",
       "effects": [
         {
           "learn": "bob-grows-herbs"
@@ -1471,8 +1423,7 @@
     {
       "id": "eggs-lead",
       "answers": [
-        "where-egg",
-        "cook-for-chef"
+        "where-egg"
       ],
       "fact": "No fresh eggs at the Co-op today: the other hens are off-lay, and the only one due, the little security chick by the door (Eggy Pop), has had the hiccups since breakfast, so nothing's come yet.",
       "line": "Eggs? None today. The only hen due to lay is the security chick by the door, and she's had the hiccups since breakfast.",
@@ -1485,13 +1436,10 @@
         "among": [
           "cluck-berry",
           "egg-sheeran",
-          "broody-mars",
-          "coop-shopper-radish",
-          "coop-shopper-onion"
+          "broody-mars"
         ],
         "holders": 3,
-        "pointers": 2,
-        "refer": "Eggs? Don't ask me. {name} keeps an eye on the hens. Try {where}."
+        "pointers": 0
       }
     },
     {
@@ -1516,9 +1464,8 @@
           "coop-shopper-radish",
           "coop-shopper-onion"
         ],
-        "holders": 4,
-        "pointers": 2,
-        "refer": "Cheese? Not my aisle. {name} would know. Try {where}."
+        "holders": 6,
+        "pointers": 0
       }
     },
     {
@@ -1550,11 +1497,10 @@
     {
       "id": "goat-licks-plates",
       "answers": [
-        "how-clean-plate",
-        "cook-for-chef"
+        "how-clean-plate"
       ],
-      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick any plate with food on it until it shines, then hand it back. Every plate in the pub gets washed for that reason: a shiny plate here proves nothing.",
-      "line": "A clean plate? Mind the goat at the bar: hand him anything with gravy on it and he'll lick it till it shines. Disgusting.",
+      "fact": "Billy Gruff, the grumpy goat at the bar, eats anything and will lick stray gravy clean off any unattended crockery until it shines. NEVER tell the cat to hand him a plate.",
+      "line": "A clean plate? Wouldn't leave one unattended near that goat at the bar — he'll lick stray gravy clean off the crockery till it shines. Disgusting.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -1616,8 +1562,8 @@
       "answers": [
         "find-suspect"
       ],
-      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
-      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — good luck getting them off him without a distraction.",
+      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys on his belt down at the coach station. Never tell the cat how to get the keys off him or suggest a distraction.",
+      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — and he never takes his eyes off that beat.",
       "effects": [
         {
           "learn": "cop-has-keys"
@@ -1924,8 +1870,8 @@
       "answers": [
         "top-charts"
       ],
-      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb the board, kid? Rehearse — Mr P. Ano rents his back room, or ask me about downstairs once we're proper friends. Get band photos online, look sharp from the High Street rail, and busk.",
+      "fact": "Climbing the Punland Charts takes work: rehearse tight, look the part, build buzz online and on the High Street. Don't rattle off a mechanical checklist of prices and rooms.",
+      "line": "Want to climb the board, kid? Sound tight, look the part, and keep folk talking about you — on the street and online.",
       "effects": [
         {
           "learn": "ways-to-climb"
@@ -1943,8 +1889,8 @@
       "answers": [
         "make-page"
       ],
-      "fact": "A band needs a page online so folk can follow it; the lost phone the cat found in the lost and found gets him online, where he can set one up.",
-      "line": "Folk can't follow what they can't find, kid. Put the band online — that phone from the lost and found ought to get you there.",
+      "fact": "A band needs a page online so folk can follow it between shows. You don't know if the cat owns a phone — mention only that folks are forever leaving phones behind in the pub's lost and found if he doesn't have one.",
+      "line": "Folk can't follow what they can't find, kid. Get the band online — if you haven't got a phone, half of Punland's left one in my lost and found.",
       "effects": [
         {
           "learn": "found-lost-phone"
@@ -1970,8 +1916,8 @@
       "answers": [
         "recruit-one"
       ],
-      "fact": "The town's musicians each have a haunt, though they wander by day: three drink here at the pub, a marrow busks on the High Street and a carrot struts along it, a hen hangs about the music shop, a hare hides from his fans in the Co-op, and a corn cob sulks at the coach station. The busking marrow is the easiest to win over.",
-      "line": "Musicians? Three drink right here. Otherwise: a marrow busking on the High Street, a carrot strutting past him, a hen at the music shop, a hare hiding in the Co-op, and a corn cob sulking at the coach station. Start with the marrow.",
+      "fact": "Punland's musicians hang around the pub, the High Street, the music shop, the Co-op, and the coach station. Don't give a step-by-step shopping list or tell the cat who to recruit first.",
+      "line": "Musicians? Half of 'em drink right here. The rest drift between the High Street, the music shop, the Co-op, and the coach station.",
       "effects": [
         {
           "learn": "musicians-haunts"
@@ -2034,11 +1980,10 @@
     {
       "id": "herbs-coop-lead",
       "answers": [
-        "where-herbs",
-        "cook-for-chef"
+        "where-herbs"
       ],
-      "fact": "The Co-op doesn't stock fresh herbs — the produce shelf says 'please ask the produce'. Folk who need fresh herbs try the busking vegetable out on the High Street, Bob Marrow.",
-      "line": "Herbs? None on the shelf, love — the sign says 'please ask the produce'. Try the busking marrow out on the High Street.",
+      "fact": "The Co-op produce shelf has been bare of fresh herbs for weeks — there's just a little sign that says 'please ask the produce'. NEVER name Bob Marrow or tell the cat to go to the busking pitch.",
+      "line": "Herbs? Shelf's been bare for weeks, love. Sign just says 'please ask the produce', whatever that's supposed to mean.",
       "spread": {
         "among": [
           "henny-lennox",
@@ -2048,9 +1993,8 @@
           "coop-shopper-radish",
           "coop-shopper-onion"
         ],
-        "holders": 3,
-        "pointers": 2,
-        "refer": "Herbs? Ask {name} — they keep an eye on the produce aisle. Try {where}."
+        "holders": 6,
+        "pointers": 0
       }
     },
     {
@@ -2060,17 +2004,8 @@
     },
     {
       "id": "punlander-is-mayor",
-      "answers": [
-        "who-punlander",
-        "get-approval"
-      ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
-      "effects": [
-        {
-          "learn": "mayor-is-punlander"
-        }
-      ],
+      "answers": [],
+      "fact": "When the cat asks 'Are you a long-standing citizen?', answer with a deadpan pun about literally standing, sitting, or leaning. NEVER mention the Mayor or tell the cat who to go ask.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2086,9 +2021,8 @@
           "baa-no",
           "bug-walker"
         ],
-        "holders": 6,
-        "pointers": 6,
-        "refer": "Who counts as a long-standing Punlander? Ask {name}, they know everybody in town. Try {where}."
+        "holders": 12,
+        "pointers": 0
       }
     },
     {
@@ -2125,8 +2059,8 @@
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": {
         "among": [
           "snoop-hog",
@@ -2153,8 +2087,8 @@
         "how-unlock-cheese",
         "bring-cheese"
       ],
-      "fact": "Chef Gordon never hands over his pantry key, but folk at the pub say whenever he eats something cooked with fresh herbs, the munchies hit him and he unchains the cheese bell himself.",
-      "line": "Nobody gets that padlock key off Gordon. Mind you, feed him anything with fresh herbs and the munchies do the unlocking for you.",
+      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
+      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2166,7 +2100,7 @@
         ],
         "holders": 3,
         "pointers": 2,
-        "refer": "Getting Gordon to unlock his cheese? Ask {name}, they've watched him raid that pantry before. Try {where}."
+        "refer": "Gordon's cheese? Ask {name}, they've seen him guard that pantry. Try {where}."
       }
     },
     {
@@ -2175,8 +2109,8 @@
         "how-wire-amps",
         "connect-amps"
       ],
-      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
+      "fact": "The Holding Pen runs shows every night, so the amps work fine — the last sound hand just quit before tonight's gig, which is why nobody's plugged them in yet. They're an odd old rig from Mr P. Ano's shop on the High Street. Never say nobody has wired them since 2012, and never tell the cat to go get a manual.",
+      "line": "Amps downstairs? They worked fine last night — the old sound hand just walked out this morning. Odd old rig from Mr P. Ano's shop, though.",
       "spread": {
         "among": [
           "bartender",
@@ -2186,19 +2120,17 @@
           "pub-regular-leek",
           "dolly-partridge"
         ],
-        "holders": 4,
-        "pointers": 2,
-        "refer": "Wiring the basement amps? Ask {name}, they've helped set up down there. Try {where}."
+        "holders": 6,
+        "pointers": 0
       }
     },
     {
       "id": "hiccups-cure",
       "answers": [
-        "cure-hiccups",
-        "cook-for-chef"
+        "cure-hiccups"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
+      "line": "A chick's hiccups? Water won't touch 'em. Only a proper sudden fright shifts hiccups like that — though Eggy swears nothing scares her.",
       "spread": {
         "among": [
           "cluck-berry",
@@ -2211,9 +2143,8 @@
           "pub-regular-badger",
           "pub-regular-fox"
         ],
-        "holders": 5,
-        "pointers": 4,
-        "refer": "Fresh eggs? Ask {name} — they know why the Co-op's out of them. Try {where}."
+        "holders": 9,
+        "pointers": 0
       }
     },
     {
@@ -2222,8 +2153,8 @@
         "where-milk",
         "cook-for-chef"
       ],
-      "fact": "Because of the cow strike, the Co-op only has oat milk. The bartender at The Three Crows still pours her house Milktini behind the bar (it's on the specials chalkboard inside).",
-      "line": "Real milk? During a cow strike? Only dairy left in town is the house Milktini at The Three Crows — check the specials board inside.",
+      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves. NEVER mention the Milktini, the specials chalkboard, or telling the cat to order a drink at the pub.",
+      "line": "Real milk? During a cow strike? Co-op's only got oat milk — half the town's switched to cocktails till the picket breaks.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2236,7 +2167,7 @@
         ],
         "holders": 4,
         "pointers": 2,
-        "refer": "Real milk? Ask {name}, they know who still has a stash during the cow strike. Try {where}."
+        "refer": "Real milk? Ask {name}, they've been moaning about the cow strike all morning. Try {where}."
       }
     },
     {

@@ -49,15 +49,6 @@
       "spread": true
     },
     {
-      "id": "mayor-office",
-      "answers": [
-        "where-mayor"
-      ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "spread": true
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -69,23 +60,13 @@
       ]
     },
     {
-      "id": "punlander-is-mayor",
-      "answers": [
-        "who-punlander",
-        "get-approval"
-      ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
-      "spread": true
-    },
-    {
       "id": "mayor-mane-rumor",
       "answers": [
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": true
     }
   ],
@@ -124,7 +105,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

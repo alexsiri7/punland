@@ -61,7 +61,7 @@
       ]
     },
     {
-      "line": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! His flat reeked of cheese: a fridge stuffed with it, a notepad with greasy yellow stains, and a pair of handcuffs. Starchy calls that the motive.",
+      "line": "Following the anonymous cheese sack led straight to Bark Anthony's flat — total shock! Never list specific clues inside the flat until the cat has actually found them; just urge him to search the place thoroughly and pin what he finds on the case board back at the office.",
       "when": [
         {
           "act": "3"
@@ -150,8 +150,8 @@
       "answers": [
         "find-suspect"
       ],
-      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys: they hang on his belt, and he's always at the coach station. Husk can keep him talking while the cat takes them.",
-      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — good luck getting them off him without a distraction.",
+      "fact": "The Song Master's flat on the High Street is sealed with police tape and locked. The beet cop sealed it, so he has the keys on his belt down at the coach station. Never tell the cat how to get the keys off him or suggest a distraction.",
+      "line": "Sealed by the beet cop. Keys are on his belt down at the coach station — and he never takes his eyes off that beat.",
       "spread": true
     }
   ],
@@ -190,7 +190,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

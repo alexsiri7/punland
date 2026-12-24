@@ -25,7 +25,7 @@
   ],
   "brief": [
     {
-      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. If the cat mentions herbs, cooking or Gordon's omelette, tell him so: bring a guitar that plays and strike up at the busking pitch right beside you, and the herbs are his. If his guitar is still broken, tell him to get it mended first.",
+      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map.",
       "when": [
         {
           "act": "1"
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. Invite him to jam with you: he only has to play at the busking pitch next to you, or show you the guitar.",
+      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you.",
       "when": [
         {
           "act": "1"
@@ -196,6 +196,21 @@
   ],
   "triggers": [
     {
+      "id": "mark-city-hall",
+      "condition": "you have told the cat he needs a busking permit from City Hall to busk on the High Street and marked City Hall on his map",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "flag": "mayor-lead"
+          }
+        }
+      ],
+      "line": "Easy, brother — you want to busk on the High Street, you'll need a busking permit from City Hall first. Here, let me mark City Hall on your map."
+    },
+    {
       "id": "jammed",
       "condition": "the cat has played his working guitar with you, here on the High Street",
       "when": [
@@ -206,12 +221,25 @@
           "has": "guitar"
         },
         {
+          "has": "busking-permit"
+        },
+        {
           "not": {
             "flag": "busked-with-bob"
           }
         }
       ],
       "notYet": [
+        {
+          "when": [
+            {
+              "not": {
+                "has": "busking-permit"
+              }
+            }
+          ],
+          "text": "The cat doesn't have a busking permit from City Hall yet."
+        },
         {
           "when": [
             {
@@ -243,15 +271,6 @@
       "spread": true
     },
     {
-      "id": "mayor-office",
-      "answers": [
-        "where-mayor"
-      ],
-      "fact": "The Mayor's office is just off the High Street. She's mad about the arts and soft on musicians.",
-      "line": "The Mayor? Her office is just off the High Street. Mad about the arts, she is. She'll love a musician.",
-      "spread": true
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"
@@ -268,8 +287,8 @@
         "ask-bob-herbs",
         "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow right on Bob Marrow. If the cat brings a working guitar and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
-      "line": "Herbs? They grow right on me, brother. Bring a guitar that plays, jam a song with me at the pitch, and a bag's yours.",
+      "fact": "Fresh herbs grow right on Bob Marrow. If the cat has a Punland busking permit from City Hall and a working guitar, and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
+      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch — a bag's yours.",
       "spread": true
     },
     {
@@ -301,33 +320,22 @@
       "spread": true
     },
     {
-      "id": "punlander-is-mayor",
-      "answers": [
-        "who-punlander",
-        "get-approval"
-      ],
-      "fact": "If Russell Caw wants the approval of a long-standing Punlander, nobody has deeper roots in town than the Mayor — Russell would never argue with her seal.",
-      "line": "Someone of long standing? Try the Mayor — she's been standing on ceremony in Punland for decades. Russell won't argue with her seal.",
-      "spread": true
-    },
-    {
       "id": "mayor-mane-rumor",
       "answers": [
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Nothing in Punland is as strong as wire except a hair from the Mayor's famous golden mane — she keeps a gilt hairbrush beside the makeup station in her office.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. She's awfully proud of that hairbrush in her office.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": true
     },
     {
       "id": "hiccups-cure",
       "answers": [
-        "cure-hiccups",
-        "cook-for-chef"
+        "cure-hiccups"
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
-      "line": "No eggs today — the security chick guarding them has had the hiccups since breakfast. Water won't touch 'em. She swears nothing scares her, though.",
+      "line": "A chick's hiccups? Water won't touch 'em. Only a proper sudden fright shifts hiccups like that — though Eggy swears nothing scares her.",
       "spread": true
     }
   ],
@@ -366,7 +374,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

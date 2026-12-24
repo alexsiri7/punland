@@ -743,8 +743,8 @@
         "how-wire-amps",
         "connect-amps"
       ],
-      "fact": "The Holding Pen amps come with a wiring diagram — Mr P. Ano keeps the amp manual on the shelf in his music shop on the High Street.",
-      "line": "Those basement amps? Nobody's wired them right since 2012. Mr P. Ano keeps the manual at the music shop on the High Street.",
+      "fact": "The Holding Pen runs shows every night, so the amps work fine — the last sound hand just quit before tonight's gig, which is why nobody's plugged them in yet. They're an odd old rig from Mr P. Ano's shop on the High Street. Never say nobody has wired them since 2012, and never tell the cat to go get a manual.",
+      "line": "Amps downstairs? They worked fine last night — the old sound hand just walked out this morning. Odd old rig from Mr P. Ano's shop, though.",
       "spread": true
     }
   ],
@@ -783,7 +783,7 @@
     },
     {
       "id": "who-punlander",
-      "text": "Who counts as a long-standing Punlander?"
+      "text": "Who counts as a long-standing citizen?"
     },
     {
       "id": "who-hiring",

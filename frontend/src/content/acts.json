@@ -273,7 +273,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Ask around town who counts as a long-standing Punlander — the Mayor's office is off the High Street."
+                          "text": "Ask around town for a long-standing Punlander — and keep an eye out for anyone who never sits down."
                         },
                         {
                           "after": {
@@ -357,7 +357,7 @@
                             {
                               "id": "cook-for-chef",
                               "name": "Pass Gordon's cooking test",
-                              "description": "Gordon wants a herb omelette cooked to his recipe and served on a clean plate. Check his recipe card and grab the mixing bowl on the kitchen counter.",
+                              "description": "Gordon wants a herb omelette cooked to his recipe. Check his recipe card and grab the mixing bowl on the kitchen counter.",
                               "hidden": true,
                               "onReach": [
                                 {
@@ -450,7 +450,7 @@
                                     "steps": 9,
                                     "asks": 3
                                   },
-                                  "text": "Combine the egg, Bob's herbs, pantry butter, and Nina's Milktini in the mixing bowl, cook on the stove once Billy Gruff has licked a plate clean, and hand the omelette to Gordon."
+                                  "text": "Combine the egg, Bob's herbs, pantry butter, and the bartender's Milktini in the mixing bowl, cook on the stove, plate it on a clean plate, and hand it to Gordon."
                                 }
                               ]
                             }
@@ -1223,7 +1223,7 @@
           }
         },
         {
-          "say": "That was excellent, kid. Really. Here: a glass of milk, on the house.",
+          "say": "That was excellent, kid. Really. Here: a Milktini, on the house.",
           "by": "bartender"
         },
         {
@@ -1241,7 +1241,7 @@
           "to": true
         },
         {
-          "say": "Thanks! Milk after my first show."
+          "say": "Thanks! A Milktini after my first show."
         },
         {
           "move": "hare-styles",

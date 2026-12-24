@@ -818,6 +818,100 @@
           ]
         }
       ]
+    },
+    "busking-permit": {
+      "name": "Busking permit",
+      "noUse": "It's a Punland busking permit. Official stamp and everything.",
+      "model": "object/busking-permit",
+      "onUse": [
+        {
+          "effects": [
+            {
+              "say": "Official Punland Busking Permit. Freshly stamped at City Hall."
+            }
+          ]
+        }
+      ]
+    },
+    "clean-plate": {
+      "name": "Clean plate",
+      "noUse": "Spotless. Gordon must never know how it got this clean.",
+      "model": "object/plate",
+      "uses": [
+        {
+          "item": "omelette-pan",
+          "effects": [
+            {
+              "take": "omelette-pan"
+            },
+            {
+              "take": "clean-plate"
+            },
+            {
+              "give": "herb-omelette"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Slid right off the pan onto the plate. Not a tear in it."
+            }
+          ]
+        }
+      ],
+      "onUse": [
+        {
+          "effects": [
+            {
+              "say": "Spotless. Not a drop of water touched it. Gordon must never know."
+            }
+          ]
+        }
+      ]
+    },
+    "omelette-pan": {
+      "name": "Omelette in pan",
+      "noUse": "Still sizzling in the pan. Gordon's waiting.",
+      "model": "object/omelette-pan",
+      "uses": [
+        {
+          "item": "clean-plate",
+          "effects": [
+            {
+              "take": "omelette-pan"
+            },
+            {
+              "take": "clean-plate"
+            },
+            {
+              "give": "herb-omelette"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "Slid right off the pan onto the plate. Not a tear in it."
+            }
+          ]
+        },
+        {
+          "item": "dirty-plate",
+          "effects": [
+            {
+              "say": "Not on a plate caked in last night's gravy. Gordon would throw me out the window."
+            }
+          ]
+        }
+      ],
+      "onUse": [
+        {
+          "effects": [
+            {
+              "say": "One golden herb omelette, still in the frying pan. Smells incredible."
+            }
+          ]
+        }
+      ]
     }
   }
 }
