@@ -210,6 +210,36 @@
               "not": {
                 "flag": "stall-broken"
               }
+            },
+            {
+              "flag": "took-chips"
+            },
+            {
+              "flag": "took-glass"
+            },
+            {
+              "flag": "took-pint"
+            },
+            {
+              "flag": "took-cloth"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Better get rid of this pile of mess first, then I'll mop."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "shown": "clean-bathroom"
+            },
+            {
+              "not": {
+                "flag": "stall-broken"
+              }
             }
           ],
           "effects": [
@@ -1361,7 +1391,7 @@
               }
             }
           ],
-          "name": "Stall door (shut)"
+          "name": "Open stall door"
         }
       ]
     },
