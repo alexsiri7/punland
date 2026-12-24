@@ -20,8 +20,13 @@ import {
 import { createBoardView } from '../../../src/presentation/ui/board';
 import { createWeekResultsView } from '../../../src/presentation/ui/weekResults';
 import { apply, memberMoodOf, offers } from '../../../src/rules';
+import { asPlayed, having, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
+const nameOf = (character: string) => content.characters[character]!.name;
+const memory = (id: string) => content.knowledge[id]!.memory!.name;
+/** What a rehearsal asks before it takes the day, among `effects`. */
+const promptOf = (effects: readonly object[]) => asPlayed(effects.flatMap((e) => ('prompt' in e ? [String(e.prompt)] : []))[0]!);
 
 function play(state: GameState, commands: readonly Command[]): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
@@ -83,7 +88,7 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
     // mem-coach and mem-mayor share 'guitar' and 'home'
     const res = memoryResonance(content, ['mem-coach'], 'mem-mayor');
     expect(res.length).toBeGreaterThan(0);
-    expect(res[0]).toContain('The night coach');
+    expect(res[0]).toContain(memory('mem-coach'));
 
     // mem-milk shares nothing with mem-coach
     expect(memoryResonance(content, ['mem-coach'], 'mem-milk')).toEqual([]);
@@ -111,9 +116,9 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
       },
     });
     const critique = songMasterCritique(content, withPartial);
-    expect(critique).toContain('The night coach');
-    expect(critique).toContain('Milk on the house');
-    expect(critique).toContain('The last string');
+    expect(critique).toContain(memory('mem-coach'));
+    expect(critique).toContain(memory('mem-milk'));
+    expect(critique).toContain(memory('mem-last-string'));
     expect(critique).not.toMatch(/\d/);
     expect(critique.toLowerCase()).not.toContain('excellent');
 
@@ -163,7 +168,7 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
 
     const facts = gameFacts(content, state, [], [], { character: 'song-master' });
     expect(facts.latest_song?.reason).toContain('Coach and Mayor share guitar grit');
-    expect(facts.latest_song?.critique).toContain('Milk on the house');
+    expect(facts.latest_song?.critique).toContain(memory('mem-milk'));
   });
 });
 
@@ -185,7 +190,7 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
 
     // Entering opens confirmation prompt without burning the day or money.
     const prompted = play(entered, [{ type: 'begin' }]);
-    expect(prompted.state.prompting?.text).toContain('15 Punds');
+    expect(prompted.state.prompting?.text).toMatch(promptOf(having(content.rooms['rehearsal-room']!.onStart, { not: { dayOver: true } }, { bandSize: { atLeast: 1 } }).effects));
     expect(prompted.state.day).toBe(3);
     expect(prompted.state.stats.money).toBe(30);
 
@@ -212,7 +217,9 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
     const panoLines = confirmed.events
       .filter((e) => e.type === 'said' && e.by === 'shop-owner')
       .map((e) => (e.type === 'said' ? e.line : ''));
-    expect(panoLines.some((l) => /Elvis Parsley isn't pulling their weight on piano/i.test(l) && /vocals/i.test(l))).toBe(true);
+    const instrument = (id: string) => content.instruments[id]!.name.toLowerCase();
+    const callout = `${nameOf('elvis-parsley')} isn't pulling their weight on ${instrument('piano')}`;
+    expect(panoLines.some((l) => l.includes(callout) && l.includes(instrument('vocals')))).toBe(true);
   });
 
   it('gates free basement rehearsal on bond >= 2 with bartender and gives Nina crowd/vibe critique', () => {
@@ -230,7 +237,10 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
     const refused = play(locked, [{ type: 'activate', hotspot: 'stage-dark' }]);
     expect(refused.state.prompting).toBeUndefined();
     expect(refused.state.day).toBe(3);
-    expect(refused.events.some((e) => e.type === 'said' && /closer to the bartender/i.test(e.line))).toBe(true);
+    const stage = hotspotIn(content, 'holding-pen', 'stage-dark').interactions;
+    const refusal = linesOf(stage.find((i) => i.when?.length === 1));
+    const refusals = refused.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+    expect(refusals).toEqual(refusal.map((line) => expect.stringMatching(asPlayed(line))));
 
     // Once bartender grants basement-rehearsals (bond >= 2), basement rehearsal is FREE and Nina flags Frank vs Ozzy tension!
     const unlocked = {
@@ -239,7 +249,7 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
       flags: { ...locked.flags, 'basement-rehearsals': true, 'bartender-rehearsals': true },
     };
     const prompted = play(unlocked, [{ type: 'activate', hotspot: 'stage-dark' }]);
-    expect(prompted.state.prompting?.text).toContain('Free');
+    expect(prompted.state.prompting?.text).toMatch(promptOf(stage[0]!.effects));
 
     const rehearsed = play(prompted.state, [{ type: 'answer', option: 0 }]);
     // The band comes over: they are up on the stage with him from the fade in, and gone in the morning.
@@ -254,13 +264,13 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
     const ninaLines = rehearsed.events
       .filter((e) => e.type === 'said' && e.by === 'bartender')
       .map((e) => (e.type === 'said' ? e.line : ''));
-    expect(ninaLines.some((l) => /Frank Sinatrout.*glaring at Ozzy Owlsbourne/i.test(l))).toBe(true);
+    expect(ninaLines.some((l) => l.includes(nameOf('frank-sinatrout')) && l.includes(`glaring at ${nameOf('ozzy-owlsbourne')}`))).toBe(true);
 
     // Also verify domain helpers directly for Nina's & Mr P. Ano's AI facts
     const facts = bandFeedbackFacts(content, unlocked, (id) => memberMoodOf(content, unlocked, id));
-    expect(facts.some((f) => /clashing with Ozzy Owlsbourne/i.test(f))).toBe(true);
+    expect(facts.some((f) => f.includes(`clashing with ${nameOf('ozzy-owlsbourne')}`))).toBe(true);
     expect(bandCritiqueLine(content, unlocked, 'nina', (id) => memberMoodOf(content, unlocked, id))).toContain(
-      'Frank Sinatrout',
+      nameOf('frank-sinatrout'),
     );
   });
 
@@ -278,7 +288,7 @@ describe('Act 2 rehearsal inversion, prompts, neglect softening, skill scaling &
       (o): o is Extract<(typeof elvisOffers)[number], { kind: 'deal' }> => o.kind === 'deal' && o.deal === 'switch-instrument',
     );
     expect(switchOffers.map((o) => o.choice)).toEqual(['vocals', 'rhythm-guitar']);
-    expect(switchOffers[0]!.text).toBe('Ask to switch: to vocals');
+    expect(switchOffers[0]!.text).toBe(`Ask to switch: to ${content.instruments.vocals!.name.toLowerCase()}`);
 
     // Triggering switch-instrument (while talking to Elvis) updates band, swaps +8 piano for +14 looks / +12 music-quality, and does NOT end the day.
     const switched = apply(
@@ -428,7 +438,8 @@ describe('Act 2 Charts Board deltas, Show Night indirect recap, and world hummin
       stats: { ...humRes.state.stats, looks: 50 },
     };
     const lookRes = play(lookState, [{ type: 'begin' }]);
-    expect(lookRes.events.some((e) => e.type === 'said' && /Quick selfie/i.test(e.line))).toBe(true);
+    const outfit = linesOf(having(content.rooms['high-street']!.onStart, { set: 'selfie-look-seen' }));
+    expect(lookRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual(outfit);
     expect(lookRes.state.flags['selfie-look-seen']).toBe(true);
   });
 });

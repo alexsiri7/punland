@@ -12,8 +12,14 @@ import {
 } from '../../../src/domain';
 import { mountUi } from '../../../src/presentation/ui';
 import { REVEAL_MS } from '../../../src/presentation/ui/reveal';
+import { goalIn } from './files';
 
 const realContent = loadContent();
+/** The goal `id` as the cat first thinks of it: "I should find the way...". */
+const thoughtOfGoal = (id: string) => {
+  const { name } = goalIn(realContent, id);
+  return `I should ${name[0]!.toLowerCase()}${name.slice(1)}.`;
+};
 
 describe('Eye-triggered hints, persistent target blinking, and wide-room scroll cues', () => {
   let container: HTMLElement;
@@ -156,7 +162,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
       inventory: { carried: ['broken-guitar', 'map'], pickedUp: ['map'] },
     };
     expect(hintTargetOf(realContent, withMap)).toEqual({ kind: 'hotspot', id: 'cop' });
-    expect(thoughtOf(realContent, withMap, 0)).toBe('I should find the way to The Three Crows.');
+    expect(thoughtOf(realContent, withMap, 0)).toBe(thoughtOfGoal('reach-crows'));
 
     // 2. When the Dream world is unlocked and Paws needs own-song for first-show, hintTargetOf points to dream world!
     const needDream: GameState = {
@@ -278,7 +284,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     const kitchenHint = nextHintOf(realContent, inKitchenNearPantry);
     expect(kitchenHint?.actionable).toBe(true);
     expect(kitchenHint?.goal.id).toBe('cook-for-chef');
-    expect(thoughtOf(realContent, inKitchenNearPantry, 0)).toBe("I should pass Gordon's cooking test.");
+    expect(thoughtOf(realContent, inKitchenNearPantry, 0)).toBe(thoughtOfGoal('cook-for-chef'));
 
     // 2. Same room, physical proximity: in Mayor's Office with both hairbrush (x: -1.91, new-string)
     //    and Mayor (x: 2.3, get-approval / gave-mane) unblocked, pick whichever is closer to Paws.
@@ -306,7 +312,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
       goal: { id: 'get-approval' },
       target: { kind: 'hotspot', id: 'mayor' },
     });
-    expect(thoughtOf(realContent, mayorsRight, 0)).toMatch(/long-standing Punlander/i);
+    expect(thoughtOf(realContent, mayorsRight, 0)).toBe(thoughtOfGoal('get-approval'));
 
     // 3. Adjacent door (1 hop) beats Town Map (2+ hops): in Kitchen with dirty-plate ready to give
     //    to the goat in the pub right through the kitchen door.

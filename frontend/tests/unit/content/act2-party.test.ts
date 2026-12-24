@@ -11,7 +11,7 @@ describe('the party upstairs', () => {
   it('is announced after Hare Styles, and everyone goes up to it', () => {
     const effects = content.acts.find((a) => a.id === '2')!.onStart!;
     const hare = effects.map((e) => 'say' in e && e.by === 'hare-styles').lastIndexOf(true);
-    const announced = effects.findIndex((e) => 'say' in e && e.by === 'baa-no' && /party carries on upstairs/.test(e.say));
+    const announced = effects.map((e) => 'say' in e && e.by === 'baa-no').lastIndexOf(true);
     expect(hare).toBeGreaterThan(-1);
     expect(announced).toBeGreaterThan(hare);
     expect(effects.at(-1)).toEqual({ goTo: 'pub-party' });

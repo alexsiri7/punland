@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type GameState, newGame } from '../../../src/domain';
 import { apply, type GameEvent } from '../../../src/rules';
+import { triggerIn } from './files';
 
 // Dialogue spec, "Objectives and triggers": a character sets off a trigger in a conversation
 // when it judges its condition met; the rules run it only if it is the character's, its
@@ -26,7 +27,7 @@ describe('showing an item in a conversation (show command)', () => {
       character: 'sheryl-caw',
       item: 'guitar',
       fired: [{ kind: 'trigger', id: 'saw-working-guitar' }],
-      line: "Now that's a proper guitar. You've got Sheryl Caw's yes.",
+      line: triggerIn(story, 'sheryl-caw', 'saw-working-guitar').line,
     });
     expect(fired(events)).toEqual([{ type: 'triggerFired', character: 'sheryl-caw', trigger: 'saw-working-guitar' }]);
     expect(state.goals).toContain('working-guitar');

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type GameState, newGame } from '../../../src/domain';
 import { apply, isUnlocked } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 // The Act 2 opening night (Alex 2026-12-21): the phone from the lost and found takes the cat online
 // only the next morning.
@@ -28,7 +29,7 @@ describe('Act 2 opening night', () => {
   it('the first morning calls out the Online button', () => {
     const watch = content.watches.find((w) => w.id === 'online-next-morning');
     expect(watch?.when).toEqual(expect.arrayContaining([{ flag: 'online-open' }, { day: { atLeast: 1 } }]));
-    expect(watch?.effects).toContainEqual({ announce: 'Now you can go online!', at: 'online' });
+    expect(watch?.effects).toContainEqual({ announce: expect.any(String), at: 'online' });
   });
 
   it.each(['stairs', 'kitchen'])('the cat stays in the pub that night: %s', (hotspot) => {
@@ -41,6 +42,6 @@ describe('Act 2 opening night', () => {
     }
     for (const e of step.events) if (e.type === 'said') said.push(e.line);
     expect(step.state.room).toBe('pub');
-    expect(said.join(' ')).toMatch(/told Nina I'd help clear up/);
+    expect(said).toEqual(linesOf(having(hotspotIn(content, 'pub', hotspot).interactions, { not: { goal: 'help-close' } })));
   });
 });

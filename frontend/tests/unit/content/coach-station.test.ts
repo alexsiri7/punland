@@ -16,6 +16,7 @@ import {
   walkSpace,
 } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 // Act 1's opening as the story has it (story/CANON.md, #116): the Arrival in the coach station,
 // the map stand, and the map, played through the rules on the real content.
@@ -110,12 +111,12 @@ describe('the coach station', () => {
     expect(state.inventory.carried).toContain('map');
     expect(events).toContainEqual({
       type: 'said',
-      line: '"Punland city map"',
+      line: linesOf(hotspotIn(content, 'coach-station', 'map-stand'))[0],
       by: 'player',
     });
     expect([present(state, 'map-stand'), present(state, 'map-stand-taken')]).toEqual([false, true]);
     expect(play(state, [activate('map-stand-taken')]).state.saying?.line).toBe(
-      "I've got one already. One map is plenty. Two maps is a library.",
+      linesOf(hotspotIn(content, 'coach-station', 'map-stand-taken'))[0],
     );
   });
 
@@ -148,16 +149,14 @@ describe('the coach station', () => {
     expect(events).toContainEqual({ type: 'triggerFired', character: 'cop', trigger: 'answer-crows-pub' });
     // The scripted exchange as before: his line, the cat's thanks, and his last word.
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(said.slice(-3)).toEqual([
-      expect.stringMatching(/three little crows on it/i),
-      "Thanks! Now I can't get lost.",
-      'Sure you can kid. Beet it!',
-    ]);
+    const marking = content.knowledge['crows-pub']!;
+    expect(marking.line).toBeTruthy();
+    expect(said.slice(-3)).toEqual([marking.line, ...linesOf(marking.effects)]);
     expect(state.flags['crows-marked']).toBe(true);
     // An exchange, a cutscene: his line is held up before the cat's thanks, not said over at once.
     let step = apply(content, play(newGame(content), markedMap.slice(0, -1)).state, markedMap.at(-1)!);
     while (step.state.walk && !step.state.cue) step = apply(content, step.state, { type: 'tick', dtMs: 50 });
-    expect(step.state.saying?.line).toMatch(/three little crows on it/i);
+    expect(step.state.saying?.line).toBe(marking.line);
     expect(step.state.cue).toMatchObject({ line: true });
     const again = play(state, [{ type: 'select', item: 'map' }, activate('cop')]);
     // Marked already, the map handed to him again only opens his chat (the story's, in Annie).
@@ -169,7 +168,7 @@ describe('the coach station', () => {
     // No markers (#owner, 2026-12-03): the outdoor places are reached only through the map.
     const { state, events } = play(newGame(content), [...markedMap, activate('road')]);
     expect(state.room).toBe('map');
-    expect(events).toContainEqual({ type: 'said', line: "Right. Where to? I'll check my map.", by: 'player' });
+    expect(events).toContainEqual({ type: 'said', line: linesOf(having(hotspotIn(content, 'coach-station', 'road').interactions, { goTo: 'map' }))[0], by: 'player' });
     const outside = play(state, [activate('pub')]).state;
     expect(outside.room).toBe('opening');
     expect(content.rooms.opening!.hotspots.map((h) => h.id)).not.toContain('cop');
@@ -496,8 +495,12 @@ describe('the guitar mended at the music shop', () => {
     const shop = play(entering, [activate('shop')]);
     expect(shop.state.room).toBe('music-shop');
     const hidden = shop.events.findIndex((e) => e.type === 'hotspotHidden' && e.hotspot === 'last-string');
-    const bought = shop.events.findIndex((e) => e.type === 'said' && /very last one/.test(e.line));
-    const walksOff = shop.events.findIndex((e) => e.type === 'said' && /^Move!/.test(e.line));
+    const sale = having(content.rooms['music-shop']!.onStart, { set: 'last-string-bought' }).effects;
+    const paid = sale.findIndex((e) => 'set' in e && e.set === 'last-string-bought');
+    const [sold, off] = [linesOf(sale.slice(0, paid)).at(-1), linesOf(sale.slice(paid)).at(1)];
+    const bought = shop.events.findIndex((e) => e.type === 'said' && e.line === sold);
+    const walksOff = shop.events.findIndex((e) => e.type === 'said' && e.line === off);
+    expect(bought).toBeGreaterThan(-1);
     // Gone as the owner sells it, before the dog walks off.
     expect(hidden).toBeGreaterThan(bought);
     expect(hidden).toBeLessThan(walksOff);

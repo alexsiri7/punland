@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { postSubject } from '../../../src/domain';
 import { loadContent } from '../../../src/content';
 import { POST_WORLD } from '../../../src/presentation/ui/post';
+import { having, hotspotIn } from './files';
 
 // worlds spec, "A post's photo": every post in the online world, in every act, has a subject (who
 // or what it is about), and a post whose lines are about someone, or the band, shows them, never
@@ -38,18 +39,20 @@ describe('online posts', () => {
   });
 
   it("the bartender's message in the pigeonhole shows the bartender", () => {
-    const message = looks.find((l) => l.hotspot.id === 'pigeonholes' && l.interaction.effects.some((e) => 'say' in e && /bartender/i.test(e.say)));
-    expect(message && postSubject(content, message.hotspot, message.interaction)).toEqual({ characters: ['bartender'] });
+    const message = hotspotIn(content, 'inbox', 'pigeonholes');
+    expect(postSubject(content, message, having(message.interactions, { act: '3' }))).toEqual({ characters: ['bartender'] });
   });
 
   it('a look about the red stain shows the Song Master, not the stories rack', () => {
-    const stain = looks.find((l) => l.hotspot.id === 'stories' && l.interaction.effects.some((e) => 'say' in e && /^The stories keep spinning round to that red stain/.test(e.say)));
-    expect(stain && postSubject(content, stain.hotspot, stain.interaction)).toEqual({ characters: ['song-master'] });
+    const stories = hotspotIn(content, 'timeline', 'stories');
+    expect(postSubject(content, stories, having(stories.interactions, { not: { flag: 'news-read' } }))).toEqual({ characters: ['song-master'] });
   });
 
   it('the lawyer ad shows the lawyer', () => {
-    const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => 'caption' in e && /ATTURNIP/.test(e.caption)));
-    expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['atturnip'] });
+    // The ad Act 3 shows whenever it has nothing else to.
+    const suggested = hotspotIn(content, 'timeline', 'suggested');
+    const ad = suggested.interactions.find((i) => i.when?.length === 1 && 'act' in i.when[0]! && i.when[0].act === '3')!;
+    expect(postSubject(content, suggested, ad)).toEqual({ characters: ['atturnip'] });
   });
 
   it("the band's group chat shows the members who wrote in it, not Bark, who the player names after", () => {
@@ -58,8 +61,8 @@ describe('online posts', () => {
   });
 
   it('the detectives ad shows Starchy and Husk', () => {
-    const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => ('say' in e && /STARCHY/.test(e.say)) || ('caption' in e && /STARCHY/.test(e.caption))));
-    expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['starchy', 'husk'] });
+    const suggested = hotspotIn(content, 'timeline', 'suggested');
+    expect(postSubject(content, suggested, having(suggested.interactions, { set: 'detectives-ad' }))).toEqual({ characters: ['starchy', 'husk'] });
   });
 });
 

@@ -3,6 +3,7 @@ import { GameSession } from '../../../src/app/session';
 import { loadContent } from '../../../src/content';
 import { newGame } from '../../../src/domain';
 import { createProgress, REACHED_MS } from '../../../src/presentation/ui/progress';
+import { goalIn } from './files';
 
 // The goals panel through the Arrival, on the real content: the Arrival reaches the "arrive" act's
 // goal and leaves the cat in "star", finding out where musicians play, which the beet cop answers
@@ -10,6 +11,9 @@ import { createProgress, REACHED_MS } from '../../../src/presentation/ui/progres
 // goal is ticked in its act the moment it is reached, then fades, and the next act's goals take its place.
 
 const content = loadContent();
+const actName = (id: string) => content.acts.find((a) => a.id === id)!.name;
+const [ARRIVE, STAR, CROWS] = [actName('arrive'), actName('star'), actName('crows')];
+const [arrivePunland, askAround, reachCrows] = ['arrive-punland', 'ask-around', 'reach-crows'].map((id) => goalIn(content, id).name);
 
 describe('the goals panel through the Arrival', () => {
   let container: HTMLElement;
@@ -34,7 +38,7 @@ describe('the goals panel through the Arrival', () => {
     const game = new GameSession(content, newGame(content), { save: async () => {} });
     const progress = createProgress(document, game);
     container.append(progress.goals);
-    expect(panel()).toEqual(['Arrive in Punland', '[ ] Arrive in Punland']);
+    expect(panel()).toEqual([ARRIVE, `[ ] ${arrivePunland}`]);
 
     game.dispatch({ type: 'begin' });
     const seen: string[][] = [];
@@ -46,26 +50,26 @@ describe('the goals panel through the Arrival', () => {
       ms += 50;
       const now = panel() as string[];
       if (JSON.stringify(now) !== JSON.stringify(seen.at(-1))) seen.push(now);
-      if (ticked === null && now.includes('[x] Arrive in Punland')) ticked = ms;
+      if (ticked === null && now.includes(`[x] ${arrivePunland}`)) ticked = ms;
     }
     // Ticked, in its own act, the moment it was reached; gone REACHED_MS later.
-    expect(seen).toContainEqual(['Arrive in Punland', '[x] Arrive in Punland']);
-    const arrived = seen.findIndex((s) => s.includes('[x] Arrive in Punland'));
-    expect(seen[arrived + 1]).toEqual(['Become a star', '[ ] Find out where musicians play']);
+    expect(seen).toContainEqual([ARRIVE, `[x] ${arrivePunland}`]);
+    const arrived = seen.findIndex((s) => s.includes(`[x] ${arrivePunland}`));
+    expect(seen[arrived + 1]).toEqual([STAR, `[ ] ${askAround}`]);
     expect(ticked).not.toBeNull();
 
     vi.advanceTimersByTime(REACHED_MS);
     // Off the coach, the cat still has to find out where musicians play: the cop is asked.
     expect(game.state.act).toBe('star');
     expect(game.state.talking).toBe('cop');
-    expect(panel()).toEqual(['Become a star', '[ ] Find out where musicians play']);
-    expect(container.textContent).not.toContain('Arrive in Punland');
+    expect(panel()).toEqual([STAR, `[ ] ${askAround}`]);
+    expect(container.textContent).not.toContain(arrivePunland);
 
     // The cop names The Three Crows: that's found out, and the way there is next.
     game.dispatch({ type: 'offer', character: 'cop', trigger: 'answer-crows-named' });
     expect(game.state.known).toContain('crows-named');
     vi.advanceTimersByTime(REACHED_MS);
     expect(game.state.act).toBe('crows');
-    expect(panel()).toEqual(['Become a star', '[ ] Find the way to The Three Crows']);
+    expect(panel()).toEqual([CROWS, `[ ] ${reachCrows}`]);
   });
 });

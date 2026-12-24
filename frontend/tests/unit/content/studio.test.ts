@@ -21,20 +21,24 @@ function inStudio(carried: string[], talking = true): GameState {
   };
 }
 
+/** What the player reads on the Colonel's deal `id`, and on showing him an item. */
+const say = (id: string) => content.characters.colonel!.deals!.find((d) => d.id === id)!.say;
+const show = (item: string) => `Show: ${content.items[item]!.name}`;
+
 const texts = (state: GameState) =>
   offers(content, state, 'colonel').map((o) => ('text' in o ? o.text : `Show: ${'name' in o ? o.name : ''}`));
 
 describe('the studio in Act 4', () => {
   it('offers to sing, later, and the contract, in the chat with the Colonel', () => {
     expect(texts(inStudio(['pike-contract']))).toEqual(
-      expect.arrayContaining(["Yes, I'm ready.", 'Later.', "Show: The Colonel's contract"]),
+      expect.arrayContaining([say('sing-jingle'), say('later'), show('pike-contract')]),
     );
   });
 
   it('tears the contract from the bag into the broken contract, which quits when shown', () => {
     const torn = apply(content, inStudio(['pike-contract'], false), { type: 'useItem', item: 'pike-contract' }).state;
     expect(torn.inventory.carried).toEqual(['torn-contract']);
-    expect(texts(torn)).toContain('Show: Broken contract');
+    expect(texts(torn)).toContain(show('torn-contract'));
     let quit = apply(content, { ...torn, talking: 'colonel' }, { type: 'offer', character: 'colonel', item: 'torn-contract' }).state;
     for (let i = 0; i < 20 && quit.act === '4-studio'; i++) quit = apply(content, quit, { type: 'tick', dtMs: 5000 }).state;
     expect(quit.act).toBe('4-home');

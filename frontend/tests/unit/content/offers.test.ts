@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type GameState, newGame } from '../../../src/domain';
 import { apply, offers } from '../../../src/rules';
+import { having, linesOf, triggerIn } from './files';
 
 // Dialogue spec, "Never silent while a character holds what you need": when the AI can't answer,
 // the conversation offers what the character still holds for the player, the same as without a
@@ -10,6 +11,10 @@ import { apply, offers } from '../../../src/rules';
 // And "Milk at the bar": the bartender pours the cat a Milktini, which he can drink.
 
 const content = loadContent();
+/** What the player reads on the offers: a character's question for a trigger, an open question, an item's name. */
+const ask = (character: string, trigger: string) => triggerIn(content, character, trigger).ask;
+const question = (id: string) => content.questions.find((q) => q.id === id)!.text;
+const itemName = (id: string) => content.items[id]!.name;
 
 /** `state` with its cutscene's lines played out. */
 function settle(state: GameState): GameState {
@@ -35,8 +40,8 @@ describe('what a character still holds for the player without the AI', () => {
   it('offers milk at the bar, and the broken guitar and the question it answers once the bartender has a tip for it', () => {
     const before = talking('bartender', 'pub', ['broken-guitar']);
     expect(offers(content, before, 'bartender')).toEqual([
-      { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
-      { kind: 'say', trigger: 'serve-milk', text: 'Could I get a Milktini?' },
+      { kind: 'say', trigger: 'offered-job', text: ask('bartender', 'offered-job') },
+      { kind: 'say', trigger: 'serve-milk', text: ask('bartender', 'serve-milk') },
     ]);
     const met = {
       ...before,
@@ -44,19 +49,19 @@ describe('what a character still holds for the player without the AI', () => {
       addedGoals: [...before.addedGoals, 'become-star', 'play-crows', 'convince-sheryl', 'fix-guitar'],
     };
     expect(offers(content, met, 'bartender')).toEqual([
-      { kind: 'show', item: 'broken-guitar', name: 'Broken guitar' },
-      { kind: 'say', trigger: 'offered-job', text: 'Is there any work going here?' },
-      { kind: 'say', trigger: 'serve-milk', text: 'Could I get a Milktini?' },
+      { kind: 'show', item: 'broken-guitar', name: itemName('broken-guitar') },
+      { kind: 'say', trigger: 'offered-job', text: ask('bartender', 'offered-job') },
+      { kind: 'say', trigger: 'serve-milk', text: ask('bartender', 'serve-milk') },
       // The player's open question, which she can answer (docs/CONVERSATIONS.md, "Asking around").
-      { kind: 'say', trigger: 'answer-shop-strings', text: 'Where do I get a string for my guitar?' },
+      { kind: 'say', trigger: 'answer-shop-strings', text: question('where-string') },
     ]);
   });
 
   it("offers a working guitar to Sheryl Caw through her hotspot's own use of it", () => {
     const state = talking('sheryl-caw', 'pub', ['guitar']);
     expect(offers(content, state, 'sheryl-caw')).toEqual([
-      { kind: 'show', item: 'guitar', name: 'Guitar' },
-      { kind: 'say', trigger: 'explained-rules', text: 'How do I get a slot to play here?' },
+      { kind: 'show', item: 'guitar', name: itemName('guitar') },
+      { kind: 'say', trigger: 'explained-rules', text: ask('sheryl-caw', 'explained-rules') },
     ]);
     const { state: after, events } = apply(content, state, { type: 'offer', character: 'sheryl-caw', item: 'guitar' });
     expect(after.talking).toBeUndefined();
@@ -67,9 +72,9 @@ describe('what a character still holds for the player without the AI', () => {
   it("offers the map to the beetroot cop, who marks it, and nothing he doesn't react to", () => {
     const state = talking('cop', 'coach-station', ['map', 'broken-guitar']);
     expect(offers(content, state, 'cop')).toEqual([
-      { kind: 'show', item: 'map', name: 'Map' },
+      { kind: 'show', item: 'map', name: itemName('map') },
       // The player's open question, which the cop answers by marking the map (docs/CONVERSATIONS.md).
-      { kind: 'say', trigger: 'answer-crows-pub', text: 'Can you show me on my map where the musicians play?' },
+      { kind: 'say', trigger: 'answer-crows-pub', text: question('where-musicians') },
     ]);
     const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
     expect(after.flags['crows-marked']).toBe(true);
@@ -94,7 +99,7 @@ describe('milk at the bar', () => {
     expect(after.inventory.carried).toEqual(['glass-of-milk']);
     expect(after.flags['milk-served']).toBe(true);
     expect(after.fired).toEqual(['bartender/serve-milk']);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'bartender', line: expect.stringContaining('One house Milktini') }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'bartender', line: triggerIn(content, 'bartender', 'serve-milk').line }));
   });
 
   it('pours it when the AI sets her trigger off, once a game', () => {
@@ -113,6 +118,6 @@ describe('milk at the bar', () => {
     const { state, events } = apply(content, settled, { type: 'useItem', item: 'glass-of-milk' });
     expect(state.inventory.carried).toEqual([]);
     expect(state.flags['drank-milk']).toBe(true);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'player', line: expect.stringContaining('signature drink') }));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'player', line: linesOf(having(content.items['glass-of-milk']!.onUse, { set: 'drank-milk' }))[0] }));
   });
 });

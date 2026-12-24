@@ -8,6 +8,7 @@ import { writtenChats } from '../../../src/app/writtenChats';
 import { suggested } from '../../../src/presentation/ui/dialogue';
 import shipped from '../../../src/content/chats.json';
 import type { DialogueBackend } from '../../../src/presentation/ui';
+import { triggerIn } from './files';
 
 const content = loadContent();
 const WRITTEN_CHATS = shipped as WrittenChats;
@@ -34,11 +35,11 @@ describe('Asking the bartender for work once the job is on the goals list', () =
       .filter((o) => o.kind === 'hint')
       .map((o) => [o.text, () => undefined, undefined, 'hint'] as const);
     expect(hints).toHaveLength(4);
-    expect(suggested(replies, hints).map(([text]) => text)).toContain('Is there any work going here?');
+    expect(suggested(replies, hints).map(([text]) => text)).toContain(triggerIn(content, 'bartender', 'offered-job').ask);
   });
 
   it('gives every chore once the trial goal shows, however it got there', () => {
-    const topic = chatNow(WRITTEN_CHATS, content, state, 'bartender')!.topics.find((t) => t.ask === "Do you know anywhere that's hiring?")!;
+    const topic = chatNow(WRITTEN_CHATS, content, state, 'bartender')!.topics.find((t) => t.gives?.some((e) => 'addGoal' in e && e.addGoal === 'do-chores'))!;
     const told = apply(content, state, { type: 'gifts', character: 'bartender', gives: topic.gives! }).state;
     // A watch's effects wait for the chat to be over.
     const next = apply(content, told, { type: 'leave' }).state;

@@ -4,6 +4,7 @@ import { presetState, presetsOf } from '../../../src/app/presets';
 import { loadContent } from '../../../src/content';
 import type { CharacterId, Condition, GameState } from '../../../src/domain';
 import { allHold, apply, type Command, type GameEvent, offers, triggerOf } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 // Alex, 2026-12-22: the bartender only gives the band page. The next morning, over the cookie bridge,
 // Billy Gruff is at The Bird Place: he admires the phone (he lost one just like it), says how to make
@@ -46,10 +47,13 @@ function met(): { state: GameState; events: GameEvent[] } {
 
 describe('Billy Gruff guides Act 2', () => {
   it('pockets the phone meaning to find its owner', () => {
-    const box = content.rooms.pub!.hotspots.find((h) => h.id === 'lost-and-found')!;
+    const box = hotspotIn(content, 'pub', 'lost-and-found');
     const finds = box.interactions.filter((i) => i.effects.some((e) => 'give' in e && e.give === 'found-phone'));
     expect(finds).toHaveLength(2);
-    for (const i of finds) expect(i.effects).toContainEqual({ say: "I'll find the owner. I'm sure they miss it." });
+    // Both ways of finding it say the same: he sees it, and means to give it back.
+    const upTo = (i: (typeof finds)[number]) => linesOf(i.effects.slice(0, i.effects.findIndex((e) => 'give' in e && e.give === 'found-phone')));
+    expect(upTo(finds[1]!)).toHaveLength(3);
+    expect(upTo(finds[0]!)).toEqual(upTo(finds[1]!));
   });
 
   it.each(['prime-slot-plan', 'answer-prime-slot-ideas'])('gets only the band page from the bartender (%s)', (trigger) => {
@@ -65,13 +69,15 @@ describe('Billy Gruff guides Act 2', () => {
   it('meets Billy at The Bird Place, once, and learns how to make the page', () => {
     const { state, events } = met();
     expect(state.room).toBe('feed');
-    expect(lines(events)).toContain("Nice phone! I used to have the same one. But I lost it long ago, don't know where.");
+    const meeting = content.rooms.feed!.onStart![0]!;
+    const phone = linesOf(meeting.effects.find((e) => 'say' in e && e.by === BILLY))[0]!;
+    expect(lines(events)).toContain(phone);
     expect(state.talking).toBe(BILLY);
     expect(says(state, BILLY)).toContain('answer-bird-place-plot');
     expect(says(state, BILLY)).not.toContain('billy-plan');
     const left = play(state, { type: 'leave' }).state;
     expect(left.talking).toBeFalsy();
-    expect(lines(play({ ...left, room: 'phone-map' }, activate('bird-place')).events).join()).not.toContain('Nice phone');
+    expect(lines(play({ ...left, room: 'phone-map' }, activate('bird-place')).events)).not.toContain(phone);
   });
 
   it('gets the rest of the goals from Billy once the page is made', () => {
@@ -96,8 +102,9 @@ describe('Billy Gruff guides Act 2', () => {
   it('hears nothing about the rest from the bartender before Billy has told him', () => {
     const away = play(met().state, { type: 'leave' }).state;
     const visit = play({ ...away, room: 'pub', at: { ...content.rooms.pub!.start } }, { type: 'begin' }, activate('bartender'));
-    expect(lines(visit.events).join(' ')).toContain('Got that page online yet?');
-    expect(lines(visit.events).join(' ')).not.toMatch(/band of one|flying solo|dream one up|no name on that band/i);
+    // She only asks after the page: nothing of the band, its name or a new song.
+    const { interactions } = hotspotIn(content, 'pub', 'bartender');
+    expect(lines(visit.events)).toEqual(linesOf(having(interactions, { talk: 'bartender' }, { not: { goal: 'make-page' } })));
     expect(says(visit.state, 'bartender')).not.toContain('answer-climb-lead');
   });
 

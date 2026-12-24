@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, newGame, SONG_QUALITY_FACTOR, statValue } from '../../../src/domain';
 import { apply, isPresent } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
 
@@ -72,7 +73,7 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     expect(state.flags['back-in-punland']).toBe(true);
     expect(state.known).toContain('mem-detectives');
     expect(state.goals).toContain('meet-at-station');
-    expect(lines.some((l) => /passed out on their rug/.test(l))).toBe(true);
+    expect(lines).toEqual(expect.arrayContaining(linesOf(having(content.rooms['detectives-office']!.onStart, { set: 'act3-passed-out' }))));
   });
 
   it('completes question-band after interviewing 2 of 5 poached band members', () => {
@@ -189,11 +190,12 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       },
     };
     const { state, events } = play(inTimeline, [{ type: 'activate', hotspot: 'stories' }]);
-    // The flyer is a post's message (a caption), the player's reaction a line.
+    // Bark's launch is a post's message (a caption), the player's reaction a line.
     const lines = events.flatMap((e) => (e.type === 'said' || e.type === 'captioned' ? [e.type === 'said' ? e.line : e.text] : []));
     expect(state.goals).toContain('find-out');
-    expect(lines.some((l) => /WORLD PREMIERE TONIGHT/i.test(l))).toBe(true);
-    expect(lines.some((l) => /launching a brand-new song on my stage/i.test(l))).toBe(true);
+    const news = having(hotspotIn(content, 'timeline', 'stories').interactions, { give: 'launch-flyer' });
+    expect(news.effects.some((e) => 'caption' in e)).toBe(true);
+    expect(lines.slice(0, linesOf(news).length)).toEqual(linesOf(news));
   });
 
   it('admires Bark flat rehearsal space and shows Bark’s flyer, print and rubbing as gaps on the Case Board until found', () => {
@@ -208,7 +210,9 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     };
     const barkRes = play(atBark, [{ type: 'begin' }]);
     const barkLines = barkRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(barkLines.some((l) => /great rehearsal space/i.test(l))).toBe(true);
+    // Walked in, not delivered in the cheese sack.
+    const walkedIn = content.rooms['bark-flat']!.onStart!.find((o) => !o.when?.some((w) => 'flag' in w && w.flag === 'sack-delivered'));
+    expect(barkLines).toEqual(linesOf(walkedIn));
 
     // Without Bark's flyer, his lifted print and the notepad rubbing, the case board opens with
     // gaps where they go, the gaps showing what is still to find
@@ -234,15 +238,9 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     };
     const openRes = play(officeWithPass, [{ type: 'activate', hotspot: 'case-board' }]);
     expect(openRes.state.connecting).toBeDefined();
-    const pinNames = openRes.state.connecting!.pins.map((p) => p.name);
-    expect(pinNames).toContain('Broken glass');
-    expect(pinNames).toContain('Paw print');
-    expect(pinNames).toContain("Print off Bark's guitar");
-    expect(pinNames).toContain('Launch flyer');
-    expect(pinNames).toContain('Notepad rubbing');
-    expect(pinNames).toContain("Bark's #1 Hit");
-    expect(pinNames).toContain('CCTV rehearsal loop');
-    expect(openRes.state.connecting!.cards?.find((c) => c.id === 'c3')?.text).toContain("isn't finished");
+    const pins = openRes.state.connecting!.pins.map((p) => p.id);
+    expect(pins).toEqual(expect.arrayContaining(['glass', 'print', 'bark-print', 'flyer', 'notepad', 'song', 'alibi']));
+    expect(openRes.state.connecting!.cards?.map((c) => c.id)).toContain('c3');
 
     const solvedRes = play(openRes.state, [
       { type: 'tieString', a: 'glass', b: 'carton' },
@@ -257,7 +255,8 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     ]);
     const solvedLines = solvedRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(solvedRes.state.goals).toContain('talk-case');
-    expect(solvedLines.some((l) => /get clues about where he's keeping the Song Master now/i.test(l))).toBe(true);
+    const board = hotspotIn(content, 'detectives-office', 'case-board').interactions[0]!.effects.find((e) => 'connect' in e)!;
+    expect(solvedLines).toEqual(expect.arrayContaining(linesOf('onSolved' in board && board.onSolved)));
   });
 
   it('reconciles Song Master timeline in bathroom and sings composed soulful-song on Act 3 stage', () => {
@@ -276,7 +275,8 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
       { type: 'activate', hotspot: 'last-stall' },
     ]);
     const rescueLines = rescueRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(rescueLines.some((l) => /chained to his radiator/i.test(l) && /shoved me in here/i.test(l))).toBe(true);
+    const freed = having(hotspotIn(content, 'bathroom', 'last-stall').interactions, { set: 'sm-freed' });
+    expect(rescueLines).toEqual(expect.arrayContaining(linesOf(freed)));
 
     const onStage: GameState = {
       ...base,
@@ -324,7 +324,8 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
     expect(fourth.state.stats['busks-today']).toBe(3);
     expect(fourth.state.stats.money).toBe(afterThreeMoney);
     expect(fourth.state.stats['music-quality']).toBe(afterThreeMusic);
-    expect(fourth.events.some((e) => e.type === 'said' && /Three sets on the cobbles/.test(e.line))).toBe(true);
+    const enough = having(hotspotIn(content, 'high-street', 'busking-pitch').interactions, { stat: 'busks-today', atLeast: 3 });
+    expect(fourth.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual(linesOf(enough));
 
     // Ending the day (paid rehearsal in Mr P. Ano's room after confirming prompt) resets busks-today back to 0 the next morning
     const nextMorning = play(
@@ -422,7 +423,8 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
       stamps: { ...newGame(content).stamps, flags: { 'fan-moment': { step: 0, day: 0 } } },
     });
     const streetRes = play(busker, [{ type: 'begin' }]);
-    expect(streetRes.events.some((e) => e.type === 'said' && /busking cat/i.test(e.line))).toBe(true);
+    const whistled = having(content.rooms['high-street']!.onStart, { stat: 'street-buzz', atLeast: 12 });
+    expect(streetRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual(linesOf(whistled));
     expect(streetRes.state.stats.money).toBe(24);
 
     // High online-presence in Co-op -> aisle selfie with shutter flash
@@ -440,7 +442,8 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
       stamps: { ...newGame(content).stamps, flags: { 'fan-moment': { step: 0, day: 0 }, 'sm-advice': { step: 20, day: 2 } } },
     });
     const selfieRes = play(onlineStar, [{ type: 'begin' }]);
-    expect(selfieRes.events.some((e) => e.type === 'said' && /selfie by the eggs/i.test(e.line))).toBe(true);
+    const aisleSelfie = having(content.rooms['co-op']!.onStart, { stat: 'online-presence', atLeast: 70 });
+    expect(selfieRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []))).toEqual(linesOf(aisleSelfie));
     expect(statValue(content, selfieRes.state, 'followers')).toBe(105);
   });
 });

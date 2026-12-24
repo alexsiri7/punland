@@ -110,8 +110,9 @@ describe('playtest presets', () => {
   it('the Encore can end without the AI: goodnight is offered, and no glass', () => {
     const state = started('act4-friends');
     expect(state.inventory.carried).not.toContain('empty-glass');
+    const goodnight = content.characters['bartender']!.triggers!.find((t) => t.id === 'said-goodnight')!;
     const offered = offers(content, state, 'bartender');
-    expect(offered).toContainEqual({ kind: 'say', trigger: 'said-goodnight', text: 'Goodnight — time to go.' });
+    expect(offered).toContainEqual({ kind: 'say', trigger: 'said-goodnight', text: goodnight.ask });
     expect(offered.some((o) => o.kind === 'show')).toBe(false);
   });
 

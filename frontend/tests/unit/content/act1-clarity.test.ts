@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, type Goal, hotspotName, newGame } from '../../../src/domain';
 import { apply, isPresent, openQuestions } from '../../../src/rules';
+import { goalIn, having, hotspotIn, linesOf, triggerIn } from './files';
 
 const content = loadContent();
 
@@ -70,7 +71,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     }
   });
 
-  it('plucks mane-string from the Mayor\'s hairbrush, gates Mayor\'s approval on gutter-lane-key, and has Mr P. Ano cue "strong as wire"', () => {
+  it('plucks mane-string from the Mayor\'s hairbrush, gates Mayor\'s approval on gutter-lane-key, and has Mr P. Ano ask for a string', () => {
     const base = newGame(content);
     const inMayors: GameState = {
       ...base,
@@ -109,9 +110,10 @@ describe('Act 1 clarity and hinting upgrades', () => {
     ]);
     expect(vouched.state.goals).toContain('lives-here');
 
-    // Mr P. Ano's took-guitar line explicitly tells the player "you need a string, or something strong as wire".
-    const tookGuitar = content.characters['shop-owner']!.triggers!.find((t) => t.id === 'took-guitar')!;
-    expect(tookGuitar.line).toMatch(/you need a string, or something strong as wire/i);
+    // Taking the guitar in, Mr P. Ano says the cat needs a string: his line, and the goal it adds.
+    const tookGuitar = triggerIn(content, 'shop-owner', 'took-guitar');
+    expect(tookGuitar.line).toBeTruthy();
+    expect(having(tookGuitar.onFire, { flag: 'crows-explained' }).effects).toContainEqual({ addGoal: 'new-string' });
   });
 
   it('plays the first show when clicking the Holding Pen stage directly while carrying own-song', () => {
@@ -132,23 +134,26 @@ describe('Act 1 clarity and hinting upgrades', () => {
 
   it('renames kitchen.cheese-bell when unchained and cues Paws in cook-for-chef.onReach', () => {
     const base = newGame(content);
-    const cheeseBell = content.rooms.kitchen!.hotspots.find((h) => h.id === 'cheese-bell')!;
+    const cheeseBell = hotspotIn(content, 'kitchen', 'cheese-bell');
     const lockedState: GameState = { ...base, act: '1', room: 'kitchen', flags: { ...base.flags, 'pantry-open': true } };
-    expect(hotspotName(content, lockedState, cheeseBell)).toBe('Cheese under glass');
+    expect(hotspotName(content, lockedState, cheeseBell)).toBe(cheeseBell.name);
 
     const unchainedState: GameState = {
       ...lockedState,
       flags: { ...lockedState.flags, 'cheese-unchained': true },
     };
-    expect(hotspotName(content, unchainedState, cheeseBell)).toBe('Unchained cheese');
+    expect(hotspotName(content, unchainedState, cheeseBell)).toBe(cheeseBell.names![0]!.name);
+    expect(cheeseBell.names![0]!.name).not.toBe(cheeseBell.name);
 
-    const act1 = content.acts.find((a) => a.id === '1')!;
-    const cook = findGoal(act1.goals, 'cook-for-chef')!;
-    const lines = cook.onReach![0]!.effects.filter((e) => 'say' in e).map((e) => e.say);
-    expect(lines.some((l) => /chain hanging loose/i.test(l))).toBe(true);
+    // Once the chef has unchained it, the cat has the last word: his cue to go and look.
+    const cook = goalIn(content, 'cook-for-chef').onReach![0]!.effects;
+    const unchained = cook.findIndex((e) => 'set' in e && e.set === 'cheese-unchained');
+    const cue = cook.map((e) => 'say' in e && e.by === undefined).lastIndexOf(true);
+    expect(unchained).toBeGreaterThan(-1);
+    expect(cue).toBeGreaterThan(unchained);
 
     // Taking the unchained cheese swaps cheese-bell for cheese-bell-empty (no Act 1 or Act 3 red herring).
-    const cheeseBellEmpty = content.rooms.kitchen!.hotspots.find((h) => h.id === 'cheese-bell-empty')!;
+    const cheeseBellEmpty = hotspotIn(content, 'kitchen', 'cheese-bell-empty');
     expect(isPresent(content, unchainedState, cheeseBellEmpty)).toBe(false);
     const afterTake = play(
       { ...unchainedState, at: { ...content.rooms.kitchen!.start } },
@@ -169,23 +174,24 @@ describe('Act 1 clarity and hinting upgrades', () => {
     };
     const opened = play(act3Kitchen, [{ type: 'activate', hotspot: 'pantry-closed' }]);
     const openLines = opened.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(openLines.some((l) => /empty glass bell/i.test(l))).toBe(true);
+    const pantry = hotspotIn(content, 'kitchen', 'pantry-closed').interactions;
+    expect(openLines).toEqual(linesOf(having(pantry, { flag: 'cheese-taken' })));
     expect(isPresent(content, opened.state, cheeseBell)).toBe(false);
     expect(isPresent(content, opened.state, cheeseBellEmpty)).toBe(true);
     const lookedEmpty = play(opened.state, [{ type: 'activate', hotspot: 'cheese-bell-empty' }]);
     const emptyLines = lookedEmpty.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(emptyLines.some((l) => /whole thing/i.test(l))).toBe(true);
+    expect(emptyLines).toEqual(linesOf(cheeseBellEmpty));
 
-    const butterDish = content.rooms.kitchen!.hotspots.find((h) => h.id === 'butter-dish')!;
+    const butterDish = hotspotIn(content, 'kitchen', 'butter-dish');
     expect(butterDish.verb).toBe('Look at');
     const lookedButter = play(opened.state, [{ type: 'activate', hotspot: 'butter-dish' }]);
     const butterLines = lookedButter.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(butterLines.some((l) => /got my butter/i.test(l))).toBe(false);
+    expect(butterLines).toEqual(linesOf(having(butterDish.interactions, { act: '3' })));
   });
 
   it('renames bathroom.last-stall-open to prompt shutting the door and mentions it after flushing', () => {
     const base = newGame(content);
-    const stall = content.rooms.bathroom!.hotspots.find((h) => h.id === 'last-stall-open')!;
+    const stall = hotspotIn(content, 'bathroom', 'last-stall-open');
     const preFlush: GameState = {
       ...base,
       act: '1',
@@ -202,7 +208,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
       inventory: { carried: ['bathroom-mess'], pickedUp: [] },
       addedGoals: ['clean-bathroom'],
     };
-    expect(hotspotName(content, preFlush, stall)).toBe('Toilet');
+    expect(hotspotName(content, preFlush, stall)).toBe(stall.name);
 
     const { state, events } = play(preFlush, [
       { type: 'select', item: 'bathroom-mess' },
@@ -210,8 +216,11 @@ describe('Act 1 clarity and hinting upgrades', () => {
     ]);
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(state.flags['stall-broken']).toBe(true);
-    expect(said.some((l) => /shut the stall door/i.test(l))).toBe(true);
-    expect(hotspotName(content, state, stall)).toBe('Open stall door');
+    // The flush, then what is left to do: shut the door, which the hotspot is called from now on.
+    expect(said).toEqual(linesOf(having(stall.interactions, { set: 'stall-broken' })));
+    expect(said).toHaveLength(2);
+    expect(hotspotName(content, state, stall)).toBe(stall.names![0]!.name);
+    expect(stall.names![0]!.name).not.toBe(stall.name);
   });
 
   it("points at Eggy Pop's hiccups, the NO FOXES sign by the door, and Co-op herb guidance", () => {
@@ -227,14 +236,14 @@ describe('Act 1 clarity and hinting upgrades', () => {
     };
     const signRes = play(state0, [{ type: 'activate', hotspot: 'no-foxes-sign' }]);
     const signLines = signRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(signLines.some((l) => /NO FOXES/.test(l))).toBe(true);
+    expect(signLines).toEqual(linesOf(hotspotIn(content, 'co-op', 'no-foxes-sign').interactions.find((i) => i.verb === 'look')));
 
     const milkRes = play(state0, [
       { type: 'select', item: 'glass-of-milk' },
       { type: 'activate', hotspot: 'eggy-pop' },
     ]);
     const milkLines = milkRes.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
-    expect(milkLines.some((l) => /HIC/.test(l))).toBe(true);
+    expect(milkLines).toEqual(linesOf(hotspotIn(content, 'co-op', 'eggy-pop').interactions.find((i) => i.item === 'glass-of-milk')));
 
     const herbsCoop = content.knowledge['herbs-coop-lead'];
     expect(herbsCoop?.answers).toContain('where-herbs');

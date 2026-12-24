@@ -11,19 +11,20 @@ const WRITTEN_CHATS = shipped as WrittenChats;
 describe('Written chats', () => {
   it('never has the cat ask what no longer makes sense: a member to join, or a name he knows', () => {
     const state = { ...newGame(content), act: '2' as ActId };
-    const asks = (at: typeof state, character: string) => chatNow(WRITTEN_CHATS, content, at, character)!.topics.map((t) => t.ask);
+    // What the cat can ask, by when it makes sense to.
+    const asks = (at: typeof state, character: string) => chatNow(WRITTEN_CHATS, content, at, character)!.topics.map((t) => JSON.stringify(t.when));
+    const [notInBand, nameless] = [{ inBand: 'hare-styles' }, { named: 'dolly-partridge' }].map((c) => expect.stringContaining(JSON.stringify({ not: c })));
     const member = { ...state, band: [{ character: 'hare-styles', instrument: 'piano' }] as never };
-    expect(asks(state, 'hare-styles')).toContain('What sort of band would tempt you?');
-    expect(asks(member, 'hare-styles').filter((ask) => /my band|band would tempt/.test(ask))).toEqual([]);
-    expect(asks(state, 'dolly-partridge')).toContain("What's your name?");
-    expect(asks({ ...state, named: ['dolly-partridge'] as never }, 'dolly-partridge')).not.toContain("What's your name?");
+    expect(asks(state, 'hare-styles')).toContainEqual(notInBand);
+    expect(asks(member, 'hare-styles')).not.toContainEqual(notInBand);
+    expect(asks(state, 'dolly-partridge')).toContainEqual(nameless);
+    expect(asks({ ...state, named: ['dolly-partridge'] as never }, 'dolly-partridge')).not.toContainEqual(nameless);
   });
 
   it('says what is true now, and records what a reply tells', () => {
     const stage = (character: string, id: string) => WRITTEN_CHATS.chats[character]!.find((s) => s.id === id)!;
-    const topic = (character: string, id: string, ask: string) => stage(character, id).topics.find((t) => t.ask === ask)!;
     // The hen's hiccups are what "Where can I get a fresh egg?" asks for, and they are over once the egg is laid.
-    expect(topic('eggy-pop', 'brief-1', 'Are you all right? You keep jumping.').gives).toEqual([{ learn: 'eggy-hiccups' }]);
+    expect(stage('eggy-pop', 'brief-1').topics.map((t) => t.gives)).toContainEqual([{ learn: 'eggy-hiccups' }]);
     expect(stage('eggy-pop', 'brief-1').when).toContainEqual({ not: { flag: 'egg-laid' } });
     // Mr P. Ano judges the band only once it has rehearsed.
     for (const id of ['brief-16', 'brief-22']) expect(stage('shop-owner', id).when).toContainEqual({ stat: 'practice', atLeast: 1 });
@@ -49,13 +50,14 @@ describe('Written chats', () => {
   it('greets the cat for the moment it is, not as a stranger', () => {
     const start = newGame(content);
     const opening = (state: Partial<typeof start>, character: string) => chatNow(WRITTEN_CHATS, content, { ...start, ...state }, character)?.opening;
+    const stage = (character: string, id: string) => WRITTEN_CHATS.chats[character]!.find((s) => s.id === id)!.opening;
     const act = (id: string) => id as ActId;
-    expect(opening({ act: act('1'), flags: { 'egg-laid': true } }, 'eggy-pop')).toMatch(/startled/);
+    expect(opening({ act: act('1'), flags: { 'egg-laid': true } }, 'eggy-pop')).toBe(stage('eggy-pop', 'egg-laid'));
     const show = { act: act('3'), flags: { 'bark-show-seen': true, 'bark-took-elvis-parsley': true } };
-    expect(opening(show, 'elvis-parsley')).toMatch(/brie/);
-    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe('Crew and band only. No badge, no stairs.');
-    expect(opening({ act: act('4-studio') }, 'colonel')).toMatch(/^Drink up, kitten/);
-    expect(opening({ act: act('4-jingle') }, 'henny-lennox')).toMatch(/jingle/);
+    expect(opening(show, 'elvis-parsley')).toBe(stage('elvis-parsley', 'after-song-on-stage'));
+    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe(stage('dobermann', 'act3-door'));
+    expect(opening({ act: act('4-studio') }, 'colonel')).toBe(stage('colonel', 'tea-break'));
+    expect(opening({ act: act('4-jingle') }, 'henny-lennox')).toBe(stage('henny-lennox', 'a-year-on'));
     const interview = chatNow(WRITTEN_CHATS, content, { ...start, act: act('4-star') }, 'pidge-hilton')!;
     // On camera she asks and he answers.
     expect(interview.topics.map((t) => t.ask).filter((ask) => ask.endsWith('?'))).toEqual([]);

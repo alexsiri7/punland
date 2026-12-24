@@ -35,10 +35,8 @@ describe('Act 1 & Act 3 playtest fixes', () => {
     try {
       reveal.button.click();
       const labels = [...reveal.element.querySelectorAll('.hotspot-reveal-badge')].map((el) => el.textContent);
-      expect(labels).not.toContain('Lionel Rent-chie');
-      expect(labels).not.toContain('Henny Lennox');
-      expect(labels).not.toContain('Egg Sheeran');
-      expect(labels).toContain('Silver-haired goat');
+      for (const id of ['landlord', 'henny-lennox', 'egg-sheeran']) expect(labels, id).not.toContain(content.characters[id]!.name);
+      expect(labels).toContain(content.characters.landlord!.stranger);
     } finally {
       reveal.destroy();
       reveal.button.remove();
@@ -88,7 +86,7 @@ describe('Act 1 & Act 3 playtest fixes', () => {
     };
     const list = offers(content, state, 'bartender');
     const connectAmpOffers = list.filter(
-      (o) => (o.kind === 'hint' && o.target === 'connect-amps') || (o.kind === 'say' && /amps/i.test(o.text)),
+      (o) => (o.kind === 'hint' && o.target === 'connect-amps') || (o.kind === 'say' && o.trigger === 'answer-amp-manual-lead'),
     );
     expect(connectAmpOffers.length).toBe(1);
   });

@@ -5,6 +5,7 @@ import { loadContent } from '../../../src/content';
 import { type Command, type GameState, newGame } from '../../../src/domain';
 import { createInventoryBar } from '../../../src/presentation/ui/inventory';
 import { apply, offers } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 const content = loadContent();
 
@@ -24,6 +25,11 @@ function play(state: GameState, commands: Command[]) {
   }
   return { state: current, events };
 }
+
+const said = (events: ReturnType<typeof apply>['events']) => events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
+/** The lines of what `item` does used on `room`'s hotspot `id`. */
+const usedOn = (room: string, id: string, item: string) =>
+  linesOf(hotspotIn(content, room, id).interactions.find((i) => i.item === item));
 
 describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
   it('Act 1: alley spray can graffitis NO FOXES -> NO LOXES, lets Foxy enter, then arms anti-graffiti tech', () => {
@@ -48,7 +54,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(sprayed.state.room).toBe('high-street');
     expect(sprayed.state.inventory.carried).toContain('spray-can');
     expect(sprayed.state.flags['sign-graffitied']).toBe(true);
-    expect(sprayed.events.some((e) => e.type === 'said' && e.line.includes('NO LOXES'))).toBe(true);
+    expect(said(sprayed.events)).toEqual(expect.arrayContaining(usedOn('high-street', 'no-foxes-outside-clean', 'spray-can')));
 
     // After graffiti: Foxy agrees to come in for vinegar.
     const foxReady = offers(content, sprayed.state, 'pub-regular-fox');
@@ -89,7 +95,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       { type: 'select', item: 'spray-can' },
       { type: 'activate', hotspot: 'no-foxes-outside-shielded' },
     ]);
-    expect(blocked.events.some((e) => e.type === 'said' && e.line.includes('ANTI-GRAFFITI DEFENCE'))).toBe(true);
+    expect(said(blocked.events)).toEqual(usedOn('high-street', 'no-foxes-outside-shielded', 'spray-can'));
   });
 
   it('Act 1/3 Kitchen: taking all cheese switches bell to empty and Act 3 butter dish is empty', () => {
@@ -105,13 +111,14 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
 
     const act3Kit: GameState = { ...taken.state, act: '3', goals: ['get-butter'] };
     const bellRes = play(act3Kit, [{ type: 'activate', hotspot: 'cheese-bell-empty' }]);
-    expect(bellRes.events.some((e) => e.type === 'said' && /empty glass bell/i.test(e.line))).toBe(true);
+    expect(said(bellRes.events)).toEqual(linesOf(hotspotIn(content, 'kitchen', 'cheese-bell-empty')));
     const butterRes = play(act3Kit, [{ type: 'activate', hotspot: 'butter-dish' }]);
-    expect(butterRes.events.some((e) => e.type === 'said' && /Nothing I need in here/i.test(e.line))).toBe(true);
+    expect(said(butterRes.events)).toEqual(linesOf(having(hotspotIn(content, 'kitchen', 'butter-dish').interactions, { act: '3' })));
+    expect(butterRes.state.inventory.carried).not.toContain('butter');
   });
 
   it('Act 3: 4th-wall launch-flyer pickup in timeline + cheese-smudge -> Follow the cheese -> surprise reveal in Bark flat', () => {
-    // 1. Online Stories gives launch-flyer directly with 4th-wall motivation line.
+    // 1. Online Stories gives launch-flyer directly, and the cat has a last word on keeping it.
     const tlStart: GameState = {
       ...newGame(content),
       act: '3',
@@ -120,7 +127,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     };
     const tl = play(tlStart, [{ type: 'activate', hotspot: 'stories' }]);
     expect(tl.state.inventory.carried).toContain('launch-flyer');
-    expect(tl.events.some((e) => e.type === 'said' && e.line === "I'll keep this for motivation.")).toBe(true);
+    const news = having(hotspotIn(content, 'timeline', 'stories').interactions, { give: 'launch-flyer' }).effects;
+    const given = news.findIndex((e) => 'give' in e);
+    expect(said(tl.events)).toEqual(expect.arrayContaining(linesOf(news.slice(given))));
 
     // 2. Crime scene requires cheese-smudge beside the door; Husk says Follow the cheese without naming Bark as suspect.
     const flatStart: GameState = {
@@ -139,7 +148,8 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(crime.state.flags['clue-cheese-smudge']).toBe(true);
     expect(crime.state.goals).toContain('find-suspect');
     expect(crime.state.known).not.toContain('bark-is-suspect');
-    expect(crime.events.some((e) => e.type === 'said' && e.line === 'My nose says: Follow the cheese!')).toBe(true);
+    const trail = content.watches.find((w) => w.id === 'act3-suspect')!;
+    expect(said(crime.events)).toEqual(expect.arrayContaining(linesOf(trail)));
 
     // 3. Landing in Bark's flat from the anonymous cheese sack triggers the surprise reveal & bark-is-suspect.
     const coopSack: GameState = {
@@ -156,7 +166,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(delivered.state.room).toBe('bark-flat');
     expect(delivered.state.flags['bark-flat-entered']).toBe(true);
     expect(delivered.state.known).toContain('bark-is-suspect');
-    expect(delivered.events.some((e) => e.type === 'said' && e.line.includes("BARK ANTHONY'S?!"))).toBe(true);
+    expect(said(delivered.events)).toEqual(
+      expect.arrayContaining(linesOf(having(content.rooms['bark-flat']!.onStart, { flag: 'sack-delivered' }))),
+    );
   });
 
   it('Act 3: Beet cop pencil trigger sets cop-chatty cleanly', () => {
@@ -184,7 +196,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     document.body.append(bar.element);
     bar.bag.click();
     const useOnLabels = [...bar.element.querySelectorAll('.inventory-use-on')].map((el) => el.getAttribute('aria-label'));
-    expect(useOnLabels).toEqual(expect.arrayContaining(['Use Glasses on…', 'Use Spray can on…', 'Use Map on…']));
+    expect(useOnLabels).toEqual(['incognito-glasses', 'spray-can', 'map'].map((id) => `Use ${content.items[id]!.name} on…`));
     bar.element.remove();
   });
 
@@ -231,10 +243,11 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     };
     const psst = play(start, [{ type: 'begin' }]);
     expect(psst.state.flags['alley-psst-heard']).toBe(true);
-    expect(psst.events.some((e) => e.type === 'said' && /pspsps/i.test(e.line))).toBe(true);
+    const hook = linesOf(having(content.rooms['high-street']!.onStart, { set: 'alley-psst-heard' }));
+    expect(said(psst.events)).toEqual(hook);
 
     // It goes on calling from the alley until he has been down it.
-    expect(play(psst.state, [{ type: 'call', call: 0, n: 0 }]).events).toContainEqual({ type: 'said', line: 'Pspspsps.', by: 'baa-nksy', call: true });
+    expect(play(psst.state, [{ type: 'call', call: 0, n: 0 }]).events).toContainEqual({ type: 'said', line: content.rooms['high-street']!.calls![0]!.say[0], by: 'baa-nksy', call: true });
 
     const alley = play(psst.state, [
       { type: 'activate', hotspot: 'alley' },
@@ -243,8 +256,9 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(alley.state.room).toBe('alley');
     expect(alley.state.flags['baanksy-fled']).toBe(true);
     expect(alley.state.inventory.carried).toContain('spray-can');
-    expect(alley.events).toContainEqual(expect.objectContaining({ type: 'said', line: 'Psst. Cat. Hold this.' }));
-    expect(alley.events.some((e) => e.type === 'said' && /sheep/i.test(e.line))).toBe(true);
+    const handover = linesOf(having(content.rooms.alley!.onStart, { give: 'spray-can' }));
+    const mural = linesOf(having(hotspotIn(content, 'alley', 'mural').interactions, { act: '1' }));
+    expect(said(alley.events).slice(-handover.length - mural.length)).toEqual([...handover, ...mural]);
     const back = play(alley.state, [{ type: 'activate', hotspot: 'door' }]);
     expect(back.state.room).toBe('high-street');
     expect(play(back.state, [{ type: 'call', call: 0, n: 0 }]).events).toEqual([]);
@@ -271,7 +285,8 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     ]);
     expect(fed.state.flags['ozzy-fed']).toBe(true);
     expect(fed.state.inventory.carried).not.toContain('browser-cookie');
-    expect(fed.events.some((e) => e.type === 'said' && /ACCEPT ALL/i.test(e.line))).toBe(true);
+    const cookie = content.characters['ozzy-owlsbourne']!.deals!.find((d) => d.id === 'feed-cookie')!;
+    expect(said(fed.events)).toContain(cookie.gives!.line);
 
     const postOffers = offers(content, fed.state, 'ozzy-owlsbourne');
     expect(postOffers.some((o) => o.kind === 'deal' && o.deal === 'join' && o.action === 'give')).toBe(true);
@@ -289,11 +304,12 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const entered = play(mapStart, [{ type: 'activate', hotspot: 'paws-room' }]);
     expect(entered.state.room).toBe('paws-room');
     expect(entered.state.flags['rentchie-tour-seen']).toBe(true);
-    expect(entered.events.some((e) => e.type === 'said' && /Killer Cat's Lair/i.test(e.line))).toBe(true);
+    expect(said(entered.events)).toEqual(expect.arrayContaining(linesOf(having(content.rooms['paws-room']!.onStart, { set: 'rentchie-tour-seen' }))));
+    const bed = hotspotIn(content, 'paws-room', 'bed').interactions;
 
     // Props are gated by Rent-chie until rentchie-let-in is true.
     const blocked = play(entered.state, [{ type: 'activate', hotspot: 'bed' }]);
-    expect(blocked.events.some((e) => e.type === 'said' && /velvet rope/i.test(e.line))).toBe(true);
+    expect(said(blocked.events)).toEqual(linesOf(having(bed, { act: '3' }, { not: { flag: 'rentchie-let-in' } })));
 
     // Convincing Rent-chie via let-felix-in trigger unlocks the room props.
     const letIn = play(blocked.state, [
@@ -303,7 +319,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       { type: 'activate', hotspot: 'bed' },
     ]);
     expect(letIn.state.flags['rentchie-let-in']).toBe(true);
-    expect(letIn.events.some((e) => e.type === 'said' && /Where the Beast Plotted/i.test(e.line))).toBe(true);
+    expect(said(letIn.events)).toEqual(expect.arrayContaining(linesOf(having(bed, { flag: 'rentchie-let-in' }))));
   });
 
   it('Act 3: Photo Booth snaps 3 document photos with Starchy & Husk, then Baa-nksy forges 3 backstage passes', () => {
@@ -318,7 +334,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     };
     const snapped = play(boothStart, [{ type: 'activate', hotspot: 'camera' }]);
     expect(snapped.state.inventory.carried).toContain('booth-photo');
-    expect(snapped.events.some((e) => e.type === 'said' && /guerrilla art/i.test(e.line))).toBe(true);
+    expect(said(snapped.events)).toEqual(expect.arrayContaining(linesOf(having(hotspotIn(content, 'photo-booth', 'camera').interactions, { give: 'booth-photo' }))));
 
     // Self-combining backstage-pass + booth-photo no longer forges the pass; Baa-nksy in the alley must forge all 3.
     const alleyState: GameState = { ...snapped.state, room: 'alley', at: { ...content.rooms.alley!.start } };
@@ -351,14 +367,16 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     ]);
     expect(inSec.state.room).toBe('security-room');
     expect(inSec.state.flags['security-room-entered']).toBe(true);
-    expect(inSec.events.some((e) => e.type === 'said' && /what this room is/i.test(e.line))).toBe(true);
+    const unlocked = having(hotspotIn(content, 'gutter-lobby', 'security-back').interactions, { set: 'security-room-entered' });
+    expect(said(inSec.events)).toEqual(expect.arrayContaining(linesOf(unlocked)));
 
     // He sees it's his own room first, then takes the monitor, and only then says why.
     const taken = play(inSec.state, [{ type: 'activate', hotspot: 'paws-monitor' }]);
+    const [sawLine, whyLine] = linesOf(having(hotspotIn(content, 'security-room', 'paws-monitor').interactions, { give: 'cctv-monitor' }));
     const beat = (find: (e: (typeof taken.events)[number]) => boolean) => taken.events.findIndex(find);
-    const saw = beat((e) => e.type === 'said' && /THAT'S MY ROOM/.test(e.line));
+    const saw = beat((e) => e.type === 'said' && e.line === sawLine);
     const took = beat((e) => e.type === 'itemAdded' && e.item === 'cctv-monitor');
-    const why = beat((e) => e.type === 'said' && /taking the monitor/.test(e.line));
+    const why = beat((e) => e.type === 'said' && e.line === whyLine);
     expect(saw).toBeGreaterThanOrEqual(0);
     expect(took).toBeGreaterThan(saw);
     expect(why).toBeGreaterThan(took);
@@ -391,6 +409,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const alibi = play(act3Flat, [{ type: 'activate', hotspot: 'cctv-monitor-act3' }]);
     expect(alibi.state.inventory.carried).toContain('alibi-tape');
     expect(alibi.state.flags['clue-alibi']).toBe(true);
-    expect(alibi.events.some((e) => e.type === 'said' && /20:32/.test(e.line))).toBe(true);
+    const loop = having(hotspotIn(content, 'paws-room', 'cctv-monitor-act3').interactions, { give: 'alibi-tape' });
+    expect(said(alibi.events)).toEqual(linesOf(loop));
   });
 });

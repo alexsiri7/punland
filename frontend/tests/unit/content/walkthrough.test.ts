@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../../src/domain';
 import { apply, offers } from '../../../src/rules';
+import { goalIn, having, linesOf } from './files';
 
 // Every story path stays completable on the real content (progress spec, "Story as content"),
 // travelling only by the map between the outdoor places (scenes spec, "The map is the way to
@@ -279,21 +280,29 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     const realisation = dog.events
       .slice(dolly)
       .filter((e) => e.type === 'zoomed' || e.type === 'expressed' || (e.type === 'said' && e.by === 'player'));
+    // It is the Song Master's song, and singing it now would look like copying: his two lines as it sinks in.
+    const dogSings = having(content.rooms['holding-pen']!.onStart, { set: 'dog-sang-first' }).effects;
+    const realised = linesOf(dogSings.slice(dogSings.findIndex((e) => 'expression' in e && e.expression === 'surprised'))).slice(0, 2);
+    expect(realised).toHaveLength(2);
     expect(realisation.slice(0, 4)).toEqual([
       { type: 'zoomed', hotspot: 'player', dolly: 3000 },
       { type: 'expressed', who: 'player', expression: 'surprised' },
-      expect.objectContaining({ type: 'said', line: expect.stringContaining("That's the Song Master's song!") }),
-      expect.objectContaining({ type: 'said', line: expect.stringContaining("they'll think I copied him") }),
+      ...realised.map((line) => expect.objectContaining({ type: 'said', line })),
     ]);
     expect(dog.events).toContainEqual({ type: 'expressed', who: 'player', expression: 'neutral' });
     // Scenes spec, "In the mirror".
     const bathroom = dog.events.slice(dog.events.findIndex((e) => e.type === 'roomChanged' && e.room === 'bathroom'));
     const mirror = bathroom.findIndex((e) => e.type === 'zoomed' && e.hotspot === 'mirror');
     expect(mirror).toBeGreaterThan(0);
-    expect(bathroom.slice(mirror).some((e) => e.type === 'said' && /mirror/.test(e.line))).toBe(true);
+    // What he says to the glass while it is close up, and what he can do about it once it is not.
+    const dreamOpens = having(content.rooms.bathroom!.onStart, { set: 'dream-open' }).effects;
+    const seen = linesOf(dreamOpens.slice(dreamOpens.findIndex((e) => 'zoom' in e), dreamOpens.findIndex((e) => 'zoomOut' in e)));
+    const after = linesOf(dreamOpens.slice(dreamOpens.findIndex((e) => 'zoomOut' in e)));
+    const lines = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     const out = bathroom.findIndex((e) => e.type === 'zoomed' && e.hotspot === null);
     expect(out).toBeGreaterThan(mirror);
-    expect(bathroom.slice(out).some((e) => e.type === 'said' && /I can dream/.test(e.line))).toBe(true);
+    expect(lines(bathroom.slice(mirror, out))).toEqual(seen);
+    expect(lines(bathroom.slice(out))).toEqual(after);
     expect(dog.state.room).toBe('bathroom');
     expect(dog.state.at.y).toBeLessThan(-1.8);
     expect(dog.state.flags['dream-open']).toBe(true);
@@ -340,7 +349,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
   // Progress spec, "The first show": "All three crows agree" is one moment, whichever crow says
   // the last yes and however it is said.
   describe('all three crows agree, however the last yes lands', () => {
-    const AGREE = 'All three crows agree. My first show, at The Three Crows!';
+    const AGREE = linesOf(goalIn(content, 'play-crows').onReach)[0];
     const lastYes: Record<string, { first: string[]; last: Command[] }> = {
       'Sheryl Caw, shown the guitar': { first: ['edgar', 'russell'], last: yes.sheryl! },
       'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
@@ -404,7 +413,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.room).toBe('music-shop');
     state = play(state, [activate('shop-owner')]).state;
     expect(state.talking).toBe('shop-owner');
-    expect(offers(content, state, 'shop-owner')).toContainEqual({ kind: 'show', item: 'broken-guitar', name: 'Broken guitar' });
+    expect(offers(content, state, 'shop-owner')).toContainEqual({ kind: 'show', item: 'broken-guitar', name: content.items['broken-guitar']!.name });
     state = play(state, [offer('shop-owner', 'broken-guitar'), activate('door')]).state;
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.inventory.carried).toContain('repair-ticket');
@@ -465,13 +474,18 @@ describe("the Song Master's song in the dream", () => {
     return events.flatMap((e) => (e.type === 'said' && e.by === 'player' ? [e.line] : []));
   }
 
+  /** The cat's own lines in the lesson's dream as written for one guitar, and for the other. */
+  const his = (guitar: object) =>
+    linesOf(having(content.rooms.dream!.onStart, { flag: 'lesson-dreaming' }, guitar).effects.filter((e) => 'say' in e && e.by === undefined));
+  const [broken, mended] = [his({ not: { has: 'guitar' } }), his({ has: 'guitar' })];
+
   it('is about the cat while his guitar is broken', () => {
-    expect(lesson('broken-guitar')).toContain("That's... about me!");
+    expect(lesson('broken-guitar')).toEqual(expect.arrayContaining(broken));
   });
 
   it('was about the cat once the shop has mended his guitar (the guitar first, then the lesson)', () => {
     const lines = lesson('guitar');
-    expect(lines).not.toContain("That's... about me!");
-    expect(lines.join(' ')).toMatch(/mended my guitar/);
+    expect(lines).toEqual(expect.arrayContaining(mended));
+    expect(broken.filter((line) => lines.includes(line))).toEqual([]);
   });
 });
