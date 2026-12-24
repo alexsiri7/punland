@@ -43,7 +43,7 @@ export function completedFinalAct(session: Pick<Session, 'content' | 'state'>): 
 }
 
 /** Tune Story's endings (docs: "Tune Story: the endings"), by final act. */
-const ENDINGS: Readonly<Record<string, Omit<EndingCopy, 'kicker' | 'isPunland'>>> = {
+export const ENDINGS: Readonly<Record<string, Omit<EndingCopy, 'kicker' | 'isPunland'>>> = {
   '4-star': {
     theme: '4-star',
     headline: 'HEADLINING PUNLAND',

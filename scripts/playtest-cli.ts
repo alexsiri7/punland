@@ -67,6 +67,7 @@ import { GameSession } from '../frontend/src/app/session.ts';
 import { startState } from '../frontend/src/app/draft.ts';
 import { loadWrittenChats, overlayChats, writtenChats } from '../frontend/src/app/writtenChats.ts';
 import { backendFiredId, offerText, suggested } from '../frontend/src/presentation/ui/dialogue.ts';
+import { completedFinalAct, ENDINGS } from '../frontend/src/presentation/ui/credits.ts';
 import { cableOf } from '../frontend/src/presentation/ui/cables.ts';
 import { BackendDialogue } from '../frontend/src/services/dialogue.ts';
 
@@ -561,6 +562,14 @@ function describeRoom(content: LoadedContent, p: Persisted) {
     console.log(
       `Week: ${s.week}, Day: ${s.day ?? 1}${s.bandName ? `, Band: "${s.bandName}"` : ''}${s.band?.length ? `, Members: ${s.band.map((m) => `${m.character}(${m.instrument})`).join(', ')}` : ''}`,
     );
+  }
+
+  // The game shows its finale and credits over the room, which can still be explored.
+  const finale = completedFinalAct({ content, state: s });
+  if (finale) {
+    const ending = ENDINGS[finale.id];
+    console.log(`\n=== THE END${ending ? ` · ${ending.headline}` : ''} (the credits roll) ===`);
+    if (ending) console.log(`${ending.subtitle}\n${ending.epilogue}`);
   }
 
   // Goals
