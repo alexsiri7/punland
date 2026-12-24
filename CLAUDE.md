@@ -55,6 +55,11 @@ CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker build of the
 
 The direction for dialogue, cutscenes and improv is [`docs/CONVERSATIONS.md`](docs/CONVERSATIONS.md): every moment is written once, as a conversation graph of lines, choices, improv turns and effects. Conversations play in the room, as a cutscene, or in the chat window. NPCs have a personality, goals and knowledge, and the player carries open questions. It is landing in phases. Read it before adding new briefs, triggers or copies of a moment.
 
+## Story writing & playtest QA
+
+- **Writing rules:** Every player-facing line, chat, brief, and puzzle hint follows [`story/WRITING_RULES.md`](story/WRITING_RULES.md) (deadpan locals, Paws's literal-to-catching-on arc, zero omniscience, strict `when` timeliness, punchy 1–2 sentence turns, no puzzle spoilers & coherent lore).
+- **Adversarial QA:** Before shipping story or dialogue changes, run the Two-Pass Adversarial QA workflow in [`.agents/skills/adversarial-playtest/SKILL.md`](.agents/skills/adversarial-playtest/SKILL.md) using the CLI playtest harness (`scripts/playtest-cli.ts`) in both offline and AI modes.
+
 ## Architecture: read docs/ARCHITECTURE.md before changing frontend/src
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the target structure (specs: `openspec/specs/architecture`, `openspec/specs/models`). It splits the code into a pure domain and rules layer (commands to state and events), content and a model registry validated by schemas, and presentation behind a renderer interface (Three.js 3D; the Phaser 2D renderer was removed in B7). It also holds the 3D asset contract for model files. The refactor landed as issues `A1`…`A9` and the 3D work as `B1`…`B7`; both phases are done. The layout below is the current code. Each step updates both this file and ARCHITECTURE.md. Layering is enforced by `tests/unit/architecture.test.ts` (from A1), not by a linter: TypeScript 7 has no JS compiler API for typescript-eslint or dependency-cruiser.
