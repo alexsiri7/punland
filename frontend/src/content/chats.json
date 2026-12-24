@@ -4407,22 +4407,6 @@
           {
             "ask": "That's a very shiny badge. How long have you been on the force?",
             "reply": "Twenty years on this beat, son. Never took a sick day, never wilted once."
-          },
-          {
-            "ask": "What are those keys on your belt?",
-            "reply": "Keys to his flat on the High Street, where they found blood on the floor, and they stay on me until he's caught.",
-            "when": [
-              {
-                "not": {
-                  "has": "cop-keys"
-                }
-              }
-            ],
-            "gives": [
-              {
-                "learn": "cop-has-keys"
-              }
-            ]
           }
         ],
         "note": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, and the blood in his flat was beetroot juice: Beet It!, your own family's juice, the very business you walked out on. Three months you chased the wrong cat over a puddle of the family product, and you never thought to tas"
