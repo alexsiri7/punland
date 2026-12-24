@@ -1144,6 +1144,15 @@ export function createDialoguePanel(
     // No line of the character's still to come: what it set off is said now.
     if (!shown || shown.line === undefined) release();
     if (!shown) return null;
+    // Nothing the character says answers it, but using the item on them does something, which is
+    // what its own button is for: shown from the tray, it does the same.
+    const used = shown.fired.length > 0 ? undefined : session.offers?.(who).find((o) => o.kind === 'show' && o.item === itemId);
+    if (used) {
+      said.textContent = '';
+      said.hidden = true;
+      pick(used);
+      return null;
+    }
     const reaction: ShowReaction = {
       item: itemId,
       fired: shown.fired,

@@ -1744,6 +1744,20 @@ describe('the DOM UI', () => {
       expect(panel.querySelector('.dialogue-note')?.textContent).toContain(OVER_NOTE);
     });
 
+    it('does what using the item on the character does, when nothing they would say answers it', async () => {
+      // Requirement: Never silent while a character holds what you need.
+      const { game, panel } = talk();
+      vi.spyOn(game, 'offers').mockReturnValue([{ kind: 'show', item: 'guitar', name: 'Guitar' }]);
+      const dispatch = vi.spyOn(game, 'dispatch');
+      await answer(turn('Evening.'));
+      const before = asked.length;
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      panel.querySelector<HTMLButtonElement>('.dialogue-show-tray button')!.click();
+      expect(dispatch).toHaveBeenCalledWith({ type: 'offer', character: 'bartender', item: 'guitar' });
+      // It is played, not asked of the character.
+      expect(asked).toHaveLength(before);
+    });
+
     it('lets Show mid-chat complete an engine show-deal, sending give:<deal> and playing gives.line offline', async () => {
       const given = edited({
         characters: (file) => {

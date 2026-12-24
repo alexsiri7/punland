@@ -45,6 +45,7 @@ import {
   type WrittenChats,
   gameFacts,
   goalTree,
+  isGoalShown,
   hotspotName,
   nameOf,
   newGame,
@@ -216,7 +217,7 @@ function play(
   let step = apply(content, state, command);
   events.push(...step.events);
   let guard = 0;
-  while (guard++ < 500) {
+  while (guard++ < 5000) {
     const reqWeek = step.events.find((e) => e.type === 'weekDirectorRequested');
     if (reqWeek && reqWeek.type === 'weekDirectorRequested') {
       step = apply(content, step.state, { type: 'weekDirected', week: reqWeek.week, proposal: null });
@@ -289,6 +290,11 @@ function formatEvents(content: LoadedContent, events: readonly GameEvent[]): str
     }
   }
   return lines;
+}
+
+function print(content: LoadedContent, events: readonly GameEvent[]) {
+  const lines = formatEvents(content, events);
+  if (lines.length) console.log(lines.join('\n'));
 }
 
 type UiChoice =
@@ -477,15 +483,9 @@ function describeRoom(content: LoadedContent, p: Persisted) {
   // Active compose (dream song)
   if (s.composing) {
     console.log('\n[ACTIVE SONG COMPOSER]');
-    const need = (s.composing as unknown as { count?: number }).count ?? 3;
-    console.log('Memories mode:', Boolean(s.composing.memories), 'Need:', need);
-    console.log(
-      'Known memories:',
-      (s.known ?? [])
-        .filter((k) => content.knowledge[k]?.memory)
-        .map((k) => `${k} ("${content.knowledge[k]?.memory?.name}")`)
-        .join(', '),
-    );
+    const memory = (id: string) => `${id} ("${content.knowledge[id]?.memory?.name ?? id}")`;
+    console.log(`In the songbook: ${s.composing.picks.length ? s.composing.picks.map(memory).join(', ') : '(nothing)'}; it takes ${s.composing.need}.`);
+    console.log('Memories here:', s.composing.candidates.map(memory).join(', '));
     console.log('Use: compose <id1> <id2> <id3>');
     return;
   }
@@ -504,7 +504,7 @@ function describeRoom(content: LoadedContent, p: Persisted) {
     const chName = nameOf(content, s, chId);
     console.log(`\n[IN CONVERSATION WITH: ${chName} (${chId})]`);
     if (p.lastTurn) {
-      if (p.lastTurn.line) console.log(`  [${chName}]: ${withBandName(p.lastTurn.line, s.bandName)}`);
+      if (p.lastTurn.line && !turned) console.log(`  [${chName}]: ${withBandName(p.lastTurn.line, s.bandName)}`);
       const { over, choices } = buildUiChoices(content, s, chId, p.lastTurn);
       if (over) {
         console.log('  (Conversation ended. Run: leave)');
@@ -541,6 +541,8 @@ function describeRoom(content: LoadedContent, p: Persisted) {
     console.log(`  - ${h.id}: ${h.verb ?? 'Interact'} "${label}"`);
   }
 
+  if (s.selected) console.log(`\nIn hand: ${content.items[s.selected]?.name ?? s.selected} (act <hotspot> uses it there; use ${s.selected} again puts it away)`);
+
   // Unlocked worlds (e.g. street, dream, online)
   const unlockedWorlds = content.worlds.filter((w) => isUnlocked(content, s, w));
   if (unlockedWorlds.length > 1) {
@@ -562,9 +564,10 @@ function describeRoom(content: LoadedContent, p: Persisted) {
   }
 
   // Goals
-  const goals = openGoals(content, s);
-  console.log('\nOpen Goals:');
-  for (const g of goals) {
+  const act = content.acts.find((a) => a.id === s.act);
+  const goals = act ? goalTree(act).filter((placed) => isGoalShown(s, placed) && !s.goals.includes(placed.goal.id)) : [];
+  console.log(`\nOpen Goals:${goals.length === 0 ? ' (none)' : ''}`);
+  for (const { goal: g } of goals) {
     console.log(`  - ${withBandName(g.name, s.bandName)}`);
   }
 }
@@ -607,6 +610,9 @@ function makeBackend(content: LoadedContent, contentDir: string, apiBase: string
   return { session, online, chats, syncAsked };
 }
 
+/** The player left a conversation by this command. */
+let left = false;
+
 /** A turn of a conversation was asked for by this command. */
 let turned = false;
 
@@ -640,6 +646,9 @@ async function doDialogueTurn(
   p.lastTurn = turn;
   if (!turn) return;
 
+  // The character's line comes before what it sets off.
+  if (turn.line) console.log(`  [${called(content, character)}]: ${withBandName(turn.line, p.state.bandName)}`);
+
   // Apply any fired triggers or deals returned by AI or offline backend
   const firedList = Array.isArray(turn.fired) ? turn.fired : turn.fired ? [turn.fired] : [];
   for (const trigId of firedList) {
@@ -669,7 +678,6 @@ async function doDialogueTurn(
   }
   const { over } = buildUiChoices(content, p.state, character, turn);
   if (over && p.state.talking) {
-    if (turn.line) console.log(`  [${called(content, character)}]: ${withBandName(turn.line, p.state.bandName)}`);
     console.log('  (Conversation over.)');
     const res = runCommand(content, p.state, { type: 'leave' });
     p.state = res.state;
@@ -680,9 +688,18 @@ async function doDialogueTurn(
 async function showItem(content: LoadedContent, opts: CliOptions, p: Persisted, character: string, item: string, text?: string) {
   const res = runCommand(content, p.state, { type: 'show', character, item });
   p.state = res.state;
+  const answered = res.events.some((e) => e.type === 'itemShown' && e.fired.length > 0);
+  if (!answered && offers(content, p.state, character).some((o) => o.kind === 'show' && o.item === item)) {
+    // What its own button does, as in the browser.
+    const used = runCommand(content, p.state, { type: 'offer', character, item });
+    p.state = used.state;
+    p.lastTurn = null;
+    print(content, used.events);
+    return;
+  }
   // With the AI, its own line for it is the answer.
-  const lines = formatEvents(content, p.mode === 'ai' ? res.events.filter((e) => e.type !== 'itemShown') : res.events);
-  if (lines.length) console.log(lines.join('\n'));
+  const spoken = (e: GameEvent) => Number(e.type === 'itemShown');
+  print(content, p.mode === 'ai' ? res.events.filter((e) => !spoken(e)) : [...res.events].sort((a, b) => spoken(b) - spoken(a)));
   if (p.state.talking !== character) return;
   const shown = res.events.find((e) => e.type === 'itemShown');
   const fired = shown?.type === 'itemShown' ? backendFiredId(shown.fired) : undefined;
@@ -692,7 +709,8 @@ async function showItem(content: LoadedContent, opts: CliOptions, p: Persisted, 
 
 /** Saves the game and prints where it stands, first opening any conversation the command led into. */
 async function finish(content: LoadedContent, opts: CliOptions, p: Persisted) {
-  if (happened.length === 0 && !turned) console.log('  (Nothing happens.)');
+  if (!happened.some((e) => e.type !== 'saved') && !turned && !left) console.log('  (Nothing happens.)');
+  if (happened.some((e) => e.type === 'sat' && e.who === undefined)) console.log('  (You sit or lie down there.)');
   const started = happened.findLast((e) => e.type === 'conversationStarted');
   if (p.state.talking && started?.type === 'conversationStarted' && started.character === p.state.talking && !turned) {
     const lead = happened.findLast((e) => e.type === 'said' && (e.to === p.state.talking || e.by === p.state.talking));
@@ -859,13 +877,20 @@ async function main() {
     if (!item) throw new Error('Usage: use <item-id> [on <target>]');
     if (args[1] === 'on' && args[2]) {
       const target = args[2];
+      if (!p.state.inventory.carried.includes(item)) throw new Error(`Not carrying "${item}".`);
+      if (
+        !p.state.inventory.carried.includes(target) &&
+        !content.rooms[p.state.room]?.hotspots.some((h) => h.id === target && isPresent(content, p.state, h))
+      ) {
+        throw new Error(`There is no "${target}" here or in the bag.`);
+      }
       if (p.state.inventory.carried.includes(target)) {
         const res = runCommand(content, p.state, { type: 'combine', item, on: target });
         p.state = res.state;
         const lines = formatEvents(content, res.events);
         if (lines.length) console.log(lines.join('\n'));
       } else {
-        const sel = runCommand(content, p.state, { type: 'select', item });
+        const sel = p.state.selected === item ? { state: p.state, events: [] } : runCommand(content, p.state, { type: 'select', item });
         const act = runCommand(content, sel.state, { type: 'activate', hotspot: target });
         p.state = act.state;
         const lines = formatEvents(content, [...sel.events, ...act.events]);
@@ -874,10 +899,10 @@ async function main() {
     } else if (item === 'recipe-card' && p.state.inventory.carried.includes('recipe-card')) {
       console.log("  [Inspecting Chef's recipe card]:");
       console.log('    HERB OMELETTE');
-      console.log('    [ ] 1 FRESH EGG');
-      console.log('    [ ] FRESH HERBS');
-      console.log('    [ ] BUTTER');
-      console.log('    [ ] MILK');
+      console.log('    1 FRESH EGG');
+      console.log('    FRESH HERBS');
+      console.log('    BUTTER');
+      console.log('    MILK');
       console.log('    WHISK IN BOWL - COOK ON STOVE');
     } else {
       const res = runCommand(content, p.state, { type: 'useItem', item });
@@ -988,6 +1013,7 @@ async function main() {
 
   if (cmd === 'leave') {
     if (p.state.talking) {
+      left = true;
       const res = runCommand(content, p.state, { type: 'leave' });
       p.state = res.state;
       p.lastTurn = null;
@@ -1106,6 +1132,13 @@ async function main() {
 
   if (cmd === 'compose') {
     const picks = args;
+    const composing = p.state.composing;
+    if (!composing) throw new Error('No song to write here.');
+    const strange = picks.find((id) => !composing.candidates.includes(id));
+    if (strange !== undefined) throw new Error(`There is no memory "${strange}" here.`);
+    if (picks.length !== composing.need || new Set(picks).size !== picks.length) {
+      throw new Error(`The songbook takes ${composing.need} different memories.`);
+    }
     const allEvents: GameEvent[] = [];
     for (const mem of picks) {
       const step = runCommand(content, p.state, { type: 'songPick', memory: mem });

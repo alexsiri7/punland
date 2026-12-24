@@ -2894,7 +2894,9 @@ function run(
   }
   if ('goBack' in effect) {
     const world = worldOf(content, state.room);
-    if ((!state.back || state.back.room === state.room) && worldMapOf(content, world) === state.room && world.id !== 'street') {
+    // "Put phone away" on the phone's own screen leaves Online, even when it was opened from a
+    // room there; the phone button (no hotspot) goes back to that room instead.
+    if ((hotspot || !state.back || state.back.room === state.room) && worldMapOf(content, world) === state.room && world.id !== 'street') {
       return intoWorld(content, state, 'street', events);
     }
     return go(content, state, state.back ?? { room: world.start }, events);

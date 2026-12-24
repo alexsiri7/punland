@@ -574,7 +574,7 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 - THEN their turns and AI calls there are counted apart from the live site's, with ten times the live site's allowances for one account and for the day, and spending them neither uses up nor is held to the live site's
 
 ### Requirement: Never silent while a character holds what you need
-When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
+When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line. An item picked from the Show tray that sets off nothing the character says SHALL do the same as its "Show: <item>" offer, where there is one.
 
 #### Scenario: The cop when the AI is out for the day
 - GIVEN the day's AI budget is spent and the cat carries an unmarked map
