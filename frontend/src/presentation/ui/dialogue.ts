@@ -102,7 +102,7 @@ export interface ShowReaction {
 }
 
 /** Maps the first backend-known match (`trigger`, `answer`, or `deal`) to `TurnRequest.fired`. */
-function backendFiredId(fired: readonly ShowMatch[]): string | undefined {
+export function backendFiredId(fired: readonly ShowMatch[]): string | undefined {
   for (const match of fired) {
     if (match.kind === 'trigger') return match.id;
     if (match.kind === 'answer') return `${ANSWER_PREFIX}${match.id}`;

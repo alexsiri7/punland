@@ -40,6 +40,24 @@ Flag every string that violates a rule, even if it sits on a rare branch or opti
 
 ## Pass 2 — Adversarial Blind Playtest
 
+### Rules of a blind playthrough
+
+The player finds out what a player would, and nothing else. Whoever did Pass 1 has read every line, so **a different agent plays**: a fresh one each time, never one that has played or read any of the game before. Give it these rules:
+
+1. **Only the game tells you things.** Everything you know comes from what `playtest-cli.ts` prints. Don't open, list or search the repo, the content, Annie, the state file, project notes or an earlier playthrough's transcript or report. If you see any of them by accident, say so in the report.
+2. **Only do what a player could.** Use the ids the game has printed, never a guessed one. No `--content` or `--state` of your own, and no editing the state.
+3. **Don't rush, and don't linger.** Look at everything once, and again when something changed. In a chat, ask what a curious player would, not every last question.
+4. **Try wrong things too:** the wrong item, the wrong person, the wrong order, going back to someone whose problem is solved.
+5. **Being stuck is a finding.** After about 40 commands without progress, write down where, what you think you should do and why. After about 80, stop and report: don't ask for the answer.
+6. **No resets** unless the game can't go on, and the report says so.
+7. **Stop** when the next act starts, or after about 600 commands.
+
+Whoever sends the player sets the game up first: a wrapper script that fixes `--content` and `--state` and logs every command and what it printed. Afterwards check each finding against the transcript and the content before reporting it, as a blind player can't tell a story fault from a harness fault.
+
+To iterate, fix what is broken, then send a **new** blind player from the start of the act.
+
+### Running it
+
 Drive the game through `scripts/playtest-cli.ts` in **both offline and AI modes**:
 
 ```bash
