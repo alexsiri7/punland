@@ -151,6 +151,8 @@ export function suggested(replies: readonly Suggestion[], shows: readonly Sugges
   const rank = (s: Suggestion, i: number) => {
     // A written chat's opening is only heard by starting it: one way in keeps its place before all.
     if (s === opener) return -1;
+    // With few buttons the further ways in go before what moves the story on.
+    if (s[3] === 'opener') return 3.5;
     if (s[3] === 'hint') return s === hint ? 4 : 6;
     if (i >= replies.length) return 0;
     if (s[2]?.startsWith('Show:')) return 1;

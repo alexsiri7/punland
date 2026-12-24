@@ -29,7 +29,7 @@ describe('Asking the bartender for work once the job is on the goals list', () =
 
   it('keeps the question in reach among four hints', async () => {
     const turn = await writtenChats(session, online, () => true, async () => WRITTEN_CHATS).turn('bartender', null, []);
-    const replies = turn!.options.map((o) => [o.text, () => undefined, o.leave ? 'Leave' : undefined, o.aside ? 'aside' : undefined] as const);
+    const replies = turn!.options.map((o) => [o.text, () => undefined, o.leave ? 'Leave' : undefined, o.aside ? 'aside' : o.opener ? 'opener' : undefined] as const);
     const hints = offers(content, state, 'bartender')
       .filter((o) => o.kind === 'hint')
       .map((o) => [o.text, () => undefined, undefined, 'hint'] as const);

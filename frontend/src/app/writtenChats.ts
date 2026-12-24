@@ -149,9 +149,8 @@ export function writtenChats(
         // The player speaks first: unless a line leading in has been said, the character waits for one.
         if (said !== undefined || now.openers.length === 0) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
         const starts = [
-          // What moves the story on comes first: with few buttons, it is the further ways in that go.
-          ...sayings(character).map((s) => ({ text: s.text })),
           ...now.openers.map((text) => ({ text, opener: true as const })),
+          ...sayings(character).map((s) => ({ text: s.text })),
           ...(stay === true ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
         ];
         return { ...scripted('', starts), silent: true };
