@@ -262,11 +262,13 @@ test('The bartender and Bob Marrow without the AI', async ({ page }) => {
   await atTheBar(page);
   await useItemOn(page, content.brokenGuitar, content.bartender);
   await expect(game(page)).toHaveAttribute('data-say', /music shop on the High Street/i, { timeout: 15_000 });
+  await stubDialogue(page, withoutTheModel('Bob Marrow seems lost in thought for a moment.', 'unavailable'));
   await atTheBar(page, {}, content.highStreet);
   await talkTo(page, BOB);
   await conversation(page).getByRole('button', { name: /Can I busk here with you\?/ }).click();
   await expect(game(page)).toHaveAttribute('data-say', /busking permit from City Hall/i, { timeout: 15_000 });
   await skipLines(page);
+  await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await openMap(page);
   await expect(hotspot(page, content.places.cityHall)).toBeAttached();
 });
