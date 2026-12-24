@@ -56,6 +56,15 @@ describe('Online World Redesign', () => {
     expect(closed.room).toBe('trending');
   });
 
+  it('puts the phone away from its own screen, even when it was opened from a room Online', () => {
+    const opened = play(act2Online('trending'), { type: 'openWorldMap' }).state;
+    const away = content.rooms['phone-map']!.hotspots.find((h) =>
+      h.interactions.some((i) => i.effects.some((e) => 'goBack' in e)),
+    )!;
+    const { state } = play(opened, { type: 'activate', hotspot: away.id });
+    expect(content.rooms[state.room]!.world).toBe('street');
+  });
+
   it('blocks leaving cookie-bridge and escalates Reject endlessly in chat until Accept drops deadpan browser-cookie', () => {
     const first = {
       ...newGame(content),

@@ -582,6 +582,11 @@ When the AI does not answer a turn, the character SHALL still say something and 
 - THEN he says his canned line, the panel says the improvised chat is resting for today, and it offers "Show: Map"
 - AND WHEN the player picks it, he marks The Three Crows on the map, and the way out opens the map
 
+#### Scenario: Showing an item from the Show tray
+- GIVEN a carried item that no line of the character's answers, but that does something used on them
+- WHEN the player picks it from the Show tray
+- THEN it plays as the "Show: <item>" offer does
+
 #### Scenario: The backend out of reach
 - WHEN the backend can't be reached and the player talks to the bartender
 - THEN she is lost in thought for a moment, the panel says the game can't reach the improvised chat and that the conversation is over, and the player keeps playing

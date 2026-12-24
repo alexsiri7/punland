@@ -1,7 +1,7 @@
 import { withBandName } from './band';
 import { type Content, type Deal, firedKey, goalAsk, goalTree, type HintAfter, type HintStep } from './content';
 import { dealState } from './deals';
-import { type GameState, isGoalShown } from './state';
+import { type GameState, isGoalOpen } from './state';
 import { withWhereabouts } from './whereabouts';
 
 /**
@@ -88,7 +88,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
     for (const placed of goalTree(act)) {
       const { goal } = placed;
       if (goal.ask === false || !goal.hints?.length) continue;
-      if (state.goals.includes(goal.id) || !isGoalShown(state, placed)) continue;
+      if (!isGoalOpen(state, placed)) continue;
       const shownStep = Object.hasOwn(shownStamps, goal.id) ? shownStamps[goal.id]!.step : 0;
       const elapsed = Math.max(0, state.steps - shownStep);
       const asks = Object.hasOwn(hintAsks, goal.id) ? hintAsks[goal.id]! : 0;
@@ -166,7 +166,7 @@ export function matchedHintTopics(content: Content, state: GameState, text: stri
   if (act) {
     for (const placed of goalTree(act)) {
       const { goal } = placed;
-      if (goal.ask === false || state.goals.includes(goal.id) || !isGoalShown(state, placed)) continue;
+      if (goal.ask === false || !isGoalOpen(state, placed)) continue;
       const candidates = [
         normalizeTopicText(goal.name),
         normalizeTopicText(goalAsk(goal)),

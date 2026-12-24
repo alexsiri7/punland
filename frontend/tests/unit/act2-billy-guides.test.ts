@@ -100,4 +100,28 @@ describe('Billy Gruff guides Act 2', () => {
     expect(lines(visit.events).join(' ')).not.toMatch(/band of one|flying solo|dream one up|no name on that band/i);
     expect(says(visit.state, 'bartender')).not.toContain('answer-climb-lead');
   });
+
+  it('gives the prime slot at Number One even with no rehearsal tape made, and lets the Song Master hear of it', () => {
+    // A blind playthrough (2026-12-24) was sent to tell him, with his door locked and the days stopped.
+    const start = preset('act2');
+    const goals = [...start.goals, 'help-close', ...REST.filter((id) => id !== 'record-rehearsal'), 'make-page'];
+    const booked: GameState = {
+      ...start,
+      room: 'pub',
+      at: { ...content.rooms.pub!.start },
+      cue: null,
+      goals: [...new Set(goals)],
+      addedGoals: [...new Set([...(start.addedGoals ?? []), 'prime-slot', ...REST])],
+      flags: { ...start.flags, 'song-lesson': true, 'prime-slot-booked': false },
+      band: [{ character: 'bob-marrow' as CharacterId, instrument: 'hand-drums' as never }],
+      stats: { ...start.stats, 'music-quality': 5000 },
+      talking: 'bartender' as CharacterId,
+    };
+    const asked = play(booked, fire('bartender', 'booked-prime-slot'), { type: 'leave' }).state;
+    expect(asked.flags['prime-slot-booked']).toBe(true);
+    const { state, events } = play({ ...asked, room: 'high-street', at: { ...content.rooms['high-street']!.start } }, activate('flat-door'));
+    expect(state.goals).toContain('prime-slot');
+    expect(shown(state, 'see-song-master')).toBe(true);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'roomChanged', room: 'flat' }));
+  });
 });

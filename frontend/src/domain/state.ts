@@ -26,6 +26,15 @@ export function isGoalShown(state: Pick<GameState, 'goals' | 'addedGoals'>, { go
   return [...above, goal].every((g) => !g.hidden || state.addedGoals.includes(g.id));
 }
 
+/**
+ * Whether a goal of the current act is still to do: it is shown and not reached, and nor is any
+ * goal above it. Once a goal is reached another way than by all its children, the rest of them
+ * are moot: two of the band were enough, so nobody has to ask the others.
+ */
+export function isGoalOpen(state: Pick<GameState, 'goals' | 'addedGoals'>, placed: PlacedGoal): boolean {
+  return isGoalShown(state, placed) && ![...placed.above, placed.goal].some((g) => state.goals.includes(g.id));
+}
+
 /** How long a spoken line stays up, in ms: longer lines for longer. */
 export function speechMs(line: string): number {
   return Math.max(3000, 60 * line.length);
