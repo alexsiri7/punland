@@ -118,8 +118,8 @@ DOOR_PX = (60, 150, 160, 330)
 PORTRAIT = (560, 90, 160, 200)
 #: Framed charter pixel rect on the back wall.
 CHARTER = (337, 168, 120, 112)
-#: Desk geometry constants (front row keeps walkable floor clear).
-DESK, DESK_ROW, DESK_DEPTH, DESK_HEIGHT = (420, 860), 518, 0.72, 0.80
+#: Desk geometry constants (front row keeps walkable floor clear; tall standing desk at 1.15m).
+DESK, DESK_ROW, DESK_DEPTH, DESK_HEIGHT = (420, 860), 518, 0.72, 1.15
 #: The visitor's chair in front of the desk, facing it (x, z of its middle on the floor): left of
 #: the nameplate, at the back of the walkable floor, clear of the ways to the door and the Mayor.
 VISITOR = (-0.6, -1.8)
@@ -652,8 +652,6 @@ def main() -> None:
     office.portrait()
     office.charter()
     office.desk()
-    office.chair()
-    office.visitor_chair()
     office.flag()
     office.console()
     office.bookcase()
@@ -2211,8 +2209,12 @@ class MayorsOffice:
             part_bevel="desk-top",
             part_field="desk",
         )
-        self.name_plate(middle, 0.455, z_mod + 0.015)
+        self.name_plate(middle, 0.5 * (0.29 + (top - 0.20)), z_mod + 0.015)
         desk_obj = body.finish("desk")
+        print(
+            f"mayors-office desk: desk_centre_x={middle:.4f}, desk_back_z={back:.4f}, "
+            f"desk_front_z={front:.4f}, left={left:.4f}, right={right:.4f}, top={top:.4f}, wall_z={self.wall:.4f}"
+        )
 
         # Rich tabletop storytelling props, each in its own tight bounding box
         y_top = top + 0.008
@@ -2252,10 +2254,10 @@ class MayorsOffice:
         add_curved_tube(body, bail, [0.0055, 0.006, 0.007, 0.007, 0.006, 0.0055], "gilt", sides=8)
 
     def drawers(self, left: float, right: float, front: float) -> None:
-        """Three deeply moulded raised-panel drawer fronts per pedestal, each with a sculpted
-        brass swan-neck bail pull."""
+        """Four deeply moulded raised-panel drawer fronts per standing-desk pedestal, each with a
+        sculpted brass swan-neck bail pull."""
         body, middle = self.body, 0.5 * (left + right)
-        for low, high in ((0.125, 0.325), (0.355, 0.515), (0.545, 0.695)):
+        for low, high in ((0.125, 0.365), (0.395, 0.605), (0.635, 0.830), (0.860, 1.045)):
             add_bevel_box(body, (left, low, front - 0.004), (right, high, front + 0.018), "desk-top", bevel=0.006)
             add_bevel_box(
                 body, (left + 0.028, low + 0.022, front + 0.014), (right - 0.028, high - 0.022, front + 0.026), "desk", bevel=0.005
