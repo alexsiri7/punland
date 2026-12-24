@@ -257,6 +257,8 @@ test('The Holding Pen from the street', async ({ page }) => {
     room: content.opening,
     act: '1',
     goals: [],
+    // Sent to the crows for a slot: before that the door only says acts and staff.
+    addedGoals: ['become-star', 'go-crows', 'play-crows'],
     stats: content.newStats,
     flags: { arrived: true, 'crows-marked': true },
     inventory: { items: ['broken-guitar', 'map'], pickedUp: ['map'] },

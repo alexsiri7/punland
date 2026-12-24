@@ -990,6 +990,12 @@
             },
             {
               "goal": "interview-ozzy-owlsbourne"
+            },
+            {
+              "goal": "question-band"
+            },
+            {
+              "flag": "bark-on-stage"
             }
           ]
         }

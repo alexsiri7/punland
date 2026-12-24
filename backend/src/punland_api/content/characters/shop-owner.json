@@ -738,15 +738,6 @@
       "spread": true
     },
     {
-      "id": "climb-lead",
-      "answers": [
-        "top-charts"
-      ],
-      "fact": "The charts are climbed a step a day: rehearse the band (in Mr P. Ano's back room for fifteen Punds, or free in the Holding Pen basement once the bartender trusts you), do a band photo shoot at the photo booth online, buy a sharper look from the second-hand rail on the High Street, and busk on the High Street. It all adds up on the board.",
-      "line": "Want to climb the board, kid? Rehearse — Mr P. Ano rents his back room, or ask me about downstairs once we're proper friends. Get band photos online, ditch that jumper at the High Street rail, and busk.",
-      "spread": true
-    },
-    {
       "id": "amp-manual-lead",
       "answers": [
         "how-wire-amps",
@@ -836,7 +827,7 @@
     },
     {
       "id": "where-milk",
-      "text": "Where can I get some real milk?"
+      "text": "Where can I get some milk?"
     },
     {
       "id": "how-clean-plate",

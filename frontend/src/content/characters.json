@@ -5024,6 +5024,11 @@
             },
             {
               "not": {
+                "goal": "find-suspect"
+              }
+            },
+            {
+              "not": {
                 "goal": "clear-name"
               }
             }
@@ -5061,6 +5066,11 @@
             },
             {
               "not": {
+                "goal": "question-band"
+              }
+            },
+            {
+              "not": {
                 "goal": "clear-name"
               }
             }
@@ -5074,6 +5084,11 @@
             },
             {
               "goal": "question-band"
+            },
+            {
+              "not": {
+                "goal": "talk-case"
+              }
             },
             {
               "not": {
@@ -5097,7 +5112,7 @@
               }
             }
           ],
-          "text": "The case is on the board, and you've decided: you all go to Bark Anthony's show tonight to confront him and find out where he's keeping the Song Master now. The object is still missing: the Song Master himself."
+          "text": "The case is on the board, and you've decided: you all go to Bark Anthony's show tonight to confront him and find out where he's keeping the Song Master now. The object is still missing: the Song Master himself. Never invent a bluff or tell the cat you can talk past the Dobermann on the door."
         },
         {
           "when": [
@@ -5175,6 +5190,11 @@
             },
             {
               "not": {
+                "goal": "find-suspect"
+              }
+            },
+            {
+              "not": {
                 "goal": "clear-name"
               }
             }
@@ -5209,6 +5229,11 @@
             },
             {
               "flag": "bark-flat-entered"
+            },
+            {
+              "not": {
+                "goal": "talk-case"
+              }
             },
             {
               "not": {
