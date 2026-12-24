@@ -1564,6 +1564,15 @@
       }
     },
     {
+      "id": "character/bouncer-badger",
+      "kind": "character",
+      "model3d": {
+        "file": "models/characters/bouncer-badger.glb",
+        "placeholder": false,
+        "height": 1.84
+      }
+    },
+    {
       "id": "object/no-foxes-sign",
       "kind": "object",
       "model3d": {

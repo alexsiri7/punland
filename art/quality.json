@@ -906,6 +906,11 @@
       "date": "2026-12-15",
       "previews": "docs/screenshots/blender/dobermann"
     },
+    "character/bouncer-badger": {
+      "status": "passed",
+      "date": "2026-12-24",
+      "previews": "docs/screenshots/blender/bouncer-badger"
+    },
     "object/cheese-sack": {
       "status": "passed",
       "date": "2026-12-15",
