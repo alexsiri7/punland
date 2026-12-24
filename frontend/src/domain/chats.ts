@@ -43,9 +43,6 @@ export interface WrittenChats {
 /** The most topics offered at once, besides goodbye. */
 export const CHAT_TOPICS_SHOWN = 4;
 
-/** The cat's hello when he walks up to a character who would otherwise speak first (Alex 2026-12-24). */
-export const CHAT_GREETING = 'Hi there.';
-
 /** The cat's goodbye in a written chat. */
 export const CHAT_GOODBYE = 'See you around.';
 
