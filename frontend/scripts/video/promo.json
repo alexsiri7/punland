@@ -5,6 +5,26 @@
   "crossfade": 0.5,
   "fade": 0.6,
   "dialogue": {
+    "cop": {
+      "opening": {
+        "line": "",
+        "options": [
+          "Where do the musicians hang out?",
+          "Nice hat. Is it regulation?",
+          "Do you like music, officer?"
+        ]
+      },
+      "replies": [
+        {
+          "line": "Are you sure, kid? You don't look too bright.",
+          "options": [
+            "Where do the musicians hang out?",
+            "Nice hat. Is it regulation?",
+            "Do you like music, officer?"
+          ]
+        }
+      ]
+    },
     "second-crow": {
       "opening": {
         "line": "Another hopeful. Speak, if you must. Briefly.",
@@ -47,7 +67,7 @@
     },
     "sheryl-caw": {
       "opening": {
-        "line": "",
+        "line": "Want our stage, darling? I'm Sheryl Caw. All three of us say yes or nobody plays.",
         "options": [
           "It's not broken, it's vintage.",
           "Who fixes guitars round here?",
@@ -109,15 +129,18 @@
         },
         {
           "until": "line",
-          "text": "Twenty years on this beat",
+          "text": "I want to be a star!",
           "timeout": 90
         },
         {
           "record": true
         },
         {
-          "until": "line",
-          "text": "If it's music you're after"
+          "until": "chat",
+          "timeout": 20
+        },
+        {
+          "hold": 2.6
         }
       ],
       "frame": "chat"
@@ -141,6 +164,10 @@
           "flags": {
             "arrived": true,
             "crows-marked": true
+          },
+          "at": {
+            "x": 11.2,
+            "z": -0.6
           }
         }
       },
@@ -152,21 +179,17 @@
           "until": "idle"
         },
         {
-          "click": "sheryl-caw"
-        },
-        {
-          "until": "line",
-          "text": "Want to play The Three Crows"
-        },
-        {
           "record": true
         },
         {
-          "until": "line",
-          "text": "I'm Sheryl Caw"
+          "click": "sheryl-caw"
         },
         {
-          "hold": 1.2
+          "until": "chat",
+          "timeout": 20
+        },
+        {
+          "hold": 3.2
         }
       ],
       "frame": "chat"
@@ -186,6 +209,10 @@
             "crows-marked": true,
             "crows-explained": true,
             "talked-sheryl-caw": true
+          },
+          "at": {
+            "x": -9.7,
+            "z": -1
           }
         }
       },
@@ -401,8 +428,22 @@
           "flags": {
             "arrived": true,
             "crows-explained": true,
-            "dog-left": true
-          }
+            "dog-left": true,
+            "crows-agreed": true
+          },
+          "goals": [
+            "arrival",
+            "go-crows",
+            "reach-crows",
+            "meet-crows",
+            "working-guitar",
+            "own-song",
+            "lives-here",
+            "convince-sheryl",
+            "convince-edgar",
+            "convince-russell",
+            "play-crows"
+          ]
         }
       },
       "steps": [
@@ -451,7 +492,8 @@
             "crows-explained": true,
             "dog-left": true,
             "dog-sang-first": true,
-            "wrote-song": true
+            "wrote-song": true,
+            "crows-agreed": true
           },
           "inventory": {
             "items": [
@@ -459,7 +501,20 @@
               "own-song"
             ],
             "pickedUp": []
-          }
+          },
+          "goals": [
+            "arrival",
+            "go-crows",
+            "reach-crows",
+            "meet-crows",
+            "working-guitar",
+            "own-song",
+            "lives-here",
+            "convince-sheryl",
+            "convince-edgar",
+            "convince-russell",
+            "play-crows"
+          ]
         }
       },
       "steps": [
@@ -486,11 +541,7 @@
           "text": "WOOOO!"
         },
         {
-          "until": "line",
-          "text": "The crowd's cheering"
-        },
-        {
-          "hold": 1.2
+          "hold": 2.4
         }
       ]
     },
