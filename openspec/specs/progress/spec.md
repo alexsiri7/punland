@@ -184,6 +184,11 @@ An act's goals SHALL form a tree that grows during play: a goal MAY hold child g
 - WHEN that goal is reached
 - THEN the hidden goal is added and shown, as an effect adding it would
 
+#### Scenario: A goal reached before all its children
+- GIVEN a goal with several shown children, reached by an effect while some of them are not
+- WHEN the player looks at the goals, or asks a character about them
+- THEN the children left are neither counted as still to do nor asked about
+
 #### Scenario: Adding a hidden goal
 - GIVEN a hidden goal whose parents are hidden too
 - WHEN an effect adds it

@@ -73,6 +73,7 @@ import {
   type Knowledge,
   commonActs,
   isCommonKnowledge,
+  isGoalOpen,
   isGoalShown,
   isSeatedPose,
   isShowNight,
@@ -2109,13 +2110,14 @@ function referLine(content: Content, state: GameState, knowledge: Knowledge, hol
 /**
  * The goals the player can ask characters about (docs/CONVERSATIONS.md, "Knowledge and the
  * player's open questions"; schema 1.31): the current act's goals that are shown and not reached,
- * at any depth, in the act's order, unless their `ask` is `false`. One closes once it is reached.
+ * at any depth, in the act's order, unless their `ask` is `false`. One closes once it, or a goal
+ * above it, is reached.
  */
 export function openGoals(content: Content, state: GameState): Goal[] {
   const act = content.acts.find((a) => a.id === state.act);
   if (!act) return [];
   return goalTree(act)
-    .filter((placed) => placed.goal.ask !== false && !state.goals.includes(placed.goal.id) && isGoalShown(state, placed))
+    .filter((placed) => placed.goal.ask !== false && isGoalOpen(state, placed))
     .map(({ goal }) => goal);
 }
 

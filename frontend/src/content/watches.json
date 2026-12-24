@@ -1456,6 +1456,41 @@
           "give": "clean-plate"
         }
       ]
+    },
+    {
+      "id": "act2-prime-slot-booked",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "prime-slot-booked"
+        },
+        {
+          "not": {
+            "goal": "record-rehearsal"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "record-rehearsal"
+        }
+      ]
+    },
+    {
+      "id": "act2-prime-slot-booked-before",
+      "when": [
+        {
+          "flag": "prime-slot-booked"
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ],
+      "effects": []
     }
   ]
 }

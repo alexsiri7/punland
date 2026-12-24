@@ -1,4 +1,4 @@
-import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -309,7 +309,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     actName.textContent = act?.name ?? '';
     list.replaceChildren(...goalEntries(shown, act?.goals ?? [], []));
     const toGo = act
-      ? goalTree(act).filter((placed) => isGoalShown(shown, placed) && !shown.goals.includes(placed.goal.id))
+      ? goalTree(act).filter((placed) => isGoalOpen(shown, placed))
       : [];
     const current = ended
       ? act

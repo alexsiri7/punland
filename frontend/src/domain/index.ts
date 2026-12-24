@@ -560,7 +560,7 @@ export {
   type MoodLookup,
   withBandCritique,
 } from './bandFeedback';
-export { type ChartPlace, type GameState, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
+export { type ChartPlace, type GameState, isGoalOpen, isGoalShown, newGame, placedAt, type Speaker, speechMs } from './state';
 export {
   COP_EYE_BLINK_MS,
   goalToWorkOn,

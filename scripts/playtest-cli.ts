@@ -45,7 +45,7 @@ import {
   type WrittenChats,
   gameFacts,
   goalTree,
-  isGoalShown,
+  isGoalOpen,
   hotspotName,
   nameOf,
   newGame,
@@ -565,7 +565,7 @@ function describeRoom(content: LoadedContent, p: Persisted) {
 
   // Goals
   const act = content.acts.find((a) => a.id === s.act);
-  const goals = act ? goalTree(act).filter((placed) => isGoalShown(s, placed) && !s.goals.includes(placed.goal.id)) : [];
+  const goals = act ? goalTree(act).filter((placed) => isGoalOpen(s, placed)) : [];
   console.log(`\nOpen Goals:${goals.length === 0 ? ' (none)' : ''}`);
   for (const { goal: g } of goals) {
     console.log(`  - ${withBandName(g.name, s.bandName)}`);
@@ -888,7 +888,7 @@ async function main() {
         const res = runCommand(content, p.state, { type: 'combine', item, on: target });
         p.state = res.state;
         const lines = formatEvents(content, res.events);
-        if (lines.length) console.log(lines.join('\n'));
+        console.log(lines.length ? lines.join('\n') : "  (Those two don't go together.)");
       } else {
         const sel = p.state.selected === item ? { state: p.state, events: [] } : runCommand(content, p.state, { type: 'select', item });
         const act = runCommand(content, sel.state, { type: 'activate', hotspot: target });
@@ -1113,6 +1113,9 @@ async function main() {
   }
 
   if (cmd === 'tell-story') {
+    const board = p.state.connecting;
+    const loose = board?.pins.filter((pin) => !(board.strung ?? []).some((pair) => pair.includes(pin.id))) ?? [];
+    if (board?.cards && loose.length) throw new Error(`Not strung yet: ${loose.map((pin) => pin.name).join(', ')}.`);
     const res = runCommand(content, p.state, { type: 'tellStory' });
     p.state = res.state;
     const lines = formatEvents(content, res.events);
