@@ -41,6 +41,6 @@ describe('Act 2 opening night', () => {
     }
     for (const e of step.events) if (e.type === 'said') said.push(e.line);
     expect(step.state.room).toBe('pub');
-    expect(said.join(' ')).toMatch(/bring her the glasses/);
+    expect(said.join(' ')).toMatch(/told Nina I'd help clear up/);
   });
 });

@@ -795,7 +795,7 @@
         "who-punlander",
         "prove-local"
       ],
-      "fact": "When the cat asks 'Are you a long-standing citizen?' or how to prove he lives here for Russell Caw, answer deadpan that you're more of a leaning citizen — your feet hurt after six o'clock. NEVER mention the Mayor, City Hall, or flat keys.",
+      "fact": "Nina jokes she's more of a leaning citizen than a long-standing one — her feet give out after six.",
       "line": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six."
     },
     {
@@ -2005,7 +2005,7 @@
     {
       "id": "punlander-is-mayor",
       "answers": [],
-      "fact": "When the cat asks 'Are you a long-standing citizen?', answer with a deadpan pun about literally standing, sitting, or leaning. NEVER mention the Mayor or tell the cat who to go ask.",
+      "fact": "Everyone in Punland has their own literal, deadpan take on what counts as being a long-standing citizen.",
       "spread": {
         "among": [
           "pub-regular-badger",
@@ -2059,7 +2059,7 @@
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus.",
       "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": {
         "among": [
@@ -2153,7 +2153,7 @@
         "where-milk",
         "cook-for-chef"
       ],
-      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves. NEVER mention the Milktini, the specials chalkboard, or telling the cat to order a drink at the pub.",
+      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves.",
       "line": "Real milk? During a cow strike? Co-op's only got oat milk — half the town's switched to cocktails till the picket breaks.",
       "spread": {
         "among": [

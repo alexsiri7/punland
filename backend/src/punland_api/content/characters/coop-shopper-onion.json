@@ -108,7 +108,7 @@
         "strong-as-wire",
         "new-string"
       ],
-      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus. NEVER mention a hairbrush, vanity station, or telling the cat to go pluck one.",
+      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus.",
       "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": true
     },
@@ -127,7 +127,7 @@
         "where-milk",
         "cook-for-chef"
       ],
-      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves. NEVER mention the Milktini, the specials chalkboard, or telling the cat to order a drink at the pub.",
+      "fact": "The cows are on strike, so the Co-op only has oat milk — not a carton of real dairy on the shelves.",
       "line": "Real milk? During a cow strike? Co-op's only got oat milk — half the town's switched to cocktails till the picket breaks.",
       "spread": true
     }

@@ -71,10 +71,10 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
   await expect(worlds(page).getByRole('button', { name: /online/i })).toBeDisabled();
   // Not out by the map, nor off into a dream (the stairs and kitchen: tests/unit/act2-opening-night.test.ts).
   await page.getByRole('button', { name: /^map$/i }).click();
-  await expect(game(page)).toHaveAttribute('data-say', /bring her the glasses/, { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /told Nina I'd help clear up/, { timeout: 20_000 });
   await skipLines(page);
   await worlds(page).getByRole('button', { name: /dream/i }).click();
-  await expect(game(page)).toHaveAttribute('data-say', /bring her the glasses/, { timeout: 20_000 });
+  await expect(game(page)).toHaveAttribute('data-say', /told Nina I'd clear these tables first/, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });
 

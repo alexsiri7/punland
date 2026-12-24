@@ -21,13 +21,13 @@ function inOffice(act: string): GameState {
 }
 
 describe("the Dream button in Act 3", () => {
-  it("says there is no time to write a song and stays put", () => {
+  it("says his head is too full to dream up a song and stays put", () => {
     const { state, events } = apply(content, inOffice("3"), {
       type: "enterWorld",
       world: "dream",
     });
     expect(said(events)).toEqual([
-      "No time to write a song. I need to clear my name.",
+      "My head's too full of wanted posters to dream up a song right now.",
     ]);
     expect(state.room).toBe("detectives-office");
   });

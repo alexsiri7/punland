@@ -32,12 +32,46 @@
         {
           "when": [
             {
+              "has": "bathroom-mess"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm not lugging this crap round all night. It needs flushing somewhere."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
               "act": "4"
             }
           ],
           "effects": [
             {
               "say": "I'm not slipping out without saying goodnight."
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "any": [
+                {
+                  "flag": "act3-dreaming"
+                },
+                {
+                  "world": "dream"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "say": "I'm in the zone, I want to finish it."
             }
           ]
         },
@@ -83,7 +117,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She asked me to bring her the glasses, and there are still some on the tables."
+              "say": "I told Nina I'd help clear up — I'm not slipping out while there's still stuff on the tables."
             }
           ]
         },
@@ -103,7 +137,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. She has poured me a milk and wants to hear my plans."
+              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -182,7 +216,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I go anywhere."
             }
           ]
         },
@@ -202,7 +236,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I go anywhere."
             }
           ]
         },
@@ -222,7 +256,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. Three crows decide who plays here, and I haven't heard what they all want."
+              "say": "I came all this way to play this stage — I'm hearing all three crows out before I go anywhere."
             }
           ]
         },

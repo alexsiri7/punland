@@ -270,7 +270,7 @@
           ],
           "effects": [
             {
-              "say": "Not yet. First the bar, then the bed."
+              "say": "I've got a shift behind the bar tonight — Nina's counting on me."
             }
           ]
         },
@@ -957,11 +957,11 @@
       "verb": "Look at",
       "target": {
         "entity": "cctv-monitor",
-        "state": "live",
         "at": {
           "x": 2.75,
           "z": -1.65
-        }
+        },
+        "state": "live"
       },
       "walkTo": {
         "x": 2.15,
@@ -972,7 +972,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Live CCTV of my own room! Once I've played my first show and started building my act, this'll be great for rehearsing in front of the camera."
+              "say": "Live CCTV of my own room. Rent-chie really doesn't believe in privacy."
             }
           ]
         }
@@ -992,11 +992,11 @@
       "verb": "Rehearse on",
       "target": {
         "entity": "cctv-monitor",
-        "state": "live",
         "at": {
           "x": 2.75,
           "z": -1.65
-        }
+        },
+        "state": "live"
       },
       "walkTo": {
         "x": 2.15,
@@ -1060,11 +1060,11 @@
       "verb": "Rehearse on",
       "target": {
         "entity": "cctv-monitor",
-        "state": "loop",
         "at": {
           "x": 2.75,
           "z": -1.65
-        }
+        },
+        "state": "loop"
       },
       "walkTo": {
         "x": 2.15,
@@ -1141,11 +1141,11 @@
       "verb": "Watch",
       "target": {
         "entity": "cctv-monitor",
-        "state": "loop",
         "at": {
           "x": 2.75,
           "z": -1.65
-        }
+        },
+        "state": "loop"
       },
       "walkTo": {
         "x": 2.15,
