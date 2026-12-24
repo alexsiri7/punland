@@ -1,18 +1,17 @@
 // Dev mode's Lines log (scenes spec, "Fixing a spoken line", Alex 2026-12-22): the lines the game
 // says are logged in the dev column, and one fixed there is fixed in Annie and in this game.
 import { describe, expect, it, vi } from 'vitest';
-import { loadContent } from '../../src/content';
 import { type chatEditing, withFixes } from '../../src/app/chatEdits';
 import { lineLog } from '../../src/app/spokenLines';
 import { storedLines } from '../../src/app/storedLines';
-import { type Content, type GameEvent, newGame } from '../../src/domain';
+import { type GameEvent, newGame } from '../../src/domain';
+import { chatGame } from './fixtures/chats';
 
-const FREE = '"Punland city map"';
-const fresh = (): Content => structuredClone(loadContent());
+const FREE = 'An open mic.';
 
 /** A log over a session that only tells it events. */
 function logged(answer: () => Response, editChat: ReturnType<typeof chatEditing> = vi.fn()) {
-  const content = fresh();
+  const content = chatGame();
   let tell: (events: readonly GameEvent[], step: number | null) => void = () => undefined;
   const fetch = vi.fn(async () => answer());
   const state = newGame(content);
@@ -30,12 +29,12 @@ function logged(answer: () => Response, editChat: ReturnType<typeof chatEditing>
 
 describe('storedLines', () => {
   it('finds a line said word for word, and one with its parts filled in', () => {
-    const content = fresh();
-    content.rooms['coach-station']!.hotspots[0]!.interactions = [{ verb: 'look', effects: [{ say: 'Posters of {band}, all over town.' }, { say: '{band}!' }] }];
+    const content = chatGame();
+    content.rooms['street']!.hotspots[0]!.interactions = [{ verb: 'look', effects: [{ say: 'Posters of {band}, all over town.' }, { say: '{band}!' }] }];
     const lines = storedLines(content);
     expect(lines.find('Posters of The Bird Place, all over town.')).toBe('Posters of {band}, all over town.');
     expect(lines.find('Anything at all!')).toBeNull();
-    expect(storedLines(fresh()).find(FREE)).toBe(FREE);
+    expect(storedLines(chatGame()).find(FREE)).toBe(FREE);
   });
 });
 
@@ -54,14 +53,14 @@ describe('The Lines log', () => {
     const { content, element, fetch, press, say } = logged(() => new Response('{"ok":true,"changed":1}'));
     say(FREE);
     press('Edit');
-    element.querySelector('textarea')!.value = 'Free map? In Punland, everything costs something.';
+    element.querySelector('textarea')!.value = 'An open mic, tonight only.';
     press('Save to Annie');
     await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Saved to Annie.'));
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toMatch(/\/api\/projects\/p1\/game\/lines$/);
-    expect(JSON.parse(init.body as string)).toEqual({ was: FREE, text: 'Free map? In Punland, everything costs something.' });
-    expect(JSON.stringify(content.rooms['coach-station'])).toContain('Free map? In Punland, everything costs something.');
-    expect(JSON.stringify(content.rooms['coach-station'])).not.toContain('Punland city map');
+    expect(JSON.parse(init.body as string)).toEqual({ was: FREE, text: 'An open mic, tonight only.' });
+    expect(JSON.stringify(content.rooms['street'])).toContain('An open mic, tonight only.');
+    expect(JSON.stringify(content.rooms['street'])).not.toContain(FREE);
   });
 
   it('says why when Annie refuses, keeps the box, and leaves the game as it was', async () => {
@@ -72,7 +71,7 @@ describe('The Lines log', () => {
     press('Save to Annie');
     await vi.waitFor(() => expect(element.querySelector('[role=status]')?.textContent).toBe('Not saved: No stored line says that.'));
     expect(element.querySelector('textarea')!.value).toBe('Fixed.');
-    expect(JSON.stringify(content.rooms['coach-station'])).toContain('Punland city map');
+    expect(JSON.stringify(content.rooms['street'])).toContain(FREE);
   });
 });
 

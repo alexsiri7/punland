@@ -3,11 +3,10 @@
 // the game is played from, with where the player is and the chat open.
 import { describe, expect, it, vi } from 'vitest';
 import { newGame } from '../../src/domain';
-import { loadContent } from '../../src/content';
 import { dataUrlBlob, LOG_TAIL, reportButton, reportContext, sendReport, withoutSecrets } from '../../src/app/report';
 import { openReport } from '../../src/presentation/ui/report';
+import { content } from './fixtures/content';
 
-const content = loadContent();
 const page = { href: 'https://punland.pages.dev/#annie=p1&token=secret&room=pub', userAgent: 'test', width: 1280, height: 800 };
 // A 1x1 JPEG's worth of bytes is not needed: any base64 data URL will do for the multipart body.
 const shot = `data:image/jpeg;base64,${btoa('jpeg bytes')}`;

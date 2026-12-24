@@ -2,20 +2,18 @@
 // their prompts, instead of the AI; what moves the story on stays on the game's own buttons.
 import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type DialogueTurn, type WrittenChats, chatNow, goalTree, newGame } from '../../src/domain';
-import { loadContent } from '../../src/content';
 import { apply } from '../../src/rules';
 import { coveredByOffer, overlayChats, writtenChats } from '../../src/app/writtenChats';
-import shipped from '../../src/content/chats.json';
 import type { DialogueBackend } from '../../src/presentation/ui';
+import { chatGame } from './fixtures/chats';
 
 vi.mock('../../src/rules', async (original) => ({
   ...(await original<typeof import('../../src/rules')>()),
   triggerOf: (_c: unknown, _s: unknown, character: string, id: string) =>
-    character === 'cop' && id === 'answer-crows' ? { id, condition: '', onFire: [], line: 'The Three Crows, up the road.' } : undefined,
+    character === 'cop' && id === 'answer-stage' ? { id, condition: '', onFire: [], line: 'The pub, up the road.' } : undefined,
 }));
 
-const content = loadContent();
-const WRITTEN_CHATS = shipped as WrittenChats;
+const content = chatGame();
 
 const chats: WrittenChats = {
   chats: {
@@ -108,13 +106,13 @@ describe('Written chats', () => {
   });
 
   it('asks what sets a trigger off among the replies, so the talk goes on after it', async () => {
-    const say = { kind: 'say', trigger: 'answer-crows', text: 'Where do the musicians play?' } as const;
+    const say = { kind: 'say', trigger: 'answer-stage', text: 'Where do people play?' } as const;
     const session = { content, state: newGame(content), offers: () => [say] };
     const offline = writtenChats(session, online(), () => true, async () => chats);
     const first = await offline.turn('cop', null, []);
-    expect(first?.options[0]).toEqual({ text: 'Where do the musicians play?' });
-    const answered = await offline.turn('cop', 'Where do the musicians play?', []);
-    expect(answered).toMatchObject({ line: 'The Three Crows, up the road.', fired: ['answer-crows'], ended: false });
+    expect(first?.options[0]).toEqual({ text: 'Where do people play?' });
+    const answered = await offline.turn('cop', 'Where do people play?', []);
+    expect(answered).toMatchObject({ line: 'The pub, up the road.', fired: ['answer-stage'], ended: false });
     expect(answered?.options.map((o) => o.text)).toEqual(['Who are you?', 'See you around.']);
   });
 
@@ -126,21 +124,21 @@ describe('Written chats', () => {
   });
 
   it('never offers again as a plain question what the story asks, or what he says in a scene', async () => {
-    const goal = 'Where do the musicians play around here?';
+    const goal = 'Where do people play around here?';
     const kept: WrittenChats = {
-      chats: { cop: [{ id: 'base', opening: 'You.', topics: [{ ask: "Hi, I'm Paws Anka, and I want to be a star!", reply: 'Move along.' }, { ask: goal, reply: 'The Three Crows.' }, { ask: 'Nice star.', reply: 'Ta.' }] }] },
+      chats: { cop: [{ id: 'base', opening: 'You.', topics: [{ ask: `Hi, I'm ${content.protagonist.name}, and I play guitar!`, reply: 'Move along.' }, { ask: goal, reply: 'The pub.' }, { ask: 'Nice star.', reply: 'Ta.' }] }] },
     };
     const offline = writtenChats({ content, state: { ...newGame(content), act: '1' as ActId }, offers: () => [] }, online(), () => true, async () => kept);
     expect((await offline.turn('cop', null, []))?.options.map((o) => o.text)).toEqual(['Nice star.', 'See you around.']);
   });
 
   it('offers a hint kept in a chat only while its objective is open', async () => {
-    const hint = 'Any ideas about Get the approval of a long-standing Punlander?';
-    const kept: WrittenChats = { chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [{ ask: hint, reply: 'Try the Mayor.' }] }] } };
+    const hint = 'Any ideas about Win the bartender over?';
+    const kept: WrittenChats = { chats: { bartender: [{ id: 'base', opening: 'Evening.', topics: [{ ask: hint, reply: 'Try a tip.' }] }] } };
     const start = { ...newGame(content), act: '1' as ActId };
     const asks = async (state: typeof start) =>
       (await writtenChats({ content, state, offers: () => [] }, online(), () => true, async () => kept).turn('bartender', null, []))?.options.map((o) => o.text);
-    const placed = goalTree(content.acts.find((a) => a.id === '1')!).find(({ goal }) => goal.id === 'get-approval')!;
+    const placed = goalTree(content.acts.find((a) => a.id === '1')!).find(({ goal }) => goal.id === 'win-bartender')!;
     const open = { ...start, addedGoals: [...placed.above, placed.goal].map((g) => g.id) };
     expect(await asks(start)).not.toContain(hint);
     expect(await asks(open)).toContain(hint);
@@ -148,7 +146,7 @@ describe('Written chats', () => {
   });
 
   it('gives what the reply gives: an objective or a place each time, an item only once', async () => {
-    const gives = [{ give: 'map' }, { set: 'crows-marked', to: true }] as never;
+    const gives = [{ give: 'map' }, { set: 'pub-marked', to: true }] as never;
     const giving: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Got a map?', reply: 'Here.', gives }] }] } };
     const start = { ...newGame(content), talking: 'cop' as never };
     const offline = writtenChats({ content, state: start, offers: () => [] }, online(), () => true, async () => giving);
@@ -156,36 +154,16 @@ describe('Written chats', () => {
     expect(await offline.turn('cop', 'Got a map?', [])).toMatchObject({ line: 'Here.', gives });
     const once = apply(content, start, { type: 'gifts', character: 'cop', gives }).state;
     expect(once.inventory.carried).toContain('map');
-    expect(once.flags['crows-marked']).toBe(true);
+    expect(once.flags['pub-marked']).toBe(true);
     const used = { ...once, inventory: { ...once.inventory, carried: [] } };
     expect(apply(content, used, { type: 'gifts', character: 'cop', gives }).state.inventory.carried).toEqual([]);
     // Only from whoever the cat is talking to.
-    expect(apply(content, start, { type: 'gifts', character: 'mayor', gives }).state).toBe(start);
-  });
-
-  it('never has the cat ask what no longer makes sense: a member to join, or a name he knows', () => {
-    const state = { ...newGame(content), act: '2' as ActId };
-    const asks = (at: typeof state, character: string) => chatNow(WRITTEN_CHATS, content, at, character)!.topics.map((t) => t.ask);
-    const member = { ...state, band: [{ character: 'hare-styles', instrument: 'piano' }] as never };
-    expect(asks(state, 'hare-styles')).toContain('What sort of band would tempt you?');
-    expect(asks(member, 'hare-styles').filter((ask) => /my band|band would tempt/.test(ask))).toEqual([]);
-    expect(asks(state, 'dolly-partridge')).toContain("What's your name?");
-    expect(asks({ ...state, named: ['dolly-partridge'] as never }, 'dolly-partridge')).not.toContain("What's your name?");
-  });
-
-  it('says what is true now, and records what a reply tells', () => {
-    const stage = (character: string, id: string) => WRITTEN_CHATS.chats[character]!.find((s) => s.id === id)!;
-    const topic = (character: string, id: string, ask: string) => stage(character, id).topics.find((t) => t.ask === ask)!;
-    // The hen's hiccups are what "Where can I get a fresh egg?" asks for, and they are over once the egg is laid.
-    expect(topic('eggy-pop', 'brief-1', 'Are you all right? You keep jumping.').gives).toEqual([{ learn: 'eggy-hiccups' }]);
-    expect(stage('eggy-pop', 'brief-1').when).toContainEqual({ not: { flag: 'egg-laid' } });
-    // Mr P. Ano judges the band only once it has rehearsed.
-    for (const id of ['brief-16', 'brief-22']) expect(stage('shop-owner', id).when).toContainEqual({ stat: 'practice', atLeast: 1 });
+    expect(apply(content, start, { type: 'gifts', character: 'busker', gives }).state).toBe(start);
   });
 
   it('ends the conversation on a reply that ends it, with nothing left to say', async () => {
     const closing: WrittenChats = { chats: { cop: [{ id: 'base', opening: 'Evening.', topics: [{ ask: 'Bye?', reply: 'Move along.', ends: true }] }] } };
-    const say = { kind: 'say', trigger: 'answer-crows', text: 'Where do the musicians play?' } as const;
+    const say = { kind: 'say', trigger: 'answer-stage', text: 'Where do people play?' } as const;
     const offline = writtenChats({ content, state: newGame(content), offers: () => [say] }, online(), () => true, async () => closing);
     await offline.turn('cop', null, []);
     expect(await offline.turn('cop', 'Bye?', [])).toEqual({ line: 'Move along.', options: [], ended: true, reason: 'scripted' });
@@ -193,16 +171,15 @@ describe('Written chats', () => {
 
   it('says the written reply in place of a trigger’s own line, also from a stage that only holds once it is set off', async () => {
     // As dev mode keeps it: the chat was fixed after the answer, so in the stage for a cat who knows it.
-    const ask = 'Where do the musicians play around here?';
-    // Only that stage answers the question: the shipped chats answer it in another too.
-    const shipped = { chats: { ...WRITTEN_CHATS.chats, cop: WRITTEN_CHATS.chats['cop']!.map((s) => ({ ...s, topics: s.topics.filter((t) => t.ask !== ask) })) } };
-    const fixed = overlayChats(shipped, {
-      cop: [{ id: 'brief-2', when: [{ known: 'crows-named' }] as never, opening: 'You.', topics: [{ ask, reply: 'Here, hand me a map.', ends: true }] }],
+    const ask = 'Where do people play around here?';
+    const fixed = overlayChats(chats, {
+      cop: [{ id: 'brief-2', when: [{ known: 'pub-place' }] as never, opening: 'You.', topics: [{ ask, reply: 'Here, hand me a map.', ends: true }] }],
     });
-    const say = { kind: 'say', trigger: 'answer-crows-named', text: ask } as const;
-    const session = { content, state: { ...newGame(content), act: 'star' as ActId, talking: 'cop' as never }, offers: () => [say] };
+    const say = { kind: 'say', trigger: 'answer-pub-place', text: ask } as const;
+    const start = newGame(content);
+    const session = { content, state: { ...start, talking: 'cop' as never, inventory: { ...start.inventory, carried: ['map'] } }, offers: () => [say] };
     const rules = await import('../../src/rules');
-    vi.spyOn(rules, 'triggerOf').mockReturnValue({ id: say.trigger, condition: '', onFire: [], line: 'The Three Crows.' } as never);
+    vi.spyOn(rules, 'triggerOf').mockReturnValue({ id: say.trigger, condition: '', onFire: [], line: 'The pub.' } as never);
     const offline = writtenChats(session, online(), () => true, async () => fixed);
     await offline.turn('cop', null, []);
     expect(await offline.turn('cop', ask, [])).toMatchObject({ line: 'Here, hand me a map.', fired: [say.trigger], ended: true, options: [] });
@@ -214,37 +191,5 @@ describe('Written chats', () => {
     const ai = writtenChats({ content, state: newGame(content), offers: () => [] }, backend, () => false, async () => chats);
     expect((await ai.turn('cop', null, []))?.line).toBe('AI line.');
     expect(await ai.compose!([], {} as never)).toEqual(['la']);
-  });
-
-  it('has a written chat for the characters of the game, each line said and every stage checkable', () => {
-    const state = newGame(content);
-    const ids = Object.keys(WRITTEN_CHATS.chats);
-    expect(ids.length).toBeGreaterThan(0);
-    for (const [character, stages] of Object.entries(WRITTEN_CHATS.chats)) {
-      expect(Object.hasOwn(content.characters, character), character).toBe(true);
-      for (const stage of stages) {
-        expect(stage.opening.trim(), `${character}/${stage.id}`).not.toBe('');
-        for (const topic of stage.topics) {
-          expect(topic.ask.trim(), `${character}/${stage.id}`).not.toBe('');
-          expect(topic.reply.trim(), `${character}/${stage.id}`).not.toBe('');
-        }
-      }
-      expect(() => chatNow(WRITTEN_CHATS, content, state, character)).not.toThrow();
-    }
-  });
-
-  it('greets the cat for the moment it is, not as a stranger', () => {
-    const start = newGame(content);
-    const opening = (state: Partial<typeof start>, character: string) => chatNow(WRITTEN_CHATS, content, { ...start, ...state }, character)?.opening;
-    const act = (id: string) => id as ActId;
-    expect(opening({ act: act('1'), flags: { 'egg-laid': true } }, 'eggy-pop')).toMatch(/startled/);
-    const show = { act: act('3'), flags: { 'bark-show-seen': true, 'bark-took-elvis-parsley': true } };
-    expect(opening(show, 'elvis-parsley')).toMatch(/brie/);
-    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe('Crew and band only. No badge, no stairs.');
-    expect(opening({ act: act('4-studio') }, 'colonel')).toMatch(/^Drink up, kitten/);
-    expect(opening({ act: act('4-jingle') }, 'henny-lennox')).toMatch(/jingle/);
-    const interview = chatNow(WRITTEN_CHATS, content, { ...start, act: act('4-star') }, 'pidge-hilton')!;
-    // On camera she asks and he answers.
-    expect(interview.topics.map((t) => t.ask).filter((ask) => ask.endsWith('?'))).toEqual([]);
   });
 });

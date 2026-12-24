@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { fromSave, type GameState } from '../../src/domain';
+import { type Content, fromSave, type GameState } from '../../src/domain';
 import { allHold } from '../../src/rules';
+import { edited } from './fixtures/content';
 
 // scripts/annie-snapshots.mjs posts each room of a deploy to Annie with its things (#130): a
 // thing's key, kind and look text are what Annie outlines and shows.
@@ -15,7 +15,7 @@ interface Box {
 }
 interface Script {
   snapshotThings(
-    content: ReturnType<typeof loadContent>,
+    content: Content,
     holds: typeof allHold,
     state: GameState,
     boxes: Map<string, Box>,
@@ -23,7 +23,21 @@ interface Script {
   ): { key: string; name: string; description: string; kind: string; box: Box }[];
 }
 
-const content = loadContent();
+const content = edited({
+  'rooms/pub': (room) => {
+    room.hotspots.find((h: { id: string }) => h.id === 'bar').interactions[0].effects = [
+      { say: 'A long bar.' },
+      { wait: 100 },
+      { say: 'Sticky, too.' },
+    ];
+  },
+  'rooms/street': (room) => {
+    room.hotspots.find((h: { id: string }) => h.id === 'sign').interactions = [
+      { verb: 'look', when: [{ flag: 'closed' }], effects: [{ say: 'Closed for good.' }] },
+      { verb: 'look', effects: [{ say: 'Open late.' }] },
+    ];
+  },
+});
 const inRoom = (room: string): GameState => fromSave({ version: 1, room, visited: [room] }, content);
 const box = (x: number): Box => ({ x, y: 100, w: 50, h: 80 });
 
@@ -31,35 +45,27 @@ describe('the Annie snapshots', () => {
   it("send a room's hotspots on screen, in room order, with their kind and look text", async () => {
     const { snapshotThings }: Script = await import(/* @vite-ignore */ SCRIPT);
     const boxes = new Map([
-      ['fame', box(500)],
+      ['bar', box(500)],
       ['bartender', box(1000)],
       ['door', box(100)],
     ]);
-    const fame = content.rooms.pub!.hotspots.find((h) => h.id === 'fame')!;
-    // Every line of the look, such as the Wall of Fame's one per band picture.
-    const look = fame.interactions
-      .find((i) => i.verb === 'look')!
-      .effects.flatMap((e) => ('say' in e ? [e.say] : []))
-      .join(' ');
-
+    // Every line of the look, not only its first.
     expect(snapshotThings(content, allHold, inRoom('pub'), boxes, 'Paws Anka')).toEqual([
       { key: 'door', name: 'Street door', description: '', kind: 'scene', box: box(100) },
-      { key: 'bartender', name: 'Nina', description: '', kind: 'character', box: box(1000) },
-      { key: 'fame', name: fame.name, description: look, kind: 'scene', box: box(500) },
+      { key: 'bar', name: 'Bar', description: 'A long bar. Sticky, too.', kind: 'scene', box: box(500) },
+      { key: 'bartender', name: 'Bartender', description: '', kind: 'character', box: box(1000) },
     ]);
   });
 
   it('describe a hotspot by the look whose conditions hold in the room as captured', async () => {
     const { snapshotThings }: Script = await import(/* @vite-ignore */ SCRIPT);
-    const boxes = new Map([['intercom', box(800)]]);
+    const boxes = new Map([['sign', box(800)]]);
     const description = (state: GameState) =>
       snapshotThings(content, allHold, state, boxes, 'Paws Anka').map((thing) => thing.description);
-    const fresh = inRoom('high-street');
+    const fresh = inRoom('street');
 
-    expect(description(fresh)).toEqual(['A buzzer marked "S.M.". Whoever that is.']);
-    expect(description({ ...fresh, flags: { 'song-lesson': true } })).toEqual([
-      "Nobody's home any more.",
-    ]);
+    expect(description(fresh)).toEqual(['Open late.']);
+    expect(description({ ...fresh, flags: { closed: true } })).toEqual(['Closed for good.']);
   });
 });
 
