@@ -60,6 +60,13 @@ The direction for dialogue, cutscenes and improv is [`docs/CONVERSATIONS.md`](do
 - **Writing rules:** Every player-facing line, chat, brief, and puzzle hint follows [`story/WRITING_RULES.md`](story/WRITING_RULES.md) (deadpan locals, Paws's literal-to-catching-on arc, zero omniscience, strict `when` timeliness, punchy 1–2 sentence turns, no puzzle spoilers & coherent lore).
 - **Adversarial QA:** Before shipping story or dialogue changes, run the Two-Pass Adversarial QA workflow in [`.agents/skills/adversarial-playtest/SKILL.md`](.agents/skills/adversarial-playtest/SKILL.md) using the CLI playtest harness (`scripts/playtest-cli.ts`) in both offline and AI modes.
 
+### Delivery & Verification Protocol (Default Loop)
+Unless the user explicitly asks to pause for review before merging:
+1. **Fix & PR:** Implement fixes (3D models, code, docs) on a branch and open a PR; apply live story updates in Annie.
+2. **Merge & deploy immediately once CI is green:** Do **not** stop midway to ask the user for permission to merge a PR whose CI checks have passed — squash-merge and delete the branch so changes deploy to `-dev`.
+3. **Validate with Adversarial QA:** After fixes are applied, run the two-pass `.agents/skills/adversarial-playtest/SKILL.md` audit to verify zero remaining defects, iterating until clean.
+4. **Hand off ready to play:** Report back only when everything is merged, deployed, and verified clean so the user can playtest immediately.
+
 ## Architecture: read docs/ARCHITECTURE.md before changing frontend/src
 
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) is the target structure (specs: `openspec/specs/architecture`, `openspec/specs/models`). It splits the code into a pure domain and rules layer (commands to state and events), content and a model registry validated by schemas, and presentation behind a renderer interface (Three.js 3D; the Phaser 2D renderer was removed in B7). It also holds the 3D asset contract for model files. The refactor landed as issues `A1`…`A9` and the 3D work as `B1`…`B7`; both phases are done. The layout below is the current code. Each step updates both this file and ARCHITECTURE.md. Layering is enforced by `tests/unit/architecture.test.ts` (from A1), not by a linter: TypeScript 7 has no JS compiler API for typescript-eslint or dependency-cruiser.
