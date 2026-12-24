@@ -490,8 +490,7 @@
             {
               "say": "Locked. No cheese, no visitors."
             }
-          ],
-          "clip": "knock"
+          ]
         },
         {
           "verb": "go",
@@ -722,9 +721,22 @@
         },
         {
           "verb": "look",
+          "when": [
+            {
+              "visited": "co-op"
+            }
+          ],
           "effects": [
             {
               "say": "NO FOXES. Same sign as inside — a fox's face with a big red X through it, planted right outside the Co-op door."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "NO FOXES — a fox's face with a big red X through it, planted right outside the Co-op door."
             }
           ]
         }

@@ -4512,10 +4512,6 @@
       "id": "bob-marrow",
       "name": "Bob Marrow",
       "model": "character/bob-marrow",
-      "knows": [
-        "bob-grows-herbs",
-        "gordon-wants-omelette"
-      ],
       "doesNotKnow": [
         "shop-strings",
         "crows-pub"
@@ -6736,6 +6732,11 @@
               "not": {
                 "flag": "jimi-plays-lead"
               }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
+              }
             }
           ],
           "judge": "model",
@@ -6760,6 +6761,11 @@
             {
               "not": {
                 "flag": "jimi-plays-lead"
+              }
+            },
+            {
+              "not": {
+                "bandHas": "bass"
               }
             }
           ],
@@ -9663,7 +9669,7 @@
               }
             }
           ],
-          "text": "You are Bunny Taylor, Punland's raspy-voiced 80s power-ballad queen (pun on Bonnie Tyler). Famous for your chart anthem 'Total Eclipse of the Hutch' and 'Holding Out for a Hare-o'. Warm, dramatic, slightly hoarse from belting power ballads into the High Street dusk wind, with huge feathered blonde hair and tall bunny ears. Encourage the young cat to sing from the heart — every great ballad starts with a little heartache — and drop rabbit and Bonnie Tyler puns ('turn around, bright ears', 'all ears', 'total eclipse of the hutch', 'holding out for a hare-o')."
+          "text": "You are Bunny Taylor, Punland's raspy-voiced 80s power-ballad queen (pun on Bonnie Tyler). Famous for your chart anthem 'Total Eclipse of the Hutch' and 'Holding Out for a Hare-o'. Warm, dramatic, slightly hoarse from belting power ballads into the High Street dusk wind, with huge feathered blonde hair. Encourage the young cat to sing from the heart — every great ballad starts with a little heartache — and drop an occasional Bonnie Tyler or rabbit pun without repeating the same pun twice."
         },
         {
           "when": [

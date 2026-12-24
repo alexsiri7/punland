@@ -211,7 +211,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(state.flags['stall-broken']).toBe(true);
     expect(said.some((l) => /shut the stall door/i.test(l))).toBe(true);
-    expect(hotspotName(content, state, stall)).toBe('Stall door (shut)');
+    expect(hotspotName(content, state, stall)).toBe('Open stall door');
   });
 
   it("points at Eggy Pop's hiccups, the NO FOXES sign by the door, and Co-op herb guidance", () => {

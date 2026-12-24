@@ -140,6 +140,19 @@
         },
         {
           "verb": "go",
+          "when": [
+            {
+              "goal": "find-out"
+            }
+          ],
+          "effects": [
+            {
+              "say": "I know what Bark's up to now — I just need somebody in Punland who finds people for a living. Better check the phone."
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "say": "Mum's downstairs. If I go down, she'll ask how the music's going. Not yet. Not till I've worked out what's going on."
@@ -261,6 +274,19 @@
         "z": -1.9
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "find-out"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Literal Village. A field, a fence, a cow being a cow. Quiet's nice, but my stage is back in Punland."
+            }
+          ]
+        },
         {
           "verb": "look",
           "effects": [
@@ -423,6 +449,24 @@
             }
           ],
           "clip": "pickup"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "has": "incognito-glasses"
+              }
+            },
+            {
+              "goal": "find-out"
+            }
+          ],
+          "effects": [
+            {
+              "say": "My old school glasses. Thick frames, held together with tape. Might come in handy once I know who's helping me in Punland."
+            }
+          ]
         },
         {
           "verb": "look",
