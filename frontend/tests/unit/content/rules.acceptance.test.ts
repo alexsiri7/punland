@@ -1,17 +1,20 @@
 // @vitest-environment node
 // No DOM in this file: the rules must play the game without a renderer or a document.
 import { describe, expect, it } from 'vitest';
+import { loadContent } from '../../../src/content';
 import { type Command, load, play } from '../support/modules';
+import { goalIn, having, hotspotIn, linesOf, triggerIn } from './files';
 
 // Acceptance tests for openspec/specs/architecture/spec.md, requirement "Rules as commands and
 // events". The commands and events are in docs/ARCHITECTURE.md, section 4.
 
+const story = loadContent();
 // The Song Master lets nobody up without cheese: the first buzz sends the cat looking for some.
-const NO_CHEESE = 'No cheese, no visitors. Good day.';
-const SHERYL_AGREES = 'A guitar that works. Caw! I agree: you can play.';
-const MAP_NO_USE = "I don't think it's lost.";
-const SHERYL_TURNS_IT_DOWN = "Darling, that guitar is in pieces. Sheryl Caw doesn't do firewood — come back when it plays.";
-const FIRST_SHOW = 'All three crows agree. My first show, at The Three Crows!';
+const NO_CHEESE = linesOf(having(hotspotIn(story, 'high-street', 'intercom').interactions, { set: 'sm-wants-cheese' })).at(-1)!;
+const SHERYL_AGREES = linesOf(hotspotIn(story, 'pub', 'sheryl-caw').interactions.find((i) => i.item === 'guitar'))[0]!;
+const MAP_NO_USE = story.items.map!.noUse;
+const SHERYL_TURNS_IT_DOWN = triggerIn(story, 'sheryl-caw', 'saw-broken-guitar').line;
+const FIRST_SHOW = linesOf(goalIn(story, 'play-crows').onReach)[0]!;
 
 async function newGame() {
   const { loadContent } = await load('content');

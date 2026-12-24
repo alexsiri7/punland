@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { loadContent } from "../../../src/content";
 import { type GameEvent, type GameState, newGame } from "../../../src/domain";
 import { apply } from "../../../src/rules";
+import { having, linesOf } from './files';
 
 // Act 3 is about clearing his name: the Dream button doesn't write songs then (Alex, 2026-12-16).
 // The case's own dream on the detectives' sofa still goes in by its goTo.
@@ -26,9 +27,8 @@ describe("the Dream button in Act 3", () => {
       type: "enterWorld",
       world: "dream",
     });
-    expect(said(events)).toEqual([
-      "My head's too full of wanted posters to dream up a song right now.",
-    ]);
+    const dream = content.worlds.find((w) => w.id === "dream")!;
+    expect(said(events)).toEqual(linesOf(having(dream.press, { act: "3" })));
     expect(state.room).toBe("detectives-office");
   });
 

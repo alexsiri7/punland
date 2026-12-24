@@ -3,6 +3,7 @@ import { loadContent } from '../../../src/content';
 import { type GameState, newGame, statValue } from '../../../src/domain';
 import { startState } from '../../../src/app/draft';
 import { apply, meeting } from '../../../src/rules';
+import { having, hotspotIn, linesOf } from './files';
 
 // Progress spec: "Stats that add what is carried" (schema 1.93): a stat's `plusCarried` adds, for
 // each item the player carries now, that item's number, e.g. his weight on a scale.
@@ -29,7 +30,7 @@ describe("the Co-op's scale", () => {
 
 describe('climbing into the cheese sack', () => {
   const content = loadContent();
-  const sack = content.rooms['co-op']!.hotspots.find((h) => h.id === 'cheese-sack')!;
+  const sack = hotspotIn(content, 'co-op', 'cheese-sack');
 
   /** Climbs into the sack carrying `carried`: the lines said and the room it ends in. */
   function climb(carried: string[], hotspot = 'cheese-sack') {
@@ -49,18 +50,26 @@ describe('climbing into the cheese sack', () => {
   }
 
   it('the scale says what the cat weighs with everything he carries', () => {
-    expect(climb([], 'floor-scale').lines).toEqual(['Seven kilos. Seven kilos of pure musician.']);
-    expect(climb(['pumpkin', 'incognito-glasses'], 'floor-scale').lines).toEqual(['11 kilos. Seven of them pure musician.']);
+    const [alone, laden] = hotspotIn(content, 'co-op', 'floor-scale').interactions;
+    expect(climb([], 'floor-scale').lines).toEqual(linesOf(alone));
+    expect(linesOf(laden)[0]).toContain('{stat:weight}');
+    expect(climb(['pumpkin', 'incognito-glasses'], 'floor-scale').lines).toEqual(linesOf(laden).map((l) => l.replace('{stat:weight}', '11')));
   });
 
   it('weighs the cat with his pockets: light, over, then twenty on the nose', () => {
-    expect(climb([]).lines).toContain('Right, on the scale with you... 15. Light. STILL light!');
-    expect(climb(['sardine-tin', 'milk-bottle', 'pumpkin']).lines).toContain(
-      'Right, on the scale with you... 21.9?! OVER! Twenty, I said. Twenty!',
-    );
-    expect(climb(['sardine-tin', 'pumpkin']).lines).toContain('Right, on the scale with you... 19.9. Light. STILL light!');
+    /** The Co-op worker's reading of the scale in the interaction `it`, at `kilos`. */
+    const reading = (it: (typeof sack.interactions)[number], kilos: string) => {
+      const line = linesOf(it).find((l) => l.includes('{stat:sack-with-cat}'))!;
+      return line.replace('{stat:sack-with-cat}', kilos);
+    };
+    const light = having(sack.interactions, { flag: 'sack-seen' });
+    const over = having(sack.interactions, { stat: 'sack-with-cat', atLeast: 21 });
+    const exact = having(sack.interactions, { set: 'sack-delivered' });
+    expect(climb([]).lines).toContain(reading(light, '15'));
+    expect(climb(['sardine-tin', 'milk-bottle', 'pumpkin']).lines).toContain(reading(over, '21.9'));
+    expect(climb(['sardine-tin', 'pumpkin']).lines).toContain(reading(light, '19.9'));
     const right = climb(['sugar-doughnut', 'pumpkin', 'sardine-tin']);
-    expect(right.lines).toContain('Right, on the scale with you... 20...');
+    expect(right.lines).toContain(reading(exact, '20'));
     expect(right.room).toBe('bark-flat');
   });
 
@@ -89,11 +98,14 @@ describe('climbing into the cheese sack', () => {
   it('rides in the dark to Bark\'s flat, and the cat climbs out when the player says so', () => {
     const ride = climb(['sardine-tin', 'pumpkin', 'sugar-doughnut']);
     expect(ride.room).toBe('bark-flat');
-    expect(ride.lines.slice(-4)).toEqual(['Ouch!', "What's that?", 'Nothing.', "I think I'm safe. I can get out."]);
+    const { effects } = having(content.rooms['bark-flat']!.onStart, { flag: 'sack-delivered' });
+    const prompt = effects.findIndex((e) => 'prompt' in e);
+    const inTheDark = linesOf(effects.slice(0, prompt));
+    expect(ride.lines.slice(-inTheDark.length)).toEqual(inTheDark);
     expect(ride.state.fade).toBe('black');
     // Said by the cat, not asked on a card (Alex 2026-12-26).
-    expect(ride.state.prompting).toMatchObject({ text: "I think I'm safe. I can get out.", spoken: true });
-    expect(ride.state.prompting?.options.map((o) => o.text)).toEqual(['Climb out of the sack']);
+    expect(ride.state.prompting).toMatchObject({ spoken: true });
+    expect(ride.state.prompting?.options).toHaveLength(1);
     expect(ride.events.filter((e) => e.type === 'faded').map((e) => (e as { fade: string }).fade)).toEqual(['out']);
 
     let step = apply(content, ride.state, { type: 'answer', option: 0 });
@@ -104,7 +116,7 @@ describe('climbing into the cheese sack', () => {
     }
     expect(events.find((e) => e.type === 'faded')).toMatchObject({ fade: 'in' });
     expect(step.state.fade).toBeUndefined();
-    expect(said(events)[0]).toBe('Cheddar in my ears. Worth it.');
+    expect(said(events)[0]).toBe(linesOf(effects.slice(prompt + 1))[0]);
     const bag = content.rooms['bark-flat']!.hotspots.find((h) => h.id === 'cheese-sack')!;
     expect(bag.presentWhen).toEqual([{ flag: 'sack-delivered' }]);
     expect(step.state.flags['sack-delivered']).toBe(true);

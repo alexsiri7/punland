@@ -55,11 +55,15 @@ describe('content validation', () => {
 
   it('reads {protagonist} in a line or a hint as his name', () => {
     const { rooms, acts } = loadContent();
-    // A line of the acts (acts.json) that names him.
+    // Lines of the acts (acts.json) that name him, and the map's hint.
+    const written = JSON.stringify((files['content/acts.json'] as Json).acts);
+    const hint = (files['content/rooms/map.json'] as Json).hint as string;
+    expect(written).toContain('{protagonist}');
+    expect(hint).toContain('{protagonist}');
     const story = JSON.stringify(acts);
-    expect(story).toContain(`${PROTAGONIST.name}, everybody! Fresh off the coach from Literal Village. Thank ewe, thank ewe!`);
     expect(story).not.toContain('{protagonist}');
-    expect(rooms.map?.hint).toBe(`Punland from above. Only the places ${PROTAGONIST.name} knows about are marked.`);
+    expect(story.split(PROTAGONIST.name).length).toBeGreaterThanOrEqual(written.split('{protagonist}').length);
+    expect(rooms.map?.hint).toBe(hint.replaceAll('{protagonist}', PROTAGONIST.name));
   });
 
   it('ignores a stray legacy onGoal on a character with a warning so old bundles still load', () => {
