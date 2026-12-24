@@ -183,7 +183,8 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(emptyLines).toEqual(linesOf(cheeseBellEmpty));
 
     const butterDish = hotspotIn(content, 'kitchen', 'butter-dish');
-    expect(butterDish.verb).toBe('Look at');
+    // Only a look, as at the empty bell.
+    expect(butterDish.verb).toBe(cheeseBellEmpty.verb);
     const lookedButter = play(opened.state, [{ type: 'activate', hotspot: 'butter-dish' }]);
     const butterLines = lookedButter.events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(butterLines).toEqual(linesOf(having(butterDish.interactions, { act: '3' })));
