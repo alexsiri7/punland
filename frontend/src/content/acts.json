@@ -2135,6 +2135,9 @@
           "caption": "Some time later."
         },
         {
+          "take": "map"
+        },
+        {
           "goTo": "studio",
           "at": {
             "x": -0.25,
@@ -2160,6 +2163,9 @@
       "onStart": [
         {
           "caption": "Some time later."
+        },
+        {
+          "take": "map"
         },
         {
           "takeOff": "incognito-glasses"
@@ -2219,6 +2225,9 @@
           "caption": "Some time later."
         },
         {
+          "take": "map"
+        },
+        {
           "goTo": "feed-later",
           "at": {
             "x": -2.05,
@@ -2247,6 +2256,9 @@
           "caption": "Some time later."
         },
         {
+          "take": "map"
+        },
+        {
           "goTo": "high-street-later",
           "at": {
             "x": -2.05,
@@ -2273,6 +2285,9 @@
       "onStart": [
         {
           "caption": "Some time later."
+        },
+        {
+          "take": "map"
         },
         {
           "takeOff": "incognito-glasses"
