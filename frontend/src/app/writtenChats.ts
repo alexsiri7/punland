@@ -44,13 +44,7 @@ export function overlayChats(base: WrittenChats, over: WrittenChats['chats']): W
   for (const [character, stages] of Object.entries(over)) {
     const own = chats[character] ?? [];
     const byId = new Map(stages.map((stage) => [stage.id, stage]));
-    // A stage fixed without its own ways to begin keeps the shipped ones.
-    const over = (stage: ChatStage): ChatStage => {
-      const fixed = byId.get(stage.id);
-      if (!fixed) return stage;
-      return !fixed.openers && stage.openers ? { ...fixed, openers: stage.openers } : fixed;
-    };
-    chats[character] = [...own.map(over), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
+    chats[character] = [...own.map((stage) => byId.get(stage.id) ?? stage), ...stages.filter((stage) => !own.some((o) => o.id === stage.id))];
   }
   return { chats };
 }
@@ -142,19 +136,11 @@ export function writtenChats(
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();
       const chats = await loaded;
-      const now = chatNow(chats, session.content, session.state, character) ?? { opening: '', openers: [], topics: [] };
+      const now = chatNow(chats, session.content, session.state, character) ?? { opening: '', topics: [] };
       const opening = reply === null && showing === undefined && fired === undefined;
       if (opening) asked.set(character, new Set());
-      if (opening) {
-        // The player speaks first: unless a line leading in has been said, the character waits for one.
-        if (said !== undefined || now.openers.length === 0) return scripted(now.opening, optionsOf(character, now.topics, stay === true));
-        const starts = [
-          ...now.openers.map((text) => ({ text, opener: true as const })),
-          ...sayings(character).map((s) => ({ text: s.text })),
-          ...(stay === true ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
-        ];
-        return { ...scripted('', starts), silent: true };
-      }
+      // The player speaks first: the character says nothing until something is picked.
+      if (opening) return { ...scripted('', optionsOf(character, now.topics, stay === true)), silent: true };
       // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
       if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
       const saying = sayings(character).find((s) => s.text === reply);
@@ -165,7 +151,7 @@ export function writtenChats(
         return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       const topic = now.topics.find((t) => t.ask === reply);
-      // Anything else starts the chat (an opener, or the line the cat walked up with): the opening answers it.
+      // The line the cat walked up with starts the chat: the opening answers it.
       if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
       done(character).add(topic.ask);
       return { ...answer(topic.reply, character, now.topics, stay === true, topic.ends), ...(topic.gives && { gives: topic.gives }) };

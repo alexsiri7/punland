@@ -158,7 +158,7 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(repo, 'notes/ignored.txt'))).toBe(false);
   });
 
-  it("lays Annie's chat stages over the repo's by id, keeping the rest and their ways to begin", async () => {
+  it("lays Annie's chat stages over the repo's by id, keeping the rest and their notes", async () => {
     const { writeBundle } = await loadScript();
     const repo = makeTempRepo();
     const chats = join(repo, 'frontend/src/content/chats.json');
@@ -166,7 +166,7 @@ describe('story-sync bundle writing', () => {
     const stage = (id: string, more: object) => ({ id, opening: id, topics: [], ...more });
     writeFileSync(
       chats,
-      JSON.stringify({ chats: { cop: [stage('base', { note: 'n', openers: ['Hi.'] }), stage('later', { openers: ['Oi.'] })] } }),
+      JSON.stringify({ chats: { cop: [stage('base', { note: 'n' }), stage('later', {})] } }),
       'utf8',
     );
     const items = { path: 'content/items.json', content: '{}' };
@@ -176,7 +176,7 @@ describe('story-sync bundle writing', () => {
       repo,
     );
     expect(JSON.parse(readFileSync(chats, 'utf8'))).toEqual({
-      chats: { cop: [stage('base', { opening: 'Fixed.', note: 'n', openers: ['Hi.'] }), stage('later', { openers: ['Oi.'] }), stage('new', {})] },
+      chats: { cop: [stage('base', { opening: 'Fixed.', note: 'n' }), stage('later', {}), stage('new', {})] },
     });
 
     // No chat fixed in Annie: the export has no chats, and the repo's are not pruned.

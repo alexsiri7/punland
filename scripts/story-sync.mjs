@@ -143,7 +143,7 @@ const CHATS_BUNDLE_PATH = 'content/chats.json';
 /**
  * Annie's chat stages laid over the repo's by character and stage id, so a sync keeps every stage
  * Annie doesn't hold. A stage Annie holds takes the repo stage's place, keeping the repo's `note`
- * and `openers` where Annie's has none.
+ * where Annie's has none.
  */
 export function mergeChats(repoText, bundleText) {
   const merged = JSON.parse(repoText);
@@ -155,12 +155,11 @@ export function mergeChats(repoText, bundleText) {
         own.push(stage);
         continue;
       }
-      const { note, openers, topics, ...rest } = stage;
+      const { note, topics, ...rest } = stage;
       const kept = own[at];
       own[at] = {
         ...rest,
         ...((note ?? kept.note) !== undefined && { note: note ?? kept.note }),
-        ...((openers ?? kept.openers) !== undefined && { openers: openers ?? kept.openers }),
         topics,
       };
     }

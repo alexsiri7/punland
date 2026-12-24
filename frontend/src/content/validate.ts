@@ -1780,7 +1780,6 @@ function readChats(file: Field, known: Known): Record<string, ChatStage[]> | und
       const when = stage.get("when").optional((f) => conditions(f, known));
       const note = stage.get("note").optional((f) => f.string());
       const opening = stage.get("opening").string();
-      const openers = stage.get("openers").optional((f) => f.list((line) => line.text()));
       const topics = stage.get("topics").list((topic): ChatTopic => {
         if (!topic.object()) return { ask: "", reply: "" };
         const ends = topic.get("ends");
@@ -1804,7 +1803,6 @@ function readChats(file: Field, known: Known): Record<string, ChatStage[]> | und
         ...(when !== undefined && { when }),
         ...(note !== undefined && { note }),
         opening,
-        ...(openers !== undefined && { openers }),
         topics,
       };
     });
