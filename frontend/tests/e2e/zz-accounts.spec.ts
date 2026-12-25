@@ -1,7 +1,8 @@
 import type { Page, Route } from '@playwright/test';
-import { SESSION_KEY } from '../../src/services/auth';
+import { accountSaveKey, SESSION_KEY } from '../../src/services/auth';
 import { SAVE_KEY as LEGACY_SAVE_KEY } from '../../src/services/save';
 import { PLAYER_KEY } from '../../src/services/player';
+import { readFile } from 'node:fs/promises';
 import { E2E_SESSION, expect, test } from './fixtures';
 
 // openspec/specs/accounts/spec.md. Google is stubbed: its sign-in page answers at once with a
@@ -145,4 +146,110 @@ test('Importing the old game: Continue resumes the game played before sign-in', 
   await expect(page.locator('#game')).toHaveAttribute('data-scene', 'opening');
   // The old game is the account's now: it is not offered again.
   expect(await page.evaluate((key) => localStorage.getItem(key), LEGACY_SAVE_KEY)).toBeNull();
+});
+
+// Requirements: Your data, Deleting your data.
+
+const OLD_PLAYER = '6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94';
+const ACCOUNT_SAVE = accountSaveKey(E2E_SESSION.account);
+const saved = JSON.stringify({ version: 1, room: 'opening', savedAt: '2026-11-01T10:00:00.000Z' });
+
+/** Opens /?your-data signed in once (signing out sticks), with the account's save and `more` in this browser. */
+async function openYourData(page: Page, more: Record<string, string> = {}): Promise<{ requests: string[] }> {
+  await signInIsSetUp(page);
+  await page.addInitScript(
+    (items) => {
+      if (sessionStorage.getItem('seeded') !== null) return;
+      for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
+      sessionStorage.setItem('seeded', '1');
+    },
+    { [SESSION_KEY]: JSON.stringify(E2E_SESSION), [ACCOUNT_SAVE]: saved, ...more },
+  );
+  const requests: string[] = [];
+  await page.route(API('/account/data'), (route) => {
+    const method = route.request().method();
+    if (method === 'OPTIONS') return route.fallback();
+    requests.push(`${method} ${new URL(route.request().url()).search}`);
+    return method === 'DELETE' ? route.fulfill({ status: 204, body: '' }) : route.fulfill({ json: { saves: [{ slot: 0 }] } });
+  });
+  await page.goto('/?your-data');
+  await expect(yourData(page)).toBeVisible();
+  return { requests };
+}
+
+const yourData = (page: Page) => page.getByRole('dialog', { name: 'Your data' });
+const kept = (page: Page, key: string) => page.evaluate((k) => localStorage.getItem(k), key);
+
+test('Downloading my data: one file with what the backend answers', async ({ page }) => {
+  const { requests } = await openYourData(page);
+  await page.screenshot({ path: test.info().outputPath('your-data.png') });
+  const downloading = page.waitForEvent('download');
+  await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/^punland-data-.+\.json$/);
+  expect(JSON.parse(await readFile(await download.path(), 'utf8'))).toEqual({ saves: [{ slot: 0 }] });
+  expect(requests).toEqual(['GET ']);
+  await yourData(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+});
+
+test('Deleting my data: after confirming, nothing is kept here and the title asks to sign in', async ({ page }) => {
+  const { requests } = await openYourData(page);
+  await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+  await expect(yourData(page)).toContainText("can't be undone");
+  await page.screenshot({ path: test.info().outputPath('your-data-confirm.png') });
+  expect(requests).toEqual([]);
+  await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(yourData(page).getByRole('status')).toHaveText("Your data has been deleted, and you're signed out.");
+  expect(requests).toEqual(['DELETE ']);
+  expect(await kept(page, SESSION_KEY)).toBeNull();
+  expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
+  // Escape leaves for the title screen, as Close does.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+  expect(new URL(page.url()).search).toBe('');
+});
+
+test('Changing my mind: nothing is deleted, and the player stays signed in', async ({ page }) => {
+  const { requests } = await openYourData(page);
+  await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+  await expect(yourData(page).getByRole('button', { name: 'Keep my data' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(yourData(page).getByRole('button', { name: 'Download my data' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(yourData(page)).toBeHidden();
+  await expect(page.getByText('Signed in as E2E Cat')).toBeVisible();
+  expect(requests).toEqual([]);
+  expect(await kept(page, ACCOUNT_SAVE)).toBe(saved);
+  // The title screen's own button opens it again.
+  await page.getByRole('button', { name: 'Your data' }).click();
+  await expect(yourData(page)).toBeVisible();
+});
+
+for (const include of [false, true]) {
+  test(`A game from before sign-in: ${include ? 'deleted too when ticked' : 'left alone unless ticked'}`, async ({ page }) => {
+    const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
+    const box = yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' });
+    await expect(box).not.toBeChecked();
+    if (include) await box.check();
+    await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+    await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
+    await expect(yourData(page).getByRole('status')).toContainText('has been deleted');
+    expect(requests).toEqual([include ? `DELETE ?player=${OLD_PLAYER}` : 'DELETE ']);
+    expect(await kept(page, PLAYER_KEY)).toBe(include ? null : OLD_PLAYER);
+    expect(await kept(page, LEGACY_SAVE_KEY)).toBe(include ? null : saved);
+  });
+}
+
+test('A deletion the server refuses: says so, and the player stays signed in', async ({ page, problems }) => {
+  await openYourData(page);
+  await page.route(API('/account/data'), (route) => route.fulfill({ status: 503, json: { detail: 'unavailable' } }));
+  await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+  await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(yourData(page).getByRole('status')).toContainText('your data may still be there');
+  expect(await kept(page, SESSION_KEY)).not.toBeNull();
+  expect(await kept(page, ACCOUNT_SAVE)).toBe(saved);
+  const refused = problems.findIndex((p) => p.includes('status of 503'));
+  expect(refused).toBeGreaterThanOrEqual(0);
+  problems.splice(refused, 1);
 });

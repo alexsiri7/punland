@@ -59,6 +59,24 @@ conversations.
   and plain `import a.b as c` lines: the unsafe-change check reads every added line under
   `migrations/` as SQL.
 
+## Account data
+
+A signed-in player's own data (`account_data.py`; openspec `accounts`, "Your data"), for the whole
+Google account: both sites and every save slot.
+
+- `GET /account/data` streams one JSON object: `exported_at`, the opaque `account` id, then a list
+  per table, and `conversations_not_stored` (those held only in memory). Saves and conversations say
+  their `site` and `slot`. 503 when the database is unusable.
+- `DELETE /account/data` deletes all of it in one transaction (204), after waiting for the player's
+  running chat turns. A turn (or restore) that overlaps the deletion is answered, but its
+  conversation is not stored. The day's counts in `model_calls` stay until the UTC day ends, so deleting
+  doesn't hand out a new daily allowance.
+- `?player=<old anonymous id>` (a UUIDv4, else 422) includes a game from before sign-in, on either.
+- Tables are found in `saves.metadata`: by a `player_id` column (`Account.player`) or an `account`
+  column (`Account.id`). Key a new table one of those ways and both routes cover it.
+- Slots are those `PUNLAND_SAVE_SLOTS` allows now: after lowering it, rows in the slots above are
+  no longer reached.
+
 ## Dialogue
 
 `POST /dialogue/turn` (signed in, body `{"game", "character", "reply", "carrying"}`,
@@ -105,7 +123,8 @@ is the `X-Real-IP` its edge sets; when that is a Cloudflare address, `CF-Connect
 it is the socket address. IPv6 addresses count per /64.
 
 - Requests: `POST /dialogue/turn` 20 at once then 20 a minute; `PUT`/`DELETE /saves` and
-  `GET /saves` 30 at once then 30 a minute each. Past that, 429.
+  `GET /saves` 30 at once then 30 a minute each; `GET` and `DELETE /account/data` 5 a minute
+  together. Past that, 429.
 - Model calls per UTC day: `PUNLAND_DAILY_MODEL_CALLS` (5000) for everyone together and
   `PUNLAND_CLIENT_MODEL_CALLS` (1200) per address. Each call counts, so a turn that calls the
   model twice counts twice. Past either, the character says its canned line, as when the model

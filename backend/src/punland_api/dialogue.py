@@ -883,6 +883,7 @@ def router(
         # day's turns are counted per account, whichever site or slot.
         annie_on_dev_only(body.annie, account)
         player = account.player()
+        may_store = store.watch(player)
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
@@ -937,7 +938,8 @@ def router(
                 else:
                     conv, outcome = conclude(conv, prompt, answer, fired, choices, metrics=metrics)
                     reason = None
-                await store.put(player, key, conv)
+                if may_store():
+                    await store.put(player, key, conv)
                 _log_turn_telemetry(character.id, started, prompt, metrics, fired, reason)
                 result = TurnAnswer.of(outcome, reason, stay=body.stay)
                 if account.site == DEV:
@@ -1001,8 +1003,11 @@ def router(
             else conversation_key(body.game or TUNE_STORY, body.character)
         )
         player = account.player()
+        may_store = store.watch(player)
         async with store.lock(player, key):
-            await store.put(player, key, Conversation.from_state(body.conversation.model_dump()))
+            if may_store():
+                conv = Conversation.from_state(body.conversation.model_dump())
+                await store.put(player, key, conv)
 
     @api.post("/dialogue/prompt", response_model_exclude_none=True)
     async def build_prompt(body: PromptRequest, account: SignedIn) -> PromptResponse:
@@ -1056,6 +1061,7 @@ def router(
         if not body.record:
             dev_only(account, allow_local=allow_local_dev)
         annie_on_dev_only(body.annie, account)
+        may_store = store.watch(account.player())
         game, character, world_says, game_hints = await _load_turn_context(
             body, characters, says, hints, bundles, annie
         )
@@ -1067,7 +1073,7 @@ def router(
                 response, after_conv, parsed = _evaluate_reply(
                     body, character, conv, world_says, game_hints
                 )
-                if parsed:
+                if parsed and may_store():
                     await store.put(player, key, after_conv)
                 if account.site == DEV and response.outcome.debug is not None:
                     response.outcome.debug.before = conv.to_state()

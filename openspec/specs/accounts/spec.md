@@ -87,3 +87,33 @@ The backend SHALL limit each Google account's AI dialogue turns a day, save writ
 #### Scenario: Too many saves in a minute
 - WHEN one account writes its save faster than its limit allows, from any number of addresses
 - THEN the backend refuses the extra writes, and the copy in the browser keeps the game
+
+### Requirement: Your data
+A signed-in player SHALL be able to download a copy of everything the backend keeps under their account, and to delete it, whichever site or save slot it is from. The title screen, the Settings menu and the privacy page SHALL each lead there. A game from before sign-in found in the browser SHALL be included only when the player says so.
+
+#### Scenario: Downloading my data
+- WHEN a signed-in player downloads their data
+- THEN they get one file with their saves, conversations, play events, feedback and usage counts from both sites, and nothing of another account's
+
+#### Scenario: A game from before sign-in
+- WHEN the browser holds a game from before sign-in and the player downloads or deletes their data
+- THEN that game is included only if the player ticked it, and stays in the browser otherwise
+
+### Requirement: Deleting your data
+Deleting SHALL ask for confirmation first, and SHALL then sign this browser out and remove its copy of the save. The day's usage counts SHALL stay until the UTC day ends, so deleting doesn't reset the limits per account.
+
+#### Scenario: Deleting my data
+- WHEN a signed-in player deletes their data and confirms it
+- THEN their saves, conversations, play events and feedback are gone from the backend, this browser keeps no save of theirs, and the title screen asks to sign in again
+
+#### Scenario: Changing my mind
+- WHEN the player is asked to confirm the deletion and keeps their data
+- THEN nothing is deleted, and they stay signed in
+
+#### Scenario: Deleting during a chat turn
+- WHEN a player's data is deleted while a character is still answering them, or they start talking to a character while the deletion runs
+- THEN that conversation is not kept once the answer is done
+
+#### Scenario: Deleting doesn't reset the day's limits
+- WHEN a player deletes their data after using some of the day's AI turns
+- THEN the turns used that day still count

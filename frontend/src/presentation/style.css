@@ -6526,10 +6526,112 @@ body {
   cursor: pointer;
 }
 
+/* The Settings menu's link to the title screen's "Your data", in the look of Send feedback. */
+.your-data-link {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--slot-edge);
+  border-radius: 6px;
+  background: var(--slot);
+  font: 600 13px / 1.2 var(--font-ui);
+  text-align: center;
+  text-decoration: none;
+  color: var(--ui-text);
+}
+
 .feedback-open:hover,
-.feedback-open:focus-visible {
+.feedback-open:focus-visible,
+.your-data-link:hover,
+.your-data-link:focus-visible {
   border-color: var(--sign-gold);
   color: var(--sign-gold);
+}
+
+/* "Your data" over the title screen (app/yourData.ts): the band name sheet's look, in page units. */
+.your-data-view {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  padding: 1.5rem 1.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--slot-edge);
+  border-radius: 10px;
+  background: var(--ui-ground);
+  box-shadow: 10px 10px 0 var(--cast-shadow);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ui-text);
+}
+
+.your-data-view::backdrop {
+  background: rgb(20 18 24 / 0.72);
+}
+
+.your-data-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.your-data-view h2 {
+  margin: 0;
+  font: 400 2.25rem / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--sign-gold);
+}
+
+.your-data-view p,
+.your-data-view ul {
+  margin: 0;
+}
+
+.your-data-view ul {
+  padding-left: 1.25rem;
+}
+
+.your-data-check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.your-data-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.your-data-actions button,
+.your-data-actions a {
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--slot-edge);
+  border-radius: 8px;
+  background: var(--slot);
+  font: 600 0.9375rem / 1.4 var(--font-ui);
+  text-decoration: none;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.your-data-actions button:hover,
+.your-data-actions button:focus-visible,
+.your-data-actions a:hover,
+.your-data-actions a:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+}
+
+.your-data-actions button:focus-visible,
+.your-data-actions a:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.your-data-actions button:disabled {
+  border-color: var(--slot-edge);
+  color: var(--label-text);
+  cursor: progress;
 }
 
 /*

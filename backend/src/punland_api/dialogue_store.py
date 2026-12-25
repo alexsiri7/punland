@@ -12,8 +12,9 @@ import json
 import logging
 import uuid
 import weakref
-from collections import OrderedDict
-from collections.abc import Callable
+from collections import Counter, OrderedDict
+from collections.abc import AsyncIterator, Callable, Collection
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 import sqlalchemy as sa
@@ -60,6 +61,9 @@ class DialogueStore:
         self._locks: weakref.WeakValueDictionary[tuple[uuid.UUID, str], asyncio.Lock] = (
             weakref.WeakValueDictionary()
         )
+        # Players being erased now, and how many erasures of each have started.
+        self._erasing: Counter[uuid.UUID] = Counter()
+        self._erasures: Counter[uuid.UUID] = Counter()
 
     def lock(self, player: uuid.UUID, character: str) -> asyncio.Lock:
         """Held from get to put, so overlapping turns in one conversation can't lose one."""
@@ -68,6 +72,16 @@ class DialogueStore:
         if lock is None:
             lock = self._locks[key] = asyncio.Lock()
         return lock
+
+    def watch(self, player: uuid.UUID) -> Callable[[], bool]:
+        """Call as a request that may store a conversation arrives; then ask it before put.
+
+        False once an erasure of the player has overlapped the request, so what it read or was
+        sent before the erasure is never stored after it.
+        """
+        during = self._erasing[player] > 0
+        before = self._erasures[player]
+        return lambda: not during and self._erasures[player] == before
 
     async def get(self, player: uuid.UUID, character: str) -> Conversation:
         """The conversation so far; never fails, whatever the database does.
@@ -117,6 +131,33 @@ class DialogueStore:
         self._memory[key] = conv
         while len(self._memory) > self._max_in_memory:
             self._memory.popitem(last=False)
+
+    def unstored(self, players: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, Conversation]]:
+        """The players' conversations held only in memory."""
+        return [(*key, conv) for key, conv in self._memory.items() if key[0] in players]
+
+    @asynccontextmanager
+    async def erasing(self, players: Collection[uuid.UUID]) -> AsyncIterator[None]:
+        """Held while the players' stored conversations are deleted; then forgets the rest.
+
+        It waits for the writes their running turns may be making, and every request that
+        overlaps it stores nothing (watch), so none puts a conversation back afterwards. When the
+        deletion fails, what is in memory stays too.
+        """
+        # A set: a Counter would read a mapping's values as counts.
+        erased = set(players)
+        self._erasures.update(erased)
+        self._erasing.update(erased)
+        try:
+            async with AsyncExitStack() as held:
+                for key in sorted(key for key in self._locks if key[0] in players):
+                    await held.enter_async_context(self.lock(*key))
+                yield
+                for kept in (self._memory, self._unread):
+                    for key in [key for key in kept if key[0] in players]:
+                        del kept[key]
+        finally:
+            self._erasing.subtract(erased)
 
 
 class TurnAllowance:
