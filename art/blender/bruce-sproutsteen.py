@@ -19,6 +19,7 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Vector
 
 from lib.build import Body, Point, Skin, blend, blender, gltf
@@ -759,6 +760,72 @@ def add_arms(body: Body) -> None:
             _add_tube(body, [tuple(f0), tuple(f1)], [0.010, 0.007], "sprout-skin", hand_b, sides=5, smooth=False)
 
 
+#: The jacket that isn't his to wear, as `worn_bruce-jacket` on Paws (art/blender/protagonist.py).
+OWN_JACKET = {
+    "jacket-leather": "#7A4A2E",
+    "jacket-singed": "#33241D",
+    "jacket-lining": "#5A3526",
+    "jacket-zip": "#D9B66B",
+}
+
+
+def jacket_over_arm(body: Body) -> None:
+    """The leather jacket over his free (left) forearm, `worn_bruce-jacket`: folded once along its
+    back and hung across the arm, collar outward, a sleeve dangling. Drawn while he still has it."""
+    skin = "forearm_L"
+    elbow, wrist = (Vector(p) for p in BIPED.arm[1:3])
+    # Across the forearm (x), the way it lies along the arm (z), and how far down each side hangs.
+    cx = (elbow.x + wrist.x) / 2 + 0.004
+    top = (elbow.y + wrist.y) / 2 + 0.046
+    z0, z1 = 0.040, 0.172
+    outer = [(0.030, 0.010), (0.056, -0.040), (0.066, -0.120), (0.076, -0.205), (0.070, -0.262)]
+    inner = [(-0.026, 0.008), (-0.046, -0.040), (-0.050, -0.110), (-0.050, -0.170)]
+
+    def panel(profile, low: float, high: float, part: str, thick: float, sag: float) -> None:
+        for (xa, ya), (xb, yb) in zip(profile, profile[1:]):
+            side = 1 if xb > 0 else -1
+            points = []
+            for x, y in ((xa, ya), (xb, yb)):
+                for z in (low, high):
+                    drop = sag * (z - z0) / (z1 - z0) * (-y)
+                    points.append((cx + x, top + y - drop, z))
+                    points.append((cx + x - side * thick, top + y - drop, z))
+            body.hull(points, part, skin)
+
+    # The fold over the arm, then the long side out and the short side against his hip.
+    body.hull(
+        [(cx + x, top + y, z) for z in (z0, z1) for x, y in ((-0.026, 0.008), (0.002, 0.020), (0.030, 0.010), (0.028, -0.010), (-0.024, -0.010))],
+        "jacket-leather",
+        skin,
+    )
+    panel(outer, z0, z1, "jacket-leather", 0.016, 0.10)
+    panel(inner, z0 + 0.008, z1 - 0.008, "jacket-lining", 0.012, 0.0)
+    # Singed hem along the bottom of the long side.
+    hx, hy = outer[-1]
+    body.hull(
+        [(cx + hx + dx, top + hy + dy - 0.026 * k, z) for k, z in enumerate((z0 - 0.003, z1 + 0.003)) for dx in (0.007, -0.021) for dy in (0.012, -0.026)],
+        "jacket-singed",
+        skin,
+    )
+    # The collar and lapel folded back over the front of it, and the zip's edge under them.
+    body.hull(
+        [(cx + 0.040, top + 0.012, z1 - 0.012), (cx + 0.020, top + 0.026, z1 - 0.004), (cx + 0.036, top + 0.004, z1 + 0.018),
+         (cx + 0.086, top - 0.110, z1 - 0.004), (cx + 0.070, top - 0.120, z1 + 0.016), (cx + 0.082, top - 0.052, z1 + 0.018)],
+        "jacket-singed",
+        skin,
+    )
+    for y0, y1 in ((-0.118, -0.178), (-0.182, -0.240)):
+        body.hull(
+            [(cx + x + dx, top + y - 0.022, z1 + dz) for x, y in ((0.066, y0), (0.072, y1)) for dx in (-0.005, 0.005) for dz in (0.0, 0.007)],
+            "jacket-zip",
+            skin,
+        )
+    # One sleeve hanging free off the outside, its cuff singed too.
+    sleeve = [(0.066, 0.004, 0.060), (0.092, -0.075, 0.058), (0.098, -0.180, 0.066), (0.092, -0.290, 0.074)]
+    _add_tube(body, [(cx + x, top + y, z) for x, y, z in sleeve], [0.026, 0.030, 0.027, 0.024], "jacket-leather", skin, sides=6, smooth=False)
+    _add_tube(body, [(cx + 0.092, top - 0.284, 0.074), (cx + 0.091, top - 0.318, 0.075)], [0.027, 0.026], "jacket-singed", skin, sides=6, smooth=False)
+
+
 def add_legs_and_boots(body: Body) -> None:
     """Faded indigo jeans with cuffs + sculpted heavy leather work boots with lugged heel,
     instep arch, toe cap, laces & brass eyelets grounded at y=0."""
@@ -1017,6 +1084,11 @@ def build(out_path: str, preview_dir: str | None) -> None:
 
     mesh_obj = body.finish("bruce-sproutsteen", rig.object)
 
+    own = Body({name: material(name, hex_col) for name, hex_col in OWN_JACKET.items()})
+    jacket_over_arm(own)
+    own_obj = own.finish("worn_bruce-jacket", rig.object)
+    own_obj.hide_render = True
+
     style = Style(stride=0.85, knee=0.90, waddle=4.0, head=(2.0, -2.0, 3.0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
@@ -1026,6 +1098,16 @@ def build(out_path: str, preview_dir: str | None) -> None:
         from lib.preview import previews
 
         previews(rig, preview_dir, HEIGHT, room="coach-station", clips=("idle", "walk", "talk", "sit"))
+        # Act 2: the jacket over his arm.
+        from lib.preview import frames, turnaround
+
+        own_obj.hide_render = False
+        folder = os.path.join(preview_dir, "jacket")
+        os.makedirs(folder, exist_ok=True)
+        rig.play(bpy.data.actions["idle"], 0)
+        turnaround(rig.object, folder, HEIGHT)
+        for clip in ("idle", "talk"):
+            frames(rig, folder, HEIGHT, clip)
 
 
 if __name__ == "__main__":

@@ -31,15 +31,17 @@ Indie-dusk Punland back alley (docs/design/STYLE.md, docs/design/MODEL_QUALITY.m
 import math
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
+import bpy
 from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
+from lib.preview import SCENE_HEIGHT, SCENE_WIDTH, render
 from lib.scene import FRONT, UP, Room, box
 
 # Indie-dusk back-alley palette anchored in docs/design/STYLE.md and harmonized with opening.py
@@ -1824,17 +1826,20 @@ def build_hit_poster(room: Room) -> None:
     room.hotspot("poster", poster.finish("poster"), *signs, strict=False)
 
 
-def build_hit_mural(room: Room) -> None:
-    """`hit_mural`: Banksy-style stencil graffiti mural on the alley's main brick wall
-    (x = 0.90 .. 2.38, y = 0.88 .. 2.42) — a woolly street-artist sheep in the iconic
-    Flower Thrower lunge silhouette, leaning forward-left with its right arm cocked back to
-    hurl a vibrant colourful bouquet of flowers."""
-    mural = room.body()
+class Stencil:
+    """Flat paint on a wall, in the wall's own x and y: Baa-nksy's stencils, each shape a plate
+    `z_off` off the wall at `back` so the layers never share a plane. `place` moves a whole
+    stencil elsewhere (a poster of it, object/wanted-poster)."""
 
-    def poly(pts_xy: Sequence[tuple[float, float]], part: str, z_off: float) -> None:
-        mural.plate([(x, y, BACK + z_off) for x, y in pts_xy], part, (0, 0, 1))
+    def __init__(self, body: Body, back: float, place: Callable[[float, float], tuple[float, float]] | None = None):
+        self.body = body
+        self.back = back
+        self.place = place or (lambda x, y: (x, y))
 
-    def disc_xy(cx: float, cy: float, rx: float, ry: float, part: str, z_off: float, sides: int = 8, rot_deg: float = 0.0) -> None:
+    def poly(self, pts_xy: Sequence[tuple[float, float]], part: str, z_off: float) -> None:
+        self.body.plate([(*self.place(x, y), self.back + z_off) for x, y in pts_xy], part, (0, 0, 1))
+
+    def disc(self, cx: float, cy: float, rx: float, ry: float, part: str, z_off: float, sides: int = 8, rot_deg: float = 0.0) -> None:
         rad = math.radians(rot_deg)
         ca, sa = math.cos(rad), math.sin(rad)
         pts = []
@@ -1842,24 +1847,26 @@ def build_hit_mural(room: Room) -> None:
             a = 2.0 * math.pi * k / sides
             lx, ly = rx * math.cos(a), ry * math.sin(a)
             pts.append((cx + lx * ca - ly * sa, cy + lx * sa + ly * ca))
-        poly(pts, part, z_off)
+        self.poly(pts, part, z_off)
 
-    def stroke_xy(pts_xy: Sequence[tuple[float, float]], width: float, part: str, z_off: float) -> None:
+    def stroke(self, pts_xy: Sequence[tuple[float, float]], width: float, part: str, z_off: float) -> None:
         hw = width * 0.5
-        for i in range(len(pts_xy) - 1):
-            x0, y0 = pts_xy[i]
-            x1, y1 = pts_xy[i + 1]
+        for (x0, y0), (x1, y1) in zip(pts_xy, pts_xy[1:]):
             dx, dy = x1 - x0, y1 - y0
             ln = math.hypot(dx, dy) or 1.0
             nx, ny = -dy / ln * hw, dx / ln * hw
-            poly([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], part, z_off)
+            self.poly([(x0 + nx, y0 + ny), (x0 - nx, y0 - ny), (x1 - nx, y1 - ny), (x1 + nx, y1 + ny)], part, z_off)
 
+
+def stencil_lunge(paint: Stencil) -> None:
+    """The thrower both murals share: a hooded figure in a deep lunge to the left, one arm out to
+    aim and the other cocked back behind it."""
     # 1. Subtle stencil ground shadow dashes anchoring the lunging feet to the brick
-    poly([(0.98, 0.89), (1.28, 0.89), (1.26, 0.92), (1.00, 0.92)], "iron", 0.012)
-    poly([(1.76, 0.89), (2.02, 0.89), (2.00, 0.92), (1.78, 0.92)], "iron", 0.012)
+    paint.poly([(0.98, 0.89), (1.28, 0.89), (1.26, 0.92), (1.00, 0.92)], "iron", 0.012)
+    paint.poly([(1.76, 0.89), (2.02, 0.89), (2.00, 0.92), (1.78, 0.92)], "iron", 0.012)
 
     # 2. Front left leg (wide baggy streetwear trousers, deep forward-left lunge)
-    poly(
+    paint.poly(
         [
             (1.42, 1.50),
             (1.66, 1.46),
@@ -1872,15 +1879,15 @@ def build_hit_mural(room: Room) -> None:
         0.014,
     )
     # Crisp thin Banksy stencil highlight sliver along front knee & trouser cuff
-    poly([(1.23, 1.33), (1.30, 1.35), (1.24, 1.23), (1.20, 1.25)], "chalk", 0.017)
-    poly([(1.12, 1.00), (1.25, 1.00), (1.25, 0.975), (1.12, 0.975)], "chalk", 0.017)
+    paint.poly([(1.23, 1.33), (1.30, 1.35), (1.24, 1.23), (1.20, 1.25)], "chalk", 0.017)
+    paint.poly([(1.12, 1.00), (1.25, 1.00), (1.25, 0.975), (1.12, 0.975)], "chalk", 0.017)
     # Left sneaker planted firmly forward-left
-    poly([(1.01, 0.91), (1.26, 0.91), (1.25, 0.98), (1.13, 0.99), (1.03, 0.95)], "iron", 0.015)
-    poly([(1.01, 0.90), (1.26, 0.90), (1.26, 0.926), (1.01, 0.926)], "chalk", 0.018)
-    poly([(1.02, 0.926), (1.08, 0.926), (1.07, 0.952), (1.02, 0.942)], "chalk", 0.018)
+    paint.poly([(1.01, 0.91), (1.26, 0.91), (1.25, 0.98), (1.13, 0.99), (1.03, 0.95)], "iron", 0.015)
+    paint.poly([(1.01, 0.90), (1.26, 0.90), (1.26, 0.926), (1.01, 0.926)], "chalk", 0.018)
+    paint.poly([(1.02, 0.926), (1.08, 0.926), (1.07, 0.952), (1.02, 0.942)], "chalk", 0.018)
 
     # 3. Back right leg (baggy trouser braced straight back-right, pushing off the toe)
-    poly(
+    paint.poly(
         [
             (1.52, 1.48),
             (1.70, 1.45),
@@ -1893,13 +1900,13 @@ def build_hit_mural(room: Room) -> None:
         0.014,
     )
     # Subtle thin chalk stencil crease on back thigh
-    poly([(1.64, 1.41), (1.68, 1.40), (1.76, 1.24), (1.73, 1.25)], "chalk", 0.017)
+    paint.poly([(1.64, 1.41), (1.68, 1.40), (1.76, 1.24), (1.73, 1.25)], "chalk", 0.017)
     # Right sneaker pushing off the toe
-    poly([(1.79, 0.93), (1.96, 0.90), (2.01, 0.95), (1.92, 1.00), (1.81, 0.98)], "iron", 0.015)
-    poly([(1.79, 0.915), (1.97, 0.895), (1.98, 0.92), (1.80, 0.938)], "chalk", 0.018)
+    paint.poly([(1.79, 0.93), (1.96, 0.90), (2.01, 0.95), (1.92, 1.00), (1.81, 0.98)], "iron", 0.015)
+    paint.poly([(1.79, 0.915), (1.97, 0.895), (1.98, 0.92), (1.80, 0.938)], "chalk", 0.018)
 
-    # 4. Dynamic forward-leaning baggy hoodie torso + cute chalk-white sheep bobtail
-    poly(
+    # 4. Dynamic forward-leaning baggy hoodie torso
+    paint.poly(
         [
             (1.28, 1.88),
             (1.56, 1.94),
@@ -1912,15 +1919,12 @@ def build_hit_mural(room: Room) -> None:
         0.015,
     )
     # Subtle Banksy-style white stencil rim-highlights (shoulder arc + pocket fold, not thick bars!)
-    poly([(1.32, 1.86), (1.44, 1.90), (1.46, 1.85), (1.35, 1.81)], "chalk", 0.018)
-    poly([(1.37, 1.56), (1.49, 1.55), (1.48, 1.52), (1.38, 1.53)], "chalk", 0.018)
-    poly([(1.62, 1.68), (1.66, 1.67), (1.71, 1.50), (1.68, 1.51)], "chalk", 0.018)
-    # Fluffy chalk-white wool bobtail peeking out behind the hoodie hem!
-    disc_xy(1.79, 1.50, 0.058, 0.050, "chalk", 0.018, sides=7, rot_deg=18.0)
-    disc_xy(1.83, 1.52, 0.036, 0.032, "paper", 0.019, sides=6)
+    paint.poly([(1.32, 1.86), (1.44, 1.90), (1.46, 1.85), (1.35, 1.81)], "chalk", 0.018)
+    paint.poly([(1.37, 1.56), (1.49, 1.55), (1.48, 1.52), (1.38, 1.53)], "chalk", 0.018)
+    paint.poly([(1.62, 1.68), (1.66, 1.67), (1.71, 1.50), (1.68, 1.51)], "chalk", 0.018)
 
     # 5. Front left arm (extended forward-left to aim/balance, cleanly clear of the teal poster!)
-    poly(
+    paint.poly(
         [
             (1.32, 1.89),
             (1.38, 1.74),
@@ -1932,13 +1936,9 @@ def build_hit_mural(room: Room) -> None:
         "iron",
         0.016,
     )
-    poly([(1.28, 1.86), (1.17, 1.84), (1.07, 1.82), (1.08, 1.80), (1.18, 1.82), (1.29, 1.84)], "chalk", 0.019)
-    # Aiming cloven sheep hoof-hand pointing left
-    poly([(0.95, 1.80), (1.05, 1.85), (1.05, 1.76), (0.97, 1.75)], "iron", 0.016)
-    stroke_xy([(0.96, 1.78), (1.02, 1.80)], 0.009, "chalk", 0.019)
-
+    paint.poly([(1.28, 1.86), (1.17, 1.84), (1.07, 1.82), (1.08, 1.80), (1.18, 1.82), (1.29, 1.84)], "chalk", 0.019)
     # 6. Back right arm (cocked WAY back behind the body, holding the bouquet ready to hurl!)
-    poly(
+    paint.poly(
         [
             (1.48, 1.92),
             (1.58, 1.78),
@@ -1950,14 +1950,24 @@ def build_hit_mural(room: Room) -> None:
         "iron",
         0.016,
     )
-    poly([(1.57, 1.88), (1.72, 1.89), (1.84, 2.04), (1.81, 2.06), (1.70, 1.92), (1.56, 1.90)], "chalk", 0.019)
+    paint.poly([(1.57, 1.88), (1.72, 1.89), (1.84, 2.04), (1.81, 2.06), (1.70, 1.92), (1.56, 1.90)], "chalk", 0.019)
+
+
+def stencil_sheep(paint: Stencil) -> None:
+    """The first mural's thrower: a woolly street-artist sheep, hurling a bouquet of flowers."""
+    # Fluffy chalk-white wool bobtail peeking out behind the hoodie hem!
+    paint.disc(1.79, 1.50, 0.058, 0.050, "chalk", 0.018, sides=7, rot_deg=18.0)
+    paint.disc(1.83, 1.52, 0.036, 0.032, "paper", 0.019, sides=6)
+    # Aiming cloven sheep hoof-hand pointing left
+    paint.poly([(0.95, 1.80), (1.05, 1.85), (1.05, 1.76), (0.97, 1.75)], "iron", 0.016)
+    paint.stroke([(0.96, 1.78), (1.02, 1.80)], 0.009, "chalk", 0.019)
 
     # 7. WOOLLY SHEEP HEAD (leaning forward-left over front knee, BIG scalloped white wool crown,
     # dark ovine muzzle, floppy sheep ear, and street-artist bandana!)
     # Pushed-back dark hood collar behind the neck
-    poly([(1.44, 1.91), (1.62, 1.97), (1.59, 2.11), (1.44, 2.07)], "iron", 0.016)
+    paint.poly([(1.44, 1.91), (1.62, 1.97), (1.59, 2.11), (1.44, 2.07)], "iron", 0.016)
     # Dark charcoal ovine muzzle & head profile facing left
-    poly(
+    paint.poly(
         [
             (1.11, 2.05),
             (1.18, 2.14),
@@ -1971,8 +1981,8 @@ def build_hit_mural(room: Room) -> None:
         0.017,
     )
     # Fierce determined white eye glint & subtle snout highlight
-    poly([(1.24, 2.09), (1.30, 2.10), (1.29, 2.07), (1.23, 2.07)], "chalk", 0.020)
-    stroke_xy([(1.14, 2.04), (1.19, 2.07)], 0.010, "chalk", 0.020)
+    paint.poly([(1.24, 2.09), (1.30, 2.10), (1.29, 2.07), (1.23, 2.07)], "chalk", 0.020)
+    paint.stroke([(1.14, 2.04), (1.19, 2.07)], 0.010, "chalk", 0.020)
 
     # BIG unmistakable scalloped chalk-white sheep wool crown (fluffy curls popping off the brick!)
     wool_puffs = [
@@ -1984,30 +1994,30 @@ def build_hit_mural(room: Room) -> None:
         (1.42, 2.15, 0.074, 0.066, "chalk"),
     ]
     for wx, wy, rx, ry, mat in wool_puffs:
-        disc_xy(wx, wy, rx, ry, mat, 0.019, sides=8)
+        paint.disc(wx, wy, rx, ry, mat, 0.019, sides=8)
     # Crisp dark stencil curl-cutout accents inside the wool crown (true Banksy stencil look!)
-    stroke_xy([(1.29, 2.23), (1.35, 2.25), (1.38, 2.20)], 0.012, "iron", 0.021)
-    stroke_xy([(1.43, 2.21), (1.48, 2.18), (1.46, 2.13)], 0.012, "iron", 0.021)
+    paint.stroke([(1.29, 2.23), (1.35, 2.25), (1.38, 2.20)], 0.012, "iron", 0.021)
+    paint.stroke([(1.43, 2.21), (1.48, 2.18), (1.46, 2.13)], 0.012, "iron", 0.021)
 
     # Long drooping floppy sheep ear sticking cleanly off the back-side of the head
-    poly([(1.42, 2.13), (1.56, 2.09), (1.65, 1.98), (1.57, 1.95), (1.44, 2.04)], "iron", 0.021)
-    poly([(1.46, 2.09), (1.54, 2.06), (1.59, 1.99), (1.54, 1.98)], "chalk", 0.022)
+    paint.poly([(1.42, 2.13), (1.56, 2.09), (1.65, 1.98), (1.57, 1.95), (1.44, 2.04)], "iron", 0.021)
+    paint.poly([(1.46, 2.09), (1.54, 2.06), (1.59, 1.99), (1.54, 1.98)], "chalk", 0.022)
 
     # Street-artist bandana tied across the neck/jaw with trailing knot ends kicking back!
-    poly([(1.22, 1.98), (1.46, 1.95), (1.49, 1.88), (1.29, 1.89)], "chalk", 0.020)
-    poly([(1.46, 1.94), (1.63, 1.97), (1.61, 1.92), (1.47, 1.90)], "chalk", 0.019)
-    stroke_xy([(1.27, 1.94), (1.43, 1.92)], 0.010, "iron", 0.021)
+    paint.poly([(1.22, 1.98), (1.46, 1.95), (1.49, 1.88), (1.29, 1.89)], "chalk", 0.020)
+    paint.poly([(1.46, 1.94), (1.63, 1.97), (1.61, 1.92), (1.47, 1.90)], "chalk", 0.019)
+    paint.stroke([(1.27, 1.94), (1.43, 1.92)], 0.010, "iron", 0.021)
 
     # 8. THE COLOURFUL BOUQUET OF FLOWERS (bold vivid colour burst held in the cocked-back right hand!)
     # Conical cream paper wrapper gripped at (1.90, 2.05), fanning up-right
-    poly([(1.83, 1.97), (1.96, 1.98), (2.12, 2.14), (1.95, 2.25)], "paper", 0.019)
-    poly([(1.90, 2.00), (1.97, 2.00), (2.10, 2.14), (2.02, 2.18)], "paper-aged", 0.020)
+    paint.poly([(1.83, 1.97), (1.96, 1.98), (2.12, 2.14), (1.95, 2.25)], "paper", 0.019)
+    paint.poly([(1.90, 2.00), (1.97, 2.00), (2.10, 2.14), (2.02, 2.18)], "paper-aged", 0.020)
     # Gripping dark sheep hoof-hand wrapped around the bouquet waist
-    poly([(1.83, 2.02), (1.95, 2.02), (1.96, 2.10), (1.84, 2.10)], "iron", 0.022)
-    stroke_xy([(1.85, 2.06), (1.94, 2.06)], 0.011, "chalk", 0.023)
+    paint.poly([(1.83, 2.02), (1.95, 2.02), (1.96, 2.10), (1.84, 2.10)], "iron", 0.022)
+    paint.stroke([(1.85, 2.06), (1.94, 2.06)], 0.011, "chalk", 0.023)
     # Red tie ribbon + dangling tails
-    stroke_xy([(1.91, 2.07), (2.01, 2.14)], 0.018, "poster-red", 0.023)
-    stroke_xy([(1.97, 2.09), (2.06, 2.02)], 0.014, "poster-red", 0.022)
+    paint.stroke([(1.91, 2.07), (2.01, 2.14)], 0.018, "poster-red", 0.023)
+    paint.stroke([(1.97, 2.09), (2.06, 2.02)], 0.014, "poster-red", 0.022)
 
     # Lush green leafy stems fanning dramatically up-right
     stems = [
@@ -2018,7 +2028,7 @@ def build_hit_mural(room: Room) -> None:
         [(2.04, 2.10), (2.24, 2.11)],
     ]
     for st in stems:
-        stroke_xy(st, 0.017, "stem", 0.021)
+        paint.stroke(st, 0.017, "stem", 0.021)
     leaves = [
         (2.01, 2.28, 0.068, 0.028, 58.0, "leaf"),
         (2.15, 2.38, 0.072, 0.028, 34.0, "leaf"),
@@ -2028,7 +2038,7 @@ def build_hit_mural(room: Room) -> None:
         (2.31, 2.14, 0.060, 0.025, -20.0, "leaf"),
     ]
     for lx, ly, rx, ry, ang, mat in leaves:
-        disc_xy(lx, ly, rx, ry, mat, 0.022, sides=6, rot_deg=ang)
+        paint.disc(lx, ly, rx, ry, mat, 0.022, sides=6, rot_deg=ang)
 
     # Vibrant multi-colour stylized flowers bursting from the bouquet!
     flowers = [
@@ -2045,15 +2055,95 @@ def build_hit_mural(room: Room) -> None:
             a = math.radians(k * 72.0 + 18.0)
             px = fx + fr * 0.48 * math.cos(a)
             py = fy + fr * 0.48 * math.sin(a)
-            disc_xy(px, py, fr * 0.48, fr * 0.42, pcol, 0.024, sides=6, rot_deg=math.degrees(a))
-        disc_xy(fx, fy, cr, cr, ccol, 0.026, sides=6)
+            paint.disc(px, py, fr * 0.48, fr * 0.42, pcol, 0.024, sides=6, rot_deg=math.degrees(a))
+        paint.disc(fx, fy, cr, cr, ccol, 0.026, sides=6)
 
     # A couple trailing loose petals floating in mid-air to sell the throwing motion
-    disc_xy(2.40, 2.33, 0.025, 0.015, "poster-red", 0.024, sides=5, rot_deg=25.0)
-    disc_xy(2.19, 2.45, 0.023, 0.014, "poster-gold", 0.024, sides=5, rot_deg=-18.0)
-    disc_xy(2.38, 2.14, 0.022, 0.013, "poster-violet", 0.024, sides=5, rot_deg=40.0)
+    paint.disc(2.40, 2.33, 0.025, 0.015, "poster-red", 0.024, sides=5, rot_deg=25.0)
+    paint.disc(2.19, 2.45, 0.023, 0.014, "poster-gold", 0.024, sides=5, rot_deg=-18.0)
+    paint.disc(2.38, 2.14, 0.022, 0.013, "poster-violet", 0.024, sides=5, rot_deg=40.0)
 
-    room.hotspot("mural", mural.finish("mural"), strict=False)
+
+def stencil_paws(paint: Stencil) -> None:
+    """The second mural's thrower: Paws, his ears up and every whisker in place, hurling a ball of
+    yarn whose loose end trails behind it."""
+    # Long tail curling up behind the hoodie hem, its tip in chalk.
+    paint.stroke([(1.72, 1.47), (1.90, 1.44), (2.05, 1.52), (2.12, 1.68), (2.06, 1.82)], 0.062, "iron", 0.013)
+    paint.stroke([(2.10, 1.74), (2.05, 1.84)], 0.050, "chalk", 0.017)
+    # Aiming paw, pointing left, with its toes.
+    paint.disc(1.015, 1.805, 0.066, 0.050, "iron", 0.0165, sides=8)
+    for dy in (-0.018, 0.004, 0.026):
+        paint.stroke([(0.955, 1.802 + dy), (0.988, 1.804 + dy)], 0.009, "chalk", 0.019)
+
+    # Pushed-back hood, then the head: a broad cat's face seen three-quarters, chin over the knee.
+    paint.poly([(1.44, 1.90), (1.64, 1.96), (1.61, 2.10), (1.44, 2.07)], "iron", 0.016)
+    paint.poly(
+        [(1.10, 2.03), (1.13, 2.14), (1.20, 2.23), (1.33, 2.27), (1.46, 2.23), (1.53, 2.12), (1.50, 1.99), (1.38, 1.92), (1.21, 1.93)],
+        "iron",
+        0.017,
+    )
+    # Two tall ears, their insides cut out in chalk.
+    paint.poly([(1.14, 2.16), (1.15, 2.43), (1.31, 2.26)], "iron", 0.0172)
+    paint.poly([(1.175, 2.22), (1.175, 2.36), (1.255, 2.27)], "chalk", 0.0195)
+    paint.poly([(1.36, 2.26), (1.54, 2.42), (1.53, 2.13)], "iron", 0.0172)
+    paint.poly([(1.415, 2.265), (1.505, 2.345), (1.500, 2.19)], "chalk", 0.0195)
+    # Tabby stripes on the brow.
+    for x0, x1 in ((1.255, 1.245), (1.315, 1.315), (1.375, 1.385)):
+        paint.stroke([(x0, 2.245), (x1, 2.185)], 0.014, "chalk", 0.0195)
+    # Eyes: bright, slit, and set on the throw.
+    paint.poly([(1.165, 2.115), (1.215, 2.150), (1.255, 2.110), (1.205, 2.090)], "chalk", 0.0195)
+    paint.poly([(1.325, 2.110), (1.375, 2.150), (1.425, 2.115), (1.375, 2.090)], "chalk", 0.0195)
+    paint.poly([(1.198, 2.140), (1.210, 2.140), (1.212, 2.096), (1.200, 2.096)], "iron", 0.021)
+    paint.poly([(1.364, 2.140), (1.378, 2.140), (1.378, 2.096), (1.364, 2.096)], "iron", 0.021)
+    # Muzzle in chalk, a small nose and a determined mouth.
+    paint.poly([(1.175, 2.045), (1.265, 2.075), (1.355, 2.045), (1.345, 1.970), (1.265, 1.945), (1.185, 1.970)], "chalk", 0.0195)
+    paint.poly([(1.235, 2.060), (1.295, 2.060), (1.265, 2.025)], "poster-red", 0.021)
+    paint.stroke([(1.265, 2.028), (1.265, 2.000)], 0.009, "iron", 0.021)
+    paint.stroke([(1.215, 1.988), (1.265, 2.000), (1.315, 1.988)], 0.009, "iron", 0.021)
+    # The whiskers: three a side, long and exactly where they should be.
+    for y0, y1 in ((2.035, 2.085), (2.015, 2.022), (1.995, 1.958)):
+        paint.stroke([(1.185, y0), (0.945, y1)], 0.011, "chalk", 0.022)
+        paint.stroke([(1.345, y0), (1.615, y1)], 0.011, "chalk", 0.022)
+
+    # The ball of yarn in the cocked-back paw, wound this way and that.
+    cx, cy, r = 2.02, 2.20, 0.165
+    paint.disc(cx, cy, r, r, "poster-red", 0.020, sides=14)
+    for rot, off in ((28.0, -0.055), (28.0, 0.000), (28.0, 0.055), (-52.0, -0.075), (-52.0, 0.075)):
+        a = math.radians(rot)
+        half = math.sqrt(max(0.0, r * r - off * off)) * 0.90
+        mx, my = cx - math.sin(a) * off, cy + math.cos(a) * off
+        paint.stroke(
+            [(mx - math.cos(a) * half, my - math.sin(a) * half), (mx + math.cos(a) * half, my + math.sin(a) * half)],
+            0.013,
+            "chalk" if rot > 0 else "ink",
+            0.0215 if rot > 0 else 0.0225,
+        )
+    paint.disc(1.905, 2.075, 0.066, 0.056, "iron", 0.0235, sides=8, rot_deg=35.0)
+    for dx, dy in ((-0.012, 0.030), (0.016, 0.022), (0.036, 0.002)):
+        paint.disc(1.905 + dx, 2.075 + dy, 0.012, 0.010, "chalk", 0.0245, sides=6)
+    # Its loose end, trailing back over his shoulder and down the wall.
+    paint.stroke(
+        [(2.17, 2.14), (2.28, 2.07), (2.33, 1.93), (2.25, 1.80), (2.30, 1.64), (2.24, 1.46), (2.31, 1.30), (2.27, 1.16)],
+        0.017,
+        "poster-red",
+        0.020,
+    )
+
+
+def build_hit_mural(room: Room) -> None:
+    """`hit_mural`: Banksy-style stencil graffiti mural on the alley's main brick wall
+    (x = 0.90 .. 2.38, y = 0.88 .. 2.42) — a woolly street-artist sheep in the iconic
+    Flower Thrower lunge silhouette, leaning forward-left with its right arm cocked back to
+    hurl a vibrant colourful bouquet of flowers. `hit_mural-paws` is what is painted over it in
+    Act 2, in the same place: Paws in the same lunge, throwing a ball of yarn. The game draws the
+    one whose hotspot is in the room."""
+    for name, thrower in (("mural", stencil_sheep), ("mural-paws", stencil_paws)):
+        mural = room.body()
+        paint = Stencil(mural, BACK)
+        stencil_lunge(paint)
+        thrower(paint)
+        obj = mural.finish(name)
+        room.hotspot(name, obj, strict=False)
 
 
 # -------------------------------------------------------------------------------------------------
@@ -2084,7 +2174,14 @@ def main() -> None:
     room.camera()
     export_glb(os.path.abspath(args.out), cameras=True)
     if args.previews:
-        room.previews(os.path.abspath(args.previews))
+        folder = os.path.abspath(args.previews)
+        murals = {name: bpy.data.objects[name] for name in ("mural", "mural-paws")}
+        # The wall as Act 2's portrait leaves it, then as it starts.
+        murals["mural"].hide_render = True
+        room.previews(folder)
+        os.replace(os.path.join(folder, "scene.png"), os.path.join(folder, "scene-portrait.png"))
+        murals["mural"].hide_render, murals["mural-paws"].hide_render = False, True
+        render(os.path.join(folder, "scene.png"), bpy.data.objects["cam_main"], SCENE_WIDTH, SCENE_HEIGHT)
 
 
 if __name__ == "__main__":

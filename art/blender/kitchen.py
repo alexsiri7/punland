@@ -853,6 +853,8 @@ class Kitchen:
         self.room.hotspot("mixing-bowl", bowl.finish("mixing-bowl"))
         # Serving pass spot on the prep counter (`place_kitchen-hatch`, #584).
         self.room.place_node("kitchen-hatch", (0.86, TOP, wall + 0.48), facing=0)
+        # On the tiles between the hood and the pans, where Gordon pins his flyer.
+        self.room.place_node("kitchen-wall", (0.42, 1.06, wall + 0.024), facing=0)
         # The shelf over it: curved timber corbel brackets, plank, brass guard rail and jars.
         sy = 1.78
         for bx in (x0 + 0.1, x1 - 0.14):

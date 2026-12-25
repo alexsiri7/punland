@@ -101,6 +101,14 @@
       ]
     },
     {
+      "line": "You're launching a new dish, a hot dog, and you're prouder of it than of anything on the menu. You always call it THE hot dog. You pinned a flyer for it on your own kitchen wall, and you can't see why nobody has turned up for it.",
+      "when": [
+        {
+          "act": "2"
+        }
+      ]
+    },
+    {
       "line": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before you still know (he passed your herb omelette test, and nobody who makes an omelette like that is a bloody murderer), and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, gruffly, and don't ask about his own music.",
       "when": [
         {

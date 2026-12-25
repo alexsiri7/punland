@@ -5486,10 +5486,106 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him the kid was born to run, but now he can stay."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "boss-jacket"
+              }
+            }
+          ],
+          "text": "You carry a worn leather jacket over your arm. It isn't yours: you're keeping it for whoever it belongs to, somebody born to run. Only talk about it if he asks. If he asks how to get it, all you say is that he walked over here. Never tell him to run, and never give it to him in a chat."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "boss-jacket"
+            }
+          ],
+          "text": "You gave the cat the jacket you were keeping, because he ran across the station to nowhere at all. He's wearing it, or he should be."
         }
       ],
       "pronouns": "he",
-      "stranger": "Sprout in denim"
+      "stranger": "Sprout in denim",
+      "triggers": [
+        {
+          "id": "jacket-asked",
+          "condition": "the cat has asked whose jacket you are carrying over your arm, and you have said it wants somebody born to run",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "boss-jacket-asked"
+              }
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "say": "I was born in a shoebox."
+                },
+                {
+                  "say": "And you walked over here.",
+                  "by": "bruce-sproutsteen"
+                },
+                {
+                  "set": "boss-jacket-asked",
+                  "to": true
+                }
+              ]
+            }
+          ],
+          "line": "Mine, till I find who it belongs to. It wants somebody born to run.",
+          "ask": "That's a nice jacket. Whose is it?"
+        }
+      ],
+      "deals": [
+        {
+          "id": "jacket-again",
+          "asks": "somebody born to run, for the jacket over your arm",
+          "requires": [
+            {
+              "flag": "boss-jacket-asked"
+            },
+            {
+              "not": {
+                "flag": "boss-jacket"
+              }
+            }
+          ],
+          "judge": "engine",
+          "say": "That's a nice jacket. Whose is it?",
+          "gives": {
+            "effects": [],
+            "line": "Still walking, I see."
+          },
+          "done": "He has the jacket.",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "boss-jacket-asked"
+            },
+            {
+              "not": {
+                "flag": "boss-jacket"
+              }
+            }
+          ],
+          "repeat": true
+        }
+      ]
     },
     {
       "id": "hare-styles",
@@ -7560,6 +7656,14 @@
         {
           "when": [
             {
+              "act": "2"
+            }
+          ],
+          "text": "You're launching a new dish, a hot dog, and you're prouder of it than of anything on the menu. You always call it THE hot dog. You pinned a flyer for it on your own kitchen wall, and you can't see why nobody has turned up for it."
+        },
+        {
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -8124,6 +8228,46 @@
             }
           ],
           "text": "You weren't there: you've only seen the video, like everyone online. Tell him, sweetie, that it broke the internet, and you'd like a selfie with him before the show."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "kim-coming"
+              }
+            }
+          ],
+          "text": "You're online, on Trending, posing. You haven't been outdoors for anything in a long while, and nothing anyone has offered you lately was long enough to be worth it."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "kim-coming"
+            },
+            {
+              "not": {
+                "flag": "kim-filmed"
+              }
+            }
+          ],
+          "text": "You've come off your phone and into the Three Crows for the first time, for the new hot dog on the flyer the cat showed you. You're eating it at the table, and then another one. You talk about nothing but how long it is, which you approve of."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "flag": "kim-filmed"
+            }
+          ],
+          "text": "You ate Gordon's hot dogs at the Three Crows, then went down to the basement and filmed the cat's band rehearsing behind you. You posted it. You think the video is mostly about you."
         }
       ],
       "deals": [
@@ -8177,7 +8321,95 @@
           ]
         }
       ],
-      "pronouns": "she"
+      "pronouns": "she",
+      "triggers": [
+        {
+          "id": "hot-dog",
+          "condition": "the cat has shown you the flyer for the Three Crows' new hot dog, and you are going there at once to eat it",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "has": "hot-dog-flyer"
+            },
+            {
+              "not": {
+                "flag": "kim-coming"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "act": "2"
+                },
+                {
+                  "not": {
+                    "has": "hot-dog-flyer"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "kim-coming"
+                  }
+                }
+              ],
+              "text": "The cat hasn't shown you anything worth getting up for."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "closeChat": true
+                },
+                {
+                  "take": "hot-dog-flyer"
+                },
+                {
+                  "expression": "surprised",
+                  "by": "kim-kar-dachshund"
+                },
+                {
+                  "zoom": "kim-kar-dachshund"
+                },
+                {
+                  "wait": 1800
+                },
+                {
+                  "zoomOut": true
+                },
+                {
+                  "move": "kim-kar-dachshund",
+                  "to": {
+                    "x": 5.5,
+                    "z": -0.6
+                  },
+                  "run": true
+                },
+                {
+                  "set": "kim-coming",
+                  "to": true
+                },
+                {
+                  "move": "kim-kar-dachshund",
+                  "from": {
+                    "x": 0.55,
+                    "z": -0.76
+                  },
+                  "to": {
+                    "x": 0.55,
+                    "z": -0.76
+                  }
+                }
+              ]
+            }
+          ],
+          "useItem": "hot-dog-flyer"
+        }
+      ]
     },
     {
       "id": "charli-d-emu-lio",

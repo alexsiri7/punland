@@ -1140,6 +1140,11 @@ export type Condition =
   | { showNight: true }
   /** True while a day end is pending (the day's action has been taken; schema 1.51, #604). */
   | { dayOver: true }
+  /**
+   * The player has just run (a double click, or Shift with the arrow keys) at least 3 m across this
+   * room, to nowhere in particular (schema 1.105): true only as the run ends, so only a watch may have it.
+   */
+  | { ran: RoomId }
   /** At least one of the conditions holds (OR, schema 1.43). */
   | { any: readonly Condition[] }
   | { not: Condition };

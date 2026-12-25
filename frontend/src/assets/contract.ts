@@ -26,6 +26,9 @@ const NODES: Record<ModelKind, readonly string[]> = {
 
 const CLIPS: Record<ModelKind, readonly string[]> = { scene: [], character: ['idle', 'walk'], object: [] };
 
+/** What one `worn_<item>` node of a character may have, beside the character's own budget. */
+const WORN_TRIANGLES = 1_000;
+
 const BUDGETS: Record<ModelKind, { triangles: number; joints: number | null; bytes: number }> = {
   character: { triangles: 8_000, joints: 64, bytes: 1_500_000 },
   object: { triangles: 2_000, joints: null, bytes: 300_000 },
@@ -128,7 +131,15 @@ function yfovOf(glb: Glb, node: GlbNode | undefined): number | null {
 
 function checkBudgets(glb: Glb, kind: ModelKind, breach: Breach): void {
   const budget = BUDGETS[kind];
-  const triangles = glb.meshes.flat().reduce((sum, primitive) => sum + trianglesIn(primitive.mode, primitive.vertices), 0);
+  // What a character can wear (`worn_<item>`) isn't drawn until it is put on: each has a budget of its own.
+  const worn = new Map(glb.nodes.flatMap(({ name, mesh }) => (kind === 'character' && name.startsWith('worn_') && mesh !== null ? [[mesh, name] as const] : [])));
+  let triangles = 0;
+  glb.meshes.forEach((primitives, mesh) => {
+    const count = primitives.reduce((sum, primitive) => sum + trianglesIn(primitive.mode, primitive.vertices), 0);
+    const name = worn.get(mesh);
+    if (name === undefined) triangles += count;
+    else if (count > WORN_TRIANGLES) breach('budget: triangles', `has ${count} triangles in "${name}"; what is worn may have ${WORN_TRIANGLES}`);
+  });
   if (triangles > budget.triangles) {
     breach('budget: triangles', `has ${triangles} triangles; a ${kind} may have ${budget.triangles}`);
   }

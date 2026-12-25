@@ -391,6 +391,42 @@ The story SHALL be able to make things happen by themselves, as content data (`c
 - WHEN the game is loaded and played on
 - THEN the watch does not run
 
+### Requirement: A run sets things off
+A watch MAY wait for `ran` (schema 1.105): the player ran, on a click on the floor of the room it names, at least 3 m from where they set off. It SHALL hold only as the run ends, in rooms whose floor is in metres, and only a watch may ask it. A watch with several lines SHALL hold each up while it is read.
+
+#### Scenario: Running across a room
+- GIVEN a watch for the player running in the coach station
+- WHEN the player double-clicks the floor on the other side and runs there
+- THEN the watch runs once he stops, but not when he walks there or runs only a few steps
+
+### Requirement: Shortcuts to fame
+Act 2 SHALL have four puzzles that each raise one of the four things the charts score by a lot, at once: the Boss's jacket (looks), the Baa-nksy portrait (online presence), the Long Lunch (music quality, and some online presence) and the complaints wall (lyrics). Each SHALL be optional, pay once, and never show in the goals list; the slow climb SHALL be enough without them. Each SHALL be solvable without the AI, and a wrong try SHALL only cost time.
+
+#### Scenario: The Boss's jacket
+- GIVEN the player has asked Bruce Sproutsteen whose jacket is over his arm
+- WHEN the player runs across the coach station while he watches
+- THEN Bruce gives him the jacket, the player wears it, and his looks rise
+
+#### Scenario: The lookout sends the cop the wrong way
+- GIVEN the player is Baa-nksy's lookout in the back alley
+- WHEN he asks the beet cop the way
+- THEN the cop goes, and the next morning the wall shows the player instead of the sheep, with a crowd taking photos
+
+#### Scenario: The lookout gives Baa-nksy away
+- GIVEN the player is Baa-nksy's lookout in the back alley
+- WHEN he answers the beet cop anything else
+- THEN Baa-nksy runs, and is back the next day for another try
+
+#### Scenario: The Long Lunch
+- GIVEN the player showed Kim Kar-dachshund the flyer for Gordon's hot dog
+- WHEN the band rehearses in the basement
+- THEN she comes down from her lunch and films it, once
+
+#### Scenario: The complaints make a verse
+- GIVEN the notes on the lobby wall
+- WHEN the player puts the three that complain about each other in order
+- THEN he sings them as a verse and his lyrics rise; in any other order he sings what he picked and may try again
+
 ### Requirement: Band conditions
 The `inBand`, `bandHas` (someone on the instrument, at a skill or better when one is given) and `bandSize` (at least, at most, or both; the protagonist not counted) conditions SHALL read the band.
 

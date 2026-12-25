@@ -494,6 +494,26 @@
       "id": "specials-board",
       "name": "Specials chalkboard",
       "model": "object/specials-board"
+    },
+    {
+      "id": "hot-dog-flyer",
+      "name": "Hot dog flyer",
+      "model": "object/hot-dog-flyer"
+    },
+    {
+      "id": "hot-dog",
+      "name": "Hot dog",
+      "model": "object/hot-dog"
+    },
+    {
+      "id": "wanted-poster",
+      "name": "Wanted poster",
+      "model": "object/wanted-poster"
+    },
+    {
+      "id": "found-phone",
+      "name": "Phone",
+      "model": "object/found-phone"
     }
   ]
 }

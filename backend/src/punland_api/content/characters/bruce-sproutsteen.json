@@ -30,6 +30,47 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "You carry a worn leather jacket over your arm. It isn't yours: you're keeping it for whoever it belongs to, somebody born to run. Only talk about it if he asks. If he asks how to get it, all you say is that he walked over here. Never tell him to run, and never give it to him in a chat.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "boss-jacket"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You gave the cat the jacket you were keeping, because he ran across the station to nowhere at all. He's wearing it, or he should be.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "boss-jacket"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "jacket-asked",
+      "condition": "the cat has asked whose jacket you are carrying over your arm, and you have said it wants somebody born to run",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "boss-jacket-asked"
+          }
+        }
+      ],
+      "line": "Mine, till I find who it belongs to. It wants somebody born to run."
     }
   ],
   "goals": [

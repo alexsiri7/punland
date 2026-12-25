@@ -958,6 +958,16 @@
           ]
         }
       ]
+    },
+    "bruce-jacket": {
+      "name": "The Boss's jacket",
+      "noUse": "It's been on fire twice.",
+      "model": "object/bruce-jacket"
+    },
+    "hot-dog-flyer": {
+      "name": "Hot dog flyer",
+      "noUse": "THE hot dog.",
+      "model": "object/hot-dog-flyer"
     }
   }
 }

@@ -1663,6 +1663,15 @@ LEATHER_JACKET = {
 }
 
 
+#: The Boss's jacket: the same cut in worn brown leather, its hem, lapels and cuffs singed black (it
+#: has been on fire twice).
+BRUCE_JACKET = {
+    "leather": "#7A4A2E",
+    "leather-lapel": "#33241D",
+    "silver": "#D9B66B",
+}
+
+
 def _identity(p: Point) -> Point:
     return (p[0], p[1], p[2])
 
@@ -2648,6 +2657,11 @@ def main() -> None:
     worn_jacket = worn_jacket_body.finish("worn_leather-jacket", rig.object)
     worn_jacket.hide_render = True
 
+    # Bruce Sproutsteen's jacket, the same cut: his own materials, so it draws as another jacket.
+    worn_bruce_body = Body({part: material(f"bruce-{part}", colour) for part, colour in BRUCE_JACKET.items()})
+    leather_jacket(worn_bruce_body)
+    worn_bruce = worn_bruce_body.finish("worn_bruce-jacket", rig.object)
+    worn_bruce.hide_render = True
 
     # The Act 3 disguise (#611): thick black square-rimmed glasses only (matching SuperMeow),
     # drawn only while he wears object/incognito-glasses. Kept alongside worn_cap-and-glasses so
@@ -2676,7 +2690,7 @@ def main() -> None:
 
         from lib.preview import frames, turnaround
 
-        all_worn = (worn, worn_shades, worn_scarf, worn_jacket, incognito)
+        all_worn = (worn, worn_shades, worn_scarf, worn_jacket, worn_bruce, incognito)
 
         def show_only(*active) -> None:
             for obj in all_worn:
@@ -2701,6 +2715,7 @@ def main() -> None:
             ("star-shades", (worn_shades,), ()),
             ("sequin-scarf", (worn_scarf,), ()),
             ("leather-jacket", (worn_jacket,), ("walk", "talk", "pickup", "use")),
+            ("bruce-jacket", (worn_bruce,), ("walk", "talk")),
             ("all-looks", (worn_shades, worn_scarf, worn_jacket), ()),
             ("all-looks-with-disguise", (worn, worn_shades, worn_scarf, worn_jacket), ()),
         )

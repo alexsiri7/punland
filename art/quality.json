@@ -33,7 +33,7 @@
     },
     "character/bruce-sproutsteen": {
       "status": "passed",
-      "date": "2026-12-08",
+      "date": "2026-12-25",
       "previews": "docs/screenshots/blender/bruce-sproutsteen"
     },
     "character/bug-walker": {
@@ -208,7 +208,7 @@
     },
     "character/protagonist": {
       "status": "passed",
-      "date": "2026-12-13",
+      "date": "2026-12-25",
       "previews": "docs/screenshots/blender/protagonist"
     },
     "character/rabbit-librarian": {
@@ -693,7 +693,7 @@
     },
     "scene/alley": {
       "status": "passed",
-      "date": "2026-12-19",
+      "date": "2026-12-25",
       "previews": "docs/screenshots/blender/alley"
     },
     "scene/backstage": {
@@ -768,7 +768,7 @@
     },
     "scene/kitchen": {
       "status": "passed",
-      "date": "2026-12-11",
+      "date": "2026-12-25",
       "previews": "docs/screenshots/blender/kitchen"
     },
     "scene/literal-village": {
@@ -1063,7 +1063,7 @@
     },
     "scene/gutter-lobby": {
       "status": "passed",
-      "date": "2026-12-22",
+      "date": "2026-12-25",
       "previews": "docs/screenshots/blender/gutter-lobby"
     },
     "scene/security-room": {
@@ -1115,6 +1115,26 @@
       "status": "passed",
       "previews": "docs/screenshots/blender/omelette-pan",
       "date": "2026-12-24"
+    },
+    "object/bruce-jacket": {
+      "status": "passed",
+      "date": "2026-12-25",
+      "previews": "docs/screenshots/blender/bruce-jacket"
+    },
+    "object/hot-dog-flyer": {
+      "status": "passed",
+      "date": "2026-12-25",
+      "previews": "docs/screenshots/blender/hot-dog-flyer"
+    },
+    "object/hot-dog": {
+      "status": "passed",
+      "date": "2026-12-25",
+      "previews": "docs/screenshots/blender/hot-dog"
+    },
+    "object/wanted-poster": {
+      "status": "passed",
+      "date": "2026-12-25",
+      "previews": "docs/screenshots/blender/wanted-poster"
     }
   }
 }

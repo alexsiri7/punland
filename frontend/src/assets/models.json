@@ -1861,6 +1861,38 @@
         "file": "models/objects/omelette-pan.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/bruce-jacket",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/bruce-jacket.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/hot-dog-flyer",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/hot-dog-flyer.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/hot-dog",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/hot-dog.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/wanted-poster",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/wanted-poster.glb",
+        "placeholder": false
+      }
     }
   ]
 }

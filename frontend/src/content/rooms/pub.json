@@ -3984,6 +3984,59 @@
           }
         }
       ]
+    },
+    {
+      "id": "kim-kar-dachshund",
+      "name": "Kim Kar-dachshund",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kim-kar-dachshund",
+        "at": {
+          "x": 7.95,
+          "z": -1.25
+        },
+        "faces": {
+          "x": 7.95,
+          "z": -0.5
+        },
+        "place": "round2_2",
+        "orders": [
+          "hot-dog"
+        ],
+        "consumeMs": 50000
+      },
+      "walkTo": {
+        "x": 9.05,
+        "z": -0.5
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kim-kar-dachshund"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "kim-coming"
+        },
+        {
+          "not": {
+            "flag": "kim-filmed"
+          }
+        },
+        {
+          "not": {
+            "flag": "pub-closed"
+          }
+        }
+      ]
     }
   ],
   "seatGroups": [

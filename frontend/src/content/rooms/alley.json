@@ -228,6 +228,310 @@
       ]
     },
     {
+      "id": "baa-nksy-act2",
+      "name": "Baa-nksy",
+      "verb": "Talk to",
+      "target": {
+        "entity": "baa-nksy",
+        "at": {
+          "x": 0.9,
+          "z": -2.25
+        },
+        "faces": {
+          "x": 0.9,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 0.3,
+        "z": -1.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "move": "baa-nksy-act2",
+              "from": {
+                "x": 0.9,
+                "z": -2.25
+              },
+              "to": {
+                "x": 0.9,
+                "z": -2.25
+              }
+            },
+            {
+              "expression": "neutral",
+              "by": "baa-nksy"
+            },
+            {
+              "set": "baanksy-bolted",
+              "to": false
+            },
+            {
+              "face": "player",
+              "by": "baa-nksy"
+            },
+            {
+              "say": "You never saw me.",
+              "by": "baa-nksy"
+            },
+            {
+              "say": "I'm looking at you now."
+            },
+            {
+              "say": "That's what they all say.",
+              "by": "baa-nksy"
+            },
+            {
+              "say": "Can I help?"
+            },
+            {
+              "say": "Fine. You're the lookout. Look out.",
+              "by": "baa-nksy",
+              "gesture": "point"
+            },
+            {
+              "face": {
+                "x": 0.9,
+                "z": -3.2
+              },
+              "by": "baa-nksy"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.7,
+                "z": -1.2
+              }
+            },
+            {
+              "set": "cop-on-round",
+              "to": true
+            },
+            {
+              "move": "cop-alley",
+              "from": {
+                "x": -3.9,
+                "z": -2.5
+              },
+              "to": {
+                "x": -1.9,
+                "z": -1.5
+              }
+            },
+            {
+              "face": "player",
+              "by": "cop"
+            },
+            {
+              "say": "Evening. Anything to report?",
+              "by": "cop"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "prompt": "Evening. Anything to report?",
+              "options": [
+                {
+                  "text": "There's a sheep painting that wall.",
+                  "effects": [
+                    {
+                      "say": "There's a sheep painting that wall.",
+                      "gesture": "point"
+                    },
+                    {
+                      "say": "Good lad.",
+                      "by": "cop",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/whistle"
+                    },
+                    {
+                      "expression": "surprised",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "move": "baa-nksy-act2",
+                      "to": {
+                        "x": 5.2,
+                        "z": -1.8
+                      },
+                      "run": true
+                    },
+                    {
+                      "set": "baanksy-bolted",
+                      "to": true
+                    },
+                    {
+                      "wait": 500
+                    },
+                    {
+                      "say": "I was looking out. I just said it out loud."
+                    },
+                    {
+                      "move": "cop-alley",
+                      "to": {
+                        "x": -3.9,
+                        "z": -2.5
+                      }
+                    },
+                    {
+                      "set": "cop-on-round",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Which way is the High Street?",
+                  "effects": [
+                    {
+                      "say": "Which way is the High Street?"
+                    },
+                    {
+                      "say": "Left, left, left, and left again.",
+                      "by": "cop",
+                      "gesture": "point"
+                    },
+                    {
+                      "say": "Isn't that here?"
+                    },
+                    {
+                      "say": "Is it? I'd better check.",
+                      "by": "cop"
+                    },
+                    {
+                      "move": "cop-alley",
+                      "to": {
+                        "x": -3.9,
+                        "z": -2.5
+                      }
+                    },
+                    {
+                      "set": "cop-on-round",
+                      "to": false
+                    },
+                    {
+                      "face": "player",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "say": "You asked a policeman the way, and you're not going. That's anarchy.",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "say": "I live here. I know the way."
+                    },
+                    {
+                      "say": "Hold still.",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "fade": "out",
+                      "ms": 900
+                    },
+                    {
+                      "set": "portrait-painted",
+                      "to": true
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 900
+                    }
+                  ]
+                },
+                {
+                  "text": "Nothing. Nothing at all.",
+                  "effects": [
+                    {
+                      "say": "Nothing. Nothing at all.",
+                      "gesture": "headshake"
+                    },
+                    {
+                      "say": "Nothing? There's always something. Stand aside.",
+                      "by": "cop"
+                    },
+                    {
+                      "move": "cop-alley",
+                      "to": {
+                        "x": -0.1,
+                        "z": -1.6
+                      }
+                    },
+                    {
+                      "expression": "surprised",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "move": "baa-nksy-act2",
+                      "to": {
+                        "x": 5.2,
+                        "z": -1.8
+                      },
+                      "run": true
+                    },
+                    {
+                      "set": "baanksy-bolted",
+                      "to": true
+                    },
+                    {
+                      "wait": 500
+                    },
+                    {
+                      "say": "I should have had something."
+                    },
+                    {
+                      "move": "cop-alley",
+                      "to": {
+                        "x": -3.9,
+                        "z": -2.5
+                      }
+                    },
+                    {
+                      "set": "cop-on-round",
+                      "to": false
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "not": {
+            "flag": "portrait-painted"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "baanksy-bolted"
+              }
+            },
+            {
+              "ago": {
+                "flag": "baanksy-bolted"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "baa-nksy",
       "name": "Baa-nksy",
       "verb": "Talk to",
@@ -442,6 +746,41 @@
       ]
     },
     {
+      "id": "cop-alley",
+      "name": "Beet cop",
+      "verb": "Look at",
+      "target": {
+        "entity": "cop",
+        "at": {
+          "x": -1.9,
+          "z": -1.5
+        }
+      },
+      "walkTo": {
+        "x": -1.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Evening. Anything to report?",
+              "by": "cop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "cop-on-round"
+        }
+      ]
+    },
+    {
       "id": "mural",
       "name": "Wall mural",
       "verb": "Look at",
@@ -474,6 +813,40 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "portrait-up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "mural-paws",
+      "name": "Wall mural",
+      "verb": "Look at",
+      "target": {
+        "node": "mural-paws"
+      },
+      "walkTo": {
+        "x": 0.9,
+        "z": -1.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "That's me. He even got my whiskers right."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "portrait-up"
+        }
       ]
     },
     {
@@ -495,6 +868,120 @@
               "say": "A buzzing alley lamp. Keeps the moths busy."
             }
           ]
+        }
+      ]
+    },
+    {
+      "id": "gawper-coop-shopper-onion",
+      "name": "Shallot Holmes",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-onion",
+        "at": {
+          "x": 1.45,
+          "z": -1.55
+        },
+        "faces": {
+          "x": 1.65,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 0.95,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-onion"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "portrait-up"
+        }
+      ]
+    },
+    {
+      "id": "gawper-coop-shopper-radish",
+      "name": "Ruby Radish",
+      "verb": "Talk to",
+      "target": {
+        "entity": "coop-shopper-radish",
+        "at": {
+          "x": 2.15,
+          "z": -1.3
+        },
+        "faces": {
+          "x": 1.65,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 1.65,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "coop-shopper-radish"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "portrait-up"
+        }
+      ]
+    },
+    {
+      "id": "gawper-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Talk to",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 2.85,
+          "z": -1.6
+        },
+        "faces": {
+          "x": 1.65,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 2.35,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "henny-lennox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "portrait-up"
         }
       ]
     }
@@ -558,6 +1045,97 @@
         },
         {
           "say": "Mine?"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "portrait-up"
+        },
+        {
+          "not": {
+            "flag": "portrait-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "hold": "found-phone",
+          "by": "coop-shopper-onion"
+        },
+        {
+          "hold": "found-phone",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "hold": "found-phone",
+          "by": "henny-lennox"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "wait": 600
+        },
+        {
+          "zoom": "mural-paws"
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "say": "That's me. He even got my whiskers right."
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "sound": "sfx/camera-shutter"
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 120
+        },
+        {
+          "set": "portrait-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "portrait-up"
+        }
+      ],
+      "effects": [
+        {
+          "hold": "found-phone",
+          "by": "coop-shopper-onion"
+        },
+        {
+          "hold": "found-phone",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "hold": "found-phone",
+          "by": "henny-lennox"
+        },
+        {
+          "wait": 500
+        },
+        {
+          "sound": "sfx/camera-shutter"
         }
       ]
     }

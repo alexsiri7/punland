@@ -2539,6 +2539,18 @@
                       "bandSize": {
                         "atLeast": 3
                       }
+                    },
+                    {
+                      "any": [
+                        {
+                          "not": {
+                            "flag": "kim-coming"
+                          }
+                        },
+                        {
+                          "flag": "kim-filmed"
+                        }
+                      ]
                     }
                   ],
                   "effects": [
@@ -2659,10 +2671,16 @@
                   "text": "Yes, let's rehearse (Free)",
                   "when": [
                     {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    },
+                    {
+                      "flag": "kim-coming"
+                    },
+                    {
                       "not": {
-                        "bandSize": {
-                          "atLeast": 3
-                        }
+                        "flag": "kim-filmed"
                       }
                     }
                   ],
@@ -2722,6 +2740,384 @@
                     },
                     {
                       "perform": null
+                    },
+                    {
+                      "set": "kim-downstairs",
+                      "to": true
+                    },
+                    {
+                      "move": "kim-basement",
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
+                      },
+                      "to": {
+                        "x": -1.5,
+                        "z": -1.2
+                      }
+                    },
+                    {
+                      "say": "My back half started dancing ten minutes ago. I came down to see why.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "hold": "found-phone",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Are you filming all of us?"
+                    },
+                    {
+                      "say": "I'm filming all of me. You're behind it. Keep playing.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "wait": 2500
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 100
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 20
+                    },
+                    {
+                      "set": "kim-filmed",
+                      "to": true
+                    },
+                    {
+                      "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 18
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "any": [
+                        {
+                          "not": {
+                            "flag": "kim-coming"
+                          }
+                        },
+                        {
+                          "flag": "kim-filmed"
+                        }
+                      ]
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. By the tenth time through, we're getting tighter."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 14
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "flag": "kim-coming"
+                    },
+                    {
+                      "not": {
+                        "flag": "kim-filmed"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "set": "kim-downstairs",
+                      "to": true
+                    },
+                    {
+                      "move": "kim-basement",
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
+                      },
+                      "to": {
+                        "x": -1.5,
+                        "z": -1.2
+                      }
+                    },
+                    {
+                      "say": "My back half started dancing ten minutes ago. I came down to see why.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "hold": "found-phone",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Are you filming all of us?"
+                    },
+                    {
+                      "say": "I'm filming all of me. You're behind it. Keep playing.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "wait": 2500
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 100
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 20
+                    },
+                    {
+                      "set": "kim-filmed",
+                      "to": true
                     },
                     {
                       "say": "Again. And again. By the tenth time through, we're getting tighter."
@@ -2864,6 +3260,18 @@
                       "bandSize": {
                         "atLeast": 3
                       }
+                    },
+                    {
+                      "any": [
+                        {
+                          "not": {
+                            "flag": "kim-coming"
+                          }
+                        },
+                        {
+                          "flag": "kim-filmed"
+                        }
+                      ]
                     }
                   ],
                   "effects": [
@@ -2984,10 +3392,16 @@
                   "text": "Yes, let's rehearse (Free)",
                   "when": [
                     {
+                      "bandSize": {
+                        "atLeast": 3
+                      }
+                    },
+                    {
+                      "flag": "kim-coming"
+                    },
+                    {
                       "not": {
-                        "bandSize": {
-                          "atLeast": 3
-                        }
+                        "flag": "kim-filmed"
                       }
                     }
                   ],
@@ -3047,6 +3461,384 @@
                     },
                     {
                       "perform": null
+                    },
+                    {
+                      "set": "kim-downstairs",
+                      "to": true
+                    },
+                    {
+                      "move": "kim-basement",
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
+                      },
+                      "to": {
+                        "x": -1.5,
+                        "z": -1.2
+                      }
+                    },
+                    {
+                      "say": "My back half started dancing ten minutes ago. I came down to see why.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "hold": "found-phone",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Are you filming all of us?"
+                    },
+                    {
+                      "say": "I'm filming all of me. You're behind it. Keep playing.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "wait": 2500
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 100
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 20
+                    },
+                    {
+                      "set": "kim-filmed",
+                      "to": true
+                    },
+                    {
+                      "say": "Again. And again. Three, four of us, and by the tenth time through we sound like one band."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 18
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "any": [
+                        {
+                          "not": {
+                            "flag": "kim-coming"
+                          }
+                        },
+                        {
+                          "flag": "kim-filmed"
+                        }
+                      ]
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "say": "Again. And again. By the tenth time through, we're getting tighter."
+                    },
+                    {
+                      "putAway": true
+                    },
+                    {
+                      "gesture": "clap",
+                      "by": "bartender"
+                    },
+                    {
+                      "say": "{bandCritique:nina}",
+                      "by": "bartender",
+                      "gesture": "nod"
+                    },
+                    {
+                      "sound": "sfx/ui-click"
+                    },
+                    {
+                      "say": "Posted a clip for your followers, kid.",
+                      "by": "bartender"
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 3
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 14
+                    },
+                    {
+                      "changeStat": "practice",
+                      "by": 1
+                    },
+                    {
+                      "learn": "mem-rehearsal"
+                    },
+                    {
+                      "say": "That's the day gone, and it didn't cost a penny. Back behind the bar tonight."
+                    },
+                    {
+                      "set": "rehearsal-song-check",
+                      "to": true
+                    },
+                    {
+                      "set": "rehearsal-gear-check",
+                      "to": true
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Yes, let's rehearse (Free)",
+                  "when": [
+                    {
+                      "not": {
+                        "bandSize": {
+                          "atLeast": 3
+                        }
+                      }
+                    },
+                    {
+                      "flag": "kim-coming"
+                    },
+                    {
+                      "not": {
+                        "flag": "kim-filmed"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Right, {band}: the basement's ours till opening. From the top!"
+                    },
+                    {
+                      "fade": "out",
+                      "ms": 600
+                    },
+                    {
+                      "set": "band-on-stage",
+                      "to": true
+                    },
+                    {
+                      "hold": "guitar"
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.92
+                      }
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -2.8
+                      }
+                    },
+                    {
+                      "face": {
+                        "x": -0.1,
+                        "z": -2.8
+                      },
+                      "by": "bartender"
+                    },
+                    {
+                      "fade": "in",
+                      "ms": 600
+                    },
+                    {
+                      "say": "Don't mind me, kid—phone's rolling. Show me what you've got.",
+                      "by": "bartender",
+                      "gesture": "smug"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "sing": "One, two, three, four... echoes bounce off the empty basement walls."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "set": "kim-downstairs",
+                      "to": true
+                    },
+                    {
+                      "move": "kim-basement",
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
+                      },
+                      "to": {
+                        "x": -1.5,
+                        "z": -1.2
+                      }
+                    },
+                    {
+                      "say": "My back half started dancing ten minutes ago. I came down to see why.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "hold": "found-phone",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "sound": "sfx/camera-shutter"
+                    },
+                    {
+                      "say": "Are you filming all of us?"
+                    },
+                    {
+                      "say": "I'm filming all of me. You're behind it. Keep playing.",
+                      "by": "kim-kar-dachshund"
+                    },
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "wait": 2500
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 100
+                    },
+                    {
+                      "changeStat": "online-presence",
+                      "by": 20
+                    },
+                    {
+                      "set": "kim-filmed",
+                      "to": true
                     },
                     {
                       "say": "Again. And again. By the tenth time through, we're getting tighter."
@@ -5163,6 +5955,53 @@
         },
         {
           "flag": "bartender-upstairs"
+        }
+      ]
+    },
+    {
+      "id": "kim-basement",
+      "name": "Kim Kar-dachshund",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kim-kar-dachshund",
+        "at": {
+          "x": -1.5,
+          "z": -1.2
+        },
+        "faces": {
+          "x": -0.1,
+          "z": -2.8
+        }
+      },
+      "walkTo": {
+        "x": -2.1,
+        "z": -0.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kim-kar-dachshund"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "kim-downstairs"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "kim-downstairs"
+            },
+            "steps": 1,
+            "of": "day"
+          }
         }
       ]
     }

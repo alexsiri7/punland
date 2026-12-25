@@ -211,6 +211,52 @@
       "presentWhen": [
         {
           "act": "3"
+        },
+        {
+          "not": {
+            "flag": "portrait-up"
+          }
+        }
+      ]
+    },
+    {
+      "id": "trend-wanted",
+      "name": "#3 trending: Me",
+      "verb": "Look at",
+      "target": {
+        "entity": "wanted-poster",
+        "at": {
+          "x": 1.55,
+          "z": -0.76
+        }
+      },
+      "walkTo": {
+        "x": 1.5,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Number three trending: me."
+            },
+            {
+              "caption": "WANTED: the ginger cat who stormed out on the Song Master the night he vanished.",
+              "ms": 4800
+            },
+            {
+              "say": "Same picture. They've only added the word WANTED."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "portrait-up"
         }
       ]
     },
@@ -428,6 +474,50 @@
             },
             {
               "say": "Merciless."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kim-kar-dachshund",
+      "name": "Kim Kar-dachshund",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kim-kar-dachshund",
+        "at": {
+          "x": 0.55,
+          "z": -0.76
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 0.0,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kim-kar-dachshund"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "kim-coming"
+              }
+            },
+            {
+              "flag": "kim-filmed"
             }
           ]
         }

@@ -179,6 +179,12 @@
       "kind": "sfx",
       "file": "sounds/sfx/camera-shutter.ogg",
       "loop": false
+    },
+    {
+      "id": "sfx/whistle",
+      "kind": "sfx",
+      "file": "sounds/sfx/whistle.ogg",
+      "loop": false
     }
   ]
 }

@@ -432,7 +432,19 @@
           },
           "stayMs": 50000,
           "awayMs": 40000
-        }
+        },
+        "wears": [
+          {
+            "item": "bruce-jacket",
+            "when": [
+              {
+                "not": {
+                  "has": "bruce-jacket"
+                }
+              }
+            ]
+          }
+        ]
       },
       "walkTo": {
         "x": -2.8,
@@ -446,6 +458,84 @@
               "talk": "bruce-sproutsteen"
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "not": {
+                "flag": "boss-jacket-asked"
+              }
+            },
+            {
+              "ago": {
+                "flag": "boss-jacket"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bruce-waiting",
+      "name": "Bruce Sproutsteen",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bruce-sproutsteen",
+        "at": {
+          "x": -3.25,
+          "z": -2.2
+        },
+        "wears": [
+          {
+            "item": "bruce-jacket",
+            "when": [
+              {
+                "not": {
+                  "has": "bruce-jacket"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -1.7
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bruce-sproutsteen"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "boss-jacket-asked"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "boss-jacket"
+            },
+            "steps": 1,
+            "of": "day"
+          }
         }
       ]
     },

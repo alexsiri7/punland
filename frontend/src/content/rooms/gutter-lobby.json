@@ -225,6 +225,713 @@
         }
       ],
       "door": true
+    },
+    {
+      "id": "complaints",
+      "name": "Complaints",
+      "verb": "Look at",
+      "target": {
+        "node": "complaints"
+      },
+      "walkTo": {
+        "x": -1.35,
+        "z": -2.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "2"
+            }
+          ],
+          "effects": [
+            {
+              "set": "pinned-flat-2",
+              "to": false
+            },
+            {
+              "set": "pinned-flat-1",
+              "to": false
+            },
+            {
+              "set": "pinned-flat-5",
+              "to": false
+            },
+            {
+              "set": "pinned-boiler-room",
+              "to": false
+            },
+            {
+              "set": "pinned-flat-3",
+              "to": false
+            },
+            {
+              "set": "pinned-flat-6",
+              "to": false
+            },
+            {
+              "set": "verse-one",
+              "to": false
+            },
+            {
+              "set": "verse-two",
+              "to": false
+            },
+            {
+              "set": "verse-right",
+              "to": false
+            },
+            {
+              "say": "A whole wall of complaints."
+            },
+            {
+              "wait": 1800
+            },
+            {
+              "prompt": "Which one goes first?",
+              "options": [
+                {
+                  "text": "Flat 2: \"My ceiling's dripping in my tea.\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "My ceiling's dripping in my tea,"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-2",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 1: \"Has anybody seen my other boot?\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "Has anybody seen my other boot?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-1",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 5: \"Will both of you please let me be.\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "Will both of you please let me be."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-5",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Boiler room: \"The boiler is not a cupboard.\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "The boiler is not a cupboard."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-boiler-room",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 3: \"Flat 2 keeps shouting up at me.\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "Flat 2 keeps shouting up at me."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-3",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 6: \"Who keeps reading these?\"",
+                  "effects": [
+                    {
+                      "perform": "sing"
+                    },
+                    {
+                      "say": "Who keeps reading these?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-6",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-one",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "effects": [
+                    {
+                      "perform": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "prompt": "Which one goes next?",
+              "options": [
+                {
+                  "text": "Flat 2: \"My ceiling's dripping in my tea.\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-2"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "My ceiling's dripping in my tea."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-2",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 1: \"Has anybody seen my other boot?\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-1"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Has anybody seen my other boot?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-1",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 5: \"Will both of you please let me be.\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-5"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Will both of you please let me be."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-5",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Boiler room: \"The boiler is not a cupboard.\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-boiler-room"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "The boiler is not a cupboard."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-boiler-room",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 3: \"Flat 2 keeps shouting up at me.\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-3"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Flat 2 keeps shouting up at me,"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-3",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 6: \"Who keeps reading these?\"",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-6"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Who keeps reading these?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "set": "pinned-flat-6",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-two",
+                      "to": true
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "when": [
+                    {
+                      "flag": "verse-one"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "perform": null
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "prompt": "Which one goes last?",
+              "options": [
+                {
+                  "text": "Flat 2: \"My ceiling's dripping in my tea.\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-2"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "My ceiling's dripping in my tea."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 1: \"Has anybody seen my other boot?\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-1"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Has anybody seen my other boot?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 5: \"Will both of you please let me be.\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-5"
+                      }
+                    },
+                    {
+                      "flag": "verse-right"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "will both of you please let me be,"
+                    },
+                    {
+                      "say": "and nobody's fixed the ceiling."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "smug"
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 120
+                    },
+                    {
+                      "set": "complaints-sung",
+                      "to": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 5: \"Will both of you please let me be.\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-5"
+                      }
+                    },
+                    {
+                      "not": {
+                        "flag": "verse-right"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Will both of you please let me be."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Boiler room: \"The boiler is not a cupboard.\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-boiler-room"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "The boiler is not a cupboard."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 3: \"Flat 2 keeps shouting up at me.\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-3"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Flat 2 keeps shouting up at me."
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Flat 6: \"Who keeps reading these?\"",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    },
+                    {
+                      "not": {
+                        "flag": "pinned-flat-6"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "say": "Who keeps reading these?"
+                    },
+                    {
+                      "wait": 3000
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "gesture": "shrug"
+                    }
+                  ]
+                },
+                {
+                  "text": "Not now",
+                  "when": [
+                    {
+                      "flag": "verse-two"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "perform": null
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A whole wall of complaints."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "complaints-sung"
+          }
+        }
+      ]
+    },
+    {
+      "id": "complaints-verse",
+      "name": "Complaints",
+      "verb": "Look at",
+      "target": {
+        "node": "complaints-verse"
+      },
+      "walkTo": {
+        "x": -1.35,
+        "z": -2.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "perform": "sing"
+            },
+            {
+              "say": "My ceiling's dripping in my tea,"
+            },
+            {
+              "say": "Flat 2 keeps shouting up at me,"
+            },
+            {
+              "say": "will both of you please let me be,"
+            },
+            {
+              "say": "and nobody's fixed the ceiling."
+            },
+            {
+              "perform": null
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "complaints-sung"
+        }
+      ]
     }
   ]
 }
