@@ -799,12 +799,21 @@ def load_characters() -> dict[str, Character]:
     return attach_people(characters, people)
 
 
+def _packaged_goals() -> tuple[tuple[HintLadder, ...], dict[str, str]]:
+    """Tune Story's goal hint ladders and goal names, packaged with the backend if present."""
+    acts_entry = files("punland_api") / "content" / "acts.json"
+    if not acts_entry.is_file():
+        return (), {}
+    return acts_hints_from_content(json.loads(acts_entry.read_text(encoding="utf-8")), "acts.json")
+
+
+def load_goal_ids() -> frozenset[str]:
+    """Every goal Tune Story defines, subgoals too."""
+    _, goal_names = _packaged_goals()
+    return frozenset(goal_names)
+
+
 def load_hints(characters: dict[str, Character]) -> tuple[HintLadder, ...]:
     """Tune Story's goal and deal hint ladders, packaged with the backend if present (#553)."""
-    goal_hints: tuple[HintLadder, ...] = ()
-    goal_names: dict[str, str] = {}
-    acts_entry = files("punland_api") / "content" / "acts.json"
-    if acts_entry.is_file():
-        data = json.loads(acts_entry.read_text(encoding="utf-8"))
-        goal_hints, goal_names = acts_hints_from_content(data, "acts.json")
+    goal_hints, goal_names = _packaged_goals()
     return collect_hints(goal_hints, characters, goal_names)
