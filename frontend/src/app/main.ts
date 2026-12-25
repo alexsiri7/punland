@@ -4,7 +4,8 @@ import '../presentation/style.css';
 import type { AnnieRef } from './chatEdits';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
-import type { Session } from '../services/auth';
+import { accountHold, authHeaders, type Session } from '../services/auth';
+import { AiLabApi } from '../services/aiLabApi';
 import { accountSaves, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
@@ -24,12 +25,21 @@ import { trackPlay } from './telemetry';
 import { Telemetry } from '../services/telemetry';
 import type { DialogueBackend } from '../presentation/ui';
 
+/** Who is playing: set by boot once the player has signed in, before anything is offered. */
+let player: Session | null = null;
+/** Whether this page may still act as them (auth accountHold); set with `player`. */
+let stillPlayer: () => boolean = () => false;
+/** What a game's saves, chats and play events are sent with: nothing once the account has left. */
+const playerHeaders = () => (stillPlayer() ? authHeaders() : {});
+
 /** Which model answers the characters: the Settings menu's Character AI choice. */
-const characterAi = createCharacterAi();
+const characterAi = createCharacterAi(undefined, { api: new AiLabApi({ headers: playerHeaders }) });
 
 function createDialogue(options: { game: string | null; annie?: { project: string; token: string } }): DialogueBackend {
-  return characterAi.wrap(new BackendDialogue(options), options);
+  return characterAi.wrap(new BackendDialogue({ ...options, headers: playerHeaders }), options);
 }
+
+const createTelemetry = (game: string) => new Telemetry(game, { headers: playerHeaders });
 
 /** Live 3D dusk title backdrop, disposed before the main game renderer mounts. */
 let titleBackdrop: { destroy(): void; registry: Registry } | null = null;
@@ -109,19 +119,18 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   container.hidden = false;
   const session = new GameSession(game.content, state.state, NO_SAVES);
   // Track Annie / draft playtests on dev too so the playtest log is recorded and exportable.
-  const tracker = trackPlay(session, new Telemetry(game.id), 'draft');
+  const tracker = trackPlay(session, createTelemetry(game.id), 'draft');
   await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log, annie, game.warnings);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
-/** Who is playing: set by boot once the player has signed in, before anything is offered. */
-let player: Session | null = null;
-
 async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef): Promise<void> {
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
-  const store = savesFor(game.id, accountSaves(player.account));
+  const store = savesFor(game.id, accountSaves(player.account, { held: stillPlayer }));
+  // False where the browser's storage is blocked, which keeps no session to lose.
+  const sessionKept = stillPlayer();
   preloadRenderer(window);
   showTitleBackdrop(registry);
   await initTitleScreen(document, {
@@ -129,12 +138,15 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
     game: game.id,
     onLeave: destroyTitleBackdrop,
     start: async (save) => {
+      // The account left this browser, or was deleted, since the page loaded: a game started now
+      // would keep nothing, so load the title screen afresh.
+      if (sessionKept && !stillPlayer()) return location.reload();
       destroyTitleBackdrop();
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
       session.save();
       // What the player does, for finding where players get stuck, and Settings' Send feedback.
-      const tracker = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
+      const tracker = trackPlay(session, createTelemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
       await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
     },
@@ -159,7 +171,7 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         container.hidden = false;
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
-        const tracker = trackPlay(session, new Telemetry(game.id), 'preset');
+        const tracker = trackPlay(session, createTelemetry(game.id), 'preset');
         await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
       },
     };
@@ -265,6 +277,7 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     newGameButton.hidden = true;
     return;
   }
+  stillPlayer = accountHold(player.account);
   if (aiLabRequested) {
     destroyTitleBackdrop();
     newGameButton.hidden = true;

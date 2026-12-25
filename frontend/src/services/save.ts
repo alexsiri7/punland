@@ -7,7 +7,7 @@
 
 import { apiBase } from './api';
 import { isSaveGame, type SaveGame } from '../domain/save';
-import { accountSaveKey, authHeaders, holdsAccount } from './auth';
+import { accountHold, accountSaveKey, authHeaders } from './auth';
 import { safeLocalStorage } from './storage';
 
 export interface SaveStore {
@@ -33,7 +33,7 @@ export class LocalSaveStore implements SaveStore {
   constructor(
     private readonly storage: Storage | null = safeLocalStorage(),
     private readonly key: string = SAVE_KEY,
-    /** Asked at each save: whether this browser may still keep it. */
+    /** Asked at each save and clear: whether this page may still touch the copy. */
     private readonly mayKeep: () => boolean = () => true,
   ) {}
 
@@ -58,6 +58,7 @@ export class LocalSaveStore implements SaveStore {
   }
 
   async clear(): Promise<void> {
+    if (!this.mayKeep()) return;
     try {
       this.storage?.removeItem(this.key);
     } catch {
@@ -233,19 +234,23 @@ export class BackendSaveStore implements SaveStore {
   }
 }
 
-/** This browser's copy of `account`'s save, kept only while the browser is signed in as them. */
-export function localAccountSaves(account: string): LocalSaveStore {
-  return new LocalSaveStore(undefined, accountSaveKey(account), () => holdsAccount(account));
+/** This browser's copy of `account`'s save, kept only while `held` (auth accountHold) says so. */
+export function localAccountSaves(account: string, held: () => boolean = accountHold(account)): LocalSaveStore {
+  return new LocalSaveStore(undefined, accountSaveKey(account), held);
 }
 
 /**
- * `account`'s saves, here and behind the backend. A game left open in a tab outlives its session:
- * once another tab has signed out, deleted the account's data or signed in as someone else, it
- * saves nothing more, neither under its own account nor under the new one.
+ * `account`'s saves, here and behind the backend, for a page that is running as them. A game left
+ * open in a tab outlives its session: once `held` is false (auth accountHold), it saves nothing
+ * more, neither under its own account nor under a new one.
  */
-export function accountSaves(account: string, options: Partial<Omit<BackendOptions, 'headers'>> = {}): BackendSaveStore {
-  return new BackendSaveStore(localAccountSaves(account), {
-    ...options,
-    headers: () => (holdsAccount(account) ? authHeaders() : {}),
+export function accountSaves(
+  account: string,
+  options: Partial<Omit<BackendOptions, 'headers'>> & { held?: () => boolean } = {},
+): BackendSaveStore {
+  const { held = accountHold(account), ...backend } = options;
+  return new BackendSaveStore(localAccountSaves(account, held), {
+    ...backend,
+    headers: () => (held() ? authHeaders() : {}),
   });
 }

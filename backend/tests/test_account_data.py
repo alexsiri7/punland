@@ -248,8 +248,8 @@ def test_a_chat_recorded_while_deleting(
     # Requirement: Deleting your data. A device model's turn, or a chat put back, that comes in
     # while the deletion runs mustn't be stored after it.
     deleting, arrived = asyncio.Event(), asyncio.Event()
-    finish = asyncio.Event()
-    erasing, watch = DialogueStore.erasing, DialogueStore.watch
+    finish, erased = asyncio.Event(), asyncio.Event()
+    erasing, watch, put = DialogueStore.erasing, DialogueStore.watch, DialogueStore.put
 
     @contextlib.asynccontextmanager
     async def held(store: DialogueStore, players: list[uuid.UUID]):
@@ -262,8 +262,14 @@ def test_a_chat_recorded_while_deleting(
         arrived.set()
         return watch(store, player)
 
+    async def late_put(store: DialogueStore, *args):
+        # A write that lands before the erase is removed by it, whatever the guard does.
+        await erased.wait()
+        await put(store, *args)
+
     monkeypatch.setattr(DialogueStore, "erasing", held)
     monkeypatch.setattr(DialogueStore, "watch", watched)
+    monkeypatch.setattr(DialogueStore, "put", late_put)
     app = create_app(settings(database_url=f"sqlite:///{tmp_path}/saves.db"), rules=[])
     me = signed_in(ME.sub, DEV)
     sent = {"character": "cop", **body}
@@ -284,6 +290,8 @@ def test_a_chat_recorded_while_deleting(
                 late = tasks.create_task(api.post(path, headers=me, json=sent))
                 await arrived.wait()
                 finish.set()
+                await deletion
+                erased.set()
             assert deletion.result().status_code == 204
             assert late.result().is_success
             assert await kept() == 0

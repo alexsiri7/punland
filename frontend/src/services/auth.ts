@@ -211,6 +211,29 @@ export function holdsAccount(account: string, options: Partial<AuthOptions> = {}
   return storedSession(defaults(options).storage)?.account === account;
 }
 
+/** Where this browser records that an account's data was deleted: a mark that changes each time. */
+const deletionKey = (account: string) => `punland.deleted.v1.${account}`;
+
+function deletionMark(account: string, storage: Storage | null): string | null {
+  try {
+    return storage?.getItem(deletionKey(account)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * For a page that goes on running as `account`: answers, each time it is asked, whether it may
+ * still act as them. Not once another tab has signed out or in as someone else, and never again
+ * once their data is deleted in this browser, even if they then sign back in: what the page holds
+ * is from before the deletion. A plain sign-out and sign-in again leaves it be.
+ */
+export function accountHold(account: string, options: Partial<AuthOptions> = {}): () => boolean {
+  const { storage } = defaults(options);
+  const mark = deletionMark(account, storage);
+  return () => holdsAccount(account, options) && deletionMark(account, storage) === mark;
+}
+
 /** The headers that say who is playing: the session, if any. */
 export function authHeaders(options: Partial<AuthOptions> = {}): Record<string, string> {
   const session = currentSession(options);
@@ -381,8 +404,17 @@ export function signOut(options: Partial<AuthOptions> = {}): void {
   }
 }
 
-/** Signs `account` out if it is the one signed in, and forgets its game; another account's session and game stay. */
+/**
+ * Once `account`'s data is deleted: records it, so no page open since before saves it again
+ * (accountHold), signs them out if they are the ones signed in, and forgets their game. Another
+ * account's session and game stay.
+ */
 export function forgetAccount(account: string, options: Partial<AuthOptions> = {}): void {
+  try {
+    defaults(options).storage?.setItem(deletionKey(account), randomToken());
+  } catch {
+    // Storage full or blocked: signing out still stops open pages until the account signs in again.
+  }
   if (holdsAccount(account, options)) return signOut(options);
   try {
     defaults(options).storage?.removeItem(accountSaveKey(account));
