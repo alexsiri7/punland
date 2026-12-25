@@ -51,4 +51,35 @@ describe('the game from before sign-in', () => {
     expect(await importLegacy(legacyGame(localStorage)!, {}, { base: '', fetch, storage: localStorage })).toBeNull();
     expect(localStorage.getItem(SAVE_KEY)).not.toBeNull();
   });
+
+  // Bug: JSON.parse throws in legacyGame, so the server's copy is never offered.
+  it.fails('still offers the old id when the save kept in this browser is corrupt', () => {
+    localStorage.setItem(PLAYER_KEY, OLD);
+    localStorage.setItem(SAVE_KEY, '{not json');
+
+    const legacy = legacyGame(localStorage);
+
+    expect(legacy).toEqual({ player: OLD, save: null });
+  });
+
+  it('takes the server’s copy when this browser has no save of its own', async () => {
+    localStorage.setItem(PLAYER_KEY, OLD);
+    const sent: { url: string; init: RequestInit | undefined }[] = [];
+    const fetch = (async (url: string, init?: RequestInit) => {
+      sent.push({ url, init });
+      return init?.method === 'POST' ? new Response(null, { status: 204 }) : Response.json(SAVE);
+    }) as unknown as typeof globalThis.fetch;
+
+    const got = await importLegacy(
+      legacyGame(localStorage)!,
+      { Authorization: 'Bearer t' },
+      { base: 'https://api', fetch, storage: localStorage },
+    );
+
+    expect(got).toEqual(SAVE);
+    expect(JSON.parse(sent[0]!.init!.body as string)).toEqual({ player: OLD });
+    expect(sent[1]!.url).toBe('https://api/saves');
+    expect(sent[1]!.init!.headers).toEqual({ Authorization: 'Bearer t' });
+    expect(localStorage.getItem(PLAYER_KEY)).toBeNull();
+  });
 });

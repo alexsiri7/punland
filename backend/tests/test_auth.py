@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 import jwt
 import pytest
+import sqlalchemy as sa
 from accounts import CLIENT_ID, SECRET, settings, signed_in
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
@@ -397,6 +398,72 @@ def test_only_an_old_anonymous_id_can_be_imported(tmp_path: Path) -> None:
             assert res.status_code == 422
         assert saves.load(client.app.state.saves_engine, victim) == SAVE
         assert client.post("/saves/import", json={"player": str(uuid.uuid4())}).status_code == 401
+
+
+def conversation_states(engine: sa.Engine, player: uuid.UUID) -> dict[str, object]:
+    with engine.connect() as connection:
+        rows = connection.execute(
+            saves.conversations.select().where(saves.conversations.c.player_id == player)
+        ).all()
+    return {row.character: row.state for row in rows}
+
+
+def talked(engine: sa.Engine, player: uuid.UUID, character: str, state: dict) -> None:
+    row = {"player_id": player, "character": character, "state": state}
+    saves.upsert(engine, saves.conversations, row)
+
+
+def test_importing_keeps_the_accounts_own_conversation_on_a_clash(tmp_path: Path) -> None:
+    old = uuid.uuid4()
+    account = auth.Account("1234567890", "prod").player()
+    with app_client(tmp_path) as client:
+        engine = client.app.state.saves_engine
+        saves.store(engine, account, {"version": 1, "room": "opening"})
+        talked(engine, old, "cop", {"from": "old"})
+        talked(engine, old, "bartender", {"from": "old"})
+        talked(engine, account, "cop", {"from": "account"})
+        session = sign_in(client, google_token()).json()
+
+        res = client.post(
+            "/saves/import", headers=bearer(session), json={"player": str(old), "game": SAVE}
+        )
+
+        assert res.status_code == 204
+        assert conversation_states(engine, account) == {
+            "cop": {"from": "account"},
+            "bartender": {"from": "old"},
+        }
+        assert conversation_states(engine, old) == {}
+        assert client.get("/saves", headers=bearer(session)).json() == SAVE
+
+
+def test_a_failed_conversation_move_can_be_retried(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    old = uuid.uuid4()
+    account = auth.Account("1234567890", "prod").player()
+
+    def down(*args: object) -> None:
+        raise sa.exc.OperationalError("x", {}, Exception("down"))
+
+    with app_client(tmp_path) as client:
+        engine = client.app.state.saves_engine
+        talked(engine, old, "cop", {"from": "old"})
+        session = sign_in(client, google_token()).json()
+        body = {"player": str(old), "game": SAVE}
+
+        with monkeypatch.context() as patched:
+            patched.setattr(saves, "move_conversations", down)
+            failed = client.post("/saves/import", headers=bearer(session), json=body)
+
+        assert failed.status_code == 503
+        assert conversation_states(engine, old) == {"cop": {"from": "old"}}
+
+        retried = client.post("/saves/import", headers=bearer(session), json=body)
+
+        assert retried.status_code == 204
+        assert conversation_states(engine, account) == {"cop": {"from": "old"}}
+        assert conversation_states(engine, old) == {}
 
 
 # Requirement: Limits per account.
