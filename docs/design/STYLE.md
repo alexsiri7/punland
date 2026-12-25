@@ -111,7 +111,7 @@ The online world is Punland's social media built as a place you walk around in, 
 ## The protagonist (board 2)
 
 - **Name: Paws Anka (placeholder).** A pun on Paul Anka, chosen by the owner on 2026-10-24 as a working name. It may change, so treat it as a placeholder: don't build puns, puzzles or dialogue that only work with this exact name, and don't invent a different one. In code the name lives only in `frontend/src/content/protagonist.ts`; read it from there, never hard-code it. The canvas still says `[PROTAGONIST NAME]`.
-- **Who he is.** A lanky teenage ginger cat from Literal Village. He wears a hoodie and worn high-tops, and carries a guitar that has seen better days. Friendly, eager, a bit mischievous: more hapless hero than bad boy.
+- **Who he is.** A lanky ginger cat in his mid-twenties from Literal Village. He wears a hoodie and worn high-tops, and carries a guitar that has seen better days. Friendly, eager, a bit mischievous: more hapless hero than bad boy.
 - **Proportions.** About 5.5 heads tall with ears, and 256 px tall in a 1280 × 640 scene. Narrow shoulders, long arms (hands past the hem), a slight forward slouch.
 - **Colours, base / shade:**
 

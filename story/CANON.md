@@ -25,7 +25,7 @@ reached by the map.
   player solves puzzles to get things done and progress through the stages.
 - **Punland** is a city where animals and plants live. Its humour runs on puns,
   including visual puns (for example, a good-looking person hands you a cookie).
-- **The protagonist** is **Paws Anka**, a teenage cat who went to school in **Literal
+- **The protagonist** is **Paws Anka**, a cat in his mid-twenties who went to school in **Literal
   Village** and decided to try his luck as a musician. Literal Village is a literal
   place, so he arrives in Punland not used to puns. He arrives with just a broken guitar
   and a dream: to become a successful musician.
@@ -42,7 +42,7 @@ reached by the map.
 
 - **Paws Anka, the cat** (protagonist). His name is settled in Annie (the game picked it
   2026-10-24 as a placeholder; it lives in `frontend/src/content/protagonist.ts`).
-  Teenage, lanky, ginger, hoodie and worn high-tops, broken guitar on his back (see
+  In his mid-twenties, lanky, ginger, hoodie and worn high-tops, broken guitar on his back (see
   `docs/design/STYLE.md`). Arrives by coach at the coach station. Wants to be a music
   star. Appears in every room. Introduces himself to the cop as "Hi, I'm Paws Anka, and
   I want to be a star!"
@@ -71,7 +71,7 @@ reached by the map.
   come out through chat, a little at a time, as gossip: the music shop on the High
   Street for strings, and the Mayor, mad about the arts, for proving he belongs. When he
   shows her his guitar strung with the Mayor's hair, she offers him a job in the pub's
-  kitchen and has a word with the third crow. She is a young black panther with gold
+  kitchen and has a word with the third crow. She is a black panther of about thirty with gold
   eyes, in a teal shirt and a red apron, behind the bar, and her puns are cat puns. Ask
   her for milk and she pours the cat a glass, on the house, once: he can drink it for a
   milk moustache; ask again and she teases him that it's one a night. The pub.

@@ -1,6 +1,6 @@
 # Punland (Tune Story) — notes for Claude Code
 
-Monkey Island-style point-and-click adventure in the browser. A teenage cat from Literal Village comes to Punland to make it as a musician. Working title **Tune Story**. Specs live in `openspec/specs/` (punland, scenes, inventory, dialogue, worlds, progress); work items are GitHub issues created from Lachesis.
+Monkey Island-style point-and-click adventure in the browser. A cat in his mid-twenties leaves Literal Village and comes to Punland to make it as a musician. Working title **Tune Story**. Specs live in `openspec/specs/` (punland, scenes, inventory, dialogue, worlds, progress); work items are GitHub issues created from Lachesis.
 
 ## Look and feel: read docs/design/STYLE.md first
 

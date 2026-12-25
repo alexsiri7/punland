@@ -78,7 +78,7 @@ TAIL = [
     (0.165, 0.225, -0.190),
 ]
 
-# Lanky teenage posture: narrow shoulders, long relaxed arms with paws past the hem, slight
+# Lanky posture: narrow shoulders, long relaxed arms with paws past the hem, slight
 # forward slouch in spine & neck, plantigrade legs grounded cleanly at y = 0.
 BIPED = Biped(
     spine=(
@@ -680,7 +680,7 @@ def head_and_neck(body: Body) -> None:
 
 
 def face_details(body: Body) -> None:
-    """Warm, friendly, subtly mischievous teenage cat expression: single seamless cream muzzle
+    """Warm, friendly, subtly mischievous cat expression: single seamless cream muzzle
     loft with soft feline cheek-pads, cute terracotta nose, warm small smile, sleek whiskers,
     expressive seated eyes with subtle upper lids, warm catchlights, and snugly hugged brows."""
     ox, oy, oz = HEAD_ORIGIN

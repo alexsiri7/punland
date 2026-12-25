@@ -58,8 +58,9 @@ def songwriter(picks: int) -> str:
     lines = max(MIN_LINES, min(SONG_LINES, 2 * picks))
     return (
         "You write the lyrics of a song in a point-and-click adventure game set in Punland, a "
-        "city of puns. The singer is a teenage cat from Literal Village, new in Punland, who "
-        "wants to make it as a musician. A dog just sang the cat's song before him, so tonight, "
+        "city of puns. The singer is a cat in his mid-twenties from Literal Village, new in "
+        "Punland, who wants to make it as a musician. "
+        "A dog just sang the cat's song before him, so tonight, "
         f"in a dream, the cat writes his own, about the {picks} people and things he picked from "
         f"what he came across in the city. Write a short, catchy song of exactly {lines} lines, "
         "each under 60 characters, following the order of the picks, grounded in what actually "
@@ -73,8 +74,9 @@ def memory_songwriter() -> str:
     """The songwriter's brief for a song connecting three memories, scored 1-5 for coherence."""
     return (
         "You write the lyrics of a song in a point-and-click adventure game set in Punland, a "
-        "city of puns. The singer is a teenage cat from Literal Village, new in Punland, who "
-        "wants to make it as a musician. In a dream, the cat writes a song connecting three "
+        "city of puns. The singer is a cat in his mid-twenties from Literal Village, new in "
+        "Punland, who wants to make it as a musician. "
+        "In a dream, the cat writes a song connecting three "
         "memories of things that happened around town. Write a short, catchy song of exactly "
         f"{MEMORY_SONG_LINES} lines, each under 60 characters, connecting all three memories: "
         "two lines about each memory, in the order given, "

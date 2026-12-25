@@ -1,4 +1,4 @@
-"""The protagonist: a lanky teenage ginger cat in a slate hoodie, skinny dark jeans and worn
+"""The protagonist: a lanky ginger cat in his mid-twenties, in a slate hoodie, skinny dark jeans and worn
 high-tops, with his broken acoustic guitar slung across his back. docs/design/STYLE.md and board 2
 (docs/design/canvas/Character.dc.html) are the reference: about 5.5 heads and 1.5 m tall with the
 ears, narrow shoulders, long arms (hands past the hem), a slight forward slouch, hood down around
@@ -86,7 +86,7 @@ TAIL = [
     (0.152, 0.398, -0.115),
 ]
 
-# Lanky teenage posture: narrow shoulders, long relaxed arms with paws past the hem, slight
+# Lanky posture: narrow shoulders, long relaxed arms with paws past the hem, slight
 # forward slouch in spine & neck, plantigrade legs grounded cleanly at y = 0.
 BIPED = Biped(
     spine=(
@@ -685,7 +685,7 @@ def head_and_neck(body: Body) -> None:
 
 
 def face_details(body: Body) -> None:
-    """Warm, friendly, subtly mischievous teenage cat expression: single seamless cream muzzle
+    """Warm, friendly, subtly mischievous cat expression: single seamless cream muzzle
     loft with soft feline cheek-pads, cute terracotta nose, warm small smile, sleek whiskers,
     expressive seated eyes with subtle upper lids, warm catchlights, and snugly hugged brows."""
     ox, oy, oz = HEAD_ORIGIN
