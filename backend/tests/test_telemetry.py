@@ -151,7 +151,8 @@ def test_a_time_that_is_no_number_is_refused(client: TestClient, field: str, val
         f'{{"session": "s", "game": "g", "sent": {times["sent"]}, '
         f'"events": [{{"kind": "room", "t": {times["t"]}}}]}}'
     )
-    assert client.post("/telemetry", headers=PLAYER, content=body).status_code == 422
+    headers = {**PLAYER, "Content-Type": "application/json"}
+    assert client.post("/telemetry", headers=headers, content=body).status_code == 422
 
 
 def test_the_widest_times_apart_are_kept(client: TestClient, database: Settings) -> None:
