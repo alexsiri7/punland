@@ -357,11 +357,12 @@ describe("a patroller's hands (content validation)", () => {
 
 describe('the hands of a patroller who walks its stops once (content validation)', () => {
   /** The waitress's errand, which ends holding a cup, and the characters' routines, if any. */
-  const errand = (...routines: Json[]) => {
+  const errand = (routines: Json[] = [], edit?: (room: Json) => void) => {
     const bundle = testBundle((r) => {
       const { patrol } = r.hotspots[1].target;
       patrol.once = true;
       patrol.path.push({ at: { x: -2, z: -2 }, hold: 'cup' });
+      edit?.(r);
     });
     const contentFiles: Json = bundle.contentFiles;
     contentFiles['content/characters.json'].characters.push({ id: 'cook', name: 'Cook', model: 'character/waitress' });
@@ -373,14 +374,28 @@ describe('the hands of a patroller who walks its stops once (content validation)
 
   it('has nothing to say of what it holds only after the putDown', () => {
     expect(errand()).toEqual({ issues: [], warnings: [] });
-    expect(errand({ character: 'cook', slots: [slot] })).toEqual({ issues: [], warnings: [] });
+  });
+
+  it.each<[string, Json, ((room: Json) => void)?]>([
+    ['whose slot names no errand', { character: 'cook', slots: [slot] }],
+    [
+      'whose character has its own hotspot there',
+      { character: 'cook', slots: [{ ...slot, errand: 'waitress' }] },
+      (r) => r.hotspots.push({ ...structuredClone(r.hotspots[1]), id: 'cook', name: 'Cook', target: { entity: 'cook', at: { x: 2, z: -2 } } }),
+    ],
+    [
+      'whose first slot there names no errand',
+      { character: 'cook', slots: [{ ...slot, to: '12:00' }, { ...slot, from: '12:00', errand: 'waitress' }] },
+    ],
+  ])('has nothing to say of it beside a routine %s', (_, routine, edit) => {
+    expect(errand([routine], edit)).toEqual({ issues: [], warnings: [] });
   });
 
   it.each<[string, Json]>([
     ['an errand a routine walks round', { character: 'cook', slots: [{ ...slot, errand: 'waitress' }] }],
     ["the rounds of a routine's own character, who may join part way", { character: 'waitress', slots: [slot] }],
   ])('refuses it in %s', (_, routine) => {
-    expect(errand(routine).issues).toEqual([
+    expect(errand([routine]).issues).toEqual([
       { file: 'content/rooms/cafe.json', field: expect.stringMatching(/path\[1\]\.putDown\.object$/), message: expect.stringMatching(/holding "cup"/) },
     ]);
   });

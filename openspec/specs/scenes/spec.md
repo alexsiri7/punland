@@ -411,7 +411,7 @@ A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first
 - THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
 
 ### Requirement: Checking what a patroller holds
-The content check SHALL refuse a stop's `putDown` that names an object other than one the character may be holding there, on any lap of its path. A `once` errand has a single walk, unless a routine walks it. The check SHALL warn of a `putDown` with empty hands and of a `pickUp` with full ones.
+The content check SHALL refuse a stop's `putDown` where the character may be holding, on any lap of its path, an object other than the one it names. A `once` errand has a single walk, unless a routine walks it. The check SHALL warn of a `putDown` with empty hands and of a `pickUp` with full ones.
 
 #### Scenario: Putting down something else
 - WHEN a patrol holds a glass and its next `putDown` names a plate

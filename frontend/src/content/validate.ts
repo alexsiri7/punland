@@ -695,7 +695,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
   warnings.push(...presetIssues);
   for (const { field, room } of read) checkExits(field, room, rooms, known);
   for (const { id, field, room } of read)
-    checkHands(field, id, room, routines ?? {});
+    checkHands(field, room, visited[id]!.hotspots);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start)
       ? rooms[world.start]
@@ -2978,29 +2978,29 @@ function readRoom(room: Field, everywhere: Known): Room {
  * the room's check, not the stop's: what is held comes from the stops before, and from what
  * stands where they pick up. A `once` patrol that a routine walks here has the stops after too:
  * an errand is walked round (`errandPatrol`), and a routine's own character may join part way
- * (`pathFrom`).
+ * (`pathFrom`). `visited` is the room's hotspots with its routine visitors, who share the path
+ * of the errand they walk.
  */
 function checkHands(
   roomField: Field,
-  roomId: string,
   room: Room,
-  routines: Readonly<Record<string, Routine>>,
+  visited: readonly Hotspot[],
 ): void {
   const fills = placeFills(room);
-  const slots = Object.values(routines).flatMap(({ character, slots }) =>
-    slots
-      .filter((slot) => slot.room === roomId)
-      .map(({ errand }) => ({ character, errand })),
+  const routinePaths = new Set(
+    visited.flatMap(({ routine, target }) =>
+      routine !== undefined && "entity" in target && target.patrol
+        ? [target.patrol.path]
+        : [],
+    ),
   );
   const hotspotFields = roomField.get("hotspots").elements;
-  room.hotspots.forEach(({ id, target }, hi) => {
+  room.hotspots.forEach(({ target }, hi) => {
     const hotspotField = hotspotFields[hi];
     if (!("entity" in target) || !target.patrol || !hotspotField) return;
-    const byRoutine = slots.some(
-      ({ character, errand }) => errand === id || character === target.entity,
-    );
-    const patrol =
-      (byRoutine && errandPatrol(room, id)?.patrol) || target.patrol;
+    const patrol = routinePaths.has(target.patrol.path)
+      ? { path: target.patrol.path }
+      : target.patrol;
     const path = hotspotField.get("target").get("patrol").get("path");
     eachCarryingStop(patrol, fills, ({ putDown, pickUp }, held, i, j) => {
       const field =
