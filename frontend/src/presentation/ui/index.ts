@@ -52,6 +52,7 @@ export { type ChatLine, type DialogueBackend, offerEcho } from './dialogue';
 export { type ChangedRule, type ChatEditTarget, type EditorPickers, type MoreEdits, type Picked, type StoryRuleList, type StoryRules, type EditableLine, type EditableOption, type EditedLine, type EditedOption, type OptionChanges, type OptionWhen, type Picker, keptAsIs, openChatEditor } from './chatEditor';
 export { createLineLog, type LineLog, type LoggedChat, type LoggedLine } from './lineLog';
 export { composeShot, openReport } from './report';
+export { warningList } from './dev';
 export type { DevStore, DialogueTurnLog, EyeHintLog, PlayLog, ThoughtLog } from './dev';
 export type { CharacterAiOption, CharacterAiStore } from './characterAi';
 export type { FeedbackOutcome, FeedbackSender } from './feedback';

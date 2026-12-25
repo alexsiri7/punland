@@ -4178,6 +4178,13 @@ body {
   grid-column: 1 / -1;
 }
 
+/* What the validator warns the story's author of. */
+.dev-warnings li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--slot-edge);
+  overflow-wrap: anywhere;
+}
+
 /* An objective's own objectives, under it. */
 .dev-goals ul ul {
   padding-left: 16px;

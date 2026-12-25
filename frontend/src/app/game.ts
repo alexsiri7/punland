@@ -26,7 +26,7 @@ import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
 import { SCENE_WIDTH } from '../presentation/theme';
-import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, type PlayLog } from '../presentation/ui';
+import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, type PlayLog, warningList } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
 import { createMirror } from './mirror';
@@ -199,6 +199,8 @@ export async function playGame(
   playLog?: PlayLog,
   /** The Annie project the game is played from on the dev site, where dev mode's chat editor keeps fixed chats. */
   annie?: AnnieRef,
+  /** What the validator warns the story's author of (app/games.ts), which dev mode lists. */
+  warnings: readonly string[] = [],
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
@@ -465,6 +467,7 @@ export async function playGame(
   );
   await renderer.mount(container);
   if (lines) ui.devSection?.(lines.element, 'Lines');
+  if (warnings.length > 0) ui.devSection?.(warningList(container.ownerDocument, warnings), 'Warnings');
   // Dev mode, playing from Annie: the dev column's Report sends a screenshot and what is wrong to Annie.
   if (annie)
     ui.devTool?.(

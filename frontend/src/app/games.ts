@@ -1,6 +1,6 @@
 import { MODELS_FILE, models, readRegistry, type Registry } from '../assets/registry';
 import { type ModelFiles, validateAssets } from '../assets/validate';
-import { type ContentIssue, loadContent, MANIFEST_FILE, readContent, readManifest, type ReadOptions, SHEET_FILE } from '../content';
+import { type ContentIssue, MANIFEST_FILE, readBuiltIn, readContent, readManifest, type ReadOptions, SHEET_FILE } from '../content';
 import type { Content } from '../domain';
 import { type Fetched, fetchBytes, fetchJson } from '../services/bundle';
 
@@ -11,6 +11,8 @@ export interface Game {
   name: string;
   content: Content;
   registry: Registry;
+  /** What the validator warns the story's author of, though the game plays; dev mode lists it. */
+  warnings: readonly string[];
 }
 
 const TUNE_STORY = 'tune-story';
@@ -25,7 +27,8 @@ export function dialogueGame({ id }: Game): string | null {
 
 /** The game built into this engine: Tune Story's content in this repository, checked as it loads. */
 export function builtInGame(): Game {
-  return { id: TUNE_STORY, name: 'Tune Story', content: loadContent(), registry: models };
+  const { content, warnings } = readBuiltIn();
+  return { id: TUNE_STORY, name: 'Tune Story', content, registry: models, warnings: warnings.map(describe) };
 }
 
 export type Loaded = { game: Game } | { problems: string[] };
@@ -92,7 +95,7 @@ async function checkGame(
   site: URL,
   fetch: typeof globalThis.fetch,
 ): Promise<Loaded> {
-  const { content, issues: contentIssues } = readContent(files, options);
+  const { content, issues: contentIssues, warnings } = readContent(files, options);
   if (!content) return { problems: contentIssues.map(describe) };
 
   const registryJson = files[MODELS_FILE];
@@ -100,7 +103,7 @@ async function checkGame(
   const assetIssues = validateAssets(registryJson, content, await modelFiles(registry, site, fetch));
   if (assetIssues.length > 0) return { problems: assetIssues.map(describe) };
 
-  return { game: { id: manifest.game, name: manifest.name, content, registry } };
+  return { game: { id: manifest.game, name: manifest.name, content, registry, warnings: warnings.map(describe) } };
 }
 
 /** The registry's model files that can be had; validateAssets reports the rest as missing. */

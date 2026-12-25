@@ -131,6 +131,15 @@ describe('loading a bundle', () => {
     ]);
   });
 
+  it('keeps what the validator warns of with the game it loads (#578)', async () => {
+    const withDigit = lighthouse((json) => {
+      json['content/says.json'] = { says: [{ text: 'The beacon can be seen for 12 miles.' }] };
+    });
+    const result = await load(withDigit).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    expect(result.game.warnings).toEqual([expect.stringMatching(/^content\/says\.json says\[0\]\.text: /)]);
+  });
+
   it('loads an export of schema 1.42 with a line said with a gesture and a mood (#499)', async () => {
     const said = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [

@@ -1702,6 +1702,7 @@ COMPACT_WHEREABOUTS_MAX = 4
 COMPACT_WHEREABOUTS_CHARS = 300
 COMPACT_STATE_ITEMS = 12
 COMPACT_STATE_MAX_CHARS = 1600
+COMPACT_STATE_TOTAL_CHARS = 4000
 
 
 def _past_summary(past: list[dict[str, Any]], *, compact: bool = False) -> str:
@@ -3025,11 +3026,14 @@ def pronouns_brief(
 
 
 # What the browser says about the game goes into every model call, so it is kept short whatever
-# a request sends: at most STATE_ITEMS names from each list, and STATE_MAX_CHARS in all.
+# a request sends: at most STATE_ITEMS names from each list, and TOLD_MAX_CHARS in all.
 STATE_ITEMS = 40
-# The whereabouts line (#733) is capped on its own, so it never crowds out the story above.
+TOLD_MAX_CHARS = 3500
+# The whereabouts line (#733) is capped on its own.
 WHEREABOUTS_MAX_CHARS = 900
-STATE_MAX_CHARS = 4000
+# What it says, the whereabouts and the game's own `says` lines together. A `says` line is never
+# cut (dialogue spec, "Room for the game-wide lines"): the told state yields, to half its limit.
+STATE_MAX_CHARS = 8000
 
 
 def _has_secret_name(character: Character, facts: GameFacts) -> bool:
@@ -3515,11 +3519,18 @@ def game_state(
     story = facts.story
     item_limit = COMPACT_STATE_ITEMS if compact else STATE_ITEMS
     if include_cat_private:
-        state_limit = COMPACT_STATE_MAX_CHARS if compact else (STATE_MAX_CHARS - 500)
+        state_limit = COMPACT_STATE_MAX_CHARS if compact else TOLD_MAX_CHARS
     else:
         state_limit = (COMPACT_STATE_MAX_CHARS // 2) if compact else 1600
     carrying = told_carrying(facts.carrying, facts)
     told = []
+    # First, so a told state cut short never loses it.
+    if facts.week > 0 and facts.weekActionsLeft == 0:
+        told.append(
+            "- Tonight is show night: the cat's week of preparations is up and the show is due "
+            "now. Nobody joins his band or makes a deal tonight; anything you'd want of him is "
+            "for after the show."
+        )
     if include_cat_private:
         if story is not None:
             told.append(f"- The cat is working on: {_listed(story.active, item_limit)}.")
@@ -3568,24 +3579,24 @@ def game_state(
             f"- What you have noticed watching/hearing the band rehearse (share one specific "
             f"observation at a time in your own words, never numbers): {notes}."
         )
-    if facts.week > 0 and facts.weekActionsLeft == 0:
-        told.append(
-            "- Tonight is show night: the cat's week of preparations is up and the show is due "
-            "now. Nobody joins his band or makes a deal tonight; anything you'd want of him is "
-            "for after the show."
-        )
     lines = ["The game right now (this is the truth; never guess beyond it):"]
-    lines.append(_capped("\n".join(told), state_limit))
+    where_lines = []
     if facts.whereabouts:
         # Where people are right now (#733): so the character can tell the cat where to find them.
         entries = facts.whereabouts[:COMPACT_WHEREABOUTS_MAX] if compact else facts.whereabouts
         where_limit = COMPACT_WHEREABOUTS_CHARS if compact else WHEREABOUTS_MAX_CHARS
         where = "; ".join(f"{w.name}: {w.where}" for w in entries)
         told_where = f"- Where people in town are right now: {where}."
-        lines.append(_capped(told_where, where_limit))
-    for line in says:
-        if all_hold(facts, line.when):
-            lines.append(f"- {with_band_name(line.text, facts.band_name, quoted=True)}")
+        where_lines.append(_capped(told_where, where_limit))
+    says_lines = [
+        f"- {with_band_name(line.text, facts.band_name, quoted=True)}"
+        for line in says
+        if all_hold(facts, line.when)
+    ]
+    total = COMPACT_STATE_TOTAL_CHARS if compact else STATE_MAX_CHARS
+    room = total - sum(len(line) + 1 for line in (*where_lines, *says_lines))
+    lines.append(_capped("\n".join(told), max(state_limit // 2, min(state_limit, room))))
+    lines += where_lines + says_lines
     skip = just_fired.id if just_fired is not None else None
     happened = [
         t for t in character.triggers if t.id != skip and f"{character.id}/{t.id}" in facts.fired

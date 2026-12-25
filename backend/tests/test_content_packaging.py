@@ -18,7 +18,8 @@ def test_backend_packages_says_deals_and_hints() -> None:
     characters = load_characters()
     hints = load_hints(characters)
 
-    assert len(says) > 0
+    packaged = json.loads((BACKEND_CONTENT / "says.json").read_text(encoding="utf-8"))["says"]
+    assert len(says) == len(packaged) > 0
     assert len(hints) > 0
     assert sum(len(c.deals) for c in characters.values()) > 0
 

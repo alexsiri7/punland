@@ -3,7 +3,7 @@
 import pytest
 from pydantic import ValidationError
 
-from punland_api.characters import Brief, Character, MustSay, character_from
+from punland_api.characters import Brief, Character, MustSay, Says, character_from
 from punland_api.conversation import Conversation, prepare
 from punland_api.facts import GameFacts, holds
 
@@ -142,7 +142,7 @@ def test_what_the_browser_says_of_the_game_is_kept_short_in_the_prompt() -> None
     # Every model call carries the game's state; a request that sends the most the schema
     # allows must not make each call many times longer than a real game's.
     from punland_api.characters import load_characters
-    from punland_api.conversation import STATE_MAX_CHARS, Conversation, prepare
+    from punland_api.conversation import TOLD_MAX_CHARS, Conversation, prepare
     from punland_api.facts import Story
 
     long = [f"{i:03d} " + "x" * 116 for i in range(200)]
@@ -153,8 +153,31 @@ def test_what_the_browser_says_of_the_game_is_kept_short_in_the_prompt() -> None
     character = load_characters()["bartender"]
     system = prepare(character, Conversation(), "Hi.", frozenset(), facts).messages[0]["content"]
     plain = prepare(character, Conversation(), "Hi.", frozenset(), GameFacts()).messages[0]
-    assert len(system) < len(plain["content"]) + STATE_MAX_CHARS + 200
+    assert len(system) < len(plain["content"]) + TOLD_MAX_CHARS + 700
     assert "199 " not in system
+
+
+@pytest.mark.parametrize("compact", [False, True])
+def test_says_lines_are_told_whole_and_the_told_state_yields_to_them(compact: bool) -> None:
+    # Requirement: Room for the game-wide lines. Scenario: More `says` lines than fit.
+    from punland_api.conversation import game_state
+    from punland_api.facts import Story
+
+    facts = GameFacts(
+        week=1, weekActionsLeft=0, story=Story(charts=[f"{i} " + "c" * 290 for i in range(10)])
+    )
+    says = tuple(Says(text=f"Fact {i}: " + "s" * 900, when=()) for i in range(10))
+    character = Character(id="keeper", name="Keeper", sheet="A keeper.", canned="Hm.")
+
+    def told(lines: tuple[Says, ...]) -> tuple[str, str]:
+        text = game_state(character, facts, lines, compact=compact, include_cat_private=False)
+        return text, text.split("\n- Fact 0")[0]
+
+    _, alone = told(())
+    text, beside = told(says)
+    assert all(f"- {line.text}\n" in f"{text}\n" for line in says)
+    assert len(alone) / 2 <= len(beside) < len(alone)
+    assert "Tonight is show night" in beside
 
 
 def test_a_real_games_state_is_told_in_full_without_flags() -> None:

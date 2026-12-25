@@ -178,6 +178,28 @@ Briefs stay readable during the migration as `extra` text, for any situation the
 - A unique knowledge item held by a character who can't be reached while its question is open is a warning.
 - A question that never opens, and a knowledge item that answers nothing, are warnings.
 
+### What everyone knows: `says.json`
+
+`content/says.json`, which a game may leave out, holds facts about the world that every character is told, in the prompt, while their conditions hold (dialogue spec, "The game in words"):
+
+```jsonc
+{
+  "says": [
+    { "text": "Money in Punland is the Pund." },            // no `when`: always told
+    {
+      "when": [{ "act": "2" }, { "stat": "score", "atLeast": 200 }],
+      "text": "The cat from Literal Village is a rising name."
+    }
+  ]
+}
+```
+
+- **Stats in words, never numbers.** A line is how a stat or a hidden score reaches the characters, so its text says what the number means. A digit in a `text` is a content warning, not an error: the game still plays, and on the dev site and in local builds dev mode lists the warning in its Warnings tab.
+- **Keep them short, and few at once.** Lines that hold are always told whole. They count towards the limit on the game's state in the prompt (`STATE_MAX_CHARS` in the backend's `conversation.py`, less for on-device models), so long ones shorten the rest: the band, the charts, the newest song.
+- **A malformed line** makes the browser refuse the game, as any content problem does. The backend, which reads a bundle on its own, leaves out that line alone and logs it.
+- **Not a knowledge item.** A `common: true` item in `knowledge.json` answers a question the player asks and may have effects. A `says` line answers nothing and does nothing: it only keeps characters right about the world.
+- **Two copies for Tune Story.** The backend deploys with its own, `backend/src/punland_api/content/says.json`, which must be identical to `frontend/src/content/says.json` (`backend/tests/test_content_packaging.py` checks it).
+
 ### Play modes
 
 A conversation plays in one of three modes. The node graph and the rules are the same in all three; only presentation and pacing differ.
