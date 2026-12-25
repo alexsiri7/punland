@@ -155,7 +155,7 @@ const ACCOUNT_SAVE = accountSaveKey(E2E_SESSION.account);
 const saved = JSON.stringify({ version: 1, room: 'opening', savedAt: '2026-11-01T10:00:00.000Z' });
 
 /** Opens /?your-data signed in once (signing out sticks), with the account's save and `more` in this browser. */
-async function openYourData(page: Page, more: Record<string, string> = {}): Promise<{ requests: string[] }> {
+async function openYourData(page: Page, more: Record<string, string> = {}): Promise<{ requests: string[]; tokens: (string | undefined)[] }> {
   await signInIsSetUp(page);
   await page.addInitScript(
     (items) => {
@@ -166,15 +166,17 @@ async function openYourData(page: Page, more: Record<string, string> = {}): Prom
     { [SESSION_KEY]: JSON.stringify(E2E_SESSION), [ACCOUNT_SAVE]: saved, ...more },
   );
   const requests: string[] = [];
+  const tokens: (string | undefined)[] = [];
   await page.route(API('/account/data'), (route) => {
     const method = route.request().method();
     if (method === 'OPTIONS') return route.fallback();
     requests.push(`${method} ${new URL(route.request().url()).search}`);
+    tokens.push(route.request().headers()['authorization']);
     return method === 'DELETE' ? route.fulfill({ status: 204, body: '' }) : route.fulfill({ json: { saves: [{ slot: 0 }] } });
   });
   await page.goto('/?your-data');
   await expect(yourData(page)).toBeVisible();
-  return { requests };
+  return { requests, tokens };
 }
 
 const yourData = (page: Page) => page.getByRole('dialog', { name: 'Your data' });
@@ -227,6 +229,15 @@ test('Changing my mind: nothing is deleted, and the player stays signed in', asy
 });
 
 for (const include of [false, true]) {
+  test(`A game from before sign-in: ${include ? 'downloaded too when ticked' : 'not downloaded unless ticked'}`, async ({ page }) => {
+    const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
+    if (include) await yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' }).check();
+    await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+    await expect(yourData(page).getByRole('status')).toHaveText('Your data has been downloaded.');
+    expect(requests).toEqual([include ? `GET ?player=${OLD_PLAYER}` : 'GET ']);
+    expect(await kept(page, PLAYER_KEY)).toBe(OLD_PLAYER);
+  });
+
   test(`A game from before sign-in: ${include ? 'deleted too when ticked' : 'left alone unless ticked'}`, async ({ page }) => {
     const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
     const box = yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' });
@@ -240,6 +251,30 @@ for (const include of [false, true]) {
     expect(await kept(page, LEGACY_SAVE_KEY)).toBe(include ? null : saved);
   });
 }
+
+test('Someone else signed in from another tab: only the data of the account shown is downloaded and deleted', async ({ page }) => {
+  const { requests, tokens } = await openYourData(page);
+  const other = JSON.stringify({ ...E2E_SESSION, token: 'other-token', name: 'Other Cat', account: 'other-account' });
+  const otherSave = accountSaveKey('other-account');
+  // Storage is all another tab's sign-in changes in this one.
+  await page.evaluate((items) => items.forEach(([key, value]) => localStorage.setItem(key!, value!)), [
+    [SESSION_KEY, other],
+    [otherSave, saved],
+  ]);
+  await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+  await expect(yourData(page).getByRole('status')).toHaveText('Your data has been downloaded.');
+  await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+  await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(yourData(page).getByRole('status')).toContainText('The data of E2E Cat has been deleted.');
+  await page.screenshot({ path: test.info().outputPath('your-data-other-account.png') });
+  expect(requests).toEqual(['GET ', 'DELETE ']);
+  expect(tokens).toEqual(Array(2).fill(`Bearer ${E2E_SESSION.token}`));
+  expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
+  expect(await kept(page, SESSION_KEY)).toBe(other);
+  expect(await kept(page, otherSave)).toBe(saved);
+  await yourData(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('Signed in as Other Cat')).toBeVisible();
+});
 
 test('A deletion the server refuses: says so, and the player stays signed in', async ({ page, problems }) => {
   await openYourData(page);

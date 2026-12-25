@@ -186,18 +186,29 @@ export async function testSignIn(sub: string, options: Partial<AuthOptions> = {}
   return session;
 }
 
-/** This browser's session, while it lasts (with a minute to spare). */
-export function currentSession(options: Partial<AuthOptions> = {}): Session | null {
-  const { storage, now } = defaults(options);
+/** The session this browser keeps, expired or not. */
+function storedSession(storage: Storage | null): Session | null {
   try {
-    const raw = storage?.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const session: unknown = JSON.parse(raw);
-    if (!isSession(session)) return null;
-    return session.expires_at * 1000 - 60_000 > now() ? session : null;
+    const session: unknown = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
+    return isSession(session) ? session : null;
   } catch {
     return null;
   }
+}
+
+/** This browser's session, while it lasts (with a minute to spare). */
+export function currentSession(options: Partial<AuthOptions> = {}): Session | null {
+  const { storage, now } = defaults(options);
+  const session = storedSession(storage);
+  return session && session.expires_at * 1000 - 60_000 > now() ? session : null;
+}
+
+/**
+ * Whether this browser is still `account`'s: not signed out, nor signed in as someone else, in
+ * another tab. An expired session still counts, so a long game goes on being saved here.
+ */
+export function holdsAccount(account: string, options: Partial<AuthOptions> = {}): boolean {
+  return storedSession(defaults(options).storage)?.account === account;
 }
 
 /** The headers that say who is playing: the session, if any. */
@@ -362,10 +373,19 @@ export async function clearNativeSignIn(options: Partial<AuthOptions> = {}): Pro
 export function signOut(options: Partial<AuthOptions> = {}): void {
   const { storage } = defaults(options);
   try {
-    // Expired or not: its account's copy goes too.
-    const session: unknown = JSON.parse(storage?.getItem(SESSION_KEY) ?? 'null');
+    const session = storedSession(storage);
     storage?.removeItem(SESSION_KEY);
-    if (isSession(session)) storage?.removeItem(accountSaveKey(session.account));
+    if (session) storage?.removeItem(accountSaveKey(session.account));
+  } catch {
+    // ignore
+  }
+}
+
+/** Signs `account` out if it is the one signed in, and forgets its game; another account's session and game stay. */
+export function forgetAccount(account: string, options: Partial<AuthOptions> = {}): void {
+  if (holdsAccount(account, options)) return signOut(options);
+  try {
+    defaults(options).storage?.removeItem(accountSaveKey(account));
   } catch {
     // ignore
   }

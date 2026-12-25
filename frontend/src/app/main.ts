@@ -4,8 +4,8 @@ import '../presentation/style.css';
 import type { AnnieRef } from './chatEdits';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
-import { accountSaveKey, type Session } from '../services/auth';
-import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
+import type { Session } from '../services/auth';
+import { accountSaves, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
@@ -121,7 +121,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
-  const store = savesFor(game.id, new BackendSaveStore(new LocalSaveStore(undefined, accountSaveKey(player.account))));
+  const store = savesFor(game.id, accountSaves(player.account));
   preloadRenderer(window);
   showTitleBackdrop(registry);
   await initTitleScreen(document, {

@@ -1,11 +1,11 @@
 import { apiBase } from './api';
-import { authHeaders } from './auth';
 import { PLAYER_KEY } from './player';
 import { SAVE_KEY } from './save';
 import { safeLocalStorage } from './storage';
 
 // The player's own data (accounts spec, "Your data"): GET and DELETE /account/data, for the whole
-// account. `player` is the anonymous id of a game from before sign-in, to include that game too.
+// account. `token` is the session's that the player was shown: another tab may have signed in as
+// someone else since, whose data this must not touch. `player` is the anonymous id of a game from before sign-in, to include that game too.
 
 /** The query parameter that opens "Your data" on the title screen (/?your-data). */
 export const YOUR_DATA = 'your-data';
@@ -16,24 +16,23 @@ export type DataProblem = 'signed-out' | 'failed';
 export interface AccountDataOptions {
   base: string;
   fetch: typeof globalThis.fetch;
-  headers: Record<string, string>;
 }
 
-async function request(method: 'GET' | 'DELETE', player: string | null, options: Partial<AccountDataOptions>): Promise<Response | DataProblem> {
+async function request(method: 'GET' | 'DELETE', token: string, player: string | null, options: Partial<AccountDataOptions>): Promise<Response | DataProblem> {
   const fetch = options.fetch ?? globalThis.fetch.bind(globalThis);
   const query = player === null ? '' : `?${new URLSearchParams({ player })}`;
   const res = await fetch(`${options.base ?? apiBase()}/account/data${query}`, {
     method,
-    headers: options.headers ?? authHeaders(),
+    headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 401) return 'signed-out';
   return res.ok ? res : 'failed';
 }
 
 /** Everything the backend keeps of the account, as a JSON file. */
-export async function downloadData(player: string | null, options: Partial<AccountDataOptions> = {}): Promise<Blob | DataProblem> {
+export async function downloadData(token: string, player: string | null, options: Partial<AccountDataOptions> = {}): Promise<Blob | DataProblem> {
   try {
-    const res = await request('GET', player, options);
+    const res = await request('GET', token, player, options);
     // The body is read here, so a download that breaks off part-way is a failure too.
     return typeof res === 'string' ? res : await res.blob();
   } catch {
@@ -42,9 +41,9 @@ export async function downloadData(player: string | null, options: Partial<Accou
 }
 
 /** Deletes it. It may take a while: the backend waits for a chat turn still being answered. */
-export async function deleteData(player: string | null, options: Partial<AccountDataOptions> = {}): Promise<'deleted' | DataProblem> {
+export async function deleteData(token: string, player: string | null, options: Partial<AccountDataOptions> = {}): Promise<'deleted' | DataProblem> {
   try {
-    const res = await request('DELETE', player, options);
+    const res = await request('DELETE', token, player, options);
     return typeof res === 'string' ? res : 'deleted';
   } catch {
     return 'failed';

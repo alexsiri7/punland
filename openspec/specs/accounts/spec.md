@@ -142,6 +142,14 @@ Deleting SHALL ask for confirmation first, and SHALL then sign this browser out 
 - WHEN the player is asked to confirm the deletion and keeps their data
 - THEN nothing is deleted, and they stay signed in
 
+#### Scenario: Someone else signed in from another tab
+- WHEN "Your data" is open for one account, another tab signs in as someone else, and the player then downloads or deletes the data
+- THEN it is the data of the account it was opened for, and the other account's data, session and save in this browser are untouched
+
+#### Scenario: A game still open in another tab
+- WHEN a player deletes their data while a game of theirs is still open in another tab of the browser, and that game saves after they are signed out or someone else is signed in
+- THEN the save is kept neither in the browser nor behind the backend, under either account
+
 #### Scenario: Deleting during a chat turn
 - WHEN a player's data is deleted while a character is still answering them, or they start talking to a character while the deletion runs
 - THEN that conversation is not kept once the answer is done

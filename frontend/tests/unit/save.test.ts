@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isSaveFor, isSaveGame, type SaveGame } from '../../src/domain';
-import { BackendSaveStore, LocalSaveStore, PUT_GAP_MS, RETRY_MS, RETRY_TRIES, SAVE_KEY, savesFor } from '../../src/services/save';
+import { accountSaves, BackendSaveStore, LocalSaveStore, PUT_GAP_MS, RETRY_MS, RETRY_TRIES, SAVE_KEY, savesFor } from '../../src/services/save';
+import { accountSaveKey, forgetAccount, SESSION_KEY } from '../../src/services/auth';
 
 const game: SaveGame = { version: 1, room: 'opening', savedAt: '2026-10-24T12:00:00.000Z' };
 
@@ -240,5 +241,58 @@ describe('saves belong to a game', () => {
     const local = new LocalSaveStore();
     await savesFor('lighthouse', local).save(game);
     expect(await local.load()).toEqual({ ...game, gameId: 'lighthouse' });
+  });
+});
+
+// Accounts spec, "Deleting your data", scenario "A game still open in another tab".
+describe("an account's saves", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const signIn = (account: string, expires_at = 4_102_444_800) =>
+    localStorage.setItem(SESSION_KEY, JSON.stringify({ token: `${account}-token`, expires_at, name: account, email: `${account}@example.com`, site: 'prod', account }));
+
+  /** `me`'s open game: saves once now, and answers what each PUT was authorized by. */
+  async function saving(): Promise<(string | null)[]> {
+    const puts: (string | null)[] = [];
+    const store = accountSaves('me', {
+      base: 'https://api',
+      page: null,
+      fetch: async (_url, init) => {
+        puts.push(new Headers(init?.headers).get('Authorization'));
+        return new Response(null, { status: 204 });
+      },
+    });
+    void store.save(game);
+    await vi.runAllTimersAsync();
+    return puts;
+  }
+
+  it('are kept here and behind the backend while they are signed in', async () => {
+    signIn('me');
+    expect(await saving()).toEqual(['Bearer me-token']);
+    expect(localStorage.getItem(accountSaveKey('me'))).not.toBeNull();
+  });
+
+  it('are still kept here once the session has expired', async () => {
+    signIn('me', 0);
+    await saving();
+    expect(localStorage.getItem(accountSaveKey('me'))).not.toBeNull();
+  });
+
+  it.each([
+    ['nobody is signed in', () => {}],
+    ['someone else is signed in', () => signIn('other')],
+  ])('are not brought back by a game still open when %s', async (_, then) => {
+    signIn('me');
+    await saving();
+    forgetAccount('me');
+    then();
+    expect(await saving()).toEqual([null]);
+    expect(localStorage.getItem(accountSaveKey('me'))).toBeNull();
+    expect(localStorage.getItem(accountSaveKey('other'))).toBeNull();
   });
 });
