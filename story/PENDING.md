@@ -31,7 +31,7 @@ Containers only; their scenes are all `draft` and are in canon.
 
 - **The Arrival's synopsis says "The bus drops the cat off".** It contradicts the scene's
   own lines and the new coach station entry, which canon follows (a coach, at the coach
-  station). The art-direction note says the same ("a bus drops the teenage cat off in
+  station). The art-direction note says the same ("a bus drops the cat off in
   front of the pub/venue") and is overridden the same way.
 - The open-questions note still asks whether the coach station is a walkable room and
   whether the cop stays there, and says "Maybe a map". The new coach station and map

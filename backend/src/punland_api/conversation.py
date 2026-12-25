@@ -58,7 +58,7 @@ HISTORY_SENT = config.HISTORY_EXCHANGES
 LINE_MAX = config.LINE_MAX_CHARS
 
 THE_CAT = (
-    "You are talking to a teenage cat from Literal Village, new in Punland, "
+    "You are talking to a cat in his mid-twenties from Literal Village, new in Punland, "
     "who wants to make it as a musician."
 )
 # A line is one line on screen (play-test 2026-12-10: Haiku wrote an answer, a restatement and a
@@ -77,7 +77,8 @@ def the_cat(facts: GameFacts) -> str:
     if len(facts.talked) < NEW_WHILE_TALKED:
         return THE_CAT
     return (
-        "You are talking to a teenage cat from Literal Village who wants to make it as a musician."
+        "You are talking to a cat in his mid-twenties from Literal Village "
+        "who wants to make it as a musician."
     )
 
 
@@ -2640,7 +2641,8 @@ CAT_BRAIN_SYSTEM = (
     "the other person, NEVER ask the other person about your own band/guitar/songs as if they "
     "were theirs, and NEVER refer to the other person in the third person (say 'you', never "
     "'the Colonel' or 'the bartender' when talking to them!).\n"
-    "CHARACTER: Teenage cat from Literal Village trying to make it as a musician in Punland. "
+    "CHARACTER: A cat in his mid-twenties, from Literal Village, trying to make it as a "
+    "musician in Punland. "
     "100% literal: ZERO puns, idioms, or jokes (never cat puns, never echo the other person's "
     "puns). Plain spoken English only (no markdown, asterisks, brackets, or stage directions). "
     "Every option MUST be UNDER 75 CHARACTERS.\n"

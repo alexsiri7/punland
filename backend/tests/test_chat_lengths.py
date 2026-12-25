@@ -1,6 +1,7 @@
 """Improv chat lengths: the player's reply, the character's line, the history each call is sent."""
 
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -117,6 +118,18 @@ def test_the_cat_is_new_in_punland_only_while_he_hardly_knows_anyone() -> None:
     assert "new in Punland" in conversation.the_cat(GameFacts())
     known = GameFacts(talked=["bartender", "cop", "mayor"])
     assert "new in Punland" not in conversation.the_cat(known)
+
+
+def test_the_cat_is_an_adult_in_every_prompt() -> None:
+    # Requirement: Paws is in his mid-twenties (owner, 2026-12-25); Act 4 can end in a romance.
+    from punland_api.facts import GameFacts
+
+    known = GameFacts(talked=["bartender", "cop", "mayor"])
+    for prompt in (conversation.the_cat(GameFacts()), conversation.the_cat(known)):
+        assert "mid-twenties" in prompt
+    source = Path(conversation.__file__).parent
+    for path in sorted(source.rglob("*.py")):
+        assert "teenage" not in path.read_text().lower(), path.name
 
 
 def test_a_musician_is_told_the_band_line_up_and_where_the_cat_is() -> None:

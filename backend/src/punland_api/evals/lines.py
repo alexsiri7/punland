@@ -231,9 +231,9 @@ def old_lines(since: str, content: Path = CONTENT) -> set[str]:
 
 
 RULES = """You review the stored lines of Tune Story, a comic point-and-click adventure in the
-style of the classic LucasArts games. Paws, a teenage cat from Literal Village (a place where
-everyone takes words literally), comes to Punland to make it as a musician. Everything in Punland
-runs on puns. The player clicks on things and characters; Paws or a character then says a stored
+style of the classic LucasArts games. Paws, a cat in his mid-twenties from Literal Village (a place
+where everyone takes words literally), comes to Punland to make it as a musician. Everything in
+Punland runs on puns. The player clicks on things and characters; Paws or a character then says a stored
 line. Good lines are short, dry and funny, and trust the player.
 
 Flag a line only when it clearly breaks one of these rules:
