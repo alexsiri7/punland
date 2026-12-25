@@ -285,14 +285,14 @@ function collectTalks(file: string, field: string, value: unknown, into: Map<str
  */
 function talkedTo(
   files: ContentFiles,
-  conversations: readonly Field[],
+  conversations: Readonly<Record<string, Conversation>>,
   visited: Readonly<Record<string, Room>>,
 ): Map<string, string> {
   const talks = new Map<string, string>();
   for (const [path, value] of Object.entries(files)) collectTalks(path, "", value, talks);
-  for (const conversation of conversations) {
-    const improv = conversation.get("nodes").elements.find((node) => node.get("type").value === "improv");
-    if (improv) collectTalks(improv.file, improv.path, { talk: conversation.get("character").value }, talks);
+  for (const [id, { character, nodes }] of Object.entries(conversations)) {
+    if (!talks.has(character) && Object.values(nodes).some((node) => node.type === "improv"))
+      talks.set(character, `content/conversations/${id}.json`);
   }
   for (const [id, { hotspots }] of Object.entries(visited)) collectTalks(ROUTINES_FILE, `(visiting ${id})`, hotspots, talks);
   return talks;
@@ -619,7 +619,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
     const character = Object.hasOwn(characters, id)
       ? characters[id]
       : undefined;
-    readSheet(field, id, character, known, conditions);
+    readSheet(field, id, character, known, conditions, readHints);
   }
   const protagonist = {
     name: known.protagonist,
@@ -674,7 +674,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
   }).rooms;
   if (withSheets) {
     const sheetIds = new Set(sheetFiles.map(({ id }) => id));
-    for (const [id, talk] of talkedTo(files, conversationFiles.map(({ field }) => field), visited)) {
+    for (const [id, talk] of talkedTo(files, conversations, visited)) {
       if (known.character.has(id) && !sheetIds.has(id))
         issues.push({ file: `characters/${id}.json`, field: "", message: `is missing, and "${id}" is talked to in ${talk}` });
     }

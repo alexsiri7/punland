@@ -273,7 +273,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     const improvising = withUsher((files) => {
       files['content/conversations/usher.json'] = { character: 'usher', entry: 'chat', nodes: [{ id: 'chat', type: 'improv' }] };
     });
-    expect(validateContent(improvising, { withSheets: true })).toEqual(missingUsher('content/conversations/usher.json nodes[0]'));
+    expect(validateContent(improvising, { withSheets: true })).toEqual(missingUsher('content/conversations/usher.json'));
   });
 
   it('warns of a key no entry of a sheet has, whichever list it is in (#573)', () => {
@@ -287,7 +287,15 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
       triggers: { id: 'x', condition: 'x', notYet: [{ text: 'x', wehn: [] }] },
       knowledge: { id: 'x', answers: [], fact: 'x', line: 'x' },
       questions: { id: 'x', text: 'x' },
-      deals: { id: 'y', asks: 'x', line: 'x', notYet: [{ text: 'x', wehn: [] }], hints: [{ text: 'x', wehn: [], after: { step: 1 } }] },
+      deals: {
+        id: 'y',
+        asks: 'x',
+        line: 'x',
+        notYet: [{ text: 'x', wehn: [] }],
+        hints: [{ text: 'x', wehn: [], after: { steps: 1 } }],
+        gives: { line: 'x', wehn: [] },
+        reveal: { lnie: 'x' },
+      },
     };
     const misspelled = withEdit('characters/cop.json', (sheet) => {
       for (const [list, entry] of Object.entries(entries)) sheet[list] = [{ ...entry, wehn: [] }];
@@ -299,15 +307,31 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
         'triggers[0].notYet[0].wehn',
         'deals[0].notYet[0].wehn',
         'deals[0].hints[0].wehn',
-        'deals[0].hints[0].after.step',
+        'deals[0].gives.wehn',
+        'deals[0].reveal.lnie',
       ].sort(),
     );
+  });
+
+  it('refuses a misspelled key in a sheet deal that would cost the character its sheet (#573)', () => {
+    const copy = structuredClone(allFiles) as Record<string, Json>;
+    const character = copy['content/characters.json']!.characters.find((c: Json) => c.deals?.length && !c.deals[0].choose);
+    const { id, asks, gives, reveal, notYet, done } = character.deals[0];
+    const deal = { id, asks, line: gives.line, reveal_line: reveal?.line, notYet, done };
+    const file = `characters/${character.id}.json`;
+    const problemsWith = (extra: Json) => {
+      copy[file]!.deals = [{ ...deal, ...extra }];
+      return validateContent(copy).map((issue) => `${issue.file} ${issue.field}`);
+    };
+    expect(problemsWith({ gives: { line: 'x' }, hints: [{ text: 'x', after: { steps: 1 } }] })).toEqual([]);
+    expect(problemsWith({ gives: { lien: 'x' } })).toEqual([`${file} deals[0].gives.line`]);
+    expect(problemsWith({ hints: [{ text: 'x', after: { steps: 1, step: 2 } }] })).toEqual([`${file} deals[0].hints[0].after.step`]);
   });
 
   it('takes the keys of a sheet entry that only the backend reads', () => {
     const backendKeys = withEdit('characters/cop.json', (sheet) => {
       sheet.triggers = [{ id: 'x', condition: 'x', useItem: 'x' }];
-      sheet.deals = [{ id: 'y', asks: 'x', line: 'x', show: [], reveal: { line: 'x' }, gives: { line: 'x' }, reaches: 'x' }];
+      sheet.deals = [{ id: 'y', asks: 'x', line: 'x', show: [], reveal: { when: [], effects: [], line: 'x' }, gives: { effects: [], line: 'x' }, reaches: 'x' }];
     });
     expect(readContent(backendKeys).warnings.filter(({ file }) => file === 'characters/cop.json')).toEqual([]);
   });

@@ -1,4 +1,4 @@
-import type { ActId, Brief, Character, CharacterId, Condition, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, DealGives, DealReveal, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -154,25 +154,35 @@ const DEAL_KEYS = {
   not_yet: true,
 } satisfies Keys<SheetDeal, 'show' | 'reveal' | 'gives' | 'reaches' | 'not_yet'>;
 const HINT_KEYS = { after: true, text: true } satisfies Keys<HintStep>;
-const HINT_AFTER_KEYS = { steps: true, asks: true } satisfies Keys<HintStep['after']>;
+const GIVES_KEYS = { effects: true, line: true } satisfies Keys<DealGives>;
+const REVEAL_KEYS = { when: true, effects: true, line: true } satisfies Keys<DealReveal>;
 
 /** Every key of `T`, and the `More` that only the backend reads or that have a check of their own. */
 type Keys<T, More extends string = never> = Record<keyof T | More, true>;
 
-/**
- * Whether `field` is an object, warning of each key it has that isn't in `keys`. A warning, not a
- * problem: a bundle of a newer minor schema version may have keys this engine doesn't know.
- */
+/** Whether `field` is an object, warning of each key it has that isn't in `keys`. */
 function objectOf(field: Field, keys: Readonly<Record<string, true>>): boolean {
   if (!field.object()) return false;
-  for (const key of Object.keys(field.value ?? {})) {
+  warnUnknownKeys(field, keys);
+  return true;
+}
+
+/**
+ * Warns of each key of the object `field` that isn't in `keys`. A warning, not a problem: a bundle
+ * of a newer minor schema version may have keys this engine doesn't know.
+ */
+function warnUnknownKeys(field: Field, keys: Readonly<Record<string, true>>): void {
+  if (!isRecord(field.value)) return;
+  for (const key of Object.keys(field.value)) {
     if (!Object.hasOwn(keys, key)) field.get(key).warn('is not a key a character sheet has here, and is ignored');
   }
-  return true;
 }
 
 /** The condition reader from `validate.ts`, passed in so `sheets.ts` shares its exact rules. */
 export type ReadConditions = (list: Field, known: Known, inWorld?: boolean) => Condition[];
+
+/** The hint ladder reader from `validate.ts`, passed in like `ReadConditions`. */
+export type ReadHints = (list: Field, known: Known) => HintStep[];
 
 /**
  * Reads one character sheet, checking its shape, every `when` condition, item/knowledge/question
@@ -184,6 +194,7 @@ export function readSheet(
   character: Character | undefined,
   known: Known,
   readConditions: ReadConditions,
+  readHints: ReadHints,
 ): CharacterSheet {
   if (!known.character.has(id)) {
     file.problem(`"${id}" is not a known character`);
@@ -356,9 +367,13 @@ export function readSheet(
       const { notYet, valid: notYetOk } = readSheetNotYet(entry.get('notYet'), known, readConditions);
       dealNotYetValid.push(notYetOk);
       const done = entry.get('done').optional((f) => f.text());
-      for (const hint of entry.get('hints').elements) {
-        if (objectOf(hint, HINT_KEYS)) objectOf(hint.get('after'), HINT_AFTER_KEYS);
-      }
+      const hints = entry.get('hints').optional((list) => {
+        for (const hint of list.elements) warnUnknownKeys(hint, HINT_KEYS);
+        return readHints(list, known);
+      });
+      entry.get('reveal').optional((reveal) => objectOf(reveal, REVEAL_KEYS));
+      // The backend refuses the whole sheet for a `gives` without its line.
+      entry.get('gives').optional((gives) => objectOf(gives, GIVES_KEYS) && gives.get('line').text());
       const choices = entry.get('choices').optional((l) => l.list((c) => c.id('instrument', known.instrument)));
       return {
         id: dealId,
@@ -368,6 +383,7 @@ export function readSheet(
         ...(notYet !== undefined && { notYet }),
         ...(done !== undefined && { done }),
         ...(choices !== undefined && { choices }),
+        ...(hints !== undefined && { hints }),
       };
     });
   });
