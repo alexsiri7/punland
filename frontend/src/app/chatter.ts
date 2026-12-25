@@ -1,4 +1,4 @@
-import { CHATTER_EVERY_MS, CHATTER_GAP_MS, chatterKey, inEarshot, noticeSeed, pickChatter, type RoomChatter } from '../domain';
+import { CHATTER_EVERY_MS, CHATTER_GAP_MS, type CharacterId, chatterKey, inEarshot, noticeSeed, pickChatter, type RoomChatter } from '../domain';
 import type { Renderer } from '../presentation/renderer';
 import { canOverhear } from '../rules';
 import type { Noticing } from './notice';
@@ -23,8 +23,8 @@ export function overhearing(
   now: {
     /** Whether a line is up. */
     saying(): boolean;
-    /** Whether something over the room, such as a panel or a chat's drawer, keeps its characters' lines from the player. */
-    unheard(): boolean;
+    /** Whether something over the room, such as a panel, a chat's drawer or an online post, keeps the character's lines from the player. */
+    unheard(by: CharacterId): boolean;
     /** Whether the player asked for reduced motion. */
     still(): boolean;
   },
@@ -39,7 +39,7 @@ export function overhearing(
 
   /** Who takes part and where, while the player may hear them; null otherwise. */
   const within = (chatter: RoomChatter) => {
-    if (now.unheard() || !canOverhear(session.content, session.state, chatter)) return null;
+    if (chatter.between.some(now.unheard) || !canOverhear(session.content, session.state, chatter)) return null;
     const speakers = noticing.gathered(chatter.between);
     return speakers && inEarshot(speakers.map(({ at }) => at), noticing.player()) ? speakers : null;
   };
