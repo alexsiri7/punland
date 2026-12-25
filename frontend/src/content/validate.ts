@@ -86,6 +86,7 @@ import {
   type PropStateChange,
   type QueueConfig,
   type RoomCall,
+  type RoomChatter,
   type RoomProp,
   type SeatId,
   type Serves,
@@ -2950,6 +2951,9 @@ function readRoom(room: Field, everywhere: Known): Room {
       };
     }),
   );
+  const chatter = room
+    .get("chatter")
+    .optional((field) => readChatter(field, known, everywhere));
   return {
     world,
     model,
@@ -2969,6 +2973,7 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(props !== undefined && { props }),
     ...(onStart !== undefined && { onStart }),
     ...(calls !== undefined && { calls }),
+    ...(chatter !== undefined && { chatter }),
   };
 }
 
@@ -3025,6 +3030,56 @@ function checkHands(
             `it may still be holding "${objects[0]}" here, which vanishes: put it down or away first`,
           );
     });
+  });
+}
+
+/** A room's `chatter`: ids unique in it, each between two characters or more, who alone say its lines. */
+function readChatter(
+  list: Field,
+  known: Known,
+  everywhere: Known,
+): RoomChatter[] {
+  const seen = new Set<string>();
+  return list.list((entry): RoomChatter => {
+    const idField = entry.get("id");
+    const id = idField.text();
+    if (id && !DEAL_ID.test(id))
+      idField.problem("must be letters, digits, - or _ (at most 64)");
+    else if (id && seen.has(id))
+      idField.problem("is used by another chatter of the room");
+    seen.add(id);
+    const betweenField = entry.get("between");
+    const between: CharacterId[] = [];
+    betweenField.list((field) => {
+      const character = field.id("character", known.character);
+      if (between.includes(character)) field.problem("is listed twice");
+      between.push(character);
+    });
+    if (between.length < 2)
+      betweenField.problem("must be two characters or more");
+    const when = entry.get("when").optional((field) => conditions(field, known));
+    const linesField = entry.get("lines");
+    const lines = linesField.list((line) => {
+      const byField = line.get("by");
+      const by = byField.id("character", known.character);
+      if (known.character.has(by) && !between.includes(by))
+        byField.problem(`"${by}" is not in the chatter's between`);
+      return { by, say: named(line.get("say").text(), everywhere) };
+    });
+    if (lines.length === 0) linesField.problem("must have a line");
+    const once = entry.get("once").optional((field) => field.boolean());
+    const everyField = entry.get("everyMs");
+    const everyMs = everyField.optional((field) => field.number());
+    if (everyMs !== undefined && everyMs < 1_000)
+      everyField.problem("must be at least 1000 ms");
+    return {
+      id,
+      between,
+      ...(when !== undefined && { when }),
+      lines,
+      ...(once !== undefined && { once }),
+      ...(everyMs !== undefined && { everyMs }),
+    };
   });
 }
 

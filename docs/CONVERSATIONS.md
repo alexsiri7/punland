@@ -212,6 +212,8 @@ A conversation plays in one of three modes. The node graph and the rules are the
 
 The conversation's `play` is the default. An effect may override it: `{ "converse": "sheryl-talk", "play": "cutscene" }`. A node may set `play` to switch mode mid-conversation, for example a cutscene that ends in a chat. That is what a `chat` effect followed by `talk` does today.
 
+**Overheard chatter is not a conversation graph.** What characters in a room say to each other as the player comes by is written on the room (`Room.chatter`, schema 1.104, scenes spec "Overheard chatter"). It has no choices, effects or improv, and it must never take the player's input, whereas a `room` conversation holds it between lines. It is still written once: a moment that does something, or that the player takes part in, is a conversation.
+
 ### Starting a conversation
 
 - **New effect** `{ converse: ConversationId, at?: NodeId, play?: Mode }`. It replaces `talk` (a character's improv) and `chat` (a cutscene in the panel). A hotspot's `talk` interaction becomes `converse`.

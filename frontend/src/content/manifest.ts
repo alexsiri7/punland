@@ -158,8 +158,10 @@ export interface Manifest {
  * not placed there, while its `when` holds (the "Pspsps" from the back alley).
  * And 103 a written chat topic's `when`: the cat can only ask it while its conditions hold; and its
  * `gives`: what the player gets as its reply is said (an item, an objective, a fact, a place on the map).
+ * And 104 a room's `chatter`: what characters placed in it say to each other, for the player to
+ * overhear as he comes by, while its `when` holds.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 103 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 104 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -63,7 +63,7 @@ export interface SaveGame {
   back?: SavedPlace;
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; absent in older saves: none moved. */
   placed?: Record<string, SavedPoint>;
-  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>`; absent in older saves, and when none have: none. */
+  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>`, and the `once` chatter heard, as `chatter:<room>/<id>`; absent in older saves, and when none have: none. */
   fired?: string[];
   /** The characters' deals that have been stated (revealed), as `<character>/<deal>` (schema 1.47); absent in older saves, and when none have: none. */
   stated?: string[];

@@ -81,7 +81,7 @@ export interface GameState {
   pastGoals?: string[];
   /** The rooms the player has been in. */
   visited: string[];
-  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>` (domain/content.ts firedKey). */
+  /** The characters' triggers (and once-deals) that have fired, as `<character>/<id>` (domain/content.ts firedKey), and the `once` chatter heard (domain/chatter.ts chatterKey). */
   fired: string[];
   /** The characters' deals that have been stated (revealed), as `<character>/<deal>` (schema 1.47); none when left out. */
   stated?: string[];
@@ -215,7 +215,8 @@ export interface GameState {
     /** Whether no way round existed after waiting GIVE_WAY_MS, so the player walks on without deadlocking (#521). */
     yielded?: true;
   } | null;
-  saying: { line: string; by: Speaker } | null;
+  /** The line said last; `overheard`: the room's chatter (its id) it is of, which walking doesn't cut short. */
+  saying: { line: string; by: Speaker; overheard?: string } | null;
   /** A `wait` effect counting down: then the rest of its effects run, as an interaction with `hotspot` if it is set. */
   /** A wait under way, and the effects after it; `line` when it holds a line up, which "." may skip. */
   cue: { ms: number; effects: Effect[]; hotspot: string | null; line?: true } | null;

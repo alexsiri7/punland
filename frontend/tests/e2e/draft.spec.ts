@@ -1,22 +1,8 @@
-import { deflateRawSync } from 'node:zlib';
 import { expect, test, SAVE_KEY } from './fixtures';
-import { bundleProblem, conversation, game, stubDialogue, tuneStoryBundle } from './play';
+import { bundleProblem, conversation, draftUrl, game, stubDialogue } from './play';
 
 // Acceptance tests for "Playing a draft" in openspec/specs/scenes/spec.md: Annie's Play button
 // opens the game with the author's draft and where to start carried in the link's fragment.
-
-type Json = Record<string, any>;
-
-/** The page Annie opens: the draft's files (manifest, content, registry) and its start, in the fragment. */
-function draftUrl(start: Json, edit?: (files: Json) => void): string {
-  const bundle = tuneStoryBundle();
-  const files: Json = { 'manifest.json': bundle.manifest };
-  for (const [path, json] of Object.entries(bundle.json))
-    if (!path.startsWith('characters/')) files[path] = structuredClone(json);
-  edit?.(files);
-  const packed = deflateRawSync(Buffer.from(JSON.stringify({ files, start }))).toString('base64url');
-  return `/#draft=${packed}`;
-}
 
 test('Playing a cutscene from Annie', async ({ page }) => {
   // Requirement: Playing a draft. A draft played at a room's cutscene starts a new game in that

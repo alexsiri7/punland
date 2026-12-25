@@ -1370,7 +1370,7 @@ export function createDialoguePanel(
           } else close();
         });
       }
-    } else if (event.type === 'said') {
+    } else if (event.type === 'said' && !event.overheard) {
       if (event.by !== 'player') {
         lastSpoken = { character: event.by, line: event.line };
         lastMine = null;

@@ -32,6 +32,7 @@ import { frameShots } from './framing';
 import { createMirror } from './mirror';
 import { notice } from './notice';
 import { calling } from './calls';
+import { overhearing } from './chatter';
 import { thinking } from './think';
 import { patrols } from './patrol';
 import { undoable } from './chatUndo';
@@ -249,6 +250,12 @@ export async function playGame(
       talking: (who: string, talking: boolean) => renderer.setTalking?.(who, talking),
     },
   );
+  // Characters of the room talking to each other; after the animation, whose `idle` ends a line cut short.
+  const chatter = overhearing(session, renderer, rounds, noticing, {
+    saying: () => mirror.saying(),
+    locked: () => ui.locked?.() ?? false,
+    still: () => reducedMotion?.matches ?? false,
+  });
   const shots = frameShots(
     session,
     (hotspot) => {
@@ -604,8 +611,9 @@ export async function playGame(
     touched = event.pointerType === 'touch';
     let run = false;
     if (touched) {
-      // A tap while a line is up skips it, as "." does, also in a cutscene, and does nothing else.
-      if (mirror.saying()) {
+      // A tap while a line is up skips it, as "." does, also in a cutscene, and does nothing else;
+      // not one he only overhears, which doesn't keep him from walking on.
+      if (mirror.saying() && session.state.saying?.overheard === undefined) {
         lastTap = null;
         session.dispatch({ type: 'skip' });
         return;
@@ -748,6 +756,8 @@ export async function playGame(
     if (!ui.paused() && !session.paused) {
       rounds.frame(dtMs);
       noticing.frame(dtMs);
+      // First, so that neither a thought nor a call comes in between two of its lines.
+      chatter.frame(dtMs);
       thoughts.frame(dtMs);
       calls.frame(dtMs);
     }

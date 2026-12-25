@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { inflateSync } from 'node:zlib';
+import { deflateRawSync, inflateSync } from 'node:zlib';
 import type { Locator, Page, Route } from '@playwright/test';
 import { seenAt } from '../../src/assets/contract';
 import { type Glb, readGlb } from '../../src/assets/glb';
@@ -1074,4 +1074,15 @@ export async function continueGame(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continue' }).click();
   // The 27 m pub, its crowd and props, takes seconds to load on CI's software rendering.
   await expect(game(page)).toHaveAttribute('data-scene', /\S/, { timeout: 20_000 });
+}
+
+/** The page Annie opens: the draft's files (manifest, content, registry) and its start, in the fragment. */
+export function draftUrl(start: Json, edit?: (files: Json) => void): string {
+  const bundle = tuneStoryBundle();
+  const files: Json = { 'manifest.json': bundle.manifest };
+  for (const [path, json] of Object.entries(bundle.json))
+    if (!path.startsWith('characters/')) files[path] = structuredClone(json);
+  edit?.(files);
+  const packed = deflateRawSync(Buffer.from(JSON.stringify({ files, start }))).toString('base64url');
+  return `/#draft=${packed}`;
 }

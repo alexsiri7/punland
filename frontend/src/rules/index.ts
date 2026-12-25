@@ -4,6 +4,7 @@ export {
   apply,
   CHAT_DISTANCE,
   canGive,
+  canOverhear,
   JOIN_QUESTION,
   REVEAL_QUESTION,
   gameSeed,

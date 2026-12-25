@@ -122,6 +122,10 @@ While a cutscene plays, a Skip button SHALL show over the scene, beside the conv
 - WHEN a line is up, also in a cutscene, and the player taps the room on a touch screen
 - THEN the next line, or what comes after, follows at once, and the tap neither walks nor activates anything
 
+#### Scenario: Tapping while a line is overheard
+- WHEN a line of an overheard chatter is up and the player taps the room on a touch screen
+- THEN the tap walks or activates as ever, and skips nothing
+
 ### Requirement: Hotspots
 Rooms SHALL contain hotspots (objects and characters) that show their name on hover and react when clicked.
 
@@ -1108,6 +1112,36 @@ A room MAY have `calls` (schema 1.102): a character the room does not place call
 #### Scenario: Calling during a chat
 - WHEN a call is due while the cat is in a chat
 - THEN it waits until the chat is over
+
+### Requirement: Overheard chatter
+A room MAY have `chatter` (schema 1.104): written lines that characters placed in it say to each other, without the AI. One SHALL play while its conditions hold, all its characters are in the room within 3 m of each other, none walking or busy, and the player is within 6 m of each and in no chat, cutscene, choice or panel. They SHALL turn to each other, and stay where they are only until the last line is over.
+
+#### Scenario: Overhearing two regulars
+- GIVEN a chatter between two regulars at a table in the pub
+- WHEN the cat walks near them
+- THEN their lines come up over them in order, and nothing did while he was across the room
+
+#### Scenario: Walking past
+- WHEN the player walks on while a line is overheard
+- THEN the line stays up, and the next follows while he is still near
+
+#### Scenario: Talking to one of them
+- WHEN the player sets off to one of those talking, or anything else is said
+- THEN their chatter stops at once
+
+### Requirement: Which chatter is overheard
+One chatter SHALL play at a time: of those that could, the one with the most conditions, and each again only its `everyMs` (45 s when left out) after it ended. One marked `once` SHALL be heard to its end once a game, which the save keeps. Overhearing a character SHALL NOT count as talking with them.
+
+#### Scenario: The most specific first
+- GIVEN two chatters that could play, one of them with more conditions
+- WHEN the player comes near
+- THEN the one with more conditions plays
+
+#### Scenario: Heard once
+- GIVEN a chatter marked `once`
+- WHEN it is cut short
+- THEN it may play again later, from its first line
+- AND once its last line has come up it is not heard again in that game, also after the save is resumed
 
 ### Requirement: Playing a draft
 The dev site SHALL play an author's draft from Annie carried in its link's fragment (`#draft=`), with no server between them: the bundle's files, checked as a bundle is and drawn with this site's models, and where to start. It SHALL start a new game in the start's room, past the title screen, and begin with the room cutscene the start names, or with the conversation it names open and no cutscene. A draft SHALL never write the player's save.

@@ -30,6 +30,7 @@ import {
   seedSave,
   skipLines,
   continueGame,
+  draftUrl,
   serveBundle,
   startOutsidePub,
   stubDialogue,
@@ -1482,4 +1483,45 @@ test('The bathroom bin is too full for the mess', async ({ page }) => {
   await useItemOn(page, /bathroom mess/i, /^bin$/i);
   await expect(game(page)).toHaveAttribute('data-say', /not one more chip/i, { timeout: 15_000 });
   await expect(inventoryItem(page, /bathroom mess/i)).toBeAttached();
+});
+
+test('Overhearing two regulars', async ({ page }) => {
+  // Requirement: Overheard chatter. Two regulars at a table say their lines in turn as the cat
+  // walks near, and nothing while he is across the pub.
+  test.slow();
+  const lines = ['That cat was in the Holding Pen again.', 'I paid good money to leave.'];
+  const heard: string[] = [];
+  await page.exposeFunction('heard', (line: string) => heard.push(line));
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      const line = document.querySelector('#game')?.getAttribute('data-say');
+      if (line) (window as unknown as { heard: (l: string) => void }).heard(line);
+    }).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-say'] });
+  });
+  await page.goto(
+    draftUrl({ room: 'pub' }, (files) => {
+      const pub = files['content/rooms/pub.json'];
+      delete pub.onStart;
+      pub.start = { x: 4.5, z: -0.6 };
+      pub.chatter = [
+        {
+          id: 'pen',
+          between: ['pub-regular-badger', 'pub-regular-fox'],
+          lines: [
+            { by: 'pub-regular-badger', say: lines[0] },
+            { by: 'pub-regular-fox', say: lines[1] },
+          ],
+        },
+      ];
+    }),
+  );
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 20_000 });
+  await page.waitForTimeout(1_500);
+  expect(heard.filter((line) => lines.includes(line))).toEqual([]);
+
+  const x = async () => Number((await game(page).getAttribute('data-player'))?.split(',')[0]);
+  await page.keyboard.down('ArrowLeft');
+  await expect.poll(x, { timeout: 30_000 }).toBeLessThan(1.5);
+  await page.keyboard.up('ArrowLeft');
+  await expect.poll(() => heard.filter((line) => lines.includes(line)), { timeout: 20_000 }).toEqual(lines);
 });
