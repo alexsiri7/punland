@@ -610,6 +610,12 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 /** What the player does, which waits while a cutscene's `wait` counts down. */
 const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName']);
 
+/** The hotspot of the player's room with a stored id; null for none. */
+function hotspotHere(content: Content, state: GameState, id: string | null): Hotspot | null {
+  if (id === null) return null;
+  return roomOf(content, state.room).hotspots.find((h) => h.id === id) ?? null;
+}
+
 function step(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   if ((state.cue || state.hidden) && INPUT.has(command.type)) return state;
   // While a song is being written, the player only deals with its candidates, and waits once they are in.
@@ -791,7 +797,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
         ? { ...rest, lastPlaces: { ...rest.lastPlaces, [board.ranking]: seenPlaces } }
         : rest;
       events.push({ type: 'boardClosed', ranking: board.ranking });
-      const on = board.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === board.hotspot) ?? null);
+      const on = hotspotHere(content, state, board.hotspot);
       return runEffects(content, next, board.effects, on, events);
     }
     case 'weekDirected': {
@@ -819,10 +825,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const { namingBand, ...rest } = state;
       const named: GameState = { ...rest, bandName: check.name };
       events.push({ type: 'bandNamed', name: check.name });
-      const on =
-        namingBand.hotspot === null
-          ? null
-          : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
+      const on = hotspotHere(content, state, namingBand.hotspot);
       if (namingBand.effects.length > 0) {
         return runEffects(content, named, namingBand.effects, on, events, 0, 0, state);
       }
@@ -835,10 +838,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       if (!state.namingBand) return state;
       const { namingBand, ...rest } = state;
       events.push({ type: 'bandNameCancelled' });
-      const on =
-        namingBand.hotspot === null
-          ? null
-          : (roomOf(content, state.room).hotspots.find((h) => h.id === namingBand.hotspot) ?? null);
+      const on = hotspotHere(content, state, namingBand.hotspot);
       return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
     }
     case 'answer': {
@@ -847,7 +847,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       if (!prompting || !picked) return state;
       const { prompting: _, ...rest } = state;
       events.push({ type: 'answered', option: command.option });
-      const on = prompting.hotspot === null ? null : (roomOf(content, state.room).hotspots.find((h) => h.id === prompting.hotspot) ?? null);
+      const on = hotspotHere(content, state, prompting.hotspot);
       return runEffects(content, rest, [...picked.effects, ...prompting.effects], on, events, 0, 0, state);
     }
     case 'tieString':
@@ -878,10 +878,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       }
       const cleaned: GameState = savedStrings ? { ...rest, savedStrings } : (({ savedStrings: _, ...s }) => s)(rest);
       events.push({ type: 'stringsClosed', solved: connecting.solved === true });
-      const on =
-        connecting.hotspot === null
-          ? null
-          : (roomOf(content, state.room).hotspots.find((h) => h.id === connecting.hotspot) ?? null);
+      const on = hotspotHere(content, state, connecting.hotspot);
       const after = [...(connecting.solved ? connecting.onSolved : []), ...connecting.effects];
       return after.length > 0 ? runEffects(content, cleaned, after, on, events) : cleaned;
     }
@@ -3411,6 +3408,20 @@ function intoWorld(content: Content, state: GameState, id: string, events: GameE
   return arrive(content, { ...state, journey: { ...state.journey, left } }, place, events);
 }
 
+/** Why the player can't leave where they are yet, and who says so; null when they can. */
+function exitGate(state: GameState): { line: string; by: Parameters<typeof say>[3] } | null {
+  if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+    return {
+      line: "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
+      by: 'cookie-badger',
+    };
+  }
+  if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
+    return { line: 'I should read some more.', by: 'player' };
+  }
+  return null;
+}
+
 /**
  * Opens (or closes when already on it) the current world's map/home screen (e.g. the Phone screen
  * when Online), respecting story locks such as the Cookie-Bridge and Act 3 doomscrolling.
@@ -3420,18 +3431,8 @@ function openWorldMap(content: Content, state: GameState, events: GameEvent[]): 
   const mapRoom = worldMapOf(content, world);
   if (!mapRoom) return state;
   const cleared = hush(select(state, null, events), events);
-  if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
-    return say(
-      content,
-      cleared,
-      "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
-      'cookie-badger',
-      events,
-    );
-  }
-  if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
-    return say(content, cleared, 'I should read some more.', 'player', events);
-  }
+  const gate = exitGate(state);
+  if (gate) return say(content, cleared, gate.line, gate.by, events);
   if (state.room === mapRoom) {
     return runEffects(content, cleared, [{ goBack: true }], null, events);
   }
@@ -3444,19 +3445,10 @@ function openWorldMap(content: Content, state: GameState, events: GameEvent[]): 
  */
 function enterWorld(content: Content, state: GameState, id: string, events: GameEvent[]): GameState {
   if (id !== worldOf(content, state.room).id) {
-    if (state.room === 'cookie-bridge' && !state.flags['cookies-accepted']) {
+    const gate = exitGate(state);
+    if (gate) {
       const cleared = hush(select(state, null, events), events);
-      return say(
-        content,
-        cleared,
-        "Whoa there! You haven't picked a cookie yet — this bridge won't even work without one Strictly Necessary crumb!",
-        'cookie-badger',
-        events,
-      );
-    }
-    if (state.room === 'timeline' && state.act === '3' && !state.goals.includes('find-out')) {
-      const cleared = hush(select(state, null, events), events);
-      return say(content, cleared, 'I should read some more.', 'player', events);
+      return say(content, cleared, gate.line, gate.by, events);
     }
   }
   const world = content.worlds.find((w) => w.id === id);
