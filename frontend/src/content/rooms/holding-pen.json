@@ -753,6 +753,33 @@
               "act": "3"
             },
             {
+              "flag": "bark-show-seen"
+            },
+            {
+              "not": {
+                "flag": "sm-freed"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ladies only, pal. Press can stand at the back.",
+              "by": "rival"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
               "not": {
                 "goal": "clear-name"
               }
@@ -4634,21 +4661,40 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "prime-slot-booked"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "stat": "score",
+                      "atLeast": 400
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "prime-slot-booked"
+              "flag": "bark-on-stage"
             }
           ]
-        },
-        {
-          "stat": "score",
-          "atLeast": 400
         }
       ]
     },
@@ -5199,6 +5245,58 @@
         },
         {
           "zoomOut": true
+        },
+        {
+          "wait": 600
+        },
+        {
+          "say": "You, come up on stage.",
+          "by": "rival",
+          "gesture": "point"
+        },
+        {
+          "move": "fan-radish",
+          "to": {
+            "x": 0.2,
+            "z": -2.75
+          }
+        },
+        {
+          "face": {
+            "x": -0.1,
+            "z": -2.8
+          },
+          "by": "coop-shopper-radish"
+        },
+        {
+          "zoom": "rival"
+        },
+        {
+          "gesture": "take",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "wait": 1800
+        },
+        {
+          "zoomOut": true
+        },
+        {
+          "move": "fan-radish",
+          "to": {
+            "x": -0.85,
+            "z": -0.55
+          }
+        },
+        {
+          "face": {
+            "x": -0.1,
+            "z": -2.8
+          },
+          "by": "coop-shopper-radish"
+        },
+        {
+          "wait": 400
         },
         {
           "set": "bark-show-seen",

@@ -189,6 +189,12 @@ An act's goals SHALL form a tree that grows during play: a goal MAY hold child g
 - WHEN the player looks at the goals, or asks a character about them
 - THEN the children left are neither counted as still to do nor asked about
 
+#### Scenario: One question put to several characters
+- GIVEN a goal whose children all ask the same question in the same words, one of each character
+- WHEN they are shown
+- THEN the player is shown the goal and none of the children, in the list, the count, the news and the cat's thoughts
+- AND each of those characters can still be asked
+
 #### Scenario: Adding a hidden goal
 - GIVEN a hidden goal whose parents are hidden too
 - WHEN an effect adds it
@@ -404,6 +410,11 @@ The player SHALL be able to name and rename the band by clicking the `[BAND NAME
 - GIVEN the band-name prompt is open
 - WHEN the player submits empty text, whitespace only, more than 24 characters, or disallowed symbols
 - THEN the prompt rejects the input and leaves `bandName` unchanged
+
+#### Scenario: A name already on the chart
+- GIVEN the band-name prompt is open
+- WHEN the player submits "The Beetles"
+- THEN the prompt says that they are taken and leaves `bandName` unchanged
 
 #### Scenario: Band name survives a reload
 - WHEN a game with `bandName` set is saved and resumed

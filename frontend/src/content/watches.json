@@ -1502,14 +1502,7 @@
           "shown": "fix-guitar"
         },
         {
-          "any": [
-            {
-              "talked": "shop-owner"
-            },
-            {
-              "shown": "new-string"
-            }
-          ]
+          "talked": "shop-owner"
         },
         {
           "not": {

@@ -117,8 +117,8 @@
                       "goals": [
                         {
                           "id": "shop-mend",
-                          "name": "Get the guitar mended at the music shop",
-                          "description": "There's a music shop in town. Maybe they can fix it.",
+                          "name": "Get the guitar mended",
+                          "description": "The shopkeeper says he can mend it, if I bring him what it needs.",
                           "hidden": true,
                           "hints": [
                             {
@@ -265,7 +265,7 @@
                     {
                       "id": "get-approval",
                       "name": "Get the approval of a long-standing Punlander",
-                      "description": "Find a long-standing Punlander willing to vouch for me with their official approval.",
+                      "description": "Russell Caw won't take my word for it. He wants somebody else's.",
                       "hidden": true,
                       "ask": "Who can give me the approval of a long-standing Punlander?",
                       "hints": [
@@ -358,7 +358,7 @@
                             {
                               "id": "cook-for-chef",
                               "name": "Pass Gordon's cooking test",
-                              "description": "Gordon wants a herb omelette cooked to his recipe. Check his recipe card and grab the mixing bowl on the kitchen counter.",
+                              "description": "Gordon wants a herb omelette. He's very particular, and very close to the knives.",
                               "hidden": true,
                               "onReach": [
                                 {
@@ -520,7 +520,7 @@
                     {
                       "id": "lives-here",
                       "name": "Prove to Russell Caw I live here",
-                      "description": "Show Russell Caw proof of a long-standing Punlander's approval so he lets me play.",
+                      "description": "Russell Caw thinks I'm just passing through. I'm not.",
                       "hidden": true,
                       "hints": [
                         {
@@ -768,7 +768,7 @@
                 {
                   "id": "record-rehearsal",
                   "name": "Record a rehearsal tape",
-                  "description": "Every great act watches their own tape back. There's a blinking CCTV camera in my room — if I can find its monitor in the building, I can rehearse on screen.",
+                  "description": "Billy says I should hear what's wobbling. I'd rather not know, but he's right.",
                   "hidden": true,
                   "hints": [
                     {
@@ -1455,8 +1455,8 @@
             },
             {
               "id": "get-keys",
-              "name": "Get the cop's keys",
-              "description": "The crime scene is locked up tight, and only the law has the keys.",
+              "name": "Get into the Song Master's flat",
+              "description": "The flat's sealed, and I need to see what happened in there.",
               "hidden": true,
               "ask": "How do I get the keys to the crime scene?",
               "hints": [
@@ -1506,7 +1506,7 @@
             {
               "id": "find-motive",
               "name": "Follow the cheese",
-              "description": "The Song Master was dragged out clutching his cheese. Somebody in town is still buying every block.",
+              "description": "The cheese seems to be an important clue here.",
               "hidden": true,
               "opens": [
                 "question-band"
@@ -1674,7 +1674,7 @@
             {
               "id": "go-to-show",
               "name": "Go to Bark Anthony's show",
-              "description": "Bark plays the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master.",
+              "description": "Bark plays the Holding Pen tonight. I've never been to a gig I wanted to miss more.",
               "hidden": true,
               "hints": [
                 {

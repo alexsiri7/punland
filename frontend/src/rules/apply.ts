@@ -95,7 +95,7 @@ import {
   type Song,
   SONG_QUALITY_FACTOR,
   type SongSource,
-  validateBandName,
+  checkNewBandName,
   withBandCritique,
   withBandName,
   withSongText,
@@ -820,7 +820,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     }
     case 'setBandName': {
       if (!state.namingBand) return state;
-      const check = validateBandName(command.name);
+      const check = checkNewBandName(command.name);
       if (!check.ok) return state;
       const { namingBand, ...rest } = state;
       const named: GameState = { ...rest, bandName: check.name };

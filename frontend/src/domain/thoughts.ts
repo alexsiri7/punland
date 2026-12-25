@@ -2,6 +2,7 @@ import { allHold } from './conditions';
 import {
   type Act,
   type ActId,
+  asksOneQuestion,
   type CharacterId,
   type Condition,
   type Content,
@@ -42,14 +43,14 @@ export function goalToWorkOn(act: Act, shown: Shown): Goal | undefined {
   return openLeafGoals(act, shown)[0];
 }
 
-/** Every shown, unreached leaf goal of `act`, in the act's order. */
+/** Every shown, unreached leaf goal of `act`, in the act's order; one question put to several characters counts as one goal. */
 export function openLeafGoals(act: Act, shown: Shown): Goal[] {
   const out: Goal[] = [];
   const walk = (from: readonly Goal[], above: readonly Goal[]): void => {
     for (const goal of from) {
       if (!isGoalShown(shown, { goal, above }) || shown.goals.includes(goal.id)) continue;
       const before = out.length;
-      walk(goal.goals ?? [], [...above, goal]);
+      if (!asksOneQuestion(goal)) walk(goal.goals ?? [], [...above, goal]);
       if (out.length === before) out.push(goal);
     }
   };
@@ -555,7 +556,14 @@ function evaluateGoalCandidate(
   }
 
   const goalIds = new Set<string>();
-  collectGoalIds(goal, goalIds);
+  const askable = asksOneQuestion(goal)
+    ? (goal.goals ?? []).filter((child) => state.addedGoals.includes(child.id) && !state.goals.includes(child.id))
+    : [];
+  if (askable.length > 0) {
+    // One question put to several characters: only those the player has been told to ask, and hasn't yet.
+    goalIds.add(goal.id);
+    for (const child of askable) goalIds.add(child.id);
+  } else collectGoalIds(goal, goalIds);
   const { ids: knowledgeIds, questionIds } = knowledgeAnswersGoal(content, goalIds);
   const wantedItems = wantedItemsForGoal(content, state, goalIds, questionIds);
 
