@@ -320,7 +320,14 @@
           },
           {
             "ask": "Have you always worked here?",
-            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks.",
+            "when": [
+              {
+                "not": {
+                  "has": "incognito-glasses"
+                }
+              }
+            ]
           },
           {
             "ask": "Do you like the music that gets played here?",
@@ -371,8 +378,15 @@
             ]
           },
           {
-            "ask": "Have you worked here long?",
-            "reply": "Born upstairs, practically poured into the job. My mum ran this bar before me, and the crows came with the furniture."
+            "ask": "Have you always worked here?",
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks.",
+            "when": [
+              {
+                "not": {
+                  "has": "incognito-glasses"
+                }
+              }
+            ]
           }
         ]
       },
@@ -558,8 +572,8 @@
             "reply": "Sheryl loves a good chorus, Edgar likes a long sad ballad, and Russell makes up his own mind, so don't ask me which way he'll flap."
           },
           {
-            "ask": "How long have you worked here?",
-            "reply": "Since before I could see over the bar, my mum ran it first, and I've been landing on my feet in here ever since, nine lives or not."
+            "ask": "Have you always worked here?",
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           }
         ]
       },
@@ -1396,8 +1410,8 @@
             ]
           },
           {
-            "ask": "Do you ever get tired of the same old bar?",
-            "reply": "I grew up upstairs, so it's more a home than a bar, and it's got nine lives' worth of stories in it. I like being the one who gets to hear them."
+            "ask": "Have you always worked here?",
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           }
         ]
       },

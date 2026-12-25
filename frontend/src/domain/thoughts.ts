@@ -556,7 +556,14 @@ function evaluateGoalCandidate(
   }
 
   const goalIds = new Set<string>();
-  collectGoalIds(goal, goalIds);
+  const askable = asksOneQuestion(goal)
+    ? (goal.goals ?? []).filter((child) => state.addedGoals.includes(child.id) && !state.goals.includes(child.id))
+    : [];
+  if (askable.length > 0) {
+    // One question put to several characters: only those the player has been told to ask, and hasn't yet.
+    goalIds.add(goal.id);
+    for (const child of askable) goalIds.add(child.id);
+  } else collectGoalIds(goal, goalIds);
   const { ids: knowledgeIds, questionIds } = knowledgeAnswersGoal(content, goalIds);
   const wantedItems = wantedItemsForGoal(content, state, goalIds, questionIds);
 

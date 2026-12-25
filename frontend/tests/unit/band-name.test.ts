@@ -186,6 +186,26 @@ describe('band name prompt validation', () => {
     expect(isValidBandName('The Beetles')).toBe(true);
   });
 
+  it('refuses a name that is still on the chart', () => {
+    const onChart = Object.values(loadContent().rankings ?? {}).flatMap((ranking) => ranking.entries.map((entry) => entry.name));
+    expect(onChart).toContain('The Beetles');
+  });
+
+  it('leaves the band unnamed, and says why, when a taken name is submitted', () => {
+    const content = loadContent();
+    const naming: GameState = { ...newGame(content), namingBand: { effects: [], hotspot: null } };
+    const refused = apply(content, naming, { type: 'setBandName', name: 'The Beetles' });
+    expect(refused.state.bandName).toBeUndefined();
+    expect(refused.state.namingBand).toBeDefined();
+
+    const session = new GameSession(content, naming, { save: async () => {} });
+    const prompt = createBandNamePrompt(document, session);
+    prompt.element.querySelector('input')!.value = 'The Beetles';
+    prompt.element.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    expect(prompt.element.textContent).toContain('The Beetles are taken.');
+    expect(session.state.bandName).toBeUndefined();
+  });
+
   it('rejects empty, whitespace-only, over-24-char and disallowed-symbol names', () => {
     expect(validateBandName('').ok).toBe(false);
     expect(validateBandName('    ').ok).toBe(false);
