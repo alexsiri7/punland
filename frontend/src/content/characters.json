@@ -2916,7 +2916,7 @@
           ],
           "line": "Well, I have been standing here for a while. Rent a flat, bring me your front-door key, and my seal of approval is yours.",
           "useItem": "broken-guitar",
-          "ask": "Excuse me Mayor, I need to prove I'm staying here. Who's a long-standing citizen that can help?"
+          "ask": "Excuse me Mayor, I need the approval of a long-standing citizen. Who's a long-standing citizen?"
         },
         {
           "id": "gave-mane",
@@ -2958,7 +2958,7 @@
               ]
             }
           ],
-          "line": "A key to your own flat on Gutter Lane! You're a real Punlander now. Take my official seal — nobody at the pub will argue with that.",
+          "line": "A key to your own flat on Gutter Lane! You're a real Punlander now. Take my official seal.",
           "useItem": "gutter-lane-key"
         }
       ],
