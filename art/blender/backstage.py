@@ -1369,7 +1369,7 @@ class Backstage:
         door_obj = door.finish("door")
         self.room.hotspot("door", door_obj, plaque, strict=False)
         # Warm golden stadium tunnel glow visible behind the door leaf when swung open!
-        self.room.leaf(door_obj, ["door-steel"], top=y_head_in, beyond="stage-glow")
+        self.room.leaf(door_obj, ["door-steel"], top=y_head_in, beyond="stage")
 
     # --- 10. Touring amps & stencilled flight cases (`hit_amps`) ---
 

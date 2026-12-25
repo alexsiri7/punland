@@ -356,7 +356,10 @@ class CoOp:
         door = self.room.body()
         x0, x1 = -4.15, -3.10
         z = BACK_Z + 0.02
-        add_box(door, (x0 - 0.10, 0.0, z), (x1 + 0.10, 2.40, z + 0.11), "door-frame")
+        # Left & right jambs and header lintel (leaving the doorway opening clear for the street vestibule)
+        add_box(door, (x0 - 0.10, 0.0, z), (x0, 2.40, z + 0.11), "door-frame")
+        add_box(door, (x1, 0.0, z), (x1 + 0.10, 2.40, z + 0.11), "door-frame")
+        add_box(door, (x0 - 0.10, 2.28, z), (x1 + 0.10, 2.40, z + 0.11), "door-frame")
         add_box(door, (x0 - 0.13, 2.38, z), (x1 + 0.13, 2.46, z + 0.15), "wood-dark")
         add_box(door, (x0, 0.02, z + 0.02), (x1, 2.28, z + 0.12), "coop-green")
         add_box(door, (x0 + 0.14, 1.16, z + 0.11), (x1 - 0.14, 2.12, z + 0.14), "window-glow")
@@ -375,7 +378,7 @@ class CoOp:
         sign = self.room.sign("exit-sign", "HIGH STREET", "sign-gold", 0.13, (0.5 * (x0 + x1), 2.61, z + 0.13))
         leaf = door.finish("door")
         self.room.hotspot("door", leaf, sign, strict=False)
-        self.room.leaf(leaf, ["coop-green"], top=2.28)
+        self.room.leaf(leaf, ["coop-green"], top=2.28, beyond="street")
 
     def overhead_banner(self) -> None:
         """Hand-painted Co-op banner (`hit_banner`): 'OWNED BY OUR MEMBERS. LAID BY OUR STAFF.'"""

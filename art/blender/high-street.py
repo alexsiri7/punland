@@ -1523,7 +1523,7 @@ class HighStreet:
         add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.17), "step", bevel=0.012)
         leaf = door.finish("shop-door")
         self.room.hotspot("shop", leaf, sign)
-        self.room.leaf(leaf, ["door"], carry=(sign,))
+        self.room.leaf(leaf, ["door"], carry=(sign,), beyond="warm")
 
     # --- The house next door: the Song Master's flat. -----------------------------------------
 
@@ -1870,7 +1870,7 @@ class HighStreet:
         add_bevel_box(door, (step.x, 0.0, wall), (end.x, 0.056, wall + 0.155), "step", bevel=0.012)
         leaf = door.finish("flat-door")
         self.room.hotspot("flat-door", leaf)
-        self.room.leaf(leaf, ["green-door"])
+        self.room.leaf(leaf, ["green-door"], beyond="warm")
 
     def intercom(self) -> None:
         """`hit_intercom`: the sculpted brass buzzer by the Song Master's door (strictly within
@@ -2353,7 +2353,7 @@ class HighStreet:
         if door_leaf:
             door_obj = door_body.finish(f"{id}-door")
             self.room.hotspot(id, body.finish(id), door_obj, letters, strict=False)
-            self.room.leaf(door_obj, ["shopfront-deep"])
+            self.room.leaf(door_obj, ["shopfront-deep"], beyond="shop")
         else:
             self.room.hotspot(id, body.finish(id), letters, strict=False)
 

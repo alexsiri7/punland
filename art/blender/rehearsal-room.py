@@ -955,7 +955,7 @@ class RehearsalRoom:
 
         door_obj = door.finish("door")
         self.room.hotspot("door", door_obj, plaque, strict=False)
-        self.room.leaf(door_obj, ["door-green"], top=y_head_in)
+        self.room.leaf(door_obj, ["door-green"], top=y_head_in, beyond="warm")
 
     # --- 9. Two practice amps (`hit_amps`) ---
 

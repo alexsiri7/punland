@@ -60,6 +60,11 @@ GLTF_TO_BLENDER = Matrix(((1, 0, 0), (0, 0, -1), (0, 1, 0)))
 SEAT_KINDS = ("chair", "stool", "bench", "banquette")
 #: The dark of a doorway behind a door leaf (`Room.leaf`), seen while it stands open.
 DOORWAY = "#141218"
+#: Default depth (in metres) of the recessed vestibule behind an open door leaf (`Room.leaf`).
+#: Deep enough to clear `spawn_<node>` (0.6 m) so characters step into a real 3D space.
+VESTIBULE_DEPTH = 1.25
+#: Valid destination presets for `Room.leaf(..., beyond=...)`.
+VESTIBULE_PRESETS = ("hallway", "street", "warm", "shop", "tiled", "stage")
 #: How far, in metres, every surface `cam_main` sees carries on past its frame's sides.
 MARGIN = 3.0
 #: How far behind `cam_main` an interior's front wall stands.
@@ -224,6 +229,8 @@ class Room:
         self.materials = {part: material(part, tone) for part, tone in colours.items()}
         #: The door leaves split off (`leaf`), which the previews show open too.
         self.leaves: list[bpy.types.Object] = []
+        #: Doorway cutouts queued by `leaf()` and applied in `camera()` once all walls exist.
+        self._door_cutouts: list[tuple] = []
         for step, tone in enumerate(DEPTH_RAMP):
             # A room's own colours may set a depth layer's tone (the online world's bright screen).
             if f"depth-{step}" not in colours:
@@ -356,6 +363,7 @@ class Room:
 
     def camera(self) -> bpy.types.Object:
         """`cam_main`. The exporter takes the aspect from the render size, so that is set too."""
+        self._apply_door_cutouts()
         scene = bpy.context.scene
         scene.render.resolution_x, scene.render.resolution_y = SCENE_WIDTH, SCENE_HEIGHT
         cam = bpy.data.objects.new("cam_main", bpy.data.cameras.new("cam_main"))
@@ -493,26 +501,418 @@ class Room:
             part.matrix_world = world
         self.spawn(node, (low + high) / 2, out)
         self.leaves.append(leaf)
-        # The doorway the leaf leaves open: dark, just behind where it stood.
-        if beyond not in self.materials:
-            self.materials[beyond] = material(beyond, DOORWAY)
-        mesh.materials.append(self.materials[beyond])
-        bm = bmesh.new()
-        bm.from_mesh(mesh)
         # Just in front of the leaf's back face so it stays behind recessed glazing & raised panels
-        # when shut, yet stands proud of the back wall behind it when the door swings open.
+        # when shut, yet sits cleanly behind the frame when the door swings open.
         behind = back_at - 0.002 if back_at - face_at > 0.004 else face_at + 0.004
         across = Vector((-out.z, 0.0, out.x))
         a, b = sorted((c.dot(across) for c in corners))[::3]
-        quad = [across * u + out * behind + Vector((0, y, 0)) for u, y in ((a, low.y), (b, low.y), (b, high.y), (a, high.y))]
-        doorway = bm.faces.new([bm.verts.new(blender(tuple(p))) for p in quad])
-        doorway.normal_update()
-        if doorway.normal.dot(blender(tuple(-out))) < 0:
-            doorway.normal_flip()
-        doorway.material_index = len(mesh.materials) - 1
-        bm.to_mesh(mesh)
-        bm.free()
+        self._build_vestibule(node, a, b, low.y, high.y, behind, across, out, beyond)
+        self._door_cutouts.append((node, a, b, low.y, high.y, face_at, behind, VESTIBULE_DEPTH, across, out, door))
         return leaf
+
+    def _mat(self, name: str, hex_colour: str) -> str:
+        """Ensures material `name` exists on this room, creating it with `hex_colour` if needed."""
+        if name not in self.materials:
+            self.materials[name] = material(name, hex_colour)
+        return name
+
+    def _build_vestibule(
+        self,
+        node: str,
+        a: float,
+        b: float,
+        y0: float,
+        y1: float,
+        behind: float,
+        across: Vector,
+        out: Vector,
+        beyond: str,
+    ) -> bpy.types.Object:
+        """Builds a recessed 3D vestibule (`beyond_<node>`) behind a doorway so open doors reveal
+        a styled glimpse of the space beyond instead of a flat void, and characters walking to
+        `spawn_<node>` (0.6 m behind the door) step into a real space."""
+        preset = beyond if beyond in VESTIBULE_PRESETS else "hallway"
+        if beyond == "stage-glow":
+            preset = "stage"
+        elif beyond in ("window-glow", "glass-warm"):
+            preset = "shop"
+
+        w = b - a
+        h = y1 - y0
+        d = VESTIBULE_DEPTH
+        # Slight inset on left/right/top so the vestibule never z-fights with the door jambs.
+        ins = 0.003
+
+        def pt(u: float, y: float, z: float) -> Point:
+            v = across * (a + u) + Vector((0.0, y0 + y, 0.0)) + out * (behind + z)
+            return (v.x, v.y, v.z)
+
+        def box_uv(u0: float, u1: float, yy0: float, yy1: float, z0: float, z1: float) -> list[Point]:
+            return [
+                pt(u0, yy0, z0), pt(u1, yy0, z0), pt(u1, yy1, z0), pt(u0, yy1, z0),
+                pt(u0, yy0, z1), pt(u1, yy0, z1), pt(u1, yy1, z1), pt(u0, yy1, z1),
+            ]
+
+        body = self.body()
+        n_up = (0.0, 1.0, 0.0)
+        n_down = (0.0, -1.0, 0.0)
+        n_right = (across.x, 0.0, across.z)
+        n_left = (-across.x, 0.0, -across.z)
+        n_in = (-out.x, 0.0, -out.z)
+
+        def add_room_box(
+            floor_mat: str,
+            wall_mat: str,
+            ceil_mat: str | None,
+            *,
+            back_mat: str | None = None,
+            reveal_only: float | None = None,
+        ) -> None:
+            # Floor
+            body.plate(
+                [pt(ins, 0.0, 0.0), pt(w - ins, 0.0, 0.0), pt(w - ins, 0.0, d), pt(ins, 0.0, d)],
+                floor_mat,
+                n_up,
+            )
+            wall_d = reveal_only if reveal_only is not None else d
+            # Left wall (u = ins, facing +across)
+            body.plate(
+                [pt(ins, 0.0, 0.0), pt(ins, 0.0, wall_d), pt(ins, h - ins, wall_d), pt(ins, h - ins, 0.0)],
+                wall_mat,
+                n_right,
+            )
+            # Right wall (u = w - ins, facing -across)
+            body.plate(
+                [pt(w - ins, 0.0, wall_d), pt(w - ins, 0.0, 0.0), pt(w - ins, h - ins, 0.0), pt(w - ins, h - ins, wall_d)],
+                wall_mat,
+                n_left,
+            )
+            if ceil_mat is not None:
+                body.plate(
+                    [pt(ins, h - ins, wall_d), pt(w - ins, h - ins, wall_d), pt(w - ins, h - ins, 0.0), pt(ins, h - ins, 0.0)],
+                    ceil_mat,
+                    n_down,
+                )
+            # Back wall (z = d, facing -out)
+            body.plate(
+                [pt(ins, 0.0, d), pt(w - ins, 0.0, d), pt(w - ins, h - ins, d), pt(ins, h - ins, d)],
+                back_mat or wall_mat,
+                n_in,
+            )
+
+        if preset == "street":
+            pave = self._mat("beyond-pavement", "#3E3C48")
+            kerb = self._mat("beyond-kerb", "#565264")
+            reveal = self._mat("beyond-reveal", "#2C2733")
+            sky = self._mat("beyond-sky", "#2E3254")
+            horizon = self._mat("beyond-horizon", "#5E5074")
+            haze = self._mat("beyond-haze", "#8A6F82")
+            far_bldg = self._mat("depth-1", "#4A4A5E")
+            near_bldg = self._mat("depth-0", "#2F2D35")
+            glow = self._mat("window-glow", "#F4CE78")
+
+            # Short masonry door reveal at the entrance, open dusk sky behind it.
+            add_room_box(pave, reveal, reveal, back_mat=sky, reveal_only=0.28)
+            # Side sky walls past the reveal so angled views never see void.
+            for u_side, n_side in ((ins, n_right), (w - ins, n_left)):
+                pts = [pt(u_side, 0.0, 0.28), pt(u_side, 0.0, d), pt(u_side, h - ins, d), pt(u_side, h - ins, 0.28)]
+                body.plate(pts if u_side == ins else list(reversed(pts)), sky, n_side)
+            body.plate(
+                [pt(ins, h - ins, d), pt(w - ins, h - ins, d), pt(w - ins, h - ins, 0.28), pt(ins, h - ins, 0.28)],
+                sky,
+                n_down,
+            )
+            # Stone doorstep / kerb threshold
+            body.hull(box_uv(ins, w - ins, 0.0, 0.025, 0.0, 0.24), kerb)
+            # Layered dusk horizon bands on back wall
+            body.hull(box_uv(ins, w - ins, 0.0, h * 0.44, d - 0.015, d - 0.002), horizon)
+            body.hull(box_uv(ins, w - ins, 0.0, h * 0.18, d - 0.022, d - 0.010), haze)
+            # Silhouetted street buildings across the way with warm glowing windows
+            b1_u1 = w * 0.38
+            b2_u0, b2_u1 = w * 0.32, w * 0.72
+            b3_u0 = w * 0.66
+            body.hull(box_uv(ins, b1_u1, 0.0, h * 0.62, d - 0.045, d - 0.018), far_bldg)
+            body.hull(box_uv(b2_u0, b2_u1, 0.0, h * 0.74, d - 0.065, d - 0.032), near_bldg)
+            body.hull(box_uv(b3_u0, w - ins, 0.0, h * 0.56, d - 0.050, d - 0.020), far_bldg)
+            # Warm lit windows in the silhouettes
+            for wu, wy in ((0.18, 0.46), (0.48, 0.58), (0.58, 0.42), (0.80, 0.38)):
+                ww, wh = max(0.06, w * 0.085), max(0.09, h * 0.065)
+                body.hull(box_uv(w * wu - ww / 2, w * wu + ww / 2, h * wy, h * wy + wh, d - 0.074, d - 0.058), glow)
+
+        elif preset == "warm":
+            flr = self._mat("beyond-warm-floor", "#4E382A")
+            wall_m = self._mat("beyond-warm-wall", "#7C4A3C")
+            wain = self._mat("beyond-warm-wainscot", "#5A3A29")
+            trim = self._mat("beyond-warm-trim", "#38241A")
+            ceil_m = self._mat("ceiling", "#2E2220")
+            glow = self._mat("lamp-amber", "#F5C469")
+            warm_wash = self._mat("glass-warm", "#E5B066")
+
+            add_room_box(flr, wall_m, ceil_m)
+            # Floorboard seams
+            for frac in (0.33, 0.66):
+                body.hull(box_uv(ins, w - ins, 0.0, 0.005, d * frac, d * frac + 0.014), trim)
+            # Wainscoting + dado rail + skirting on left, right, back
+            wain_h = min(0.88, h * 0.42)
+            body.hull(box_uv(ins, ins + 0.025, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(w - ins - 0.025, w - ins, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(ins, w - ins, 0.0, wain_h, d - 0.03, d), wain)
+            body.hull(box_uv(ins, ins + 0.04, wain_h - 0.03, wain_h + 0.03, 0.0, d), trim)
+            body.hull(box_uv(w - ins - 0.04, w - ins, wain_h - 0.03, wain_h + 0.03, 0.0, d), trim)
+            body.hull(box_uv(ins, w - ins, wain_h - 0.03, wain_h + 0.03, d - 0.045, d), trim)
+            # Warm wall sconce + soft amber light panel on the back wall
+            sx, sy = w * 0.5, h * 0.72
+            body.hull(box_uv(sx - 0.04, sx + 0.04, sy - 0.06, sy + 0.04, d - 0.05, d - 0.01), trim)
+            body.hull(box_uv(sx - 0.055, sx + 0.055, sy + 0.02, sy + 0.14, d - 0.11, d - 0.04), glow)
+            # Cozy framed print below/beside sconce
+            body.hull(box_uv(w * 0.24, w * 0.76, h * 0.48, h * 0.64, d - 0.038, d - 0.01), trim)
+            body.hull(box_uv(w * 0.28, w * 0.72, h * 0.50, h * 0.62, d - 0.044, d - 0.028), warm_wash)
+
+        elif preset == "shop":
+            flr_a = self._mat("beyond-shop-tile-a", "#8E8478")
+            flr_b = self._mat("beyond-shop-tile-b", "#6B635B")
+            wall_m = self._mat("beyond-shop-wall", "#C9B79C")
+            wain = self._mat("beyond-shop-wainscot", "#5A7366")
+            trim = self._mat("beyond-shop-trim", "#3B4D45")
+            shelf = self._mat("beyond-shop-shelf", "#6E523D")
+            ceil_m = self._mat("ceiling", "#423B36")
+            glow = self._mat("glass-warm", "#F3CC82")
+
+            add_room_box(flr_a, wall_m, ceil_m)
+            # Subtle checkerboard tile accents on floor
+            for iz in range(3):
+                for iu in range(3):
+                    if (iz + iu) % 2 == 1:
+                        body.hull(
+                            box_uv(
+                                ins + (w - 2 * ins) * iu / 3,
+                                ins + (w - 2 * ins) * (iu + 1) / 3,
+                                0.0,
+                                0.006,
+                                d * iz / 3,
+                                d * (iz + 1) / 3,
+                            ),
+                            flr_b,
+                        )
+            wain_h = min(0.95, h * 0.45)
+            body.hull(box_uv(ins, ins + 0.025, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(w - ins - 0.025, w - ins, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(ins, w - ins, 0.0, wain_h, d - 0.03, d), wain)
+            body.hull(box_uv(ins, w - ins, wain_h - 0.025, wain_h + 0.025, d - 0.045, d), trim)
+            # Warm overhead glow strip + back counter/shelf with silhouette jars
+            body.hull(box_uv(w * 0.16, w * 0.84, h * 0.80, h * 0.89, d - 0.05, d - 0.01), glow)
+            body.hull(box_uv(ins + 0.05, w - ins - 0.05, h * 0.56, h * 0.59, d - 0.22, d - 0.01), shelf)
+            for frac, jh in ((0.28, 0.14), (0.48, 0.18), (0.68, 0.13)):
+                body.hull(box_uv(w * frac - 0.04, w * frac + 0.04, h * 0.59, h * 0.59 + jh, d - 0.16, d - 0.07), trim)
+
+        elif preset == "tiled":
+            flr = self._mat("beyond-tiled-floor", "#4C5564")
+            grout = self._mat("beyond-tiled-grout", "#363D49")
+            wall_m = self._mat("beyond-tiled-wall", "#8E8D86")
+            tile = self._mat("beyond-tiled-dado", "#5B7A7C")
+            trim = self._mat("beyond-tiled-trim", "#394E52")
+            ceil_m = self._mat("ceiling", "#383B42")
+            glow = self._mat("glass-warm", "#EED08C")
+
+            add_room_box(flr, wall_m, ceil_m)
+            for frac in (0.33, 0.66):
+                body.hull(box_uv(ins, w - ins, 0.0, 0.005, d * frac, d * frac + 0.015), grout)
+            dado_h = min(1.15, h * 0.54)
+            body.hull(box_uv(ins, ins + 0.025, 0.0, dado_h, 0.0, d), tile)
+            body.hull(box_uv(w - ins - 0.025, w - ins, 0.0, dado_h, 0.0, d), tile)
+            body.hull(box_uv(ins, w - ins, 0.0, dado_h, d - 0.03, d), tile)
+            body.hull(box_uv(ins, w - ins, dado_h - 0.025, dado_h + 0.025, d - 0.045, d), trim)
+            # Frosted bulkhead lamp high on the back wall
+            body.hull(box_uv(w * 0.30, w * 0.70, h * 0.78, h * 0.87, d - 0.06, d - 0.01), trim)
+            body.hull(box_uv(w * 0.33, w * 0.67, h * 0.795, h * 0.855, d - 0.08, d - 0.04), glow)
+
+        elif preset == "stage":
+            flr = self._mat("beyond-stage-floor", "#3B3942")
+            nosing = self._mat("beyond-stage-nosing", "#D8A84E")
+            wall_m = self._mat("beyond-stage-wall", "#2B2933")
+            rib = self._mat("beyond-stage-rib", "#3D3A48")
+            ceil_m = self._mat("ceiling", "#23212A")
+            glow = self._mat("stage-glow", "#F6D27A")
+            hot = self._mat("bulbs", "#FFF0B8")
+
+            add_room_box(flr, wall_m, ceil_m, back_mat=glow)
+            # Stage threshold nosing
+            body.hull(box_uv(ins, w - ins, 0.0, 0.018, 0.0, 0.14), nosing)
+            # Acoustic tunnel ribs along the side walls
+            for zf in (0.25, 0.55, 0.85):
+                body.hull(box_uv(ins, ins + 0.045, 0.0, h - ins, d * zf, d * zf + 0.06), rib)
+                body.hull(box_uv(w - ins - 0.045, w - ins, 0.0, h - ins, d * zf, d * zf + 0.06), rib)
+            # Bright spotlight core on the stage backdrop
+            body.hull(box_uv(w * 0.22, w * 0.78, h * 0.35, h * 0.86, d - 0.02, d - 0.004), hot)
+
+        else:  # "hallway" (default)
+            flr = self._mat("beyond-hall-floor", "#453834")
+            runner = self._mat("beyond-hall-runner", "#6B3B48")
+            wall_m = self._mat("beyond-hall-wall", "#554D64")
+            wain = self._mat("beyond-hall-wainscot", "#3E3646")
+            trim = self._mat("beyond-hall-trim", "#2B242E")
+            ceil_m = self._mat("ceiling", "#2A2530")
+            glow = self._mat("lamp-amber", "#F2BF68")
+
+            add_room_box(flr, wall_m, ceil_m)
+            # Carpet runner down the centre of the corridor
+            body.hull(box_uv(w * 0.22, w * 0.78, 0.0, 0.008, 0.04, d - 0.02), runner)
+            # Wainscot + dado rail + skirting
+            wain_h = min(0.86, h * 0.41)
+            body.hull(box_uv(ins, ins + 0.025, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(w - ins - 0.025, w - ins, 0.0, wain_h, 0.0, d), wain)
+            body.hull(box_uv(ins, w - ins, 0.0, wain_h, d - 0.03, d), wain)
+            body.hull(box_uv(ins, ins + 0.04, wain_h - 0.025, wain_h + 0.025, 0.0, d), trim)
+            body.hull(box_uv(w - ins - 0.04, w - ins, wain_h - 0.025, wain_h + 0.025, 0.0, d), trim)
+            body.hull(box_uv(ins, w - ins, wain_h - 0.025, wain_h + 0.025, d - 0.045, d), trim)
+            # Warm corridor sconce on the back wall
+            sx, sy = w * 0.5, h * 0.73
+            body.hull(box_uv(sx - 0.035, sx + 0.035, sy - 0.05, sy + 0.03, d - 0.05, d - 0.01), trim)
+            body.hull(box_uv(sx - 0.05, sx + 0.05, sy + 0.02, sy + 0.13, d - 0.10, d - 0.04), glow)
+
+        return body.finish(f"beyond_{node}")
+
+    def _apply_door_cutouts(self) -> None:
+        """Punches clean rectangular openings through room wall meshes (and any backing slab on
+        the door mesh itself) behind every door leaf so its recessed `beyond_<node>` vestibule is
+        visible when the door swings open. Uses `bmesh.ops.bisect_plane` so both closed solids and
+        single-sided plates (e.g. brick courses, wainscoting, mortar strips) are cut cleanly
+        without producing invalid mesh topology."""
+        if not self._door_cutouts:
+            return
+        bpy.context.view_layer.update()
+        gltf_from_blender = GLTF_TO_BLENDER.transposed()
+
+        def cut_mesh(
+            obj: bpy.types.Object,
+            u0: float,
+            u1: float,
+            y0: float,
+            y1: float,
+            d0: float,
+            d1: float,
+            across: Vector,
+            out: Vector,
+        ) -> None:
+            mw = obj.matrix_world
+            mw_inv = mw.inverted()
+            # Quick world-space AABB overlap test in glTF coordinates.
+            o_pts = [gltf_from_blender @ (mw @ Vector(v)) for v in obj.bound_box]
+            ou = [p.dot(across) for p in o_pts]
+            oy = [p.y for p in o_pts]
+            od = [p.dot(out) for p in o_pts]
+            if max(ou) <= u0 or min(ou) >= u1 or max(oy) <= y0 or min(oy) >= y1 or max(od) <= d0 or min(od) >= d1:
+                return
+
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            bm.faces.ensure_lookup_table()
+
+            # Restrict bisect to faces whose vertices overlap the cutout box.
+            def overlaps(face: bmesh.types.BMFace) -> bool:
+                pts = [gltf_from_blender @ (mw @ v.co) for v in face.verts]
+                fu = [p.dot(across) for p in pts]
+                fy = [p.y for p in pts]
+                fd = [p.dot(out) for p in pts]
+                return not (
+                    max(fu) <= u0 or min(fu) >= u1
+                    or max(fy) <= y0 or min(fy) >= y1
+                    or max(fd) <= d0 or min(fd) >= d1
+                )
+
+            hit_faces = [f for f in bm.faces if overlaps(f)]
+            if not hit_faces:
+                bm.free()
+                return
+
+            # 6 planes of the cutout box in object local space (Blender axes).
+            planes_gltf = (
+                (across * u0, across),
+                (across * u1, -across),
+                (Vector((0.0, y0, 0.0)), Vector((0.0, 1.0, 0.0))),
+                (Vector((0.0, y1, 0.0)), Vector((0.0, -1.0, 0.0))),
+                (out * d0, out),
+                (out * d1, -out),
+            )
+            mw_inv_3 = mw_inv.to_3x3().transposed()  # unused; transform normal via mw_inv.transposed()
+            n_mat = mw.to_3x3().inverted().transposed()
+            geom_set = set(hit_faces)
+            for p_gltf, n_gltf in planes_gltf:
+                p_local = mw_inv @ Vector(blender(tuple(p_gltf)))
+                n_local = (n_mat @ Vector(blender(tuple(n_gltf)))).normalized()
+                # Collect active faces & their edges/verts
+                active_faces = [f for f in geom_set if f.is_valid]
+                if not active_faces:
+                    break
+                active_edges = list({e for f in active_faces for e in f.edges})
+                active_verts = list({v for f in active_faces for v in f.verts})
+                res = bmesh.ops.bisect_plane(
+                    bm,
+                    geom=active_faces + active_edges + active_verts,
+                    plane_co=p_local,
+                    plane_no=n_local,
+                    dist=1e-5,
+                    clear_inner=False,
+                    clear_outer=False,
+                )
+                for g in res.get("geom", ()):
+                    if isinstance(g, bmesh.types.BMFace):
+                        geom_set.add(g)
+                # Newly split faces may not be in res["geom"]; include any overlapping face.
+                bm.faces.ensure_lookup_table()
+                for f in bm.faces:
+                    if f not in geom_set and overlaps(f):
+                        geom_set.add(f)
+
+            eps = 1e-4
+            to_delete = []
+            for f in bm.faces:
+                c = gltf_from_blender @ (mw @ f.calc_center_median())
+                cu, cy, cd = c.dot(across), c.y, c.dot(out)
+                if (u0 + eps) < cu < (u1 - eps) and (y0 + eps) < cy < (y1 - eps) and (d0 + eps) < cd < (d1 - eps):
+                    to_delete.append(f)
+
+            if to_delete:
+                bmesh.ops.delete(bm, geom=to_delete, context="FACES")
+                loose_e = [e for e in bm.edges if not e.link_faces]
+                if loose_e:
+                    bmesh.ops.delete(bm, geom=loose_e, context="EDGES")
+                loose_v = [v for v in bm.verts if not v.link_faces and not v.link_edges]
+                if loose_v:
+                    bmesh.ops.delete(bm, geom=loose_v, context="VERTS")
+                bm.to_mesh(obj.data)
+                obj.data.update()
+            bm.free()
+
+        for node, a, b, y0, y1, face_at, behind, depth, across, out, door_obj in self._door_cutouts:
+            hit_parent = door_obj.parent if door_obj.parent and door_obj.parent.name.startswith("hit_") else None
+            ins = 0.005
+            u0, u1 = a + ins, b - ins
+            cy0, cy1 = y0 + 0.002, y1 - ins
+            d_far = behind + depth + 0.08
+
+            # 1) Cut any backing slab on the door mesh itself strictly behind the leaf.
+            cut_mesh(door_obj, u0, u1, cy0, cy1, behind - 0.001, d_far, across, out)
+
+            # 2) Cut background wall/wainscot/skirting meshes spanning the doorway opening.
+            d_near = face_at - 0.06
+            for obj in list(bpy.data.objects):
+                if obj is door_obj or obj.type != "MESH":
+                    continue
+                if obj.name.startswith(("leaf_", "beyond_", "proxy_", "floor")):
+                    continue
+                anc = obj.parent
+                skip = False
+                while anc is not None:
+                    if anc is hit_parent or anc is door_obj:
+                        skip = True
+                        break
+                    anc = anc.parent
+                if skip:
+                    continue
+                cut_mesh(obj, u0, u1, cy0, cy1, d_near, d_far, across, out)
+
+        self._door_cutouts.clear()
 
     def seat(self, id: str, front: Point, facing: float = 0.0, kind: str | None = None) -> bpy.types.Object:
         """`seat_<id>` (asset contract, "Scene nodes"): an empty at the front-centre edge of a seat

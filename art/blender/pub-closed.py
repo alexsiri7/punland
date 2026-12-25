@@ -618,7 +618,7 @@ class PubClosed(base.Pub):
 
         leaf = door.finish("door")
         self.room.hotspot("door", leaf, closed_txt)
-        self.room.leaf(leaf, ["door"], margin=0.03, carry=[closed_txt])
+        self.room.leaf(leaf, ["door"], margin=0.03, carry=[closed_txt], beyond="street")
 
     def kitchen_door(self) -> None:
         """The kitchen door (`hit_kitchen`, `leaf_kitchen`, `spawn_kitchen`) with low warm kitchen
@@ -655,7 +655,7 @@ class PubClosed(base.Pub):
         plaque = room.sign("kitchen-sign", "KITCHEN", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.052), spacing=1.2)
         leaf = door.finish("kitchen-door")
         room.hotspot("kitchen", leaf, plaque, strict=False)
-        room.leaf(leaf, ["kitchen-door"], beyond="glass-warm")
+        room.leaf(leaf, ["kitchen-door"], beyond="shop")
 
     def stairs_to_holding_pen(self) -> None:
         """The Holding Pen basement stairwell (`hit_stairs`, `spawn_stairs`): dimmed venue light

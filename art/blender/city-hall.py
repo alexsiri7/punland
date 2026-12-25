@@ -492,7 +492,7 @@ class CityHall:
 
         door_obj = body.finish("door")
         self.room.hotspot("door", door_obj, strict=False)
-        self.room.leaf(door_obj, ("wood-door",), proud=0.10)
+        self.room.leaf(door_obj, ("wood-door",), proud=0.10, beyond="street")
 
     # --- 5. Permits & Licensing Counter (Center: `hit_permits-counter`) ----------------------
 
@@ -621,7 +621,7 @@ class CityHall:
 
         mayors_door_obj = body.finish("mayors-door")
         self.room.hotspot("mayors-door", mayors_door_obj, strict=False)
-        self.room.leaf(mayors_door_obj, ("green-door",), proud=0.10)
+        self.room.leaf(mayors_door_obj, ("green-door",), proud=0.10, beyond="warm")
 
 
 def main() -> None:
