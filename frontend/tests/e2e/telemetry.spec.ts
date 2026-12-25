@@ -97,3 +97,16 @@ test('An empty report', async ({ page }) => {
   await expect(dialog.getByRole('status')).toHaveText('Write something first.');
   expect(sentFeedback).toBe(false);
 });
+
+test('Your data, from Settings', async ({ page }) => {
+  // Accounts spec, Requirement: Your data. The link ends the game and opens it on the title screen.
+  await arrive(page);
+  const settings = await openSettings(page);
+  const link = settings.getByRole('link', { name: 'Your data…' });
+  await link.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: test.info().outputPath('settings-your-data.png') });
+  await link.click();
+  await expect(page.getByRole('dialog', { name: 'Your data' })).toBeVisible();
+  await expect(page.locator('#title-screen')).toBeVisible();
+  await expect(page.locator('#game')).toBeHidden();
+});

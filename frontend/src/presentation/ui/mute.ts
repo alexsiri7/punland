@@ -56,6 +56,7 @@ function readStoredVolume(doc: Document, channel: AudioChannel): number | null {
  * A button that turns the game's sound off and on again, beside the full-screen button, with a
  * Settings button that opens a compact menu: Music, Ambience, SFX volume and character voice blips,
  * and, given a store, which AI answers the characters. All choices are kept for the next visit.
+ * It ends with a link to the title screen's "Your data" (download or delete it).
  */
 export function createMuteToggle(
   doc: Document,
@@ -212,6 +213,15 @@ export function createMuteToggle(
     feedbackDivider.className = 'audio-settings-divider';
     popover.append(feedbackDivider, feedback.section);
   }
+  const dataDivider = doc.createElement('hr');
+  dataDivider.className = 'audio-settings-divider';
+  const yourData = doc.createElement('a');
+  yourData.className = 'your-data-link';
+  // A page load, not a dialog here: it ends the game, whose autosave would bring deleted data back.
+  // The address is services/accountData.ts's YOUR_DATA, which this layer can't import.
+  yourData.href = '/?your-data';
+  yourData.textContent = 'Your data…';
+  popover.append(dataDivider, yourData);
   settings.append(toggle, popover);
 
   let open = false;

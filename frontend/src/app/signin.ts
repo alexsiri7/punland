@@ -1,4 +1,5 @@
 import { isSaveGame } from '../domain/save';
+import { YOUR_DATA } from '../services/accountData';
 import { apiBase } from '../services/api';
 import {
   accountSaveKey,
@@ -15,6 +16,7 @@ import {
 } from '../services/auth';
 import { decline, declined, importLegacy, legacyGame } from '../services/player';
 import { LocalSaveStore } from '../services/save';
+import { createYourData } from './yourData';
 
 /**
  * The title screen's sign-in (accounts spec): nothing is played before it. Answers the session
@@ -81,6 +83,7 @@ interface Ui {
   signedIn: HTMLElement;
   name: HTMLElement;
   signOut: HTMLButtonElement;
+  yourData: HTMLButtonElement;
   problem: HTMLElement;
   offer: HTMLElement;
   offerNote: HTMLElement;
@@ -100,6 +103,7 @@ function elements(doc: Document): Ui {
     signedIn: get('#signed-in'),
     name: get('#signed-in-name'),
     signOut: get<HTMLButtonElement>('#sign-out'),
+    yourData: get<HTMLButtonElement>('#your-data'),
     problem: get('#title-problem'),
     offer: get('#import-offer'),
     offerNote: get('#import-note'),
@@ -131,6 +135,10 @@ function signedIn(ui: Ui, session: Session, view: Window): void {
     }
     view.location.reload();
   });
+  const yourData = createYourData(ui.signedIn.ownerDocument, session);
+  ui.yourData.addEventListener('click', () => yourData.open());
+  // The Settings menu and the privacy page link here.
+  if (new URLSearchParams(view.location.search).has(YOUR_DATA)) yourData.open();
 }
 
 /** The dev site, to someone not on Annie's list of collaborators. */
