@@ -9,6 +9,7 @@ ID token the code stands for (here the code is the token itself, and the redirec
 import asyncio
 import json
 import time
+import tomllib
 import uuid
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from punland_api.config import Settings
 
 KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 KID = "test-key"
+ANDROID_CLIENT = "test-android.apps.googleusercontent.com"
 NONCE = "a-nonce-of-sixteen-or-more"
 PROD = "https://punland.interstellarai.net"
 APP = "https://localhost"
@@ -40,10 +42,16 @@ def jwks() -> dict:
 
 
 def google_token(**overrides: object) -> str:
+    """An ID token as the Android app gets it.
+
+    A real website sign-in's names the web client in `azp`. Tests that take one token to both routes
+    keep the Android client, so it is the record of used sign-ins that refuses it, not `azp`.
+    """
     now = int(time.time())
     claims = {
         "iss": "https://accounts.google.com",
         "aud": CLIENT_ID,
+        "azp": ANDROID_CLIENT,
         "sub": "1234567890",
         "email": "cat@example.com",
         "email_verified": True,
@@ -611,7 +619,7 @@ def test_a_used_google_sign_in_is_refused_after_a_restart() -> None:
     # Scenario: Used Google sign-in refused (after the API restarts).
     now = time.time()
     token = google_token()
-    with app_client() as client:
+    with app_client(used=auth.UsedSignIns(settle=0, clock=lambda: now)) as client:
         assert sign_in_idtoken(client, token).status_code == 200
     with app_client(used=auth.UsedSignIns(clock=lambda: now)) as client:
         assert sign_in_idtoken(client, token).status_code == 401
@@ -619,6 +627,39 @@ def test_a_used_google_sign_in_is_refused_after_a_restart() -> None:
         assert sign_in(client, google_token()).status_code == 200
     with app_client(used=auth.UsedSignIns(clock=lambda: now - auth.SETTLE - 1)) as client:
         assert fresh_idtoken(client).status_code == 200
+
+
+@pytest.mark.parametrize("azp", [CLIENT_ID, None])
+def test_a_token_the_app_did_not_ask_for_is_refused(azp) -> None:
+    # Scenario: A token from a website sign-in refused.
+    with app_client() as client:
+        assert fresh_idtoken(client, azp=azp).status_code == 401
+        assert sign_in(client, google_token(azp=azp)).status_code == 200
+
+
+def test_a_token_used_on_the_website_is_refused() -> None:
+    # Scenario: Used Google sign-in refused (on the production website).
+    with app_client() as client:
+        token = google_token()
+        assert sign_in(client, token).status_code == 200
+        assert sign_in_idtoken(client, token).status_code == 401
+
+
+def test_a_used_google_sign_in_is_refused_until_its_token_expires() -> None:
+    # Scenario: Used Google sign-in refused (for as long as its token would verify).
+    now = int(time.time())
+    clock = [float(now)]
+    token = google_token(iat=now, exp=now + 3600)
+    with app_client(used=auth.UsedSignIns(settle=0, clock=lambda: clock[0])) as client:
+        assert sign_in_idtoken(client, token).status_code == 200
+        clock[0] = now + 3600 + auth.LEEWAY - 1
+        assert sign_in_idtoken(client, token).status_code == 401
+
+
+def test_settle_covers_railways_healthcheck_timeout() -> None:
+    # Scenario: Used Google sign-in refused (before the backend restarted).
+    railway = tomllib.loads((Path(__file__).parents[1] / "railway.toml").read_text())
+    assert railway["deploy"]["healthcheckTimeout"] <= auth.SETTLE
 
 
 def test_id_token_sign_in_unavailable_when_unset_or_google_down() -> None:
