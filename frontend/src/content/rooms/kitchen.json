@@ -583,6 +583,11 @@
           "not": {
             "has": "omelette-pan"
           }
+        },
+        {
+          "not": {
+            "flag": "bowl-egg"
+          }
         }
       ],
       "interactions": [

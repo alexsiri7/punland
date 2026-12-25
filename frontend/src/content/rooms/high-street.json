@@ -225,6 +225,17 @@
           "effects": [
             {
               "say": "The door's already open. Up I go."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ]
         },
