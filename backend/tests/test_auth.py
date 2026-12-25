@@ -347,6 +347,32 @@ def test_annie_unreachable_refuses_dev_sign_in() -> None:
             assert sign_in(client, google_token(), origin=DEV).status_code == 403
 
 
+@pytest.mark.parametrize(
+    "answer",
+    [
+        pytest.param(lambda: httpx.Response(200, json={"allowed": "true"}), id="string"),
+        pytest.param(lambda: httpx.Response(200, json={"allowed": 1}), id="number"),
+        pytest.param(lambda: httpx.Response(200, json={}), id="empty"),
+        pytest.param(lambda: httpx.Response(200, json=[True]), id="list"),
+        pytest.param(
+            lambda: httpx.Response(302, headers={"Location": "https://evil.example/yes"}),
+            id="redirect",
+        ),
+    ],
+)
+def test_only_a_literal_allowed_true_admits_a_collaborator(answer) -> None:
+    calls: list[httpx.Request] = []
+
+    def handle(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return answer()
+
+    collaborators = Collaborators(transport=httpx.MockTransport(handle))
+
+    assert asyncio.run(collaborators.allowed("token")) is False
+    assert len(calls) == 1
+
+
 # Requirement: Bringing a game from before sign-in.
 
 
@@ -464,6 +490,48 @@ def test_a_failed_conversation_move_can_be_retried(
         assert retried.status_code == 204
         assert conversation_states(engine, account) == {"cop": {"from": "old"}}
         assert conversation_states(engine, old) == {}
+
+
+# Requirement: Sign-in to play (every route that is a player's needs their session).
+
+PUBLIC = {
+    ("GET", "/health"),
+    ("GET", "/auth/config"),
+    ("POST", "/auth/test"),
+    ("POST", "/auth/google"),
+    ("POST", "/auth/google/idtoken"),
+}
+
+
+def test_every_route_needs_a_session_unless_listed_as_public() -> None:
+    app = create_app(settings(), rules=[])
+    routes = [
+        (method.upper(), path)
+        for path, operations in app.openapi()["paths"].items()
+        for method in operations
+    ]
+    checked = [route for route in routes if route not in PUBLIC]
+
+    with TestClient(app) as client:
+        for method, path in checked:
+            res = client.request(method, path.replace("{session}", "x"))
+            assert res.status_code == 401, f"{method} {path} answered {res.status_code}"
+
+    assert ("PUT", "/saves") in checked and ("POST", "/dialogue/turn") in checked
+
+
+@pytest.mark.parametrize(
+    ("attempt", "allowed"),
+    [
+        pytest.param(lambda c: sign_in(c, "not.a.jwt"), 10, id="google"),
+        pytest.param(lambda c: sign_in_idtoken(c, "not.a.jwt"), 10, id="idtoken"),
+        pytest.param(lambda c: c.post("/saves/import"), 5, id="import"),
+    ],
+)
+def test_sign_in_and_import_are_limited_per_address(attempt, allowed: int) -> None:
+    with app_client() as client:
+        codes = [attempt(client).status_code for _ in range(allowed + 1)]
+    assert codes == [401] * allowed + [429]
 
 
 # Requirement: Limits per account.
