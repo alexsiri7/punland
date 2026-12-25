@@ -21,12 +21,15 @@ questions only by id.
 """
 
 import json
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from importlib.resources import files
 
 from .facts import check_condition
+
+log = logging.getLogger(__name__)
 
 # The game whose sheets are packaged in content/characters/.
 TUNE_STORY = "tune-story"
@@ -744,13 +747,25 @@ def character_from(data: dict, character_id: str, source: str) -> Character:
 
 
 def says_from(data: object, source: str) -> tuple[Says, ...]:
-    """The game-wide `says` lines from content/says.json; ValueError if malformed."""
+    """The game-wide `says` lines from content/says.json; ValueError if it isn't a list of lines.
+
+    A malformed line is left out alone and logged, so it never costs the game the others.
+    """
     if not isinstance(data, dict):
         raise ValueError(f"{source}: must be a JSON object")
     entries = data.get("says")
-    if not isinstance(entries, list) or not all(isinstance(e, dict) for e in entries):
+    if not isinstance(entries, list):
         raise ValueError(f"{source}: 'says' must be a list of objects")
-    return tuple(Says(text=_text(e, "text", source), when=_when(e, source)) for e in entries)
+    says = []
+    for i, entry in enumerate(entries):
+        where = f"{source} says[{i}]"
+        try:
+            if not isinstance(entry, dict):
+                raise ValueError(f"{where}: must be an object")
+            says.append(Says(text=_text(entry, "text", where), when=_when(entry, where)))
+        except ValueError as exc:
+            log.warning("says line left out: %s", exc)
+    return tuple(says)
 
 
 def load_says() -> tuple[Says, ...]:

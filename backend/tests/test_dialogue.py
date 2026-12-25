@@ -655,15 +655,30 @@ def test_game_wide_says_line_in_and_out_by_stat() -> None:
         assert "act3-secret" not in prompt
 
 
-def test_says_from_refuses_malformed_data_and_unknown_conditions() -> None:
+def test_says_from_refuses_a_file_that_is_not_a_list_of_lines() -> None:
     with pytest.raises(ValueError, match="JSON object"):
         says_from([], "says.json")
     with pytest.raises(ValueError, match="'says' must be a list"):
         says_from({}, "says.json")
-    with pytest.raises(ValueError, match="'text' must be a non-empty string"):
-        says_from({"says": [{"when": [], "text": "  "}]}, "says.json")
-    with pytest.raises(ValueError, match="unknown condition"):
-        says_from({"says": [{"when": [{"bogus": True}], "text": "Hi."}]}, "says.json")
+
+
+def test_a_malformed_says_line_is_left_out_alone(caplog: pytest.LogCaptureFixture) -> None:
+    # Requirement: Room for the game-wide lines. Scenario: A malformed `says` line.
+    data = {
+        "says": [
+            {"text": "Prices are in Punds."},
+            {"text": "  "},
+            {"when": [{"bogus": True}], "text": "Never told."},
+            "not a line",
+            {"when": [{"flag": "lit"}], "text": "The beacon is lit."},
+        ]
+    }
+    assert says_from(data, "says.json") == (
+        Says(text="Prices are in Punds.", when=()),
+        Says(text="The beacon is lit.", when=({"flag": "lit"},)),
+    )
+    for left_out in ("says[1]", "says[2]", "says[3]"):
+        assert left_out in caplog.text
 
 
 class MarkedModel:

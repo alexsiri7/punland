@@ -400,6 +400,19 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 - AND WHEN the stat reaches the threshold
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
+### Requirement: Room for the game-wide lines
+The `says` lines that hold SHALL count towards the limit on how much of the game's state a prompt holds. The rest of the state SHALL be shortened to make room for them, down to half its own limit, and a `says` line SHALL NOT be shortened or left out for length. A malformed `says` line SHALL be left out alone and logged, and the others still told.
+
+#### Scenario: More `says` lines than fit
+- GIVEN the `says` lines that hold are longer than the prompt's limit on the game's state
+- WHEN a dialogue turn builds the prompt for a character
+- THEN every one of those lines is told whole, and the rest of the game's state is shortened, to no less than half its own limit
+
+#### Scenario: A malformed `says` line
+- GIVEN a `content/says.json` in which one line has no text or a condition the backend does not know
+- WHEN the backend loads it
+- THEN that line is left out and logged, and the other lines are still told
+
 ### Requirement: Objectives and triggers
 A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.
 
