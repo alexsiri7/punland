@@ -105,12 +105,14 @@ describe('playtest presets', () => {
     expect(statValue(content, state, 'bond')).toBe(5);
   });
 
-  // Invariant: every progress trigger has a way without the AI. The Encore ends on goodnight:
-  // without the AI, the panel offers to hand back the empty glass the bartender gave him.
-  it('the Encore can end without the AI: the bartender is offered the empty glass', () => {
+  // Invariant: every progress trigger has a way without the AI. The Encore ends on goodnight, and
+  // only on goodnight: no empty glass to show her that would end it by accident.
+  it('the Encore can end without the AI: goodnight is offered, and no glass', () => {
     const state = started('act4-friends');
-    expect(state.inventory.carried).toContain('empty-glass');
-    expect(offers(content, state, 'bartender')).toContainEqual({ kind: 'show', item: 'empty-glass', name: 'Empty glass' });
+    expect(state.inventory.carried).not.toContain('empty-glass');
+    const offered = offers(content, state, 'bartender');
+    expect(offered).toContainEqual({ kind: 'say', trigger: 'said-goodnight', text: 'Goodnight — time to go.' });
+    expect(offered.some((o) => o.kind === 'show')).toBe(false);
   });
 
   // Requirement: Presets are the game's own (schema 1.99): content/presets.json, which Annie exports.
