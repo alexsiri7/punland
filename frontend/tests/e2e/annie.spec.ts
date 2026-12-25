@@ -75,6 +75,17 @@ test("Playing an act from Annie that has its own start room", async ({ page }) =
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });
 
+test("Playing from Annie without a character's sheet", async ({ page }) => {
+  // Requirement: Playing from Annie. Its conversations talk from the sheets in the export, so an
+  // export without the sheet of a character the player can talk to is refused, naming it (#573).
+  await annie(page, (files) => {
+    delete files['characters/cop.json'];
+  });
+  await page.goto('/#annie=p1&token=annie_pat_ok');
+  await expect(bundleProblem(page)).toContainText('characters/cop.json: is missing');
+  await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
+});
+
 test('Connecting to Annie', async ({ page, problems }) => {
   // Requirement: Playing from Annie. With no token, or one Annie refuses, the title screen says
   // so and links to Annie's page that connects this browser, carrying the start through.

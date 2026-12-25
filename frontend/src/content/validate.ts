@@ -278,6 +278,26 @@ function collectTalks(file: string, field: string, value: unknown, into: Map<str
   }
 }
 
+/**
+ * Where each character is talked to, by character id: by a `talk` in the files, or by one the
+ * engine makes, for a conversation's improv node (rules/apply.ts) or a routine visitor
+ * (domain/visitors.ts), whose hotspots are in `visited`, the rooms with their visitors.
+ */
+function talkedTo(
+  files: ContentFiles,
+  conversations: readonly Field[],
+  visited: Readonly<Record<string, Room>>,
+): Map<string, string> {
+  const talks = new Map<string, string>();
+  for (const [path, value] of Object.entries(files)) collectTalks(path, "", value, talks);
+  for (const conversation of conversations) {
+    const improv = conversation.get("nodes").elements.find((node) => node.get("type").value === "improv");
+    if (improv) collectTalks(improv.file, improv.path, { talk: conversation.get("character").value }, talks);
+  }
+  for (const [id, { hotspots }] of Object.entries(visited)) collectTalks(ROUTINES_FILE, `(visiting ${id})`, hotspots, talks);
+  return talks;
+}
+
 /** Each `{lineup:<id>}` in the strings of `value` must name a ranking of the game. */
 function checkLineups(
   issues: ContentIssue[],
@@ -601,15 +621,6 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       : undefined;
     readSheet(field, id, character, known, conditions);
   }
-  if (withSheets) {
-    const talks = new Map<string, string>();
-    for (const [path, value] of Object.entries(files)) collectTalks(path, "", value, talks);
-    const sheetIds = new Set(sheetFiles.map(({ id }) => id));
-    for (const [id, talk] of talks) {
-      if (known.character.has(id) && !sheetIds.has(id))
-        issues.push({ file: `characters/${id}.json`, field: "", message: `is missing, and "${id}" is talked to in ${talk}` });
-    }
-  }
   const protagonist = {
     name: known.protagonist,
     model: protagonistFile.get("model").text(),
@@ -656,6 +667,18 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
           rooms,
         )
       : undefined;
+  const visited = withRoutineVisitors({
+    rooms,
+    characters,
+    ...(routines !== undefined && { routines }),
+  }).rooms;
+  if (withSheets) {
+    const sheetIds = new Set(sheetFiles.map(({ id }) => id));
+    for (const [id, talk] of talkedTo(files, conversationFiles.map(({ field }) => field), visited)) {
+      if (known.character.has(id) && !sheetIds.has(id))
+        issues.push({ file: `characters/${id}.json`, field: "", message: `is missing, and "${id}" is talked to in ${talk}` });
+    }
+  }
   const chats =
     files[CHATS_FILE] !== undefined
       ? readChats(new Field(issues, CHATS_FILE, "", files[CHATS_FILE], warnings), known)
@@ -717,30 +740,28 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
     return { content: null, issues, warnings };
   // A room that writes a song gets a hotspot for each of its candidates (domain/song.ts).
   return {
-    content: withMemories(
-      withRoutineVisitors({
-        worlds,
-        rooms,
-        items,
-        characters,
-        objects,
-        protagonist,
-        start: { room: startRoom, items: start },
-        stats,
-        acts,
-        conversations,
-        questions,
-        knowledge,
-        instruments,
-        rankings,
-        watches,
-        says,
-        ...(weeks !== undefined && { weeks }),
-        ...(routines !== undefined && { routines }),
-        ...(chats !== undefined && { chats }),
-        ...(presets !== undefined && { presets }),
-      }),
-    ),
+    content: withMemories({
+      worlds,
+      rooms: visited,
+      items,
+      characters,
+      objects,
+      protagonist,
+      start: { room: startRoom, items: start },
+      stats,
+      acts,
+      conversations,
+      questions,
+      knowledge,
+      instruments,
+      rankings,
+      watches,
+      says,
+      ...(weeks !== undefined && { weeks }),
+      ...(routines !== undefined && { routines }),
+      ...(chats !== undefined && { chats }),
+      ...(presets !== undefined && { presets }),
+    }),
     issues: [],
     warnings,
   };

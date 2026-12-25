@@ -249,6 +249,69 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(warnings).toContainEqual({ file: 'characters/cop.json', field: 'brefi', message: expect.any(String) });
   });
 
+  /** The game with an usher nobody talks to, and no sheet for them. */
+  const withUsher = (edit: (files: Record<string, Json>) => void = () => {}): ContentFiles => {
+    const files = structuredClone(allFiles) as Record<string, Json>;
+    files['content/characters.json']!.characters.push({ id: 'usher', name: 'Usher', model: 'character/bartender' });
+    edit(files);
+    return files;
+  };
+  const missingUsher = (where: string) => [{ file: 'characters/usher.json', field: '', message: expect.stringContaining(where) }];
+
+  it('takes a character without a sheet who is never talked to', () => {
+    expect(validateContent(withUsher(), { withSheets: true })).toEqual([]);
+  });
+
+  it('refuses a character without a sheet who is talked to only on a routine visit (#573)', () => {
+    const visiting = withUsher((files) => {
+      files['content/routines.json']!.routines.push({ character: 'usher', slots: [{ from: '09:00', to: '10:00', room: 'pub' }] });
+    });
+    expect(validateContent(visiting, { withSheets: true })).toEqual(missingUsher('content/routines.json (visiting pub)'));
+  });
+
+  it('refuses a character without a sheet who is talked to only in an improv conversation (#573)', () => {
+    const improvising = withUsher((files) => {
+      files['content/conversations/usher.json'] = { character: 'usher', entry: 'chat', nodes: [{ id: 'chat', type: 'improv' }] };
+    });
+    expect(validateContent(improvising, { withSheets: true })).toEqual(missingUsher('content/conversations/usher.json nodes[0]'));
+  });
+
+  it('warns of a key no entry of a sheet has, whichever list it is in (#573)', () => {
+    const entries: Record<string, Json> = {
+      situation: { text: 'x' },
+      knowsText: { text: 'x' },
+      mustNotReveal: { text: 'x' },
+      must_say: { line: 'x' },
+      brief: { line: 'x' },
+      goals: { line: 'x' },
+      triggers: { id: 'x', condition: 'x', notYet: [{ text: 'x', wehn: [] }] },
+      knowledge: { id: 'x', answers: [], fact: 'x', line: 'x' },
+      questions: { id: 'x', text: 'x' },
+      deals: { id: 'y', asks: 'x', line: 'x', notYet: [{ text: 'x', wehn: [] }], hints: [{ text: 'x', wehn: [], after: { step: 1 } }] },
+    };
+    const misspelled = withEdit('characters/cop.json', (sheet) => {
+      for (const [list, entry] of Object.entries(entries)) sheet[list] = [{ ...entry, wehn: [] }];
+    });
+    const fields = readContent(misspelled).warnings.filter(({ file }) => file === 'characters/cop.json').map(({ field }) => field);
+    expect(fields.sort()).toEqual(
+      [
+        ...Object.keys(entries).map((list) => `${list}[0].wehn`),
+        'triggers[0].notYet[0].wehn',
+        'deals[0].notYet[0].wehn',
+        'deals[0].hints[0].wehn',
+        'deals[0].hints[0].after.step',
+      ].sort(),
+    );
+  });
+
+  it('takes the keys of a sheet entry that only the backend reads', () => {
+    const backendKeys = withEdit('characters/cop.json', (sheet) => {
+      sheet.triggers = [{ id: 'x', condition: 'x', useItem: 'x' }];
+      sheet.deals = [{ id: 'y', asks: 'x', line: 'x', show: [], reveal: { line: 'x' }, gives: { line: 'x' }, reaches: 'x' }];
+    });
+    expect(readContent(backendKeys).warnings.filter(({ file }) => file === 'characters/cop.json')).toEqual([]);
+  });
+
   it('rejects unknown character sheet files, unknown unless_carrying items and bad knowledge/question ids', () => {
     const unknownChar: ContentFiles = {
       ...allFiles,
