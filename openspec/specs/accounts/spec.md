@@ -96,7 +96,7 @@ Deleting SHALL ask for confirmation first, and SHALL then sign this browser out 
 - THEN nothing is deleted, and they stay signed in
 
 #### Scenario: Deleting during a chat turn
-- WHEN a player's data is deleted while a character is still answering them
+- WHEN a player's data is deleted while a character is still answering them, or they start talking to a character while the deletion runs
 - THEN that conversation is not kept once the answer is done
 
 #### Scenario: Deleting doesn't reset the day's limits

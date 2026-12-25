@@ -6,11 +6,14 @@ The tests run the real app and its migrations against a SQLite file.
 """
 
 import asyncio
+import contextlib
 import datetime as dt
+import json
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 import sqlalchemy as sa
 from accounts import settings, signed_in
@@ -164,6 +167,86 @@ def test_deleting_during_a_chat_turn(client: TestClient, engine: sa.Engine) -> N
 
     asyncio.run(race())
     assert counts(client, ME)["conversations"] == 0
+
+
+def test_a_chat_started_while_deleting(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Requirement: Deleting your data. A turn with another character, started while the deletion
+    # waits for a running one, read the old conversation: it mustn't store it again.
+    replies = ("slow one", "late one")
+    arrived = {reply: asyncio.Event() for reply in replies}
+    answer = {reply: asyncio.Event() for reply in replies}
+    deleting = asyncio.Event()
+
+    async def model(messages: list[dict[str, str]]) -> str:
+        for reply in replies:
+            if reply in messages[-1]["content"]:
+                arrived[reply].set()
+                await answer[reply].wait()
+        return json.dumps({"line": "Hm.", "options": ["One.", "Two.", "Three."]})
+
+    erasing = DialogueStore.erasing
+
+    @contextlib.asynccontextmanager
+    async def watched(store: DialogueStore, players: list[uuid.UUID]):
+        deleting.set()
+        async with erasing(store, players):
+            yield
+
+    monkeypatch.setattr(DialogueStore, "erasing", watched)
+    database = f"sqlite:///{tmp_path}/saves.db"
+    app = create_app(settings(database_url=database), model=model, rules=[])
+    me = signed_in(ME.sub)
+
+    async def race() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=transport, base_url="http://test") as api,
+        ):
+
+            def say(character: str, reply: str | None):
+                body = {"character": character, "reply": reply}
+                return api.post("/dialogue/turn", headers=me, json=body)
+
+            async def kept() -> list:
+                return (await api.get("/account/data", headers=me)).json()["conversations"]
+
+            assert (await say("bartender", None)).status_code == 200
+            assert len(await kept()) == 1
+            async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
+                slow = tasks.create_task(say("cop", "slow one"))
+                await arrived["slow one"].wait()
+                deletion = tasks.create_task(api.delete("/account/data", headers=me))
+                await deleting.wait()
+                late = tasks.create_task(say("bartender", "late one"))
+                await arrived["late one"].wait()
+                answer["slow one"].set()
+                assert (await deletion).status_code == 204
+                answer["late one"].set()
+            assert slow.result().status_code == late.result().status_code == 200
+            assert await kept() == []
+            # A chat from after the deletion is kept as usual.
+            assert (await say("bartender", None)).status_code == 200
+            assert len(await kept()) == 1
+
+    asyncio.run(race())
+
+
+def test_only_requests_clear_of_a_deletion_may_store() -> None:
+    # Requirement: Deleting your data. Also a turn that was still loading when the deletion ran.
+    store = DialogueStore(lambda: None)
+    mine, theirs = ME.player(), OTHER.player()
+
+    async def scenario() -> None:
+        before, others = store.watch(mine), store.watch(theirs)
+        async with store.erasing([mine]):
+            during = store.watch(mine)
+        assert not before()
+        assert not during()
+        assert others()
+        assert store.watch(mine)()
+
+    asyncio.run(scenario())
 
 
 def test_conversations_only_in_memory_are_covered() -> None:

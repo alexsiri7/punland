@@ -59,7 +59,8 @@ Google account: both sites and every save slot.
   per table, and `conversations_not_stored` (those held only in memory). Saves and conversations say
   their `site` and `slot`. 503 when the database is unusable.
 - `DELETE /account/data` deletes all of it in one transaction (204), after waiting for the player's
-  running chat turns. The day's counts in `model_calls` stay until the UTC day ends, so deleting
+  running chat turns. A turn (or restore) that overlaps the deletion is answered, but its
+  conversation is not stored. The day's counts in `model_calls` stay until the UTC day ends, so deleting
   doesn't hand out a new daily allowance.
 - `?player=<old anonymous id>` (a UUIDv4, else 422) includes a game from before sign-in, on either.
 - Tables are found in `saves.metadata`: by a `player_id` column (`Account.player`) or an `account`
