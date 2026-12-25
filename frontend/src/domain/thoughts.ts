@@ -14,6 +14,7 @@ import {
   type Room,
 } from './content';
 import { dealState } from './deals';
+import { eachEffect } from './effects';
 import { spreadOf } from './spread';
 import { isGoalShown, type GameState } from './state';
 
@@ -75,14 +76,7 @@ function isPresentIn(content: Content, state: GameState, hotspot: Hotspot): bool
 }
 
 function collectEffects(effects: readonly Effect[], out: Effect[]): void {
-  for (const effect of effects) {
-    out.push(effect);
-    if ('connect' in effect && effect.onSolved) collectEffects(effect.onSolved, out);
-    if ('compose' in effect && effect.onWritten) collectEffects(effect.onWritten, out);
-    if ('prompt' in effect) {
-      for (const option of effect.options) collectEffects(option.effects, out);
-    }
-  }
+  eachEffect(effects, '', (effect) => out.push(effect));
 }
 
 function collectGoalIds(goal: Goal, out: Set<string>): void {

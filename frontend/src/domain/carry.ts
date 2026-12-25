@@ -1,6 +1,7 @@
-import { heldOf, isPatrolPool, type ObjectId, type Patrol, type PatrolPoint, type PatrolStop, type PlaceId, type Room, type SeatId } from './content';
+import { heldOf, isPatrolPool, type ObjectId, type Patrol, type PatrolStop, type PlaceId, type Room, type SeatId } from './content';
 import { eachPatrolStop } from './errand';
 import { visitGroupLeader } from './group';
+import { patrolStop } from './patrol';
 
 /**
  * What can stand on a room's places, and what a patroller can be holding as it comes to each stop
@@ -53,8 +54,9 @@ function groupSeats(room: Room, hotspot: Room['hotspots'][number]): SeatId[] {
 }
 
 /**
- * Calls `fn` with each stop of the patrol, what it may be holding on arriving there on any lap,
- * and where the stop is in `path`: its entry, and its place in the entry's `from` if it is a pool.
+ * Calls `fn` with each stop of the patrol, what it may be holding on arriving there (on any lap,
+ * unless the patrol is walked `once`), and where the stop is in `path`: its entry, and its place
+ * in the entry's `from` if it is a pool.
  */
 export function eachCarryingStop(
   patrol: Patrol,
@@ -64,11 +66,11 @@ export function eachCarryingStop(
   const lap = (start: Hands, visit: typeof fn): Hands =>
     patrol.path.reduce<Hands>((held, entry, i) => {
       if (!isPatrolPool(entry)) {
-        const stop = toStop(entry);
+        const stop = patrolStop(entry);
         visit(stop, held, i);
         return leaving(stop, held, fills);
       }
-      const stops = entry.from.map(toStop);
+      const stops = entry.from.map(patrolStop);
       const picks = Math.min(entry.pick, stops.length);
       stops.forEach((stop, j) => {
         const others = stops.filter((_, k) => k !== j);
@@ -78,9 +80,9 @@ export function eachCarryingStop(
     }, start);
 
   const empty: Hands = new Set([null]);
-  // It walks round again with whatever the lap before left in its hands.
-  const carriedOver = lap(empty, () => {});
-  lap(union([empty, carriedOver]), fn);
+  // Unless it walks them once, it goes round again with whatever the lap before left in its hands.
+  const start = patrol.once ? empty : union([empty, lap(empty, () => {})]);
+  lap(start, fn);
 }
 
 /** What it may hold after none of a pool's stops, after one of them, and so on up to `picks`. */
@@ -104,8 +106,4 @@ function leaving(stop: PatrolStop, held: Hands, fills: PlaceFills): Hands {
 
 function union(all: readonly Hands[]): Hands {
   return new Set(all.flatMap((hands) => [...hands]));
-}
-
-function toStop(point: PatrolPoint): PatrolStop {
-  return 'at' in point ? point : { at: point };
 }

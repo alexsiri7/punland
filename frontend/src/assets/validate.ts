@@ -7,6 +7,7 @@ import {
   isPatrolPool,
   type ModelId,
   modelFileProblem,
+  eachEffect,
   type PatrolStop,
   placeFills,
   type PlaceFills,
@@ -20,7 +21,7 @@ import {
   serviceTablePlace,
 } from '../domain';
 import { checkModel, offFloor } from './contract';
-import { eachEffect, eachNonRoomEffect } from './effects';
+import { eachNonRoomEffect } from './effects';
 import { type Glb, readGlb } from './glb';
 import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, type Registry, readRegistry } from './registry';
 
