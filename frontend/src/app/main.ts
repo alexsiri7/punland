@@ -174,7 +174,7 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
 async function playDraft(read: DraftResult, container: HTMLElement): Promise<void> {
   destroyTitleBackdrop();
   if ('problems' in read) return refuseGame(document, read.problems);
-  const loaded = await gameFromFiles(read.draft.files, new URL(location.href));
+  const loaded = await gameFromFiles(read.draft.files, { withSheets: false }, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
   await playFrom(loaded.game, read.draft.start, container, createDialogue({ game: dialogueGame(loaded.game) }));
 }
@@ -215,7 +215,7 @@ async function playFromAnnie(
   if (token === null) return refuse(['this browser is not connected to Annie yet'], connect);
   const read = await readAnnieGame(link.project, token);
   if ('problems' in read) return refuse(read.problems, read.reconnect ? connect : undefined);
-  const loaded = await gameFromFiles(read.files, new URL(location.href));
+  const loaded = await gameFromFiles(read.files, { withSheets: true }, new URL(location.href));
   if ('problems' in loaded) return refuse(loaded.problems);
   const dialogue = createDialogue({ game: dialogueGame(loaded.game), annie: { project: link.project, token } });
   if (link.start) {

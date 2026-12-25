@@ -269,6 +269,15 @@ function checkSockets(
   }
 }
 
+/** Notes in `into` the first place a `talk` effect in `value` names each character, by character id. */
+function collectTalks(file: string, field: string, value: unknown, into: Map<string, string>): void {
+  if (Array.isArray(value)) value.forEach((v, i) => collectTalks(file, `${field}[${i}]`, v, into));
+  else if (isObject(value)) {
+    if (isString(value.talk) && !into.has(value.talk)) into.set(value.talk, `${file} ${field}`);
+    for (const [k, v] of Object.entries(value)) collectTalks(file, field ? `${field}.${k}` : k, v, into);
+  }
+}
+
 /** Each `{lineup:<id>}` in the strings of `value` must name a ranking of the game. */
 function checkLineups(
   issues: ContentIssue[],
@@ -332,12 +341,20 @@ const ROOM_FILE = /^content\/rooms\/([^/]+)\.json$/;
 /** So is a conversation's. */
 const CONVERSATION_FILE = /^content\/conversations\/([^/]+)\.json$/;
 
-export function validateContent(files: ContentFiles): ContentIssue[] {
-  return readContent(files).issues;
+export interface ReadOptions {
+  /**
+   * The files are to carry the character sheets, as a bundle's do, so each character a `talk` names
+   * must have one. The built-in game's sheets are the backend's, and a `#draft=` link leaves them out.
+   */
+  withSheets?: boolean;
+}
+
+export function validateContent(files: ContentFiles, options?: ReadOptions): ContentIssue[] {
+  return readContent(files, options).issues;
 }
 
 /** The content, when the files hold together; otherwise every problem in them. Warnings never refuse content. */
-export function readContent(files: ContentFiles): ContentResult {
+export function readContent(files: ContentFiles, { withSheets = false }: ReadOptions = {}): ContentResult {
   const issues: ContentIssue[] = [];
   const warnings: ContentIssue[] = [];
   const file = (path: string) => {
@@ -583,6 +600,15 @@ export function readContent(files: ContentFiles): ContentResult {
       ? characters[id]
       : undefined;
     readSheet(field, id, character, known, conditions);
+  }
+  if (withSheets) {
+    const talks = new Map<string, string>();
+    for (const [path, value] of Object.entries(files)) collectTalks(path, "", value, talks);
+    const sheetIds = new Set(sheetFiles.map(({ id }) => id));
+    for (const [id, talk] of talks) {
+      if (known.character.has(id) && !sheetIds.has(id))
+        issues.push({ file: `characters/${id}.json`, field: "", message: `is missing, and "${id}" is talked to in ${talk}` });
+    }
   }
   const protagonist = {
     name: known.protagonist,

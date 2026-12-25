@@ -94,6 +94,28 @@ export interface CharacterSheet {
   questions?: SheetQuestion[];
 }
 
+/** Every key a sheet may have: what `readSheet` reads, what only the backend does, and the retired `goal`. */
+const SHEET_KEYS = {
+  name: true,
+  sheet: true,
+  canned: true,
+  givesHints: true,
+  situation: true,
+  knowsText: true,
+  mustNotReveal: true,
+  must_say: true,
+  brief: true,
+  player_objective: true,
+  triggers: true,
+  deals: true,
+  goals: true,
+  knowledge: true,
+  questions: true,
+  pronouns: true,
+  stranger: true,
+  goal: true,
+} satisfies Record<Exclude<keyof CharacterSheet, 'id'> | 'pronouns' | 'stranger' | 'goal', true>;
+
 /** The condition reader from `validate.ts`, passed in so `sheets.ts` shares its exact rules. */
 export type ReadConditions = (list: Field, known: Known, inWorld?: boolean) => Condition[];
 
@@ -113,6 +135,11 @@ export function readSheet(
   }
   if (!file.object()) {
     return { id: id as CharacterId, name: '', sheet: '', canned: '' };
+  }
+
+  // A warning, not a problem: a bundle of a newer minor schema version may have keys this engine doesn't know.
+  for (const key of Object.keys(file.value ?? {})) {
+    if (!Object.hasOwn(SHEET_KEYS, key)) file.get(key).warn('is not a key of a character sheet and is ignored');
   }
 
   const name = file.get('name').text();
