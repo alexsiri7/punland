@@ -56,7 +56,8 @@ conversations = sa.Table(
 )
 
 # The day's model calls (usage.py): for everyone together ("total") and per account
-# ("account:<id>"), so a restart or a deploy doesn't hand out the day's budget again.
+# ("account:<id>"), so a restart or a deploy doesn't hand out the day's budget again. The day's
+# play events and feedback are counted here too.
 model_calls = sa.Table(
     "model_calls",
     metadata,

@@ -20,6 +20,8 @@ import threading
 import time
 import uuid
 from collections import defaultdict
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from typing import Annotated, Any
 
 import sqlalchemy as sa
@@ -28,8 +30,8 @@ from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, Field, field_validator
 from starlette.concurrency import run_in_threadpool
 
+from . import usage
 from .auth import DEV, PROD, SignedIn, current_account
-from .limits import DailyCounter
 from .saves import feedback, play_events
 
 logger = logging.getLogger(__name__)
@@ -122,16 +124,6 @@ def _when(now: dt.datetime, sent: int, t: int) -> dt.datetime:
     return now - min(behind, MAX_AGE)
 
 
-def record(engine: sa.Engine, rows: list[dict[str, Any]]) -> None:
-    with engine.begin() as connection:
-        connection.execute(sa.insert(play_events), rows)
-
-
-def keep_feedback(engine: sa.Engine, row: dict[str, Any]) -> None:
-    with engine.begin() as connection:
-        connection.execute(sa.insert(feedback).values(**row))
-
-
 def prune(engine: sa.Engine, now: dt.datetime) -> None:
     with engine.begin() as connection:
         connection.execute(
@@ -142,75 +134,113 @@ def prune(engine: sa.Engine, now: dt.datetime) -> None:
         )
 
 
-def sent_today(engine: sa.Engine, table: sa.Table, now: dt.datetime) -> dict[uuid.UUID, int]:
-    """How many of the table's rows each account sent today, so a restart doesn't forget them."""
-    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
-    query = (
-        sa.select(table.c.account, sa.func.count())
-        .where(table.c.at >= midnight)
-        .group_by(table.c.account)
-    )
-    with engine.connect() as connection:
-        return {account: int(count) for account, count in connection.execute(query)}
+class DayFull(Exception):
+    """The account, or everyone together, has sent all a UTC day takes."""
 
 
-class Ceiling:
-    """The most bytes one table's rows may take. Blocking: call it in a thread.
+class StorageFull(Exception):
+    """The table holds all it may."""
 
-    Counts what the rows hold, not the table's size on disk: Postgres reuses the space pruned
-    rows leave but doesn't shrink the table, so a full table would stay full for good. Read by
-    `measure`, with what is added in between counted on top.
+
+class BoundedTable:
+    """Keeps play data in one table, within a day's limits and a ceiling on its bytes.
+
+    The day's counts go in model_calls with the rows they count, in one transaction, so only
+    rows that are stored count, whatever time the client gave them, and a restart forgets none.
+
+    The ceiling counts what the rows hold, not the table's size on disk: Postgres reuses the
+    space pruned rows leave but doesn't shrink the table, so a full table would stay full for
+    good. Read by `measure`, with what is added in between counted on top.
+
+    Its methods block: call them in a thread.
     """
 
-    def __init__(self, table: sa.Table, columns: tuple[str, ...], max_bytes: int) -> None:
+    def __init__(self, table: sa.Table, *, per_account: int, everyone: int, max_bytes: int) -> None:
         self._table = table
-        self._columns = columns
-        self._max = max_bytes
+        self._per_account = per_account
+        self._everyone = everyone
+        self._max_bytes = max_bytes
+        self._sized = [c for c in table.c if isinstance(c.type, sa.String | sa.JSON)]
         self._held: int | None = None
         self._lock = threading.Lock()
 
-    def _read(self, engine: sa.Engine) -> int:
-        size = sa.func.pg_column_size if engine.dialect.name == "postgresql" else sa.func.length
-        row = sum((size(self._table.c[c]) for c in self._columns), sa.literal(ROW_BYTES))
+    def keep(
+        self, engine: sa.Engine, account: uuid.UUID, rows: list[dict[str, Any]], now: dt.datetime
+    ) -> None:
+        """Stores the account's rows, the first of them if the day has room for only some."""
+        # Leaving before the commit takes the day's counts back too.
         with engine.connect() as connection:
-            return int(
-                connection.execute(sa.select(sa.func.coalesce(sa.func.sum(row), 0))).scalar_one()
-            )
+            rows = rows[: self._count(connection, now.date(), account, len(rows))]
+            if not rows:
+                raise DayFull
+            with self._room(connection, rows):
+                connection.execute(sa.insert(self._table), rows)
+                connection.commit()
 
-    def measure(self, engine: sa.Engine) -> None:
-        with self._lock:
-            self._held = self._read(engine)
+    def _count(self, connection: sa.Connection, day: dt.date, account: uuid.UUID, sent: int) -> int:
+        """Counts up to `sent` more rows today; how many the limits allow."""
+        everyone, mine = f"{self._table.name}:{usage.TOTAL}", f"{self._table.name}:{account}"
+        counts = usage.add(connection, day, {everyone: sent, mine: sent})
+        if counts[everyone] > self._everyone:
+            logger.warning("%s: the day's limit for everyone is reached", self._table.name)
+        over = max(counts[everyone] - self._everyone, counts[mine] - self._per_account, 0)
+        if over:
+            usage.add(connection, day, {everyone: -over, mine: -over})
+        return max(sent - over, 0)
 
-    def admits(self, engine: sa.Engine, rows: list[dict[str, Any]]) -> bool:
-        """Whether the rows fit; if so they are counted. JSONB can take 4 times its text."""
+    @contextmanager
+    def _room(self, connection: sa.Connection, rows: list[dict[str, Any]]) -> Iterator[None]:
+        """Counts the rows' bytes as held, unless what is done inside fails."""
+        # JSONB can take 4 times its text.
         size = sum(
             ROW_BYTES + 4 * sum(len(v if isinstance(v, str) else json.dumps(v)) for v in values)
-            for values in ([row[c] for c in self._columns] for row in rows)
+            for values in ([row[c.name] for c in self._sized] for row in rows)
         )
         with self._lock:
-            if self._held is None:
-                self._held = self._read(engine)
-            if self._held + size > self._max:
-                return False
-            self._held += size
-            return True
+            held = self._read(connection) if self._held is None else self._held
+            if held + size > self._max_bytes:
+                self._held = held
+                logger.warning("%s: storage full, %d not kept", self._table.name, len(rows))
+                raise StorageFull
+            self._held = held + size
+        try:
+            yield
+        except BaseException:
+            with self._lock:
+                self._held -= size
+            raise
+
+    def _read(self, connection: sa.Connection) -> int:
+        postgres = connection.dialect.name == "postgresql"
+        length = sa.func.pg_column_size if postgres else sa.func.length
+        row = sum((length(c) for c in self._sized), sa.literal(ROW_BYTES))
+        return int(connection.scalar(sa.select(sa.func.coalesce(sa.func.sum(row), 0))) or 0)
+
+    def measure(self, engine: sa.Engine) -> None:
+        # The connection first, as `keep` does: waiting for one with the lock held could deadlock.
+        with engine.connect() as connection, self._lock:
+            self._held = self._read(connection)
 
 
-class Pruner:
-    """Prunes old rows at most every PRUNE_EVERY seconds, on the way of a write."""
+class Upkeep:
+    """Runs some work at most every `every` seconds, on the way of a write; again if it fails."""
 
-    def __init__(self, every: float = PRUNE_EVERY) -> None:
+    def __init__(self, every: float) -> None:
         self._every = every
         self._last = -float("inf")
         self._lock = threading.Lock()
 
-    def due(self) -> bool:
+    def run(self, work: Callable[[], None]) -> None:
         with self._lock:
             now = time.monotonic()
             if now - self._last < self._every:
-                return False
+                return
             self._last = now
-            return True
+        try:
+            work()
+        except BaseException:
+            self._last = -float("inf")
+            raise
 
 
 PROGRESSED = frozenset(
@@ -628,15 +658,19 @@ def format_report_markdown(report: dict[str, Any]) -> str:
 
 
 def router(*, dev_log_token: str | None = None) -> APIRouter:
-    events_today = DailyCounter(EVENTS_PER_DAY)
-    feedback_today = DailyCounter(FEEDBACK_PER_DAY)
-    all_events_today = DailyCounter(EVENTS_PER_DAY_ALL)
-    all_feedback_today = DailyCounter(FEEDBACK_PER_DAY_ALL)
-    events_ceiling = Ceiling(play_events, ("session", "game", "kind", "data"), MAX_EVENTS_BYTES)
-    feedback_ceiling = Ceiling(
-        feedback, ("session", "game", "message", "context"), MAX_FEEDBACK_BYTES
+    events = BoundedTable(
+        play_events,
+        per_account=EVENTS_PER_DAY,
+        everyone=EVENTS_PER_DAY_ALL,
+        max_bytes=MAX_EVENTS_BYTES,
     )
-    pruner = Pruner()
+    reports = BoundedTable(
+        feedback,
+        per_account=FEEDBACK_PER_DAY,
+        everyone=FEEDBACK_PER_DAY_ALL,
+        max_bytes=MAX_FEEDBACK_BYTES,
+    )
+    upkeep = Upkeep(PRUNE_EVERY)
     routes = APIRouter()
 
     def engine_of(request: Request) -> sa.Engine:
@@ -645,19 +679,21 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
             raise HTTPException(503, "telemetry is unavailable")
         return engine
 
-    async def upkeep(engine: sa.Engine, now: dt.datetime) -> None:
-        """Before a write, when due: prunes, measures what is left, takes up the day's counts."""
-        if not pruner.due():
-            return
-        await run_in_threadpool(prune, engine, now)
-        for ceiling, table, each, everyone in (
-            (events_ceiling, play_events, events_today, all_events_today),
-            (feedback_ceiling, feedback, feedback_today, all_feedback_today),
-        ):
-            await run_in_threadpool(ceiling.measure, engine)
-            counts = await run_in_threadpool(sent_today, engine, table, now)
-            each.restore(now.date(), counts)
-            everyone.restore(now.date(), {None: sum(counts.values())})
+    def keep(
+        engine: sa.Engine,
+        table: BoundedTable,
+        account: uuid.UUID,
+        rows: list[dict[str, Any]],
+        now: dt.datetime,
+    ) -> None:
+        def prune_and_measure() -> None:
+            prune(engine, now)
+            events.measure(engine)
+            reports.measure(engine)
+
+        # Before the write, so a full table takes data again once old rows have gone.
+        upkeep.run(prune_and_measure)
+        table.keep(engine, account, rows, now)
 
     def require_dev_reader(
         request: Request,
@@ -681,28 +717,24 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
     async def post_telemetry(batch: Batch, request: Request, account: SignedIn) -> Response:
         engine = engine_of(request)
         now = dt.datetime.now(dt.UTC)
+        rows = [
+            {
+                "at": _when(now, batch.sent, event.t),
+                "account": account.id,
+                "site": account.site,
+                "session": batch.session,
+                "game": batch.game,
+                "kind": event.kind,
+                "data": event.data,
+            }
+            for event in batch.events
+        ]
+        if not rows:
+            return Response(status_code=204)
         try:
-            await upkeep(engine, now)
-            rows = []
-            for event in batch.events:
-                if not (events_today.take(account.id) and all_events_today.take()):
-                    break
-                rows.append(
-                    {
-                        "at": _when(now, batch.sent, event.t),
-                        "account": account.id,
-                        "site": account.site,
-                        "session": batch.session,
-                        "game": batch.game,
-                        "kind": event.kind,
-                        "data": event.data,
-                    }
-                )
-            if rows:
-                if await run_in_threadpool(events_ceiling.admits, engine, rows):
-                    await run_in_threadpool(record, engine, rows)
-                else:
-                    logger.warning("play events full: %d dropped", len(rows))
+            await run_in_threadpool(keep, engine, events, account.id, rows, now)
+        except (DayFull, StorageFull):
+            pass  # Dropped: the game would only send them again.
         except sa.exc.SQLAlchemyError as error:
             logger.warning("play events not kept: %s", type(error).__name__)
             raise HTTPException(503, "telemetry is unavailable") from error
@@ -722,13 +754,11 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
             "context": sent.context,
         }
         try:
-            await upkeep(engine, now)
-            if not (feedback_today.take(account.id) and all_feedback_today.take()):
-                raise HTTPException(429, "that's a lot of feedback for one day; thank you!")
-            if not await run_in_threadpool(feedback_ceiling.admits, engine, [row]):
-                logger.warning("feedback full: a report was not kept")
-                raise HTTPException(507, "feedback is full")
-            await run_in_threadpool(keep_feedback, engine, row)
+            await run_in_threadpool(keep, engine, reports, account.id, [row], now)
+        except DayFull as full:
+            raise HTTPException(429, "that's a lot of feedback for one day; thank you!") from full
+        except StorageFull as full:
+            raise HTTPException(507, "feedback is full") from full
         except sa.exc.SQLAlchemyError as error:
             logger.warning("feedback not kept: %s", type(error).__name__)
             raise HTTPException(503, "feedback is unavailable") from error
