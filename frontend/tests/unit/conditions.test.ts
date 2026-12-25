@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { startState } from '../../src/app/draft';
-import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
+import { loadContent, readContent, SUPPORTED_SCHEMA } from '../../src/content';
 import {
   type CharacterId,
   type Condition,
@@ -218,6 +218,21 @@ describe('hotspot gated on talked', () => {
     expect(after.state.met['third-crow']).toEqual({ how: 'talked', room: 'pub' });
     expect(isPresent(given, after.state, backRoom())).toBe(true);
     expect(after.events).toContainEqual({ type: 'hotspotShown', hotspot: 'back-room' });
+  });
+});
+
+describe('watch on talked', () => {
+  it('comes due as a voice calls from a part of the room', () => {
+    const raw = structuredClone(files) as Record<string, any>;
+    raw['content/rooms/pub.json'].calls = [{ by: 'busker', from: 'bar', say: ['Psst.'], every: 6 }];
+    raw['content/watches.json'] = {
+      watches: [{ id: 'heard', when: [{ talked: 'busker' }], effects: [{ set: 'heard-busker', to: true }] }],
+    };
+    const calling = loadContent(raw);
+    const start: GameState = { ...newGame(calling), room: 'pub', at: { x: 800, y: 550 } };
+    const { state } = run(calling, start, { type: 'call', call: 0, n: 0 });
+    expect(state.met.busker?.how).toBe('talked');
+    expect(state.flags['heard-busker']).toBe(true);
   });
 });
 

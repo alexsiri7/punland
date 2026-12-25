@@ -459,24 +459,16 @@ export function isPresent(content: Content, state: GameState, hotspot: Hotspot):
 
 /**
  * What the player came across in this command (worlds spec, "A song from the dream"): the
- * characters and objects of the room's hotspots that are there (seen), the items picked up,
- * given or held up (held), and the characters talked to, chatted with or heard (talked).
+ * characters and objects of the room's hotspots that are there (seen), and the items picked up,
+ * given or held up (held). Who the player talked with is recorded as it happens (`talkedTo`).
  */
 function noticing(content: Content, state: GameState, command: Command, events: readonly GameEvent[]): GameState {
   // A command that changed nothing leaves the state as it is; a frame's tick, unless effects ran.
   if (events.length === 0 || (command.type === 'tick' && !events.some((e) => e.type === 'saved'))) return state;
   let met = state.met;
-  let stamps = state.stamps;
   const meet = (id: string, how: Encounter) => {
     const was = Object.hasOwn(met, id) ? met[id] : undefined;
     const now = stronger(was?.how, how);
-    if (how === 'talked') {
-      const at = stampNow(content, state);
-      const prev = stamps?.talked?.[id];
-      if (!prev || prev.step !== at.step || (prev.week ?? 0) !== (at.week ?? 0) || (prev.day ?? 0) !== (at.day ?? 0)) {
-        stamps = withStamp(stamps, 'talked', id, at);
-      }
-    }
     if (was?.how === now) return;
     met = { ...met, [id]: { how: now, room: was?.room ?? state.room } };
   };
@@ -486,14 +478,10 @@ function noticing(content: Content, state: GameState, command: Command, events: 
     if (entity !== undefined && isPresent(content, state, h)) meet(entity, 'seen');
   }
   for (const event of events) {
-    if (event.type === 'conversationStarted' || event.type === 'chatStarted') meet(event.character, 'talked');
-    else if (event.type === 'triggerFired' || event.type === 'dealRevealed' || event.type === 'dealGiven') meet(event.character, 'talked');
-    else if (event.type === 'said' && event.by !== 'player' && Object.hasOwn(content.characters, event.by)) {
-      meet(event.by, 'talked');
-    } else if (event.type === 'pickedUp' || event.type === 'itemAdded') meet(event.item, 'held');
+    if (event.type === 'pickedUp' || event.type === 'itemAdded') meet(event.item, 'held');
     else if (event.type === 'held' && event.who === 'player' && event.object !== undefined) meet(event.object, 'held');
   }
-  return met === state.met && stamps === state.stamps ? state : { ...state, met, ...(stamps !== undefined && { stamps }) };
+  return met === state.met ? state : { ...state, met };
 }
 
 /** Whether the world can be entered: it isn't locked, or all its `unlockWhen` conditions hold. */
@@ -522,7 +510,11 @@ export function isUnlocked(content: Content, state: GameState, world: World): bo
   return world.locked === undefined || (world.unlockWhen !== undefined && allHold(content, state, world.unlockWhen));
 }
 
-/** Record that the player has talked with `character`, right away so `settle`, `ago` and conditions see it. */
+/**
+ * Record that the player has talked with `character` (a conversation, a chat, a trigger or deal, a
+ * line of theirs heard), right away so `settle`, `ago` and conditions see it, and stamped with the
+ * day it was on even if the command goes on to end that day.
+ */
 function talkedTo(content: Content, state: GameState, character: string): GameState {
   const was = Object.hasOwn(state.met, character) ? state.met[character] : undefined;
   const at = stampNow(content, state);
@@ -2883,8 +2875,7 @@ function run(
     return next;
   }
   if ('say' in effect) {
-    const spoken = say(content, state, effect.say, effect.by ?? 'player', events, effect);
-    return effect.by !== undefined && Object.hasOwn(content.characters, effect.by) ? talkedTo(content, spoken, effect.by) : spoken;
+    return say(content, state, effect.say, effect.by ?? 'player', events, effect);
   }
   if ('goTo' in effect) {
     // In through a door of the room arrived in (schema 1.40): to `at`, or the door's `walkTo`; onto a map, by the pin of the place left.
@@ -4570,7 +4561,12 @@ function say(
     ...(body.mood !== undefined && { mood: body.mood }),
     ...(by === 'player' && body.to !== undefined && { to: body.to }),
   });
-  return { ...state, saying: { line: text, by } };
+  return heardFrom(content, { ...state, saying: { line: text, by } }, by);
+}
+
+/** Hearing a character's line counts as talking with them. */
+function heardFrom(content: Content, state: GameState, by: Speaker): GameState {
+  return by !== 'player' && Object.hasOwn(content.characters, by) ? talkedTo(content, state, by) : state;
 }
 
 /**
@@ -4595,7 +4591,7 @@ function call(content: Content, state: GameState, index: number, n: number, even
   if (!voice || occupied(state) || !(voice.when ?? []).every((c) => holds(content, state, c))) return state;
   const line = withBandName(voice.say[n % voice.say.length]!, state.bandName);
   events.push({ type: 'said', line, by: voice.by, call: true });
-  return { ...state, saying: { line, by: voice.by } };
+  return heardFrom(content, { ...state, saying: { line, by: voice.by } }, voice.by);
 }
 
 /** Whether a cutscene, a conversation or a panel has the player: no thought or call comes in on it. */

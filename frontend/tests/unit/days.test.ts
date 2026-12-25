@@ -4,6 +4,7 @@ import { createMirror } from '../../src/app/mirror';
 import { GameSession } from '../../src/app/session';
 import { loadContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
+  type CharacterId,
   type Content,
   dealState,
   fromSave,
@@ -427,6 +428,20 @@ describe('startDay, endDay, day-end sequence, and unit: days (#604)', () => {
       'fade:in',
       'said:A brand new morning.',
     ]);
+  });
+
+  // Requirement: Story steps. The game remembers when each character was talked with.
+  it('stamps a talk that ends the day with the day it was on, not the morning after', () => {
+    const content = loadContent(
+      dayFiles((j) => {
+        const spot = j['content/rooms/street.json'].hotspots.find((h: Json) => h.id === 'practice');
+        spot.interactions[0].effects = [{ say: 'Good session.', by: 'kurt' }, { endDay: true }];
+      }),
+    );
+    const { state } = play(content, { ...newGame(content, 42), day: 1, weekStartDay: 1 }, { type: 'activate', hotspot: 'practice' });
+    expect(state.day).toBe(2);
+    expect(state.stamps?.talked?.kurt?.day).toBe(1);
+    expect(holds(content, state, { ago: { talked: 'kurt' as CharacterId }, steps: 1, of: 'day' })).toBe(true);
   });
 
   // Requirement: a night slept on a seat (`weeks.day.sleep.lie`, schema 1.96) wakes lying on it, then gets up.
