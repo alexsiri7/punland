@@ -81,10 +81,11 @@ EVERYTHING = {
     "conversations": 2,
     "play_events": EVENTS,
     "feedback": 2,
-    "model_calls": 1,
+    # The model calls play() counts, and the reports the API counted.
+    "model_calls": 2,
     "conversations_not_stored": 0,
 }
-ONLY_THE_COUNTS = {**dict.fromkeys(EVERYTHING, 0), "model_calls": 1}
+ONLY_THE_COUNTS = {**dict.fromkeys(EVERYTHING, 0), "model_calls": 2}
 
 
 def test_downloading_my_data(client: TestClient, engine: sa.Engine) -> None:
