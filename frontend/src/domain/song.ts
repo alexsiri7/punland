@@ -235,18 +235,12 @@ export function withMemories(content: Content): Content {
   return { ...content, rooms };
 }
 
-/** What the player came across, as the candidates read it: an item stands for the object of the same id. */
-function asEntity(content: Content, id: string): string | undefined {
-  if (Object.hasOwn(content.characters, id) || Object.hasOwn(content.objects, id)) return id;
-  return undefined;
-}
-
 /**
  * The candidates for a song in `room`: the characters and objects the player came across, strongest
- * encounter first (talked, held, seen), then in the order they were first met; at most one per
- * spot. Those that can't turn up in a dream (`dreamable`), and those already standing in the room
- * by a hotspot of its own, are left out. Fewer than the picks needed, the essentials
- * fill up, in their order.
+ * encounter first (talked, held, seen), then in content order (`dreamable`), never `met`'s own order,
+ * which a save kept by the backend loses; at most one per spot. Those that can't turn up in a dream,
+ * and those already standing in the room by a hotspot of its own, are left out. Fewer than the picks
+ * needed, the essentials fill up, in their order.
  */
 export function songCandidates(
   content: Content,
@@ -255,22 +249,17 @@ export function songCandidates(
   compose: Compose,
   standing: ReadonlySet<string> = new Set(),
 ): string[] {
-  const there = content.rooms[room];
-  const has = (id: string) => there?.hotspots.some((h) => h.id === memoryHotspot(id)) ?? false;
-  const best = new Map<string, { how: Encounter; order: number }>();
-  for (const [order, [id, { how }]] of Object.entries(state.met).entries()) {
-    const entity = asEntity(content, id);
-    if (entity === undefined || standing.has(entity) || !has(entity)) continue;
-    const was = best.get(entity);
-    best.set(entity, { how: stronger(was?.how, how), order: was?.order ?? order });
-  }
-  const met = [...best.entries()]
-    .sort(([, a], [, b]) => STRENGTH[b.how] - STRENGTH[a.how] || a.order - b.order)
-    .map(([id]) => id)
+  const memories = (content.rooms[room]?.hotspots ?? []).flatMap((h) =>
+    h.memory !== undefined && h.memoryModel === undefined ? [h.memory as string] : [],
+  );
+  const strength = (id: string) => STRENGTH[state.met[id]!.how];
+  const met = memories
+    .filter((id) => Object.hasOwn(state.met, id) && !standing.has(id))
+    .sort((a, b) => strength(b) - strength(a))
     .slice(0, compose.spots.length);
   for (const essential of compose.essentials ?? []) {
     if (met.length >= compose.compose) break;
-    if (!met.includes(essential) && !standing.has(essential) && has(essential)) met.push(essential);
+    if (!met.includes(essential) && !standing.has(essential) && memories.includes(essential)) met.push(essential);
   }
   return met;
 }

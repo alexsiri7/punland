@@ -133,6 +133,18 @@ describe('the dream', () => {
     expect(state.inventory.carried).not.toContain('string');
   });
 
+  it('orders those met the same way as the content does, whatever order they were met in', () => {
+    // The backend keeps a save as jsonb, which does not keep the order of an object's keys.
+    const content = songContent();
+    const dreaming = (met: GameState['met']) => {
+      const state = { ...newGame(content), met, journey: { left: {}, gathered: ['open-mic'] } };
+      return play(content, state, [{ type: 'enterWorld', world: 'dream' }]).state.composing?.candidates;
+    };
+    const talked = { how: 'talked', room: 'pub' } as const;
+    expect(dreaming({ busker: talked, bartender: talked })).toEqual(['bartender', 'busker']);
+    expect(dreaming({ bartender: talked, busker: talked })).toEqual(['bartender', 'busker']);
+  });
+
   it('keeps at most one candidate per spot', () => {
     const content = songContent({ compose: 1, spots: [spots[0]] });
     const { state } = intoTheDream(content);
