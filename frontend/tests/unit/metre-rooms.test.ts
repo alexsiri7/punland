@@ -176,7 +176,7 @@ describe('the rules in a room in metres', () => {
       expect(state.walk).not.toBeNull();
       const far = state.at.x - x;
       state = apply(watched, state, { type: 'walkToward', toward: { x: 0, y: 0 } }).state;
-      for (let i = 0; i < 400 && state.cue; i++) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
+      for (let i = 0; i < 400 && (state.walk || state.cue); i++) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
       return { far, ran: state.flags['ran-past'] };
     };
     const short = keys(300);
