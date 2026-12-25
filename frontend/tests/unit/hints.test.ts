@@ -167,6 +167,36 @@ describe('hint ladders (schema 1.55, #553)', () => {
     expect(unlockedHints(content, reached, 'bartender')).toEqual([]);
   });
 
+  it('gives the first step on the first ask however long the goal has been open, then one more each ask', () => {
+    const content = edited({
+      acts: (actsJson) => {
+        actsJson.acts[0].goals = [
+          {
+            id: 'guitar',
+            name: 'Fix the guitar',
+            hints: [
+              { after: { steps: 3, asks: 1 }, text: 'vague' },
+              { after: { steps: 6, asks: 2 }, text: 'warmer' },
+              { after: { steps: 9, asks: 3 }, text: 'the answer' },
+            ],
+          },
+        ];
+      },
+      characters: (charsJson) => {
+        charsJson.characters[0].givesHints = true;
+      },
+    });
+    let state: GameState = { ...newGame(content), room: 'pub', steps: 40, talking: 'bartender' };
+    expect(unlockedHints(content, state, 'bartender')[0]?.text).toBe('vague');
+    const heard: string[] = [];
+    for (let ask = 0; ask < 4; ask++) {
+      const next = apply(content, state, { type: 'offer', character: 'bartender', hint: 'guitar' });
+      heard.push(...next.events.flatMap((e) => (e.type === 'said' ? [e.line] : [])));
+      state = next.state;
+    }
+    expect(heard).toEqual(['vague', 'warmer', 'the answer', 'the answer']);
+  });
+
   it('counts story steps since a hidden goal was shown and supports OR between steps and asks', () => {
     const content = hintsContent();
     // Hidden goal `job` is not shown yet: no hint even at 10 steps.

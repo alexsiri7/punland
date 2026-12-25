@@ -215,9 +215,6 @@
           "wait": 1500
         },
         {
-          "give": "empty-glass"
-        },
-        {
           "set": "encore-sat",
           "to": true
         },

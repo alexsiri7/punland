@@ -1491,6 +1491,42 @@
         }
       ],
       "effects": []
+    },
+    {
+      "id": "shop-mend-shown",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "shown": "fix-guitar"
+        },
+        {
+          "any": [
+            {
+              "talked": "shop-owner"
+            },
+            {
+              "shown": "new-string"
+            }
+          ]
+        },
+        {
+          "not": {
+            "shown": "shop-mend"
+          }
+        },
+        {
+          "not": {
+            "goal": "shop-mend"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "shop-mend"
+        }
+      ]
     }
   ]
 }

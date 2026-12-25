@@ -296,7 +296,8 @@ describe("the crows' conditions", () => {
     // Shown the broken guitar in the conversation, she sets off her trigger (dialogue spec, "Objectives and triggers").
     const talked = play(met, [{ type: 'trigger', character: 'sheryl-caw', trigger: 'saw-broken-guitar' }, leave]).state;
     expect(shown(talked)).toContain('fix-guitar');
-    for (const id of ['working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
+    // The music shop is not named before the cat has talked to its owner.
+    for (const id of ['shop-mend', 'working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
 
     // The cat can't string it himself: the music shop's owner mends it, with the Mayor's hair.
     const holding = { ...talked, inventory: { carried: ['broken-guitar', 'mane-string'], pickedUp: [] } };
@@ -313,7 +314,10 @@ describe("the crows' conditions", () => {
     ]);
     expect(state.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
     expect(shown(state)).toContain('working-guitar');
-    expect(events.filter((e) => e.type === 'goalAdded')).toEqual([{ type: 'goalAdded', goal: 'working-guitar' }]);
+    expect(events.filter((e) => e.type === 'goalAdded')).toEqual([
+      { type: 'goalAdded', goal: 'shop-mend' },
+      { type: 'goalAdded', goal: 'working-guitar' },
+    ]);
   });
 
   // Dialogue spec, "Objectives and triggers": Edgar Allan Caw and Russell Caw ask for their

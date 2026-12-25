@@ -620,7 +620,7 @@ Act 1 SHALL end when the three crows of The Three Crows all agree to let the cat
 - AND WHEN he first talks to a crow
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
 - AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
-- AND fixing the guitar shows getting it mended at the music shop under it, and finding a new string once the cat knows he needs one
+- AND fixing the guitar shows getting it mended at the music shop under it only once the cat has talked to the shopkeeper, and finding a new string once the cat knows he needs one
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 

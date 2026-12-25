@@ -119,6 +119,7 @@
                           "id": "shop-mend",
                           "name": "Get the guitar mended at the music shop",
                           "description": "There's a music shop in town. Maybe they can fix it.",
+                          "hidden": true,
                           "hints": [
                             {
                               "after": {

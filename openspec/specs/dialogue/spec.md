@@ -703,7 +703,7 @@ A deal MAY let the player choose what it gives from what the character plays; th
 - THEN it does not move to done and can be given again
 
 ### Requirement: Hints
-A goal or deal MAY have hints in steps, each unlocked after a number of story steps since the goal appeared or after asking about it; characters that give hints SHALL be told the steps reached, and give them in conversation or without the AI. Only the last step MAY name the solution item.
+A goal or deal MAY have hints in steps, each unlocked after a number of story steps since the goal appeared or after asking about it. Time alone SHALL never skip a step: the first ask gives the first step, however long the goal has been open, and each further ask at most one step more, unless a step's own number of asks is reached. Characters that give hints SHALL be told the steps reached, and give them in conversation or without the AI. Only the last step MAY name the solution item.
 
 #### Scenario: Steps and asks reach a hint-giver's prompt
 - GIVEN an open goal or deal with step 1 after 5 story steps and step 2 after 2 asks, and a character with `givesHints`
@@ -711,6 +711,12 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - THEN the hint-giver's prompt includes step 1 as "If he seems stuck on <goal>, you may say: <text>"
 - AND WHEN the player asks a hint-giver about the goal twice
 - THEN the hint-giver's prompt includes step 2 instead, while non-hint-givers never get hints
+
+#### Scenario: The first ask gets the vaguest hint
+- GIVEN an open goal with three hint steps, open long enough for story steps to unlock them all
+- WHEN the player asks a hint-giver about it for the first time
+- THEN the hint-giver says the first step
+- AND the second ask gives the second step, and the third ask the third
 
 #### Scenario: Hint without the AI
 - GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver

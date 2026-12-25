@@ -27,7 +27,11 @@ export function hintStepUnlocked(after: HintAfter, elapsedSteps: number, asks: n
   );
 }
 
-/** The highest-indexed unlocked step in `hints`, or undefined when none is unlocked yet. */
+/**
+ * The step of `hints` to give now, or undefined when none is unlocked yet: the highest unlocked,
+ * but time alone never skips a step. Before the player asks, and on the first ask, that is the
+ * first step; each further ask may go one step on. Steps unlocked by their own `asks` count as before.
+ */
 export function highestUnlockedHint(
   hints: readonly HintStep[],
   elapsedSteps: number,
@@ -36,7 +40,9 @@ export function highestUnlockedHint(
   let best: { index: number; step: HintStep } | undefined;
   for (let i = 0; i < hints.length; i++) {
     const step = hints[i]!;
-    if (hintStepUnlocked(step.after, elapsedSteps, asks)) {
+    const byAsks = step.after.asks !== undefined && asks >= step.after.asks;
+    const inTurn = i <= Math.max(0, asks - 1);
+    if (byAsks || (inTurn && hintStepUnlocked(step.after, elapsedSteps, asks))) {
       best = { index: i, step };
     }
   }
