@@ -1,13 +1,17 @@
 """Acceptance tests for dev-site playtest logs and puzzle quality report endpoints."""
 
+import datetime as dt
 import re
 from collections.abc import Iterator
 from pathlib import Path
+from types import SimpleNamespace
 
+import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
+from punland_api import telemetry
 from punland_api.app import create_app
 from punland_api.auth import DEV, PROD
 from punland_api.config import Settings
@@ -362,3 +366,136 @@ def test_fields_of_the_wrong_shape_do_not_break_the_report(client: TestClient) -
         [("start", {"goals": 5}), ("interact", {"hotspot": "bin", "came": [{"a": 1}]})],
     )
     assert client.get("/dev/report?site=prod", headers=DEV_PLAYER).status_code == 200
+
+
+def test_hints_and_room_changes_count_for_the_goals_they_happen_under(client: TestClient) -> None:
+    _send(
+        client,
+        PROD_PLAYER,
+        [
+            ("goalAdded", {"goal": "get-approval"}),
+            ("room", {"room": "high-street"}),
+            ("room", {"room": "pub-interior"}),
+            ("hint", {"character": "bartender", "target": "get-approval"}),
+            ("hint", {"character": "bartender", "target": "bartender/a-deal"}),
+            ("goal", {"goal": "get-approval"}),
+            ("room", {"room": "high-street"}),
+        ],
+    )
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    [goal] = report["goals"]
+    assert (goal["room_hops"], goal["npc_hints"]) == (2, 1)
+    assert report["unknown_goals"] == 0
+
+
+def test_the_top_lists_keep_only_so_much_of_what_players_send(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "MAX_TOP_KEYS", 4)
+
+    def tries(names: list[str]) -> list[tuple[str, dict]]:
+        clicks = [("interact", {"hotspot": name, "came": ["said"]}) for name in names]
+        return clicks + [("eyeHint", {"room": name}) for name in names]
+
+    def read(form: str) -> httpx.Response:
+        return client.get(f"/dev/report?site=prod&format={form}", headers=DEV_PLAYER)
+
+    _send(client, PROD_PLAYER, tries(["x" * 1900, "a", "b", "c"]), session="s1")
+    report = read("json").json()
+    assert report["capped"] == []
+    assert "Incomplete" not in read("markdown").text
+    for field, name in (("top_dead_ends", "action"), ("top_eye_hints", "where")):
+        assert len(report[field]) == 4
+        longest = max((entry[name] for entry in report[field]), key=len)
+        assert len(longest) == 300
+        assert longest.endswith("…")
+
+    _send(client, PROD_PLAYER, tries(["a", "d"]), session="s2")
+    report = read("json").json()
+    assert report["capped"] == ["top_dead_ends", "top_eye_hints"]
+    assert read("markdown").text.count("Incomplete") == 2
+    for field in ("top_dead_ends", "top_eye_hints"):
+        assert [entry["count"] for entry in report[field]] == [2, 1, 1]
+
+
+def test_a_flood_of_one_offs_does_not_hide_a_repeated_dead_end(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "MAX_TOP_KEYS", 10)
+
+    def clicks(names: list[str]) -> list[tuple[str, dict]]:
+        return [("interact", {"hotspot": name, "came": ["said"]}) for name in names]
+
+    # The report reads sessions in the order of their ids, which the client chooses.
+    _send(client, PROD_PLAYER, clicks([f"before-{i}" for i in range(50)]), session="1")
+    _send(client, PROD_PLAYER, clicks(["stage-door"] * 3), session="2")
+    _send(client, PROD_PLAYER, clicks([f"after-{i}" for i in range(50)]), session="3")
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    assert report["top_dead_ends"][0] == {"action": "(click) -> stage-door", "count": 3}
+
+
+def test_no_tally_grows_with_what_players_make_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    # In-process, since what a tally holds needlessly never shows in the report.
+    monkeypatch.setattr(telemetry, "MAX_TOP_KEYS", 10)
+    monkeypatch.setattr(telemetry, "MAX_UNKNOWN_GOALS", 10)
+    at = dt.datetime.now(dt.UTC)
+    tally = telemetry._Friction(frozenset({"a-goal"}))
+    for i in range(50):
+        x = f"made-up-{i}"
+        sent = [
+            ("start", {"goals": [x]}),
+            ("goalAdded", {"goal": x}),
+            ("interact", {"hotspot": x, "item": x, "came": ["said"]}),
+            ("eyeHint", {"room": x, "targetKind": x, "targetId": x, "goals": [x]}),
+            ("hint", {"character": x, "target": x}),
+            ("room", {"room": x}),
+            ("goal", {"goal": x}),
+        ]
+        tally.add_session([SimpleNamespace(at=at, kind=kind, data=data) for kind, data in sent])
+    held = {name: len(v) for name, v in vars(tally).items() if hasattr(v, "__len__")}
+    assert max(held.values()) == 10, held
+
+
+def test_sessions_played_at_the_same_time_are_reported_apart(client: TestClient) -> None:
+    # In time order: a adds, b adds, a reaches, b hits a dead end.
+    for session, events in (
+        ("a", [("goalAdded", 240_000, {"goal": "g"}), ("goal", 120_000, {"goal": "g"})]),
+        ("b", [("goalAdded", 180_000, {"goal": "g"}), ("interact", 60_000, {"came": ["said"]})]),
+    ):
+        for kind, ago, data in events:
+            _send(client, DEV_PLAYER, [(kind, data)], session=session, sent=NOW + ago)
+    _send(client, PROD_PLAYER, [("goalAdded", {"goal": "g"})], session="on-the-other-site")
+    report = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
+    assert (report["sessions"], report["events"]) == (2, 4)
+    [goal] = report["goals"]
+    assert (goal["sessions_seen"], goal["sessions_reached"], goal["dead_ends"]) == (2, 1, 1)
+    assert goal["median_minutes"] == 2.0
+
+
+def test_a_flood_of_made_up_goals_is_counted_only_up_to_a_limit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "MAX_UNKNOWN_GOALS", 10)
+    made_up = [f"made-up-{i}" for i in range(50)]
+    _send(client, PROD_PLAYER, [("start", {"goals": made_up[:10]})])
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    assert (report["unknown_goals"], report["capped"]) == (10, [])
+
+    _send(client, PROD_PLAYER, [("start", {"goals": [*made_up, "reach-crows"]})])
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    assert (report["unknown_goals"], report["capped"]) == (10, ["unknown_goals"])
+    assert [g["goal"] for g in report["goals"]] == ["reach-crows"]
+    md = client.get("/dev/report?site=prod&format=markdown", headers=DEV_PLAYER).text
+    assert "at least 10 goal ids" in md
+
+
+def test_dev_reads_are_limited_per_client(client: TestClient) -> None:
+    def read(path: str) -> int:
+        return client.get(path, headers=DEV_PLAYER).status_code
+
+    assert [read("/dev/report?site=dev") for _ in range(6)] == [200] * 5 + [429]
+    # The transcripts share one limit, whichever session is asked for.
+    codes = [read(f"/dev/sessions/s{i}") for i in range(30)]
+    assert codes[0] == 404
+    assert codes[-1] == 429
+    assert read("/dev/sessions") == 429
