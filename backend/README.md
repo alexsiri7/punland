@@ -15,8 +15,11 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   the API's own session: send it as `Authorization: Bearer <token>`. It holds only the account's
   `sub` and the site; the database keys saves by a UUID derived from `sub`, never the email.
 - `POST /auth/google/idtoken` `{"credential", "nonce"}` is the Android app's sign-in: the ID token
-  itself, checked and answered the same way. Each Google sign-in gives a session here once; one
-  already used here or at `/auth/google` gets 401. The used ones are kept in memory, so the API
+  itself, checked and answered the same way. The token must also be one an Android app asked for:
+  one whose `azp` is missing or is the web client, as from a website's sign-in, gets 401. Each
+  refused token logs why (`id token sign-in refused: ...`). Each Google sign-in gives a session
+  here once; one already used here or at `/auth/google` gets 401. The used ones are kept in
+  memory, so the API
   must stay one process, and ID tokens issued before it started or in the minute after are refused
   too (`SETTLE` in `auth.py`, tied to `healthcheckTimeout` in `railway.toml`): for up to a minute
   after a start, signing in from the Android app can fail and has to be tried again.

@@ -41,6 +41,13 @@ In the Android app, the game SHALL sign in natively via Android Credential Manag
 - WHEN `POST /auth/google/idtoken` receives a token with the wrong audience, wrong nonce, expired timestamp or invalid signature
 - THEN the backend refuses the request with 401 and issues no session
 
+### Requirement: Only the Android app's own tokens
+At `POST /auth/google/idtoken` the backend SHALL refuse an ID token that Google did not issue to an Android app: one whose `azp` is missing or is the web client.
+
+#### Scenario: A token from a website sign-in refused
+- WHEN `POST /auth/google/idtoken` receives a valid ID token that a website using the same Google client obtained, used or not
+- THEN the backend refuses the request with 401 and issues no session
+
 ### Requirement: A Google sign-in works once
 A Google sign-in SHALL give a session at `POST /auth/google/idtoken` at most once: the backend SHALL refuse an ID token whose sign-in it has already accepted there or at `POST /auth/google`, whether or not a session came of it, and one issued before the running backend could have been taking sign-ins.
 

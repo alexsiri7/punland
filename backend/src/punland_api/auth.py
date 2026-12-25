@@ -10,9 +10,10 @@ token, not a cookie, because the dev site (punland-dev.pages.dev) is cross-site 
 where a cookie would be a third-party cookie; and since a browser never attaches it on its own,
 a cross-site request can't ride on it (no CSRF).
 
-The Android app hands over the ID token itself (/auth/google/idtoken). Each Google sign-in gives
-a session there once: the used ones are remembered in memory, and tokens from before the API
-started are refused (UsedSignIns).
+The Android app hands over the ID token itself (/auth/google/idtoken). A token Google issued to the
+web client (its `azp`), as every website sign-in's is, was not asked for by the app and is refused
+there. Each Google sign-in gives a session there once: the used ones are remembered in memory, and
+tokens from before the API started are refused (UsedSignIns).
 
 A player is the Google account's `sub`, never its email: saves and conversations are keyed by a
 UUID derived from it (player_id), so the database holds no address or name. The session token
@@ -26,6 +27,7 @@ own saves.
 """
 
 import hmac
+import logging
 import time
 import uuid
 from collections.abc import Awaitable, Callable
@@ -38,6 +40,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from .collaborators import Collaborators
+
+log = logging.getLogger(__name__)
 
 GOOGLE_CERTS = "https://www.googleapis.com/oauth2/v3/certs"
 GOOGLE_ISSUERS = frozenset({"accounts.google.com", "https://accounts.google.com"})
@@ -72,6 +76,8 @@ class Identity:
     nonce: str
     issued: int
     expires: int
+    # `azp`: the Google client that asked for the token; None when it names none.
+    presenter: str | None
 
 
 @dataclass(frozen=True)
@@ -174,7 +180,7 @@ async def verify_google(credential: str, client_id: str, keys: GoogleKeys, nonce
     sub = claims.get("sub")
     if not isinstance(sub, str) or not sub:
         raise InvalidToken("no subject")
-    name = claims.get("name")
+    name, presenter = claims.get("name"), claims.get("azp")
     return Identity(
         sub=sub,
         email=email,
@@ -182,6 +188,7 @@ async def verify_google(credential: str, client_id: str, keys: GoogleKeys, nonce
         nonce=nonce,
         issued=int(claims["iat"]),
         expires=int(claims["exp"]),
+        presenter=presenter if isinstance(presenter, str) else None,
     )
 
 
@@ -199,17 +206,21 @@ class UsedSignIns:
         self._since = int(clock()) + settle
         self._used: dict[tuple[str, str], int] = {}
 
-    def spend(self, identity: Identity) -> bool:
-        """Marks the sign-in used; False when it may have been already.
+    def spend(self, identity: Identity) -> str | None:
+        """Marks the sign-in used; why it is refused when it may have been already, else None.
 
         Synchronous on purpose: check and mark can't interleave on the event loop.
         """
         now = self._clock()
         self._used = {k: until for k, until in self._used.items() if until > now}
         key = (identity.sub, identity.nonce)
-        fresh = key not in self._used and identity.issued >= self._since
+        refusal = None
+        if key in self._used:
+            refusal = "already used"
+        elif identity.issued < self._since:
+            refusal = "issued before this process was taking sign-ins"
         self._used[key] = max(self._used.get(key, 0), identity.expires + LEEWAY)
-        return fresh
+        return refusal
 
 
 def issue(secret: str, account: Account, hours: int, now: float | None = None) -> tuple[str, int]:
@@ -445,10 +456,13 @@ async def sign_in_idtoken(
     """Trades a Google ID token (native Android Credential Manager) for a session.
 
     Checks the ID token with the same verification as `/auth/google` (signature, `aud` = the
-    existing web client id, `iss`, `exp`, `nonce`, verified email). For production origins (such
-    as `https://localhost`) or no Origin, issues a production session (`site=prod`). For dev
-    origins (such as the dev Android app `https://dev.punland.app`), checks Annie's collaborator
-    allow-list and issues a dev session (`site=dev`).
+    existing web client id, `iss`, `exp`, `nonce`, verified email), and that an Android app asked
+    for it: Google names the app's own client in `azp`, and the web client, or none, in a token
+    from a website. A sign-in works here once.
+
+    For production origins (such as `https://localhost`) or no Origin, issues a production session
+    (`site=prod`). For dev origins (such as the dev Android app `https://dev.punland.app`), checks
+    Annie's collaborator allow-list and issues a dev session (`site=dev`).
     """
     auth = _auth(request)
     if not auth.configured or auth.client_id is None:
@@ -457,13 +471,16 @@ async def sign_in_idtoken(
         raise HTTPException(403, "sign-in is not open to this site")
     try:
         identity = await verify_google(body.credential, auth.client_id, auth.keys, body.nonce)
+        if identity.presenter in (None, auth.client_id):
+            raise InvalidToken("not issued to an Android app")
+        # Before Annie sees the token, so it is already worthless there.
+        if refusal := auth.used.spend(identity):
+            raise InvalidToken(refusal)
     except Unavailable as error:
         raise HTTPException(503, "sign-in is unavailable") from error
     except InvalidToken as error:
+        log.warning("id token sign-in refused: %s", error)
         raise HTTPException(401, "not a valid Google sign-in") from error
-    # Before Annie sees the token, so it is already worthless there.
-    if not auth.used.spend(identity):
-        raise HTTPException(401, "not a valid Google sign-in")
     site = auth.site(origin)
     if site == DEV and not await auth.collaborators.allowed(body.credential):
         raise HTTPException(403, DEV_ONLY)
