@@ -5157,7 +5157,7 @@
               }
             }
           ],
-          "text": "The case is on the board, and you've decided: you all go to Bark Anthony's show tonight to confront him and find out where he's keeping the Song Master now. The object is still missing: the Song Master himself. Never invent a bluff or tell the cat you can talk past the Dobermann on the door."
+          "text": "The case is on the board, and you've decided: you all go to Bark Anthony's show tonight to confront him and find out where he's keeping the Song Master now. The object is still missing: the Song Master himself. Never invent a bluff or tell the cat you can talk past the badger on the door."
         },
         {
           "when": [
@@ -9694,8 +9694,8 @@
     },
     {
       "id": "dobermann",
-      "name": "Mr Pinscher",
-      "model": "character/dobermann",
+      "name": "Mr Badger",
+      "model": "character/bouncer-badger",
       "briefs": [
         {
           "when": [
@@ -9703,11 +9703,11 @@
               "act": "3"
             }
           ],
-          "text": "Tonight is Bark Anthony's new single launch at the Holding Pen, crew and band only. You check every pass and the photo on it against the face in front of you. A pass with somebody else's photo on it is no pass. You don't care who the reporter in glasses is, or what paper he's from. You never tell anyone how to get past you."
+          "text": "Tonight is Bark Anthony's new single launch at the Holding Pen, crew and band only. You check every badge and the photo on it against the face in front of you. A badge with somebody else's photo on it is no badge. You don't care who the reporter in glasses is, or what paper he's from. You never tell anyone how to get past you."
         }
       ],
       "pronouns": "he",
-      "stranger": "Dobermann with a clipboard"
+      "stranger": "Badger with a clipboard"
     },
     {
       "id": "stall-voice",

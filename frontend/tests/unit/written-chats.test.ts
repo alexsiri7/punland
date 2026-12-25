@@ -240,7 +240,7 @@ describe('Written chats', () => {
     expect(opening({ act: act('1'), flags: { 'egg-laid': true } }, 'eggy-pop')).toMatch(/startled/);
     const show = { act: act('3'), flags: { 'bark-show-seen': true, 'bark-took-elvis-parsley': true } };
     expect(opening(show, 'elvis-parsley')).toMatch(/brie/);
-    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe('Crew and band only. Pass.');
+    expect(opening({ act: act('3'), flags: { 'bark-on-stage': true } }, 'dobermann')).toBe('Crew and band only. No badge, no stairs.');
     expect(opening({ act: act('4-studio') }, 'colonel')).toMatch(/^Drink up, kitten/);
     expect(opening({ act: act('4-jingle') }, 'henny-lennox')).toMatch(/jingle/);
     const interview = chatNow(WRITTEN_CHATS, content, { ...start, act: act('4-star') }, 'pidge-hilton')!;
