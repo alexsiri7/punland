@@ -3269,13 +3269,6 @@ export class Room {
     if (shown !== null) entry.state = shown;
   }
 
-  /** The `state_<name>` variant names of the prop standing on `place_<at>`, or null if none. */
-  propStates(at: string): readonly string[] | null {
-    const entry = this.placedProps.get(at);
-    if (!entry) return null;
-    return stateNodesOf(entry.object).map((v) => v.name);
-  }
-
   /** The floor point (in the room's `units`) under `place_<at>`, or null if the scene has no such node (#582). */
   placePoint(at: string): FloorPoint | null {
     const anchor = this.model?.getObjectByName(`${PLACE_PREFIX}${at}`);

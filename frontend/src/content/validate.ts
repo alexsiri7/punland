@@ -164,6 +164,8 @@ import {
   socketsNamed,
   type SocketShape,
   type StringPin,
+  eachCarryingStop,
+  placeFills,
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
@@ -692,6 +694,8 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       : undefined;
   warnings.push(...presetIssues);
   for (const { field, room } of read) checkExits(field, room, rooms, known);
+  for (const { id, field, room } of read)
+    checkHands(field, room, visited[id]!.hotspots);
   for (const [i, world] of worlds.entries()) {
     const room = Object.hasOwn(rooms, world.start)
       ? rooms[world.start]
@@ -2966,6 +2970,62 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(onStart !== undefined && { onStart }),
     ...(calls !== undefined && { calls }),
   };
+}
+
+/**
+ * Each patrol's hands (#590): a `putDown` names what the character holds there, and a `putDown`
+ * with nothing to put down, or a `pickUp` that would replace what it holds, is warned of. It is
+ * the room's check, not the stop's: what is held comes from the stops before, and from what
+ * stands where they pick up. A `once` patrol that a routine walks here has the stops after too:
+ * an errand is walked round (`errandPatrol`), and a routine's own character may join part way
+ * (`pathFrom`). `visited` is the room's hotspots with its routine visitors, who share the path
+ * of the errand they walk.
+ */
+function checkHands(
+  roomField: Field,
+  room: Room,
+  visited: readonly Hotspot[],
+): void {
+  const fills = placeFills(room);
+  const routinePaths = new Set(
+    visited.flatMap(({ routine, target }) =>
+      routine !== undefined && "entity" in target && target.patrol
+        ? [target.patrol.path]
+        : [],
+    ),
+  );
+  const hotspotFields = roomField.get("hotspots").elements;
+  room.hotspots.forEach(({ target }, hi) => {
+    const hotspotField = hotspotFields[hi];
+    if (!("entity" in target) || !target.patrol || !hotspotField) return;
+    const patrol = routinePaths.has(target.patrol.path)
+      ? { path: target.patrol.path }
+      : target.patrol;
+    const path = hotspotField.get("target").get("patrol").get("path");
+    eachCarryingStop(patrol, fills, ({ putDown, pickUp }, held, i, j) => {
+      const field =
+        j === undefined ? path.get(i) : path.get(i).get("from").get(j);
+      const objects = [...held].filter((object) => object !== null);
+      if (putDown !== undefined) {
+        const putDownField = field.get("putDown");
+        const other = objects.find((object) => object !== putDown.object);
+        if (other !== undefined)
+          putDownField
+            .get("object")
+            .problem(
+              `it may be holding "${other}" here: putDown must name what it holds`,
+            );
+        else if (objects.length === 0)
+          putDownField.warn("its hands are empty here, so it puts nothing down");
+      }
+      if (pickUp !== undefined && objects.length > 0)
+        field
+          .get("pickUp")
+          .warn(
+            `it may still be holding "${objects[0]}" here, which vanishes: put it down or away first`,
+          );
+    });
+  });
 }
 
 const NODE_TYPES = ["line", "choice", "action", "branch", "improv"] as const;

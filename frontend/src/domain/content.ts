@@ -1964,10 +1964,14 @@ export interface PatrolStop {
   putAway?: true;
   /**
    * Leaves the held object standing on the room scene's `place_<at>` node (schema 1.45, #581)
-   * instead of making it vanish as `putAway` does.
+   * instead of making it vanish as `putAway` does. Its `object` is what the character holds there;
+   * with empty hands it does nothing (#590).
    */
   putDown?: RoomProp;
-  /** Picks up whatever prop stands on `place_<id>` into its hands (schema 1.45, #581). */
+  /**
+   * Picks up whatever prop stands on `place_<id>` into its hands (schema 1.45, #581). Anything
+   * still in its hands vanishes; with nothing on the place, it keeps what it holds (#590).
+   */
   pickUp?: PlaceId;
   /** Sets the state of the prop standing on `place_<at>` (schema 1.45, #581). */
   propState?: PropStateChange;

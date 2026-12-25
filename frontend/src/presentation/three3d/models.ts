@@ -116,9 +116,10 @@ export const INSTANCED_FROM = 2;
 /**
  * Draws a model's repeated parts each in one draw: the meshes of linked duplicates (one glTF mesh
  * placed by many nodes, such as a scene's crowd of fans, a few kinds each placed many times) share
- * a geometry, and those with the same material under the same `hit_<node>` (or the model itself)
- * become one InstancedMesh there, with each copy's place as an instance. Picking and showing the
- * node work as before, since the instances stay under it. Skinned, morphed and multi-material
+ * a geometry, and those with the same material under the same `hit_<node>` or `state_<name>` (or
+ * the model itself) become one InstancedMesh there, with each copy's place as an instance. Picking
+ * and showing the node work as before, since the instances stay under it. A mesh that is itself
+ * named `hit_` or `state_` is its own holder, so it is never merged with its copies. Skinned, morphed and multi-material
  * meshes, a pick-only proxy and a mirror's glass are left as they are.
  */
 export function instanced(model: Object3D): void {

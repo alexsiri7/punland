@@ -1103,14 +1103,6 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
       { name: 'place_table-1', at: [1.5, 0.8, -2.5] },
     ],
   });
-  const plateGlb = glb({
-    boxes: [
-      { name: 'state_full', from: [-0.15, 0, -0.15], size: [0.3, 0.1, 0.3], color: '#E8A87C', material: 'full' },
-      { name: 'state_half', from: [-0.15, 0, -0.15], size: [0.3, 0.06, 0.3], color: '#C8553D', material: 'half' },
-      { name: 'state_empty', from: [-0.15, 0, -0.15], size: [0.3, 0.03, 0.3], color: '#F2E3C6', material: 'empty' },
-    ],
-    empties: [{ name: 'anchor_grip', at: [0, 0.05, 0] }],
-  });
   const json: Record<string, unknown> = {
     'content/worlds.json': { worlds: [{ id: 'w', name: 'World', start: 'bistro' }] },
     'content/items.json': { start: [], items: {} },
@@ -1121,7 +1113,7 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
         { id: 'busboy', name: 'Busboy', model: 'character/busboy' },
       ],
     },
-    'content/objects.json': { objects: [{ id: 'plate', name: 'Plate', model: 'object/plate' }] },
+    'content/objects.json': { objects: [{ id: 'plate', name: 'Plate', model: 'object/plate-of-stew' }] },
     'content/stats.json': { stats: [] },
     'content/acts.json': { acts: [{ id: 'one', name: 'Act 1', goals: [{ id: 'g', name: 'Goal' }] }] },
     'content/rooms/bistro.json': {
@@ -1193,7 +1185,7 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
         { id: 'character/protagonist', kind: 'character', model3d: { file: 'models/characters/protagonist.glb', placeholder: false } },
         { id: 'character/waitress', kind: 'character', model3d: { file: 'models/characters/waitress.glb', placeholder: false } },
         { id: 'character/busboy', kind: 'character', model3d: { file: 'models/characters/busboy.glb', placeholder: false } },
-        { id: 'object/plate', kind: 'object', model3d: { file: 'models/objects/plate.glb', placeholder: false } },
+        { id: 'object/plate-of-stew', kind: 'object', model3d: { file: 'models/objects/plate-of-stew.glb', placeholder: false } },
       ],
     },
   };
@@ -1205,14 +1197,12 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
       'models/characters/protagonist.glb': 'models/characters/protagonist.glb',
       'models/characters/waitress.glb': 'models/characters/cop.glb',
       'models/characters/busboy.glb': 'models/characters/cop.glb',
+      'models/objects/plate-of-stew.glb': 'models/objects/plate-of-stew.glb',
     },
   };
   await serveBundle(page, 'bistro', bistro);
   await page.route('**/models/scenes/bistro.glb', (route) =>
     route.fulfill({ body: Buffer.from(sceneGlb), contentType: 'model/gltf-binary' }),
-  );
-  await page.route('**/models/objects/plate.glb', (route) =>
-    route.fulfill({ body: Buffer.from(plateGlb), contentType: 'model/gltf-binary' }),
   );
 
   const propsLog: string[] = [];
@@ -1234,14 +1224,14 @@ test('Serving, emptying and clearing a prop', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'bistro');
 
-  // Wait until the full lifecycle has played: hatch:plate:full -> table-1:plate:full -> half -> empty -> cleared.
+  // Wait until the full lifecycle has played: hatch:plate-of-stew:full -> table-1:plate-of-stew:full -> half -> empty -> cleared.
   await expect
     .poll(
       () => {
-        const iHatch = propsLog.indexOf('hatch:plate:full');
-        const iFull = propsLog.indexOf('table-1:plate:full', Math.max(0, iHatch));
-        const iHalf = propsLog.indexOf('table-1:plate:half', Math.max(0, iFull));
-        const iEmpty = propsLog.indexOf('table-1:plate:empty', Math.max(0, iHalf));
+        const iHatch = propsLog.indexOf('hatch:plate-of-stew:full');
+        const iFull = propsLog.indexOf('table-1:plate-of-stew:full', Math.max(0, iHatch));
+        const iHalf = propsLog.indexOf('table-1:plate-of-stew:half', Math.max(0, iFull));
+        const iEmpty = propsLog.indexOf('table-1:plate-of-stew:empty', Math.max(0, iHalf));
         const iCleared = propsLog.indexOf('', Math.max(0, iEmpty));
         return iHatch >= 0 && iFull > iHatch && iHalf > iFull && iEmpty > iHalf && iCleared > iEmpty;
       },

@@ -479,6 +479,8 @@ export {
   stepProps,
   takeProp,
 } from './props';
+export { eachEffect } from './effects';
+export { eachCarryingStop, type Hands, type PlaceFills, placeFills } from './carry';
 export {
   addServer,
   advanceCustomerOrders,

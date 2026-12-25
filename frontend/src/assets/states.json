@@ -1,0 +1,14 @@
+{
+  "models/objects/bark-guitar.glb": ["clean", "dusted"],
+  "models/objects/basket.glb": ["empty", "full", "some"],
+  "models/objects/cctv-monitor.glb": ["live", "loop"],
+  "models/objects/champagne-flute.glb": ["empty", "full", "half"],
+  "models/objects/cheese-sack.glb": ["open", "tied"],
+  "models/objects/map-pin.glb": ["basket", "bone", "bus", "crow", "guitar", "house", "magnifier", "mare", "plain"],
+  "models/objects/no-foxes-sign.glb": ["clean", "graffiti", "shielded"],
+  "models/objects/pint.glb": ["empty", "full", "half"],
+  "models/objects/plate-of-chips.glb": ["empty", "full", "half"],
+  "models/objects/plate-of-stew.glb": ["empty", "full", "half"],
+  "models/objects/wine-bottle.glb": ["empty", "full"],
+  "models/objects/wine-glass.glb": ["empty", "full", "half"]
+}

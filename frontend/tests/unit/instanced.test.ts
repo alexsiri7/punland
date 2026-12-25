@@ -54,4 +54,17 @@ describe('a model with repeated parts', () => {
     expect(hit.children.some((o) => o instanceof InstancedMesh)).toBe(false);
     expect(fans.every((fan) => fan.parent !== null)).toBe(true);
   });
+
+  it('leaves meshes that are hit_ or state_ nodes themselves apart from their copies', () => {
+    const model = new Group();
+    const geometry = new BoxGeometry();
+    const named = ['hit_a', 'hit_b', 'state_full', 'state_empty'].map((name) => {
+      const mesh = new Mesh(geometry, new MeshToonMaterial({ name: 'glass' }));
+      mesh.name = name;
+      model.add(mesh);
+      return mesh;
+    });
+    instanced(model);
+    expect(model.children).toEqual(named);
+  });
 });

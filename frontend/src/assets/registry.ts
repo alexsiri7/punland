@@ -1,5 +1,6 @@
-import type { ModelId } from '../domain';
+import type { ModelId, PropState } from '../domain';
 import file from './models.json';
+import states from './states.json';
 
 /**
  * The model registry (docs/ARCHITECTURE.md, section 6): how every scene, character and object
@@ -65,6 +66,18 @@ export function model3dFile(registry: Registry, model: ModelId): string | null {
   const entry = Object.hasOwn(registry, model) ? registry[model] : undefined;
   return entry?.model3d.file ?? null;
 }
+
+/**
+ * The names of the model's `state_<name>` nodes, known without loading its file: states.json lists
+ * them by file, sorted (tests/unit/model-index.test.ts checks it against the files), so the first
+ * is not the one the model shows by default.
+ */
+export function modelStates(registry: Registry, model: ModelId): readonly PropState[] {
+  const file = model3dFile(registry, model);
+  return file !== null && Object.hasOwn(STATES, file) ? STATES[file]! : [];
+}
+
+const STATES: Readonly<Record<string, readonly PropState[]>> = states;
 
 function loadRegistry(json: unknown): Registry {
   const { registry, issues } = readRegistry(json);

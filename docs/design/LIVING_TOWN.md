@@ -11,7 +11,7 @@ Punland already has data-driven primitives for living rooms (no per-room code; s
   - **Visits, doors, seats:** `domain/visit.ts` (`away`/`coming`/`here`/`going`, `stayMs`/`awayMs`, door `via`); `door: true` with `leaf_<node>`/`spawn_<node>` (`1.40`); `seat_<id>` with `sit_down`/`stand_up` and two-layer seated talk (`1.39`, #496).
   - **Living places 1 & 2:** `Room.props` on `place_<id>`, `state_<name>`, `putDown`/`pickUp`/`propState`, `becomes`/`afterMs` (`domain/props.ts`, #581, `1.45`); `Room.props` `presentWhen`, seated `eat`/`drink`/`chat`/`laugh`, held prop `state` (#598, PR #655, `1.56`).
   - **Calendar, spread & longer rooms:** `weeks.unit: "days"` (`GameState.day`, `week`, `showNight`, `dayOver`, `domain/weeks.ts`, `1.51`); seeded knowledge spread (`domain/spread.ts`, `GameState.weekSeed`, `rules/apply.ts` `whereIs`, `1.58`); side-scrolling `scene/high-street.glb` (±18 m, `hit_co-op`) and `scene/co-op.glb` (−9.8..13.2 m, `leaf_door`, `spawn_door`, `place_basket-stack`, `place_till`, `seat_till-stool`, `hit_shelves`/`produce`/`bakery`/`chillers`/`aisle`) (#669, #674); `object/basket.glb` (`state_empty`/`some`/`full`), pub food/drink props, and `character/extra-*` models.
-- **Open / in flight:** Table service (#582, `1.57`), errands/queues/groups (#583, `1.59`), living pub content (#585), prop/validation follow-ups (#590).
+- **Open / in flight:** Table service (#582, `1.57`), errands/queues/groups (#583, `1.59`), living pub content (#585).
 - **Content gap:** Across 13 rooms in `frontend/src/content/rooms/`, only 3 NPCs patrol (`cop`, `shop-owner`, `third-crow`), 2 sit (`sheryl-caw`, `second-crow`), **0** use `visit` or `Room.props`, and `co-op.json` is not yet exported.
 
 ---
@@ -55,7 +55,6 @@ Patrons enter `via: "door"`, take an unclaimed bar stool (`seat_bar-stool-1..5`)
 - **Missing:**
   - **Table & bar service (#582):** Customer `orders`, pure server scheduler (`serves: { from, tables, back }`, delivering in arrival order then clearing empties, cancelling on departure), seat-to-place mapping, and behind-the-bar bartender service.
   - **Free seats & groups (#583):** Claim an unoccupied seat from `seats: [...]`; `visit.with` groups enter/leave together, claim adjacent table seats (`seatGroups`), face each other, and play `chat`/`laugh` without AI calls.
-  - **Determinism (#590):** Resolve `state_half` from registry/validated metadata rather than async `renderer.propStates`.
 - **Schema (`1.57` #582 + `1.59` #583):** `orders`, `consumeMs`, `serves`, `seats` pool, `visit.with`, `Room.seatGroups`.
 
 ### (d) Moving between rooms off-screen & meeting NPCs

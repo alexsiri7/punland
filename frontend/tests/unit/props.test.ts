@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { validateAssets } from '../../src/assets/validate';
-import { type ContentFiles, loadContent, validateContent } from '../../src/content';
+import { type ContentFiles, loadContent, readContent, validateContent } from '../../src/content';
 import {
   type Content,
   emptyProps,
@@ -10,6 +10,8 @@ import {
   type ModelId,
   newGame,
   type ObjectId,
+  placeFills,
+  type PlaceId,
   putProp,
   setPropState,
   stepProps,
@@ -49,7 +51,7 @@ describe('placed props and states (domain)', () => {
       becomes: 'empty',
       afterMs: 40_000,
     });
-    const hasHalf = (_at: string, state: string) => state === 'half';
+    const hasHalf = (model: ModelId, state: string) => model === PLATE_MODEL && state === 'half';
 
     // Before halfway: no change.
     let step = stepProps(table, 19_999, hasHalf);
@@ -148,6 +150,7 @@ const SCENE_WITH_PLACES: Model = {
   empties: [
     { name: 'place_hatch', at: [-1, 0.9, -2] },
     { name: 'place_table-1', at: [1, 0.8, -2] },
+    { name: 'place_shelf', at: [2, 0.8, -2] },
   ],
 };
 
@@ -206,7 +209,12 @@ function testBundle(editRoom?: (room: Json) => void) {
       protagonist: { model: 'character/protagonist' },
       characters: [{ id: 'waitress', name: 'Waitress', model: 'character/waitress' }],
     },
-    'content/objects.json': { objects: [{ id: 'plate', name: 'Plate', model: 'object/plate' }] },
+    'content/objects.json': {
+      objects: [
+        { id: 'plate', name: 'Plate', model: 'object/plate' },
+        { id: 'cup', name: 'Cup', model: 'object/cup' },
+      ],
+    },
     'content/stats.json': { stats: [] },
     'content/acts.json': { acts: [{ id: '1', name: 'Act 1', goals: [{ id: 'g', name: 'Goal' }] }] },
     'content/rooms/cafe.json': room,
@@ -217,6 +225,7 @@ function testBundle(editRoom?: (room: Json) => void) {
       { id: 'character/protagonist', kind: 'character', model3d: { file: 'models/characters/protagonist.glb', placeholder: false } },
       { id: 'character/waitress', kind: 'character', model3d: { file: 'models/characters/waitress.glb', placeholder: false } },
       { id: 'object/plate', kind: 'object', model3d: { file: 'models/objects/plate.glb', placeholder: false } },
+      { id: 'object/cup', kind: 'object', model3d: { file: 'models/objects/cup.glb', placeholder: false } },
     ],
   };
   const files = {
@@ -224,6 +233,7 @@ function testBundle(editRoom?: (room: Json) => void) {
     'models/characters/protagonist.glb': glb(CHARACTER),
     'models/characters/waitress.glb': glb(CHARACTER),
     'models/objects/plate.glb': glb(PLATE_GLB_MODEL),
+    'models/objects/cup.glb': glb(PLATE_GLB_MODEL),
   };
   return { contentFiles, registry, files };
 }
@@ -273,6 +283,11 @@ describe('places and prop states (content & asset validation)', () => {
     ['a putDown at a stop that also holds', (r) => (r.hotspots[1].target.patrol.path[1].hold = 'plate'), /path\[1\]\.putDown$/, /also holds/],
     ['a pickUp at a stop that also puts away', (r) => (r.hotspots[1].target.patrol.path[0].putAway = true), /path\[0\]\.pickUp$/, /also holds or puts away/],
     ['a bad place id with spaces', (r) => (r.hotspots[1].target.patrol.path[0].pickUp = 'table 1'), /path\[0\]\.pickUp$/, /place_<id>/],
+    ['a putDown of something other than it holds', (r) => (r.hotspots[1].target.patrol.path[0] = { at: { x: -1, z: -2 }, hold: 'cup' }), /path\[1\]\.putDown\.object$/, /holding "cup"/],
+    ['a putDown of something other than it picked up', (r) => (r.props[0].object = 'cup'), /path\[1\]\.putDown\.object$/, /holding "cup"/],
+    ['a putDown of something other than the lap before left in its hands', (r) => (r.hotspots[1].target.patrol.path = [r.hotspots[1].target.patrol.path[1], { at: { x: -1, z: -2 }, hold: 'cup' }]), /path\[0\]\.putDown\.object$/, /holding "cup"/],
+    ['a putDown in a pool of something another of its stops holds', (r) => (r.hotspots[1].target.patrol.path = [{ pick: 2, from: [{ at: { x: -1, z: -2 }, hold: 'cup' }, r.hotspots[1].target.patrol.path[1]] }]), /path\[0\]\.from\[1\]\.putDown\.object$/, /holding "cup"/],
+    ['a putDown of what it may not have found to pick up, holding something else', (r) => r.hotspots[1].target.patrol.path.unshift({ at: { x: -2, z: -2 }, hold: 'cup' }), /path\[2\]\.putDown\.object$/, /holding "cup"/],
     ['a bad state name with spaces', (r) => (r.hotspots[0].interactions[0].effects[0].propState = 'all gone'), /effects\[0\]\.propState$/, /state_<name>/],
   ])('content validator refuses %s', (_, edit, field, message) => {
     const { contentFiles } = testBundle(edit);
@@ -285,13 +300,15 @@ describe('places and prop states (content & asset validation)', () => {
 
   it.each<[string, (room: Json) => void, RegExp, RegExp]>([
     ['a room prop place the scene lacks', (r) => (r.props[0].at = 'nowhere'), /^props\[0\]\.at$/, /not a place of/],
-    ['a patrol pickUp place the scene lacks', (r) => (r.hotspots[1].target.patrol.path[0].pickUp = 'shelf'), /path\[0\]\.pickUp$/, /not a place of/],
+    ['a patrol pickUp place the scene lacks', (r) => (r.hotspots[1].target.patrol.path[0].pickUp = 'shelf-9'), /path\[0\]\.pickUp$/, /not a place of/],
     ['a patrol putDown place the scene lacks', (r) => (r.hotspots[1].target.patrol.path[1].putDown.at = 'table-9'), /path\[1\]\.putDown\.at$/, /not a place of/],
     ['an effect propState place the scene lacks', (r) => (r.hotspots[0].interactions[0].effects[0].at = 'bar-top'), /effects\[0\]\.at$/, /not a place of/],
     ['a room prop state the object model lacks', (r) => (r.props[0].state = 'broken'), /^props\[0\]\.state$/, /not a state of/],
     ['a putDown becomes state the object model lacks', (r) => (r.hotspots[1].target.patrol.path[1].putDown.becomes = 'cracked'), /path\[1\]\.putDown\.becomes$/, /not a state of/],
     ['a stop propState the object model lacks', (r) => (r.hotspots[1].target.patrol.path[2].propState.state = 'melted'), /path\[2\]\.propState\.state$/, /not a state of/],
     ['an effect propState the object model lacks', (r) => (r.hotspots[0].interactions[0].effects[0].propState = 'melted'), /effects\[0\]\.propState$/, /not a state of/],
+    ['a propState on a place nothing is put on', (r) => (r.hotspots[0].interactions[0].effects[0].at = 'shelf'), /effects\[0\]\.propState$/, /nothing is ever put on "shelf"/],
+    ["a propState in a song's onWritten", (r) => (r.onStart = [{ effects: [{ compose: 1, essentials: ['plate'], spots: [{ x: 0, z: -2 }], onWritten: [{ propState: 'melted', at: 'table-1' }] }] }]), /onStart\[0\]\.effects\[0\]\.onWritten\[0\]\.propState$/, /not a state of/],
     ['an object hotspot place the scene lacks (schema 1.71)', (r) => r.hotspots.push(plateOnTable({ place: 'shelf-9' })), /plate-on-table\]\.target\.place$/, /not a place of/],
     ['an object hotspot state the model lacks (schema 1.71)', (r) => r.hotspots.push(plateOnTable({ state: 'melted' })), /plate-on-table\]\.target\.state$/, /not a state of/],
   ])('asset validator refuses %s', (_, edit, field, message) => {
@@ -302,6 +319,223 @@ describe('places and prop states (content & asset validation)', () => {
       field: expect.stringMatching(field),
       message: expect.stringMatching(message),
     });
+  });
+});
+
+describe("a patroller's hands (content validation)", () => {
+  const warningsOf = (edit?: (room: Json) => void) => {
+    const { issues, warnings } = readContent(testBundle(edit).contentFiles);
+    expect(issues).toEqual([]);
+    return warnings.filter(({ field }) => field.includes('.patrol.'));
+  };
+
+  it('has nothing to say of a plate picked up and put down', () => {
+    expect(warningsOf()).toEqual([]);
+  });
+
+  it('has nothing to say of a pool that picks up once and puts down after it', () => {
+    expect(
+      warningsOf((r) => {
+        const [pickUp, putDown, rest] = r.hotspots[1].target.patrol.path;
+        r.hotspots[1].target.patrol.path = [{ pick: 2, from: [pickUp, { at: { x: 0, z: -2 } }] }, putDown, rest];
+      }),
+    ).toEqual([]);
+  });
+
+  it('warns of a putDown with empty hands', () => {
+    expect(warningsOf((r) => delete r.hotspots[1].target.patrol.path[0].pickUp)).toEqual([
+      { file: 'content/rooms/cafe.json', field: expect.stringMatching(/path\[1\]\.putDown$/), message: expect.any(String) },
+    ]);
+  });
+
+  it('warns of a pickUp with something still in its hands', () => {
+    expect(warningsOf((r) => r.hotspots[1].target.patrol.path.unshift({ at: { x: -2, z: -2 }, hold: 'plate' }))).toEqual([
+      { file: 'content/rooms/cafe.json', field: expect.stringMatching(/path\[1\]\.pickUp$/), message: expect.stringMatching(/"plate"/) },
+    ]);
+  });
+});
+
+describe('the hands of a patroller who walks its stops once (content validation)', () => {
+  /** The waitress's errand, which ends holding a cup, and the characters' routines, if any. */
+  const errand = (routines: Json[] = [], edit?: (room: Json) => void) => {
+    const bundle = testBundle((r) => {
+      const { patrol } = r.hotspots[1].target;
+      patrol.once = true;
+      patrol.path.push({ at: { x: -2, z: -2 }, hold: 'cup' });
+      edit?.(r);
+    });
+    const contentFiles: Json = bundle.contentFiles;
+    contentFiles['content/characters.json'].characters.push({ id: 'cook', name: 'Cook', model: 'character/waitress' });
+    if (routines.length > 0) contentFiles['content/routines.json'] = { routines };
+    const { issues, warnings } = readContent(contentFiles);
+    return { issues, warnings: warnings.filter(({ field }) => field.includes('.patrol.')) };
+  };
+  const slot = { from: '00:00', to: '24:00', room: 'cafe' };
+
+  it('has nothing to say of what it holds only after the putDown', () => {
+    expect(errand()).toEqual({ issues: [], warnings: [] });
+  });
+
+  it.each<[string, Json, ((room: Json) => void)?]>([
+    ['whose slot names no errand', { character: 'cook', slots: [slot] }],
+    [
+      'whose character has its own hotspot there',
+      { character: 'cook', slots: [{ ...slot, errand: 'waitress' }] },
+      (r) => r.hotspots.push({ ...structuredClone(r.hotspots[1]), id: 'cook', name: 'Cook', target: { entity: 'cook', at: { x: 2, z: -2 } } }),
+    ],
+    [
+      'whose first slot there names no errand',
+      { character: 'cook', slots: [{ ...slot, to: '12:00' }, { ...slot, from: '12:00', errand: 'waitress' }] },
+    ],
+  ])('has nothing to say of it beside a routine %s', (_, routine, edit) => {
+    expect(errand([routine], edit)).toEqual({ issues: [], warnings: [] });
+  });
+
+  it.each<[string, Json]>([
+    ['an errand a routine walks round', { character: 'cook', slots: [{ ...slot, errand: 'waitress' }] }],
+    ["the rounds of a routine's own character, who may join part way", { character: 'waitress', slots: [slot] }],
+  ])('refuses it in %s', (_, routine) => {
+    expect(errand([routine]).issues).toEqual([
+      { file: 'content/rooms/cafe.json', field: expect.stringMatching(/path\[1\]\.putDown\.object$/), message: expect.stringMatching(/holding "cup"/) },
+    ]);
+  });
+});
+
+describe('what can stand on a place (domain)', () => {
+  it.each<[string, (room: Json) => void]>([
+    ["a customer's seat", (r) => Object.assign(r.hotspots[1].target, { seat: 'stool', orders: ['cup'] })],
+    ["a customer's pool of seats", (r) => Object.assign(r.hotspots[1].target, { seats: ['bench', 'stool'], orders: ['cup'] })],
+    ["a patrol stop's seat", (r) => (r.hotspots[1].target.patrol = { path: [{ at: { x: 1, z: -2 }, seat: 'stool', orders: ['cup'] }] })],
+    ["a patrol stop's pool of seats", (r) => (r.hotspots[1].target.patrol = { path: [{ at: { x: 1, z: -2 }, seats: ['bench', 'stool'], orders: ['cup'] }] })],
+  ])('has what is ordered at %s', (_, edit) => {
+    const { contentFiles } = testBundle((r) => {
+      delete r.hotspots[1].target.patrol;
+      edit(r);
+    });
+    expect([...(placeFills(loadContent(contentFiles).rooms['cafe']!).get('stool' as PlaceId) ?? [])]).toEqual(['cup']);
+  });
+
+  it("has what a visiting group's leader and companion order at any seat of the room's groups", () => {
+    const { contentFiles } = testBundle((r) => {
+      r.hotspots[0].door = true;
+      r.seatGroups = [['bench', 'stool']];
+      const [, waitress] = r.hotspots;
+      delete waitress.target.patrol;
+      r.hotspots.push({ ...structuredClone(waitress), id: 'cook', name: 'Cook', target: { entity: 'cook', at: { x: 0, z: -2 }, seat: 'nook', orders: ['plate'] } });
+      Object.assign(waitress.target, { seat: 'corner', orders: ['cup'], visit: { from: { x: 0, z: -2 }, with: ['cook'] } });
+    });
+    (contentFiles['content/characters.json'] as Json).characters.push({ id: 'cook', name: 'Cook', model: 'character/waitress' });
+    const fills = placeFills(loadContent(contentFiles).rooms['cafe']!);
+    expect(fills.get('stool' as PlaceId)).toEqual(new Set(['cup', 'plate']));
+  });
+});
+
+describe('a propState on a place only orders fill (asset validation)', () => {
+  const ordering = (state: string) =>
+    testBundle((r) => {
+      delete r.hotspots[1].target.patrol;
+      Object.assign(r.hotspots[1].target, { orders: ['cup'], place: 'shelf', pose: 'lean' });
+      r.hotspots[0].interactions[0].effects = [{ propState: state, at: 'shelf' }];
+    });
+
+  it('takes the states of what is ordered there', () => {
+    const { contentFiles, registry, files } = ordering('half');
+    expect(validateAssets(registry, loadContent(contentFiles), files)).toEqual([]);
+  });
+
+  it('refuses a state what is ordered there lacks', () => {
+    const { contentFiles, registry, files } = ordering('melted');
+    expect(validateAssets(registry, loadContent(contentFiles), files)).toContainEqual({
+      file: 'content/rooms/cafe.json',
+      field: 'hotspots[id=door].interactions[0].effects[0].propState',
+      message: expect.stringMatching(/not a state of/),
+    });
+  });
+});
+
+describe('propState effects outside the rooms (asset validation)', () => {
+  /** Where an effect can be written outside a room file: its file, its field, and the edit that puts it there. */
+  const improv = (f: Json, node: Json) => {
+    f['content/conversations/check.json'] = { character: 'waitress', entry: 'chat', nodes: [{ id: 'chat', type: 'improv', ...node }] };
+  };
+  const deal = (f: Json, edit: Json) => {
+    f['content/characters.json'].characters[0].deals = [
+      { id: 'swap', asks: 'a kind word', judge: 'model', say: 'Please?', gives: { effects: [], line: 'Oh, go on.' }, ...edit },
+    ];
+  };
+  const weeks = (f: Json, edit: Json) => {
+    f['content/weeks.json'] = { actions: 3, unit: 'days', show: { room: 'cafe', hotspot: 'door' }, from: { act: '1' }, ...edit };
+  };
+  const PLACES: [string, string, string, (files: Json, effect: Json) => void][] = [
+    ["an improv node's outcome", 'content/conversations/check.json', 'nodes[id=chat].outcomes[0].effects[0]', (f, e) =>
+      improv(f, { outcomes: [{ id: 'agreed', when: 'the cat has asked', effects: [e], next: null }] })],
+    ["an improv node's fallback", 'content/conversations/check.json', 'nodes[id=chat].fallback.effects[0]', (f, e) =>
+      improv(f, { fallback: { line: 'Busy.', effects: [e], next: null } })],
+    ["an item's onUse", 'content/items.json', 'items.rag.onUse[0].effects[0]', (f, e) => {
+      f['content/items.json'].items = { rag: { name: 'Rag', noUse: 'No.', onUse: [{ effects: [e] }] } };
+    }],
+    ["a deal's reveal", 'content/characters.json', 'characters[id=waitress].deals[id=swap].reveal.effects[0]', (f, e) =>
+      deal(f, { reveal: { effects: [e] } })],
+    ['what a deal gives', 'content/characters.json', 'characters[id=waitress].deals[id=swap].gives.effects[0]', (f, e) =>
+      deal(f, { gives: { effects: [e], line: 'Oh, go on.' } })],
+    ['knowledge', 'content/knowledge.json', 'knowledge[id=menu].effects[0]', (f, e) => {
+      f['content/knowledge.json'] = {
+        questions: [{ id: 'food', text: 'What is there to eat?', opensWhen: [{ act: '1' }], closesWhen: [{ goal: 'g' }] }],
+        knowledge: [{ id: 'menu', answers: ['food'], fact: 'There is a plate.', line: 'A plate.', effects: [e] }],
+      };
+    }],
+    ["a world's press", 'content/worlds.json', 'worlds[id=w].press[0].effects[0]', (f, e) => {
+      f['content/worlds.json'].worlds[0].press = [{ effects: [e] }];
+    }],
+    ['a watch', 'content/watches.json', 'watches[id=full].effects[0]', (f, e) => {
+      f['content/watches.json'] = { watches: [{ id: 'full', when: [{ goal: 'g' }], effects: [e] }] };
+    }],
+    ["an act's onStart", 'content/acts.json', 'acts[id=1].onStart[0]', (f, e) => {
+      f['content/acts.json'].acts[0].onStart = [e];
+    }],
+    ["the week's onClose", 'content/weeks.json', 'onClose[0].effects[0]', (f, e) => weeks(f, { onClose: [{ effects: [e] }] })],
+    ...['onEnd', 'onMorning', 'startWith'].map((key): (typeof PLACES)[number] => [
+      `the day's ${key}`, 'content/weeks.json', `day.${key}[0].effects[0]`, (f, e) => weeks(f, { day: { [key]: [{ effects: [e] }] } }),
+    ]),
+    ["the eve's onArrive", 'content/weeks.json', 'day.eve.onArrive[0].effects[0]', (f, e) =>
+      weeks(f, { day: { eve: { room: 'cafe', at: { x: 0, z: -1 }, onArrive: [{ effects: [e] }] } } })],
+    ["an item's use", 'content/items.json', 'items.rag.uses[0].effects[0]', (f, e) => {
+      f['content/items.json'].items = { rag: { name: 'Rag', noUse: 'No.', uses: [{ item: 'soap', effects: [e] }] }, soap: { name: 'Soap', noUse: 'No.' } };
+    }],
+    ["a trigger's onFire", 'content/characters.json', 'characters[id=waitress].triggers[id=asked].onFire[0].effects[0]', (f, e) => {
+      f['content/characters.json'].characters[0].triggers = [{ id: 'asked', condition: 'the cat has asked', onFire: [{ effects: [e] }] }];
+    }],
+    ["a nested goal's onReach", 'content/acts.json', 'acts[id=1].goals[id=inner].onReach[0].effects[0]', (f, e) => {
+      f['content/acts.json'].acts[0].goals[0].goals = [{ id: 'inner', name: 'Inner', onReach: [{ effects: [e] }] }];
+    }],
+    ["a character's onQuit", 'content/characters.json', 'characters[id=waitress].onQuit[0]', (f, e) => {
+      f['content/characters.json'].characters[0].onQuit = [e];
+    }],
+    ["a conversation's action", 'content/conversations/check.json', 'nodes[id=act].effects[0]', (f, e) => {
+      f['content/conversations/check.json'] = { character: 'waitress', entry: 'act', nodes: [{ id: 'act', type: 'action', effects: [e], next: null }] };
+    }],
+  ];
+  const issuesWith = (put: (files: Json, effect: Json) => void, effect: Json) => {
+    const { contentFiles, registry, files } = testBundle();
+    put(contentFiles, effect);
+    return validateAssets(registry, loadContent(contentFiles), files);
+  };
+
+  it.each(PLACES)('refuses a state no room could show, and accepts one that a room could, in %s', (_, file, field, put) => {
+    expect(issuesWith(put, { propState: 'melted', at: 'table-1' })).toEqual([
+      { file, field: `${field}.propState`, message: expect.stringMatching(/not a state of/) },
+    ]);
+    expect(issuesWith(put, { propState: 'empty', at: 'table-1' })).toEqual([]);
+  });
+
+  it('refuses a place no scene has, and one nothing is put on', () => {
+    const [, file, field, put] = PLACES[0]!;
+    expect(issuesWith(put, { propState: 'empty', at: 'nowhere' })).toEqual([
+      { file, field: `${field}.at`, message: expect.stringMatching(/not a place of any room/) },
+    ]);
+    expect(issuesWith(put, { propState: 'empty', at: 'shelf' })).toEqual([
+      { file, field: `${field}.propState`, message: expect.stringMatching(/nothing is ever put on "shelf"/) },
+    ]);
   });
 });
 
@@ -340,7 +574,7 @@ describe('props on places and states (app + FakeRenderer)', () => {
     vi.useFakeTimers();
     container = document.createElement('div');
     document.body.append(container);
-    renderer = new FakeRenderer(undefined, modelStates);
+    renderer = new FakeRenderer(undefined, modelStates, { hatch: { x: 500, y: 520 }, 'table-1': { x: 600, y: 520 } });
     const state: GameState = { ...newGame(given), room: 'pub', at: { x: 250, y: 550 } };
     game = new GameSession(given, state, { save: async () => {} });
     await playGame(container, game, renderer, { turn: () => new Promise(() => {}) });
@@ -437,6 +671,18 @@ describe('props on places and states (app + FakeRenderer)', () => {
     expect(propCalls().filter((c) => c.method === 'setPropState')).toEqual([
       { method: 'setPropState', at: 'table-1', state: 'empty' },
     ]);
+  });
+
+  it('stands nothing on a place the scene lacks', async () => {
+    const given = editedRoom('pub', (room) => {
+      room.props = [
+        { object: 'flyer', at: 'nowhere', state: 'full', becomes: 'empty', afterMs: 1000 },
+        { object: 'flyer', at: 'table-1', state: 'full' },
+      ];
+    });
+    await start(given, { 'object/flyer': ['full', 'empty'] });
+    await frames(1500);
+    expect(propCalls()).toEqual([{ method: 'placeProp', at: 'table-1', model: 'object/flyer', state: 'full' }]);
   });
 
   it('forwards propState effects to the renderer and resets placed props on re-entering the room', async () => {

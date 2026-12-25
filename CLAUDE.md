@@ -79,7 +79,7 @@ frontend/
   src/domain/           pure model: floor geometry (FloorPoint in a room's FloorUnits, metres or scene pixels, #233; walking round a floor's dents), content types (content.ts),
                         GameState and newGame (state.ts), Command and GameEvent (commands.ts), SaveGame with toSave/fromSave
                         (save.ts), inventory/journey save state, DialogueTurn and the facts a turn sends (dialogue.ts), settled.ts (which characters' triggers are spent or still pending, so a character never asks again for what is done), band.ts (the band: who is in it on what, and the band conditions), a song from the dream (song.ts: what the
-                        player came across, a `compose`'s candidates and their hotspots, the fallback song), stats.ts (a stat's value now: its own, or the sum of its parts; the highest of several), spread.ts (who in town holds or points to spread knowledge this game, from its seed), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
+                        player came across, a `compose`'s candidates and their hotspots, the fallback song), stats.ts (a stat's value now: its own, or the sum of its parts; the highest of several), spread.ts (who in town holds or points to spread knowledge this game, from its seed), effects.ts (each effect of a list, nested ones too), carry.ts (what can stand on a room's places, and what a patroller may hold at each stop, for the content checks), patrol.ts (a character's rounds of a room: its legs round the floor's dents, and
                         where it is on them), visit.ts (townsfolk who come and go: away, coming, here, going), visitors.ts (routine visitors: a routine character's hotspots follow its routine, made from its defaults where a room has none, #685, only in the rooms its routine names, #733), whereabouts.ts (whereIs and `{where:<character>}` in lines, #733), acts.ts (acts grouped by number, and the acts an item or condition is of, for dev mode's filter), lineup.ts (`{lineup:<ranking>}` in lines: the acts on after the player), notice.ts (NPCs noticing the player, #731: whom each glances at, greetings, fidgets, table chatter, seeded), names.ts (strangers: a character's `stranger` description until a line the player hears says its name, schema 1.65), sockets.ts (a shuffled patch bay's socket shapes from the game's seed, and `{socket:<pin>}` in lines, schema 1.78), thoughts.ts (the goal to work on now, and the cat's thought of it when left standing about), modelfile.ts (the asset contract's
                         location rule, which assets/validate.ts and Annie's export both run); index.ts exports it all
   src/rules/            pure rules: apply(content, state, command) -> {state, events}, running interactions; isPresent;
@@ -96,7 +96,8 @@ frontend/
   src/content/protagonist.ts  the protagonist's (placeholder) name, the one place it lives in code
   src/assets/           the model registry: models.json (every scene, character and object by model id, e.g.
                         scene/opening, character/bartender: kind and model3d, its glb under public/models/),
-                        registry.ts (loads and checks it; model3dFile), glb.ts (a dependency-free
+                        registry.ts (loads and checks it; model3dFile; modelStates), states.json (each object model's `state_<name>`
+                        nodes by file, so they are known without loading it, #590), glb.ts (a dependency-free
                         glb reader), contract.ts (checkModel: one glb against the asset contract; offFloor: floor points
                         on a scene's floor, straight down in metres or raycast from cam_main in scene pixels; groundSeen
                         and seenAt: cam_main's ground through a pixel, and a point back to pixels), metres.ts
@@ -105,6 +106,7 @@ frontend/
                         .ogg files under public/sounds/ checked against the sound contract, ARCHITECTURE.md §9),
                         pictures.json + pictures.ts (the picture registry: a scene node's full-screen pictures, e.g.
                         the Wall of Fame's band photos in public/pictures/pub/, which a zoom on it opens),
+                        effects.ts (every effect outside the room files, for validate.ts to check),
                         validate.ts (validateAssets: the registry against the
                         content and the model files, with each room's hit_<node> nodes and floor points,
                         run in unit tests and as a bundle loads)
