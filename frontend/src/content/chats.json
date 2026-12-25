@@ -10209,6 +10209,10 @@
         "opening": "Welcome to City Hall! Always room in my diary for an artist — provided they actually live in my constituency.",
         "topics": [
           {
+            "ask": "Excuse me Mayor, I need the approval of a long-standing citizen. Who's a long-standing citizen?",
+            "reply": "Well, I have been standing here for a while. But I wouldn't approve of someone that is not even living in Punland."
+          },
+          {
             "ask": "Have you been Mayor for long?",
             "reply": "Long enough to outlast three town clocks and a very stubborn parsnip. I'm a mare of my word."
           },

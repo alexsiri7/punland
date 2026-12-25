@@ -971,14 +971,14 @@
           ],
           "effects": [
             {
-              "say": "Is it your own? Truly?",
+              "say": "This is... original. Never heard it before.",
               "by": "second-crow"
             },
             {
-              "say": "Every word. Wrote it myself."
+              "say": "Thank you. I wrote it myself."
             },
             {
-              "say": "Now that's a song of your own. I agree.",
+              "say": "You get my approval. You can play.",
               "by": "second-crow"
             },
             {
