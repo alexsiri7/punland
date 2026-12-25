@@ -1,4 +1,4 @@
-import { BAND_NAME_MAX, validateBandName } from '../../domain';
+import { BAND_NAME_MAX, checkNewBandName } from '../../domain';
 import type { Session } from '../session';
 
 export interface BandNamePrompt {
@@ -82,7 +82,7 @@ export function createBandNamePrompt(doc: Document, session: Session): BandNameP
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (!session.state.namingBand) return;
-    const check = validateBandName(input.value);
+    const check = checkNewBandName(input.value);
     if (!check.ok) {
       setError(check.error);
       input.focus();

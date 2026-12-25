@@ -639,6 +639,15 @@ export function goalAsk(goal: Goal): string {
   return `How do I ${name}?`;
 }
 
+/**
+ * Whether the goal's children are one question put to several characters (all with the same `ask`,
+ * in words): any of them will do, so the player is shown the goal itself and not one line each.
+ */
+export function asksOneQuestion(goal: Goal): boolean {
+  const [first, ...rest] = goal.goals ?? [];
+  return first !== undefined && rest.length > 0 && typeof first.ask === 'string' && rest.every((child) => child.ask === first.ask);
+}
+
 /** A goal in its act's tree, with the goals above it, top first. */
 export interface PlacedGoal {
   goal: Goal;

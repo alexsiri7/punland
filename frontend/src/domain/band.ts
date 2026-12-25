@@ -28,6 +28,20 @@ export function validateBandName(raw: string): BandNameCheck {
   return { ok: true, name };
 }
 
+/** Names of acts already on the chart that a new band is refused, compared without "the", case and symbols. */
+const TAKEN_BAND_NAMES: Readonly<Record<string, string>> = {
+  beetles: "The Beetles are taken. They've got six legs each. I'm not arguing with that many legs.",
+};
+
+/** A name typed for the band: `validateBandName`, and refused with a line when another act has it. */
+export function checkNewBandName(raw: string): BandNameCheck {
+  const check = validateBandName(raw);
+  if (!check.ok) return check;
+  const key = check.name.toLowerCase().replace(/^the\s+/, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const error = Object.hasOwn(TAKEN_BAND_NAMES, key) ? TAKEN_BAND_NAMES[key] : undefined;
+  return error === undefined ? check : { ok: false, error };
+}
+
 /** Whether `value` is a valid band name string (for save validation). */
 export function isValidBandName(value: unknown): value is string {
   return typeof value === 'string' && validateBandName(value).ok;

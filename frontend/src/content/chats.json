@@ -320,7 +320,7 @@
           },
           {
             "ask": "Have you always worked here?",
-            "reply": "I grew up in the flat upstairs and my mum ran this bar before me, so I'd say the pub got me first."
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           },
           {
             "ask": "Do you like the music that gets played here?",
@@ -1076,7 +1076,7 @@
           },
           {
             "ask": "Did you always work behind this bar?",
-            "reply": "I grew up in the flat upstairs, so it's less a job and more a long-running habit, like purring."
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           }
         ]
       },
@@ -1204,8 +1204,8 @@
             "reply": "Moody as weather, and they hate being rushed, so don't go pecking at them before they've had their seed."
           },
           {
-            "ask": "Have you worked here long?",
-            "reply": "I grew up in the flat upstairs, so you could say I was born behind this bar, just with fewer lives used up."
+            "ask": "Have you always worked here?",
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           }
         ]
       },
@@ -1895,7 +1895,7 @@
           },
           {
             "ask": "Have you always worked here?",
-            "reply": "I grew up in the flat upstairs, and the crows were on that perch before I could walk. Some cats never leave the nest."
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           },
           {
             "ask": "Is it always this quiet down in the Holding Pen?",
@@ -2042,7 +2042,7 @@
           },
           {
             "ask": "Have you always worked here?",
-            "reply": "I grew up in the flat upstairs, so this place is more my fur than my job. Your turn: what's a cat from Literal Village doing here?"
+            "reply": "Not always, I came to Punland young with a voice and a suitcase, same as you, and somebody had to pour the drinks."
           }
         ]
       },
@@ -2451,12 +2451,20 @@
         "opening": "What can I get you? Keep your voice down — Bark Anthony's crowd is loud enough for two pubs tonight.",
         "topics": [
           {
-            "ask": "Do you think that cat on the wanted posters really did it?",
-            "reply": "Not for a second. Anyone who heard him sing knows he didn't touch the Song Master."
+            "ask": "Could I ask you a favour?",
+            "reply": "You can ask for a drink. I don't do favours for strangers."
           },
           {
-            "ask": "What's going on downstairs tonight?",
-            "reply": "Bark Anthony's big launch. Sold out, crew and band only — that badger on the stairs isn't budging without a badge."
+            "ask": "What if it was somebody you knew?",
+            "reply": "Then they'd not be stood there calling me miss. They'd be on their stool, with milk round their whiskers."
+          },
+          {
+            "ask": "Do you think that cat on the posters really did it?",
+            "reply": "I think you're the fourth reporter tonight, and the only one who hasn't bought anything."
+          },
+          {
+            "ask": "What's going on downstairs?",
+            "reply": "Noise. There's a badger on the stairs if you'd like to ask somebody who's paid to talk to you."
           }
         ]
       },

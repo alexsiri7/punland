@@ -14,6 +14,8 @@ import {
   isSaveGame,
   newGame,
   toSave,
+  checkNewBandName,
+  isValidBandName,
   validateBandName,
   withBandName,
 } from '../../src/domain';
@@ -173,6 +175,15 @@ describe('band name prompt validation', () => {
     expect(validateBandName('A/B-C: No. 1?')).toEqual({ ok: true, name: 'A/B-C: No. 1?' });
     expect(validateBandName('X')).toEqual({ ok: true, name: 'X' });
     expect(validateBandName('A'.repeat(BAND_NAME_MAX))).toEqual({ ok: true, name: 'A'.repeat(BAND_NAME_MAX) });
+  });
+
+  it('refuses the name of The Beetles, who are already on the chart', () => {
+    for (const name of ['The Beetles', 'beetles', ' the BEETLES! ']) {
+      expect(checkNewBandName(name)).toEqual({ ok: false, error: expect.stringContaining('The Beetles are taken.') });
+    }
+    expect(checkNewBandName('The Beetle Cats').ok).toBe(true);
+    // A game saved under that name before still loads.
+    expect(isValidBandName('The Beetles')).toBe(true);
   });
 
   it('rejects empty, whitespace-only, over-24-char and disallowed-symbol names', () => {

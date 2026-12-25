@@ -1,4 +1,4 @@
-import { type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { asksOneQuestion, type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -251,7 +251,7 @@ export function createProgress(doc: Document, session: Session): Progress {
         });
         entry.append(text);
       }
-      const children = reached ? [] : goalEntries(shown, goal.goals ?? [], [...above, goal]);
+      const children = reached || asksOneQuestion(goal) ? [] : goalEntries(shown, goal.goals ?? [], [...above, goal]);
       if (children.length > 0) entry.append(goalList(doc, children));
       return [entry];
     });
@@ -309,7 +309,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     actName.textContent = act?.name ?? '';
     list.replaceChildren(...goalEntries(shown, act?.goals ?? [], []));
     const toGo = act
-      ? goalTree(act).filter((placed) => isGoalOpen(shown, placed))
+      ? goalTree(act).filter((placed) => isGoalOpen(shown, placed) && !placed.above.some(asksOneQuestion))
       : [];
     const current = ended
       ? act
@@ -382,6 +382,10 @@ export function createProgress(doc: Document, session: Session): Progress {
   const names = new Map<string, string>(
     content.acts.flatMap((act) => goalTree(act).map(({ goal }) => [goal.id, goal.name])),
   );
+  /** The goals the panel never lists, as they are one question put to several characters. */
+  const unlisted = new Set<string>(
+    content.acts.flatMap((act) => goalTree(act).filter(({ above }) => above.some(asksOneQuestion)).map(({ goal }) => goal.id)),
+  );
   /** The toast up for each goal, which a parent it completes takes over. */
   const toasts = new Map<string, HTMLElement>();
   /**
@@ -391,6 +395,7 @@ export function createProgress(doc: Document, session: Session): Progress {
    */
   const announced = new Set<string>();
   const announce = (goal: string, text: string, completedBy?: string) => {
+    if (unlisted.has(goal)) return;
     const message = `${text}: ${withBandName(names.get(goal) ?? goal, session.state.bandName)}`;
     if (announced.has(message)) return;
     announced.add(message);
