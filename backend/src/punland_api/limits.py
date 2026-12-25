@@ -260,9 +260,16 @@ class BudgetedModel:
 
 @dataclass(frozen=True)
 class Rule:
+    """A limit on one path or, when `path` ends in a slash, on every path under it together."""
+
     methods: frozenset[str]
     path: str
     limiter: RateLimiter
+
+    def covers(self, method: str, path: str) -> bool:
+        if method not in self.methods:
+            return False
+        return path.startswith(self.path) if self.path.endswith("/") else path == self.path
 
 
 class RequestLimits:
@@ -281,7 +288,7 @@ class RequestLimits:
         token = current_client.set(client)
         try:
             for rule in self._rules:
-                if scope["method"] in rule.methods and scope["path"] == rule.path:
+                if rule.covers(scope["method"], scope["path"]):
                     if not rule.limiter.take(client):
                         await _too_many(send)
                         return

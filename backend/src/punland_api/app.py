@@ -58,6 +58,8 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/telemetry", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"POST"}), "/feedback", limits.RateLimiter(5, 5)),
         limits.Rule(frozenset({"GET", "DELETE"}), "/account/data", limits.RateLimiter(5, 5)),
+        limits.Rule(frozenset({"GET"}), "/dev/", limits.RateLimiter(30, 30)),
+        limits.Rule(frozenset({"GET"}), "/dev/report", limits.RateLimiter(5, 5)),
     ]
 
 

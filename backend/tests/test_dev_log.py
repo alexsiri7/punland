@@ -8,6 +8,7 @@ import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
+from punland_api import telemetry
 from punland_api.app import create_app
 from punland_api.auth import DEV, PROD
 from punland_api.config import Settings
@@ -362,3 +363,62 @@ def test_fields_of_the_wrong_shape_do_not_break_the_report(client: TestClient) -
         [("start", {"goals": 5}), ("interact", {"hotspot": "bin", "came": [{"a": 1}]})],
     )
     assert client.get("/dev/report?site=prod", headers=DEV_PLAYER).status_code == 200
+
+
+def test_a_report_past_its_event_limit_counts_the_newest_and_says_so(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _send(client, DEV_PLAYER, [("goalAdded", {"goal": "old"})] * 3, session="s0", sent=NOW + 60_000)
+    _send(client, DEV_PLAYER, [("goalAdded", {"goal": "new"}), ("goal", {"goal": "new"})])
+
+    whole = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
+    assert (whole["events"], whole["older_events_left_out"]) == (5, 0)
+    md = client.get("/dev/report?site=dev&format=markdown", headers=DEV_PLAYER).text
+    assert "Partial" not in md
+
+    monkeypatch.setattr(telemetry, "MAX_REPORT_EVENTS", 2)
+    part = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
+    assert (part["events"], part["older_events_left_out"]) == (2, 3)
+    assert [(g["goal"], g["sessions_reached"]) for g in part["goals"]] == [("new", 1)]
+    md = client.get("/dev/report?site=dev&format=markdown", headers=DEV_PLAYER).text
+    assert "3 older ones" in md
+
+
+def test_sessions_played_at_the_same_time_are_reported_apart(client: TestClient) -> None:
+    # In time order: a adds, b adds, a reaches, b hits a dead end.
+    for session, events in (
+        ("a", [("goalAdded", 240_000, {"goal": "g"}), ("goal", 120_000, {"goal": "g"})]),
+        ("b", [("goalAdded", 180_000, {"goal": "g"}), ("interact", 60_000, {"came": ["said"]})]),
+    ):
+        for kind, ago, data in events:
+            _send(client, DEV_PLAYER, [(kind, data)], session=session, sent=NOW + ago)
+    report = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
+    assert (report["sessions"], report["events"]) == (2, 4)
+    [goal] = report["goals"]
+    assert (goal["sessions_seen"], goal["sessions_reached"], goal["dead_ends"]) == (2, 1, 1)
+    assert goal["median_minutes"] == 2.0
+
+
+def test_a_flood_of_made_up_goals_is_counted_only_up_to_a_limit(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "MAX_UNKNOWN_GOALS", 10)
+    made_up = [f"made-up-{i}" for i in range(50)]
+    _send(client, PROD_PLAYER, [("start", {"goals": [*made_up, "reach-crows"]})])
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    assert report["unknown_goals"] == 10
+    assert [g["goal"] for g in report["goals"]] == ["reach-crows"]
+    md = client.get("/dev/report?site=prod&format=markdown", headers=DEV_PLAYER).text
+    assert "at least 10 goal ids" in md
+
+
+def test_dev_reads_are_limited_per_client(client: TestClient) -> None:
+    def read(path: str) -> int:
+        return client.get(path, headers=DEV_PLAYER).status_code
+
+    assert [read("/dev/report?site=dev") for _ in range(6)] == [200] * 5 + [429]
+    # The transcripts share one limit, whichever session is asked for.
+    codes = [read(f"/dev/sessions/s{i}") for i in range(30)]
+    assert codes[0] == 404
+    assert codes[-1] == 429
+    assert read("/dev/sessions") == 429
