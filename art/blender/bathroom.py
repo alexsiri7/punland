@@ -2480,7 +2480,12 @@ class Bathroom:
             opened, dx0, dx1, z_front, y_bot, y_top, 55.0, "water-tint", inner_detail=True,
         )
         open_obj = opened.finish("last-stall-open")
-        self.room.hotspot("last-stall-open", open_obj, strict=False)
+        # The WC itself is drawn with the cubicles, so a pick-only proxy over it (`proxy_last-stall-open`)
+        # makes the whole toilet the hotspot, not just the open door beside it.
+        wc_x, wc_z = 0.5 * (x_mid + x_end), self.wall + 0.34
+        wc = self.room.body()
+        add_box(wc, (wc_x - 0.21, 0.0, self.wall + 0.02), (wc_x + 0.21, 0.86, wc_z + 0.24), "porcelain")
+        self.room.hotspot("last-stall-open", open_obj, wc.finish("proxy_last-stall-open"), strict=False)
 
 
 main()

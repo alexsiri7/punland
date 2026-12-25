@@ -553,42 +553,44 @@
       ]
     },
     {
-      "id": "dish-rack",
-      "name": "Dish rack",
-      "verb": "Look at",
+      "id": "mixing-bowl",
+      "name": "Mixing bowl",
+      "verb": "Pick up",
       "target": {
-        "node": "dish-rack"
+        "node": "mixing-bowl"
       },
       "walkTo": {
-        "x": 2.95,
-        "z": -1.9
+        "x": 1.6,
+        "z": -2.05
       },
+      "presentWhen": [
+        {
+          "not": {
+            "has": "mixing-bowl"
+          }
+        },
+        {
+          "not": {
+            "has": "herb-omelette"
+          }
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        },
+        {
+          "not": {
+            "has": "omelette-pan"
+          }
+        }
+      ],
       "interactions": [
         {
-          "verb": "look",
+          "verb": "pickup",
           "when": [
             {
               "flag": "chef-briefed"
-            },
-            {
-              "not": {
-                "has": "mixing-bowl"
-              }
-            },
-            {
-              "not": {
-                "has": "herb-omelette"
-              }
-            },
-            {
-              "not": {
-                "goal": "cook-for-chef"
-              }
-            },
-            {
-              "not": {
-                "has": "omelette-pan"
-              }
             }
           ],
           "effects": [
@@ -604,6 +606,28 @@
           ],
           "clip": "pickup"
         },
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A heavy stoneware mixing bowl on the counter."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dish-rack",
+      "name": "Dish rack",
+      "verb": "Look at",
+      "target": {
+        "node": "dish-rack"
+      },
+      "walkTo": {
+        "x": 2.95,
+        "z": -1.9
+      },
+      "interactions": [
         {
           "verb": "look",
           "when": [
@@ -624,36 +648,6 @@
               "say": "Tiny teacup saucers and chipped mugs drying in a rack. Somebody here knows what a cat likes."
             }
           ]
-        }
-      ],
-      "names": [
-        {
-          "when": [
-            {
-              "flag": "chef-briefed"
-            },
-            {
-              "not": {
-                "has": "mixing-bowl"
-              }
-            },
-            {
-              "not": {
-                "has": "herb-omelette"
-              }
-            },
-            {
-              "not": {
-                "has": "omelette-pan"
-              }
-            },
-            {
-              "not": {
-                "goal": "cook-for-chef"
-              }
-            }
-          ],
-          "name": "Mixing bowl & dish rack"
         }
       ]
     },

@@ -148,7 +148,7 @@ function ready(): GameState {
     activate('door'),
   ]).state;
   expect(state.inventory.carried).toContain('egg');
-  state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('dish-rack'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
+  state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('mixing-bowl'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
   expect(state.inventory.carried).toContain('omelette-pan');
   // Straight from the pan won't do for Gordon: a dirty plate from the sink, which the goat at the bar licks clean.
   state = play(state, [...use('omelette-pan', 'gordon-ram-sey'), activate('sink'), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
