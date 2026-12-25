@@ -13,7 +13,8 @@ import logging
 import uuid
 import weakref
 from collections import OrderedDict
-from collections.abc import Callable
+from collections.abc import AsyncIterator, Callable, Collection
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 import sqlalchemy as sa
@@ -117,6 +118,25 @@ class DialogueStore:
         self._memory[key] = conv
         while len(self._memory) > self._max_in_memory:
             self._memory.popitem(last=False)
+
+    def unstored(self, players: Collection[uuid.UUID]) -> list[tuple[uuid.UUID, str, Conversation]]:
+        """The players' conversations held only in memory."""
+        return [(*key, conv) for key, conv in self._memory.items() if key[0] in players]
+
+    @asynccontextmanager
+    async def erasing(self, players: Collection[uuid.UUID]) -> AsyncIterator[None]:
+        """Held while the players' stored conversations are deleted; then forgets the rest.
+
+        It waits for their turns already running, so none puts its conversation back afterwards.
+        When the deletion fails, what is in memory stays too.
+        """
+        async with AsyncExitStack() as held:
+            for key in sorted(key for key in self._locks if key[0] in players):
+                await held.enter_async_context(self.lock(*key))
+            yield
+            for kept in (self._memory, self._unread):
+                for key in [key for key in kept if key[0] in players]:
+                    del kept[key]
 
 
 class TurnAllowance:

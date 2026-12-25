@@ -12,6 +12,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import (
     __version__,
+    account_data,
     auth,
     board,
     dialogue,
@@ -56,6 +57,7 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"POST"}), "/auth/google/idtoken", limits.RateLimiter(10, 10)),
         limits.Rule(frozenset({"POST"}), "/telemetry", limits.RateLimiter(20, 20)),
         limits.Rule(frozenset({"POST"}), "/feedback", limits.RateLimiter(5, 5)),
+        limits.Rule(frozenset({"GET", "DELETE"}), "/account/data", limits.RateLimiter(5, 5)),
     ]
 
 
@@ -224,6 +226,7 @@ def create_app(
     store = dialogue_store.DialogueStore(
         lambda: getattr(app.state, "saves_engine", None), quota=quota
     )
+    app.include_router(account_data.router(store))
     turns = allowance or dialogue_store.TurnAllowance(
         per_day=settings.account_turns_per_day, dev_factor=dev
     )
