@@ -46,6 +46,14 @@ const distM = (a: FloorPoint, b: FloorPoint) => {
   return Math.hypot(p.x - q.x, p.y - q.y);
 };
 
+/** A seeded random number generator, so a random evening is the same every run. */
+const mulberry32 = (seed: number) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+};
+
 const onFloor = (p: FloorPoint, poly: readonly FloorPoint[]) =>
   insidePolygon(p, poly) || poly.some((c) => Math.hypot(c.x - p.x, c.y - p.y) < 1e-6);
 
@@ -823,9 +831,8 @@ describe('player avoids patroller (app integration)', () => {
   });
 
   it('walking to the bartender in the real pub arrives promptly even when Russell Caw wakes up mid-walk', () => {
-    // Russell Caw alone: Dolly Partridge's serving rounds meet Paws head-on along the bar at some
-    // phases of her visit, which is random, and giving way to her takes a second or more whatever
-    // Russell does (it did before #723 too, at other phases; #725).
+    // Russell Caw alone, so any pause is his doing: walks that meet Dolly Partridge on her serving
+    // rounds are the next test's.
     const loaded = loadContent();
     const pubAll = loaded.rooms.pub!;
     const pub = { ...pubAll, hotspots: pubAll.hotspots.filter((h) => h.id !== 'dolly-partridge') };
@@ -899,6 +906,44 @@ describe('player avoids patroller (app integration)', () => {
       expect(res.walkMs).toBeLessThanOrEqual(4500);
     }
     // Eighteen simulated walks through the whole pub: about 5 s of CPU on CI, over vitest's default timeout.
+  }, 30_000);
+
+  // Scenes spec, scenario "Meeting a character head-on along the bar" (#725). One seeded evening in
+  // the real pub, Paws walking to the bar and back all the while, so the walks meet Dolly Partridge
+  // at every phase of her rounds.
+  it.each([303, 606])('meeting Dolly Partridge head-on along the bar, Paws is not held up (seed %i)', (seed) => {
+    const content = loadContent();
+    const pub = content.rooms.pub!;
+    const state = { ...newGame(content), room: 'pub', act: '1', at: { ...pub.start }, flags: { 'talked-third-crow': true } };
+    const session = new GameSession(content, state, { save: async () => {} });
+    const random = mulberry32(seed);
+    const rounds = patrols(session, new FakeRenderer(), random);
+    session.locate = (h) => rounds.where(h);
+    rounds.shown();
+
+    const walkTimes: number[] = [];
+    let maxWaited = 0;
+    let metDolly = 0;
+    for (let i = 0; i < 24; i++) {
+      const pauseMs = 300 + random() * 1500;
+      for (let t = 0; t < pauseMs; t += 100) rounds.frame(100);
+      session.dispatch({ type: 'walk', to: i % 2 === 0 ? { x: 2.7, y: -1.85 } : { ...pub.start } });
+      let walkMs = 0;
+      let nearDolly = false;
+      for (; walkMs < 10_000 && session.state.walk; walkMs += 33) {
+        session.dispatch({ type: 'tick', dtMs: 33, others: rounds.walkers() });
+        rounds.frame(33);
+        const dolly = rounds.where('dolly-partridge');
+        if (dolly && distM(space.to(dolly), space.to(session.state.at)) < 1.5) nearDolly = true;
+        maxWaited = Math.max(maxWaited, session.state.walk?.waited ?? 0);
+      }
+      if (nearDolly) metDolly++;
+      walkTimes.push(walkMs);
+    }
+
+    expect(metDolly).toBeGreaterThanOrEqual(6);
+    expect(Math.max(...walkTimes)).toBeLessThanOrEqual(Math.min(...walkTimes) + 700);
+    expect(maxWaited).toBeLessThan(600);
   }, 30_000);
 
   it('a paused patroller waits briefly at its stop when a moving walker is passing by, then sets off once clear', () => {

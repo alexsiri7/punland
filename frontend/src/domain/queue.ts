@@ -14,6 +14,7 @@ import {
   GIVE_WAY_MS,
   KEEP_APART_M,
   MAX_STEER_MS,
+  mustLetPass,
   otherAt,
   type OtherWalker,
   someonePassing,
@@ -376,6 +377,9 @@ export function stepQueueWalker(
   let yielded = w.yielded;
   let left = dt;
 
+  if (yielded && mustLetPass(at, others, ground)) {
+    return { walker: { ...w, speed: 0, velocity: ZERO }, walking: false, arrived: false, waiting: true };
+  }
   if (others.length > 0 && !yielded) {
     const maxGuards = Math.max(4 * route.length + 8, Math.ceil(left / MAX_STEER_MS) * 4 + 16);
     for (let guard = 0; left > 1e-6 && route.length > 0 && guard < maxGuards; guard++) {

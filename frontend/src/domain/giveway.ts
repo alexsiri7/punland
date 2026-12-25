@@ -44,6 +44,11 @@ export const KEEP_APART_M = 2 * FOOTPRINT_RADIUS;
 export interface Neighbor {
   readonly at: FloorPoint;
   readonly velocity?: FloorPoint;
+  /**
+   * Who keeps to its way when the two meet (#725): `mine`, the walker steering; `theirs`, this
+   * neighbor. Absent, each does its share. The player has the right of way over the characters.
+   */
+  readonly rightOfWay?: 'mine' | 'theirs' | undefined;
 }
 
 /** Another walker given either as a bare point (assumed standing still) or with its velocity. */
@@ -110,6 +115,11 @@ const HORIZON_S = 2.5;
 const LOOK_FAR_M = 6.0;
 /** Weight of 1 / ttc collision avoidance penalty. */
 const TTC_WEIGHT = 2.0;
+/** A walker with the right of way leans aside this much (of TTC_WEIGHT) for one it would meet within LEAN_HORIZON_S (#725). */
+const LEAN_WEIGHT = 0.35;
+const LEAN_HORIZON_S = 2;
+/** How far off its way (cos 45°) a lean goes at most: past it, turning away earns nothing. */
+const LEAN_COS = 0.7;
 /** Weight of frame-to-frame velocity smoothness. */
 const SMOOTH_WEIGHT = 0.15;
 /** Extra cost for standing still, so walkers prefer a side-step and slight slowdown over stopping. */
@@ -236,6 +246,7 @@ interface GroundNeighbor {
   readonly relY: number;
   readonly dist: number;
   readonly moving: boolean;
+  readonly rightOfWay: 'mine' | 'theirs' | undefined;
 }
 
 /** Smallest t >= 0 where |rel - vRel * t| = radius, or Infinity if the ray misses the disk. */
@@ -272,6 +283,14 @@ export function someonePassing(at: FloorPoint, others: readonly OtherWalker[], g
     if (timeToCollision(relX, relY, v.x, v.y, STEER_APART_M) < PASSING_HOLD_S) return true;
   }
   return false;
+}
+
+/**
+ * Whether someone with the right of way is passing right by `at`: even a walker that has yielded,
+ * walking on through whoever is about, stands still for them (#725).
+ */
+export function mustLetPass(at: FloorPoint, others: readonly OtherWalker[], ground: WalkSpace): boolean {
+  return someonePassing(at, others.filter((o) => 'at' in o && o.rightOfWay === 'theirs'), ground);
 }
 
 /**
@@ -316,7 +335,7 @@ export function steerStep(opts: SteerOptions): SteerResult {
     if (dist > LOOK_FAR_M) continue;
     const v = otherVelocity(o);
     const moving = isMoving(v);
-    nearby.push({ p: q, v, relX, relY, dist, moving });
+    nearby.push({ p: q, v, relX, relY, dist, moving, rightOfWay: 'at' in o ? o.rightOfWay : undefined });
     if (dist < minDist) minDist = dist;
   }
   if (nearby.length === 0) {
@@ -370,6 +389,7 @@ export function steerStep(opts: SteerOptions): SteerResult {
     const pNextX = p.x + v.x * dt;
     const pNextY = p.y + v.y * dt;
     let minTtc = Infinity;
+    let leanTtc = Infinity;
     for (const n of nearby) {
       const qNextX = n.p.x + n.v.x * dt;
       const qNextY = n.p.y + n.v.y * dt;
@@ -393,8 +413,9 @@ export function steerStep(opts: SteerOptions): SteerResult {
 
       const directVx = v.x - n.v.x;
       const directVy = v.y - n.v.y;
-      // Gentle RVO blend when both walkers are moving; full VO against stationary walkers.
-      const useRvo = n.moving && hasPrev;
+      // Gentle RVO blend when both walkers are moving; full VO against stationary walkers, and
+      // against one with the right of way.
+      const useRvo = n.moving && hasPrev && n.rightOfWay === undefined;
       const rvoVx = useRvo ? 1.5 * v.x - 0.5 * vPrev!.x - n.v.x : directVx;
       const rvoVy = useRvo ? 1.5 * v.y - 0.5 * vPrev!.y - n.v.y : directVy;
 
@@ -406,8 +427,16 @@ export function steerStep(opts: SteerOptions): SteerResult {
         }
       } else {
         const coneR = n.dist < steerR ? hardR : steerR;
-        const ttcRvo = timeToCollision(n.relX, n.relY, rvoVx, rvoVy, coneR);
-        const ttcDirect = useRvo ? timeToCollision(n.relX, n.relY, directVx, directVy, coneR) : ttcRvo;
+        const ttcDirect = timeToCollision(n.relX, n.relY, directVx, directVy, coneR);
+        const holdsWay = n.moving && n.rightOfWay === 'mine';
+        if (holdsWay) {
+          // Lean aside at full pace: slowing, stopping or turning back gains nothing over keeping on.
+          const mag = Math.hypot(v.x, v.y);
+          const leans = mag >= 0.99 * prefSpeed && v.x * prefDir.x + v.y * prefDir.y >= LEAN_COS * mag;
+          const ttcKeepOn = leans ? Infinity : timeToCollision(n.relX, n.relY, vPref.x - n.v.x, vPref.y - n.v.y, coneR);
+          leanTtc = Math.min(leanTtc, ttcDirect, ttcKeepOn);
+        }
+        const ttcRvo = holdsWay ? Infinity : useRvo ? timeToCollision(n.relX, n.relY, rvoVx, rvoVy, coneR) : ttcDirect;
         let ttc = Math.min(ttcRvo, ttcDirect < 0.4 ? ttcDirect : Infinity);
         if (!n.moving && ttc > tStop) ttc = Infinity;
         if (ttc < minTtc) minTtc = ttc;
@@ -417,6 +446,7 @@ export function steerStep(opts: SteerOptions): SteerResult {
       }
     }
     if (minTtc < HORIZON_S) cost += TTC_WEIGHT / Math.max(minTtc, 0.05);
+    else if (leanTtc < LEAN_HORIZON_S) cost += (LEAN_WEIGHT * TTC_WEIGHT) / Math.max(leanTtc, 0.05);
     return cost;
   };
 

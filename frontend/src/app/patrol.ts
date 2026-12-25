@@ -407,7 +407,7 @@ export function patrols(
       const playerAt = walk.to(session.state.at);
       if (!behindBar || !insidePolygon(playerAt, floor)) {
         const velocity = session.state.walk ? (session.state.walk.velocity ?? playerVel) : { x: 0, y: 0 };
-        others.push({ at: playerAt, velocity });
+        others.push({ at: playerAt, velocity, rightOfWay: 'theirs' });
       }
     }
     for (const other of rounds.values()) {

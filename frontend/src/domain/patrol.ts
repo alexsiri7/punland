@@ -13,6 +13,7 @@ import {
   clearanceFrom,
   GIVE_WAY_MS,
   MAX_STEER_MS,
+  mustLetPass,
   otherAt,
   type OtherWalker,
   someonePassing,
@@ -397,6 +398,14 @@ export function patrolStep(p: Patroller, dtMs: number, others: readonly OtherWal
       }
     }
 
+    if (yielded && mustLetPass(at, others, ground)) {
+      return {
+        patroller: { ...cur, at, next, pauseLeft, point, speed: 0, velocity: ZERO, waited, bestDist, replanned, yielded },
+        walking: false,
+        arrived,
+        waiting: true,
+      };
+    }
     if (others.length > 0 && !yielded) {
       const chunk = Math.min(left, MAX_STEER_MS);
       // Standing still at a stop, wait politely rather than stepping out into a moving walker
