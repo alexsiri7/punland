@@ -196,9 +196,7 @@ jobs:
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync pytest
       - name: Audit the locked dependencies for known vulnerabilities
-        run: |
-          uv export --locked --all-extras --no-emit-project --quiet --output-file "$RUNNER_TEMP/requirements.txt"
-          uvx pip-audit@2.10.1 --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+        run: uv audit --locked --preview-features audit-command
 
   backend-image:
     # Builds the Railway image and checks /health answers, so a broken

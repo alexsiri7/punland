@@ -49,7 +49,7 @@ pytest
 punland-api           # uvicorn on $PORT (default 8000)
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above plus audits of both lockfiles for known vulnerabilities (`pip-audit`, `npm audit`), a Docker build of the backend with a `/health` probe, the unsafe-change checker's own tests, and `openspec validate --specs --strict` (`openspec.yml`). All must be green to merge. The Annie snapshots workflow (`annie-snapshots.yml`) runs after merge, on main, and is not a gate.
+CI (`.github/workflows/ci.yml`) runs all of the above plus audits for known vulnerabilities (`uv audit` on the whole backend lock, `npm audit` on the frontend's shipped dependencies, high severity and up), a Docker build of the backend with a `/health` probe, the unsafe-change checker's own tests, and `openspec validate --specs --strict` (`openspec.yml`). All must be green to merge. The Annie snapshots workflow (`annie-snapshots.yml`) runs after merge, on main, and is not a gate.
 
 ## Conversations: docs/CONVERSATIONS.md
 
