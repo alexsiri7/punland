@@ -118,9 +118,33 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 
 ## Limits
 
-Counted per client address, in memory (`limits.py`; a restart resets them). On Railway the address
-is the `X-Real-IP` its edge sets; when that is a Cloudflare address, `CF-Connecting-IP`. Elsewhere
-it is the socket address. IPv6 addresses count per /64.
+Counted per client address, in memory (`limits.py`; a restart resets them). IPv6 addresses count
+per /64. Off Railway the address is the socket's. On Railway, with `PUNLAND_PROXY_KEY` set:
+
+- a request with that key in `X-Punland-Proxy-Key` came through our own Cloudflare zone, and counts
+  by its `CF-Connecting-IP`;
+- one without it that carries `CF-Connecting-IP` counts with all others like it, as one client;
+- one with neither counts by the `X-Real-IP` Railway's edge sets.
+
+While `PUNLAND_PROXY_KEY` is unset, the address is `X-Real-IP`, or `CF-Connecting-IP` when that is
+any Cloudflare address, so a request through somebody else's Cloudflare zone is believed too. The
+log warns of it at startup.
+
+To set the key up:
+
+1. Make one with `openssl rand -hex 32`. It never goes in the repository.
+2. In Cloudflare, zone `interstellarai.net`, add a Modify Request Header transform rule: when the
+   hostname equals `punland-api.interstellarai.net`, **set static** `X-Punland-Proxy-Key` to the
+   key (set, not add, so it replaces any copy the caller sent).
+3. Then set `PUNLAND_PROXY_KEY` to the same value in Doppler (`shared/prd_punland`), synced to
+   Railway.
+
+With the variable set and the rule missing or different, all players share one client's limits, and
+the log warns once ("without the proxy key"): unset the variable until the rule is right. To turn it
+off, unset the variable first, then remove the rule. To rotate the key, unset the variable, change
+the rule, then set the new value.
+
+The limits:
 
 - Requests: `POST /dialogue/turn` 20 at once then 20 a minute; `PUT`/`DELETE /saves` and
   `GET /saves` 30 at once then 30 a minute each; `GET` and `DELETE /account/data` 5 a minute
