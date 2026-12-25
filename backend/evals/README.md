@@ -8,8 +8,8 @@ YAML eval cases checked by `punland-evals` against the real `answer_turn`
 
 ```bash
 cd backend
-# Install with the evals extra (or .[dev] for tests + linting):
-pip install -e ".[evals]"
+# Install the locked versions with the evals extra (or --extra dev for tests + linting):
+uv sync --locked --extra evals && . .venv/bin/activate
 
 # Validate all cases (dialogue + song) without calling any model (runs in CI pytest):
 punland-evals --dry-run
