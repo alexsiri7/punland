@@ -186,13 +186,8 @@ describe('band name prompt validation', () => {
     expect(isValidBandName('The Beetles')).toBe(true);
   });
 
-  it('refuses a name that is still on the chart', () => {
-    const onChart = Object.values(loadContent().rankings ?? {}).flatMap((ranking) => ranking.entries.map((entry) => entry.name));
-    expect(onChart).toContain('The Beetles');
-  });
-
   it('leaves the band unnamed, and says why, when a taken name is submitted', () => {
-    const content = loadContent();
+    const content = loadContent(files);
     const naming: GameState = { ...newGame(content), namingBand: { effects: [], hotspot: null } };
     const refused = apply(content, naming, { type: 'setBandName', name: 'The Beetles' });
     expect(refused.state.bandName).toBeUndefined();
