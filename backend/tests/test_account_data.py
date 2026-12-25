@@ -232,6 +232,85 @@ def test_a_chat_started_while_deleting(tmp_path: Path, monkeypatch: pytest.Monke
     asyncio.run(race())
 
 
+ANSWER = json.dumps({"line": "Hm.", "options": ["One.", "Two.", "Three."]})
+
+
+@pytest.mark.parametrize(
+    ("path", "body"),
+    [
+        ("/dialogue/evaluate", {"record": True, "raw_text": ANSWER}),
+        ("/dialogue/restore", {"conversation": Conversation().to_state()}),
+    ],
+)
+def test_a_chat_recorded_while_deleting(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, path: str, body: dict
+) -> None:
+    # Requirement: Deleting your data. A device model's turn, or a chat put back, that comes in
+    # while the deletion runs mustn't be stored after it.
+    deleting, arrived = asyncio.Event(), asyncio.Event()
+    finish = asyncio.Event()
+    erasing, watch = DialogueStore.erasing, DialogueStore.watch
+
+    @contextlib.asynccontextmanager
+    async def held(store: DialogueStore, players: list[uuid.UUID]):
+        async with erasing(store, players):
+            deleting.set()
+            await finish.wait()
+            yield
+
+    def watched(store: DialogueStore, player: uuid.UUID):
+        arrived.set()
+        return watch(store, player)
+
+    monkeypatch.setattr(DialogueStore, "erasing", held)
+    monkeypatch.setattr(DialogueStore, "watch", watched)
+    app = create_app(settings(database_url=f"sqlite:///{tmp_path}/saves.db"), rules=[])
+    me = signed_in(ME.sub, DEV)
+    sent = {"character": "cop", **body}
+
+    async def race() -> None:
+        transport = httpx.ASGITransport(app=app)
+        async with (
+            app.router.lifespan_context(app),
+            httpx.AsyncClient(transport=transport, base_url="http://test") as api,
+        ):
+
+            async def kept() -> int:
+                return len((await api.get("/account/data", headers=me)).json()["conversations"])
+
+            async with asyncio.timeout(10), asyncio.TaskGroup() as tasks:
+                deletion = tasks.create_task(api.delete("/account/data", headers=me))
+                await deleting.wait()
+                late = tasks.create_task(api.post(path, headers=me, json=sent))
+                await arrived.wait()
+                finish.set()
+            assert deletion.result().status_code == 204
+            assert late.result().is_success
+            assert await kept() == 0
+            # The same request after the deletion is kept as usual.
+            assert (await api.post(path, headers=me, json=sent)).is_success
+            assert await kept() == 1
+
+    asyncio.run(race())
+
+
+def test_downloading_a_conversation_the_database_had_no_room_for(tmp_path: Path) -> None:
+    # Requirement: Your data. It is kept in memory only, and is the player's all the same.
+    database = f"sqlite:///{tmp_path}/saves.db"
+    app = create_app(settings(database_url=database, max_storage_bytes=0), rules=[])
+    with TestClient(app) as client:
+        body = {"character": "cop", "reply": "Evening.", "record": True, "raw_text": ANSWER}
+        for account in (ME, OTHER):
+            headers = signed_in(account.sub)
+            assert client.post("/dialogue/evaluate", headers=headers, json=body).is_success
+        data = client.get("/account/data", headers=signed_in(ME.sub)).json()
+    assert data["conversations"] == []
+    [kept] = data["conversations_not_stored"]
+    assert (kept["site"], kept["slot"]) == (PROD, 0)
+    assert "cop" in kept["character"]
+    assert "Evening." in json.dumps(kept["state"])
+
+
 def test_only_requests_clear_of_a_deletion_may_store() -> None:
     # Requirement: Deleting your data. Also a turn that was still loading when the deletion ran.
     store = DialogueStore(lambda: None)
