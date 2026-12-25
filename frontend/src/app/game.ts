@@ -253,8 +253,7 @@ export async function playGame(
   // Characters of the room talking to each other; after the animation, whose `idle` ends a line cut short.
   const chatter = overhearing(session, renderer, rounds, noticing, {
     saying: () => mirror.saying(),
-    // While a chat's drawer is up, also once the chat is over, no line shows over the speakers.
-    unheard: () => (ui.locked?.() ?? false) || (ui.chatNow?.() ?? null) !== null,
+    unheard: (by) => (ui.locked?.() ?? false) || ui.elsewhere(by),
     still: () => reducedMotion?.matches ?? false,
   });
   const shots = frameShots(

@@ -28,6 +28,7 @@ import {
   THINK_AFTER_MS,
   toSave,
 } from '../../src/domain';
+import type { FeedbackSender } from '../../src/presentation/ui';
 import { createLineQueue } from '../../src/presentation/ui/speech';
 import { apply } from '../../src/rules';
 import type { Telemetry } from '../../src/services/telemetry';
@@ -300,6 +301,25 @@ describe('overhearing them in the pub (app)', () => {
     expect(heard).toEqual(['Caw.']);
   });
 
+  it('waits for one whose hands are at work at a stop of its rounds', () => {
+    const { chatter, pub } = crowAndGoat();
+    const crow = pub.hotspots.find((h) => h.id === 'third-crow')!.target as { patrol: object };
+    crow.patrol = { ...crow.patrol, clip: 'use', pauseMs: 20_000 };
+    const { over, heard, frames, rounds } = start(chatter, { at: { x: 2.5, y: -0.6 } }, false, pub);
+    const atWork = () => rounds.activity?.('third-crow')?.hands ?? false;
+    over.panel = true;
+    for (let t = 0; t < 60_000 && !atWork(); t += 100) frames(100);
+    over.panel = false;
+    let worked = 0;
+    for (; worked < 60_000 && atWork(); worked += 100) {
+      expect(heard).toEqual([]);
+      frames(100);
+    }
+    expect(worked).toBeGreaterThan(300);
+    frames(200);
+    expect(heard).toEqual(['Caw.']);
+  });
+
   it('leaves out one who is busy on stage', () => {
     const pub = structuredClone(withChatter(fame()).rooms.pub!);
     (pub.hotspots.find((h) => h.id === 'regular-fox')!.target as { pose: string }).pose = 'play';
@@ -413,15 +433,18 @@ describe('overhearing them as the game shows it (game)', () => {
     vi.useRealTimers();
   });
 
-  async function start(chatter: RoomChatter, over: Partial<GameState>) {
-    const content = withChatter(chatter);
-    const pub = { ...content.rooms.pub!, onStart: [] };
-    const quiet = { ...content, rooms: { ...content.rooms, pub }, watches: [] } as Content;
+  async function start(chatter: RoomChatter, over: Partial<GameState>, room = 'pub') {
+    const quiet = {
+      ...story,
+      rooms: { ...story.rooms, [room]: { ...story.rooms[room]!, chatter: [chatter], onStart: [] } },
+      watches: [],
+    } as Content;
     const session = new GameSession(quiet, inPub(quiet, over), { save: async () => {} });
     container = document.createElement('div');
     document.body.append(container);
     const renderer = new FakeRenderer();
-    await playGame(container, session, renderer, { turn: async () => ({ line: 'Night.', options: [], ended: true }) });
+    const feedback: FeedbackSender = { send: async () => 'sent', sharing: () => true, setSharing: () => {} };
+    await playGame(container, session, renderer, { turn: async () => ({ line: 'Night.', options: [], ended: true }) }, {}, undefined, undefined, feedback);
     /** What the speech line over the characters shows, each line once, over the next `ms`. */
     const shown = async (ms: number) => {
       const lines: string[] = [];
@@ -460,6 +483,36 @@ describe('overhearing them as the game shows it (game)', () => {
     container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
     expect(await shown(15_000)).toEqual(expect.arrayContaining(fame().lines.map((line) => line.say)));
     expect(session.state.fired).toEqual(['chatter:pub/fame']);
+  });
+
+  it('waits, unspent, while a panel the rules know nothing of is open', async () => {
+    const { session, shown } = await start(fame({ once: true }), {});
+    container.querySelector<HTMLButtonElement>('.feedback-open')!.click();
+    expect(await shown(15_000)).toEqual([]);
+    expect(session.state.fired).toEqual([]);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(await shown(7_000)).toEqual(fame().lines.map((line) => line.say));
+    expect(session.state.fired).toEqual(['chatter:pub/fame']);
+  });
+
+  // Scenario: Chatter behind an online post
+  it('waits until a post with a message goes, then shows every line', async () => {
+    const BOB = 'bob-marrow' as CharacterId;
+    const ELVIS = 'elvis-parsley' as CharacterId;
+    const page = fame({ once: true, between: [BOB, ELVIS], lines: [{ by: BOB, say: 'My good side.' }, { by: ELVIS, say: 'Mine too.' }] });
+    const band = [BOB, ELVIS].map((character) => ({ character, instrument: 'guitar' })) as unknown as GameState['band'];
+    const { session, shown } = await start(page, { room: 'feed', at: { x: 1.7, y: -0.45 }, band }, 'feed');
+    session.dispatch({ type: 'activate', hotspot: 'member-bob-marrow' as HotspotId });
+    const post = container.querySelector<HTMLElement>('.post')!;
+    for (let t = 0; t < 20_000 && post.hidden; t += 100) await shown(100);
+    expect(post.hidden).toBe(false);
+    while (!post.hidden) {
+      expect(session.state.saying?.overheard).toBeUndefined();
+      await shown(100);
+    }
+    expect(session.state.fired).toEqual([]);
+    expect(await shown(8_000)).toEqual(page.lines.map((line) => line.say));
+    expect(session.state.fired).toEqual(['chatter:feed/fame']);
   });
 });
 

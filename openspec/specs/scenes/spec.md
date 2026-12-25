@@ -1130,7 +1130,7 @@ A room MAY have `chatter` (schema 1.104): written lines that characters placed i
 - THEN their chatter stops at once
 
 ### Requirement: Overheard lines in the room's view
-An overheard line SHALL show over its speaker in the room's own view, with no close-up. No chatter SHALL play, or be spent, while a chat's drawer is up, also once that chat is over.
+An overheard line SHALL show over its speaker in the room's own view, with no close-up. No chatter SHALL play, or be spent, while a chat's drawer is up, also once that chat is over, nor while an online post takes the lines of those in the room.
 
 #### Scenario: No close-up on those overheard
 - WHEN a line is overheard
@@ -1139,6 +1139,11 @@ An overheard line SHALL show over its speaker in the room's own view, with no cl
 #### Scenario: Chatter beside a finished chat
 - GIVEN a chat that is over, its drawer still up, beside two characters with a chatter
 - WHEN the player leaves the drawer
+- THEN their chatter plays from its first line, and none of it was spent before
+
+#### Scenario: Chatter behind an online post
+- GIVEN a post with a message up in the online world, beside two characters with a chatter
+- WHEN the post goes
 - THEN their chatter plays from its first line, and none of it was spent before
 
 ### Requirement: Which chatter is overheard

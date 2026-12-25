@@ -9,6 +9,7 @@ import {
   hotspotName,
   type ModelId,
   type Room,
+  type Speaker,
   statValue,
   withBandName,
 } from '../../domain';
@@ -72,6 +73,8 @@ export interface Ui {
   paused(): boolean;
   /** Whether something over the room holds the player's input: a conversation, a picture, a chart, the inspector, a prompt or the credits. */
   locked?(): boolean;
+  /** Whether a line the speaker says now shows elsewhere than over their head, if at all: in the chat's drawer, or an online post. */
+  elsewhere(by: Speaker): boolean;
   /** Adds a control to dev mode's column beside the game (ui/dev.ts `addTool`); none where there is no dev mode. */
   devTool?(tool: HTMLElement): void;
   /** Adds a part to dev mode's column, in a tab of that name; none where there is no dev mode. */
@@ -158,6 +161,8 @@ export function mountUi(
   const post = createPostView(doc, session, renderer, picturesOf);
   /** The chat drawer, made after the speech line, which asks whether it is up. */
   let drawer: HTMLElement | null = null;
+  // Every line said while the chat drawer is up shows in it, not over the speakers.
+  const elsewhere = (by: Speaker) => (drawer !== null && !drawer.hidden) || post.takes(by);
   const speech = createSpeech(
     doc,
     session,
@@ -167,8 +172,7 @@ export function mountUi(
       strip: bar.element,
     }),
     sound,
-    // Every line said while the chat drawer is up shows in it, not over the speakers.
-    (by) => (drawer !== null && !drawer.hidden) || post.takes(by),
+    elsewhere,
   );
   const dev = devStore ? createDevTools(doc, session, devStore, playLog) : null;
   const { editChat, chatOver, ...events } = on;
@@ -470,6 +474,7 @@ export function mountUi(
     },
     paused: () => turn.showing(),
     locked: isLocked,
+    elsewhere,
     chatNow: () => conversation.chat(),
   };
 }
