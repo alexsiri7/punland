@@ -108,11 +108,11 @@ it is the socket address. IPv6 addresses count per /64.
 - Play events and feedback (constants in `telemetry.py`), apart from `PUNLAND_MAX_STORAGE_MB`, so
   they never cost a player their save. Per UTC day: 5000 events and 30 reports from one account,
   20,000 events and 100 reports from everyone together, counted in the database with the rows
-  stored, so a restart doesn't reset them. In total: about 100 MB of events and 50 MB of feedback, measured at least hourly while
-  they come in. Past any of these, events are dropped (204) and feedback answers 429 for the day's
-  limits or 507 when its storage is full; the log warns when storage or a day's limit for everyone is
-  full. Events are pruned
-  after 180 days, feedback after 365.
+  stored, so a restart doesn't reset them. In total: about 100 MB of events and 50 MB of feedback,
+  measured at least hourly while they come in. Past any of these, events are dropped (204) and
+  feedback answers 429 for the day's limits or 507 when its storage is full; the log warns when
+  storage or a day's limit for everyone is full. Events are pruned after 180 days, feedback after
+  365.
 - Per Google account, whatever the address: `PUNLAND_ACCOUNT_TURNS_PER_DAY` (500) chat turns a
   day (above), save writes `PUNLAND_ACCOUNT_SAVE_BURST` (10) at once then
   `PUNLAND_ACCOUNT_SAVES_PER_MINUTE` (20) a minute (429 past that), saves of at most
