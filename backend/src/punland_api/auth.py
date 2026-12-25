@@ -461,8 +461,9 @@ async def sign_in_idtoken(
     from a website. A sign-in works here once.
 
     For production origins (such as `https://localhost`) or no Origin, issues a production session
-    (`site=prod`). For dev origins (such as the dev Android app `https://dev.punland.app`), checks
-    Annie's collaborator allow-list and issues a dev session (`site=dev`).
+    (`site=prod`). For dev origins (such as the dev Android app
+    `https://punland-dev-app.interstellarai.net`), checks Annie's collaborator allow-list and issues
+    a dev session (`site=dev`).
     """
     auth = _auth(request)
     if not auth.configured or auth.client_id is None:

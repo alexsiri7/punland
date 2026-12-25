@@ -24,8 +24,8 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   too (`SETTLE` in `auth.py`, tied to `healthcheckTimeout` in `railway.toml`): for up to a minute
   after a start, signing in from the Android app can fail and has to be tried again.
 - From dev origins (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev` and the dev
-  Android app `https://dev.punland.app`, told by the `Origin` header) only Annie's collaborators
-  sign in (both via `/auth/google` and native Android `/auth/google/idtoken`): the API passes the
+  Android app `https://punland-dev-app.interstellarai.net`, told by the `Origin` header) only
+  Annie's collaborators sign in (both via `/auth/google` and native Android `/auth/google/idtoken`): the API passes the
   ID token to Annie's `POST /api/auth/google/collaborator`, which answers whether that account is
   on its `ALLOWED_EMAILS` (fails closed). Anyone else gets 403 `dev-collaborators-only`. Dev
   sessions work only from dev origins, production ones only elsewhere, and each site has its own
