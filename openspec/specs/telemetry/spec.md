@@ -45,3 +45,14 @@ The Settings menu SHALL offer "Send feedback", which opens a report where the pl
 #### Scenario: An empty report
 - WHEN the player sends the report with nothing written
 - THEN nothing is sent, and the report asks them to write something first
+
+### Requirement: Bounded play data
+The backend SHALL bound the play events and the feedback it keeps from all accounts together, each on its own, in a day and in total. Past a bound it SHALL drop new play events without telling the player, and refuse new feedback. Saves and conversations SHALL be unaffected. The backend SHALL prune feedback older than 365 days.
+
+#### Scenario: Play event storage is full
+- WHEN play events are sent while the backend holds as many as it keeps
+- THEN the new events are dropped without an error, and a new player's save is still stored
+
+#### Scenario: Feedback storage is full
+- WHEN the player sends a report while the backend holds as much feedback as it keeps
+- THEN the backend keeps nothing of it, and the report says it could not be sent

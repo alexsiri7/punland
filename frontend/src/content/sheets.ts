@@ -1,4 +1,4 @@
-import type { ActId, Brief, Character, CharacterId, Condition, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import type { ActId, Brief, Character, CharacterId, Condition, DealGives, DealReveal, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -114,10 +114,75 @@ const SHEET_KEYS = {
   pronouns: true,
   stranger: true,
   goal: true,
-} satisfies Record<Exclude<keyof CharacterSheet, 'id'> | 'pronouns' | 'stranger' | 'goal', true>;
+} satisfies Keys<Omit<CharacterSheet, 'id'>, 'pronouns' | 'stranger' | 'goal'>;
+
+const TEXT_KEYS = { when: true, text: true } satisfies Keys<Brief>;
+const LINE_KEYS = { line: true, when: true } satisfies Keys<SheetBrief> & Keys<SheetGoal>;
+const MUST_SAY_KEYS = { line: true, unless_carrying: true, when: true } satisfies Keys<SheetMustSay>;
+const TRIGGER_KEYS = {
+  id: true,
+  condition: true,
+  when: true,
+  notYet: true,
+  line: true,
+  useItem: true,
+} satisfies Keys<SheetTrigger, 'useItem'>;
+const KNOWLEDGE_KEYS = {
+  id: true,
+  answers: true,
+  fact: true,
+  line: true,
+  own: true,
+  acts: true,
+  spread: true,
+} satisfies Keys<SheetKnowledge>;
+const QUESTION_KEYS = { id: true, text: true } satisfies Keys<SheetQuestion>;
+/** `not_yet` is refused by its own check. */
+const DEAL_KEYS = {
+  id: true,
+  asks: true,
+  line: true,
+  reveal_line: true,
+  notYet: true,
+  done: true,
+  choices: true,
+  hints: true,
+  show: true,
+  reveal: true,
+  gives: true,
+  reaches: true,
+  not_yet: true,
+} satisfies Keys<SheetDeal, 'show' | 'reveal' | 'gives' | 'reaches' | 'not_yet'>;
+const HINT_KEYS = { after: true, text: true } satisfies Keys<HintStep>;
+const GIVES_KEYS = { effects: true, line: true } satisfies Keys<DealGives>;
+const REVEAL_KEYS = { when: true, effects: true, line: true } satisfies Keys<DealReveal>;
+
+/** Every key of `T`, and the `More` that only the backend reads or that have a check of their own. */
+type Keys<T, More extends string = never> = Record<keyof T | More, true>;
+
+/** Whether `field` is an object, warning of each key it has that isn't in `keys`. */
+function objectOf(field: Field, keys: Readonly<Record<string, true>>): boolean {
+  if (!field.object()) return false;
+  warnUnknownKeys(field, keys);
+  return true;
+}
+
+/**
+ * Warns of each key of the object `field` that isn't in `keys`. A warning, not a problem: a bundle
+ * of a newer minor schema version may have keys this engine doesn't know.
+ */
+function warnUnknownKeys(field: Field, keys: Readonly<Record<string, true>>): void {
+  if (!isRecord(field.value)) return;
+  for (const key of Object.keys(field.value)) {
+    if (!Object.hasOwn(keys, key)) field.get(key).warn('is not a key a character sheet has here, and is ignored');
+  }
+}
 
 /** The condition reader from `validate.ts`, passed in so `sheets.ts` shares its exact rules. */
 export type ReadConditions = (list: Field, known: Known, inWorld?: boolean) => Condition[];
+
+/** The hint ladder reader from `validate.ts`, passed in like `ReadConditions`. */
+export type ReadHints = (list: Field, known: Known) => HintStep[];
 
 /**
  * Reads one character sheet, checking its shape, every `when` condition, item/knowledge/question
@@ -129,17 +194,13 @@ export function readSheet(
   character: Character | undefined,
   known: Known,
   readConditions: ReadConditions,
+  readHints: ReadHints,
 ): CharacterSheet {
   if (!known.character.has(id)) {
     file.problem(`"${id}" is not a known character`);
   }
-  if (!file.object()) {
+  if (!objectOf(file, SHEET_KEYS)) {
     return { id: id as CharacterId, name: '', sheet: '', canned: '' };
-  }
-
-  // A warning, not a problem: a bundle of a newer minor schema version may have keys this engine doesn't know.
-  for (const key of Object.keys(file.value ?? {})) {
-    if (!Object.hasOwn(SHEET_KEYS, key)) file.get(key).warn('is not a key of a character sheet and is ignored');
   }
 
   const name = file.get('name').text();
@@ -155,7 +216,7 @@ export function readSheet(
 
   const must_say = file.get('must_say').optional((list) =>
     list.list((entry): SheetMustSay => {
-      if (!entry.object()) return { line: '' };
+      if (!objectOf(entry, MUST_SAY_KEYS)) return { line: '' };
       const line = entry.get('line').text();
       const unless_carrying = entry.get('unless_carrying').optional((f) => f.id('item', known.item));
       const when = entry.get('when').optional((f) => readConditions(f, known, true));
@@ -169,7 +230,7 @@ export function readSheet(
 
   const brief = file.get('brief').optional((list) =>
     list.list((entry): SheetBrief => {
-      if (!entry.object()) return { line: '' };
+      if (!objectOf(entry, LINE_KEYS)) return { line: '' };
       const line = entry.get('line').text();
       const when = entry.get('when').optional((f) => readConditions(f, known, true));
       return { line, ...(when !== undefined && { when }) };
@@ -182,7 +243,7 @@ export function readSheet(
   const triggers = triggersField.optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetTrigger => {
-      if (!entry.object()) {
+      if (!objectOf(entry, TRIGGER_KEYS)) {
         triggerWhenValid.push(false);
         triggerNotYetValid.push(false);
         return { id: '', condition: '' };
@@ -221,7 +282,7 @@ export function readSheet(
 
   const goals = file.get('goals').optional((list) =>
     list.list((entry): SheetGoal => {
-      if (!entry.object()) return { line: '' };
+      if (!objectOf(entry, LINE_KEYS)) return { line: '' };
       const line = entry.get('line').text();
       const when = entry.get('when').optional((f) => readConditions(f, known, true));
       return { line, ...(when !== undefined && { when }) };
@@ -231,7 +292,7 @@ export function readSheet(
   const knowledge = file.get('knowledge').optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetKnowledge => {
-      if (!entry.object()) return { id: '' as KnowledgeId, answers: [], fact: '', line: '' };
+      if (!objectOf(entry, KNOWLEDGE_KEYS)) return { id: '' as KnowledgeId, answers: [], fact: '', line: '' };
       const idField = entry.get('id');
       const knowledgeId = idField.id('knowledge', known.knowledge);
       if (typeof idField.value === 'string' && knowledgeId && !SHEET_ID.test(knowledgeId)) {
@@ -267,7 +328,7 @@ export function readSheet(
   const questions = file.get('questions').optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetQuestion => {
-      if (!entry.object()) return { id: '' as QuestionId, text: '' };
+      if (!objectOf(entry, QUESTION_KEYS)) return { id: '' as QuestionId, text: '' };
       const idField = entry.get('id');
       const questionId = idField.id('question', known.question);
       if (seen.has(questionId)) idField.problem('is used by another question of this sheet');
@@ -282,7 +343,7 @@ export function readSheet(
   const deals = dealsField.optional((list) => {
     const seen = new Set<string>();
     return list.list((entry): SheetDeal => {
-      if (!entry.object()) {
+      if (!objectOf(entry, DEAL_KEYS)) {
         dealNotYetValid.push(false);
         return { id: '', asks: '', line: '' };
       }
@@ -306,6 +367,13 @@ export function readSheet(
       const { notYet, valid: notYetOk } = readSheetNotYet(entry.get('notYet'), known, readConditions);
       dealNotYetValid.push(notYetOk);
       const done = entry.get('done').optional((f) => f.text());
+      const hints = entry.get('hints').optional((list) => {
+        for (const hint of list.elements) warnUnknownKeys(hint, HINT_KEYS);
+        return readHints(list, known);
+      });
+      entry.get('reveal').optional((reveal) => objectOf(reveal, REVEAL_KEYS));
+      // The backend refuses the whole sheet for a `gives` without its line.
+      entry.get('gives').optional((gives) => objectOf(gives, GIVES_KEYS) && gives.get('line').text());
       const choices = entry.get('choices').optional((l) => l.list((c) => c.id('instrument', known.instrument)));
       return {
         id: dealId,
@@ -315,6 +383,7 @@ export function readSheet(
         ...(notYet !== undefined && { notYet }),
         ...(done !== undefined && { done }),
         ...(choices !== undefined && { choices }),
+        ...(hints !== undefined && { hints }),
       };
     });
   });
@@ -391,7 +460,7 @@ function checkTriggersMatch(
 function readSheetParts(field: Field, known: Known, readConditions: ReadConditions): Brief[] | undefined {
   return field.optional((list) =>
     list.list((entry): Brief => {
-      if (!entry.object()) return { text: '' };
+      if (!objectOf(entry, TEXT_KEYS)) return { text: '' };
       const text = entry.get('text').text();
       const when = entry.get('when').optional((f) => readConditions(f, known, true));
       return { text, ...(when !== undefined && { when }) };
@@ -409,7 +478,7 @@ function readSheetNotYet(
   const notYet = field.optional((f) => {
     const parsed = f.checked((notYetList) =>
       notYetList.list((ny): Brief => {
-        if (!ny.object()) return { text: '' };
+        if (!objectOf(ny, TEXT_KEYS)) return { text: '' };
         const nyWhen = ny.get('when').optional((w) => readConditions(w, known, false));
         const textField = ny.get('text');
         const text = textField.text();

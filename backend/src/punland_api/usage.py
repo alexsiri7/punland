@@ -5,6 +5,9 @@ day's budget ("total") and each account ("account:<id>") in the model_calls tabl
 when the database is first usable, written every FLUSH_SECONDS and when the API stops. The
 per-address counts are not kept: addresses are many and cheap, and each would be a row.
 Rows of earlier days are deleted as today's are written.
+
+The day's play events and feedback (telemetry.py) are counted in the same table, by `add`, under
+"<table>:total" and "<table>:<account id>".
 """
 
 import asyncio
@@ -51,6 +54,19 @@ def save(engine: sa.Engine, day: dt.date, counts: dict[str, int]) -> None:
             set_={"calls": larger(model_calls.c.calls, stmt.excluded.calls)},
         )
         connection.execute(stmt)
+
+
+def add(connection: sa.Connection, day: dt.date, counts: dict[str, int]) -> dict[str, int]:
+    """Adds to the day's stored counts, in the caller's transaction; what they come to."""
+    insert = postgresql.insert if connection.dialect.name == "postgresql" else sqlite.insert
+    stmt = insert(model_calls).values(
+        [{"day": day, "key": key, "calls": calls} for key, calls in counts.items()]
+    )
+    added = stmt.on_conflict_do_update(
+        index_elements=[model_calls.c.day, model_calls.c.key],
+        set_={"calls": model_calls.c.calls + stmt.excluded.calls},
+    ).returning(model_calls.c.key, model_calls.c.calls)
+    return {key: int(calls) for key, calls in connection.execute(added)}
 
 
 class KeptCalls:
