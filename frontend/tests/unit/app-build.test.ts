@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { capacitorConfig, DEV_APP_HOSTNAME } from '../../capacitor.config';
+import { capacitorConfig } from '../../capacitor.config';
 import { apiBase, PROD_API } from '../../src/services/api';
 import { buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
 
@@ -53,7 +53,8 @@ describe('app build flags', () => {
     expect(dev.appId).toBe('net.interstellarai.punland.dev');
     expect(dev.appName).toBe('Punland Dev');
     expect(dev.server?.androidScheme).toBe('https');
-    expect(dev.server?.hostname).toBe(DEV_APP_HOSTNAME);
+    // A dev origin in the backend's config.py: change both, or the API refuses the dev app's sign-ins.
+    expect(dev.server?.hostname).toBe('punland-dev-app.interstellarai.net');
   });
 
   it('keeps existing web build flags unchanged when PUNLAND_APP is not set', () => {

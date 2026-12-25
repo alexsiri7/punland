@@ -9,8 +9,8 @@ from .limits import CLOUDFLARE_RANGES
 # <branch>.punland.pages.dev), the dev site (the Pages project punland-dev, built from main),
 # the production Android Capacitor app (https://localhost, treated as production, never dev),
 # and the dev Android Capacitor app (https://punland-dev-app.interstellarai.net, treated as dev).
-# List only localhost and hostnames under domains the owner holds: whoever holds a domain can serve
-# pages from its origins.
+# List only localhost and hostnames the owner controls: whoever controls a hostname can serve pages
+# from its origin.
 DEFAULT_ORIGINS = (
     "https://punland.interstellarai.net",
     "https://punland.pages.dev",

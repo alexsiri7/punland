@@ -5,7 +5,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
  * origin of the API: it must match the backend's config.py. It needs no DNS record, and must never be a
  * host the app calls, because the WebView answers requests to it with the app's own files.
  */
-export const DEV_APP_HOSTNAME = 'punland-dev-app.interstellarai.net';
+const DEV_APP_HOSTNAME = 'punland-dev-app.interstellarai.net';
 
 export function capacitorConfig(env: NodeJS.ProcessEnv = process.env): CapacitorConfig {
   const dev = env.PUNLAND_APP_DEV === '1';

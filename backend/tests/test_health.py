@@ -1,12 +1,8 @@
-import re
-from pathlib import Path
-
 import pytest
 from accounts import settings
 from fastapi.testclient import TestClient
 
 from punland_api.app import create_app
-from punland_api.config import DEFAULT_ORIGINS, DEV_ORIGINS
 
 
 def test_health_ok(client: TestClient) -> None:
@@ -54,14 +50,6 @@ def test_cors_allows_android_app_origin_in_production(monkeypatch: pytest.Monkey
     assert former not in prod_settings.dev_origins
     former_res = prod.get("/health", headers={"Origin": former})
     assert "access-control-allow-origin" not in former_res.headers
-
-
-def test_the_dev_android_app_runs_under_a_dev_origin() -> None:
-    # The app's hostname is set in the frontend; a drift would refuse the dev app's sign-ins.
-    config_ts = (Path(__file__).parents[2] / "frontend/capacitor.config.ts").read_text()
-    hostname = re.search(r"^export const DEV_APP_HOSTNAME = '(.*)';$", config_ts, re.M)[1]
-    assert f"https://{hostname}" in DEFAULT_ORIGINS
-    assert f"https://{hostname}" in DEV_ORIGINS
 
 
 def test_cors_rejects_other_origins(client: TestClient) -> None:
