@@ -831,7 +831,7 @@ async function main() {
       : s.connecting || s.board || s.namingBand || s.weekClosing
         ? 'looking at something else: see `look`'
         : undefined;
-  if (busy && ['act', 'use', 'map', 'phone-map', 'world', 'wait'].includes(cmd)) throw new Error(`You are ${busy}.`);
+  if (busy && ['act', 'use', 'map', 'phone-map', 'world', 'wait', 'walk', 'run'].includes(cmd)) throw new Error(`You are ${busy}.`);
 
   if (cmd === 'wait') {
     // Time passes: townsfolk come and go.

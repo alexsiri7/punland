@@ -187,6 +187,22 @@ describe('the rules in a room in metres', () => {
     expect(long.ran).toBe(true);
   });
 
+  it('does not count a run to a hotspot, however far', () => {
+    const { content: watched } = withRooms(['street', 'pub'], (copy) => {
+      copy['content/watches.json'] = { watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ set: 'ran-past', to: true }] }] };
+    });
+    const said: string[] = [];
+    let state = { ...newGame(watched!), at: { x: 1, y: -0.5 } };
+    for (let i = 0; i < 400 && (i === 0 || state.walk || state.cue); i++) {
+      const next = apply(watched!, state, i === 0 ? { type: 'activate', hotspot: 'sign', run: true } : { type: 'tick', dtMs: 50 });
+      state = next.state;
+      said.push(...next.events.flatMap((event) => (event.type === 'said' ? [event.line] : [])));
+    }
+    expect(state.at.x).toBeGreaterThan(4);
+    expect(said).toEqual(['A sign.']);
+    expect(state.flags['ran-past']).toBeUndefined();
+  });
+
   it('counts a run in several clicks as one, and only takes `ran` in a watch', () => {
     const { content: watched } = withRooms(['street', 'pub'], (copy) => {
       copy['content/watches.json'] = { watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ set: 'ran-past', to: true }] }] };

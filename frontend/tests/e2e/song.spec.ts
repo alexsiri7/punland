@@ -312,7 +312,8 @@ test('Writing a song from memories: reminisce, Add to the song, and AI coherence
     '"Night coach rolled me into town / three crows tried to shut me down"',
     { timeout: 30_000 },
   );
-  await expect.poll(() => savedLyrics(page)).toBe(4 * SONG_QUALITY_FACTOR);
+  // Saved once the song has been sung to its end.
+  await expect.poll(() => savedLyrics(page), { timeout: 30_000 }).toBe(4 * SONG_QUALITY_FACTOR);
 });
 
 test('Without the AI or on malformed score, memories compose deterministically with lines and tags', async ({ page }) => {
@@ -353,7 +354,8 @@ test('Without the AI or on malformed score, memories compose deterministically w
     '"Got off the night coach with a tune. / Three crows told a stray cat to wait."',
     { timeout: 30_000 },
   );
-  await expect.poll(() => savedLyrics(page)).toBe(5 * SONG_QUALITY_FACTOR);
+  // Saved once the song has been sung to its end.
+  await expect.poll(() => savedLyrics(page), { timeout: 30_000 }).toBe(5 * SONG_QUALITY_FACTOR);
 });
 
 test('Act 2 write action opens the dream, reuses memories, and repeat sets add nothing', async ({ page }) => {

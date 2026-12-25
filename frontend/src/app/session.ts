@@ -41,7 +41,9 @@ export type CommandListener = (command: Command, events: readonly GameEvent[], b
  * The one stateful object (docs/ARCHITECTURE.md, section 4): it holds the game state, which
  * only the rules change, one command at a time. Each event goes to every listener once the
  * command is applied, so `state` is already the new state; a `saved` event also saves it, or once
- * what plays is over: a sequence is saved whole or not at all, as its effects to come are in no save.
+ * what plays by itself is over: effects that wait on time (`cue`) are in no save, so what is before
+ * a wait is not saved without what comes after it. One that waits for the player (a question, a
+ * chart, a board) is saved as it stands.
  */
 export class GameSession {
   private readonly listeners = new Set<Listener>();

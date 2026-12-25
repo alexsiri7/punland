@@ -75,7 +75,8 @@ describe('GameSession', () => {
     expect(saves.every(isSaveGame)).toBe(true);
   });
 
-  it('saves a sequence of effects only once it is over, so none of it is lost to a reload', () => {
+  // Progress spec, "Autosave", scenario "Closing in the middle of a scene".
+  it('Closing in the middle of a scene: what plays by itself is saved only once it is over', () => {
     const base = session().game.state;
     const start: typeof base = { ...base, cue: { ms: 500, effects: [{ set: 'half', to: true }, { wait: 500 }, { set: 'whole', to: true }], hotspot: null } };
     const playing = session(start);

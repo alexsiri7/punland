@@ -115,9 +115,11 @@ describe("the Boss's jacket", () => {
 
     const rich: GameState = { ...after, room: 'high-street' as RoomId, at: { ...content.rooms['high-street']!.start }, stats: { ...after.stats, money: 500 } };
     let shopping = rich;
-    for (let i = 0; i < 4; i++) shopping = play(shopping, [go('clothes-rail')]).state;
+    let told: string[] = [];
+    for (let i = 0; i < 4; i++) ({ state: shopping, said: told } = play(shopping, [go('clothes-rail')]));
     expect(shopping.inventory.carried).not.toContain('leather-jacket');
     expect(shopping.worn).toContain('bruce-jacket');
+    expect(told).toEqual(["I've bought everything worth buying. The rest is a cardigan with a cat on it, and I am a cat. Too much."]);
   });
 
   it('comes off when he buys the leather jacket, and in the acts that dress him', () => {

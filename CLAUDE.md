@@ -151,7 +151,7 @@ frontend/
                         signin.ts (the title screen's sign-in gate: nothing plays before it; the dev site's
                         collaborators-only page; the offer to import the game from before sign-in),
                         animation.ts (animate: session events -> the clip each character plays, for renderer.play and the mirror),
-                        session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`),
+                        session.ts (GameSession: the state, dispatch/subscribe, autosave on `saved`, or once what plays by itself is over),
                         sound.ts (soundtrack: the room's music and ambience, the `music` and `sound` effects, to the SoundPlayer),
                         dev.ts (dev mode's store, where there is a dev mode: `__DRAFTS__`),
                         presets.ts (dev mode's playtest presets on the title screen: ready-made games, e.g. a puzzle

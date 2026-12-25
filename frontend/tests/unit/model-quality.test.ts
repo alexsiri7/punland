@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import quality from '../../../art/quality.json';
+import { countTriangles } from '../../src/assets/contract';
 import { readGlb } from '../../src/assets/glb';
 import registry from '../../src/assets/models.json';
 import { readBytes } from './support/files';
@@ -29,10 +30,7 @@ const entries = quality.models as Record<string, Entry>;
 const shipped = registry.models.filter((model) => !model.model3d.placeholder);
 
 function triangles(file: string): number {
-  const glb = readGlb(readBytes(`public/${file}`));
-  // What a character can wear is not its own.
-  const worn = new Set(glb.nodes.filter((node) => node.name.startsWith('worn_')).map((node) => node.mesh));
-  return glb.meshes.filter((_, mesh) => !worn.has(mesh)).flat().reduce((sum, primitive) => sum + (primitive.mode === 4 ? primitive.vertices / 3 : 0), 0);
+  return countTriangles(readGlb(readBytes(`public/${file}`)), 'character').own;
 }
 
 describe('the model quality record (art/quality.json)', () => {

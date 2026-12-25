@@ -7,7 +7,7 @@ Saving the game, the career stats that steer the story, and the acts the game is
 ## Requirements
 
 ### Requirement: Autosave
-The game SHALL save progress automatically, for the signed-in Google account (accounts spec), with a copy in the browser. A sequence of effects (a scene, or a line and the reward after it) SHALL be saved whole: while it plays, the save stays as it was before it.
+The game SHALL save progress automatically, for the signed-in Google account (accounts spec), with a copy in the browser. While a sequence of effects plays by itself (a scene, or a line and the reward after it), the save SHALL stay as it was before it, until it ends or waits for the player (a question, a chart or a board).
 
 #### Scenario: Closing in the middle of a scene
 - GIVEN a character is halfway through the lines that end in a gift
