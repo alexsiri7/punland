@@ -163,7 +163,7 @@ export interface GameState {
   /** Where `move` effects left placed entities, by `<room>/<hotspot>`; the rest stand where their hotspot puts them. */
   placed: Record<string, FloorPoint>;
   /**
-   * The characters, objects and items the player came across, by id, first met first: how (the
+   * The characters, objects and items the player came across, by id: how (the
    * strongest way so far) and where (worlds spec, "A song from the dream").
    */
   met: Record<string, Met>;

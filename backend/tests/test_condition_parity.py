@@ -30,8 +30,14 @@ ANSWER_CASES = json.loads((FIXTURES / "answers.json").read_text(encoding="utf-8"
     ],
 )
 def test_condition_matches_engine(case: dict) -> None:
-    check_condition(case["condition"])
     facts = GameFacts.model_validate(case["facts"])
+    if case["expected"] == "refused":
+        with pytest.raises(ValueError):
+            check_condition(case["condition"])
+        with pytest.raises(ValueError):
+            holds(facts, case["condition"])
+        return
+    check_condition(case["condition"])
     assert holds(facts, case["condition"]) is case["expected"]
 
 

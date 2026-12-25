@@ -684,6 +684,20 @@ describe('deals in play (#546): reveal, Show, Say, Ask, settledness, save', () =
     expect(afterDone.events.some((e) => e.type === 'dealGiven')).toBe(false);
   });
 
+  // The model has said the character's line itself, so no `said` records the talk.
+  it.each([
+    ['revealed', 'third-crow', 'reveal:vouch', 'dealRevealed'],
+    ['given', 'mayor', 'give:rosette', 'dealGiven'],
+  ])('counts a deal %s by the model as a talk with its character', (_label, character, trigger, event) => {
+    const start = stateAt(content, { talking: character });
+    expect(start.met[character]?.how).not.toBe('talked');
+    const { state, events } = apply(content, start, { type: 'trigger', character, trigger });
+    expect(events.map((e) => e.type)).toContain(event);
+    expect(events.some((e) => e.type === 'said')).toBe(false);
+    expect(state.met[character]?.how).toBe('talked');
+    expect(state.stamps?.talked?.[character]).toBeDefined();
+  });
+
   it('returns trigger and deal matches in order in itemShown when both take the shown item', () => {
     const both = loadDeals((raw) => {
       const thirdCrow = raw['content/characters.json'].characters.find((c: { id: string }) => c.id === 'third-crow');

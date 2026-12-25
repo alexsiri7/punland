@@ -65,7 +65,8 @@ interface FixtureFacts {
 interface ConditionCase {
   facts: FixtureFacts;
   condition: Record<string, unknown>;
-  expected: boolean;
+  /** `refused`: a malformed condition, which both evaluators throw on. */
+  expected: boolean | 'refused';
 }
 
 interface AnswerCase {
@@ -245,7 +246,12 @@ describe('TS <-> Python condition parity fixture', () => {
     'case %i: %s -> %s',
     (_i, _label, expected, c) => {
       const { content, state, world } = fromFacts(c.facts);
-      expect(holds(content, state, c.condition as unknown as Condition, world)).toBe(expected);
+      const evaluate = () => holds(content, state, c.condition as unknown as Condition, world);
+      if (expected === 'refused') {
+        expect(evaluate).toThrow();
+        return;
+      }
+      expect(evaluate()).toBe(expected);
       if (c.facts.rankings !== undefined) {
         const sent = gameFacts(content, state, [], [], {}, rankingsOf(content, state));
         expect(sent.rankings).toEqual(c.facts.rankings);

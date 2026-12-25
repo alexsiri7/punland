@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { startState } from '../../src/app/draft';
-import { readContent, SUPPORTED_SCHEMA } from '../../src/content';
+import { loadContent, readContent, SUPPORTED_SCHEMA } from '../../src/content';
 import {
   type CharacterId,
   type Condition,
@@ -200,13 +200,16 @@ describe('hotspot gated on talked', () => {
         });
         room.hotspots
           .find((h: { id: string }) => h.id === 'bar')
-          .interactions.unshift({ verb: 'look', effects: [{ chat: 'third-crow' }, { say: 'Caw.', by: 'third-crow' }] });
+          .interactions.unshift({ verb: 'look', effects: [{ chat: 'third-crow' }, { say: 'Hello?' }] });
       },
     });
     const hotspot = withChat.rooms.pub!.hotspots.find((h) => h.id === 'back-room')!;
     const start: GameState = { ...newGame(withChat), room: 'pub', at: { x: 800, y: 550 } };
     expect(isPresent(withChat, start, hotspot)).toBe(false);
     const after = run(withChat, start, { type: 'activate', hotspot: 'bar' });
+    // The chat alone is a talk: the crow says nothing.
+    expect(after.events.some((e) => e.type === 'said' && e.by === 'third-crow')).toBe(false);
+    expect(after.state.stamps?.talked?.['third-crow']).toBeDefined();
     expect(isPresent(withChat, after.state, hotspot)).toBe(true);
     expect(after.events).toContainEqual({ type: 'hotspotShown', hotspot: 'back-room' });
   });
@@ -218,6 +221,21 @@ describe('hotspot gated on talked', () => {
     expect(after.state.met['third-crow']).toEqual({ how: 'talked', room: 'pub' });
     expect(isPresent(given, after.state, backRoom())).toBe(true);
     expect(after.events).toContainEqual({ type: 'hotspotShown', hotspot: 'back-room' });
+  });
+});
+
+describe('watch on talked', () => {
+  it('comes due as a voice calls from a part of the room', () => {
+    const raw = structuredClone(files) as Record<string, any>;
+    raw['content/rooms/pub.json'].calls = [{ by: 'busker', from: 'bar', say: ['Psst.'], every: 6 }];
+    raw['content/watches.json'] = {
+      watches: [{ id: 'heard', when: [{ talked: 'busker' }], effects: [{ set: 'heard-busker', to: true }] }],
+    };
+    const calling = loadContent(raw);
+    const start: GameState = { ...newGame(calling), room: 'pub', at: { x: 800, y: 550 } };
+    const { state } = run(calling, start, { type: 'call', call: 0, n: 0 });
+    expect(state.met.busker?.how).toBe('talked');
+    expect(state.flags['heard-busker']).toBe(true);
   });
 });
 
