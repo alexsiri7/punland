@@ -155,6 +155,11 @@ def create_app(
         "client addresses from %s",
         f"the {settings.edge_header} header" if settings.edge_header else "the socket",
     )
+    if settings.edge_header and not settings.proxy_key:
+        logger.warning(
+            "PUNLAND_PROXY_KEY is unset: requests aren't checked to come through our own "
+            "Cloudflare zone, so a caller may be able to choose the client it is counted as"
+        )
     app.state.storage_quota = quota
     app.state.new_players = limits.DailyCounter(NEW_PLAYERS_PER_CLIENT)
     app.state.auth = auth.Auth(
@@ -184,7 +189,9 @@ def create_app(
     # preflights are answered before they count.
     app.add_middleware(
         limits.RequestLimits,
-        address=limits.ClientAddress(settings.edge_header, settings.cloudflare_ranges),
+        address=limits.ClientAddress(
+            settings.edge_header, settings.cloudflare_ranges, settings.proxy_key
+        ),
         rules=default_rules() if rules is None else rules,
     )
     app.add_middleware(

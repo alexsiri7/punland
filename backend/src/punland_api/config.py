@@ -131,10 +131,13 @@ class Settings:
     # Postgres for saves, authenticating as the app's own role so unqualified table names
     # resolve to its schema (punland / punland_staging). Unset: /saves answers 503.
     database_url: str | None = None
-    # The header naming the address that connected to the platform's edge (Railway: X-Real-IP);
+    # The header in which the platform's edge gives the client's address (Railway: X-Real-IP);
     # None uses the socket address. See limits.py.
     edge_header: str | None = None
     cloudflare_ranges: tuple[str, ...] = CLOUDFLARE_RANGES
+    # The key our own Cloudflare zone adds to each request. Unset, any Cloudflare address is
+    # believed about who the client is. See limits.py.
+    proxy_key: str | None = field(default=None, repr=False)
     # AI dialogue: model calls per UTC day for everyone together, and for one client address.
     daily_model_calls: int = DAILY_MODEL_CALLS
     client_model_calls: int = CLIENT_MODEL_CALLS
@@ -181,6 +184,7 @@ class Settings:
             edge_header="X-Real-IP" if os.environ.get("RAILWAY_ENVIRONMENT_ID") else None,
             cloudflare_ranges=_split(os.environ.get("PUNLAND_CLOUDFLARE_RANGES", ""))
             or CLOUDFLARE_RANGES,
+            proxy_key=os.environ.get("PUNLAND_PROXY_KEY", "").strip() or None,
             daily_model_calls=_int("PUNLAND_DAILY_MODEL_CALLS", DAILY_MODEL_CALLS),
             client_model_calls=_int("PUNLAND_CLIENT_MODEL_CALLS", CLIENT_MODEL_CALLS),
             max_saves=_int("PUNLAND_MAX_SAVES", MAX_SAVES),

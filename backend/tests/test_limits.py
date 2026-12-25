@@ -15,6 +15,7 @@ from fastapi.testclient import TestClient
 
 from punland_api import dialogue_store, limits
 from punland_api.app import create_app
+from punland_api.config import Settings
 from punland_api.conversation import Conversation
 
 SAVE = {"version": 1, "room": "pub-interior"}
@@ -58,6 +59,7 @@ def test_on_railway_the_edge_header_is_the_client() -> None:
 
 
 def test_cloudflare_names_the_client_only_when_the_request_came_through_it() -> None:
+    # The rule while no proxy key is set.
     address = limits.ClientAddress("X-Real-IP")
     via_cloudflare = {"X-Real-IP": "172.68.1.2", "CF-Connecting-IP": "203.0.113.5"}
     assert address.of(scope("10.0.0.1", via_cloudflare)) == "203.0.113.5"
@@ -66,6 +68,46 @@ def test_cloudflare_names_the_client_only_when_the_request_came_through_it() -> 
     # A malformed CF-Connecting-IP leaves the Cloudflare address.
     bad = {"X-Real-IP": "172.68.1.2", "CF-Connecting-IP": "nope"}
     assert address.of(scope("10.0.0.1", bad)) == "172.68.1.2"
+
+
+def test_with_the_proxy_key_players_behind_cloudflare_are_counted_one_by_one() -> None:
+    address = limits.ClientAddress("X-Real-IP", proxy_key="k")
+
+    def client(named: str) -> str:
+        headers = {
+            "X-Punland-Proxy-Key": "k",
+            "X-Real-IP": "172.68.1.2",
+            "CF-Connecting-IP": named,
+        }
+        return address.of(scope("10.0.0.1", headers))
+
+    assert client("203.0.113.5") == "203.0.113.5"
+    assert client("203.0.113.6") == "203.0.113.6"
+
+
+@pytest.mark.parametrize("key", [{}, {"X-Punland-Proxy-Key": "wrong"}])
+@pytest.mark.parametrize("named", ["203.0.113.5", "203.0.113.6", "nope"])
+def test_without_the_proxy_key_a_caller_cannot_choose_its_client(
+    key: dict[str, str], named: str
+) -> None:
+    address = limits.ClientAddress("X-Real-IP", proxy_key="k")
+    # Railway may repeat CF-Connecting-IP in X-Real-IP, so neither can be believed.
+    headers = {**key, "X-Real-IP": named, "CF-Connecting-IP": named}
+    assert address.of(scope("10.0.0.1", headers)) == limits.UNVERIFIED
+
+
+def test_with_a_proxy_key_set_direct_callers_are_counted_by_the_edge_header() -> None:
+    address = limits.ClientAddress("X-Real-IP", proxy_key="k")
+    assert address.of(scope("10.0.0.1", {"X-Real-IP": "198.51.100.9"})) == "198.51.100.9"
+
+
+def test_the_proxy_key_comes_from_the_environment_and_is_not_shown(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("PUNLAND_PROXY_KEY", "a-proxy-key")
+    settings = Settings.from_env()
+    assert settings.proxy_key == "a-proxy-key"
+    assert "a-proxy-key" not in repr(settings)
 
 
 def test_ipv6_clients_are_counted_per_64() -> None:
@@ -121,6 +163,22 @@ def test_chat_turns_are_limited_per_client() -> None:
         # Another client is not affected.
         other = TestClient(app, client=("198.51.100.2", 50000))
         assert other.post("/dialogue/turn", headers=me, json=body).status_code == 200
+
+
+def test_naming_a_new_client_each_time_does_not_get_around_the_limit() -> None:
+    settings = make_settings(edge_header="X-Real-IP", proxy_key="k")
+    body = {"character": "cop", "reply": None}
+    with TestClient(create_app(settings, model=CountingModel())) as client:
+        me = player()
+
+        def turn(named: str, **key: str) -> int:
+            headers = {**me, **key, "X-Real-IP": named, "CF-Connecting-IP": named}
+            return client.post("/dialogue/turn", headers=headers, json=body).status_code
+
+        codes = [turn(f"203.0.113.{i}") for i in range(21)]
+        assert codes == [200] * 20 + [429]
+        # A player who came through our own proxy is not affected.
+        assert turn("203.0.113.99", **{"X-Punland-Proxy-Key": "k"}) == 200
 
 
 def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:

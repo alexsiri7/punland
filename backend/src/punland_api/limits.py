@@ -1,9 +1,18 @@
 """Per-client request limits, the daily model budget, and the API's response headers.
 
-A client is its IP address. Railway's edge gives the connecting address in X-Real-IP; when that
-address is one of Cloudflare's, the request came through Cloudflare and CF-Connecting-IP names
-the client. Off Railway (local runs, tests) the socket address is used. IPv6 clients are counted
-per /64, the block one connection usually has.
+A client is its IP address. IPv6 clients are counted per /64, the block one connection usually
+has. Off Railway (local runs, tests) it is the socket address. On Railway it depends on
+PUNLAND_PROXY_KEY, which our own Cloudflare zone sends with every request it passes on, because
+anyone can send CF-Connecting-IP, and Railway may copy it into X-Real-IP for connections from
+Cloudflare:
+
+- With the right key, CF-Connecting-IP names the client (X-Real-IP if it names none).
+- Without it, a request that carries CF-Connecting-IP has no address to believe: all such requests
+  count as one client.
+- Without either, X-Real-IP is the address that connected to Railway's edge.
+
+While the variable is unset, X-Real-IP is the client, or CF-Connecting-IP when X-Real-IP is any of
+Cloudflare's addresses, whosever zone the request came through.
 
 Every map here is bounded (least recently used out first), so the API's memory stays flat
 however many clients or players it sees.
@@ -11,7 +20,9 @@ however many clients or players it sees.
 
 import contextvars
 import datetime as dt
+import hmac
 import ipaddress
+import logging
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable, Iterable, Iterator
@@ -20,6 +31,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+logger = logging.getLogger(__name__)
 
 # https://www.cloudflare.com/ips/ (PUNLAND_CLOUDFLARE_RANGES replaces the list).
 CLOUDFLARE_RANGES = (
@@ -49,6 +62,10 @@ CLOUDFLARE_RANGES = (
 
 MAX_KEYS = 20_000
 
+PROXY_KEY_HEADER = "x-punland-proxy-key"
+# The one client that requests naming their own address without the proxy key count as.
+UNVERIFIED = "unverified"
+
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 
@@ -77,19 +94,45 @@ def _key(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
 class ClientAddress:
     """Works out which client a request is from (see the module docstring)."""
 
-    def __init__(self, edge_header: str | None, cloudflare: Iterable[str] = CLOUDFLARE_RANGES):
+    def __init__(
+        self,
+        edge_header: str | None,
+        cloudflare: Iterable[str] = CLOUDFLARE_RANGES,
+        proxy_key: str | None = None,
+    ) -> None:
         self._edge_header = edge_header.lower() if edge_header else None
         self._cloudflare: tuple[Network, ...] = tuple(
             ipaddress.ip_network(r.strip(), strict=False) for r in cloudflare if r.strip()
         )
+        self._proxy_key = proxy_key.encode() if proxy_key else None
+        self._warned = False
 
     def _via_cloudflare(self, address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         return any(address.version == net.version and address in net for net in self._cloudflare)
+
+    def _warn_unverified(self) -> None:
+        """Once per process: the only sign that our Cloudflare rule is missing or its key wrong."""
+        if not self._warned:
+            self._warned = True
+            logger.warning(
+                "a request names its client in CF-Connecting-IP without the proxy key; "
+                "such requests share one client's limits"
+            )
 
     def of(self, scope: Scope) -> str:
         headers = {
             k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])
         }
+        if self._edge_header and self._proxy_key:
+            given = headers.get(PROXY_KEY_HEADER, "").encode("latin-1")
+            named = headers.get("cf-connecting-ip")
+            if hmac.compare_digest(given, self._proxy_key):
+                behind = _address(named)
+                if behind is not None:
+                    return _key(behind)
+            elif named is not None:
+                self._warn_unverified()
+                return UNVERIFIED
         peer = _address(headers.get(self._edge_header)) if self._edge_header else None
         if peer is None:
             client = scope.get("client")
