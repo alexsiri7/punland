@@ -93,6 +93,7 @@ def create_app(
     rules: list[limits.Rule] | None = None,
     keys: auth.GoogleKeys | None = None,
     collaborators: Collaborators | None = None,
+    used: auth.UsedSignIns | None = None,
     exchange: auth.Exchange | None = None,
     says: tuple[Says, ...] | None = None,
     hints: tuple[HintLadder, ...] | None = None,
@@ -163,6 +164,7 @@ def create_app(
         dev_origins=settings.dev_origins,
         keys=keys or auth.GoogleKeys(),
         collaborators=collaborators or Collaborators(),
+        used=used or auth.UsedSignIns(),
         exchange=exchange
         or (
             auth.GoogleCode(settings.google_client_id, settings.google_client_secret)

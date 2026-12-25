@@ -10,6 +10,10 @@ token, not a cookie, because the dev site (punland-dev.pages.dev) is cross-site 
 where a cookie would be a third-party cookie; and since a browser never attaches it on its own,
 a cross-site request can't ride on it (no CSRF).
 
+The Android app hands over the ID token itself (/auth/google/idtoken). Each Google sign-in gives
+a session there once: the used ones are remembered in memory, and tokens from before the API
+started are refused (UsedSignIns).
+
 A player is the Google account's `sub`, never its email: saves and conversations are keyed by a
 UUID derived from it (player_id), so the database holds no address or name. The session token
 carries only `sub` and the site; the email and name go back to the browser once, for display.
@@ -45,6 +49,11 @@ PLAYERS = uuid.UUID("0d7f5f8e-5b1e-4f0a-9a6e-3c2b1a0f9e8d")
 KEYS_TTL = 3600.0
 # A Google ID token is about 1 KB; anything far bigger is not one.
 CREDENTIAL_MAX = 4096
+# Seconds a Google ID token's times may be off from our clock.
+LEEWAY = 30
+# How long after the API starts its predecessor may still have been taking sign-ins: Railway sends
+# requests to a new deploy only once it is healthy, within healthcheckTimeout (railway.toml).
+SETTLE = 60
 DEV, PROD = "dev", "prod"
 # The detail a refused dev sign-in answers with; the browser shows its collaborators-only page.
 DEV_ONLY = "dev-collaborators-only"
@@ -59,6 +68,10 @@ class Identity:
     sub: str
     email: str
     name: str
+    # The ID token's own nonce, `iat` and `exp`: which sign-in it was issued for, and when.
+    nonce: str
+    issued: int
+    expires: int
 
 
 @dataclass(frozen=True)
@@ -124,12 +137,10 @@ class InvalidToken(Exception):
     pass
 
 
-async def verify_google(
-    credential: str, client_id: str, keys: GoogleKeys, nonce: str | None = None
-) -> Identity:
+async def verify_google(credential: str, client_id: str, keys: GoogleKeys, nonce: str) -> Identity:
     """The account a Google ID token is for; InvalidToken unless it is genuine and current.
 
-    With `nonce`, the token must carry it: the browser made it up for this sign-in, so a token
+    The token must carry `nonce`: the browser made it up for this sign-in, so a token
     issued for another sign-in (or another site using the same client) is refused.
     """
     try:
@@ -149,13 +160,13 @@ async def verify_google(
             algorithms=["RS256"],
             audience=client_id,
             options={"require": ["exp", "iat", "iss", "sub", "aud"]},
-            leeway=30,
+            leeway=LEEWAY,
         )
     except jwt.PyJWTError as error:
         raise InvalidToken(type(error).__name__) from error
     if claims.get("iss") not in GOOGLE_ISSUERS:
         raise InvalidToken("wrong issuer")
-    if nonce is not None and not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
+    if not hmac.compare_digest(str(claims.get("nonce", "")), nonce):
         raise InvalidToken("wrong nonce")
     email = claims.get("email")
     if not isinstance(email, str) or claims.get("email_verified") is not True:
@@ -164,7 +175,41 @@ async def verify_google(
     if not isinstance(sub, str) or not sub:
         raise InvalidToken("no subject")
     name = claims.get("name")
-    return Identity(sub=sub, email=email, name=name if isinstance(name, str) else email)
+    return Identity(
+        sub=sub,
+        email=email,
+        name=name if isinstance(name, str) else email,
+        nonce=nonce,
+        issued=int(claims["iat"]),
+        expires=int(claims["exp"]),
+    )
+
+
+class UsedSignIns:
+    """The Google sign-ins already used, so an ID token gives a session once.
+
+    A sign-in is the account and the nonce of its verified token, not the token's text: the same
+    token can be written in more than one way (base64 padding). Each is kept until its token
+    expires. Kept in memory (the API is one process), so a token issued before this process was
+    the one taking sign-ins can't be told from a used one and is refused: the player signs in again.
+    """
+
+    def __init__(self, settle: int = SETTLE, clock: Callable[[], float] = time.time) -> None:
+        self._clock = clock
+        self._since = int(clock()) + settle
+        self._used: dict[tuple[str, str], int] = {}
+
+    def spend(self, identity: Identity) -> bool:
+        """Marks the sign-in used; False when it may have been already.
+
+        Synchronous on purpose: check and mark can't interleave on the event loop.
+        """
+        now = self._clock()
+        self._used = {k: until for k, until in self._used.items() if until > now}
+        key = (identity.sub, identity.nonce)
+        fresh = key not in self._used and identity.issued >= self._since
+        self._used[key] = max(self._used.get(key, 0), identity.expires + LEEWAY)
+        return fresh
 
 
 def issue(secret: str, account: Account, hours: int, now: float | None = None) -> tuple[str, int]:
@@ -251,6 +296,7 @@ class Auth:
     dev_origins: tuple[str, ...]
     keys: GoogleKeys
     collaborators: Collaborators
+    used: UsedSignIns
     # Google's code exchange (needs the client secret); None while it isn't set.
     exchange: Exchange | None = None
     # The sites Google may send a sign-in back to, at <site>/auth/callback.
@@ -381,6 +427,9 @@ async def sign_in(
         raise HTTPException(503, "sign-in is unavailable") from error
     except InvalidToken as error:
         raise HTTPException(401, "not a valid Google sign-in") from error
+    # Google trades a code once, so this token is new; it is spent so that nobody it reaches (Annie,
+    # below) can trade it at /auth/google/idtoken.
+    auth.used.spend(identity)
     site = auth.site(origin)
     if site == DEV and not await auth.collaborators.allowed(credential):
         raise HTTPException(403, DEV_ONLY)
@@ -412,6 +461,9 @@ async def sign_in_idtoken(
         raise HTTPException(503, "sign-in is unavailable") from error
     except InvalidToken as error:
         raise HTTPException(401, "not a valid Google sign-in") from error
+    # Before Annie sees the token, so it is already worthless there.
+    if not auth.used.spend(identity):
+        raise HTTPException(401, "not a valid Google sign-in")
     site = auth.site(origin)
     if site == DEV and not await auth.collaborators.allowed(body.credential):
         raise HTTPException(403, DEV_ONLY)
