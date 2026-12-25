@@ -200,13 +200,16 @@ describe('hotspot gated on talked', () => {
         });
         room.hotspots
           .find((h: { id: string }) => h.id === 'bar')
-          .interactions.unshift({ verb: 'look', effects: [{ chat: 'third-crow' }, { say: 'Caw.', by: 'third-crow' }] });
+          .interactions.unshift({ verb: 'look', effects: [{ chat: 'third-crow' }, { say: 'Hello?' }] });
       },
     });
     const hotspot = withChat.rooms.pub!.hotspots.find((h) => h.id === 'back-room')!;
     const start: GameState = { ...newGame(withChat), room: 'pub', at: { x: 800, y: 550 } };
     expect(isPresent(withChat, start, hotspot)).toBe(false);
     const after = run(withChat, start, { type: 'activate', hotspot: 'bar' });
+    // The chat alone is a talk: the crow says nothing.
+    expect(after.events.some((e) => e.type === 'said' && e.by === 'third-crow')).toBe(false);
+    expect(after.state.stamps?.talked?.['third-crow']).toBeDefined();
     expect(isPresent(withChat, after.state, hotspot)).toBe(true);
     expect(after.events).toContainEqual({ type: 'hotspotShown', hotspot: 'back-room' });
   });

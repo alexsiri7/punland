@@ -112,6 +112,17 @@ describe('a conversation played in the room', () => {
   });
 });
 
+describe('a conversation taking the panel', () => {
+  // Requirement: Conditions. `talked` holds once the player has talked with the character, a conversation included.
+  it('is a talk with its character before they have said a line', () => {
+    const c = given({ ...SCENE, entry: 'ask' });
+    const { state, events } = play(c, inPub(c), [look]);
+    expect(kinds(events)).toEqual(['chatStarted', 'choiceOffered']);
+    expect(state.met.bartender?.how).toBe('talked');
+    expect(state.stamps?.talked?.bartender).toBeDefined();
+  });
+});
+
 describe('play in content', () => {
   it('refuses a mode the engine has not', () => {
     const copy = structuredClone(files);
