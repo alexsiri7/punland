@@ -7,7 +7,7 @@ they let it go along. Both are the signed-in account's, under its id (a UUID fro
 `sub`, never the email), and both are best effort: the game never waits on them.
 
 The game sends no telemetry when the player turns "Share play data" off in Settings. Events are
-kept RETAIN_DAYS and then pruned; feedback is kept. scripts/play_report.sql reads them.
+kept RETAIN_DAYS and feedback FEEDBACK_RETAIN_DAYS, then pruned. scripts/play_report.sql reads them.
 """
 
 import datetime as dt
@@ -18,6 +18,7 @@ import re
 import statistics
 import threading
 import time
+import uuid
 from collections import defaultdict
 from typing import Annotated, Any
 
@@ -42,8 +43,18 @@ EVENTS_PER_DAY = 5000
 FEEDBACK_PER_DAY = 30
 MAX_MESSAGE = 4000
 MAX_CONTEXT = 96 * 1024
-# How long events are kept, and how often the older ones are pruned.
+# What everyone together may send in a UTC day.
+EVENTS_PER_DAY_ALL = 20_000
+FEEDBACK_PER_DAY_ALL = 100
+# What each table may hold, apart from the saves' own ceiling (saves.StorageQuota), so play data
+# never costs a player their save.
+MAX_EVENTS_BYTES = 100 * 1024 * 1024
+MAX_FEEDBACK_BYTES = 50 * 1024 * 1024
+# A row's fixed columns, header and index entries, roughly.
+ROW_BYTES = 256
+# How long events and feedback are kept, and how often the older ones are pruned.
 RETAIN_DAYS = 180
+FEEDBACK_RETAIN_DAYS = 365
 PRUNE_EVERY = 3600.0
 # How far back a client's event time may lie behind the batch it came in (a page left open).
 MAX_AGE = dt.timedelta(days=1)
@@ -126,10 +137,67 @@ def prune(engine: sa.Engine, now: dt.datetime) -> None:
         connection.execute(
             sa.delete(play_events).where(play_events.c.at < now - dt.timedelta(days=RETAIN_DAYS))
         )
+        connection.execute(
+            sa.delete(feedback).where(feedback.c.at < now - dt.timedelta(days=FEEDBACK_RETAIN_DAYS))
+        )
+
+
+def sent_today(engine: sa.Engine, table: sa.Table, now: dt.datetime) -> dict[uuid.UUID, int]:
+    """How many of the table's rows each account sent today, so a restart doesn't forget them."""
+    midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    query = (
+        sa.select(table.c.account, sa.func.count())
+        .where(table.c.at >= midnight)
+        .group_by(table.c.account)
+    )
+    with engine.connect() as connection:
+        return {account: int(count) for account, count in connection.execute(query)}
+
+
+class Ceiling:
+    """The most bytes one table's rows may take. Blocking: call it in a thread.
+
+    Counts what the rows hold, not the table's size on disk: Postgres reuses the space pruned
+    rows leave but doesn't shrink the table, so a full table would stay full for good. Read by
+    `measure`, with what is added in between counted on top.
+    """
+
+    def __init__(self, table: sa.Table, columns: tuple[str, ...], max_bytes: int) -> None:
+        self._table = table
+        self._columns = columns
+        self._max = max_bytes
+        self._held: int | None = None
+        self._lock = threading.Lock()
+
+    def _read(self, engine: sa.Engine) -> int:
+        size = sa.func.pg_column_size if engine.dialect.name == "postgresql" else sa.func.length
+        row = sum((size(self._table.c[c]) for c in self._columns), sa.literal(ROW_BYTES))
+        with engine.connect() as connection:
+            return int(
+                connection.execute(sa.select(sa.func.coalesce(sa.func.sum(row), 0))).scalar_one()
+            )
+
+    def measure(self, engine: sa.Engine) -> None:
+        with self._lock:
+            self._held = self._read(engine)
+
+    def admits(self, engine: sa.Engine, rows: list[dict[str, Any]]) -> bool:
+        """Whether the rows fit; if so they are counted. JSONB can take 4 times its text."""
+        size = sum(
+            ROW_BYTES + 4 * sum(len(v if isinstance(v, str) else json.dumps(v)) for v in values)
+            for values in ([row[c] for c in self._columns] for row in rows)
+        )
+        with self._lock:
+            if self._held is None:
+                self._held = self._read(engine)
+            if self._held + size > self._max:
+                return False
+            self._held += size
+            return True
 
 
 class Pruner:
-    """Prunes old events at most every PRUNE_EVERY seconds, on the way of a write."""
+    """Prunes old rows at most every PRUNE_EVERY seconds, on the way of a write."""
 
     def __init__(self, every: float = PRUNE_EVERY) -> None:
         self._every = every
@@ -562,6 +630,12 @@ def format_report_markdown(report: dict[str, Any]) -> str:
 def router(*, dev_log_token: str | None = None) -> APIRouter:
     events_today = DailyCounter(EVENTS_PER_DAY)
     feedback_today = DailyCounter(FEEDBACK_PER_DAY)
+    all_events_today = DailyCounter(EVENTS_PER_DAY_ALL)
+    all_feedback_today = DailyCounter(FEEDBACK_PER_DAY_ALL)
+    events_ceiling = Ceiling(play_events, ("session", "game", "kind", "data"), MAX_EVENTS_BYTES)
+    feedback_ceiling = Ceiling(
+        feedback, ("session", "game", "message", "context"), MAX_FEEDBACK_BYTES
+    )
     pruner = Pruner()
     routes = APIRouter()
 
@@ -570,6 +644,20 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
         if engine is None:
             raise HTTPException(503, "telemetry is unavailable")
         return engine
+
+    async def upkeep(engine: sa.Engine, now: dt.datetime) -> None:
+        """Before a write, when due: prunes, measures what is left, takes up the day's counts."""
+        if not pruner.due():
+            return
+        await run_in_threadpool(prune, engine, now)
+        for ceiling, table, each, everyone in (
+            (events_ceiling, play_events, events_today, all_events_today),
+            (feedback_ceiling, feedback, feedback_today, all_feedback_today),
+        ):
+            await run_in_threadpool(ceiling.measure, engine)
+            counts = await run_in_threadpool(sent_today, engine, table, now)
+            each.restore(now.date(), counts)
+            everyone.restore(now.date(), {None: sum(counts.values())})
 
     def require_dev_reader(
         request: Request,
@@ -593,26 +681,28 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
     async def post_telemetry(batch: Batch, request: Request, account: SignedIn) -> Response:
         engine = engine_of(request)
         now = dt.datetime.now(dt.UTC)
-        rows = []
-        for event in batch.events:
-            if not events_today.take(account.id):
-                break
-            rows.append(
-                {
-                    "at": _when(now, batch.sent, event.t),
-                    "account": account.id,
-                    "site": account.site,
-                    "session": batch.session,
-                    "game": batch.game,
-                    "kind": event.kind,
-                    "data": event.data,
-                }
-            )
         try:
+            await upkeep(engine, now)
+            rows = []
+            for event in batch.events:
+                if not (events_today.take(account.id) and all_events_today.take()):
+                    break
+                rows.append(
+                    {
+                        "at": _when(now, batch.sent, event.t),
+                        "account": account.id,
+                        "site": account.site,
+                        "session": batch.session,
+                        "game": batch.game,
+                        "kind": event.kind,
+                        "data": event.data,
+                    }
+                )
             if rows:
-                await run_in_threadpool(record, engine, rows)
-            if pruner.due():
-                await run_in_threadpool(prune, engine, now)
+                if await run_in_threadpool(events_ceiling.admits, engine, rows):
+                    await run_in_threadpool(record, engine, rows)
+                else:
+                    logger.warning("play events full: %d dropped", len(rows))
         except sa.exc.SQLAlchemyError as error:
             logger.warning("play events not kept: %s", type(error).__name__)
             raise HTTPException(503, "telemetry is unavailable") from error
@@ -621,10 +711,9 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
     @routes.post("/feedback", status_code=201)
     async def post_feedback(sent: Feedback, request: Request, account: SignedIn) -> dict[str, bool]:
         engine = engine_of(request)
-        if not feedback_today.take(account.id):
-            raise HTTPException(429, "that's a lot of feedback for one day; thank you!")
+        now = dt.datetime.now(dt.UTC)
         row = {
-            "at": dt.datetime.now(dt.UTC),
+            "at": now,
             "account": account.id,
             "site": account.site,
             "session": sent.session,
@@ -633,6 +722,12 @@ def router(*, dev_log_token: str | None = None) -> APIRouter:
             "context": sent.context,
         }
         try:
+            await upkeep(engine, now)
+            if not (feedback_today.take(account.id) and all_feedback_today.take()):
+                raise HTTPException(429, "that's a lot of feedback for one day; thank you!")
+            if not await run_in_threadpool(feedback_ceiling.admits, engine, [row]):
+                logger.warning("feedback full: a report was not kept")
+                raise HTTPException(507, "feedback is full")
             await run_in_threadpool(keep_feedback, engine, row)
         except sa.exc.SQLAlchemyError as error:
             logger.warning("feedback not kept: %s", type(error).__name__)

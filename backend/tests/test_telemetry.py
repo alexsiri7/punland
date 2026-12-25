@@ -5,6 +5,7 @@ POST /feedback, signed in. The tests run the real app and its migrations against
 """
 
 import datetime as dt
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -37,6 +38,21 @@ def rows(database: Settings, table: sa.Table) -> list[dict]:
         ]
     engine.dispose()
     return found
+
+
+def send_event(client: TestClient) -> int:
+    """One event of just now, from an account of its own."""
+    now = int(time.time() * 1000)
+    body = batch({"kind": "tick", "t": now}, sent=now)
+    headers = signed_in(str(uuid.uuid4()))
+    return client.post("/telemetry", headers=headers, json=body).status_code
+
+
+def send_feedback(client: TestClient, headers: dict[str, str] | None = None) -> int:
+    """A report from the account, or from one of its own."""
+    body = {"session": "s", "game": "g", "message": "hi"}
+    headers = headers or signed_in(str(uuid.uuid4()))
+    return client.post("/feedback", headers=headers, json=body).status_code
 
 
 @pytest.fixture
@@ -116,6 +132,85 @@ def test_old_events_are_pruned(database: Settings) -> None:
     telemetry.prune(engine, now)
     engine.dispose()
     assert [r["kind"] for r in rows(database, saves.play_events)] == ["new"]
+
+
+def test_old_feedback_is_pruned(database: Settings) -> None:
+    # Requirement: Bounded play data. Feedback older than 365 days is pruned.
+    assert database.database_url
+    engine = saves.connect(database.database_url)
+    saves.migrate(engine)
+    now = dt.datetime.now(dt.UTC)
+    base = {"account": uuid.uuid4(), "site": PROD, "session": "s", "game": "g", "context": {}}
+    for message, days in (("old", 366), ("new", 364)):
+        row = {**base, "message": message, "at": now - dt.timedelta(days=days)}
+        telemetry.keep_feedback(engine, row)
+    telemetry.prune(engine, now)
+    engine.dispose()
+    assert [r["message"] for r in rows(database, saves.feedback)] == ["new"]
+
+
+def test_full_storage_takes_no_more_play_data_but_still_saves(
+    database: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Requirement: Bounded play data. Scenarios: Play event storage is full; Feedback storage is
+    # full. Whoever sends it, and after a restart too.
+    monkeypatch.setattr(telemetry, "MAX_EVENTS_BYTES", 1000)
+    monkeypatch.setattr(telemetry, "MAX_FEEDBACK_BYTES", 500)
+    with TestClient(create_app(database)) as client:
+        assert send_event(client) == 204
+        assert send_feedback(client) == 201
+        while len(rows(database, saves.play_events)) < 3:
+            assert send_event(client) == 204
+        assert send_feedback(client) == 507
+    for _ in range(2):
+        with TestClient(create_app(database)) as client:
+            assert send_event(client) == 204
+            assert send_feedback(client) == 507
+            new_player = signed_in(str(uuid.uuid4()))
+            assert client.put("/saves", headers=new_player, json={"room": "x"}).status_code == 204
+    assert len(rows(database, saves.play_events)) == 3
+    assert len(rows(database, saves.feedback)) == 1
+
+
+def test_pruned_events_make_room_for_new_ones(
+    database: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "MAX_EVENTS_BYTES", 3000)
+    assert database.database_url
+    engine = saves.connect(database.database_url)
+    saves.migrate(engine)
+    old = {
+        "at": dt.datetime.now(dt.UTC) - dt.timedelta(days=telemetry.RETAIN_DAYS + 1),
+        "account": uuid.uuid4(),
+        "site": PROD,
+        "session": "s",
+        "game": "g",
+        "kind": "old",
+        "data": {},
+    }
+    telemetry.record(engine, [old] * 20)
+    engine.dispose()
+    with TestClient(create_app(database)) as client:
+        assert send_event(client) == 204
+    assert [r["kind"] for r in rows(database, saves.play_events)] == ["tick"]
+
+
+def test_daily_limits_hold_across_accounts_and_restarts(
+    database: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(telemetry, "EVENTS_PER_DAY_ALL", 3)
+    monkeypatch.setattr(telemetry, "FEEDBACK_PER_DAY", 1)
+    monkeypatch.setattr(telemetry, "FEEDBACK_PER_DAY_ALL", 2)
+    with TestClient(create_app(database)) as client:
+        assert [send_event(client) for _ in range(5)] == [204] * 5
+        assert send_feedback(client, PLAYER) == 201
+    with TestClient(create_app(database)) as client:
+        assert send_event(client) == 204
+        assert send_feedback(client, PLAYER) == 429
+        assert send_feedback(client) == 201
+        assert send_feedback(client) == 429
+    assert len(rows(database, saves.play_events)) == 3
+    assert len(rows(database, saves.feedback)) == 2
 
 
 def test_no_database_is_503(tmp_path: Path) -> None:

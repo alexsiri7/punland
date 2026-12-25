@@ -83,6 +83,7 @@ play_events = sa.Table(
     sa.Column("data", _DOC, nullable=False),
 )
 # Feedback players send from the Settings menu, with where they were in the game if they let it.
+# Pruned after telemetry.FEEDBACK_RETAIN_DAYS.
 feedback = sa.Table(
     "feedback",
     metadata,
