@@ -91,6 +91,7 @@ test('Someone else on the dev site: dev access is for collaborators', async ({ p
   await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
   await page.screenshot({ path: test.info().outputPath('dev-only.png') });
   // The refusal is a 403, which the browser logs; that one is expected here.
+  await expect.poll(() => problems.some((p) => p.includes('status of 403'))).toBe(true);
   const refused = problems.findIndex((p) => p.includes('status of 403'));
   expect(refused).toBeGreaterThanOrEqual(0);
   problems.splice(refused, 1);
@@ -138,7 +139,7 @@ test('Importing the old game: Continue resumes the game played before sign-in', 
   await expect(page.getByText('Bring the game you played here before into your Google account?')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('import-offer.png') });
   await page.getByRole('button', { name: 'Bring it in' }).click();
-  expect(imported).toEqual([{ player: old, game: JSON.parse(save) }]);
+  await expect.poll(() => imported).toEqual([{ player: old, game: JSON.parse(save) }]);
   const cont = page.getByRole('button', { name: 'Continue' });
   await expect(cont).toBeVisible();
   await cont.click();

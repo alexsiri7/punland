@@ -252,6 +252,7 @@ describe('NPC walkability and stuck-detection across rooms', () => {
       ['co-op-later', '4-jingle'],
     ] as const) {
       const res = simulateRoom(roomId, act, 120_000, 50);
+      expect(res.maxJumpByNpc.size, `${roomId}: someone walks`).toBeGreaterThan(0);
       expect([...res.movedOffstageNpcs]).toEqual([]);
       for (const [id, jump] of res.maxJumpByNpc) {
         expect(jump, `${roomId}/${id} teleported ${jump.toFixed(2)}m`).toBeLessThan(0.45);
@@ -274,6 +275,7 @@ describe('NPC walkability and stuck-detection across rooms', () => {
       ['music-shop', '1'],
     ] as const) {
       const res = simulateRoom(roomId, act, 90_000, 50);
+      expect(res.maxJumpByNpc.size, `${roomId}: someone walks`).toBeGreaterThan(0);
       expect([...res.movedOffstageNpcs]).toEqual([]);
       for (const [id, jump] of res.maxJumpByNpc) {
         expect(jump, `${roomId}/${id} teleported ${jump.toFixed(2)}m`).toBeLessThan(0.45);

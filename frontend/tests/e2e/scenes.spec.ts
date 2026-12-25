@@ -36,6 +36,7 @@ import {
   SUPPORTED_SCHEMA,
   toHighStreet,
   useItemOn,
+  frames,
   travel,
   tuneStoryBundle,
   mirrored,
@@ -125,13 +126,14 @@ test('Skipping a walk in a cutscene', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
-  const started = Date.now();
-  for (let i = 0; i < 60 && (await game(page).getAttribute('data-cue')) === 'on'; i++) {
+  let presses = 0;
+  while (presses < 100 && (await game(page).getAttribute('data-cue')) === 'on') {
     await page.keyboard.press('.');
-    await page.waitForTimeout(50);
+    presses++;
+    await frames(page, 2);
   }
+  expect(presses, 'each press cuts a step short').toBeLessThan(100);
   await expect(game(page)).toHaveAttribute('data-cue', 'off');
-  expect(Date.now() - started).toBeLessThan(10_000);
   expect(await playerPosition(page)).toEqual(ARRIVAL_END);
 });
 

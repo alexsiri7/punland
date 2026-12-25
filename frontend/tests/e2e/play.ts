@@ -537,7 +537,7 @@ export async function talkTo(page: Page, name: string | RegExp): Promise<void> {
 }
 
 /** Waits until the page has drawn `count` more animation frames. */
-async function frames(page: Page, count: number): Promise<void> {
+export async function frames(page: Page, count: number): Promise<void> {
   await page.evaluate(
     (n) =>
       new Promise<void>((done) => {

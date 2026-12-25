@@ -216,21 +216,10 @@ test('A save from another game', async ({ page }) => {
     gameId: 'another-game',
   });
   await page.goto('/');
-  const continueButton = page.getByRole('button', { name: 'Continue' });
-  const offered = await expect(continueButton)
-    .toBeVisible({ timeout: 5_000 })
-    .then(
-      () => true,
-      () => false,
-    );
-  if (offered) {
-    await continueButton.click();
-    const newGameStarted = page.locator(`#game[data-scene="${content.coachStation}"]`);
-    await expect(newGameStarted.or(bundleProblem(page)).first()).toBeVisible();
-  } else {
-    await page.getByRole('button', { name: 'New game' }).click();
-    await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
-  }
+  await expect(page.getByRole('alert')).toContainText('another game (another-game)');
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeHidden();
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', content.coachStation);
   await expect(game(page)).not.toHaveAttribute('data-scene', content.highStreet);
 });
 
