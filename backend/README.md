@@ -101,7 +101,8 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   apart from the live game's. Unset, the dev site uses `REQUESTY_API_KEY` too. Agents' evals and
   scripts use a third key of their own, never either of these.
 - Each Google account gets `PUNLAND_ACCOUNT_TURNS_PER_DAY` (500) model-backed turns per UTC day,
-  shared across every character and both sites and counted in memory (a restart resets them).
+  shared across every character. The live site's are kept in the database, so a restart doesn't
+  reset them; the dev site's are counted apart, `PUNLAND_DEV_LIMIT_FACTOR` times as many, in memory.
   Past that, characters answer without the model until the day turns over.
 - Conversations are kept per player and character in the `conversations` table (a bundle
   game's character under `<game>/<character>`), next to the save;
@@ -118,8 +119,13 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 
 ## Limits
 
-Counted per client address, in memory (`limits.py`; a restart resets them). IPv6 addresses count
-per /64. Off Railway the address is the socket's. On Railway, with `PUNLAND_PROXY_KEY` set:
+Counted per client address (`limits.py`). IPv6 addresses count per /48, so people who share one
+share its limits, as behind one IPv4 address. Request rates and the counts per address are in memory,
+and a restart resets them. The live site's model calls for everyone together and each account's
+model calls and chat turns are kept in the database (`usage.py`): written every minute and on
+shutdown, and read back at startup.
+
+Off Railway the address is the socket's. On Railway, with `PUNLAND_PROXY_KEY` set:
 
 - a request with that key in `X-Punland-Proxy-Key` came through our own Cloudflare zone, and counts
   by its `CF-Connecting-IP`;

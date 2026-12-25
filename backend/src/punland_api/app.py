@@ -106,7 +106,10 @@ def create_app(
     quota = saves.StorageQuota(settings.max_saves, settings.max_storage_bytes)
     total_calls = limits.DailyCounter(settings.daily_model_calls)
     account_calls = limits.DailyCounter(settings.account_model_calls)
-    kept = usage.KeptCalls(total_calls, account_calls)
+    turns = allowance or dialogue_store.TurnAllowance(
+        per_day=settings.account_turns_per_day, dev_factor=settings.dev_limit_factor
+    )
+    kept = usage.KeptCalls(total_calls, {usage.ACCOUNT: account_calls, usage.TURNS: turns.live})
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -127,7 +130,7 @@ def create_app(
                 app.state.saves_engine = engine
             else:
                 retry = asyncio.create_task(_keep_trying(app, engine))
-        # The day's model calls are kept in the database while it is usable (usage.py).
+        # The day's model calls and turns are kept in the database while it is usable (usage.py).
         current = lambda: getattr(app.state, "saves_engine", None)  # noqa: E731
         keeping = asyncio.create_task(kept.keep(current, limits._today))
         yield
@@ -234,9 +237,6 @@ def create_app(
         lambda: getattr(app.state, "saves_engine", None), quota=quota
     )
     app.include_router(account_data.router(store))
-    turns = allowance or dialogue_store.TurnAllowance(
-        per_day=settings.account_turns_per_day, dev_factor=dev
-    )
     bundles = bundles or BundleSheets()
     annie = annie or AnnieSheets()
     app.include_router(

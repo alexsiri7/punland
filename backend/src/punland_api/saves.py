@@ -55,9 +55,9 @@ conversations = sa.Table(
     sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
 )
 
-# The day's model calls (usage.py): for everyone together ("total") and per account
-# ("account:<id>"), so a restart or a deploy doesn't hand out the day's budget again. The day's
-# play events and feedback are counted here too.
+# The day's model calls (usage.py), for everyone together ("total") and per account
+# ("account:<id>"), and each account's chat turns ("turns:<id>"), so a restart or a deploy doesn't
+# hand them out again. The day's play events and feedback are counted here too.
 model_calls = sa.Table(
     "model_calls",
     metadata,

@@ -22,7 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import saves
 from .conversation import Conversation
-from .limits import DEV_SITE
+from .limits import DEV_SITE, DailyCounter
 
 TURNS_PER_DAY = 500
 # Conversations kept in memory while the database can't take them, and players whose turns
@@ -163,11 +163,11 @@ class DialogueStore:
 class TurnAllowance:
     """AI dialogue turns per Google account per UTC day (dialogue spec, Spending limits).
 
-    Kept in memory: the API is one process. Keyed by the account (auth.Account.id), which a
-    client can't make up, so this bounds spending per person; the day's model budget for
-    everyone together is limits.BudgetedModel's. An account's turns on the dev site (playtesting,
-    collaborators only) are counted apart from its turns on the live site, `dev_factor` times as
-    many a day.
+    Keyed by the account (auth.Account.id), which a client can't make up, so this bounds spending
+    per person; the day's model budget for everyone together is limits.BudgetedModel's. The live
+    site's turns are kept across restarts by usage.py. An account's turns on the dev site
+    (playtesting, collaborators only) are counted apart from those, in memory only, `dev_factor`
+    times as many a day.
     """
 
     def __init__(
@@ -177,29 +177,14 @@ class TurnAllowance:
         max_players: int = MAX_PLAYERS_COUNTED,
         dev_factor: int = 1,
     ) -> None:
-        self._per_day = per_day
-        self._dev_per_day = per_day * dev_factor
-        self._today = today
-        self._max_players = max_players
-        self._day: dt.date | None = None
-        self._used: OrderedDict[tuple[uuid.UUID, bool], int] = OrderedDict()
+        self.live = DailyCounter(per_day, max_players, today)
+        self._dev = DailyCounter(per_day * dev_factor, max_players, today)
 
     def take(self, player: uuid.UUID, site: str | None = None) -> bool:
-        """Use one of the player's turns today on `site`; False once they have none left.
-
-        Synchronous on purpose: check and increment can't interleave on the event loop.
-        """
-        day = self._today()
-        if day != self._day:
-            self._day, self._used = day, OrderedDict()
-        dev = site == DEV_SITE
-        per_day = self._dev_per_day if dev else self._per_day
-        key = (player, dev)
-        used = self._used.pop(key, 0)
-        self._used[key] = min(used + 1, per_day)
-        while len(self._used) > self._max_players:
-            self._used.popitem(last=False)
-        return used < per_day
+        """Use one of the player's turns today on `site`; False once they have none left."""
+        counter = self._dev if site == DEV_SITE else self.live
+        # A string, as the counts restored from the database are keyed.
+        return counter.take(str(player))
 
 
 def _load(engine: sa.Engine, player: uuid.UUID, character: str) -> dict[str, Any] | None:
