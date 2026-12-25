@@ -1,6 +1,6 @@
 """Lionel Rent-chie's Gutter Lane building lobby (`scene/gutter-lobby`), Act 3:
 the cheap scuffed apartment lobby linking the street (`GUTTER LANE`) via a splayed
-left wall, a real staircase climbing up to `FLATS 1-4`, the absurdly over-fortified
+left wall, a real staircase climbing up to `FLATS 1-6`, the absurdly over-fortified
 front door of Rent-chie's Security Room, and — tucked past a brick utility pillar down
 a dim short side hallway — the completely plain, unlocked, unmarked wooden back door
 to the exact same Security Room.
@@ -14,7 +14,7 @@ so close-ups show ZERO sky):
   hidden `leaf_paws-door` up in the dark top turn, plus raised `floor_stairs`) — open
   stairwell climbing away from the camera with 10 steps, lighter nosings, worn maroon
   stair runner with brass rods, wooden banister with newel post and balusters, dark
-  right-turn top landing, and a brass `FLATS 1-4` plate centred above the opening.
+  right-turn top landing, and a brass `FLATS 1-6` plate centred above the opening.
 - Center (`x = 0.00`): `hit_security-front` — THE COMEDIC FORTRESS DOOR: heavy riveted
   dark steel vault door draped with crisscrossed iron chains, 4 chunky padlocks, glowing
   red numeric keypad, biometric palm-scanner box, glowing red security laser bars, and
@@ -435,6 +435,30 @@ def add_padlock(body: Body, cx: float, cy: float, cz: float, *, tilt_deg: float 
     add_box(body, (cx - w * 0.11, cy - h * 0.24, cz + d * 0.45), (cx + w * 0.11, cy + h * 0.06, cz + d * 0.58), "ink", rot_z_deg=tilt_deg, pivot=piv)
 
 
+#: The middle of the landlord's cork board on the back wall, over the radiator.
+COMPLAINTS_X = -1.72
+
+#: The notes on it: who from, the paper, the pin, the middle (x from the board's, y) and the tilt.
+COMPLAINTS = (
+    ("FLAT 5", "paper", "poster-red", -0.335, 2.055, 3.0),
+    ("FLAT 1", "paper-cream", "poster-teal", 0.005, 2.040, -2.5),
+    ("FLAT 2", "paper", "poster-teal", 0.335, 2.060, 2.0),
+    ("BOILER", "paper-cream", "poster-red", -0.330, 1.450, -3.5),
+    ("FLAT 3", "paper", "poster-red", 0.010, 1.465, 2.5),
+    ("FLAT 6", "paper-cream", "poster-teal", 0.340, 1.445, -2.0),
+)
+
+#: The same notes with the verse pinned up in order down the left, the rest moved over.
+COMPLAINTS_VERSE = (
+    ("FLAT 2", "paper", "poster-teal", -0.250, 2.075, 0.0),
+    ("FLAT 3", "paper", "poster-red", -0.250, 1.750, 0.0),
+    ("FLAT 5", "paper", "poster-red", -0.250, 1.425, 0.0),
+    ("FLAT 1", "paper-cream", "poster-teal", 0.290, 2.060, -4.0),
+    ("BOILER", "paper-cream", "poster-red", 0.300, 1.745, 3.5),
+    ("FLAT 6", "paper-cream", "poster-teal", 0.285, 1.430, -2.5),
+)
+
+
 class GutterLobby:
     """Closed-set lobby of Lionel Rent-chie's Gutter Lane building."""
 
@@ -515,6 +539,7 @@ class GutterLobby:
 
         self.street_door()
         self.paws_stairs()
+        self.complaints()
         self.security_fortress_door()
         self.security_back_door()
 
@@ -942,14 +967,7 @@ class GutterLobby:
         add_damp_patch(body, -2.18, 3.30, 0.56, 0.70, wall)
         add_damp_patch(body, 4.06, 3.22, 0.62, 0.78, wall)
 
-        # Landlord cork noticeboard (unchanged position at nb_x = -1.78)
-        nb_x = -1.78
-        add_box(body, (nb_x - 0.44, 1.48, wall + 0.01), (nb_x + 0.44, 2.24, wall + 0.048), "door-frame")
-        add_box(body, (nb_x - 0.39, 1.53, wall + 0.042), (nb_x + 0.39, 2.19, wall + 0.056), "cork")
-        add_box(body, (nb_x - 0.32, 1.80, wall + 0.056), (nb_x - 0.04, 2.12, wall + 0.064), "paper", rot_z_deg=2.5)
-        add_box(body, (nb_x - 0.29, 2.02, wall + 0.064), (nb_x - 0.07, 2.08, wall + 0.068), "poster-red", rot_z_deg=2.5)
-        add_box(body, (nb_x + 0.04, 1.66, wall + 0.056), (nb_x + 0.32, 2.04, wall + 0.064), "paper-cream", rot_z_deg=-3.0)
-        add_box(body, (nb_x + 0.08, 1.92, wall + 0.064), (nb_x + 0.28, 1.98, wall + 0.068), "poster-teal", rot_z_deg=-3.0)
+        nb_x = COMPLAINTS_X
         # Old hallway cast-iron radiator below noticeboard
         for rx in range(7):
             fx = nb_x - 0.36 + rx * 0.12
@@ -992,6 +1010,49 @@ class GutterLobby:
             add_lathe(body, bx, bz, [(3.06, 0.038), (3.12, 0.024)], "brass", sides=8)
             add_lathe(body, bx, bz, [(3.00, 0.16), (3.08, 0.042)], "iron-mid", sides=10, cap_bottom=False)
             add_lathe(body, bx, bz, [(2.88, 0.022), (2.94, 0.062), (3.02, 0.048), (3.06, 0.026)], "bulb", sides=10)
+
+    # --- The wall of complaints (`hit_complaints`, `hit_complaints-verse`) ---
+
+    def complaints(self) -> None:
+        """The tenants' notes on the landlord's cork board, between the stairs and the security
+        door: `hit_complaints` as they were left, `hit_complaints-verse` once Paws has pinned the
+        three that make a verse under each other. The game draws the one whose hotspot is there."""
+        wall = self.wall
+        x0, x1, y0, y1 = COMPLAINTS_X - 0.55, COMPLAINTS_X + 0.55, 1.20, 2.30
+        for name, notes in (("complaints", COMPLAINTS), ("complaints-verse", COMPLAINTS_VERSE)):
+            board = self.room.body()
+            add_box(board, (x0, y0, wall + 0.01), (x1, y1, wall + 0.048), "door-frame")
+            add_box(board, (x0 + 0.05, y0 + 0.05, wall + 0.042), (x1 - 0.05, y1 - 0.05, wall + 0.056), "cork")
+            signs = []
+            for i, (label, paper, pin, dx, dy, tilt) in enumerate(notes):
+                cx, cy = COMPLAINTS_X + dx, dy
+                z = wall + 0.058 + i * 0.003
+                w, h = 0.135, 0.150
+                pivot = (cx, cy, z)
+                add_box(board, (cx - w, cy - h, z), (cx + w, cy + h, z + 0.004), paper, rot_z_deg=tilt, pivot=pivot)
+                # Two or three lines of somebody's handwriting, pressed hard.
+                for k, run in enumerate((0.86, 0.94, 0.52)):
+                    ly = cy - 0.012 - k * 0.042
+                    add_box(
+                        board,
+                        (cx - w + 0.026, ly - 0.006, z + 0.004),
+                        (cx - w + 0.026 + (2 * w - 0.052) * run, ly + 0.006, z + 0.006),
+                        "ink",
+                        rot_z_deg=tilt,
+                        pivot=pivot,
+                    )
+                add_box(board, (cx - 0.014, cy + h - 0.034, z + 0.004), (cx + 0.014, cy + h - 0.008, z + 0.018), pin)
+                signs.append(
+                    self.room.sign(
+                        f"{name}-{i}",
+                        label,
+                        "ink",
+                        0.062,
+                        (cx - 0.012 * math.sin(math.radians(tilt)), cy + 0.062, z + 0.007),
+                        turn=(0, 0, tilt),
+                    )
+                )
+            self.room.hotspot(name, board.finish(name), *signs, strict=False)
 
     # --- 5. Splayed-wall Street Exit Door (`hit_street-door`, `leaf_street-door`, `spawn_street-door`) ---
 
@@ -1080,7 +1141,7 @@ class GutterLobby:
         door_centre = self.splay_pt(um, 0.0, 0.0)
         self.room.spawn("street-door", door_centre, tuple(self.splay_away))
 
-    # --- 6. Staircase up to FLATS 1-4 (`hit_paws-door`, hidden `leaf_paws-door`, `spawn_paws-door`, `floor_stairs`) ---
+    # --- 6. Staircase up to FLATS 1-6 (`hit_paws-door`, hidden `leaf_paws-door`, `spawn_paws-door`, `floor_stairs`) ---
 
     def paws_stairs(self) -> None:
         if "doorway" not in self.room.materials:
@@ -1269,7 +1330,7 @@ class GutterLobby:
             sides=6,
         )
 
-        # 5. Large brass `FLATS 1-4` plate centred directly above the stairs lintel, clearly readable at 1280x640
+        # 5. Large brass `FLATS 1-6` plate centred directly above the stairs lintel, clearly readable at 1280x640
         pl_x = cx
         pl_y = top + 0.28  # 3.00 m, right above the lintel (top + 0.13 = 2.85) and clear of cornice (3.55)
         add_box(stairs, (pl_x - 0.50, pl_y - 0.14, wall + 0.010), (pl_x + 0.50, pl_y + 0.14, wall + 0.044), "door-frame")
@@ -1277,7 +1338,7 @@ class GutterLobby:
         for rdx in (-0.40, 0.40):
             for rdy in (-0.072, 0.072):
                 add_box(stairs, (pl_x + rdx - 0.011, pl_y + rdy - 0.011, wall + 0.056), (pl_x + rdx + 0.011, pl_y + rdy + 0.011, wall + 0.066), "iron")
-        sign_flats = self.room.sign("stairs-flats-1", "FLATS 1-4", "ink", 0.125, (pl_x, pl_y, wall + 0.064), spacing=1.12)
+        sign_flats = self.room.sign("stairs-flats-1", "FLATS 1-6", "ink", 0.125, (pl_x, pl_y, wall + 0.064), spacing=1.12)
 
         stairs_obj = stairs.finish("paws-door")
 
@@ -1460,7 +1521,21 @@ def main() -> None:
     if args.previews:
         if lobby.ceiling_obj is not None:
             lobby.ceiling_obj.visible_shadow = False
-        room.previews(os.path.abspath(args.previews))
+        from lib.preview import SCENE_HEIGHT, SCENE_WIDTH, render
+
+        folder = os.path.abspath(args.previews)
+        boards = {n: bpy.data.objects[f"hit_{n}"] for n in ("complaints", "complaints-verse")}
+
+        def show_only(shown: str) -> None:
+            for n, hit in boards.items():
+                for part in hit.children_recursive:
+                    part.hide_render = n != shown
+
+        show_only("complaints-verse")
+        room.previews(folder)
+        os.replace(os.path.join(folder, "scene.png"), os.path.join(folder, "scene-verse.png"))
+        show_only("complaints")
+        render(os.path.join(folder, "scene.png"), bpy.data.objects["cam_main"], SCENE_WIDTH, SCENE_HEIGHT)
 
 
 if __name__ == "__main__":

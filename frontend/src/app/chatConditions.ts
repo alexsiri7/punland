@@ -199,6 +199,7 @@ export function conditionPicker(content: Content, state: GameState): Picker<Cond
     }
     const stat = (id: string) => things.stats.find((s) => s.id === id)?.name ?? id;
     if ('stat' in condition && typeof condition.atLeast === 'object') return `${stat(condition.stat)} is at least ${stat(condition.atLeast.stat)}${condition.atLeast.plus ? ` plus ${condition.atLeast.plus}` : ''}`;
+    if ('ran' in condition) return `he has just run across ${things.visited.find(({ id }) => id === condition.ran)?.name ?? condition.ran}`;
     if ('gathered' in condition) return `the dream has ${condition.gathered}`;
     if ('highest' in condition) return `${stat(condition.highest)} is the highest of ${condition.among.map(stat).join(', ')}`;
     return JSON.stringify(condition);

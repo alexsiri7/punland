@@ -40,6 +40,85 @@
           "flag": "act3-cleared"
         }
       ]
+    },
+    {
+      "line": "You're online, on Trending, posing. You haven't been outdoors for anything in a long while, and nothing anyone has offered you lately was long enough to be worth it.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "flag": "kim-coming"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You've come off your phone and into the Three Crows for the first time, for the new hot dog on the flyer the cat showed you. You're eating it at the table, and then another one. You talk about nothing but how long it is, which you approve of.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "kim-coming"
+        },
+        {
+          "not": {
+            "flag": "kim-filmed"
+          }
+        }
+      ]
+    },
+    {
+      "line": "You ate Gordon's hot dogs at the Three Crows, then went down to the basement and filmed the cat's band rehearsing behind you. You posted it. You think the video is mostly about you.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "kim-filmed"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "hot-dog",
+      "condition": "the cat has shown you the flyer for the Three Crows' new hot dog, and you are going there at once to eat it",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "has": "hot-dog-flyer"
+        },
+        {
+          "not": {
+            "flag": "kim-coming"
+          }
+        }
+      ],
+      "notYet": [
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "has": "hot-dog-flyer"
+              }
+            },
+            {
+              "not": {
+                "flag": "kim-coming"
+              }
+            }
+          ],
+          "text": "The cat hasn't shown you anything worth getting up for."
+        }
+      ]
     }
   ],
   "goals": [

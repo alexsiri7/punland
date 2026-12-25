@@ -2259,6 +2259,9 @@
               "give": "leather-jacket"
             },
             {
+              "takeOff": "bruce-jacket"
+            },
+            {
               "wear": "leather-jacket"
             },
             {

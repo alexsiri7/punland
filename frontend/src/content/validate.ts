@@ -4276,6 +4276,7 @@ export const CONDITIONS = kindsOf<Condition>()([
   "day",
   "showNight",
   "dayOver",
+  "ran",
   "any",
   "not",
 ]);
@@ -4515,6 +4516,11 @@ function readCondition(
       const dayOver = condition.get("dayOver");
       if (dayOver.value !== true) dayOver.problem("must be true");
       return { dayOver: true };
+    }
+    case "ran": {
+      if (!condition.path.startsWith("watches"))
+        condition.problem("ran holds only as a run ends, so only a watch may wait for it");
+      return { ran: condition.get("ran").id("room", known.room) };
     }
     case "any": {
       const any = condition.get("any");

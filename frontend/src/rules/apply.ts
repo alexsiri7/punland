@@ -218,9 +218,12 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  const s1 = syncWeeks(content, state, step(content, state, command, events), events);
+  // A run across the room (`ran`) holds only as it ends.
+  const { ran, ...still } = state;
+  const from = ran === undefined ? state : still;
+  const s1 = syncWeeks(content, from, step(content, from, command, events), events);
   const s2 = syncWeeks(content, s1, runPendingDay(content, s1, events), events);
-  const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
+  const s3 = syncWeeks(content, s2, watching(content, from, s2, events), events);
   const s4 = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
   const next = givingWay(content, state, s4, events);
   if (next !== state) placesMoved(content, state, next, events);
@@ -416,7 +419,7 @@ function watching(content: Content, state: GameState, next: GameState, events: G
     const hold = idle.saying !== null && !idle.saying.overheard && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
     effects.unshift(...hold);
     before = idle;
-    now = runEffects(content, idle, effects, null, events);
+    now = runEffects(content, idle, exchange(effects), null, events);
   }
   // What the last round set off waits for the next command.
   return now === before ? now : comeDue(content, before, now, events);
@@ -879,7 +882,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const { prompting: _, ...rest } = state;
       events.push({ type: 'answered', option: command.option });
       const on = hotspotHere(content, state, prompting.hotspot);
-      return runEffects(content, rest, [...picked.effects, ...prompting.effects], on, events, 0, 0, state);
+      return runEffects(content, rest, [...exchange(picked.effects), ...prompting.effects], on, events, 0, 0, state);
     }
     case 'tieString':
       return tieString(state, command.a, command.b, events);
@@ -1343,6 +1346,24 @@ function countDown(
   return runEffects(content, { ...state, cue: null }, effects, on, events);
 }
 
+/** What a walk under way keeps of the player running: that he does, and where he set off running from. */
+function runningOn(walk: NonNullable<GameState['walk']>): Pick<NonNullable<GameState['walk']>, 'run' | 'from'> {
+  return walk.run ? { run: true, ...(walk.from && { from: walk.from }) } : {};
+}
+
+/** How far the player must have run for `ran` to hold, in metres, straight from where he set off. */
+export const RAN_M = 3;
+
+/**
+ * `state` where the player's own run (`walk`, to nowhere in particular) ends: `ran` holds, for this
+ * command only, when it took him across the room (schema 1.105).
+ */
+function ranAcross(content: Content, state: GameState, walk: NonNullable<GameState['walk']>): GameState {
+  if (!walk.run || !walk.from || roomOf(content, state.room).units !== 'metres') return state;
+  const far = Math.hypot(state.at.x - walk.from.x, state.at.y - walk.from.y);
+  return far >= RAN_M ? { ...state, ran: state.room } : state;
+}
+
 function finishWalk(
   content: Content,
   state: GameState,
@@ -1352,7 +1373,7 @@ function finishWalk(
 ): GameState {
   events.push({ type: 'moved', at }, { type: 'arrived' });
   const arrived = { ...state, at, walk: null };
-  if (!walk.then) return arrived;
+  if (!walk.then) return ranAcross(content, arrived, walk);
   const hotspot = presentHotspot(content, arrived, walk.then.hotspot);
   if (!hotspot) return arrived;
   events.push({ type: 'turned', hotspot: hotspot.id });
@@ -1458,7 +1479,7 @@ function walkOn(
           walk: {
             target: walk.target,
             then: walk.then,
-            ...(walk.run ? { run: true as const } : {}),
+            ...runningOn(walk),
             ...(eased ? { speed: 0 } : {}),
             velocity: { x: 0, y: 0 },
             waited,
@@ -1485,7 +1506,7 @@ function walkOn(
                 walk: {
                   target: walk.target,
                   then: walk.then,
-                  ...(walk.run ? { run: true as const } : {}),
+                  ...runningOn(walk),
                   ...(eased ? { speed: 0 } : {}),
                   velocity: { x: 0, y: 0 },
                   detour,
@@ -1525,7 +1546,7 @@ function walkOn(
         walk: {
           target: walk.target,
           then: walk.then,
-          ...(walk.run ? { run: true as const } : {}),
+          ...runningOn(walk),
           ...(eased ? { speed: curSpeed } : {}),
           velocity,
           ...(waited > 0 ? { waited } : {}),
@@ -1538,7 +1559,7 @@ function walkOn(
     walk = {
       target: walk.target,
       then: walk.then,
-      ...(walk.run ? { run: true as const } : {}),
+      ...runningOn(walk),
       ...(eased ? { speed: curSpeed } : {}),
       yielded: true as const,
     };
@@ -1570,7 +1591,7 @@ function walkOn(
           ? {
               target: walk.target,
               then: walk.then,
-              ...(walk.run ? { run: true as const } : {}),
+              ...runningOn(walk),
               ...(eased ? { speed } : {}),
               ...(walk.yielded ? { yielded: true as const } : {}),
               velocity,
@@ -4433,7 +4454,8 @@ function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space
  * stops where they are; one to a hotspot goes on.
  */
 function walkToward(content: Content, state: GameState, toward: FloorPoint, events: GameEvent[], run?: boolean): GameState {
-  const stop = () => (state.walk && state.walk.then === null ? walkTo(state, state.at, null, events) : state);
+  const stop = () =>
+    state.walk && state.walk.then === null ? walkTo(ranAcross(content, state, state.walk), state.at, null, events) : state;
   const length = Math.hypot(toward.x, toward.y);
   if (length < 1e-9) return stop();
   const { floor, space } = walkingIn(content, state.room);
@@ -4479,6 +4501,8 @@ function walkTo(
   // Already on the way somewhere, the player goes on at the pace they had (#494), not from a standstill.
   const speed = state.walk?.speed;
   const velocity = state.walk?.velocity;
+  // Running on, another way or further, it is still the one run.
+  const from = state.walk?.from ?? state.at;
   // Seated, they stand up first (schema 1.39).
   const standing = standUp(state, events);
   return {
@@ -4487,7 +4511,7 @@ function walkTo(
     walk: {
       target: { ...target },
       then,
-      ...(run ? { run: true as const } : {}),
+      ...(run ? { run: true as const, ...(then === null && { from }) } : {}),
       ...(speed ? { speed } : {}),
       ...(velocity ? { velocity } : {}),
     },

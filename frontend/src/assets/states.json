@@ -4,6 +4,7 @@
   "models/objects/cctv-monitor.glb": ["live", "loop"],
   "models/objects/champagne-flute.glb": ["empty", "full", "half"],
   "models/objects/cheese-sack.glb": ["open", "tied"],
+  "models/objects/hot-dog.glb": ["empty", "full", "half"],
   "models/objects/map-pin.glb": ["basket", "bone", "bus", "crow", "guitar", "house", "magnifier", "mare", "plain"],
   "models/objects/no-foxes-sign.glb": ["clean", "graffiti", "shielded"],
   "models/objects/pint.glb": ["empty", "full", "half"],

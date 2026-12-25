@@ -1280,6 +1280,51 @@
           ]
         }
       ]
+    },
+    {
+      "id": "hot-dog-flyer",
+      "name": "Hot dog flyer",
+      "verb": "Take",
+      "target": {
+        "entity": "hot-dog-flyer",
+        "at": {
+          "x": 0.42,
+          "z": -2.37
+        },
+        "place": "kitchen-wall"
+      },
+      "walkTo": {
+        "x": 0.42,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "pickup",
+          "clip": "pickup",
+          "effects": [
+            {
+              "pickUp": "hot-dog-flyer"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "The hot dog!",
+              "by": "gordon-ram-sey"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "not": {
+            "pickedUp": "hot-dog-flyer"
+          }
+        }
+      ]
     }
   ],
   "props": [

@@ -45,6 +45,7 @@ ITEMS: list[tuple[str, str]] = [
     ("sfx", "footstep"),
     ("sfx", "ui-click"),
     ("sfx", "buzzer"),
+    ("sfx", "whistle"),
     ("sfx", "door-release"),
     ("sfx", "camera-shutter"),
 ]

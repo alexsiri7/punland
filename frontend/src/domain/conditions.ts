@@ -127,6 +127,7 @@ export function holds(content: Content, state: GameState, condition: Condition, 
   }
   if ('showNight' in condition) return isShowNight(content, state);
   if ('dayOver' in condition) return isDayOver(state);
+  if ('ran' in condition) return state.ran === condition.ran;
   if ('any' in condition) {
     if (condition.any.length === 0) throw new Error("invalid 'any' condition: it needs at least one condition");
     return condition.any.some((c) => holds(content, state, c, world));

@@ -763,6 +763,229 @@
           "talked": "bartender"
         }
       ]
+    },
+    {
+      "id": "boss-jacket",
+      "name": "Act 2: the Boss's jacket",
+      "about": "At the coach station, once the page is made. Talk to Bruce Sproutsteen.",
+      "act": "2",
+      "room": "coach-station",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "has": "found-phone"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "known": "prime-slot-ideas"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "talked": "bartender"
+        }
+      ]
+    },
+    {
+      "id": "portrait",
+      "name": "Act 2: the lookout",
+      "about": "In the back alley, once the page is made. Talk to Baa-nksy.",
+      "act": "2",
+      "room": "alley",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "has": "found-phone"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "known": "prime-slot-ideas"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "talked": "bartender"
+        }
+      ]
+    },
+    {
+      "id": "portrait-up",
+      "name": "Act 2: the portrait",
+      "about": "In the back alley, the morning after Baa-nksy painted.",
+      "act": "2",
+      "room": "alley",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "has": "found-phone"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "known": "prime-slot-ideas"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "flag": "portrait-painted"
+        },
+        {
+          "flag": "portrait-up"
+        }
+      ]
+    },
+    {
+      "id": "long-lunch",
+      "name": "Act 2: the Long Lunch",
+      "about": "In the kitchen, with a band that can rehearse in the basement. Look at the wall.",
+      "act": "2",
+      "room": "kitchen",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "has": "found-phone"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "known": "prime-slot-ideas"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "talked": "bartender"
+        },
+        {
+          "inBand": "bob-marrow"
+        },
+        {
+          "bandNamed": true
+        },
+        {
+          "flag": "basement-rehearsals"
+        },
+        {
+          "flag": "bartender-upstairs"
+        }
+      ]
+    },
+    {
+      "id": "complaints",
+      "name": "Act 2: the complaints",
+      "about": "In Rent-chie's lobby. Look at the notes on the wall.",
+      "act": "2",
+      "room": "gutter-lobby",
+      "when": [
+        {
+          "goal": "help-close"
+        },
+        {
+          "shown": "prime-slot"
+        },
+        {
+          "goal": "make-page"
+        },
+        {
+          "has": "found-phone"
+        },
+        {
+          "flag": "online-open"
+        },
+        {
+          "flag": "page-made"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "known": "prime-slot-ideas"
+        },
+        {
+          "day": {
+            "atLeast": 1
+          }
+        },
+        {
+          "talked": "bartender"
+        }
+      ]
     }
   ]
 }

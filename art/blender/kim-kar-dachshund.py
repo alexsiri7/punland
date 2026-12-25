@@ -2,9 +2,8 @@
 black-and-tan dachshund with classic tan eyebrow dots, tan muzzle & floppy velvety ears,
 oversized gold-rimmed diva sunglasses, a belted dark-plum satin coat with plush cream faux-fur
 collar, cuffs & hem ("faux, she insists"), holding a glowing selfie phone in her paw, with her
-famously long glossy black-and-tan sausage-dog back & "con-tail" draped dramatically across her
-long dark-UI chrome Trending pedestal bearing a Verified blue-tick rosette. About 1.44 m tall
-(including pedestal).
+famously long glossy black-and-tan sausage-dog back & "con-tail" trailing behind her. About 1.2 m
+tall. She stands on the floor, not on a podium of her own, so she can turn up in any room.
 
     blender -b --factory-startup --python art/blender/kim-kar-dachshund.py -- \\
         --out frontend/public/models/characters/kim-kar-dachshund.glb \\
@@ -41,11 +40,7 @@ COLOURS = {
     "shades": "#1B1A26",      # oversized dark glossy diva sunglasses lenses
     "shades-tint": "#695A82", # subtle Poster-violet screen reflection on sunglasses
     "phone": "#24252E",       # sleek smartphone body
-    "screen": "#5FA39A",      # STYLE.md Spray teal: glowing selfie phone screen & pedestal top rim
-    "pedestal": "#26272E",    # STYLE.md Slot: dark UI chrome Trending pedestal
-    "ped-edge": "#3A3C46",    # STYLE.md Slot edge: stepped pedestal base
-    "tick-blue": "#4D89A8",   # muted dusk-cerulean Verified blue-tick rosette
-    "tick-white": "#E8E4DC",  # STYLE.md UI text: verification checkmark
+    "screen": "#5FA39A",      # STYLE.md Spray teal: glowing selfie phone screen
     "eyes": "#EAE6DE",        # sclera behind shades (face.ts)
     "pupils": "#15141A",      # dark pupils (face.ts)
     "eye-shine": "#FFE3A0",   # catchlight behind shades (face.ts)
@@ -54,37 +49,36 @@ COLOURS = {
     "mouth": "#2A1C1A",       # confident diva smirk on muzzle (face.ts)
 }
 
-PED_TOP = 0.240
-HEIGHT = 1.44
+HEIGHT = 1.20
 
 BIPED = Biped(
     spine=(
-        (0.0, PED_TOP + 0.455, 0.045),   # hips (front standing torso over pedestal)
-        (0.0, PED_TOP + 0.625, 0.062),   # spine (cinched glamorous waist)
-        (0.0, PED_TOP + 0.805, 0.075),   # chest
-        (0.0, PED_TOP + 0.945, 0.088),   # neck
-        (0.0, PED_TOP + 1.035, 0.095),   # head
+        (0.0, 0.455, 0.045),   # hips (front standing torso)
+        (0.0, 0.625, 0.062),   # spine (cinched glamorous waist)
+        (0.0, 0.805, 0.075),   # chest
+        (0.0, 0.945, 0.088),   # neck
+        (0.0, 1.035, 0.095),   # head
         (0.0, HEIGHT, 0.082),            # crown
     ),
     arm=(
-        (0.140, PED_TOP + 0.835, 0.072), # shoulder
-        (0.232, PED_TOP + 0.680, 0.118), # elbow (chic posing angle)
-        (0.205, PED_TOP + 0.700, 0.238), # wrist (left paw holds glowing selfie phone!)
-        (0.180, PED_TOP + 0.735, 0.285), # fingertips / paw tip
+        (0.140, 0.835, 0.072), # shoulder
+        (0.232, 0.680, 0.118), # elbow (chic posing angle)
+        (0.205, 0.700, 0.238), # wrist (left paw holds glowing selfie phone!)
+        (0.180, 0.735, 0.285), # fingertips / paw tip
     ),
     leg=(
-        (0.076, PED_TOP + 0.440, 0.068), # hip (front standing legs on pedestal)
-        (0.080, PED_TOP + 0.235, 0.092), # knee
-        (0.080, PED_TOP + 0.055, 0.082), # ankle
-        (0.080, PED_TOP + 0.012, 0.150), # front tan paws on pedestal
+        (0.076, 0.440, 0.068), # hip (front standing legs)
+        (0.080, 0.235, 0.092), # knee
+        (0.080, 0.055, 0.082), # ankle
+        (0.080, 0.012, 0.150), # front tan paws
     ),
-    back=(0.0, PED_TOP + 0.785, -0.045),
+    back=(0.0, 0.785, -0.045),
     tail=(
-        (0.0, PED_TOP + 0.280, -0.390),  # curled "con-tail" root at far end of sausage back
-        (0.0, PED_TOP + 0.365, -0.468),  # mid upturned tail
-        (0.0, PED_TOP + 0.480, -0.450),  # stylish tail tip
+        (0.0, 0.280, -0.390),  # curled "con-tail" root at far end of sausage back
+        (0.0, 0.365, -0.468),  # mid upturned tail
+        (0.0, 0.480, -0.450),  # stylish tail tip
     ),
-    hand=(0.192, PED_TOP + 0.718, 0.262),
+    hand=(0.192, 0.718, 0.262),
 )
 
 TORSO_SKIN = torso_skin(BIPED, soft=0.06)
@@ -393,78 +387,11 @@ def _add_paw(body: Body, center: Vector, scale: float, part: str, skin: Skin, ra
         _add_tube(body, [t0, t1], [0.011 * scale, 0.008 * scale], part, skin, sides=5, smooth=False)
 
 
-def add_trending_pedestal(body: Body) -> None:
-    """Extra-long oval dark-UI chrome Trending pedestal (`skin='root'`, y=0..0.240) with crisp
-    faceted bevels, Spray-teal rim, and Verified Blue-Tick Rosette on the front face (+Z)."""
-    z_mid = -0.105
-    _add_loft(
-        body,
-        [
-            _oval_ring(0.000, 0.305, 0.425, z_mid, n=14),
-            _oval_ring(0.044, 0.298, 0.418, z_mid, n=14),
-            _oval_ring(0.058, 0.274, 0.394, z_mid, n=14),
-        ],
-        "ped-edge",
-        "root",
-        smooth=False,
-    )
-    _add_loft(
-        body,
-        [
-            _oval_ring(0.058, 0.268, 0.388, z_mid, n=14),
-            _oval_ring(0.214, 0.262, 0.380, z_mid, n=14),
-        ],
-        "pedestal",
-        "root",
-        smooth=False,
-    )
-    _add_loft(
-        body,
-        [
-            _oval_ring(0.214, 0.278, 0.398, z_mid, n=14),
-            _oval_ring(PED_TOP - 0.004, 0.276, 0.396, z_mid, n=14),
-            _oval_ring(PED_TOP, 0.266, 0.386, z_mid, n=14),
-        ],
-        "screen",
-        "root",
-        smooth=False,
-    )
-
-    rz_front = z_mid + 0.388
-    rc = (0.0, 0.136, rz_front + 0.004)
-    _add_ellipsoid(body, rc, 0.062, 0.062, 0.015, "tick-blue", "root", segs=8, rings=4, smooth=False)
-    for i in range(8):
-        ang = 2.0 * math.pi * i / 8
-        _add_ellipsoid(
-            body,
-            (rc[0] + 0.055 * math.cos(ang), rc[1] + 0.055 * math.sin(ang), rc[2] - 0.002),
-            0.020,
-            0.020,
-            0.012,
-            "tick-blue",
-            "root",
-            segs=6,
-            rings=3,
-            smooth=False,
-        )
-    for sx in (-1, 1):
-        _add_box(body, (sx * 0.026, 0.056, rz_front + 0.005), 0.015, 0.042, 0.006, "tick-blue", "root", roll=sx * 0.18)
-    _add_tube(
-        body,
-        [(-0.028, 0.138, rz_front + 0.019), (-0.006, 0.114, rz_front + 0.021), (0.034, 0.160, rz_front + 0.019)],
-        [0.008, 0.009, 0.008],
-        "tick-white",
-        "root",
-        sides=5,
-        smooth=False,
-    )
-
-
 def add_dachshund_head_and_shades(body: Body) -> None:
     """Angular glossy black-and-tan dachshund head with tapered sculpted snout, tan eyebrow pips
     (`brows`), confident smirk (`mouth`), flat velvety floppy ear flaps, full `face.ts` eye
     materials, and oversized faceted gold-rimmed cat-eye diva sunglasses."""
-    y0 = PED_TOP
+    y0 = 0.0  # the floor
     # Sleek glossy black neck
     _add_loft(
         body,
@@ -596,9 +523,9 @@ def add_dachshund_head_and_shades(body: Body) -> None:
 
 def add_couture_torso_and_long_back(body: Body) -> None:
     """Glamorous angular belted fur-trimmed diva coat over her upright waist, sweeping seamlessly
-    into her famously long glossy black-and-tan sausage-dog back draped across the oval pedestal,
-    with hind paws planted firmly on `PED_TOP` (`skin='root'`) and wagging curled 'con-tail'."""
-    y0 = PED_TOP
+    into her famously long glossy black-and-tan sausage-dog back trailing behind her,
+    with hind paws planted firmly on the floor (`skin='root'`) and wagging curled 'con-tail'."""
+    y0 = 0.0  # the floor
 
     # Upright tailored hourglass diva coat (crisp facets + flared couture peplum hem)
     coat_levels = [
@@ -678,8 +605,8 @@ def add_couture_torso_and_long_back(body: Body) -> None:
         smooth=False,
     )
 
-    # === FAMOUSLY LONG GLOSSY BLACK-AND-TAN SAUSAGE-DOG BACK DRAPED ACROSS THE PEDESTAL ===
-    # Rear haunches & hind legs stay firmly anchored to `root` so walking/idle never floats them off PED_TOP!
+    # === FAMOUSLY LONG GLOSSY BLACK-AND-TAN SAUSAGE-DOG BACK BEHIND HER ===
+    # Rear haunches & hind legs stay firmly anchored to `root` so walking/idle never floats them off the floor!
     def _long_back_skin(p: Point) -> dict[str, float]:
         z = p[2]
         if z > -0.04:
@@ -721,7 +648,7 @@ def add_couture_torso_and_long_back(body: Body) -> None:
         smooth=False,
     )
 
-    # Stubby glossy black-and-tan HIND DACHSHUND LEGS & SCULPTED PAWS firmly planted on PED_TOP!
+    # Stubby glossy black-and-tan HIND DACHSHUND LEGS & SCULPTED PAWS firmly planted on the floor!
     for sx in (1, -1):
         _add_ellipsoid(body, (sx * 0.095, y0 + 0.165, -0.355), 0.052, 0.074, 0.064, "fur-black", "root", segs=8, rings=5, smooth=False)
         _add_tube(
@@ -748,7 +675,7 @@ def add_couture_torso_and_long_back(body: Body) -> None:
 
 def add_arms_phone_and_front_legs(body: Body) -> None:
     """Tailored fur-cuffed coat sleeves, sculpted tan dachshund front paws with toes (left paw
-    holding a glowing Spray-teal selfie smartphone), and glossy black-and-tan front legs on PED_TOP."""
+    holding a glowing Spray-teal selfie smartphone), and glossy black-and-tan front legs on the floor."""
     for side, sx in SIDES.items():
         sh = Vector(mirror(BIPED.arm[0], sx))
         el = Vector(mirror(BIPED.arm[1], sx))
@@ -785,7 +712,7 @@ def add_arms_phone_and_front_legs(body: Body) -> None:
             _add_box(body, tuple(pc + Vector((-0.004, 0.002, -0.007))), 0.032, 0.058, 0.003, "screen", hand_b, yaw=-0.40, pitch=0.16)
             _add_box(body, tuple(pc + Vector((0.012, 0.036, 0.008))), 0.015, 0.018, 0.005, "gold", hand_b, yaw=-0.40, pitch=0.16)
 
-        # Glossy black-and-tan front legs & sculpted paws standing cleanly on PED_TOP
+        # Glossy black-and-tan front legs & sculpted paws standing cleanly on the floor
         hip = Vector(mirror(BIPED.leg[0], sx))
         knee = Vector(mirror(BIPED.leg[1], sx))
         ank = Vector(mirror(BIPED.leg[2], sx))
@@ -795,13 +722,13 @@ def add_arms_phone_and_front_legs(body: Body) -> None:
         foot_b = f"foot_{side}"
 
         _add_tube(body, [tuple(hip + Vector((0, 0.03, 0))), tuple(knee)], [0.058, 0.044], "fur-black", thigh_b, sides=7, smooth=False)
-        _add_tube(body, [tuple(knee), (ank.x, PED_TOP + 0.024, ank.z)], [0.038, 0.027], "fur-tan", shin_b, sides=7, smooth=False)
-        _add_paw(body, Vector((ank.x, PED_TOP + 0.016, ank.z + 0.028)), 1.05, "fur-tan", foot_b)
+        _add_tube(body, [tuple(knee), (ank.x, 0.024, ank.z)], [0.038, 0.027], "fur-tan", shin_b, sides=7, smooth=False)
+        _add_paw(body, Vector((ank.x, 0.016, ank.z + 0.028)), 1.05, "fur-tan", foot_b)
 
 
-def _pedestal_sit_clips(rig, style: Style) -> None:
-    """Keep all 47 clip names (`sit`, `sit_down`, `stand_up`) with Kim settled gracefully on her
-    Trending pedestal (front & hind paws planted, diva pose & wagging con-tail)."""
+def _poised_sit_clips(rig, style: Style) -> None:
+    """Keep all 47 clip names (`sit`, `sit_down`, `stand_up`) with Kim standing poised on all
+    fours (front & hind paws planted, diva pose & wagging con-tail)."""
     k = BIPED.leg_length / PILOT_LEG
     hx, hy, hz = style.head
     rest = idle_pose(k, style)
@@ -843,7 +770,7 @@ def build(out_path: str, preview_dir: str | None) -> None:
     anchors(rig, BIPED)
 
     body = Body(materials)
-    add_trending_pedestal(body)
+
     add_dachshund_head_and_shades(body)
     add_couture_torso_and_long_back(body)
     add_arms_phone_and_front_legs(body)
@@ -853,7 +780,7 @@ def build(out_path: str, preview_dir: str | None) -> None:
     style = Style(stride=0.45, knee=0.55, waddle=3.0, head=(3.0, -5.5, 4.0))
     clips(rig, BIPED, style)
     sit_clip(rig, BIPED, style)
-    _pedestal_sit_clips(rig, style)
+    _poised_sit_clips(rig, style)
 
     export_glb(out_path)
     if preview_dir:

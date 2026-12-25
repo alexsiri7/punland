@@ -213,7 +213,7 @@ describe('walk and tick', () => {
 
   it('runs at RUN_SPEED on a double click, to a spot or a hotspot', () => {
     const { state } = apply(content, start(), { type: 'walk', to: { x: 740, y: 550 }, run: true });
-    expect(state.walk).toEqual({ target: { x: 740, y: 550 }, then: null, run: true });
+    expect(state.walk).toEqual({ target: { x: 740, y: 550 }, then: null, run: true, from: start().at });
     expect(apply(content, state, tick(500)).state.at).toEqual({ x: 100 + RUN_SPEED / 2, y: 550 });
     expect(apply(content, start(), { type: 'activate', hotspot: 'sign', run: true }).state.walk?.run).toBe(true);
   });

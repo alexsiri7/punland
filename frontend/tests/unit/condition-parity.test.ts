@@ -238,7 +238,8 @@ describe('TS <-> Python condition parity fixture', () => {
   it('covers every Condition kind in the validator reader table', () => {
     const covered = new Set<string>();
     for (const c of cases) kindsIn(c.condition, covered);
-    const missing = CONDITIONS.filter((kind) => !covered.has(kind));
+    // `ran` holds only as a run ends, and only a watch may ask it: the backend never sees it.
+    const missing = CONDITIONS.filter((kind) => kind !== 'ran' && !covered.has(kind));
     expect(missing).toEqual([]);
   });
 

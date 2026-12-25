@@ -150,6 +150,41 @@ describe('the rules in a room in metres', () => {
     expect(Math.hypot(state.at.x - at.x, state.at.y - at.y)).toBeCloseTo((WALK_PACE * RUN_SCALE) / 4, 3);
   });
 
+  // Progress spec, "Watches", scenario "Running across a room" (schema 1.105).
+  it('tells a watch that the player ran across the room, once the run ends', () => {
+    const watched = withRooms(['street', 'pub'], (copy) => {
+      copy['content/watches.json'] = {
+        watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ say: 'Where are you running to?' }, { set: 'ran-past', to: true }] }],
+      };
+    }).content!;
+    const go = (to: { x: number; y: number }, run: boolean) => {
+      let { state } = apply(watched, { ...newGame(watched), at: { x: 1, y: -0.5 } }, { type: 'walk', to, ...(run && { run }) });
+      for (let i = 0; i < 400 && (state.walk || state.cue); i++) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
+      return state;
+    };
+    expect(go({ x: 6, y: -0.5 }, false).flags['ran-past']).toBeUndefined(); // walked
+    expect(go({ x: 2.5, y: -0.5 }, true).flags['ran-past']).toBeUndefined(); // a few steps
+    const ran = go({ x: 6, y: -0.5 }, true);
+    expect(ran.flags['ran-past']).toBe(true);
+    expect(apply(watched, ran, { type: 'tick', dtMs: 50 }).state.ran).toBeUndefined(); // only as the run ends
+  });
+
+  it('counts a run in several clicks as one, and only takes `ran` in a watch', () => {
+    const { content: watched } = withRooms(['street', 'pub'], (copy) => {
+      copy['content/watches.json'] = { watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ set: 'ran-past', to: true }] }] };
+    });
+    let state = apply(watched!, { ...newGame(watched!), at: { x: 1, y: -0.5 } }, { type: 'walk', to: { x: 3, y: -0.5 }, run: true }).state;
+    state = apply(watched!, state, { type: 'tick', dtMs: 300 }).state;
+    state = apply(watched!, state, { type: 'walk', to: { x: 4.5, y: -0.5 }, run: true }).state;
+    for (let i = 0; i < 400 && state.walk; i++) state = apply(watched!, state, { type: 'tick', dtMs: 50 }).state;
+    expect(state.flags['ran-past']).toBe(true);
+
+    const { issues } = withRooms(['street', 'pub'], (copy) => {
+      copy[STREET].hotspots[0].presentWhen = [{ ran: 'street' }];
+    });
+    expect(issues.map((i) => i.field)).toEqual(['hotspots[0].presentWhen[0]']);
+  });
+
   it('walks round what stands on the floor, its footprint as it is drawn', () => {
     // The flyer stands at (2, -0.8): a straight walk past it at z -0.8 bends round it.
     let { state } = apply(content, { ...newGame(content), at: { x: 1, y: -0.8 } }, { type: 'walk', to: { x: 3, y: -0.8 } });

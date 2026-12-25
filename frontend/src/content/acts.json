@@ -2208,6 +2208,9 @@
           "wear": "sequin-scarf"
         },
         {
+          "takeOff": "bruce-jacket"
+        },
+        {
           "wear": "leather-jacket"
         },
         {
@@ -2319,6 +2322,9 @@
         },
         {
           "wear": "sequin-scarf"
+        },
+        {
+          "takeOff": "bruce-jacket"
         },
         {
           "wear": "leather-jacket"

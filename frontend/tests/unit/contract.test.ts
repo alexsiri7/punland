@@ -30,6 +30,17 @@ function patched(offset: number, word: number): Uint8Array {
 }
 
 describe('the asset contract', () => {
+  it('counts what a character can wear apart from the character, each piece with a budget of its own', () => {
+    // One box is 12 triangles; `bulk` fills the character's own budget to the last triangle.
+    const own = CHARACTER.boxes.length * 12;
+    const hat = { ...CHARACTER.boxes[0]!, name: 'worn_hat' };
+    const full = { ...CHARACTER, bulk: 8_000 - own };
+    const breaches = (model: Model) => checkModel(glb(model), 'character', 'models/characters/cat.glb').map((b) => b.rule).filter((rule) => rule === 'budget: triangles');
+    expect(breaches(full)).toEqual([]);
+    expect(breaches({ ...full, boxes: [...full.boxes, hat] })).toEqual([]);
+    expect(breaches({ ...full, boxes: [...full.boxes, { ...hat, name: 'hat' }] })).toEqual(['budget: triangles']);
+  });
+
   it.each<{ rule: string; kind: ModelKind; model: Model }>([
     { rule: 'format: glTF 2.0', kind: 'character', model: { ...CHARACTER, version: '1.0' } },
     {
