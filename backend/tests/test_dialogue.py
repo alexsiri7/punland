@@ -807,7 +807,7 @@ def test_a_character_who_opens_the_talk_with_a_line() -> None:
     assert res.status_code == 200
     assert res.json()["line"] == ""
     opening = model.calls[0]
-    assert asked in opening[0]["content"]
+    assert asked not in opening[0]["content"]
     assert "answer what you just said" in opening[0]["content"]
     assert {"role": "assistant", "content": asked} in opening
     model.calls.clear()

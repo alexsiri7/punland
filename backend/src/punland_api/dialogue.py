@@ -805,6 +805,10 @@ def _evaluate_reply(
         if body.raw_text
         else None
     )
+    # The client wrote this note, and a kept memory goes into later system prompts. A device's
+    # compact prompt never asks for one.
+    if body.record and answer is not None:
+        answer = replace(answer, remember=None)
     fired_ids = tuple(action.trigger.id for action in fired_actions)
     choices = {
         action.trigger.id: action.choice for action in fired_actions if action.choice is not None

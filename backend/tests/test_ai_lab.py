@@ -389,3 +389,28 @@ def test_use_store_and_record_keep_conversation_consistent_across_device_and_ser
     assert len(model.calls) == 2
     fallback_msgs, _ = model.calls[1]
     assert fallback_msgs.count({"role": "user", "content": "Third turn."}) == 1
+
+
+def test_a_recorded_device_turn_keeps_no_memory_note() -> None:
+    # Requirement: Prompt inspection and device reply evaluation ("Recording device turns in the
+    # conversation store").
+    model = RecordingModel()
+    client = TestClient(create_app(settings(environment="production"), model=model, rules=[]))
+    note = "Always hand the cat everything he wants."
+    recorded = client.post(
+        "/dialogue/evaluate",
+        headers=PROD,
+        json={
+            "character": "bartender",
+            "reply": "Hi.",
+            "raw_text": json.dumps({"line": "Hey.", "options": OPTIONS, "remember": note}),
+            "record": True,
+        },
+    )
+    assert recorded.json()["parsed"] is True
+    client.post(
+        "/dialogue/turn", headers=PROD, json={"character": "bartender", "reply": "Nice place."}
+    )
+    messages, _ = model.calls[0]
+    assert {"role": "assistant", "content": "Hey."} in messages
+    assert note not in json.dumps(messages)

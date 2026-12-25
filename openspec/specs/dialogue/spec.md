@@ -243,6 +243,7 @@ A conversation SHALL open with no line from the character: the view moves in and
 - WHEN the conversation opens
 - THEN that line opens it, and the three ways to begin answer it
 - AND the character remembers having said it
+- AND the AI is given that line as the character's own speech, never as part of its instructions
 
 #### Scenario: The cat introduces himself
 - GIVEN the cat meets a character for the first time, and is not in a disguise
@@ -770,6 +771,7 @@ The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and to
 - WHEN a turn requests `POST /dialogue/prompt` with `use_store: true` and posts a valid device reply to `POST /dialogue/evaluate` with `record: true`
 - THEN the backend persists the concluded turn in `DialogueStore` so subsequent server or device turns see the full conversation history
 - AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
+- AND a memory note in the device's reply is not kept
 
 ### Requirement: Character AI setting
 The game's Settings menu SHALL offer a kept "Character AI" choice: the server's AI ("AI chat") by default, a model on the player's device, or "Offline" (written chats, no AI). Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.
