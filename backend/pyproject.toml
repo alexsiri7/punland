@@ -30,7 +30,7 @@ punland-evals = "punland_api.evals.cli:main"
 punland-lines = "punland_api.evals.lines:main"
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]

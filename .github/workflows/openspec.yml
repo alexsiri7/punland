@@ -27,4 +27,4 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: lts/*
-      - run: npx -y @fission-ai/openspec@latest validate --specs --strict
+      - run: npx -y @fission-ai/openspec@2.4.2 validate --specs --strict

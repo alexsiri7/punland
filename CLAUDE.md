@@ -42,14 +42,14 @@ npm run video:promo   # records videos/promo.mp4: the trailer montage of scripts
 
 # backend
 cd backend
-python3 -m venv .venv && . .venv/bin/activate   # or: uv venv && uv pip install -e ".[dev]"
-pip install -e ".[dev]"
+uv sync --locked --extra dev && . .venv/bin/activate   # the versions in uv.lock, as CI and the Docker image install
+                      # after changing pyproject.toml's dependencies: uv lock
 ruff check . && ruff format --check .
 pytest
 punland-api           # uvicorn on $PORT (default 8000)
 ```
 
-CI (`.github/workflows/ci.yml`) runs all of the above plus a Docker build of the backend with a `/health` probe, the unsafe-change checker's own tests, and `openspec validate --specs --strict` (`openspec.yml`). All must be green to merge. The Annie snapshots workflow (`annie-snapshots.yml`) runs after merge, on main, and is not a gate.
+CI (`.github/workflows/ci.yml`) runs all of the above plus audits for known vulnerabilities (`uv audit` on the whole backend lock, `npm audit` on the frontend's shipped dependencies, high severity and up), a Docker build of the backend with a `/health` probe, the unsafe-change checker's own tests, and `openspec validate --specs --strict` (`openspec.yml`). All must be green to merge. The Annie snapshots workflow (`annie-snapshots.yml`) runs after merge, on main, and is not a gate.
 
 ## Conversations: docs/CONVERSATIONS.md
 
