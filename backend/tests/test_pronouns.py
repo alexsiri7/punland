@@ -81,6 +81,14 @@ def test_every_packaged_sheet_has_pronouns() -> None:
     assert characters["bartender"].pronouns == "she"
 
 
+def test_someone_named_only_in_the_line_leading_in_has_pronouns() -> None:
+    nina = sheet("bartender", "Nina", "You are the bartender.", pronouns="she")
+    cop = sheet("cop", "Beet cop", "You walk the beat.")
+    cast = attach_people({"bartender": nina, "cop": cop}, ())
+    prompt = prepare(cast["cop"], Conversation(), None, said="Have you met Nina?")
+    assert "Nina (the bartender): she/her" in prompt.messages[0]["content"]
+
+
 def test_strangers_do_not_leak_their_secret_name_in_pronouns_brief() -> None:
     chef = sheet("chef", "Gordon Ram-sey", "You are the chef. Ask the bartender for milk.")
     cast = attach_people({"chef": chef}, people_from_content(CONTENT, "characters.json"))
