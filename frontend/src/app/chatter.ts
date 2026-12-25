@@ -23,8 +23,8 @@ export function overhearing(
   now: {
     /** Whether a line is up. */
     saying(): boolean;
-    /** Whether something over the room holds the player's input. */
-    locked(): boolean;
+    /** Whether something over the room, such as a panel or a chat's drawer, keeps its characters' lines from the player. */
+    unheard(): boolean;
     /** Whether the player asked for reduced motion. */
     still(): boolean;
   },
@@ -39,7 +39,7 @@ export function overhearing(
 
   /** Who takes part and where, while the player may hear them; null otherwise. */
   const within = (chatter: RoomChatter) => {
-    if (now.locked() || !canOverhear(session.content, session.state, chatter)) return null;
+    if (now.unheard() || !canOverhear(session.content, session.state, chatter)) return null;
     const speakers = noticing.gathered(chatter.between);
     return speakers && inEarshot(speakers.map(({ at }) => at), noticing.player()) ? speakers : null;
   };

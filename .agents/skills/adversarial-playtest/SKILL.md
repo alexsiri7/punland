@@ -29,7 +29,7 @@ Inspect every player-facing string in the target content directory (default `fro
 - `knowledge.json` — every `questions` entry and every character's `knows` / `hints` lines
 - `chats.json` — all written offline chat stages, replies, and options
 - `characters.json` — AI `brief`, `triggers`, `deals`, `stays`, `onQuit`, and stranger descriptions
-- `rooms/*.json` — room `hint`s, hotspot `names`, `say` lines, `when` / `presentWhen` gates, and `calls`
+- `rooms/*.json` — room `hint`s, hotspot `names`, `say` lines, `when` / `presentWhen` gates, `calls`, and `chatter` (each one's `lines` and `when`)
 - `items.json` — item names, descriptions, and `onUse` / `combine` lines
 - `acts.json` — act goals, intros, and `onReach` narration
 - `conversations/*.json` — scripted conversation nodes and choices (if present)

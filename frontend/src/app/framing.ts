@@ -25,6 +25,7 @@ import type { GameSession } from "./session";
  *   itself, in the room's own view: muttering up a ladder with its back to the shop while the
  *   player picks its pocket. It looks back as the face itself does once the cutscene is over, or
  *   sooner once a `face` turns it to the player, it moves, or the room changes.
+ * - A line only overheard (`Room.chatter`) is no exchange with the player: it leaves the view as it is.
  */
 export function frameShots(
   session: GameSession,
@@ -161,6 +162,8 @@ export function frameShots(
   session.subscribe((event) => {
     switch (event.type) {
       case "said":
+        // Characters overheard talk to each other: app/chatter.ts turns them, in the room's own view.
+        if (event.overheard) return;
         // His first words to someone (a `say` with `to`): he turns to them as he says it.
         if (event.to !== undefined) facePlayerTo(hotspotOf(event.to));
         lines.say(event.line, event.by);

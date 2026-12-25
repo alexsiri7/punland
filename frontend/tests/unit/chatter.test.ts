@@ -5,6 +5,8 @@ import { playGame } from '../../src/app/game';
 import { notice } from '../../src/app/notice';
 import { patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
+import { trackPlay } from '../../src/app/telemetry';
+import { thinking } from '../../src/app/think';
 import { loadContent } from '../../src/content';
 import {
   CHATTER_APART_M,
@@ -23,10 +25,12 @@ import {
   pickChatter,
   type Room,
   type RoomChatter,
+  THINK_AFTER_MS,
   toSave,
 } from '../../src/domain';
 import { createLineQueue } from '../../src/presentation/ui/speech';
 import { apply } from '../../src/rules';
+import type { Telemetry } from '../../src/services/telemetry';
 import { editedRoom } from './fixtures/content';
 import { FakeRenderer } from './fakes/renderer';
 
@@ -130,20 +134,44 @@ describe('overhearing a line (rules)', () => {
     expect(events.map((e) => e.type)).toEqual(['hushed', 'said']);
     expect(state.saying?.by).toBe('player');
   });
+
+  it('makes way for a cutscene with no line of its own', () => {
+    const pub = structuredClone(content.rooms.pub!);
+    const goat = pub.hotspots.find((h) => h.id === 'regular-goat')!;
+    (goat as { interactions: object[] }).interactions = [{ verb: 'look', effects: [{ wait: 5_000 }] }];
+    const quiet = { ...content, rooms: { ...content.rooms, pub } };
+    let state = apply(quiet, heard, activate('regular-goat')).state;
+    for (let i = 0; i < 200 && state.cue === null; i++) {
+      expect(state.saying?.overheard).toBe('fame');
+      state = apply(quiet, state, { type: 'tick', dtMs: 100 }).state;
+    }
+    expect(state.cue).not.toBeNull();
+    expect(state.saying).toBeNull();
+  });
+
+  it('does not hold up what a watch has to say', () => {
+    const late = { ...content, watches: [{ id: 'late', when: [{ flag: 'late' }], effects: [{ say: 'Is that the time?' }] }] } as Content;
+    const { events } = apply(late, { ...heard, due: ['late'] }, { type: 'tick', dtMs: 0 });
+    expect(events.filter((e) => e.type === 'hushed' || e.type === 'said')).toEqual([
+      { type: 'hushed' },
+      expect.objectContaining({ type: 'said', line: 'Is that the time?' }),
+    ]);
+  });
 });
 
 describe('overhearing them in the pub (app)', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  function start(chatter: RoomChatter, over: Partial<GameState> = {}, still = false, pub?: Room) {
+  function start(chatter: RoomChatter, given: Partial<GameState> = {}, still = false, pub?: Room) {
     const content = pub ? { ...story, rooms: { ...story.rooms, pub } } : withChatter(chatter);
-    const session = new GameSession(content, inPub(content, over), { save: async () => {} });
+    const session = new GameSession(content, inPub(content, given), { save: async () => {} });
     const renderer = new FakeRenderer();
     const rounds = patrols(session, renderer, () => 0);
     const noticing = notice(session, renderer, rounds);
     animate(session, (who, clip) => renderer.play(who, clip));
     let up = false;
+    const over = { panel: false };
     const queue = createLineQueue((line) => (up = line !== null));
     const heard: string[] = [];
     session.subscribe((event) => {
@@ -152,7 +180,7 @@ describe('overhearing them in the pub (app)', () => {
         queue.say(event.line, event.by);
       } else if (event.type === 'hushed') queue.hush();
     });
-    const driver = overhearing(session, renderer, rounds, noticing, { saying: () => up, locked: () => false, still: () => still });
+    const driver = overhearing(session, renderer, rounds, noticing, { saying: () => up, unheard: () => over.panel, still: () => still });
     rounds.shown();
     noticing.shown();
     const frames = (ms: number) => {
@@ -165,7 +193,19 @@ describe('overhearing them in the pub (app)', () => {
     };
     const clips = (who: string) => renderer.calls.flatMap((c) => (c.method === 'play' && c.who === who ? [c.clip] : []));
     const facing = (who: string) => renderer.calls.flatMap((c) => (c.method === 'face' && c.hotspot === who ? [c.toward] : []));
-    return { session, renderer, rounds, heard, frames, clips, facing };
+    return { session, renderer, rounds, over, heard, frames, clips, facing };
+  }
+
+  /** A chatter of a crow on its rounds and a regular at the bar, and their pub. */
+  function crowAndGoat() {
+    const CROW = 'third-crow' as CharacterId;
+    const GOAT = 'pub-regular-goat' as CharacterId;
+    const chatter = fame({ between: [CROW, GOAT], lines: [{ by: CROW, say: 'Caw.' }, { by: GOAT, say: 'Quite.' }] });
+    // Its rounds barely pause, so that only the chatter can keep it.
+    const pub = structuredClone(withChatter(chatter).rooms.pub!);
+    const crow = pub.hotspots.find((h) => h.id === 'third-crow')!.target as { patrol: object };
+    crow.patrol = { path: [{ x: 1.2, y: -0.6 }, { x: 0.6, y: -1.2 }], pauseMs: 300 };
+    return { chatter, pub };
   }
 
   it('says the lines in turn, the two turned to each other, one talking and the other listening', () => {
@@ -205,6 +245,69 @@ describe('overhearing them in the pub (app)', () => {
     expect(heard).toHaveLength(3);
   });
 
+  it('comes again after 45 s when it does not say', () => {
+    const { heard, frames } = start(fame());
+    frames(6_500);
+    expect(heard).toHaveLength(2);
+    frames(43_000);
+    expect(heard).toHaveLength(2);
+    frames(4_000);
+    expect(heard).toHaveLength(3);
+  });
+
+  it('waits, unspent, while something is over the room', () => {
+    const { session, over, heard, frames } = start(fame({ once: true }));
+    over.panel = true;
+    frames(10_000);
+    expect(heard).toEqual([]);
+    expect(session.state.fired).toEqual([]);
+    over.panel = false;
+    frames(4_000);
+    expect(heard).toHaveLength(2);
+  });
+
+  it("keeps the two from their table's idle chatter meanwhile", () => {
+    const idle = (clips: string[]) => clips.filter((clip) => clip === 'chat' || clip === 'laugh' || clip === 'drink');
+    const long = fame({ lines: Array.from({ length: 10 }, (_, i) => ({ by: i % 2 ? FOX : BADGER, say: `Line ${i}.` })) });
+    const { over, heard, frames, clips } = start(long);
+    over.panel = true;
+    frames(20_000);
+    // Without their lines, they do.
+    expect(idle([...clips('regular-badger'), ...clips('regular-fox')])).not.toEqual([]);
+    over.panel = false;
+    frames(100);
+    expect(heard).toHaveLength(1);
+    const before = { badger: clips('regular-badger').length, fox: clips('regular-fox').length };
+    frames(25_000);
+    expect(heard.length).toBeGreaterThan(8);
+    expect(idle([...clips('regular-badger').slice(before.badger), ...clips('regular-fox').slice(before.fox)])).toEqual([]);
+  });
+
+  it('waits for one who is walking to stand still', () => {
+    const { chatter, pub } = crowAndGoat();
+    const { over, heard, frames, rounds } = start(chatter, { at: { x: 2.5, y: -0.6 } }, false, pub);
+    const walking = () => rounds.activity?.('third-crow')?.walking ?? false;
+    over.panel = true;
+    for (let t = 0; t < 60_000 && !walking(); t += 100) frames(100);
+    over.panel = false;
+    let walked = 0;
+    for (; walked < 60_000 && walking(); walked += 100) {
+      expect(heard).toEqual([]);
+      frames(100);
+    }
+    expect(walked).toBeGreaterThan(300);
+    frames(200);
+    expect(heard).toEqual(['Caw.']);
+  });
+
+  it('leaves out one who is busy on stage', () => {
+    const pub = structuredClone(withChatter(fame()).rooms.pub!);
+    (pub.hotspots.find((h) => h.id === 'regular-fox')!.target as { pose: string }).pose = 'play';
+    const { heard, frames } = start(fame(), {}, false, pub);
+    frames(5_000);
+    expect(heard).toEqual([]);
+  });
+
   it('stops as the player talks to one of them, unspent', () => {
     const { session, heard, frames } = start(fame({ once: true }), { at: { x: -2.4, y: -1.85 } });
     frames(1_000);
@@ -217,13 +320,7 @@ describe('overhearing them in the pub (app)', () => {
   });
 
   it('keeps one on its rounds only until its last line is over', () => {
-    const CROW = 'third-crow' as CharacterId;
-    const GOAT = 'pub-regular-goat' as CharacterId;
-    const chatter = fame({ between: [CROW, GOAT], lines: [{ by: CROW, say: 'Caw.' }, { by: GOAT, say: 'Quite.' }] });
-    // Its rounds barely pause, so that only the chatter can keep it.
-    const pub = structuredClone(withChatter(chatter).rooms.pub!);
-    const crow = pub.hotspots.find((h) => h.id === 'third-crow')!.target as { patrol: object };
-    crow.patrol = { path: [{ x: 1.2, y: -0.6 }, { x: 0.6, y: -1.2 }], pauseMs: 300 };
+    const { chatter, pub } = crowAndGoat();
     const { heard, frames, rounds } = start(chatter, { at: { x: 2.5, y: -0.6 } }, false, pub);
     for (let t = 0; t < 60_000 && heard.length === 0; t += 100) frames(100);
     expect(heard).toEqual(['Caw.']);
@@ -263,6 +360,106 @@ describe('tapping the room on a touch screen (game)', () => {
     expect(container.dataset.say).toBe('Hm.');
     expect(game.state.walk?.target).toEqual({ x: 500, y: 585 });
     container.remove();
+  });
+});
+
+describe('what overhearing leaves alone', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+  const overhear: Command = { type: 'overhear', chatter: 'fame', line: 0 };
+
+  it('lets the cat left standing about go on to think of what to do', () => {
+    const content = withChatter(fame());
+    const session = new GameSession(content, inPub(content), { save: async () => {} });
+    const thoughts: string[] = [];
+    session.subscribe((event) => {
+      if (event.type === 'said' && event.thought) thoughts.push(event.line);
+    });
+    const think = thinking(session, () => false);
+    for (let t = 0; t < THINK_AFTER_MS; t += 100) {
+      if (t % 20_000 === 0) expect(session.dispatch(overhear)).not.toEqual([]);
+      think.frame(100);
+    }
+    expect(thoughts).toHaveLength(1);
+  });
+
+  it('is not play the player is active in', () => {
+    const content = withChatter(fame());
+    const session = new GameSession(content, inPub(content), { save: async () => {} });
+    const beats: (() => void)[] = [];
+    const page = { addEventListener: () => {}, setInterval: (beat: () => void) => beats.push(beat) } as unknown as Window;
+    const tracked: string[] = [];
+    const telemetry = { track: (kind: string) => tracked.push(kind), onLeave: () => {}, session: 's' } as unknown as Telemetry;
+    trackPlay(session, telemetry, 'new', page, false);
+    const active = () => {
+      tracked.length = 0;
+      beats.forEach((beat) => beat());
+      return tracked.includes('active');
+    };
+    expect(active()).toBe(true);
+    vi.advanceTimersByTime(60 * 60_000);
+    expect(session.dispatch(overhear)).not.toEqual([]);
+    expect(active()).toBe(false);
+    session.dispatch({ type: 'walk', to: { x: -2, y: -1 } });
+    expect(active()).toBe(true);
+  });
+});
+
+describe('overhearing them as the game shows it (game)', () => {
+  let container: HTMLElement;
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    container.remove();
+    vi.useRealTimers();
+  });
+
+  async function start(chatter: RoomChatter, over: Partial<GameState>) {
+    const content = withChatter(chatter);
+    const pub = { ...content.rooms.pub!, onStart: [] };
+    const quiet = { ...content, rooms: { ...content.rooms, pub }, watches: [] } as Content;
+    const session = new GameSession(quiet, inPub(quiet, over), { save: async () => {} });
+    container = document.createElement('div');
+    document.body.append(container);
+    const renderer = new FakeRenderer();
+    await playGame(container, session, renderer, { turn: async () => ({ line: 'Night.', options: [], ended: true }) });
+    /** What the speech line over the characters shows, each line once, over the next `ms`. */
+    const shown = async (ms: number) => {
+      const lines: string[] = [];
+      for (let t = 0; t < ms; t += 100) {
+        await vi.advanceTimersByTimeAsync(100);
+        renderer.step(100);
+        const speech = container.querySelector<HTMLElement>('.speech')!;
+        if (!speech.hidden && speech.textContent !== lines.at(-1)) lines.push(speech.textContent!);
+      }
+      return lines;
+    };
+    return { session, renderer, shown };
+  }
+
+  // Scenario: No close-up on those overheard
+  it("keeps the room's own view, and turns nobody to the player", async () => {
+    // Side by side with the seated two, the player would be turned to instead of filmed close up.
+    for (const seated of [undefined, 'stool-1']) {
+      const { renderer, shown } = await start(fame(), seated === undefined ? {} : { seated });
+      expect(await shown(7_000)).toEqual(fame().lines.map((line) => line.say));
+      expect(renderer.calls.filter((c) => c.method === 'setCloseUp')).toEqual([]);
+      expect(renderer.calls.filter((c) => c.method === 'face' && (c.toward === 'player' || c.hotspot === 'player'))).toEqual([]);
+      container.remove();
+    }
+  });
+
+  // Scenario: Chatter beside a finished chat
+  it("waits until the player leaves a finished chat's drawer, then shows every line", async () => {
+    const { session, shown } = await start(fame({ once: true }), { at: { x: -2.4, y: -1.85 } });
+    session.dispatch({ type: 'activate', hotspot: 'regular-fox' as HotspotId });
+    await shown(5_000);
+    const drawer = container.querySelector<HTMLElement>('.dialogue')!;
+    expect([drawer.hidden, session.state.talking]).toEqual([false, undefined]);
+    await shown(20_000);
+    expect(session.state.fired).toEqual([]);
+    container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
+    expect(await shown(15_000)).toEqual(expect.arrayContaining(fame().lines.map((line) => line.say)));
+    expect(session.state.fired).toEqual(['chatter:pub/fame']);
   });
 });
 
