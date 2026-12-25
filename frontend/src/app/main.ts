@@ -110,7 +110,7 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
   const session = new GameSession(game.content, state.state, NO_SAVES);
   // Track Annie / draft playtests on dev too so the playtest log is recorded and exportable.
   const tracker = trackPlay(session, new Telemetry(game.id), 'draft');
-  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log, annie);
+  await playGame(container, session, await createRenderer(game.registry), dialogue, beginOf(start), devStore(), characterAi, undefined, tracker.log, annie, game.warnings);
 }
 
 /** The title screen for `game`: New game, or Continue its save. */
@@ -136,7 +136,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
       // What the player does, for finding where players get stuck, and Settings' Send feedback.
       const tracker = trackPlay(session, new Telemetry(game.id), save ? 'continue' : 'new');
       // A new game begins with its act's onStart; a resumed one doesn't play it again.
-      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log, annie);
+      await playGame(container, session, await createRenderer(registry), dialogue, save ? {} : { opening: true }, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
     },
     ...(__DRAFTS__ && { presets: titlePresets(game, container, dialogue, annie) }),
   });
@@ -160,7 +160,7 @@ function titlePresets(game: Game, container: HTMLElement, dialogue: DialogueBack
         document.title = `${game.name} (preset)`;
         const session = new GameSession(game.content, result.state, NO_SAVES);
         const tracker = trackPlay(session, new Telemetry(game.id), 'preset');
-        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log, annie);
+        await playGame(container, session, await createRenderer(game.registry), dialogue, result.begin, devStore(), characterAi, tracker, tracker.log, annie, game.warnings);
       },
     };
   });

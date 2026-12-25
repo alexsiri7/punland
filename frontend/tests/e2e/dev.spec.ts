@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
   arrive,
+  bundleUrl,
   clickHotspot,
   content,
   continueGame,
@@ -10,9 +11,11 @@ import {
   expectReached,
   game,
   inventoryItem,
+  lighthouse,
   openInventory,
   openMap,
   seedSave,
+  serveBundle,
   skipLines,
   startOutsidePub,
   stubDialogue,
@@ -292,4 +295,19 @@ test('Stepping back in a cutscene', async ({ page }) => {
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   await say('Punland! Finally here!');
   await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
+});
+
+test('A line with a number in it', async ({ page }) => {
+  // Requirement: Dev mode shows content warnings. The game plays, and the warning is in a tab of its own.
+  const bundle = lighthouse((json) => {
+    json['content/says.json'] = { says: [{ text: 'The beacon can be seen for 12 miles.' }] };
+  });
+  await serveBundle(page, 'lighthouse', bundle);
+  await page.goto(bundleUrl('lighthouse'));
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(game(page)).toHaveAttribute('data-scene', 'jetty');
+  await page.getByRole('button', { name: /^Dev mode/ }).click();
+  await devTab(page, 'Warnings');
+  const warnings = page.getByRole('region', { name: 'Dev: content warnings' });
+  await expect(warnings.getByRole('listitem')).toHaveText([/content\/says\.json says\[0\]\.text/]);
 });

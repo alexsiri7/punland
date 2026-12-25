@@ -1,5 +1,5 @@
 import type { Content } from '../domain/content';
-import { type ContentFiles, readContent } from './validate';
+import { type ContentFiles, type ContentIssue, readContent } from './validate';
 
 export type { ContentFiles, ContentIssue, ContentResult, ReadOptions } from './validate';
 export { CONDITIONS, readContent, validateContent } from './validate';
@@ -28,12 +28,18 @@ const files: ContentFiles = Object.fromEntries(
 );
 
 /**
- * The worlds, rooms, items, characters, objects, stats and acts, checked: the real content files, or `given` in their place.
+ * The worlds, rooms, items, characters, objects, stats and acts, checked, with what the validator warns the
+ * story's author of: the real content files, or `given` in their place.
  * Content that doesn't hold together throws, listing every problem by file and field.
  */
-export function loadContent(given: ContentFiles = files): Content {
-  const { content, issues } = readContent(given);
-  if (content) return content;
+export function readBuiltIn(given: ContentFiles = files): { content: Content; warnings: readonly ContentIssue[] } {
+  const { content, issues, warnings } = readContent(given);
+  if (content) return { content, warnings };
   const problems = issues.map(({ file, field, message }) => `  ${file}${field ? ` ${field}` : ''}: ${message}`);
   throw new Error(`The content doesn't hold together:\n${problems.join('\n')}`);
+}
+
+/** readBuiltIn's content alone. */
+export function loadContent(given?: ContentFiles): Content {
+  return readBuiltIn(given).content;
 }

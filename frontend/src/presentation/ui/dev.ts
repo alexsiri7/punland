@@ -79,6 +79,25 @@ export interface DevTools {
   frame(): void;
 }
 
+/** What the validator warns the story's author of (scenes spec, "Dev mode shows content warnings"), for a tab of the column. */
+export function warningList(doc: Document, warnings: readonly string[]): HTMLElement {
+  const section = doc.createElement('section');
+  section.className = 'dev-warnings';
+  section.setAttribute('aria-label', 'Dev: content warnings');
+  const heading = doc.createElement('h3');
+  heading.textContent = `Content warnings (${warnings.length})`;
+  const list = doc.createElement('ul');
+  list.append(
+    ...warnings.map((warning) => {
+      const entry = doc.createElement('li');
+      entry.textContent = warning;
+      return entry;
+    }),
+  );
+  section.append(heading, list);
+  return section;
+}
+
 /**
  * Dev mode (scenes spec, "Dev mode"), on the dev site and in local builds only: a Dev button at
  * the scene's top right turns it on and off. On, a column beside the game (outside the scene, so

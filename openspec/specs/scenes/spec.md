@@ -1215,6 +1215,14 @@ The dev column SHALL show one part at a time, picked by tabs: the items, the pla
 - WHEN dev mode is on and the player picks the band's tab
 - THEN the band's state is shown and the items are not, and the tools are still there
 
+### Requirement: Dev mode shows content warnings
+Where the game's content loads with warnings, the dev column SHALL list them in a tab of their own, each with its file and field, whether the game is the built-in one, a bundle or a Play from Annie. Without warnings there SHALL be no such tab.
+
+#### Scenario: A line with a number in it
+- GIVEN a game with a digit in a `says` line
+- WHEN it is played with dev mode on and the Warnings tab is picked
+- THEN the game plays, and the warning is listed with the line's file and field
+
 ### Requirement: Dev mode's chat tab opens by itself
 When a conversation starts with dev mode on, the character's tab SHALL open by itself, and the tab before it SHALL come back once it is over, unless the player picked one meanwhile.
 
