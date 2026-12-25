@@ -101,7 +101,7 @@ The player character SHALL NOT walk through a character or prop that a present h
 - THEN the room's floor has a dent round it, and the character walks round both the dent and whoever stands in front of it
 
 ### Requirement: Skipping a line
-Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. In a cutscene it SHALL also cut short whatever the cutscene waits for to play out (someone walking, going through a door, a fade, a title card, a pause): that is over at once, everyone where it would have left them, and the cutscene goes on. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else.
+Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. In a cutscene it SHALL also cut short whatever the cutscene waits for to play out (someone walking, going through a door, a fade, a title card, a pause): that is over at once, everyone where it would have left them, and the cutscene goes on. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else, unless the line is only overheard ("Overheard chatter"): that tap SHALL walk or activate as ever.
 
 #### Scenario: Skipping
 - WHEN a line is up and the player presses "."
@@ -119,7 +119,7 @@ While a cutscene plays, a Skip button SHALL show over the scene, beside the conv
 - THEN the cutscene is over at once, its effects done, and the player can play
 
 #### Scenario: Skipping with a tap
-- WHEN a line is up, also in a cutscene, and the player taps the room on a touch screen
+- WHEN a line is up that is not only overheard, also in a cutscene, and the player taps the room on a touch screen
 - THEN the next line, or what comes after, follows at once, and the tap neither walks nor activates anything
 
 #### Scenario: Tapping while a line is overheard
@@ -1114,7 +1114,7 @@ A room MAY have `calls` (schema 1.102): a character the room does not place call
 - THEN it waits until the chat is over
 
 ### Requirement: Overheard chatter
-A room MAY have `chatter` (schema 1.104): written lines that characters placed in it say to each other, without the AI. One SHALL play while its conditions hold, all its characters are in the room within 3 m of each other, none walking or busy, and the player is within 6 m of each and in no chat, cutscene, choice or panel. They SHALL turn to each other, and stay where they are only until the last line is over.
+A room MAY have `chatter` (schema 1.104): written lines that characters placed in it say to each other, without the AI. One SHALL play while its conditions hold, all its characters are in the room within 3 m of each other, none walking or busy, and the player is within 6 m of each and in no chat, cutscene, choice or panel, nor with the drawer of a chat that is over still up. They SHALL turn to each other, in the room's own view with no close-up, and stay where they are only until the last line is over.
 
 #### Scenario: Overhearing two regulars
 - GIVEN a chatter between two regulars at a table in the pub
@@ -1128,6 +1128,15 @@ A room MAY have `chatter` (schema 1.104): written lines that characters placed i
 #### Scenario: Talking to one of them
 - WHEN the player sets off to one of those talking, or anything else is said
 - THEN their chatter stops at once
+
+#### Scenario: No close-up on those overheard
+- WHEN a line is overheard
+- THEN the room keeps its own view, and nobody turns to the player
+
+#### Scenario: Chatter beside a finished chat
+- GIVEN a chat that is over, its drawer still up, beside two characters with a chatter
+- WHEN the player leaves the drawer
+- THEN their chatter plays from its first line, and none of it was spent before
 
 ### Requirement: Which chatter is overheard
 One chatter SHALL play at a time: of those that could, the one with the most conditions, and each again only its `everyMs` (45 s when left out) after it ended. One marked `once` SHALL be heard to its end once a game, which the save keeps. Overhearing a character SHALL NOT count as talking with them.
