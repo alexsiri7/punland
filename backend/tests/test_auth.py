@@ -32,7 +32,7 @@ NONCE = "a-nonce-of-sixteen-or-more"
 PROD = "https://punland.interstellarai.net"
 APP = "https://localhost"
 DEV = "https://punland-dev.pages.dev"
-DEV_APP = "https://dev.punland.app"
+DEV_APP = "https://punland-dev-app.interstellarai.net"
 SAVE = {"version": 1, "room": "pub-interior", "savedAt": "2026-12-03T12:00:00.000Z"}
 
 

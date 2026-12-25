@@ -32,15 +32,24 @@ def test_cors_allows_android_app_origin_in_production(monkeypatch: pytest.Monkey
     prod_settings = Settings.from_env()
     assert "https://localhost" in prod_settings.cors_origins
     assert "https://localhost" not in prod_settings.dev_origins
-    assert "https://dev.punland.app" in prod_settings.cors_origins
-    assert "https://dev.punland.app" in prod_settings.dev_origins
+    assert "https://punland-dev-app.interstellarai.net" in prod_settings.cors_origins
+    assert "https://punland-dev-app.interstellarai.net" in prod_settings.dev_origins
     prod = TestClient(create_app(prod_settings))
     res = prod.get("/health", headers={"Origin": "https://localhost"})
     assert res.headers["access-control-allow-origin"] == "https://localhost"
     assert prod.app.state.auth.site("https://localhost") == "prod"
-    dev_res = prod.get("/health", headers={"Origin": "https://dev.punland.app"})
-    assert dev_res.headers["access-control-allow-origin"] == "https://dev.punland.app"
-    assert prod.app.state.auth.site("https://dev.punland.app") == "dev"
+    dev_res = prod.get("/health", headers={"Origin": "https://punland-dev-app.interstellarai.net"})
+    assert (
+        dev_res.headers["access-control-allow-origin"]
+        == "https://punland-dev-app.interstellarai.net"
+    )
+    assert prod.app.state.auth.site("https://punland-dev-app.interstellarai.net") == "dev"
+    # The dev app's former origin, under a domain not known to be the owner's.
+    former = "https://dev.punland.app"
+    assert former not in prod_settings.cors_origins
+    assert former not in prod_settings.dev_origins
+    former_res = prod.get("/health", headers={"Origin": former})
+    assert "access-control-allow-origin" not in former_res.headers
 
 
 def test_cors_rejects_other_origins(client: TestClient) -> None:

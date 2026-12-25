@@ -43,7 +43,7 @@ frontend/src/
     theme.ts     design tokens (palette, fonts, sizes); fonts.ts; style.css
     three3d/     the 3D renderer: the ONLY folder that imports `three` (from B2)
   app/           composition root: main.ts boot, the game to play (games.ts: built in or a bundle), title screen, GameSession, data-* mirror, autosave wiring, renderer choice, dev store & Character AI wiring (dev.ts), dev-only AI lab (aiLab.ts)
-frontend/capacitor.config.ts  Capacitor config (`net.interstellarai.punland` / `https://localhost` for prod; `net.interstellarai.punland.dev` / `https://dev.punland.app` when `PUNLAND_APP_DEV=1`)
+frontend/capacitor.config.ts  Capacitor config (`net.interstellarai.punland` / `https://localhost` for prod; `net.interstellarai.punland.dev` / `https://punland-dev-app.interstellarai.net` when `PUNLAND_APP_DEV=1`)
 frontend/android/             Capacitor Android shell (`prod` and `dev` Gradle product flavors, `@capacitor/local-llm`, sensorLandscape, immersive fullscreen, keep-screen-on, minSdk 28, env-driven release signing & versioning); synced by `npm run build:app` (`PUNLAND_APP=1`) and `npm run build:app:dev` (`PUNLAND_APP=1 PUNLAND_APP_DEV=1`)
 ```
 
