@@ -91,13 +91,16 @@ async def fake_exchange(code: str, redirect_uri: str) -> str:
     return code
 
 
-def app_client(tmp_path: Path | None = None, collaborators: Collaborators | None = None, **kw):
+def app_client(
+    tmp_path: Path | None = None, collaborators: Collaborators | None = None, used=None, **kw
+):
     database = {"database_url": f"sqlite:///{tmp_path}/saves.db"} if tmp_path else {}
     return TestClient(
         create_app(
             settings(**database, **kw),
             keys=auth.GoogleKeys(fetch=fake_google),
             collaborators=collaborators or annie(set()),
+            used=used or auth.UsedSignIns(settle=0),
             exchange=fake_exchange,
         )
     )
@@ -114,6 +117,12 @@ def sign_in_idtoken(client: TestClient, token: str, origin: str | None = APP, no
     return client.post(
         "/auth/google/idtoken", headers=headers, json={"credential": token, "nonce": nonce}
     )
+
+
+def fresh_idtoken(client: TestClient, origin: str | None = APP, **claims: object):
+    """A sign-in as the app makes it: a new nonce every time."""
+    nonce = uuid.uuid4().hex
+    return sign_in_idtoken(client, google_token(nonce=nonce, **claims), origin, nonce)
 
 
 def bearer(session: dict, origin: str = PROD) -> dict[str, str]:
@@ -496,7 +505,7 @@ def test_signing_in_with_id_token_gives_a_prod_session_and_shares_saves(tmp_path
     with app_client(tmp_path) as client:
         web = sign_in(client, google_token()).json()
         assert client.put("/saves", headers=bearer(web), json=SAVE).status_code == 204
-        res = sign_in_idtoken(client, google_token(), origin=APP)
+        res = fresh_idtoken(client, origin=APP)
         assert res.status_code == 200
         app_session = res.json()
         assert app_session["site"] == "prod"
@@ -532,12 +541,9 @@ def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others
     calls: list[str] = []
     with app_client(tmp_path, collaborators=annie({"1234567890"}, calls)) as client:
         # Unknown origin is always refused.
-        assert (
-            sign_in_idtoken(client, google_token(), origin="https://evil.example").status_code
-            == 403
-        )
+        assert fresh_idtoken(client, origin="https://evil.example").status_code == 403
         # Collaborator signing in from the dev Android app (or dev site) gets a dev session.
-        dev_res = sign_in_idtoken(client, google_token(), origin=DEV_APP)
+        dev_res = fresh_idtoken(client, origin=DEV_APP)
         assert dev_res.status_code == 200
         dev_session = dev_res.json()
         assert dev_session["site"] == "dev"
@@ -555,14 +561,14 @@ def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others
             == 200
         )
         # Non-collaborator is refused with DEV_ONLY on dev origins.
-        stranger = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV_APP)
+        stranger = fresh_idtoken(client, origin=DEV_APP, sub="not-a-collab")
         assert stranger.status_code == 403
         assert stranger.json()["detail"] == auth.DEV_ONLY
-        stranger_web_dev = sign_in_idtoken(client, google_token(sub="not-a-collab"), origin=DEV)
+        stranger_web_dev = fresh_idtoken(client, origin=DEV, sub="not-a-collab")
         assert stranger_web_dev.status_code == 403
         assert stranger_web_dev.json()["detail"] == auth.DEV_ONLY
         # Prod app origin stays site=prod (no collaborator check) and has separate saves.
-        prod_app = sign_in_idtoken(client, google_token(), origin=APP)
+        prod_app = fresh_idtoken(client, origin=APP)
         assert prod_app.status_code == 200 and prod_app.json()["site"] == "prod"
         assert client.get("/saves", headers=bearer(prod_app.json(), APP)).status_code == 204
         assert (
@@ -574,8 +580,45 @@ def test_id_token_sign_in_issues_dev_session_for_collaborator_and_refuses_others
             == 403
         )
         # Allowed with no Origin header as well (e.g. non-WebView native client), always site=prod.
-        res = sign_in_idtoken(client, google_token(), origin=None)
+        res = fresh_idtoken(client, origin=None)
         assert res.status_code == 200 and res.json()["site"] == "prod"
+
+
+def test_a_used_google_sign_in_is_refused() -> None:
+    # Scenario: Used Google sign-in refused.
+    with app_client(collaborators=annie({"1234567890"})) as client:
+        token = google_token()
+        assert sign_in_idtoken(client, token).status_code == 200
+        # Nor written another way (padded base64 is the same signature), nor from another origin.
+        for again in (token, token + "=="):
+            for origin in (APP, DEV_APP, None):
+                assert sign_in_idtoken(client, again, origin=origin).status_code == 401
+        # The player's next sign-in is a new one.
+        assert fresh_idtoken(client).status_code == 200
+
+
+@pytest.mark.parametrize("first", [sign_in, sign_in_idtoken])
+def test_a_google_token_annie_was_sent_is_refused(first) -> None:
+    # Scenario: Used Google sign-in refused. Spent before Annie is asked, so even a sign-in she
+    # refuses leaves nothing to trade.
+    with app_client(collaborators=annie(set())) as client:
+        token = google_token()
+        assert first(client, token, origin=DEV).status_code == 403
+        assert sign_in_idtoken(client, token, origin=None).status_code == 401
+
+
+def test_a_used_google_sign_in_is_refused_after_a_restart() -> None:
+    # Scenario: Used Google sign-in refused (after the API restarts).
+    now = time.time()
+    token = google_token()
+    with app_client() as client:
+        assert sign_in_idtoken(client, token).status_code == 200
+    with app_client(used=auth.UsedSignIns(clock=lambda: now)) as client:
+        assert sign_in_idtoken(client, token).status_code == 401
+        # The website's sign-in, whose token the API itself gets from Google, isn't held up.
+        assert sign_in(client, google_token()).status_code == 200
+    with app_client(used=auth.UsedSignIns(clock=lambda: now - auth.SETTLE - 1)) as client:
+        assert fresh_idtoken(client).status_code == 200
 
 
 def test_id_token_sign_in_unavailable_when_unset_or_google_down() -> None:

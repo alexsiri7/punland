@@ -14,6 +14,12 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   Google's keys (signature, `aud`, `iss`, `exp`, the nonce, `email_verified`) and answers `{"token", "expires_at", "name", "email", "site"}`. The token is
   the API's own session: send it as `Authorization: Bearer <token>`. It holds only the account's
   `sub` and the site; the database keys saves by a UUID derived from `sub`, never the email.
+- `POST /auth/google/idtoken` `{"credential", "nonce"}` is the Android app's sign-in: the ID token
+  itself, checked and answered the same way. Each Google sign-in gives a session here once; one
+  already used here or at `/auth/google` gets 401. The used ones are kept in memory, so the API
+  must stay one process, and ID tokens issued before it started or in the minute after are refused
+  too (`SETTLE` in `auth.py`, tied to `healthcheckTimeout` in `railway.toml`): for up to a minute
+  after a start, signing in from the Android app can fail and has to be tried again.
 - From dev origins (`PUNLAND_DEV_ORIGINS`, default `https://punland-dev.pages.dev` and the dev
   Android app `https://dev.punland.app`, told by the `Origin` header) only Annie's collaborators
   sign in (both via `/auth/google` and native Android `/auth/google/idtoken`): the API passes the
