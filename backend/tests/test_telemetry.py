@@ -59,17 +59,22 @@ def refuse(action: str, table: str) -> sa.TextClause:
     )
 
 
-def send_event(client: TestClient, ago: dt.timedelta = dt.timedelta()) -> int:
+def send_event(
+    client: TestClient, ago: dt.timedelta = dt.timedelta(), data: dict | None = None
+) -> int:
     """One event, from an account of its own."""
     now = int(time.time() * 1000)
-    body = batch({"kind": "tick", "t": now - int(ago.total_seconds() * 1000)}, sent=now)
+    then = now - int(ago.total_seconds() * 1000)
+    body = batch({"kind": "tick", "t": then, "data": data or {}}, sent=now)
     headers = signed_in(str(uuid.uuid4()))
     return client.post("/telemetry", headers=headers, json=body).status_code
 
 
-def send_feedback(client: TestClient, headers: dict[str, str] | None = None) -> int:
+def send_feedback(
+    client: TestClient, headers: dict[str, str] | None = None, context: dict | None = None
+) -> int:
     """A report from the account, or from one of its own."""
-    body = {"session": "s", "game": "g", "message": "hi"}
+    body = {"session": "s", "game": "g", "message": "hi", "context": context or {}}
     headers = headers or signed_in(str(uuid.uuid4()))
     return client.post("/feedback", headers=headers, json=body).status_code
 
@@ -199,6 +204,24 @@ def test_full_storage_takes_no_more_play_data_but_still_saves(
     assert len(rows(database, saves.feedback)) == 1
 
 
+def test_what_events_and_reports_carry_fills_the_storage(
+    database: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Requirement: Bounded play data. The first of these fits, counted at 4 times its text; a
+    # second doesn't, whether the first was counted as it was written or read after a restart.
+    monkeypatch.setattr(telemetry, "MAX_EVENTS_BYTES", 5000)
+    monkeypatch.setattr(telemetry, "MAX_FEEDBACK_BYTES", 5000)
+    carried = {"x": "y" * 1000}
+    with TestClient(create_app(database)) as client:
+        assert [send_event(client, data=carried) for _ in range(2)] == [204] * 2
+        assert [send_feedback(client, context=carried) for _ in range(2)] == [201, 507]
+        assert len(rows(database, saves.play_events)) == 1
+    with TestClient(create_app(database)) as client:
+        assert send_event(client, data=carried) == 204
+        assert send_feedback(client, context=carried) == 507
+    assert len(rows(database, saves.play_events)) == 1
+
+
 def test_pruned_events_make_room_for_new_ones(
     database: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -214,7 +237,7 @@ def test_pruned_events_make_room_for_new_ones(
     assert [r["kind"] for r in rows(database, saves.play_events)] == ["tick"]
 
 
-def test_a_failed_prune_is_tried_again_on_the_next_write(database: Settings) -> None:
+def test_a_failed_prune_costs_no_event_and_is_tried_again(database: Settings) -> None:
     expired = dt.datetime.now(dt.UTC) - dt.timedelta(days=telemetry.RETAIN_DAYS + 1)
     old = {"at": expired, "account": uuid.uuid4(), "site": PROD, "session": "s", "game": "g"}
     execute(
@@ -223,10 +246,11 @@ def test_a_failed_prune_is_tried_again_on_the_next_write(database: Settings) -> 
         refuse("DELETE", "play_events"),
     )
     with TestClient(create_app(database)) as client:
-        assert send_event(client) == 503
+        assert send_event(client) == 204
+        assert [r["kind"] for r in rows(database, saves.play_events)] == ["old", "tick"]
         execute(database, sa.text("DROP TRIGGER no_play_events"))
         assert send_event(client) == 204
-    assert [r["kind"] for r in rows(database, saves.play_events)] == ["tick"]
+    assert [r["kind"] for r in rows(database, saves.play_events)] == ["tick", "tick"]
 
 
 def test_what_could_not_be_stored_uses_up_no_limit(

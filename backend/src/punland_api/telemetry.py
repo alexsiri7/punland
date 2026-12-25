@@ -181,9 +181,10 @@ class BoundedTable:
         """Counts up to `sent` more rows today; how many the limits allow."""
         everyone, mine = f"{self._table.name}:{usage.TOTAL}", f"{self._table.name}:{account}"
         counts = usage.add(connection, day, {everyone: sent, mine: sent})
-        if counts[everyone] > self._everyone:
+        over = max(counts[mine] - self._per_account, 0)
+        if counts[everyone] - over > self._everyone:
             logger.warning("%s: the day's limit for everyone is reached", self._table.name)
-        over = max(counts[everyone] - self._everyone, counts[mine] - self._per_account, 0)
+            over = counts[everyone] - self._everyone
         if over:
             usage.add(connection, day, {everyone: -over, mine: -over})
         return max(sent - over, 0)
@@ -223,7 +224,10 @@ class BoundedTable:
 
 
 class Upkeep:
-    """Runs some work at most every `every` seconds, on the way of a write; again if it fails."""
+    """Runs some database work at most every `every` seconds, on the way of a write.
+
+    Work that fails is logged and runs again on the next write; the write goes ahead.
+    """
 
     def __init__(self, every: float) -> None:
         self._every = every
@@ -238,9 +242,9 @@ class Upkeep:
             self._last = now
         try:
             work()
-        except BaseException:
+        except sa.exc.SQLAlchemyError as error:
+            logger.warning("play data not pruned and measured: %s", type(error).__name__)
             self._last = -float("inf")
-            raise
 
 
 PROGRESSED = frozenset(
