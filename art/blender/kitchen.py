@@ -838,16 +838,19 @@ class Kitchen:
                 sides=10,
             )
             add_ellipsoid(body, (mx, TOP + 0.194, wall + 0.22), (0.010, 0.010, 0.010), "brass", u_segs=6, v_segs=4)
-        # A ribbed cream mixing bowl with a wooden spoon resting inside.
+        # A ribbed cream mixing bowl with a wooden spoon resting inside: the one Paws takes for Gordon's
+        # omelette, so a hotspot of its own (`hit_mixing-bowl`), gone from the counter once he has it.
+        bowl = self.room.body()
         add_lathe(
-            body,
+            bowl,
             1.14,
             wall + 0.38,
             [(TOP, 0.075), (TOP + 0.055, 0.155), (TOP + 0.13, 0.195), (TOP + 0.145, 0.205), (TOP + 0.145, 0.185), (TOP + 0.05, 0.135)],
             "cream",
             sides=18,
         )
-        add_tube(body, [(1.10, TOP + 0.08, wall + 0.38), (1.30, TOP + 0.28, wall + 0.42)], 0.012, "wood-warm", sides=6)
+        add_tube(bowl, [(1.10, TOP + 0.08, wall + 0.38), (1.30, TOP + 0.28, wall + 0.42)], 0.012, "wood-warm", sides=6)
+        self.room.hotspot("mixing-bowl", bowl.finish("mixing-bowl"))
         # Serving pass spot on the prep counter (`place_kitchen-hatch`, #584).
         self.room.place_node("kitchen-hatch", (0.86, TOP, wall + 0.48), facing=0)
         # The shelf over it: curved timber corbel brackets, plank, brass guard rail and jars.
