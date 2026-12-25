@@ -65,6 +65,27 @@ describe('seats in content', () => {
   });
 });
 
+describe('seats named by nested effects and outside the rooms (asset check)', () => {
+  const CHARACTERS = 'content/characters.json';
+  const nested = (effect: Json) => (json: Json) => (hotspot(json, 'bench').interactions[0].effects = [effect]);
+  const throne = [{ sit: 'throne' }];
+  const pins = [{ id: 'a', name: 'A', picture: 'pictures/station/a.webp' }, { id: 'b', name: 'B', picture: 'pictures/station/b.webp' }];
+
+  it.each<[string, string, (json: Json) => void, string]>([
+    ["a prompt's option", COACH_STATION, nested({ prompt: 'Sit?', options: [{ text: 'Yes', effects: throne }] }), 'hotspots[id=bench].interactions[0].effects[0].options[0].effects[0].sit'],
+    ["a string board's onSolved", COACH_STATION, nested({ connect: pins, links: [['a', 'b']], onSolved: throne }), 'hotspots[id=bench].interactions[0].effects[0].onSolved[0].sit'],
+    [
+      "a trigger's onFire",
+      CHARACTERS,
+      (json) => (json.characters.find((c: Json) => c.id === 'cop').triggers = [{ id: 'sat', condition: 'the cat sat', onFire: [{ effects: throne }] }]),
+      'characters[id=cop].triggers[id=sat].onFire[0].effects[0].sit',
+    ],
+  ])('refuses a missing seat in %s', (_, path, edit, field) => {
+    const issues = validateAssets(registryFile, loadContent(broken(path, edit)), modelFiles);
+    expect(issues).toEqual([{ file: path, field, message: expect.stringMatching(/"throne" is not a seat/) }]);
+  });
+});
+
 // scenes spec, "Pulling the camera back": Scenario: A pull back to a camera the scene lacks
 describe('a pull back in content', () => {
   it("refuses a camera the room's scene hasn't (asset check)", () => {

@@ -143,7 +143,9 @@ export class FakeRenderer implements Renderer {
     this.calls.push(state === undefined ? { method: 'hold', who, model } : { method: 'hold', who, model, state });
   }
 
+  /** On a place the scene lacks (one the test gave no `placePoints` for) it does nothing, as three3d. */
   placeProp(at: string, model: string | null, state?: string): void {
+    if (!Object.hasOwn(this.placePoints, at)) return;
     if (model === null) this.placed.delete(at);
     else this.placed.set(at, model);
     this.calls.push(
@@ -152,12 +154,12 @@ export class FakeRenderer implements Renderer {
   }
 
   setPropState(at: string, state: string): void {
+    if (!this.placed.has(at)) return;
     this.calls.push({ method: 'setPropState', at, state });
   }
 
-  propStates(at: string): readonly string[] | null {
-    const model = this.placed.get(at);
-    return model !== undefined ? (this.modelStates[model] ?? null) : null;
+  propStates(model: string): readonly string[] {
+    return this.modelStates[model] ?? [];
   }
 
   placePoint(at: string): FloorPoint | null {

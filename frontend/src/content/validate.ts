@@ -164,6 +164,8 @@ import {
   socketsNamed,
   type SocketShape,
   type StringPin,
+  eachCarryingStop,
+  placeFills,
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
@@ -2946,7 +2948,7 @@ function readRoom(room: Field, everywhere: Known): Room {
       };
     }),
   );
-  return {
+  const read: Room = {
     world,
     model,
     label,
@@ -2966,6 +2968,46 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(onStart !== undefined && { onStart }),
     ...(calls !== undefined && { calls }),
   };
+  checkHands(read, hotspotFields);
+  return read;
+}
+
+/**
+ * Each patrol's hands (#590): a `putDown` names what the character holds there, and a `putDown`
+ * with nothing to put down, or a `pickUp` that would replace what it holds, is warned of. It is
+ * the room's check, not the stop's: what is held comes from the stops before, and from what
+ * stands where they pick up.
+ */
+function checkHands(room: Room, hotspotFields: readonly Field[]): void {
+  const fills = placeFills(room);
+  room.hotspots.forEach(({ target }, hi) => {
+    const hotspotField = hotspotFields[hi];
+    if (!("entity" in target) || !target.patrol || !hotspotField) return;
+    const path = hotspotField.get("target").get("patrol").get("path");
+    eachCarryingStop(target.patrol, fills, ({ putDown, pickUp }, held, i, j) => {
+      const field =
+        j === undefined ? path.get(i) : path.get(i).get("from").get(j);
+      const objects = [...held].filter((object) => object !== null);
+      if (putDown !== undefined) {
+        const putDownField = field.get("putDown");
+        const other = objects.find((object) => object !== putDown.object);
+        if (other !== undefined)
+          putDownField
+            .get("object")
+            .problem(
+              `it may be holding "${other}" here: putDown must name what it holds`,
+            );
+        else if (objects.length === 0)
+          putDownField.warn("its hands are empty here, so it puts nothing down");
+      }
+      if (pickUp !== undefined && objects.length > 0)
+        field
+          .get("pickUp")
+          .warn(
+            `it may still be holding "${objects[0]}" here, which vanishes: put it down or away first`,
+          );
+    });
+  });
 }
 
 const NODE_TYPES = ["line", "choice", "action", "branch", "improv"] as const;

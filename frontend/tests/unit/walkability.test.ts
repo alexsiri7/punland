@@ -151,7 +151,7 @@ function simulateRoom(roomId: string, act: string, durationMs = 120_000, dtMs = 
     },
     setPropState() {},
     propStates() {
-      return null;
+      return [];
     },
     placePoint(at: string) {
       return anchors.places[at] ?? null;

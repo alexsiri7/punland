@@ -371,7 +371,11 @@ describe('living places round 2 runtime (rules & app)', () => {
     vi.useFakeTimers();
     container = document.createElement('div');
     document.body.append(container);
-    renderer = new FakeRenderer();
+    renderer = new FakeRenderer(undefined, {}, {
+      'table-1': { x: -1, y: -2 },
+      'table-2': { x: 1, y: -2 },
+      till: { x: 0, y: -2 },
+    });
     session = new GameSession(content, state, { save: async () => {} });
     await playGame(container, session, renderer, { turn: () => new Promise(() => {}) });
   }

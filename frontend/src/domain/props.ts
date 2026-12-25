@@ -90,13 +90,13 @@ export function setPropState(
 
 /**
  * Advances all standing props by `dtMs` on the patrol clock. A prop with `becomes` and `afterMs`
- * transitions to `HALF_STATE` (`half`) at `afterMs / 2` when `hasState(at, 'half')` holds (and
+ * transitions to `HALF_STATE` (`half`) at `afterMs / 2` when its model has that state (`hasState`) (and
  * `becomes` is not `half`), and to `becomes` at `afterMs`.
  */
 export function stepProps(
   table: PropTable,
   dtMs: number,
-  hasState: (at: PlaceId, state: PropState) => boolean = () => false,
+  hasState: (model: ModelId, state: PropState) => boolean = () => false,
 ): { props: PropTable; changes: readonly PropChange[] } {
   if (!(dtMs > 0)) return { props: table, changes: [] };
   let mutated = false;
@@ -125,7 +125,7 @@ export function stepProps(
       elapsedMs >= prop.afterMs / 2 &&
       prop.becomes !== HALF_STATE &&
       prop.state !== HALF_STATE &&
-      hasState(at, HALF_STATE)
+      hasState(prop.model, HALF_STATE)
     ) {
       changes.push({ at, state: HALF_STATE });
       next[at] = { ...prop, state: HALF_STATE, elapsedMs };

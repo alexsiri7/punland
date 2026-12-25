@@ -7,6 +7,9 @@ import {
   isPatrolPool,
   type ModelId,
   modelFileProblem,
+  type PatrolStop,
+  placeFills,
+  type PlaceFills,
   type Room,
   seatPlace,
   servicePointAt,
@@ -17,6 +20,7 @@ import {
   serviceTablePlace,
 } from '../domain';
 import { checkModel, offFloor } from './contract';
+import { eachEffect, eachNonRoomEffect } from './effects';
 import { type Glb, readGlb } from './glb';
 import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, type Registry, readRegistry } from './registry';
 
@@ -25,6 +29,12 @@ import { type AssetIssue, MODELS_FILE, type Model, type ModelKind, type Registry
  * The unit tests run it over the built-in game's models; a bundle's are checked as it loads
  * (app/games.ts), which fetches its model files to do so.
  */
+
+/** A room's scene, by the names of its nodes, and what can stand on its places. */
+interface RoomScene {
+  nodes: ReadonlySet<string>;
+  fills: PlaceFills;
+}
 
 /** The model files under public/ (models/<kind>/<id>.glb), by path. */
 export type ModelFiles = Readonly<Record<string, Uint8Array>>;
@@ -69,13 +79,17 @@ export function validateAssets(json: unknown, content: Content, files: ModelFile
   }
 
   const objectStates = new Map<string, { states: Set<string>; file: string } | null>();
+  const scenes: RoomScene[] = [];
   for (const [id, room] of Object.entries(content.rooms)) {
     const scene = model(room.model, 'scene', `content/rooms/${id}.json`, 'model');
-    if (!scene) continue;
-    const glb = glbFile(scene.model3d.file, files);
-    if (glb) issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`, registry, files, objectStates));
+    const glb = scene && glbFile(scene.model3d.file, files);
+    if (!scene || !glb) continue;
+    issues.push(...sceneIssues(id, room, content, glb, `public/${scene.model3d.file}`, registry, files, objectStates));
+    scenes.push({ nodes: new Set(glb.nodes.map((node) => node.name)), fills: placeFills(room) });
   }
-  issues.push(...nonRoomHoldStateIssues(content, registry, files, objectStates));
+  // With a scene unread (its own problem above), a seat or a place could be in it.
+  const everyScene = scenes.length === Object.keys(content.rooms).length ? scenes : null;
+  issues.push(...nonRoomIssues(content, everyScene, registry, files, objectStates));
 
   for (const entry of Object.values(registry)) issues.push(...modelFileIssues(entry, files));
   return issues;
@@ -190,7 +204,8 @@ function sceneIssues(
   }
   // Places and prop states (schema 1.45, #581): every place must exist as `place_<id>`, and every
   // state must exist as `state_<name>` on the object's model.
-  const { places, objectStateRefs, placeStateRefs, objectsAtPlace } = propsOf(room);
+  const { places, objectStateRefs, placeStateRefs } = propsOf(room);
+  const fills = placeFills(room);
   for (const { place, field } of places) {
     if (nodes.has(`place_${place}`)) continue;
     issues.push({
@@ -210,27 +225,19 @@ function sceneIssues(
     }
   }
   for (const { place, state, field } of placeStateRefs) {
-    const placed = objectsAtPlace.get(place);
-    if (placed && placed.size > 0) {
-      for (const object of placed) {
-        const info = statesForObject(object, content, registry, files, objectStates);
-        if (info && !info.states.has(state)) {
-          issues.push({
-            file: `content/rooms/${id}.json`,
-            field,
-            message: `"${state}" is not a state of ${info.file}: it has no node "state_${state}"`,
-          });
-        }
-      }
-    } else {
-      const infos = Object.keys(content.objects)
-        .map((objId) => statesForObject(objId, content, registry, files, objectStates))
-        .filter((info): info is { states: Set<string>; file: string } => info !== null);
-      if (infos.length > 0 && !infos.some((info) => info.states.has(state))) {
+    if (!nodes.has(`place_${place}`)) continue;
+    const objects = fills.get(place);
+    if (!objects) {
+      issues.push({ file: `content/rooms/${id}.json`, field, message: `nothing is ever put on "${place}" in this room, so it does nothing` });
+      continue;
+    }
+    for (const object of objects) {
+      const info = statesForObject(object, content, registry, files, objectStates);
+      if (info && !info.states.has(state)) {
         issues.push({
           file: `content/rooms/${id}.json`,
           field,
-          message: `"${state}" is not a state of any object model: no model has node "state_${state}"`,
+          message: `"${state}" is not a state of ${info.file}: it has no node "state_${state}"`,
         });
       }
     }
@@ -246,36 +253,23 @@ function sceneIssues(
   return issues;
 }
 
-/** Every place and prop state reference in a room, and which objects are placed at each place (schema 1.45, #581). */
+/** Every place and prop state reference in a room (schema 1.45, #581). */
 function propsOf(room: Room) {
   const places: { place: string; field: string }[] = [];
   const objectStateRefs: { object: string; state: string; field: string }[] = [];
   const placeStateRefs: { place: string; state: string; field: string }[] = [];
-  const objectsAtPlace = new Map<string, Set<string>>();
-  const recordPlaced = (place: string, object: string) => {
-    let set = objectsAtPlace.get(place);
-    if (!set) {
-      set = new Set();
-      objectsAtPlace.set(place, set);
-    }
-    set.add(object);
-  };
   const checkEffects = (list: readonly Effect[], at: string) =>
-    list.forEach((effect, i) => {
+    eachEffect(list, at, (effect, field) => {
       if ('propState' in effect) {
-        places.push({ place: effect.at, field: `${at}[${i}].at` });
-        placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${at}[${i}].propState` });
+        places.push({ place: effect.at, field: `${field}.at` });
+        placeStateRefs.push({ place: effect.at, state: effect.propState, field: `${field}.propState` });
       }
       if ('hold' in effect && effect.state !== undefined) {
-        objectStateRefs.push({ object: effect.hold, state: effect.state, field: `${at}[${i}].state` });
-      }
-      if ('compose' in effect && effect.onWritten) {
-        checkEffects(effect.onWritten, `${at}[${i}].onWritten`);
+        objectStateRefs.push({ object: effect.hold, state: effect.state, field: `${field}.state` });
       }
     });
   room.props?.forEach((prop, i) => {
     places.push({ place: prop.at, field: `props[${i}].at` });
-    recordPlaced(prop.at, prop.object);
     if (prop.state !== undefined) objectStateRefs.push({ object: prop.object, state: prop.state, field: `props[${i}].state` });
     if (prop.becomes !== undefined) objectStateRefs.push({ object: prop.object, state: prop.becomes, field: `props[${i}].becomes` });
   });
@@ -294,10 +288,9 @@ function propsOf(room: Room) {
               });
             });
           }
-          const checkStop = (stop: ReturnType<typeof heldOf> extends never ? never : import('../domain').PatrolStop, path: string, insidePool: boolean) => {
+          const checkStop = (stop: PatrolStop, path: string, insidePool: boolean) => {
             if (stop.putDown !== undefined) {
               places.push({ place: stop.putDown.at, field: `${path}.putDown.at` });
-              recordPlaced(stop.putDown.at, stop.putDown.object);
               if (stop.putDown.state !== undefined) {
                 objectStateRefs.push({ object: stop.putDown.object, state: stop.putDown.state, field: `${path}.putDown.state` });
               }
@@ -387,53 +380,59 @@ function propsOf(room: Room) {
     hotspot.interactions.forEach((interaction, i) => checkEffects(interaction.effects, `${at}.interactions[${i}].effects`));
   }
   room.onStart?.forEach((reaction, i) => checkEffects(reaction.effects, `onStart[${i}].effects`));
-  return { places, objectStateRefs, placeStateRefs, objectsAtPlace };
+  return { places, objectStateRefs, placeStateRefs };
 }
 
-/** Validates `state_<name>` on `hold` effects outside room files (conversations, characters, acts, watches, items, knowledge; schema 1.56, #598). */
-function nonRoomHoldStateIssues(
+/**
+ * The states, places and seats that effects outside the room files name (schema 1.56, #598, #590).
+ * Which room such an effect plays in isn't known, so a seat or a `propState` is a problem only when
+ * it could work in no room at all.
+ */
+function nonRoomIssues(
   content: Content,
+  scenes: readonly RoomScene[] | null,
   registry: Registry,
   files: ModelFiles,
   objectStates: Map<string, { states: Set<string>; file: string } | null>,
 ): AssetIssue[] {
   const issues: AssetIssue[] = [];
-  const checkEffects = (list: readonly Effect[] | undefined, file: string, at: string) => {
-    list?.forEach((effect, i) => {
-      if ('hold' in effect && effect.state !== undefined) {
-        const info = statesForObject(effect.hold, content, registry, files, objectStates);
-        if (info && !info.states.has(effect.state)) {
-          issues.push({
-            file,
-            field: `${at}[${i}].state`,
-            message: `"${effect.state}" is not a state of ${info.file}: it has no node "state_${effect.state}"`,
-          });
-        }
-      }
-      if ('compose' in effect && effect.onWritten) checkEffects(effect.onWritten, file, `${at}[${i}].onWritten`);
-    });
-  };
-  for (const [id, conv] of Object.entries(content.conversations)) {
-    const file = `content/conversations/${id}.json`;
-    for (const node of Object.values(conv.nodes)) {
-      if (node.type === 'action') checkEffects(node.effects, file, `nodes[id=${node.id}].effects`);
-      else if (node.type === 'improv') {
-        node.outcomes?.forEach((o, i) => checkEffects(o.effects, file, `nodes[id=${node.id}].outcomes[${i}].effects`));
-        checkEffects(node.fallback?.effects, file, `nodes[id=${node.id}].fallback.effects`);
+  /** Whether the object's model has the state, or can't say, which is reported as the model's problem. */
+  const hasState = (object: string, state: string) =>
+    statesForObject(object, content, registry, files, objectStates)?.states.has(state) ?? true;
+  eachNonRoomEffect(content, (effect, file, field) => {
+    if ('hold' in effect && effect.state !== undefined) {
+      const info = statesForObject(effect.hold, content, registry, files, objectStates);
+      if (info && !info.states.has(effect.state)) {
+        issues.push({
+          file,
+          field: `${field}.state`,
+          message: `"${effect.state}" is not a state of ${info.file}: it has no node "state_${effect.state}"`,
+        });
       }
     }
-  }
-  for (const act of content.acts) {
-    checkEffects(act.onStart, 'content/acts.json', `acts[id=${act.id}].onStart`);
-    for (const goal of act.goals) {
-      goal.onReach?.forEach((r, i) =>
-        checkEffects(r.effects, 'content/acts.json', `acts[id=${act.id}].goals[id=${goal.id}].onReach[${i}].effects`),
-      );
+    if (!scenes) return;
+    const seat = 'sit' in effect ? { id: effect.sit, key: 'sit' } : 'lie' in effect ? { id: effect.lie, key: 'lie' } : null;
+    if (seat && !scenes.some(({ nodes }) => nodes.has(`seat_${seat.id}`))) {
+      issues.push({ file, field: `${field}.${seat.key}`, message: `"${seat.id}" is not a seat of any room: no scene has a node "seat_${seat.id}"` });
     }
-  }
-  for (const watch of content.watches) {
-    checkEffects(watch.effects, 'content/watches.json', `watches[id=${watch.id}].effects`);
-  }
+    if ('propState' in effect) {
+      const { at, propState: state } = effect;
+      const withPlace = scenes.filter(({ nodes }) => nodes.has(`place_${at}`));
+      const filled = withPlace.flatMap(({ fills }) => fills.get(at) ?? []);
+      if (withPlace.length === 0) {
+        issues.push({ file, field: `${field}.at`, message: `"${at}" is not a place of any room: no scene has a node "place_${at}"` });
+      } else if (filled.length === 0) {
+        issues.push({ file, field: `${field}.propState`, message: `nothing is ever put on "${at}" in any room, so it does nothing` });
+      } else if (!filled.some((objects) => [...objects].every((object) => hasState(object, state)))) {
+        const lacking = [...new Set(filled.flatMap((objects) => [...objects]))].filter((object) => !hasState(object, state));
+        issues.push({
+          file,
+          field: `${field}.propState`,
+          message: `"${state}" is not a state of what stands on "${at}": ${lacking.map((o) => `"${o}"`).join(', ')} has no node "state_${state}"`,
+        });
+      }
+    }
+  });
   return issues;
 }
 
@@ -441,10 +440,9 @@ function nonRoomHoldStateIssues(
 function seatsOf(room: Room): { seat: string; field: string }[] {
   const seats: { seat: string; field: string }[] = [];
   const effects = (list: readonly Effect[], at: string) =>
-    list.forEach((effect, i) => {
-      if ('sit' in effect) seats.push({ seat: effect.sit, field: `${at}[${i}].sit` });
-      if ('lie' in effect) seats.push({ seat: effect.lie, field: `${at}[${i}].lie` });
-      if ('compose' in effect && effect.onWritten) effects(effect.onWritten, `${at}[${i}].onWritten`);
+    eachEffect(list, at, (effect, field) => {
+      if ('sit' in effect) seats.push({ seat: effect.sit, field: `${field}.sit` });
+      if ('lie' in effect) seats.push({ seat: effect.lie, field: `${field}.lie` });
     });
   room.seatGroups?.forEach((group, g) => {
     group.forEach((seat, i) => seats.push({ seat, field: `seatGroups[${g}][${i}]` }));
@@ -471,9 +469,8 @@ function seatsOf(room: Room): { seat: string; field: string }[] {
 function shotsOf(room: Room): { shot: string; field: string }[] {
   const shots: { shot: string; field: string }[] = [];
   const effects = (list: readonly Effect[], at: string) =>
-    list.forEach((effect, i) => {
-      if ('pullBack' in effect) shots.push({ shot: effect.pullBack, field: `${at}[${i}].pullBack` });
-      if ('compose' in effect && effect.onWritten) effects(effect.onWritten, `${at}[${i}].onWritten`);
+    eachEffect(list, at, (effect, field) => {
+      if ('pullBack' in effect) shots.push({ shot: effect.pullBack, field: `${field}.pullBack` });
     });
   for (const hotspot of room.hotspots) {
     hotspot.interactions.forEach((interaction, i) => effects(interaction.effects, `hotspots[id=${hotspot.id}].interactions[${i}].effects`));

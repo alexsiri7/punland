@@ -410,6 +410,17 @@ A scene MAY have `place_<id>` nodes and an object `state_<name>` children (first
 - WHEN a room's `props` entry has `presentWhen` conditions
 - THEN the prop is placed only while all conditions hold, and is removed or replaced if conditions change while in the room
 
+### Requirement: Props the content check refuses
+The content check SHALL refuse a stop's `putDown` that names an object other than the one the character may be holding there, and a `propState`, wherever its effect is written, that nothing on its place can take. It SHALL warn of a `putDown` with empty hands and of a `pickUp` with full ones.
+
+#### Scenario: Putting down something else
+- WHEN a patrol holds a glass and its next `putDown` names a plate
+- THEN the content is refused, naming the stop's `putDown`
+
+#### Scenario: A state nothing can take
+- WHEN an effect sets a `propState` on a place where nothing is ever put, or to a state that a prop put there lacks
+- THEN the content is refused, naming the effect
+
 ### Requirement: Object hotspots on places
 A hotspot that targets an object MAY name a `place` (schema 1.71): the object SHALL stand on the scene's `place_<id>` node, so it can sit on a table or a shelf, while `at` stays the floor point the player walks to and the rules use. Such a hotspot MAY name the object's `state` to show (`state_<name>`), else its first state. A hotspot that targets a character SHALL NOT name a `state`, and the assets check SHALL refuse a `place` the scene lacks or a `state` the object lacks.
 

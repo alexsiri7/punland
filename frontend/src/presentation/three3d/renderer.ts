@@ -1,5 +1,5 @@
 import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
-import type { Registry } from '../../assets/registry';
+import { modelStates, type Registry } from '../../assets/registry';
 import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
 import { DRAWER, holds, PHONE_DRAWER, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, BandPage, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
@@ -127,7 +127,7 @@ export class Three3dRenderer implements Renderer {
   /** Hover and click hit what is drawn: the hotspot buttons are for the keyboard and screen readers. */
   readonly picksHotspots = true;
 
-  constructor(registry: Registry) {
+  constructor(private readonly registry: Registry) {
     this.models = new Models(registry);
     this.thumbnails = new Thumbnails(
       this.models,
@@ -443,8 +443,8 @@ export class Three3dRenderer implements Renderer {
     this.room?.setPropState(at, state);
   }
 
-  propStates(at: PlaceId): readonly PropState[] | null {
-    return this.room?.propStates(at) ?? null;
+  propStates(model: ModelId): readonly PropState[] {
+    return modelStates(this.registry, model);
   }
 
   placePoint(at: PlaceId): FloorPoint | null {

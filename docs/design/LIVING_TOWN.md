@@ -55,7 +55,6 @@ Patrons enter `via: "door"`, take an unclaimed bar stool (`seat_bar-stool-1..5`)
 - **Missing:**
   - **Table & bar service (#582):** Customer `orders`, pure server scheduler (`serves: { from, tables, back }`, delivering in arrival order then clearing empties, cancelling on departure), seat-to-place mapping, and behind-the-bar bartender service.
   - **Free seats & groups (#583):** Claim an unoccupied seat from `seats: [...]`; `visit.with` groups enter/leave together, claim adjacent table seats (`seatGroups`), face each other, and play `chat`/`laugh` without AI calls.
-  - **Determinism (#590):** Resolve `state_half` from registry/validated metadata rather than async `renderer.propStates`.
 - **Schema (`1.57` #582 + `1.59` #583):** `orders`, `consumeMs`, `serves`, `seats` pool, `visit.with`, `Room.seatGroups`.
 
 ### (d) Moving between rooms off-screen & meeting NPCs

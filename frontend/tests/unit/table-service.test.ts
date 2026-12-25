@@ -649,6 +649,15 @@ describe('table service validation (content & assets)', () => {
   });
 });
 
+/** Where the tavern scene's `place_` nodes are on its floor. */
+const PLACES: Record<string, FloorPoint> = {
+  table1_a: { x: -1.5, y: -2.2 },
+  table1_b: { x: -0.5, y: -2.2 },
+  hatch: { x: 2.2, y: -2.2 },
+  'bar-1': { x: 1.2, y: -2.4 },
+  'bar-2': { x: 2.0, y: -2.4 },
+};
+
 describe('table service (app + FakeRenderer)', () => {
   let container: HTMLElement;
   let renderer: FakeRenderer;
@@ -663,7 +672,7 @@ describe('table service (app + FakeRenderer)', () => {
   async function boot(
     content: Content,
     rolls: number[],
-    placePoints: Record<string, FloorPoint> = {},
+    placePoints: Record<string, FloorPoint> = PLACES,
   ) {
     vi.useFakeTimers();
     const spy = vi.spyOn(Math, 'random');
@@ -938,7 +947,7 @@ describe('table service (app + FakeRenderer)', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     container = document.createElement('div');
     document.body.append(container);
-    renderer = new FakeRenderer(undefined, { 'object/pint': ['full', 'half', 'empty'] });
+    renderer = new FakeRenderer(undefined, { 'object/pint': ['full', 'half', 'empty'] }, PLACES);
     const base = newGame(content);
     const state: GameState = { ...base, room: 'tavern', at: { x: 2.5, y: -0.6 }, flags: { ...base.flags, closed: true } };
     session = new GameSession(content, state, { save: async () => {} });

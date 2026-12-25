@@ -1761,7 +1761,7 @@ export function patrols(
     frame(dtMs) {
       clock += dtMs;
       if (hasConditionalProps) syncRoomProps();
-      const propStep = stepProps(props, dtMs, (place, state) => renderer.propStates?.(place)?.includes(state) ?? false);
+      const propStep = stepProps(props, dtMs, (model, state) => renderer.propStates?.(model).includes(state) ?? false);
       props = propStep.props;
       for (const change of propStep.changes) renderer.setPropState?.(change.at, change.state);
       service = advanceCustomerOrders(service, props, clock);

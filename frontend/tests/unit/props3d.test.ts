@@ -1,6 +1,6 @@
 import { BoxGeometry, Group, Mesh, MeshToonMaterial, Object3D, PerspectiveCamera, PlaneGeometry } from 'three';
 import { describe, expect, it } from 'vitest';
-import type { Registry } from '../../src/assets/registry';
+import { models, type Registry } from '../../src/assets/registry';
 import type { ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
 import { instanced, type Models } from '../../src/presentation/three3d/models';
@@ -85,7 +85,6 @@ describe('the 3D renderer, props on places and states', () => {
     expect(plate.position.y).toBeCloseTo(0.78, 5);
     expect(plate.position.z).toBeCloseTo(-1.5, 5);
     expect(plate.rotation.y).toBeCloseTo(Math.PI / 4, 5);
-    expect(room.propStates('table-1')).toEqual(['full', 'half', 'empty']);
     expect(plate.getObjectByName('state_full')!.visible).toBe(true);
     expect(plate.getObjectByName('state_half')!.visible).toBe(false);
     expect(plate.getObjectByName('state_empty')!.visible).toBe(false);
@@ -113,7 +112,6 @@ describe('the 3D renderer, props on places and states', () => {
     room.placeProp('table-1', null, null);
     expect(plate.parent).toBeNull();
     expect(room.propAt('table-1')).toBeNull();
-    expect(room.propStates('table-1')).toBeNull();
     expect(room.drawn().props).toEqual({});
   });
 
@@ -146,6 +144,13 @@ describe('the 3D renderer, props on places and states', () => {
     expect(plate.getObjectByName('state_full')!.visible).toBe(false);
     expect(plate.getObjectByName('state_half')!.visible).toBe(true);
     expect(plate.getObjectByName('state_empty')!.visible).toBe(false);
+  });
+
+  it("knows a model's states before anything is mounted or loaded", () => {
+    const renderer = new Three3dRenderer(models);
+    expect(renderer.propStates('object/pint')).toContain('half');
+    expect(renderer.propStates('object/wine-bottle')).not.toContain('half');
+    expect(renderer.propStates('character/protagonist')).toEqual([]);
   });
 
   it('applies setPropState arriving while placeProp model is loading, and drops stale loads after removal', async () => {

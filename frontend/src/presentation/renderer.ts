@@ -343,10 +343,11 @@ export interface Renderer {
    */
   setPropState?(at: PlaceId, state: PropState): void;
   /**
-   * The state names (`<name>` of `state_<name>` children) of the prop standing on `place_<at>`,
-   * in node order, or null when nothing stands there or the renderer cannot tell.
+   * The state names (`<name>` of `state_<name>` children) of an object's model, in no set order:
+   * known at once, whether or not the model has loaded, so what follows from them doesn't depend
+   * on the network (#590).
    */
-  propStates?(at: PlaceId): readonly PropState[] | null;
+  propStates?(model: ModelId): readonly PropState[];
   /**
    * The floor coordinates (in the view's `units`) under the room scene's `place_<at>` node
    * (schema 1.59, #582), or null when the scene lacks the node or the renderer cannot tell.
