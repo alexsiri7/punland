@@ -14,15 +14,16 @@
 
       <p>
         Punland is a point-and-click adventure game. This page explains what the game collects when you play,
-        why, who else handles it, and how to have it deleted. The game shows no ads, has no analytics or
-        tracking, and does not sell or share your data for advertising.
+        why, who else handles it, and how to have it deleted. The game records how you play, to find where
+        players get stuck; you can turn that off (see "Play data" below). It shows no ads, and does not
+        sell or share your data for advertising.
       </p>
 
       <h2>Signing in with Google</h2>
       <p>
         You sign in with your Google account. Google tells us your account's ID, email address and name.
-        We keep only an ID derived from your Google account ID, which links you to your saves and
-        conversations. Your email address and name are shown to you in the game but are not stored in
+        We keep only an ID derived from your Google account ID, which links you to everything
+        listed below. Your email address and name are shown to you in the game but are not stored in
         our database.
       </p>
 
@@ -34,27 +35,56 @@
           replies, so characters remember what you have talked about.</li>
         <li><strong>Usage counts:</strong> how many AI replies your account used today, to keep within daily
           limits. Older days are deleted automatically.</li>
+        <li><strong>Play data:</strong> what you do in the game, unless you turn it off.</li>
+        <li><strong>Feedback:</strong> what you send us with "Send feedback".</li>
       </ul>
       <p>
-        On your device, the game also keeps your sign-in session, a local copy of your save and settings
-        such as mute, in the browser's or app's local storage.
+        On your device, the game also keeps your sign-in session (with your name and email address), a
+        local copy of your save and settings such as mute, in the browser's or app's local storage.
+      </p>
+
+      <h2>Play data</h2>
+      <p>
+        While you play, the game sends our server a record of what happens, linked to your account's ID:
+        the rooms, goals, items and characters you come across, what you click or try and what came of
+        it, the hints you see, and how long you play. It also sends your screen's size, whether it is a
+        touch screen, whether you play in the app, and any errors in the game. We use it to find where
+        players get stuck and to fix problems.
+      </p>
+      <p>
+        Play data doesn't include what you say to characters, except on our private test site, where
+        invited testers' conversations are recorded with it. It is on unless you turn it off: untick
+        "Share play data" in the game's Settings, and none is sent from then on. We delete play data
+        after 180 days.
+      </p>
+
+      <h2>Feedback</h2>
+      <p>
+        When you use "Send feedback" in Settings, we store your message, linked to your account's ID,
+        with your screen's size, whether it is a touch screen, whether you play in the app, and your
+        browser's identification (its user agent, which names the browser and the device's system).
+        Unless you untick "Include where I am in the game", it also carries where you are, your goals
+        and items, your recent actions and a copy of your save. This is sent even if "Share play data"
+        is off.
       </p>
 
       <h2>AI characters</h2>
       <p>
         Characters answer you with an AI language model. When you talk to a character, our server sends
         the text you typed, the conversation so far and the relevant game state to the model, through the
-        AI router Requesty and the model's provider (currently Anthropic). Your email address and name are
-        not sent. Don't type personal information into conversations.
+        AI router Requesty and the model's provider. The providers are currently Mistral (the characters'
+        replies) and xAI (the replies suggested to you). The game also uses Mistral's model to write songs,
+        news and stories from your game, such as your band's name and what you have done. Your email
+        address and name are not sent. Don't type personal information into conversations.
       </p>
 
       <h2>Who handles the data</h2>
       <ul>
         <li><strong>Google</strong>: sign-in.</li>
         <li><strong>Railway</strong>: hosts the game's server.</li>
-        <li><strong>Supabase</strong>: hosts the database with saves and conversations.</li>
+        <li><strong>Supabase</strong>: hosts the database with everything listed under "What we store".</li>
         <li><strong>Cloudflare</strong>: serves the game's website.</li>
-        <li><strong>Requesty and Anthropic</strong>: generate the characters' replies.</li>
+        <li><strong>Requesty, Mistral and xAI</strong>: generate the AI text described above.</li>
       </ul>
       <p>
         These services process data only to provide their part of the game. Like most web services, they
@@ -63,10 +93,15 @@
 
       <h2>How long we keep it, and deleting it</h2>
       <p>
-        Saves and conversations are kept while your account is in use. To have everything linked to your
-        Google account deleted, contact us at the email address shown on Punland's Google Play listing.
-        We delete your saves and conversations within 30 days. You can also remove the game's access in
-        your Google account's settings under "Third-party apps and services".
+        Your save and conversations are kept until you start a new game, which replaces them, or ask us to
+        delete them. Play data is deleted after 180 days. Feedback has no automatic end date: we keep it
+        until you ask us to delete it.
+      </p>
+      <p>
+        To have everything linked to your Google account deleted, contact us at the email address shown on
+        Punland's Google Play listing. We delete your saves, conversations, usage counts, play data and
+        feedback within 30 days. You can also remove the game's access in your Google account's settings
+        under "Third-party apps and services"; that alone doesn't delete what we store.
       </p>
 
       <h2>Downloading or deleting your data yourself</h2>
