@@ -2,7 +2,7 @@ import type { FloorPoint, FloorUnits } from './geometry';
 import type { WalkSpace } from './walkspace';
 
 /**
- * How fast the player walks, in metres a second on the floor (#492): a brisk teen. The walk clip
+ * How fast the player walks, in metres a second on the floor (#492): a brisk young adult. The walk clip
  * is played at the rate its feet keep to it (three3d/actor.ts), so they don't skate.
  */
 export const WALK_PACE = 1.5;

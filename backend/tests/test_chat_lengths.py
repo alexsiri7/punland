@@ -1,6 +1,7 @@
 """Improv chat lengths: the player's reply, the character's line, the history each call is sent."""
 
 import json
+import re
 from pathlib import Path
 
 import httpx
@@ -130,6 +131,13 @@ def test_the_cat_is_an_adult_in_every_prompt() -> None:
     source = Path(conversation.__file__).parent
     for path in sorted(source.rglob("*.py")):
         assert "teenage" not in path.read_text().lower(), path.name
+    # The sheets are the model's too, and come from Annie. Charli D'Emu-lio is a teenage emu, and
+    # Kurt Cobb-ain smells like teen popcorn.
+    for path in sorted((source / "content").rglob("*.json")):
+        text = path.read_text().lower()
+        if path.stem == "charli-d-emu-lio":
+            text = text.replace("teenage grey-brown emu", "").replace("teenage emu", "")
+        assert not re.search(r"\bteen(age|aged|ager|agers|s)\b", text), path.name
 
 
 def test_a_musician_is_told_the_band_line_up_and_where_the_cat_is() -> None:
