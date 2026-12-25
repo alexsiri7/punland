@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
+import httpx
 import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
@@ -365,23 +366,52 @@ def test_fields_of_the_wrong_shape_do_not_break_the_report(client: TestClient) -
     assert client.get("/dev/report?site=prod", headers=DEV_PLAYER).status_code == 200
 
 
-def test_a_report_past_its_event_limit_counts_the_newest_and_says_so(
+def test_hints_and_room_changes_count_for_the_goals_they_happen_under(client: TestClient) -> None:
+    _send(
+        client,
+        PROD_PLAYER,
+        [
+            ("goalAdded", {"goal": "get-approval"}),
+            ("room", {"room": "high-street"}),
+            ("room", {"room": "pub-interior"}),
+            ("hint", {"character": "bartender", "target": "get-approval"}),
+            ("hint", {"character": "bartender", "target": "bartender/a-deal"}),
+            ("goal", {"goal": "get-approval"}),
+            ("room", {"room": "high-street"}),
+        ],
+    )
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    [goal] = report["goals"]
+    assert (goal["room_hops"], goal["npc_hints"]) == (2, 1)
+    assert report["unknown_goals"] == 0
+
+
+def test_the_top_lists_keep_only_so_much_of_what_players_send(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _send(client, DEV_PLAYER, [("goalAdded", {"goal": "old"})] * 3, session="s0", sent=NOW + 60_000)
-    _send(client, DEV_PLAYER, [("goalAdded", {"goal": "new"}), ("goal", {"goal": "new"})])
+    monkeypatch.setattr(telemetry, "MAX_TOP_KEYS", 3)
 
-    whole = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
-    assert (whole["events"], whole["older_events_left_out"]) == (5, 0)
-    md = client.get("/dev/report?site=dev&format=markdown", headers=DEV_PLAYER).text
-    assert "Partial" not in md
+    def tries(names: list[str]) -> list[tuple[str, dict]]:
+        clicks = [("interact", {"hotspot": name, "came": ["said"]}) for name in names]
+        return clicks + [("eyeHint", {"room": name}) for name in names]
 
-    monkeypatch.setattr(telemetry, "MAX_REPORT_EVENTS", 2)
-    part = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
-    assert (part["events"], part["older_events_left_out"]) == (2, 3)
-    assert [(g["goal"], g["sessions_reached"]) for g in part["goals"]] == [("new", 1)]
-    md = client.get("/dev/report?site=dev&format=markdown", headers=DEV_PLAYER).text
-    assert "3 older ones" in md
+    def read(form: str) -> httpx.Response:
+        return client.get(f"/dev/report?site=prod&format={form}", headers=DEV_PLAYER)
+
+    _send(client, PROD_PLAYER, tries(["x" * 1900, "a", "b"]), session="s1")
+    report = read("json").json()
+    assert report["capped"] == []
+    assert "Incomplete" not in read("markdown").text
+    for field, name in (("top_dead_ends", "action"), ("top_eye_hints", "where")):
+        assert len(report[field]) == 3
+        assert max(len(entry[name]) for entry in report[field]) == 300
+
+    _send(client, PROD_PLAYER, tries(["a", "c", "d"]), session="s2")
+    report = read("json").json()
+    assert report["capped"] == ["top_dead_ends", "top_eye_hints"]
+    assert read("markdown").text.count("Incomplete") == 2
+    for field in ("top_dead_ends", "top_eye_hints"):
+        assert [entry["count"] for entry in report[field]] == [2, 1, 1]
 
 
 def test_sessions_played_at_the_same_time_are_reported_apart(client: TestClient) -> None:
@@ -392,6 +422,7 @@ def test_sessions_played_at_the_same_time_are_reported_apart(client: TestClient)
     ):
         for kind, ago, data in events:
             _send(client, DEV_PLAYER, [(kind, data)], session=session, sent=NOW + ago)
+    _send(client, PROD_PLAYER, [("goalAdded", {"goal": "g"})], session="on-the-other-site")
     report = client.get("/dev/report?site=dev", headers=DEV_PLAYER).json()
     assert (report["sessions"], report["events"]) == (2, 4)
     [goal] = report["goals"]
@@ -404,9 +435,13 @@ def test_a_flood_of_made_up_goals_is_counted_only_up_to_a_limit(
 ) -> None:
     monkeypatch.setattr(telemetry, "MAX_UNKNOWN_GOALS", 10)
     made_up = [f"made-up-{i}" for i in range(50)]
+    _send(client, PROD_PLAYER, [("start", {"goals": made_up[:10]})])
+    report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
+    assert (report["unknown_goals"], report["capped"]) == (10, [])
+
     _send(client, PROD_PLAYER, [("start", {"goals": [*made_up, "reach-crows"]})])
     report = client.get("/dev/report?site=prod", headers=DEV_PLAYER).json()
-    assert report["unknown_goals"] == 10
+    assert (report["unknown_goals"], report["capped"]) == (10, ["unknown_goals"])
     assert [g["goal"] for g in report["goals"]] == ["reach-crows"]
     md = client.get("/dev/report?site=prod&format=markdown", headers=DEV_PLAYER).text
     assert "at least 10 goal ids" in md
