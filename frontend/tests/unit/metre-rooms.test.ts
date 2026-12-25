@@ -167,6 +167,24 @@ describe('the rules in a room in metres', () => {
     const ran = go({ x: 6, y: -0.5 }, true);
     expect(ran.flags['ran-past']).toBe(true);
     expect(apply(watched, ran, { type: 'tick', dtMs: 50 }).state.ran).toBeUndefined(); // only as the run ends
+
+    // With the keys: Shift held to run, and let go mid-room.
+    const keys = (ms: number) => {
+      let { state } = apply(watched, { ...newGame(watched), at: { x: 2.5, y: -0.5 } }, { type: 'walkToward', toward: { x: 1, y: 0 }, run: true });
+      const { x } = state.at;
+      for (let t = 0; t < ms && state.walk; t += 50) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
+      expect(state.walk).not.toBeNull();
+      const far = state.at.x - x;
+      state = apply(watched, state, { type: 'walkToward', toward: { x: 0, y: 0 } }).state;
+      for (let i = 0; i < 400 && state.cue; i++) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
+      return { far, ran: state.flags['ran-past'] };
+    };
+    const short = keys(300);
+    expect(short.far).toBeLessThan(3);
+    expect(short.ran).toBeUndefined();
+    const long = keys(1300);
+    expect(long.far).toBeGreaterThan(3);
+    expect(long.ran).toBe(true);
   });
 
   it('counts a run in several clicks as one, and only takes `ran` in a watch', () => {

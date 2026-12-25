@@ -2124,7 +2124,14 @@
               "has": "sequin-scarf"
             },
             {
-              "has": "leather-jacket"
+              "any": [
+                {
+                  "has": "leather-jacket"
+                },
+                {
+                  "flag": "leather-jacket-given"
+                }
+              ]
             }
           ],
           "effects": [
@@ -2243,6 +2250,11 @@
             {
               "not": {
                 "has": "leather-jacket"
+              }
+            },
+            {
+              "not": {
+                "flag": "leather-jacket-given"
               }
             },
             {

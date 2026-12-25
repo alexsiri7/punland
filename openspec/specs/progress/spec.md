@@ -7,7 +7,12 @@ Saving the game, the career stats that steer the story, and the acts the game is
 ## Requirements
 
 ### Requirement: Autosave
-The game SHALL save progress automatically, for the signed-in Google account (accounts spec), with a copy in the browser.
+The game SHALL save progress automatically, for the signed-in Google account (accounts spec), with a copy in the browser. A sequence of effects (a scene, or a line and the reward after it) SHALL be saved whole: while it plays, the save stays as it was before it.
+
+#### Scenario: Closing in the middle of a scene
+- GIVEN a character is halfway through the lines that end in a gift
+- WHEN the player closes the browser and opens the game again
+- THEN the scene can happen again, and the gift is not lost
 
 #### Scenario: Closing and coming back
 - WHEN the player closes the browser and opens the game again
@@ -392,7 +397,7 @@ The story SHALL be able to make things happen by themselves, as content data (`c
 - THEN the watch does not run
 
 ### Requirement: A run sets things off
-A watch MAY wait for `ran` (schema 1.105): the player ran, on a click on the floor of the room it names, at least 3 m from where they set off. It SHALL hold only as the run ends, in rooms whose floor is in metres, and only a watch may ask it. A watch with several lines SHALL hold each up while it is read.
+A watch MAY wait for `ran` (schema 1.105): the player ran, by a double click or tap on the floor or by Shift with the arrow keys, at least 3 m across the room it names. A run to a hotspot SHALL not count. It SHALL hold only as the run ends, in rooms whose floor is in metres, and only a watch may ask it. A watch with several lines SHALL hold each up while it is read.
 
 #### Scenario: Running across a room
 - GIVEN a watch for the player running in the coach station

@@ -760,6 +760,7 @@ Commands:
   reset [offline|ai] [act]    Start a fresh game (defaults to offline, Act 1)
   look                        Show current room, hotspots, inventory, goals, or active chat
   act <hotspot-id>            Interact with a hotspot (Look at / Go in / Pick up / Talk to)
+  walk | run                  Walk or run to the far side of the room (a click or a double click on the floor)
   use <item-id>               Use or inspect an inventory item
   use <item-id> on <target>   Use an item on a hotspot OR another inventory item
   wait [minutes]              Let time pass where you are (townsfolk come and go)
@@ -860,6 +861,21 @@ async function main() {
     }
     const res = runCommand(content, p.state, { type: 'activate', hotspot: target });
     p.state = res.state;
+    const lines = formatEvents(content, res.events);
+    if (lines.length) console.log(lines.join('\n'));
+    await finish(content, opts, p);
+    return;
+  }
+
+  if (cmd === 'walk' || cmd === 'run') {
+    // The far side: where one stands to reach the hotspot farthest from here.
+    const from = p.state.at ?? content.rooms[p.state.room]!.start;
+    const away = (to: typeof from) => Math.hypot(to.x - from.x, to.y - from.y);
+    const spots = content.rooms[p.state.room]!.hotspots.filter((h) => isPresent(content, p.state, h)).map((h) => h.walkTo);
+    const to = spots.reduce((far, spot) => (away(spot) > away(far) ? spot : far), from);
+    const res = runCommand(content, p.state, { type: 'walk', to, ...(cmd === 'run' && { run: true }) });
+    p.state = res.state;
+    console.log(cmd === 'run' ? '  (Paws runs to the far side.)' : '  (Paws walks to the far side.)');
     const lines = formatEvents(content, res.events);
     if (lines.length) console.log(lines.join('\n'));
     await finish(content, opts, p);

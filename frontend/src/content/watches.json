@@ -1537,6 +1537,84 @@
         },
         {
           "ran": "coach-station"
+        },
+        {
+          "not": {
+            "has": "leather-jacket"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "face": "player",
+          "by": "bruce-sproutsteen"
+        },
+        {
+          "say": "Hey! Where are you running to?",
+          "by": "bruce-sproutsteen",
+          "gesture": "wave"
+        },
+        {
+          "say": "Nowhere. I was over there, and now I'm here."
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -2.5,
+            "z": -1.6
+          }
+        },
+        {
+          "say": "Nowhere, flat out. Here. It's yours.",
+          "by": "bruce-sproutsteen",
+          "gesture": "give"
+        },
+        {
+          "give": "bruce-jacket"
+        },
+        {
+          "wear": "bruce-jacket"
+        },
+        {
+          "sound": "sfx/pickup"
+        },
+        {
+          "say": "It's still warm."
+        },
+        {
+          "say": "It's been on fire twice.",
+          "by": "bruce-sproutsteen",
+          "gesture": "smug"
+        },
+        {
+          "changeStat": "looks",
+          "by": 120
+        },
+        {
+          "set": "boss-jacket",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act2-boss-jacket-swap",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "boss-jacket-asked"
+        },
+        {
+          "not": {
+            "flag": "boss-jacket"
+          }
+        },
+        {
+          "ran": "coach-station"
+        },
+        {
+          "has": "leather-jacket"
         }
       ],
       "effects": [
@@ -1579,6 +1657,13 @@
         {
           "say": "It's still warm. Here's my old one.",
           "gesture": "give"
+        },
+        {
+          "take": "leather-jacket"
+        },
+        {
+          "set": "leather-jacket-given",
+          "to": true
         },
         {
           "say": "It's been on fire twice.",

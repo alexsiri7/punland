@@ -91,7 +91,7 @@ describe("the Boss's jacket", () => {
       'Hey! Where are you running to?',
       "Nowhere. I was over there, and now I'm here.",
       "Nowhere, flat out. Here. It's yours.",
-      "It's still warm. Here's my old one.",
+      "It's still warm.",
       "It's been on fire twice.",
     ]);
     paced(lines);
@@ -100,6 +100,47 @@ describe("the Boss's jacket", () => {
     expect(after.stats.looks! - state.stats.looks!).toBe(120);
     // Once.
     expect(run(after, true).said).toEqual([]);
+  });
+
+  it('is swapped for the leather jacket if he has one, which the rail never sells again', () => {
+    const asking = asked();
+    const owner = { ...asking, inventory: { ...asking.inventory, carried: [...asking.inventory.carried, 'leather-jacket'] }, worn: ['leather-jacket'] };
+    const { state: after, lines, said } = run(owner, true);
+    expect(said).toContain("It's still warm. Here's my old one.");
+    paced(lines);
+    expect(after.worn).toEqual(['bruce-jacket']);
+    expect(after.inventory.carried).not.toContain('leather-jacket');
+    expect(after.stats.looks! - owner.stats.looks!).toBe(120);
+    expect(run(after, true).said).toEqual([]);
+
+    const rich: GameState = { ...after, room: 'high-street' as RoomId, at: { ...content.rooms['high-street']!.start }, stats: { ...after.stats, money: 500 } };
+    let shopping = rich;
+    for (let i = 0; i < 4; i++) shopping = play(shopping, [go('clothes-rail')]).state;
+    expect(shopping.inventory.carried).not.toContain('leather-jacket');
+    expect(shopping.worn).toContain('bruce-jacket');
+  });
+
+  it('comes off when he buys the leather jacket, and in the acts that dress him', () => {
+    const has: GameState = { ...run(asked(), true).state, room: 'high-street' as RoomId, at: { ...content.rooms['high-street']!.start } };
+    let shopping: GameState = { ...has, stats: { ...has.stats, money: 500 } };
+    for (let i = 0; i < 3; i++) shopping = play(shopping, [go('clothes-rail')]).state;
+    expect(shopping.worn).toContain('leather-jacket');
+    expect(shopping.worn).not.toContain('bruce-jacket');
+
+    // Wherever the story puts the leather jacket on him, it takes the other off first.
+    const lists: unknown[][] = [];
+    const walk = (value: unknown): void => {
+      if (Array.isArray(value)) lists.push(value);
+      if (typeof value === 'object' && value !== null) Object.values(value).forEach(walk);
+    };
+    walk([content.acts, content.rooms, content.watches]);
+    const effect = (list: unknown[], key: string, item: string) => list.findIndex((e) => (e as Record<string, unknown> | null)?.[key] === item);
+    const dressed = lists.filter((list) => effect(list, 'wear', 'leather-jacket') >= 0);
+    expect(dressed.length).toBeGreaterThanOrEqual(3);
+    for (const list of dressed) {
+      expect(effect(list, 'takeOff', 'bruce-jacket')).toBeGreaterThanOrEqual(0);
+      expect(effect(list, 'takeOff', 'bruce-jacket')).toBeLessThan(effect(list, 'wear', 'leather-jacket'));
+    }
   });
 
   it('is not given for running before he has asked about it', () => {
@@ -140,7 +181,11 @@ describe('the Baa-nksy portrait', () => {
     const up = content.watches.find((w) => w.id === 'act2-portrait-up')!;
     expect(allHold(content, state, up.when)).toBe(false);
     expect(allHold(content, { ...state, day: 3 }, up.when)).toBe(true);
-    const morning = play({ ...state, day: 3, flags: { ...state.flags, 'portrait-up': true } }, [go('door')]).state;
+    // It goes up by itself as the day turns.
+    const turned = play({ ...state, dayPending: 'end' }, [{ type: 'tick', dtMs: 50 }]).state;
+    expect(turned.day).toBe(3);
+    expect(turned.flags['portrait-up']).toBe(true);
+    const morning = play({ ...turned, room: 'alley' as RoomId, at: { ...content.rooms.alley!.start } }, [go('door')]).state;
     const back = play(morning, [go('alley')]);
     expect(back.state.room).toBe('alley');
     expect(back.said).toEqual(["That's me. He even got my whiskers right."]);
@@ -160,6 +205,9 @@ describe('the Baa-nksy portrait', () => {
     expect(state.flags['portrait-painted']).toBeUndefined();
     expect(here(state, 'baa-nksy-act2')).toBe(false);
     expect(here({ ...state, day: 3 }, 'baa-nksy-act2')).toBe(true);
+    // Back where he paints, to be asked again.
+    const { target } = content.rooms.alley!.hotspots.find((h) => h.id === 'baa-nksy-act2')!;
+    expect(state.placed['alley/baa-nksy-act2']).toEqual('at' in target && target.at);
     // And a second time, the day after that.
     const again = play({ ...state, day: 3 }, [go('baa-nksy-act2')]).state;
     const second = play(again, [answer(again, text)]).state;

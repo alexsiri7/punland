@@ -30,7 +30,9 @@ const shipped = registry.models.filter((model) => !model.model3d.placeholder);
 
 function triangles(file: string): number {
   const glb = readGlb(readBytes(`public/${file}`));
-  return glb.meshes.flat().reduce((sum, primitive) => sum + (primitive.mode === 4 ? primitive.vertices / 3 : 0), 0);
+  // What a character can wear is not its own.
+  const worn = new Set(glb.nodes.filter((node) => node.name.startsWith('worn_')).map((node) => node.mesh));
+  return glb.meshes.filter((_, mesh) => !worn.has(mesh)).flat().reduce((sum, primitive) => sum + (primitive.mode === 4 ? primitive.vertices / 3 : 0), 0);
 }
 
 describe('the model quality record (art/quality.json)', () => {

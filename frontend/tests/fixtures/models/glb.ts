@@ -32,6 +32,8 @@ export interface Model {
   texture?: boolean;
   /** Extra triangles in one more mesh, to go over a budget. */
   bulk?: number;
+  /** The name of the node those are in; `bulk` when left out. */
+  bulkName?: string;
   /** Extra unused bytes in the binary chunk, to go over a budget. */
   filler?: number;
   /** Empty nodes in one skin. */
@@ -197,7 +199,7 @@ export function glb(model: Model): Uint8Array {
         { attributes: { POSITION: accessor(positions, 'VEC3', true) }, indices: accessor(indices, 'SCALAR') },
       ],
     });
-    nodes.push({ name: 'bulk', mesh: meshes.length - 1 });
+    nodes.push({ name: model.bulkName ?? 'bulk', mesh: meshes.length - 1 });
   }
   for (const empty of model.empties ?? []) nodes.push({ name: empty.name, translation: empty.at });
   const cameras: object[] = [];
