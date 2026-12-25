@@ -458,6 +458,16 @@
     "expected": true
   },
   {
+    "facts": {},
+    "condition": { "any": [] },
+    "expected": "refused"
+  },
+  {
+    "facts": {},
+    "condition": { "not": { "any": [] } },
+    "expected": "refused"
+  },
+  {
     "facts": { "steps": 10, "stamps": { "flags": { "gig-elvis": { "step": 4 } } } },
     "condition": { "ago": { "flag": "gig-elvis" }, "steps": 6 },
     "expected": true
