@@ -1435,7 +1435,7 @@ class MusicShop:
 
         leaf = door.finish("door")
         self.room.hotspot("door", leaf)
-        self.room.leaf(leaf, ["green-door"])
+        self.room.leaf(leaf, ["green-door"], beyond="street")
 
     def back_door(self) -> None:
         """The stockroom / rehearsal-room door on the right side of the back wall
@@ -1558,7 +1558,7 @@ class MusicShop:
 
         leaf = door.finish("back-door")
         self.room.hotspot("back-door", leaf, plaque, strict=False)
-        self.room.leaf(leaf, ["green-door"])
+        self.room.leaf(leaf, ["green-door"], beyond="warm")
 
     # --- The guitars on the walls. ---------------------------------------------------------------
 

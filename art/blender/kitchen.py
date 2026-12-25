@@ -1186,7 +1186,7 @@ class Kitchen:
         plaque = room.sign("bar-sign", "BAR", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.055), spacing=1.2)
         leaf = door.finish("door")
         room.hotspot("door", leaf, plaque)
-        room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
+        room.leaf(leaf, ["kitchen-door"], beyond="warm")
 
     def stools(self) -> None:
         """Two tall wooden staff stools (`seat_stool-1`, `seat_stool-2`) in front of the prep

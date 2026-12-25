@@ -1022,13 +1022,15 @@ class GutterLobby:
             spacing=1.18,
         )
 
-        # Solid airtight enclosed dark recess behind the splayed opening so doors-open.png shows zero sky
-        recess_d = -1.10
-        self.add_splay_box(frame, u0 - 0.16, u0 + 0.010, -0.12, ly1 + 0.14, recess_d - 0.12, -0.004, "doorway")
-        self.add_splay_box(frame, u1 - 0.010, u1 + 0.16, -0.12, ly1 + 0.14, recess_d - 0.12, -0.004, "doorway")
-        self.add_splay_box(frame, u0 - 0.16, u1 + 0.16, ly1 - 0.010, ly1 + 0.16, recess_d - 0.12, -0.004, "doorway")
-        self.add_splay_box(frame, u0 - 0.16, u1 + 0.16, -0.14, 0.0, recess_d - 0.12, 0.010, "doorway")
-        self.add_splay_box(frame, u0 - 0.16, u1 + 0.16, -0.14, ly1 + 0.16, recess_d - 0.14, recess_d, "doorway")
+        # Styled dusk-street vestibule behind the splayed street exit door
+        out = Vector(self.splay_away)
+        out.y = 0.0
+        out.normalize()
+        across = Vector((-out.z, 0.0, out.x))
+        p_a = Vector(self.splay_pt(u0 + 0.02, 0.0, 0.0))
+        p_b = Vector(self.splay_pt(u1 - 0.02, 0.0, 0.0))
+        va, vb = sorted((p_a.dot(across), p_b.dot(across)))
+        self.room._build_vestibule("street-door", va, vb, 0.0, ly1, p_a.dot(out), across, out, "street")
 
         frame_obj = frame.finish("street-door")
 

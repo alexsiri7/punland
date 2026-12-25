@@ -2205,7 +2205,7 @@ class HoldingPen:
 
         leaf = door.finish("bathroom-door")
         self.room.hotspot("bathroom-door", leaf, toilets_text)
-        self.room.leaf(leaf, ["door"], carry=(toilets_text,))
+        self.room.leaf(leaf, ["door"], carry=(toilets_text,), beyond="tiled")
 
     # --- Festoon Lights, Gig Posters, Chalkboard, Sconces & Cellar Clutter -----------------------
 

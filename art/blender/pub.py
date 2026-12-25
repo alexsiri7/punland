@@ -1574,7 +1574,7 @@ class Pub:
 
         leaf = door.finish("door")
         self.room.hotspot("door", leaf)
-        self.room.leaf(leaf, ["door"], margin=0.03)
+        self.room.leaf(leaf, ["door"], margin=0.03, beyond="street")
 
     def kitchen_door(self) -> None:
         """The kitchen door (`hit_kitchen`) at the end of the bar, right of the back bar's mirror:
@@ -1622,7 +1622,7 @@ class Pub:
         plaque = room.sign("kitchen-sign", "KITCHEN", "sign-gold", 0.15, (cx, 0.5 * (py0 + py1), wall + 0.052), spacing=1.2)
         leaf = door.finish("kitchen-door")
         room.hotspot("kitchen", leaf, plaque)
-        room.leaf(leaf, ["kitchen-door"], beyond="window-glow")
+        room.leaf(leaf, ["kitchen-door"], beyond="shop")
         # Someone going in comes round the end of the bar (x 5.4) and behind it: the point beyond
         # the door stands left of its middle, so the way there goes through the doorway.
         bpy.data.objects["spawn_kitchen"].location.x = 4.0
