@@ -55,7 +55,10 @@ test("Only what comes after the first visit flashes, until it is looked at, and 
   await phone.click();
   await expect(game(page)).toHaveAttribute("data-scene", "phone-map");
   await clickHotspot(page, "Trending");
-  await expect(game(page)).toHaveAttribute("data-scene", "trending");
+  // The cat walks the width of the phone to it first, then the room loads.
+  await expect(game(page)).toHaveAttribute("data-scene", "trending", {
+    timeout: 20_000,
+  });
   await skipLines(page);
   await expect(page.getByRole("button", { name: "Phone" })).toHaveAttribute("data-new", "");
   await page.screenshot({ path: "/tmp/punland-news-phone.png" });
