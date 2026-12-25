@@ -2275,6 +2275,8 @@ export interface Room {
   onStart?: Reaction[];
   /** Voices calling now and then from a part of the room while the player is about in it (schema 1.102). */
   calls?: RoomCall[];
+  /** What characters of the room say to each other, for the player to overhear (schema 1.104). */
+  chatter?: RoomChatter[];
 }
 
 /**
@@ -2291,6 +2293,24 @@ export interface RoomCall {
   /** Seconds of play between two calls. */
   every: number;
   when?: Condition[];
+}
+
+/**
+ * A short exchange between characters placed in the room, which the player overhears as he comes
+ * by (schema 1.104, scenes spec "Overheard chatter"): written lines, no choices or effects.
+ */
+export interface RoomChatter {
+  /** Unique in the room. */
+  id: string;
+  /** Who takes part: two or more, all in the room and near each other for it to play. */
+  between: CharacterId[];
+  when?: Condition[];
+  /** Said in order, each by one of `between`. */
+  lines: { by: CharacterId; say: string }[];
+  /** Heard to its end, it is not heard again in this game. */
+  once?: boolean;
+  /** Play from its end to its next start, in ms; CHATTER_EVERY_MS when left out. */
+  everyMs?: number;
 }
 
 /**

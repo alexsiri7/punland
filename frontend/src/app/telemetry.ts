@@ -327,6 +327,8 @@ export function trackPlay(
     }
   });
   session.watchCommands((command, events, before) => {
+    // Characters overheard are nothing the player did, nor what came of it.
+    if (command.type === 'overhear') return;
     const now = Date.now();
     if (command.type !== 'tick') {
       settle();

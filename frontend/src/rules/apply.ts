@@ -2,6 +2,8 @@ import {
   type Act,
   advanceTownClock,
   allHold,
+  chatterHolds,
+  chatterKey,
   clampTownMinute,
   type GoalId,
   ANSWER_PREFIX,
@@ -146,6 +148,7 @@ import {
   rankOf,
   rankingsOf,
   type Room,
+  type RoomChatter,
   scoreBand,
   seedForWeek,
   type ShowMatch,
@@ -218,10 +221,36 @@ export function apply(
   const s1 = syncWeeks(content, state, step(content, state, command, events), events);
   const s2 = syncWeeks(content, s1, runPendingDay(content, s1, events), events);
   const s3 = syncWeeks(content, s2, watching(content, state, s2, events), events);
-  const next = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
+  const s4 = syncWeeks(content, s3, runPendingDay(content, s3, events), events);
+  const next = givingWay(content, state, s4, events);
   if (next !== state) placesMoved(content, state, next, events);
   const noticed = noticing(content, seeing(content, checking(content, state, next, events)), command, events);
   return { state: naming(content, noticed, command, events), events };
+}
+
+/**
+ * A line the player overhears (`Room.chatter`) gives way to whatever else goes on: another line,
+ * something that has the player, another room, or his setting off to one of those talking. It is
+ * hushed before the command's own events, so that what comes instead comes at once.
+ */
+function givingWay(content: Content, before: GameState, next: GameState, events: GameEvent[]): GameState {
+  const overheard = before.saying?.overheard;
+  if (overheard === undefined || next === before) return next;
+  const chatter = content.rooms[before.room]?.chatter?.find((c) => c.id === overheard);
+  const givesWay =
+    next.room !== before.room ||
+    occupied(next) ||
+    events.some((e) => e.type === 'said' && !e.overheard) ||
+    (chatter !== undefined && setsOffTo(content, next, chatter));
+  if (!givesWay) return next;
+  if (!events.some((e) => e.type === 'hushed')) events.unshift({ type: 'hushed' });
+  return next.saying === before.saying ? { ...next, saying: null } : next;
+}
+
+/** Whether the player is on his way to one of those who take part in the chatter. */
+function setsOffTo(content: Content, state: GameState, chatter: RoomChatter): boolean {
+  const target = hotspotHere(content, state, state.walk?.then?.hotspot ?? null)?.target;
+  return target !== undefined && 'entity' in target && chatter.between.some((character) => character === target.entity);
 }
 
 /**
@@ -383,8 +412,8 @@ function watching(content: Content, state: GameState, next: GameState, events: G
     if (playing(now) || !now.due?.length) return now;
     const { due, ...idle } = now;
     const effects = due.flatMap((id) => dueEffects(content, id));
-    // A line still up is held up first, if these have lines of their own that would cover it.
-    const hold = idle.saying !== null && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
+    // A line still up (not one overheard) is held up first, if these have lines of their own that would cover it.
+    const hold = idle.saying !== null && !idle.saying.overheard && effects.some((e) => 'say' in e) ? [{ wait: speechMs(idle.saying.line) }] : [];
     effects.unshift(...hold);
     before = idle;
     now = runEffects(content, idle, effects, null, events);
@@ -716,6 +745,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return think(content, state, command.n, events);
     case 'call':
       return call(content, state, command.call, command.n, events);
+    case 'overhear':
+      return overhear(content, state, command.chatter, command.line, events);
     case 'skip': {
       // In a cutscene, the wait under way ends now, and the cutscene goes on: one that holds a
       // line up, or one that waits for something to play out (a walk, a door, a fade, a title
@@ -4449,8 +4480,10 @@ function walkTo(
   const speed = state.walk?.speed;
   const velocity = state.walk?.velocity;
   // Seated, they stand up first (schema 1.39).
+  const standing = standUp(state, events);
   return {
-    ...hush(standUp(state, events), events),
+    // What he overhears goes on as he walks by (`givingWay`, when it doesn't).
+    ...(standing.saying?.overheard === undefined ? hush(standing, events) : standing),
     walk: {
       target: { ...target },
       then,
@@ -4527,15 +4560,9 @@ function select(state: GameState, item: string | null, events: GameEvent[]): Gam
   return { ...state, selected: item };
 }
 
-function say(
-  content: Content,
-  state: GameState,
-  line: string,
-  by: Speaker,
-  events: GameEvent[],
-  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
-): GameState {
-  const text = withBandCritique(
+/** A line as it is said now: its `{band}`, stats and the like filled in. */
+function filledIn(content: Content, state: GameState, line: string): string {
+  return withBandCritique(
     content,
     state,
     withSongText(
@@ -4545,6 +4572,17 @@ function say(
     ),
     (id) => memberMoodOf(content, state, id),
   );
+}
+
+function say(
+  content: Content,
+  state: GameState,
+  line: string,
+  by: Speaker,
+  events: GameEvent[],
+  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
+): GameState {
+  const text = filledIn(content, state, line);
   events.push({
     type: 'said',
     line: text,
@@ -4586,7 +4624,39 @@ function call(content: Content, state: GameState, index: number, n: number, even
   return heardFrom(content, { ...state, saying: { line, by: voice.by } }, voice.by);
 }
 
-/** Whether a cutscene, a conversation or a panel has the player: no thought or call comes in on it. */
+/**
+ * Whether the player may overhear the chatter of his room now, as far as the rules know: its
+ * conditions hold, all who take part are there, and nothing else has him, nor is he on his way to one of them.
+ */
+export function canOverhear(content: Content, state: GameState, chatter: RoomChatter): boolean {
+  const room = roomOf(content, state.room);
+  return (
+    !occupied(state) &&
+    !setsOffTo(content, state, chatter) &&
+    chatterHolds(content, state, chatter) &&
+    chatter.between.every((character) =>
+      room.hotspots.some((h) => 'entity' in h.target && h.target.entity === character && isPresent(content, state, h)),
+    )
+  );
+}
+
+/**
+ * A line the room's characters say to each other (scenes spec, "Overheard chatter"). The player
+ * only hears it: it is no talk with them (`heardFrom`). A `once` chatter is spent with its last line.
+ */
+function overhear(content: Content, state: GameState, id: string, index: number, events: GameEvent[]): GameState {
+  const chatter = roomOf(content, state.room).chatter?.find((c) => c.id === id);
+  const line = chatter?.lines[index];
+  if (!chatter || !line || !canOverhear(content, state, chatter)) return state;
+  const text = filledIn(content, state, line.say);
+  events.push({ type: 'said', line: text, by: line.by, overheard: true });
+  const heard: GameState = { ...state, saying: { line: text, by: line.by, overheard: id } };
+  if (!chatter.once || index < chatter.lines.length - 1) return heard;
+  events.push({ type: 'saved' });
+  return { ...heard, fired: [...heard.fired, chatterKey(state.room, id)] };
+}
+
+/** Whether a cutscene, a conversation or a panel has the player: no thought, call or chatter comes in on it. */
 function occupied(state: GameState): boolean {
   return (
     state.cue !== null ||

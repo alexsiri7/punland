@@ -292,7 +292,7 @@ export function createPostView(
       const named = namedIn(session.content, event.text);
       if (named.length > 0 && armed.onNode) show({ characters: named }, armed.hotspot);
       armed = { ...armed, labelled: true };
-    } else if (event.type === 'said' && armed?.message && event.by !== 'player') {
+    } else if (event.type === 'said' && armed?.message && event.by !== 'player' && !event.overheard) {
       // Someone else's line in a look is them posting it: their message, in the picture, with them as the photo.
       const poster = Object.hasOwn(session.content.characters, event.by) && session.content.characters[event.by]!.model ? event.by : null;
       if (element.hidden) open(armed.hotspot, armed.name, poster ? { characters: [poster] } : armed.subject);

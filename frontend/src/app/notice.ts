@@ -44,6 +44,15 @@ export interface Noticing {
   shown(): void;
   /** The hotspot under the pointer or focus: its character glances at the player. */
   hovered(hotspot: string | null): void;
+  /**
+   * Where the present characters `characters` are, in metres, in that order; null unless each is
+   * in the room and free to talk: not walking, on stage or busy with its hands.
+   */
+  gathered(characters: readonly string[]): { hotspot: string; at: FloorPoint }[] | null;
+  /** Where the player is, in metres; null while hidden. */
+  player(): FloorPoint | null;
+  /** Characters talk to each other (app/chatter.ts): each hotspot looks at the one it names, until they are done (null). */
+  chatting(toward: ReadonlyMap<string, string> | null): void;
   /** Looks, greets, fidgets and chatters on by `dtMs`. */
   frame(dtMs: number): void;
 }
@@ -111,10 +120,13 @@ export function notice(
   const performing = new Set<string>();
   /** Characters a cutscene's `face` turned away from the player: they look there, not at him, till it is over. */
   const lookingAway = new Set<string>();
+  /** The hotspots whose characters talk to each other now, each with whom it looks at (`chatting`). */
+  let chatting: ReadonlyMap<string, string> = new Map();
 
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       visit = null;
+      chatting = new Map();
       moving.clear();
       performing.clear();
       lookingAway.clear();
@@ -143,7 +155,29 @@ export function notice(
     return inMetres(room, live ?? placedAt(session.state, session.state.room, hotspot.id, hotspot.target.at));
   };
 
+  const onStage = (w: Watcher) => performing.has(w.hotspot.id) || w.hotspot.target.pose === 'play';
+  /** Whether a character in the room has its body to itself: it may turn its head, or talk. */
+  const isFree = (w: Watcher, activity: ReturnType<NonNullable<Patrols['activity']>>) =>
+    !moving.has(w.hotspot.id) && !onStage(w) && !activity?.walking && !activity?.hands;
+
   return {
+    gathered(characters) {
+      if (!visit) return null;
+      const { room, watchers } = visit;
+      const found: { hotspot: string; at: FloorPoint }[] = [];
+      for (const character of characters) {
+        const w = [...watchers.values()].find((other) => other.character === character && session.isPresent(other.hotspot));
+        if (!w || !isFree(w, rounds.activity?.(w.hotspot.id) ?? null)) return null;
+        found.push({ hotspot: w.hotspot.id, at: whereOf(room, w) });
+      }
+      return found;
+    },
+    player() {
+      return visit && !session.state.hidden ? inMetres(visit.room, session.state.at) : null;
+    },
+    chatting(toward) {
+      chatting = toward ?? new Map();
+    },
     shown() {
       const { content, state } = session;
       const room = content.rooms[state.room];
@@ -204,7 +238,6 @@ export function notice(
         if (here === undefined) present.set(w.hotspot.id, (here = session.isPresent(w.hotspot)));
         return here;
       };
-      const onStage = (w: Watcher) => performing.has(w.hotspot.id) || w.hotspot.target.pose === 'play';
 
       // A table's chatter (#731): who talks, the clips they play, and whom each looks at.
       for (let i = 0; i < visit.tables.length; i++) {
@@ -213,7 +246,7 @@ export function notice(
         visit.tables[i] = stepped.chat;
         for (const action of stepped.actions) {
           const w = watchers.get(action.hotspot);
-          if (!w || !isHere(w) || inConversation(w) || onStage(w)) continue;
+          if (!w || !isHere(w) || inConversation(w) || onStage(w) || chatting.has(action.hotspot)) continue;
           if (action.type === 'look') companions.set(action.hotspot, action.toward);
           else if (calm) {
             let clip: TableClip | SeatedClip | 'idle' = action.clip;
@@ -244,22 +277,26 @@ export function notice(
         const here = isHere(w);
         const activity = rounds.activity?.(id) ?? null;
         const travelling = moving.has(id);
-        const free = here && !travelling && !onStage(w) && !activity?.walking && !activity?.hands;
+        const free = here && isFree(w, activity);
+        const chatsWith = chatting.get(id);
         const at = whereOf(room, w);
         // 1 and 4: it glances at the speaker of the line up, the player near it or pointing at it, or its companion.
         // Turned away by a cutscene, or about to have its pocket picked, it doesn't see the player.
         const unaware = lookingAway.has(id) || (!inConversation(w) && session.stealsFrom(id));
-        const toward = glanceOf(
-          { hotspot: id, at, free, companion: companions.get(id) ?? null, noticesPlayer: noticesPlayer(w.fan, share) },
-          { player: unaware ? null : player, hovered: unaware ? null : hovered, speaker },
-        );
+        const toward =
+          chatsWith !== undefined && free && hovered !== id
+            ? chatsWith
+            : glanceOf(
+                { hotspot: id, at, free, companion: companions.get(id) ?? null, noticesPlayer: noticesPlayer(w.fan, share) },
+                { player: unaware ? null : player, hovered: unaware ? null : hovered, speaker },
+              );
         if (toward !== w.looking) {
           w.looking = toward;
           renderer.glance?.(id, toward);
         }
         // 2: the first time this visit the player comes near it, knowing it, it greets him once.
         const near = here && !unaware && player !== null && apart(at, player) <= GREET_M;
-        const greeted = stepGreet(w.greet, { near, knows: knows(session, w.character), busy: busy || travelling || onStage(w) });
+        const greeted = stepGreet(w.greet, { near, knows: knows(session, w.character), busy: busy || travelling || onStage(w) || chatsWith !== undefined });
         w.greet = greeted.greet;
         if (greeted.greets && calm) renderer.gesture?.(id, w.greeting);
         // 3: standing idle (or seated alone waiting to be served) with nothing to do, it fidgets now and then rather than freeze.
@@ -272,6 +309,7 @@ export function notice(
           !inConversation(w) &&
           !travelling &&
           !onStage(w) &&
+          chatsWith === undefined &&
           ((activity ? activity.idle : w.standing) || soloSeatedIdle);
         const fidgeted = stepFidget(w.fidget, dtMs, idle && !greeted.greets);
         w.fidget = fidgeted.clock;

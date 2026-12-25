@@ -1,6 +1,7 @@
 import type { ChatGift } from './chats';
 import { playsOf } from './band';
 import { bandFeedbackFacts, type MoodLookup } from './bandFeedback';
+import { isChatterKey } from './chatter';
 import { cloneStamp, type Stamp } from './clock';
 import { rankOf } from './conditions';
 import { type CharacterId, type Content, type Gesture, type Goal, goalTree, type Mood, SKILL_MIN } from './content';
@@ -308,7 +309,7 @@ export function gameFacts(
     visited: [...state.visited],
     world: Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null,
     shown: [...(state.pastGoals ?? []), ...shown.map(({ goal }) => goal.id)],
-    fired: [...state.fired],
+    fired: state.fired.filter((key) => !isChatterKey(key)),
     ...settled(content, state),
     story: {
       active: shown.filter(({ goal }) => !state.goals.includes(goal.id)).map(({ goal }) => goal.name),

@@ -170,6 +170,11 @@ export interface Patrols {
    * of those that come and go, some are in the room and the rest away (dispatched as `visit`s).
    */
   shown(): void;
+  /**
+   * Characters talk to each other (app/chatter.ts): each hotspot of `toward` stays where it is,
+   * turned to the one it names, until they are done (null).
+   */
+  chatting(toward: ReadonlyMap<string, string> | null): void;
   /** Walks the rounds on by `dtMs`, or stops the characters the player is dealing with. */
   frame(dtMs: number): void;
   /**
@@ -366,6 +371,8 @@ export function patrols(
   let roomShown = false;
   let clock = 0;
   let hovered: string | null = null;
+  /** The hotspots whose characters talk to each other now, each with whom it faces (`chatting`). */
+  let chatting: ReadonlyMap<string, string> = new Map();
   /** When the lines up now are over, as lines are up one after another. */
   let linesEnd = 0;
   /** The player's previous position (ground metres) and velocity (m/s), for predictive steering. */
@@ -434,6 +441,9 @@ export function patrols(
       state.chat === round.character
     );
   };
+
+  /** Whether it stays where it is: the player deals with it, or did until just now, or it talks with another. */
+  const kept = (round: Round): boolean => dealtWith(round) || clock < round.until || chatting.has(round.hotspot);
 
   /**
    * It turns to the player who deals with it: not while a cutscene has it looking away, nor while
@@ -649,7 +659,7 @@ export function patrols(
     for (const round of rounds.values()) {
       if (round.diningPlace === undefined) continue;
       if (round.visitor?.phase === 'away' || round.visitor?.phase === 'coming' || round.visitor?.phase === 'going') continue;
-      if (clock < round.until || round.walking) continue;
+      if (clock < round.until || chatting.has(round.hotspot) || round.walking) continue;
       const standing = Object.hasOwn(props, round.diningPlace) ? props[round.diningPlace] : undefined;
       const wanted = standing && standing.state !== 'empty' ? consumeClip(standing.object, round.diningClip) : null;
       if (wanted === round.consuming) continue;
@@ -750,7 +760,7 @@ export function patrols(
     );
     if (!targetHotspot) return;
     const cashierRound = rounds.get(targetHotspot.id);
-    if (cashierRound && (dealtWith(cashierRound) || clock < cashierRound.until)) return;
+    if (chatting.has(targetHotspot.id) || (cashierRound && kept(cashierRound))) return;
     renderer.face(targetHotspot.id, round.hotspot);
     if (GESTURE_CLIPS.has(responder.clip) && renderer.gesture) {
       renderer.gesture(targetHotspot.id, responder.clip);
@@ -829,6 +839,26 @@ export function patrols(
     } else {
       renderer.face(member.hotspot, toward.hotspot);
     }
+  };
+
+  /** Turns a character that talks with another to them, unless the player has it. */
+  const faceChatter = (hotspot: string) => {
+    const toward = chatting.get(hotspot);
+    if (toward === undefined) return;
+    const [round, other] = [rounds.get(hotspot), rounds.get(toward)];
+    if (round && dealtWith(round)) return;
+    if (round && other) faceGroupCompanion(round, other);
+    else renderer.face(hotspot, toward);
+  };
+
+  /** Whether its talk with another holds it now, turned back to them if the player had it meanwhile. */
+  const heldByChatter = (round: Round): boolean => {
+    if (!chatting.has(round.hotspot) || dealtWith(round)) return false;
+    if (round.turned) {
+      round.turned = false;
+      faceChatter(round.hotspot);
+    }
+    return true;
   };
 
   /** Orients all settled members of a group toward each other (never the camera, #583). */
@@ -1062,14 +1092,15 @@ export function patrols(
       let anyHeld = false;
       for (const m of members) {
         if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
-        if (clock < m.until) {
+        if (heldByChatter(m)) anyHeld = true;
+        else if (clock < m.until) {
           anyHeld = true;
           stop(m);
           turnToPlayer(m);
         }
       }
       if (anyHeld) {
-        // Talking to one member holds the whole group until LINGER_MS after chat (#583).
+        // Talking to one member holds the whole group until LINGER_MS after chat (#583); so does its own talk with another.
         return;
       }
       let returned = false;
@@ -1199,6 +1230,7 @@ export function patrols(
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       rounds = new Map();
+      chatting = new Map();
       groups = new Map();
       props = emptyProps();
       service = emptyService();
@@ -1237,7 +1269,8 @@ export function patrols(
       linesEnd = Math.max(linesEnd, clock) + speechMs(event.line);
       const round = event.by === 'player' ? undefined : roundOf(event.by);
       if (round) {
-        round.until = Math.max(round.until, linesEnd + LINGER_MS);
+        // One overheard keeps it only while it is said (`chatting`).
+        if (!event.overheard) round.until = Math.max(round.until, linesEnd + LINGER_MS);
         stop(round);
       }
     } else if (event.type === 'faced' && event.toward !== 'player') {
@@ -1392,7 +1425,7 @@ export function patrols(
       const out = new Set<string>();
       for (const round of rounds.values()) {
         if (round.offstage || round.visitor?.phase === 'away') continue;
-        if (dealtWith(round) || clock < round.until) continue;
+        if (kept(round)) continue;
         const onLeg =
           round.walking ||
           round.throughUntil !== undefined ||
@@ -1437,8 +1470,25 @@ export function patrols(
       const clip = standing && standing.state !== 'empty' ? consumeClip(standing.object, round.diningClip) : null;
       return { active: true, clip };
     },
+    chatting(toward) {
+      const before = chatting;
+      chatting = toward ?? new Map();
+      for (const hotspot of before.keys()) {
+        if (chatting.has(hotspot)) continue;
+        const round = rounds.get(hotspot);
+        // Turned away, as from the player: its rounds turn it back and go on from there.
+        if (round) round.turned = true;
+        else renderer.play(hotspot, 'idle');
+      }
+      for (const hotspot of chatting.keys()) {
+        const round = rounds.get(hotspot);
+        if (round && !before.has(hotspot)) stop(round);
+        faceChatter(hotspot);
+      }
+    },
     shown() {
       rounds = new Map();
+      chatting = new Map();
       groups = new Map();
       props = emptyProps();
       service = emptyService();
@@ -1770,7 +1820,7 @@ export function patrols(
       // Keep queue pause flags in sync and unblock any queue stalled behind a chatting shopper (#583).
       for (const round of rounds.values()) {
         if (!round.queue) continue;
-        const paused = dealtWith(round) || clock < round.until;
+        const paused = kept(round);
         queues = setQueuePaused(queues, round.queue.key, round.hotspot, paused, clock);
       }
       queues = unblockQueues(queues, clock, LINGER_MS);
@@ -1870,6 +1920,7 @@ export function patrols(
         }
         if (dealtWith(round)) round.until = Math.max(round.until, clock + LINGER_MS);
         if (activeTalk && round.meetingAt !== undefined && stepMeeting(round, dtMs)) continue;
+        if (heldByChatter(round)) continue;
         if (clock < round.until) {
           stop(round);
           turnToPlayer(round);
