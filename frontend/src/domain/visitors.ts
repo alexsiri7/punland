@@ -56,7 +56,7 @@ export function errandPatrol(
  * none for it: standing where the slot's errand starts (or by the door), walking the errand, coming
  * and going by the slot's door. A content without routines is returned as it is.
  */
-export function withRoutineVisitors(content: Content): Content {
+export function withRoutineVisitors<C extends Pick<Content, 'rooms' | 'characters' | 'routines'>>(content: C): C {
   const routines = content.routines;
   if (!routines || Object.keys(routines).length === 0) return content;
   const rooms = Object.fromEntries(
