@@ -4,15 +4,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { type Glb, readGlb } from '../../src/assets/glb';
-import { loadContent } from '../../src/content';
-import { type Command, type GameEvent, type GameState, newGame } from '../../src/domain';
-import type { Models } from '../../src/presentation/three3d/models';
-import { Room } from '../../src/presentation/three3d/room';
-import { apply, isPresent } from '../../src/rules';
+import { type Glb, readGlb } from '../../../src/assets/glb';
+import { loadContent } from '../../../src/content';
+import { type Command, type GameEvent, type GameState, newGame } from '../../../src/domain';
+import type { Models } from '../../../src/presentation/three3d/models';
+import { Room } from '../../../src/presentation/three3d/room';
+import { apply, isPresent } from '../../../src/rules';
 
 const content = loadContent();
-const file = (room: string) => readFileSync(resolve(import.meta.dirname, `../../public/models/scenes/${room}.glb`));
+const file = (room: string) => readFileSync(resolve(import.meta.dirname, `../../../public/models/scenes/${room}.glb`));
 const scene = (room: string): Glb => readGlb(file(room));
 
 function under(glb: Glb, name: string): string[] {
