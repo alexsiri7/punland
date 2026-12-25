@@ -92,6 +92,15 @@ describe('loading a bundle', () => {
     ]);
   });
 
+  it('refuses a bundle without the sheet of a character it lets the player talk to (#573)', async () => {
+    const sheetless = lighthouse((json) => {
+      json['content/characters.json'].characters.push({ id: 'keeper', name: 'Keeper', model: 'character/protagonist' });
+      json['content/rooms/jetty.json'].hotspots[0].interactions.push({ verb: 'talk', effects: [{ talk: 'keeper' }] });
+    });
+    const result = await load(sheetless).loaded;
+    expect('problems' in result && result.problems).toEqual([expect.stringMatching(/^characters\/keeper\.json: is missing/)]);
+  });
+
   it('loads an export of schema 1.45 with props on places and prop states (#581)', async () => {
     const withProps = lighthouse((json) => {
       json['content/objects.json'].objects = [{ id: 'plate', name: 'Plate', model: 'object/plate' }];

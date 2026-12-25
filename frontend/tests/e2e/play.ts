@@ -1041,6 +1041,7 @@ export function lighthouse(edit?: (json: Json) => void, extra: Json = {}, versio
         },
       ],
     },
+    'characters/keeper.json': { name: 'Keeper', sheet: 'You keep the lighthouse.', canned: 'Mind the tide.' },
     'assets/models.json': {
       models: [
         { id: 'scene/jetty', kind: 'scene', model3d: { file: 'models/scenes/jetty.glb', placeholder: false } },

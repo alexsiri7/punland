@@ -1,6 +1,6 @@
 import { MODELS_FILE, models, readRegistry, type Registry } from '../assets/registry';
 import { type ModelFiles, validateAssets } from '../assets/validate';
-import { type ContentIssue, loadContent, MANIFEST_FILE, readContent, readManifest, SHEET_FILE } from '../content';
+import { type ContentIssue, loadContent, MANIFEST_FILE, readContent, readManifest, type ReadOptions, SHEET_FILE } from '../content';
 import type { Content } from '../domain';
 import { type Fetched, fetchBytes, fetchJson } from '../services/bundle';
 
@@ -65,31 +65,34 @@ export async function loadBundle(
     else problems.push(`${file}: ${result.error}`);
   }
   if (problems.length > 0) return { problems };
-  return checkGame(manifest, files, site, fetch);
+  return checkGame(manifest, files, { withSheets: true }, site, fetch);
 }
 
 /**
- * The game in a bundle's files carried whole, not fetched (a Play from Annie: the draft rides in
- * the link), checked as loadBundle checks a bundle: its manifest, its content and its registry
- * against models on this site.
+ * The game in a bundle's files already in hand, not fetched from this site (Annie's export, or a
+ * draft that rides in the link), checked as loadBundle checks a bundle: its manifest, its content
+ * and its registry against models on this site. `withSheets` says whether the files are to carry
+ * the character sheets: Annie's export does, a link's draft doesn't.
  */
 export async function gameFromFiles(
   files: Record<string, unknown>,
+  options: ReadOptions,
   site: URL,
   fetch: typeof globalThis.fetch = globalThis.fetch.bind(globalThis),
 ): Promise<Loaded> {
   const { manifest, issues } = readManifest(files[MANIFEST_FILE]);
   if (!manifest) return { problems: issues.map(describe) };
-  return checkGame(manifest, files, site, fetch);
+  return checkGame(manifest, files, options, site, fetch);
 }
 
 async function checkGame(
   manifest: { game: string; name: string },
   files: Record<string, unknown>,
+  options: ReadOptions,
   site: URL,
   fetch: typeof globalThis.fetch,
 ): Promise<Loaded> {
-  const { content, issues: contentIssues } = readContent(files);
+  const { content, issues: contentIssues } = readContent(files, options);
   if (!content) return { problems: contentIssues.map(describe) };
 
   const registryJson = files[MODELS_FILE];

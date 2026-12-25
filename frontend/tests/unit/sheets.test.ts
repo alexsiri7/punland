@@ -34,7 +34,9 @@ function withEdit(path: string, edit: (file: Json) => void): ContentFiles {
 describe('packaged character sheets', () => {
   it('all parse cleanly with the TS condition reader and match characters.json', () => {
     expect(Object.keys(packagedSheets).length).toBeGreaterThan(0);
-    expect(validateContent(allFiles)).toEqual([]);
+    const { issues, warnings } = readContent(allFiles, { withSheets: true });
+    expect(issues).toEqual([]);
+    expect(warnings.filter(({ file }) => file.startsWith('characters/'))).toEqual([]);
   });
 
   it('cover every character that has triggers in characters.json', () => {
@@ -228,6 +230,23 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
         message: expect.stringMatching(/ignored/i),
       }),
     );
+  });
+
+  it('refuses a talkable character without a sheet, even one with no triggers (#573)', () => {
+    const { 'characters/cop.json': _, ...withoutCop } = allFiles;
+    expect(validateContent(withoutCop, { withSheets: true })).toEqual([
+      { file: 'characters/cop.json', field: '', message: expect.stringMatching(/is missing.*content\/rooms\/\S+ hotspots\[\d+\]/) },
+    ]);
+  });
+
+  it('warns of a key no sheet has, such as a misspelled brief (#573)', () => {
+    const misspelled = withEdit('characters/cop.json', (sheet) => {
+      sheet.brefi = sheet.brief;
+      delete sheet.brief;
+    });
+    const { issues, warnings } = readContent(misspelled, { withSheets: true });
+    expect(issues).toEqual([]);
+    expect(warnings).toContainEqual({ file: 'characters/cop.json', field: 'brefi', message: expect.any(String) });
   });
 
   it('rejects unknown character sheet files, unknown unless_carrying items and bad knowledge/question ids', () => {
