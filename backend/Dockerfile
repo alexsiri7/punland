@@ -7,7 +7,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 WORKDIR /app
 COPY pyproject.toml uv.lock README.md ./
 COPY src/ src/
-RUN uv sync --frozen --no-dev --no-editable --compile-bytecode
+RUN uv sync --locked --no-dev --no-editable --compile-bytecode
 
 FROM base
 WORKDIR /app
