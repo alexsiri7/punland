@@ -881,6 +881,24 @@ describe('deal options for RECRUIT and FAVOUR (#552): choose and repeat', () => 
     expect(reRecruited.state.band).toEqual([{ character: 'elvis', instrument: 'guitar' }]);
   });
 
+  // Dialogue spec, "Deals in play", scenario "Asked back too soon".
+  it('Asked back too soon: a musician who left refuses with its `notYet`, though it joined without stating its terms', () => {
+    const own = structuredClone(content);
+    const elvisJoin = Object.assign(own.characters.elvis!.deals!.find((d) => d.id === 'join')!, { reveal: { effects: [], line: 'I want a big crowd.' } });
+    const joined = apply(own, stateAt(own, { talking: 'elvis', stats: { fame: 400, skill: 1 } }), {
+      type: 'trigger',
+      character: 'elvis',
+      trigger: 'give:join',
+      choice: 'bass',
+    }).state;
+    expect(joined.band).toHaveLength(1);
+    const left: GameState = { ...joined, band: [], stats: { ...joined.stats, fame: 100 }, talking: 'elvis' };
+    expect(dealState(own, left, 'elvis', elvisJoin)).toBe('stated');
+    const asked = apply(own, left, { type: 'offer', character: 'elvis', deal: 'join', action: 'ask' });
+    expect(asked.events).toContainEqual(expect.objectContaining({ type: 'said', line: dealNotYet(own, left, elvisJoin) ?? elvisJoin.asks, by: 'elvis' }));
+    expect(asked.state.band).toEqual([]);
+  });
+
   it('allows a repeat:true deal (bartender milk) to fire twice', () => {
     const start = stateAt(content, { talking: 'bartender' });
     const first = apply(content, start, { type: 'trigger', character: 'bartender', trigger: 'give:milk' });
