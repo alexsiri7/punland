@@ -1351,8 +1351,8 @@ function walkOn(
   const around = obstacles(content, state);
   const eased = units === 'metres';
   const moving: Neighbor[] = (others ?? [])
-    .map((o) => ({ at: space.to(otherAt(o)), velocity: otherVelocity(o) }))
-    .filter((o) => isMoving(o.velocity));
+    .filter((o) => isMoving(otherVelocity(o)))
+    .map((o) => ({ at: space.to(otherAt(o)), velocity: otherVelocity(o), rightOfWay: 'mine' }));
   let remainMs = Math.max(0, dtMs);
 
   if (moving.length > 0 && !walk.yielded) {

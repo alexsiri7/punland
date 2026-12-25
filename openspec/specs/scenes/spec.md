@@ -381,6 +381,13 @@ Every walker, the player included, SHALL steer smoothly round other moving chara
 - WHEN four or more walkers cross through the same area of floor
 - THEN each steers locally around the others so all pairs keep at least 0.8 m apart, nobody leaves the floor, and every walker reaches its goal
 
+### Requirement: The player's right of way
+The player SHALL have the right of way over the characters: when the two meet, the character does the avoiding, and the player leans aside without slowing where there is room. A character that has waited its time and walks on regardless SHALL still stand still while the player passes right by it.
+
+#### Scenario: Meeting a character head-on along the bar
+- WHEN the player walks along the pub's bar and meets Dolly Partridge on her serving rounds
+- THEN she makes way, and the player reaches the bar without being held up
+
 ### Requirement: Stops on the rounds
 A point of a character's patrol MAY be a stop with its own clip, and an object the character picks up there (`hold`) or puts down (`putAway`). At a stop with a clip the character SHALL play it instead of the patrol's. It SHALL carry what it picks up on its rounds until a stop that puts it down, and put it down when it walks out of the room.
 

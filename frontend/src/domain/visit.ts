@@ -4,6 +4,7 @@ import {
   clearanceFrom,
   GIVE_WAY_MS,
   MAX_STEER_MS,
+  mustLetPass,
   otherAt,
   type OtherWalker,
   someonePassing,
@@ -203,6 +204,7 @@ export function visitStep(v: Visitor, dtMs: number, others: readonly OtherWalker
       let replanned = v.replanned ?? false;
       let yielded = v.yielded ?? false;
 
+      if (yielded && mustLetPass(at, others, ground)) return { ...v, speed: 0, velocity: ZERO };
       let remainMs = dt;
       if (others.length > 0 && !yielded && route.length > 0) {
         let left = dt;

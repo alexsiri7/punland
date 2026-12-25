@@ -5,6 +5,7 @@ import {
   clearanceFrom,
   GIVE_WAY_MS,
   MAX_STEER_MS,
+  mustLetPass,
   otherAt,
   type OtherWalker,
   someonePassing,
@@ -511,6 +512,9 @@ function stepWalk(
   const steerFloor = onWalkable ? config.floor : [];
   const steerObstacles = onWalkable ? config.obstacles : [];
 
+  if (yielded && mustLetPass(at, others, ground)) {
+    return { server: { ...srv, speed: 0, velocity: ZERO }, arrived: false, waiting: true };
+  }
   let remainMs = dtMs;
   if (others.length > 0 && !yielded && route.length > 0) {
     let left = dtMs;
