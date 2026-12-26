@@ -4,7 +4,7 @@ import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import { type Command, type GameState, newGame } from '../../src/domain';
 import { createInventoryBar } from '../../src/presentation/ui/inventory';
-import { apply, offers } from '../../src/rules';
+import { apply, isPresent, offers } from '../../src/rules';
 
 const content = loadContent();
 
@@ -277,7 +277,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(postOffers.some((o) => o.kind === 'deal' && o.deal === 'join' && o.action === 'give')).toBe(true);
   });
 
-  it('Act 3: Lionel Rent-chie runs paws-room as a tourist trap until Felix talks his way past the rope', () => {
+  it('Act 3: Lionel Rent-chie keeps a museum on the ground floor, the stairs roped off until Felix talks his way past the rope', () => {
     const mapStart: GameState = {
       ...newGame(content),
       act: '3',
@@ -286,24 +286,44 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       worn: ['incognito-glasses'],
       flags: { 'room-rented': true, 'went-home': true, 'back-in-punland': true },
     };
+    // The pin leads to the ground floor, where Lionel receives his visitors (Alex's report of 2026-12-26).
     const entered = play(mapStart, [{ type: 'activate', hotspot: 'paws-room' }]);
-    expect(entered.state.room).toBe('paws-room');
+    expect(entered.state.room).toBe('gutter-lobby');
     expect(entered.state.flags['rentchie-tour-seen']).toBe(true);
     expect(entered.events.some((e) => e.type === 'said' && /Killer Cat's Lair/i.test(e.line))).toBe(true);
 
-    // Props are gated by Rent-chie until rentchie-let-in is true.
-    const blocked = play(entered.state, [{ type: 'activate', hotspot: 'bed' }]);
-    expect(blocked.events.some((e) => e.type === 'said' && /velvet rope/i.test(e.line))).toBe(true);
+    // The stairs are roped off until rentchie-let-in is true.
+    const blocked = play(entered.state, [{ type: 'activate', hotspot: 'paws-door' }]);
+    expect(blocked.state.room).toBe('gutter-lobby');
+    expect(blocked.events.some((e) => e.type === 'said' && e.by === 'landlord' && /velvet rope/i.test(e.line))).toBe(true);
 
-    // Convincing Rent-chie via let-felix-in trigger unlocks the room props.
+    // Convincing Rent-chie via let-felix-in trigger opens the stairs, and he stays down there.
     const letIn = play(blocked.state, [
       { type: 'activate', hotspot: 'landlord' },
       { type: 'trigger', character: 'landlord', trigger: 'let-felix-in' },
       { type: 'leave' },
+      { type: 'activate', hotspot: 'paws-door' },
       { type: 'activate', hotspot: 'bed' },
     ]);
     expect(letIn.state.flags['rentchie-let-in']).toBe(true);
+    expect(letIn.state.room).toBe('paws-room');
     expect(letIn.events.some((e) => e.type === 'said' && /Where the Beast Plotted/i.test(e.line))).toBe(true);
+    expect(content.rooms['paws-room']!.hotspots.map((h) => h.id)).not.toContain('landlord');
+
+    // From then on the pin goes straight up to the room.
+    const again = play({ ...letIn.state, room: 'map' }, [{ type: 'activate', hotspot: 'paws-room' }]);
+    expect(again.state.room).toBe('paws-room');
+  });
+
+  it("Act 3: Lionel's museum is only there while Paws is a wanted cat", () => {
+    const museum = ['landlord', 'museum-rope', 'museum-banner', 'museum-case', 'gift-shop'];
+    const shown = (over: Partial<GameState>) => {
+      const state: GameState = { ...newGame(content), room: 'gutter-lobby', ...over };
+      return content.rooms['gutter-lobby']!.hotspots.filter((h) => museum.includes(h.id) && isPresent(content, state, h)).map((h) => h.id);
+    };
+    expect(shown({ act: '2' })).toEqual([]);
+    expect(shown({ act: '3' }).sort()).toEqual([...museum].sort());
+    expect(shown({ act: '3', goals: ['clear-name'] })).toEqual([]);
   });
 
   it('Act 3: Photo Booth snaps 3 document photos with Starchy & Husk, then Baa-nksy forges 3 backstage passes', () => {

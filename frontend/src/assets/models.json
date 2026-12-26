@@ -1910,6 +1910,38 @@
         "file": "models/objects/wanted-poster.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "object/museum-rope",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/museum-rope.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/museum-banner",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/museum-banner.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/museum-case",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/museum-case.glb",
+        "placeholder": false
+      }
+    },
+    {
+      "id": "object/gift-shop",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/gift-shop.glb",
+        "placeholder": false
+      }
     }
   ]
 }
