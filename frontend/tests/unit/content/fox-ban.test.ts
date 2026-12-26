@@ -1,13 +1,13 @@
 // Dev-site report cmy463y6j (Alex 2026-12-26): no option with the fox was about the Co-op banning foxes,
 // as the questions anyone in town answers took every place.
 import { describe, expect, it } from 'vitest';
-import { type ActId, type GameState, type WrittenChats, newGame } from '../../src/domain';
-import { loadContent } from '../../src/content';
-import { offers } from '../../src/rules';
-import { writtenChats } from '../../src/app/writtenChats';
-import { MAX_SUGGESTIONS, suggested } from '../../src/presentation/ui/dialogue';
-import shipped from '../../src/content/chats.json';
-import type { DialogueBackend } from '../../src/presentation/ui';
+import { type ActId, type GameState, type WrittenChats, newGame } from '../../../src/domain';
+import { loadContent } from '../../../src/content';
+import { offers } from '../../../src/rules';
+import { writtenChats } from '../../../src/app/writtenChats';
+import { MAX_SUGGESTIONS, suggested } from '../../../src/presentation/ui/dialogue';
+import shipped from '../../../src/content/chats.json';
+import type { DialogueBackend } from '../../../src/presentation/ui';
 
 const content = loadContent();
 const online = { turn: async () => null } as unknown as DialogueBackend;
