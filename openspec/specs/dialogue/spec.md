@@ -799,6 +799,15 @@ In a written chat with more to offer than fits, questions that several townsfolk
 - WHEN the player talks to the fox in a written chat
 - THEN one of the replies offered is about the fox going into the Co-op
 
+### Requirement: One question, offered once
+A written chat SHALL NOT offer two replies that ask the same in other words: about nearly the same things and the same names, for the same kind of answer. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. Once one of them is asked, the others SHALL NOT be offered in that conversation. A topic that gives something SHALL NOT be left out for this.
+
+#### Scenario: Two wordings of one question
+- GIVEN Billy can answer the objective's question "How do I set up my page online?", and his written chat has "How do I set up a page on The Bird Place?"
+- WHEN the player talks to him
+- THEN only the objective's question is offered
+- AND once he has answered it, the other is not offered either
+
 ### Requirement: Everyone's pronouns
 A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.87). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
 
