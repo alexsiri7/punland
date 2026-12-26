@@ -19,6 +19,23 @@ export const WEBLLM_ORIGINS = [
   'https://raw.githubusercontent.com',
 ] as const;
 
+/** The policy's line in _headers: its name, then the policy. */
+const CSP_LINE = /^(\s+Content-Security-Policy: )(.*)$/m;
+
+/** `policy` with `sources` added to `directive`, which it must have. */
+function widen(policy: string, directive: string, sources: readonly string[]): string {
+  const directives = policy.split('; ');
+  const at = directives.findIndex((d) => d.startsWith(`${directive} `));
+  if (at < 0) throw new Error(`the Content-Security-Policy has no ${directive} to widen`);
+  directives[at] += ` ${sources.join(' ')}`;
+  return directives.join('; ');
+}
+
+/** `policy` with what the dev-only WebGPU model needs: its downloads, and compiling its WebAssembly runtime. */
+function allowWebLlm(policy: string): string {
+  return widen(widen(policy, 'connect-src', WEBLLM_ORIGINS), 'script-src', ["'wasm-unsafe-eval'"]);
+}
+
 /**
  * Lets the dev site, and only it, reach Annie and run the dev-only WebGPU model: dist/_headers gains
  * Annie and WebLLM's origins in connect-src, and 'wasm-unsafe-eval' in script-src (WebLLM compiles
@@ -35,17 +52,48 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
       if (env.PUNLAND_APP === '1' || (env.CF_PAGES === '1' && env.PUNLAND_DEV_SITE !== '1')) return;
       const file = join(options.dir ?? 'dist', '_headers');
       const headers = readFileSync(file, 'utf8');
-      const widened = headers.replace(
-        /^(\s+Content-Security-Policy:.*?connect-src [^;\n]*)/m,
-        (directive: string) => `${directive} ${ANNIE_ORIGIN} ${WEBLLM_ORIGINS.join(' ')}`,
+      if (!CSP_LINE.test(headers)) throw new Error('dist/_headers has no Content-Security-Policy to widen');
+      writeFileSync(
+        file,
+        headers.replace(
+          CSP_LINE,
+          (_line, name: string, policy: string) => name + allowWebLlm(widen(policy, 'connect-src', [ANNIE_ORIGIN])),
+        ),
       );
-      if (widened === headers) throw new Error('dist/_headers has no connect-src to widen');
-      const withWasm = widened.replace(
-        /^(\s+Content-Security-Policy:.*?script-src [^;\n]*)/m,
-        (directive: string) => `${directive} 'wasm-unsafe-eval'`,
-      );
-      if (withWasm === widened) throw new Error('dist/_headers has no script-src to widen');
-      writeFileSync(file, withWasm);
+    },
+  };
+}
+
+/**
+ * Gives the Android app the web build's CSP: Capacitor serves dist/ from inside the app and ignores
+ * _headers, so an app build (PUNLAND_APP=1) carries the policy of public/_headers as a <meta> in
+ * index.html. The dev app's also allows the dev-only WebGPU model. The <meta> goes first in <head>,
+ * to govern all of the page, but the literal `<head>` must stay ahead of it: on an older WebView
+ * Capacitor puts its bridge there as an inline script, which the policy would block if it came first.
+ */
+export function appCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
+  return {
+    name: 'app-csp',
+    apply: 'build',
+    transformIndexHtml() {
+      if (env.PUNLAND_APP !== '1') return;
+      const web = CSP_LINE.exec(readFileSync(join(import.meta.dirname, 'public/_headers'), 'utf8'))?.[2];
+      if (!web) throw new Error('public/_headers has no Content-Security-Policy for the app');
+      // Browsers ignore frame-ancestors in a <meta>, with a console error.
+      const policy = web
+        .split('; ')
+        .filter((d) => !d.startsWith('frame-ancestors '))
+        .join('; ');
+      return [
+        {
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content: env.PUNLAND_APP_DEV === '1' ? allowWebLlm(policy) : policy,
+          },
+          injectTo: 'head-prepend',
+        },
+      ];
     },
   };
 }
@@ -106,7 +154,7 @@ export function buildFlags(env: NodeJS.ProcessEnv = process.env): {
 const flags = buildFlags();
 
 export default defineConfig({
-  plugins: [devSiteCsp(), gzipModels()],
+  plugins: [devSiteCsp(), appCsp(), gzipModels()],
   define: {
     __APP__: JSON.stringify(flags.__APP__),
     __DEV_SITE__: JSON.stringify(flags.__DEV_SITE__),

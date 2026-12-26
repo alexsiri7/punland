@@ -1,10 +1,11 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { build } from 'vite';
 import { describe, expect, it } from 'vitest';
 import { capacitorConfig } from '../../capacitor.config';
 import { apiBase, PROD_API } from '../../src/services/api';
-import { buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
+import { appCsp, buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
 
 describe('app build flags', () => {
   it('sets __APP__ true and turns off dev site and drafts for PUNLAND_APP=1', () => {
@@ -121,6 +122,51 @@ describe('dev site CSP for the device AI (#702)', () => {
     expect(built({ CF_PAGES: '1' })).toBe(PUBLIC_HEADERS);
     expect(csp(PUBLIC_HEADERS)).not.toContain('huggingface');
     expect(csp(PUBLIC_HEADERS)).not.toContain('wasm-unsafe-eval');
+  });
+});
+
+describe('app CSP (#1138)', () => {
+  /** index.html as built with only the app's CSP plugin, on a stub of a page. */
+  async function builtHtml(env: NodeJS.ProcessEnv): Promise<string> {
+    const root = mkdtempSync(join(tmpdir(), 'punland-csp-app-'));
+    try {
+      writeFileSync(join(root, 'main.js'), 'console.log(1);');
+      writeFileSync(
+        join(root, 'index.html'),
+        '<!doctype html><html><head><title>t</title></head><body><script type="module" src="/main.js"></script></body></html>',
+      );
+      await build({ root, configFile: false, logLevel: 'silent', plugins: [appCsp(env)] });
+      return readFileSync(join(root, 'dist/index.html'), 'utf8');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+  const policyOf = (html: string) =>
+    new DOMParser()
+      .parseFromString(html, 'text/html')
+      .querySelector('meta[http-equiv="Content-Security-Policy"]')
+      ?.getAttribute('content')
+      ?.split('; ');
+
+  it("gives the production app the web build's policy, first thing in its head", async () => {
+    const html = await builtHtml({ PUNLAND_APP: '1' });
+    const web = /Content-Security-Policy: (.*)/.exec(readFileSync(join(__dirname, '../../public/_headers'), 'utf8'))![1]!;
+    expect([...policyOf(html)!, "frame-ancestors 'none'"].sort()).toEqual(web.split('; ').sort());
+    // Capacitor's fallback bridge is an inline script put right after the literal <head>.
+    expect(html).toMatch(/<head>\s*<meta http-equiv="Content-Security-Policy"/);
+  });
+
+  it('lets the dev app, unlike the production one, run the WebGPU Gemma, and neither reach Annie', async () => {
+    const policy = policyOf(await builtHtml({ PUNLAND_APP: '1', PUNLAND_APP_DEV: '1' }))!;
+    expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'");
+    expect(policy).toContain(`connect-src 'self' ${PROD_API} ${WEBLLM_ORIGINS.join(' ')}`);
+    expect(policy).toContain("default-src 'none'");
+  });
+
+  it('leaves the web builds to _headers', async () => {
+    for (const env of [{}, { CF_PAGES: '1' }, { CF_PAGES: '1', PUNLAND_DEV_SITE: '1' }]) {
+      expect(policyOf(await builtHtml(env))).toBeUndefined();
+    }
   });
 });
 
