@@ -1,4 +1,4 @@
-import type { BandMember } from './band';
+import type { BandMember, StageSlot } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
 import type { Content, Effect, FadeColour, FlagValue, Hotspot, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
 import type { FloorPoint } from './geometry';
@@ -104,6 +104,8 @@ export interface GameState {
   named?: string[];
   /** Who is in the band, in the order they joined, and what each plays in it; their raises are in `stats`. */
   band: BandMember[];
+  /** Stage positions of `'player'` and band members on the Band Page lineup plot; optional & saved. */
+  bandPositions?: Record<string, StageSlot>;
   /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. Saved. */
   bandName?: string;
   /**
@@ -111,6 +113,11 @@ export interface GameState {
    * effects after it wait until the player saves or cancels. Not saved.
    */
   namingBand?: { effects: Effect[]; hotspot: string | null };
+  /**
+   * The interactive Band Lineup / Stage Rearrangement overlay is open (dragging performers to stage
+   * positions and dragging/assigning instruments). Not saved.
+   */
+  arrangingBand?: true;
   /**
    * A `prompt` is open (schema 1.73): its question, the options offered with what each does, and
    * the effects after it, which wait until the player picks one. Not saved.

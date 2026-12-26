@@ -89,7 +89,9 @@ import {
   type Song,
   SONG_QUALITY_FACTOR,
   type SongSource,
+  canPlayInstrument,
   checkNewBandName,
+  moveStageMember,
   withBandCritique,
   withBandName,
   withSongText,
@@ -424,6 +426,7 @@ function playing(state: GameState): boolean {
     state.composing !== undefined ||
     state.board !== undefined ||
     state.namingBand !== undefined ||
+    state.arrangingBand !== undefined ||
     state.weekClosing !== undefined ||
     state.connecting !== undefined ||
     state.prompting !== undefined
@@ -629,7 +632,7 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName', 'openBandLineup']);
 
 /** The hotspot of the player's room with a stored id; null for none. */
 function hotspotHere(content: Content, state: GameState, id: string | null): Hotspot | null {
@@ -651,6 +654,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   if (state.board && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
+  // While the Band Lineup rearrangement overlay is open, only lineup commands and closing it do anything.
+  if (state.arrangingBand && INPUT.has(command.type)) return state;
   // While a prompt is open, only answering it does anything.
   if (state.prompting && INPUT.has(command.type)) return state;
   // While the string board is open, only tying string and closing it do anything.
@@ -865,6 +870,73 @@ function step(content: Content, state: GameState, command: Command, events: Game
       events.push({ type: 'bandNameCancelled' });
       const on = hotspotHere(content, state, namingBand.hotspot);
       return namingBand.effects.length > 0 ? runEffects(content, rest, namingBand.effects, on, events) : rest;
+    }
+    case 'openBandLineup': {
+      events.push({ type: 'bandLineupOpened' });
+      return { ...state, walk: null, arrangingBand: true };
+    }
+    case 'closeBandLineup': {
+      if (!state.arrangingBand) return state;
+      const { arrangingBand: _, ...rest } = state;
+      events.push({ type: 'bandLineupClosed' });
+      return rest;
+    }
+    case 'moveBandMember': {
+      const moved = moveStageMember(state.band, state.bandPositions, command.member, command.slot);
+      if (!moved) return state;
+      const next: GameState = { ...state, bandPositions: moved.positions };
+      events.push({
+        type: 'bandPositionChanged',
+        member: command.member,
+        slot: command.slot,
+        ...(moved.swapped !== undefined && { swapped: moved.swapped }),
+      });
+      return settle(content, state, next, events, roomOf(content, state.room));
+    }
+    case 'assignBandInstrument': {
+      const member = state.band.find((m) => m.character === command.character);
+      if (!member || member.instrument === command.instrument) return state;
+      const check = canPlayInstrument(content, state, command.character, command.instrument);
+      if (!check.ok) {
+        events.push({
+          type: 'bandInstrumentRejected',
+          character: command.character,
+          instrument: command.instrument,
+          reason: check.reason,
+        });
+        return state;
+      }
+      const next = join(content, state, command.character, command.instrument, events);
+      return settle(content, state, next, events, roomOf(content, state.room));
+    }
+    case 'swapBandInstruments': {
+      if (command.a === command.b) return state;
+      const memberA = state.band.find((m) => m.character === command.a);
+      const memberB = state.band.find((m) => m.character === command.b);
+      if (!memberA || !memberB || memberA.instrument === memberB.instrument) return state;
+      const checkA = canPlayInstrument(content, state, memberA.character, memberB.instrument);
+      if (!checkA.ok) {
+        events.push({
+          type: 'bandInstrumentRejected',
+          character: memberA.character,
+          instrument: memberB.instrument,
+          reason: checkA.reason,
+        });
+        return state;
+      }
+      const checkB = canPlayInstrument(content, state, memberB.character, memberA.instrument);
+      if (!checkB.ok) {
+        events.push({
+          type: 'bandInstrumentRejected',
+          character: memberB.character,
+          instrument: memberA.instrument,
+          reason: checkB.reason,
+        });
+        return state;
+      }
+      let next = join(content, state, memberA.character, memberB.instrument, events);
+      next = join(content, next, memberB.character, memberA.instrument, events);
+      return settle(content, state, next, events, roomOf(content, state.room));
     }
     case 'answer': {
       const prompting = state.prompting;
@@ -3729,7 +3801,14 @@ function leaveBand(content: Content, state: GameState, character: string, events
   if (!member) return state;
   let next = raise(content, state, member, -1, events);
   events.push({ type: 'leftBand', character });
-  next = { ...next, band: next.band.filter((m) => m !== member) };
+  const band = next.band.filter((m) => m !== member);
+  let bandPositions = next.bandPositions;
+  if (bandPositions && Object.hasOwn(bandPositions, character)) {
+    const { [character]: _, ...remaining } = bandPositions;
+    bandPositions = Object.keys(remaining).length > 0 ? remaining : undefined;
+  }
+  const { bandPositions: _prevPos, ...withoutPos } = next;
+  next = { ...withoutPos, band, ...(bandPositions ? { bandPositions } : {}) };
   next = { ...next, stamps: withStamp(next.stamps, 'left', character, stampNow(content, next)) };
   return syncMusicians(content, next, events);
 }
@@ -4489,6 +4568,7 @@ function occupied(state: GameState): boolean {
     state.choosing !== undefined ||
     state.board !== undefined ||
     state.namingBand !== undefined ||
+    state.arrangingBand !== undefined ||
     state.prompting !== undefined ||
     state.connecting !== undefined ||
     state.composing !== undefined ||
