@@ -75,4 +75,54 @@ describe("Act 3: the glasses come off in the detectives’ office", () => {
     expect(state.room).toBe("detectives-office");
     expect(state.worn ?? []).not.toContain(GLASSES);
   });
+
+  it("they come off for the case board, which only its own cutscene opens", () => {
+    const { state, events } = play(
+      onTheMap(["meet-at-station", "question-band", "find-motive"]),
+      toOffice,
+    );
+    expect(state.flags["board-pinned"]).toBe(true);
+    expect(events.some((e) => e.type === "tookOff")).toBe(true);
+    expect(state.worn ?? []).not.toContain(GLASSES);
+  });
+
+  it.each<[string, string | null]>([
+    ["looking at the camera", null],
+    ["using the pass on it", "backstage-pass"],
+  ])("online from the office, he puts them on for Felix’s photo by %s", (_way, item) => {
+    const { worn: _worn, ...bare } = onTheMap(["meet-at-station"]);
+    const holding = play(
+      {
+        ...bare,
+        room: "photo-booth",
+        at: { ...content.rooms["photo-booth"]!.start },
+        inventory: {
+          carried: [GLASSES, "backstage-pass"],
+          pickedUp: [GLASSES, "backstage-pass"],
+        },
+      },
+      { type: "select", item },
+    ).state;
+    const { state, events } = play(holding, {
+      type: "activate",
+      hotspot: "camera",
+    });
+    const on = events.findIndex((e) => e.type === "wore");
+    const felix = events.findIndex(
+      (e) => e.type === "said" && e.line.startsWith("Last one: Felix"),
+    );
+    expect(on).toBeGreaterThan(-1);
+    expect(felix).toBeGreaterThan(on);
+    expect(state.inventory.carried).toContain("booth-photo");
+  });
+
+  it("once the Song Master is rescued they stay off by the door", () => {
+    const office = play(
+      onTheMap(["meet-at-station", "rescue-song-master"]),
+      toOffice,
+    ).state;
+    const { state } = play(office, { type: "activate", hotspot: "door" });
+    expect(state.room).not.toBe("detectives-office");
+    expect(state.worn ?? []).not.toContain(GLASSES);
+  });
 });
