@@ -246,7 +246,7 @@ In Act 2, with at least one musician in the band, clicking the photo place's cam
 #### Scenario: The camera asks, and the band poses
 - GIVEN the player is in the photo place in Act 2 with musicians in the band
 - WHEN the player clicks the camera
-- THEN "Should we do a photo shoot?" is asked, "Not now" leaves everything as it was, and "Yes" brings every band member in to pose for the shots, and the shoot is posted
+- THEN "Should we do a photo shoot?" is asked, "Not now" leaves everything as it was, and "Yes" brings every band member in to pose for the shots, each shown as an instant print of the band, and the shoot is posted
 
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.

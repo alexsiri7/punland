@@ -682,16 +682,8 @@
                       "sound": "sfx/camera-shutter"
                     },
                     {
-                      "fade": "out",
-                      "ms": 60,
-                      "colour": "white"
-                    },
-                    {
-                      "fade": "in",
-                      "ms": 260
-                    },
-                    {
-                      "wait": 700
+                      "snap": "{band}",
+                      "ms": 2600
                     },
                     {
                       "perform": null
@@ -738,16 +730,8 @@
                       "sound": "sfx/camera-shutter"
                     },
                     {
-                      "fade": "out",
-                      "ms": 60,
-                      "colour": "white"
-                    },
-                    {
-                      "fade": "in",
-                      "ms": 260
-                    },
-                    {
-                      "wait": 700
+                      "snap": "{band}",
+                      "ms": 2600
                     },
                     {
                       "gesture": "smug",
@@ -791,16 +775,8 @@
                       "sound": "sfx/camera-shutter"
                     },
                     {
-                      "fade": "out",
-                      "ms": 60,
-                      "colour": "white"
-                    },
-                    {
-                      "fade": "in",
-                      "ms": 260
-                    },
-                    {
-                      "wait": 700
+                      "snap": "{band}",
+                      "ms": 2600
                     },
                     {
                       "gesture": "wave",
@@ -844,16 +820,8 @@
                       "sound": "sfx/camera-shutter"
                     },
                     {
-                      "fade": "out",
-                      "ms": 60,
-                      "colour": "white"
-                    },
-                    {
-                      "fade": "in",
-                      "ms": 260
-                    },
-                    {
-                      "wait": 700
+                      "snap": "{band}",
+                      "ms": 3600
                     },
                     {
                       "changeStat": "followers",

@@ -1,4 +1,4 @@
-import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
+import { BasicShadowMap, Color, Matrix4, type PerspectiveCamera, WebGLRenderer } from 'three';
 import { modelStates, type Registry } from '../../assets/registry';
 import { type Expression, type FloorPoint, type ModelId, type PlaceId, type PropState, type Rect, SMOKE_CLEAR_MS } from '../../domain';
 import { DRAWER, holds, PHONE_DRAWER, PHONE_LANDSCAPE } from '../layout';
@@ -607,17 +607,32 @@ export class Three3dRenderer implements Renderer {
    * the browser shows the canvas, then draws the room back over it: the player never sees it.
    */
   photo(hotspot: string, aspect: number): string | null {
-    const url = this.room?.withBeltLaidOut(() => this.takePhoto(hotspot, aspect)) ?? null;
+    const { room } = this;
+    if (!room || !(aspect > 0)) return null;
+    const url = room.withBeltLaidOut(() => {
+      const camera = room.photoCamera(hotspot, aspect);
+      return camera && this.expose(room, camera, aspect, (draw) => room.withoutPlayer(draw, camera.userData.topDown === true));
+    });
     if (url !== null) this.draw();
     return url;
   }
 
-  private takePhoto(hotspot: string, aspect: number): string | null {
-    const { room, gl } = this;
+  groupPhoto(aspect: number): string | null {
+    const { room } = this;
+    const camera = aspect > 0 ? room?.groupCamera(aspect) : null;
+    const url = room && camera ? this.expose(room, camera, aspect, (draw) => draw()) : null;
+    if (url !== null) this.draw();
+    return url;
+  }
+
+  /**
+   * What `camera` sees of the room, as a JPEG; `around` stages the room for the drawing of it.
+   * It leaves the picture on the canvas: the caller draws the room back over it.
+   */
+  private expose(room: Room, camera: PerspectiveCamera, aspect: number, around: (draw: () => void) => void): string | null {
+    const { gl } = this;
     const doc = this.container?.ownerDocument;
-    if (!room || !gl || !doc || !(aspect > 0)) return null;
-    const camera = room.photoCamera(hotspot, aspect);
-    if (!camera) return null;
+    if (!gl || !doc) return null;
     const { width, height } = this.size;
     const h = Math.floor(Math.min(this.sceneHeight, width / aspect));
     const w = Math.floor(h * aspect);
@@ -628,7 +643,7 @@ export class Three3dRenderer implements Renderer {
     out.height = Math.max(1, Math.floor(h * ratio));
     const context = out.getContext('2d');
     if (!context) return null;
-    room.withoutPlayer(() => {
+    around(() => {
       gl.setScissorTest(true);
       gl.setViewport(0, height - h, w, h);
       gl.setScissor(0, height - h, w, h);
@@ -636,7 +651,7 @@ export class Three3dRenderer implements Renderer {
       gl.clear();
       gl.render(room.scene, camera);
       context.drawImage(gl.domElement, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
-    }, camera.userData.topDown === true);
+    });
     return out.toDataURL('image/jpeg', 0.9);
   }
 

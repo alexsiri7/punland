@@ -234,6 +234,8 @@ function isNamedNode(node: Object3D, prefix: string): boolean {
 /** The prefix of a scene's prop placement anchors: `place_<id>` (schema 1.45, #581). */
 /** How much of a photo's frame (room.photoCamera) what it is of fills, the larger way. */
 export const PHOTO_FILL = 0.78;
+/** How much of a group photo's frame (room.groupCamera) the group fills, the larger way. */
+const GROUP_FILL = 0.88;
 /** The longest lens a photo uses, in degrees of view: a small thing is not blown up past this. */
 const PHOTO_MIN_FOV = 6;
 /** What is flatter than this, its height over its width, lies on the floor: its photo looks down on it. */
@@ -3594,8 +3596,29 @@ export class Room {
       camera.userData.topDown = true;
       return camera;
     }
-    camera.position.copy(eye.position);
-    camera.lookAt(centre);
+    return this.frameBox(box, aspect, PHOTO_FILL);
+  }
+
+  /**
+   * A photo of everyone drawn in the room, the player and the characters: the room's own camera,
+   * where it stands, turned to them and narrowed until they fill GROUP_FILL of a frame of `aspect`.
+   * Null when there is no one.
+   */
+  groupCamera(aspect: number): PerspectiveCamera | null {
+    const box = new Box3();
+    for (const who of [this.player, ...[...this.characters].map((id) => this.entities.get(id))]) {
+      if (!who?.visible) continue;
+      who.updateMatrixWorld(true);
+      box.union(drawnBox(who));
+    }
+    return box.isEmpty() ? null : this.frameBox(box, aspect, GROUP_FILL);
+  }
+
+  /** The room's own camera, where it stands, turned to `box` and narrowed until it fills `fill` of a frame of `aspect`. */
+  private frameBox(box: Box3, aspect: number, fill: number): PerspectiveCamera {
+    const camera = new PerspectiveCamera(this.camera.fov, aspect, this.camera.near, this.camera.far);
+    camera.position.copy(this.roomPose().position);
+    camera.lookAt(box.getCenter(new Vector3()));
     camera.updateMatrixWorld(true);
     const inverse = camera.matrixWorldInverse;
     let reach = 0;
@@ -3614,7 +3637,7 @@ export class Room {
         }
       }
     }
-    const fov = MathUtils.radToDeg(2 * Math.atan(reach / PHOTO_FILL));
+    const fov = MathUtils.radToDeg(2 * Math.atan(reach / fill));
     return withFov(
       camera,
       MathUtils.clamp(fov, PHOTO_MIN_FOV, this.camera.fov),

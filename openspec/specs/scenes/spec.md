@@ -365,15 +365,23 @@ A `prompt` effect (schema 1.73) SHALL show its question over the room with a but
 - THEN it is answered with its last option
 
 ### Requirement: Beats one at a time
-In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
+In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses, or of the same gesture by several people, SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, before a `snap`, or before singing's lines.
 
 #### Scenario: A sound, then a line
 - WHEN an interaction plays a sound and then a line
 - THEN the line comes up a moment after the sound, not with it
 
+#### Scenario: A shutter, then its photo
+- WHEN a cutscene plays the camera's shutter and then a `snap`
+- THEN the flash goes off with the shutter, with no pause between
+
 #### Scenario: Picking up a guitar and strumming
 - WHEN a cutscene has a character hold a guitar and then perform a strum
 - THEN they start strumming at once, and the next line or sound waits a moment
+
+#### Scenario: The whole band waves
+- WHEN a cutscene has several characters make the same gesture one after another
+- THEN they make it together, and the next thing seen or heard waits a moment
 
 ### Requirement: A model on its own
 The game SHALL draw one of its models on its own at `?model=<id>`, with the game's look: a scene from its own camera, a character or prop whole from the front. After each deploy the snapshot job SHALL post a picture of every model to Annie, where the author pins notes on it; a model it cannot post SHALL only warn.
@@ -928,6 +936,25 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 
 #### Scenario: A title card the engine can't play
 - WHEN a room's content gives a `caption` with no text, or an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
+### Requirement: A photo taken in a cutscene
+A `snap` effect (schema 1.106) SHALL take a photo of the player and every character in the room as they stand then: the view flashes, and an instant print of them develops over the room, with the effect's text (which may name `{band}`) under it. The effects after it SHALL wait for its `ms` (default 3000), when the print goes; it SHALL not go into the bag.
+
+#### Scenario: Moving on sooner
+- WHEN the player clicks the print, or presses Escape or Skip
+- THEN the print goes and the cutscene goes on
+
+#### Scenario: A photo with reduced motion
+- WHEN a photo is taken with reduced motion asked for
+- THEN there is no flash, and the print shows developed at once
+
+#### Scenario: The band poses
+- WHEN a cutscene snaps the band in front of the photo place's jet
+- THEN a print of the band in those poses, its name under it, develops over the room, goes, and only then does the cutscene go on
+
+#### Scenario: A photo the engine can't take
+- WHEN a room's content gives a `snap` with no text, or an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: A string board

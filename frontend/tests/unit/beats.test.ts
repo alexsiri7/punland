@@ -34,6 +34,16 @@ describe('beats', () => {
     ]);
   });
 
+  it('The whole band waves: together, and one pause after them all', () => {
+    const wave = (by?: string) => ({ gesture: 'wave', ...(by && { by }) }) as Effect;
+    const line: Effect = { say: 'Cheese!' };
+    expect(beats([wave('bob'), wave('elvis'), wave(), line])).toEqual([wave('bob'), wave('elvis'), wave(), pause, line]);
+    // Different gestures, or one person's twice, are still one after the other.
+    const nod = { gesture: 'nod', by: 'elvis' } as Effect;
+    expect(beats([wave('bob'), nod])).toEqual([wave('bob'), pause, nod]);
+    expect(beats([wave('bob'), wave('bob')])).toEqual([wave('bob'), pause, wave('bob')]);
+  });
+
   it('skips what no one sees when looking for the next beat, and pauses before it', () => {
     const effects: Effect[] = [
       { gesture: 'wave' },

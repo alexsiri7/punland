@@ -1316,6 +1316,13 @@ export type Effect =
    */
   | { caption: string; ms?: number }
   /**
+   * A photo (schema 1.106): the view flashes, and an instant print of everyone in the room, as they
+   * stand at that moment, comes up and develops with `snap` written under it, for `ms` (PRINT_MS
+   * when left out); the effects after it run once it is put away. Unlike an item's `photo` it
+   * isn't kept: a band posing for the camera.
+   */
+  | { snap: string; ms?: number }
+  /**
    * The player goes into the world `enterWorld` (schema 1.62), as its button in the world
    * switcher takes them: where they left it, or its start the first time. The room arrived in
    * plays its cutscene after the rest of these effects.
@@ -1738,6 +1745,9 @@ export type FadeColour = (typeof FADE_COLOURS)[number];
 
 /** How long a `fade` takes when its effect gives no `ms`. */
 export const FADE_MS = 1000;
+
+/** How long a `snap`'s print stays up when its `ms` is left out (schema 1.106). */
+export const PRINT_MS = 3000;
 
 /** How long a `smoke` cloud takes to hide what it covers when its effect gives no `ms` (schema 1.107). */
 export const SMOKE_MS = 2000;

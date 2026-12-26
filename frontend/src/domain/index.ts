@@ -209,6 +209,7 @@ export {
   SMOKE_CLEAR_MS,
   SMOKE_MS,
   CAPTION_MS,
+  PRINT_MS,
   type FadeColour,
   FADES,
   MUSIC_FADE_MS,

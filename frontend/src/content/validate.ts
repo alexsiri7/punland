@@ -4617,6 +4617,7 @@ const EFFECTS = kindsOf<Effect>()([
   "fade",
   "smoke",
   "caption",
+  "snap",
   "enterWorld",
   "announce",
   "expression",
@@ -5290,15 +5291,18 @@ function readEffect(effect: Field, known: Known): Effect {
       }
       return { announce: text, at: target as AnnounceTarget };
     }
-    case "caption": {
-      const text = effect.get("caption").text();
+    case "caption":
+    case "snap": {
+      const snap = Object.hasOwn(effect.value as object, "snap");
+      const text = effect.get(snap ? "snap" : "caption").text();
       const ms = effect.get("ms").optional((f) => {
         const value = f.number();
         if (typeof f.value === "number" && !(value > 0))
           f.problem("must be more than 0");
         return value;
       });
-      return { caption: text, ...(ms !== undefined && { ms }) };
+      const timed = ms !== undefined && { ms };
+      return snap ? { snap: text, ...timed } : { caption: text, ...timed };
     }
     case "enterWorld":
       return { enterWorld: effect.get("enterWorld").id("world", known.world) };
