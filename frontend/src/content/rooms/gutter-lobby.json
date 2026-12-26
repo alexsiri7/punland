@@ -177,8 +177,8 @@
     },
     {
       "id": "security-back",
-      "name": "Back door",
-      "verb": "Go in",
+      "name": "Side passage",
+      "verb": "Go down",
       "target": {
         "node": "security-back"
       },
@@ -189,37 +189,10 @@
       "interactions": [
         {
           "verb": "go",
-          "when": [
-            {
-              "not": {
-                "flag": "security-room-entered"
-              }
-            }
-          ],
           "effects": [
             {
-              "sound": "sfx/door"
-            },
-            {
-              "say": "Let's see... oh. It's not even locked. You literally just turn the handle."
-            },
-            {
-              "set": "security-room-entered",
-              "to": true
-            },
-            {
-              "goTo": "security-room"
-            }
-          ]
-        },
-        {
-          "verb": "go",
-          "effects": [
-            {
-              "sound": "sfx/door"
-            },
-            {
-              "goTo": "security-room"
+              "goTo": "gutter-passage",
+              "via": "lobby"
             }
           ]
         }
