@@ -75,7 +75,7 @@
       },
       "walkTo": {
         "x": 3.0,
-        "z": -1.5
+        "z": -2.2
       },
       "interactions": [
         {
@@ -85,7 +85,8 @@
               "sound": "sfx/door"
             },
             {
-              "goTo": "gutter-lobby"
+              "goTo": "gutter-passage",
+              "via": "security-back"
             }
           ]
         }

@@ -1787,6 +1787,15 @@
       "status": "final"
     },
     {
+      "id": "scene/gutter-passage",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/gutter-passage.glb",
+        "placeholder": false
+      },
+      "status": "final"
+    },
+    {
       "id": "scene/security-room",
       "kind": "scene",
       "model3d": {
