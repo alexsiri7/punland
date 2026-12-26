@@ -1,3 +1,4 @@
+import type { GameState } from '../../src/domain';
 import { describe, expect, it } from 'vitest';
 import { readContent } from '../../src/content';
 import {
@@ -150,8 +151,8 @@ describe('the rules in a room in metres', () => {
     expect(Math.hypot(state.at.x - at.x, state.at.y - at.y)).toBeCloseTo((WALK_PACE * RUN_SCALE) / 4, 3);
   });
 
-  // Progress spec, "Watches", scenario "Running across a room" (schema 1.105).
-  it('tells a watch that the player ran across the room, once the run ends', () => {
+  // Progress spec, "Watches", scenario "Running in a room" (schema 1.105).
+  it('tells a watch that the player ran in the room, once the run ends', () => {
     const watched = withRooms(['street', 'pub'], (copy) => {
       copy['content/watches.json'] = {
         watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ say: 'Where are you running to?' }, { set: 'ran-past', to: true }] }],
@@ -163,7 +164,8 @@ describe('the rules in a room in metres', () => {
       return state;
     };
     expect(go({ x: 6, y: -0.5 }, false).flags['ran-past']).toBeUndefined(); // walked
-    expect(go({ x: 2.5, y: -0.5 }, true).flags['ran-past']).toBeUndefined(); // a few steps
+    expect(go({ x: 1.7, y: -0.5 }, true).flags['ran-past']).toBeUndefined(); // a step or two
+    expect(go({ x: 2.5, y: -0.5 }, true).flags['ran-past']).toBe(true); // a short run
     const ran = go({ x: 6, y: -0.5 }, true);
     expect(ran.flags['ran-past']).toBe(true);
     expect(apply(watched, ran, { type: 'tick', dtMs: 50 }).state.ran).toBeUndefined(); // only as the run ends
@@ -179,28 +181,52 @@ describe('the rules in a room in metres', () => {
       for (let i = 0; i < 400 && (state.walk || state.cue); i++) state = apply(watched, state, { type: 'tick', dtMs: 50 }).state;
       return { far, ran: state.flags['ran-past'] };
     };
-    const short = keys(300);
-    expect(short.far).toBeLessThan(3);
+    const short = keys(150);
+    expect(short.far).toBeLessThan(1);
     expect(short.ran).toBeUndefined();
     const long = keys(1300);
-    expect(long.far).toBeGreaterThan(3);
+    expect(long.far).toBeGreaterThan(1);
     expect(long.ran).toBe(true);
   });
 
-  it('does not count a run to a hotspot, however far', () => {
+  it('counts a run to a hotspot, and plays the watch instead of what the hotspot does, once', () => {
     const { content: watched } = withRooms(['street', 'pub'], (copy) => {
       copy['content/watches.json'] = { watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ set: 'ran-past', to: true }] }] };
     });
-    const said: string[] = [];
-    let state = { ...newGame(watched!), at: { x: 1, y: -0.5 } };
-    for (let i = 0; i < 400 && (i === 0 || state.walk || state.cue); i++) {
-      const next = apply(watched!, state, i === 0 ? { type: 'activate', hotspot: 'sign', run: true } : { type: 'tick', dtMs: 50 });
-      state = next.state;
-      said.push(...next.events.flatMap((event) => (event.type === 'said' ? [event.line] : [])));
+    const go = (from: GameState, run: boolean) => {
+      const said: string[] = [];
+      let state = from;
+      for (let i = 0; i < 400 && (i === 0 || state.walk || state.cue); i++) {
+        const next = apply(watched!, state, i === 0 ? { type: 'activate', hotspot: 'sign', ...(run && { run }) } : { type: 'tick', dtMs: 50 });
+        state = next.state;
+        said.push(...next.events.flatMap((event) => (event.type === 'said' ? [event.line] : [])));
+      }
+      expect(state.at.x).toBeGreaterThan(4);
+      return { state, said };
+    };
+    const start = { ...newGame(watched!), at: { x: 1, y: -0.5 } };
+    const walked = go(start, false);
+    expect(walked.said).toEqual(['A sign.']);
+    expect(walked.state.flags['ran-past']).toBeUndefined();
+    const ran = go(start, true);
+    expect(ran.said).toEqual([]);
+    expect(ran.state.flags['ran-past']).toBe(true);
+    // The watch has played: running to the sign reads it.
+    expect(go({ ...ran.state, at: { x: 1, y: -0.5 } }, true).said).toEqual(['A sign.']);
+  });
+
+  it('counts a run that turns back, or slows to a walk', () => {
+    const { content: watched } = withRooms(['street', 'pub'], (copy) => {
+      copy['content/watches.json'] = { watches: [{ id: 'runner', when: [{ ran: 'street' }], effects: [{ set: 'ran-past', to: true }] }] };
+    });
+    for (const run of [true, false]) {
+      let state = apply(watched!, { ...newGame(watched!), at: { x: 1, y: -0.5 } }, { type: 'walk', to: { x: 6, y: -0.5 }, run: true }).state;
+      while (state.at.x < 2.5) state = apply(watched!, state, { type: 'tick', dtMs: 50 }).state;
+      state = apply(watched!, state, { type: 'walk', to: { x: 1, y: -0.5 }, ...(run && { run }) }).state;
+      for (let i = 0; i < 400 && state.walk; i++) state = apply(watched!, state, { type: 'tick', dtMs: 50 }).state;
+      expect(state.at.x).toBeCloseTo(1);
+      expect(state.flags['ran-past']).toBe(true);
     }
-    expect(state.at.x).toBeGreaterThan(4);
-    expect(said).toEqual(['A sign.']);
-    expect(state.flags['ran-past']).toBeUndefined();
   });
 
   it('counts a run in several clicks as one, and only takes `ran` in a watch', () => {

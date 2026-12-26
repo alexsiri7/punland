@@ -1,0 +1,116 @@
+{
+  "music": "music/flat",
+  "world": "street",
+  "model": "scene/gutter-passage",
+  "label": "PUNLAND · RENT-CHIE BUILDING",
+  "place": {
+    "verb": "In",
+    "name": "the side passage"
+  },
+  "hint": "The side passage in Rent-chie's building. Damp plaster, six meters and one bare bulb.",
+  "start": {
+    "x": -2.6,
+    "z": -1.3
+  },
+  "walkable": [
+    {
+      "x": -3.85,
+      "z": -2.3
+    },
+    {
+      "x": -3.5,
+      "z": -2.6
+    },
+    {
+      "x": 3.6,
+      "z": -2.6
+    },
+    {
+      "x": 3.3,
+      "z": 0
+    },
+    {
+      "x": -3.4,
+      "z": 0
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "lobby",
+      "name": "Hallway",
+      "verb": "Go back to",
+      "target": {
+        "node": "lobby"
+      },
+      "walkTo": {
+        "x": -3.7,
+        "z": -2.35
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "gutter-lobby",
+              "via": "security-back"
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "security-back",
+      "name": "Back door",
+      "verb": "Go in",
+      "target": {
+        "node": "security-back"
+      },
+      "walkTo": {
+        "x": 1.33,
+        "z": -2.55
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "when": [
+            {
+              "not": {
+                "flag": "security-room-entered"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "say": "I wonder what this room is..."
+            },
+            {
+              "set": "security-room-entered",
+              "to": true
+            },
+            {
+              "goTo": "security-room",
+              "via": "door"
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "security-room",
+              "via": "door"
+            }
+          ]
+        }
+      ],
+      "door": true
+    }
+  ]
+}

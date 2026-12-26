@@ -1,9 +1,9 @@
 """Lionel Rent-chie's Gutter Lane building lobby (`scene/gutter-lobby`), Act 3:
 the cheap scuffed apartment lobby linking the street (`GUTTER LANE`) via a splayed
 left wall, a real staircase climbing up to `FLATS 1-6`, the absurdly over-fortified
-front door of Rent-chie's Security Room, and — tucked past a brick utility pillar down
-a dim short side hallway — the completely plain, unlocked, unmarked wooden back door
-to the exact same Security Room.
+front door of Rent-chie's Security Room, and — past a brick utility pillar — a side
+passage running back into the dark. The passage is only that: the plain back door to the
+same Security Room is round in the passage's own room (`scene/gutter-passage`).
 
 Layout (in metres, through `cam_main`, closed interior set with downward-facing ceiling
 so close-ups show ZERO sky):
@@ -20,11 +20,10 @@ so close-ups show ZERO sky):
   red numeric keypad, biometric palm-scanner box, glowing red security laser bars, and
   loud yellow-and-black `SECURITY ROOM — KEEP OUT` sign.
 - Mid-right (`x = 1.28..1.96`): weathered brick utility pillar with copper conduit pipes.
-- Right (`x = 2.18..3.82`, depth to `z = -5.85`): open cased archway into a dimmer short
-  side hallway with floorboards, skirting, copper pipe, mop bucket, and on the far end
-  wall (`x = 2.76..3.62`, `z = -5.85`): `hit_security-back` (`leaf_security-back`,
-  `spawn_security-back`) — totally plain, ordinary wooden door with a simple shiny brass
-  lever handle and NO sign of any kind.
+- Right (`x = 2.18..3.82`): `hit_security-back` (hidden `leaf_security-back`,
+  `spawn_security-back`) — an open cased archway into the dim side passage, with
+  floorboards, skirting, copper pipe and mop bucket. The walkable floor stops at
+  `HALL_BACK`; the passage itself goes on to `HALL_END`, darker and darker, with no door in sight.
 
     blender -b --factory-startup --python art/blender/gutter-lobby.py -- \\
         --out frontend/public/models/scenes/gutter-lobby.glb \\
@@ -159,12 +158,9 @@ HALL_X0 = 2.18
 HALL_X1 = 3.82
 HALL_TOP = 2.64
 HALL_CEIL = 2.70
+#: Where the walkable floor of the passage stops, and where the passage itself does, in the dark.
 HALL_BACK = -5.85
-
-# Back door on hallway far wall
-BACK_DOOR_X0 = 2.76
-BACK_DOOR_X1 = 3.62
-BACK_DOOR_TOP = 2.22
+HALL_END = -11.0
 
 
 # ---------------------------------------------------------------------------
@@ -541,7 +537,7 @@ class GutterLobby:
         self.paws_stairs()
         self.complaints()
         self.security_fortress_door()
-        self.security_back_door()
+        self.side_passage()
 
     # --- 1. Floorboards, hall runner, hallway floor & street doormat ---
 
@@ -549,7 +545,7 @@ class GutterLobby:
         room, wall, body = self.room, self.wall, self.body
 
         # Single continuous `floor` mesh: chamfered back-left following splayed wall,
-        # and extending seamlessly into the right-side back hallway up to HALL_BACK.
+        # and extending seamlessly into the right-side passage up to HALL_BACK.
         floor_outline = [
             (LEFT_WALL, FRONT),
             (LEFT_WALL, SPLAY_P1_Z),
@@ -617,7 +613,7 @@ class GutterLobby:
             z = z_next
             row += 1
 
-        # Hallway floorboards running lengthwise from z = wall back to HALL_BACK (staggered planks)
+        # Hallway floorboards running lengthwise from z = wall back to HALL_END (staggered planks)
         n_planks = 5
         pw = (HALL_X1 - HALL_X0 - 0.04) / n_planks
         for col in range(n_planks):
@@ -627,8 +623,8 @@ class GutterLobby:
             if col > 0:
                 body.plate(
                     [
-                        (hx0 - 0.006, 0.0020, HALL_BACK + 0.01),
-                        (hx0 + 0.006, 0.0020, HALL_BACK + 0.01),
+                        (hx0 - 0.006, 0.0020, HALL_END + 0.01),
+                        (hx0 + 0.006, 0.0020, HALL_END + 0.01),
                         (hx0 + 0.006, 0.0020, wall - 0.01),
                         (hx0 - 0.006, 0.0020, wall - 0.01),
                     ],
@@ -637,7 +633,7 @@ class GutterLobby:
                 )
             # Staggered butt joint along each plank
             z_split = HALL_BACK + 0.55 + ((col * 0.67) % 1.25)
-            segs = ((HALL_BACK + 0.02, z_split - 0.007), (z_split + 0.007, wall - 0.02))
+            segs = ((HALL_END + 0.02, z_split - 0.007), (z_split + 0.007, wall - 0.02))
             for si, (za, zb) in enumerate(segs):
                 if (col + si) % 2 == 1 and zb - za > 0.05:
                     body.plate(
@@ -744,12 +740,12 @@ class GutterLobby:
             -0.002,
             "boards",
         )
-        add_box(body, (HALL_X0 - thick, -0.20, HALL_BACK - thick), (HALL_X1 + thick, -0.002, wall + 0.05), "boards")
+        add_box(body, (HALL_X0 - thick, -0.20, HALL_END - thick), (HALL_X1 + thick, -0.002, wall + 0.05), "boards")
 
         # Single-sided downward-facing ceiling plates (`ceiling` is in look.ts NO_SHADOW_CAST):
         # 1. Main lobby ceiling at y = WALL_TOP
         # 2. Back hallway ceiling at y = HALL_CEIL (stops behind back wall at wall - thick + 0.02
-        #    so it seals the hallway cleanly without casting a black-out shadow onto the back door!)
+        #    so it seals the hallway cleanly without casting a black-out shadow into the passage!)
         cbody = room.body()
         cbody.plate(
             [
@@ -764,8 +760,8 @@ class GutterLobby:
         )
         cbody.plate(
             [
-                (HALL_X0 - thick, HALL_CEIL, HALL_BACK - thick),
-                (HALL_X1 + thick, HALL_CEIL, HALL_BACK - thick),
+                (HALL_X0 - thick, HALL_CEIL, HALL_END - thick),
+                (HALL_X1 + thick, HALL_CEIL, HALL_END - thick),
                 (HALL_X1 + thick, HALL_CEIL, wall - thick + 0.02),
                 (HALL_X0 - thick, HALL_CEIL, wall - thick + 0.02),
             ],
@@ -881,20 +877,17 @@ class GutterLobby:
         add_box(body, (HALL_X1 - 0.025, 0.0, wall - wall_thick - 0.02), (HALL_X1, HALL_TOP, wall), "cornice-mid")
         add_box(body, (HALL_X0, HALL_TOP - 0.025, wall - wall_thick - 0.02), (HALL_X1, HALL_TOP, wall), "cornice-mid")
 
-        # Enclosed dimmer side hallway walls in `plaster-dark` (stops strictly behind back wall at
-        # z = wall - wall_thick and stops cleanly at z = HALL_BACK -> ZERO coplanar faces / shadow acne!)
-        add_box(body, (HALL_X0 - thick, 0.0, HALL_BACK), (HALL_X0, HALL_CEIL, wall - wall_thick), "plaster-dark")
-        add_box(body, (HALL_X1, 0.0, HALL_BACK), (HALL_X1 + thick, HALL_CEIL, wall - wall_thick), "plaster-dark")
-
-        # Far end wall at z = HALL_BACK with REAL cut-out opening for the plain back door:
-        # One continuous upper header above BACK_DOOR_TOP + clean non-overlapping left/right piers
-        # (ZERO vertical seams above the door!)
-        add_box(body, (HALL_X0 - thick, BACK_DOOR_TOP, HALL_BACK - thick), (HALL_X1 + thick, HALL_CEIL, HALL_BACK), "plaster-dark")
-        add_box(body, (HALL_X0 - thick, 0.0, HALL_BACK - thick), (BACK_DOOR_X0, BACK_DOOR_TOP, HALL_BACK), "plaster-dark")
-        add_box(body, (BACK_DOOR_X1, 0.0, HALL_BACK - thick), (HALL_X1 + thick, BACK_DOOR_TOP, HALL_BACK), "plaster-dark")
+        # Side walls and far end wall of the passage, the end wall in the dark `doorway` tone: from
+        # the lobby the passage just goes on into the gloom (the walls stop strictly behind the back
+        # wall, so no faces are coplanar with it -> no shadow acne).
+        if "doorway" not in self.room.materials:
+            self.room.materials["doorway"] = material("doorway", DOORWAY)
+        add_box(body, (HALL_X0 - thick, 0.0, HALL_END), (HALL_X0, HALL_CEIL, wall - wall_thick), "plaster-dark")
+        add_box(body, (HALL_X1, 0.0, HALL_END), (HALL_X1 + thick, HALL_CEIL, wall - wall_thick), "plaster-dark")
+        add_box(body, (HALL_X0 - thick, 0.0, HALL_END - thick), (HALL_X1 + thick, HALL_CEIL, HALL_END), "doorway")
 
         # Subtle vertical darker wallpaper stripes inside hallway as single-sided inward plates
-        hz = HALL_BACK + 0.30
+        hz = HALL_END + 0.30
         while hz < wall - wall_thick - 0.15:
             body.plate(
                 [
@@ -918,45 +911,32 @@ class GutterLobby:
             )
             hz += 0.52
 
-        # Hallway skirting & cornice along both side walls and far end wall
-        add_box(body, (HALL_X0, 0.0, HALL_BACK), (HALL_X0 + 0.048, SKIRTING_Y, wall - wall_thick), "skirting")
-        add_box(body, (HALL_X1 - 0.048, 0.0, HALL_BACK), (HALL_X1, SKIRTING_Y, wall - wall_thick), "skirting")
-        add_box(body, (HALL_X0, 0.0, HALL_BACK), (BACK_DOOR_X0 - 0.08, SKIRTING_Y, HALL_BACK + 0.048), "skirting")
-        add_box(body, (BACK_DOOR_X1 + 0.08, 0.0, HALL_BACK), (HALL_X1, SKIRTING_Y, HALL_BACK + 0.048), "skirting")
+        # Hallway skirting & cornice along both side walls
+        add_box(body, (HALL_X0, 0.0, HALL_END), (HALL_X0 + 0.048, SKIRTING_Y, wall - wall_thick), "skirting")
+        add_box(body, (HALL_X1 - 0.048, 0.0, HALL_END), (HALL_X1, SKIRTING_Y, wall - wall_thick), "skirting")
 
-        add_box(body, (HALL_X0, HALL_CEIL - 0.10, HALL_BACK), (HALL_X0 + 0.09, HALL_CEIL, wall - wall_thick), "cornice")
-        add_box(body, (HALL_X1 - 0.09, HALL_CEIL - 0.10, HALL_BACK), (HALL_X1, HALL_CEIL, wall - wall_thick), "cornice")
-        add_box(body, (HALL_X0, HALL_CEIL - 0.10, HALL_BACK), (HALL_X1, HALL_CEIL, HALL_BACK + 0.09), "cornice")
+        add_box(body, (HALL_X0, HALL_CEIL - 0.10, HALL_END), (HALL_X0 + 0.09, HALL_CEIL, wall - wall_thick), "cornice")
+        add_box(body, (HALL_X1 - 0.09, HALL_CEIL - 0.10, HALL_END), (HALL_X1, HALL_CEIL, wall - wall_thick), "cornice")
 
-        # Subtle hallway clutter that never blocks the door or the walk:
+        # Subtle hallway clutter that never blocks the walk:
         # 1. Exposed copper utility pipe running along the right inner hallway wall + brackets
         pipe_x = HALL_X1 - 0.055
-        add_tube(body, [(pipe_x, 2.28, wall - 0.30), (pipe_x, 2.28, HALL_BACK + 0.08)], 0.022, "pipe", sides=7)
-        add_tube(body, [(pipe_x, 2.16, wall - 0.30), (pipe_x, 2.16, HALL_BACK + 0.08)], 0.015, "pipe", sides=7)
+        add_tube(body, [(pipe_x, 2.28, wall - 0.30), (pipe_x, 2.28, HALL_END + 0.08)], 0.022, "pipe", sides=7)
+        add_tube(body, [(pipe_x, 2.16, wall - 0.30), (pipe_x, 2.16, HALL_END + 0.08)], 0.015, "pipe", sides=7)
         add_tube(body, [(pipe_x, 0.14, wall - 0.42), (pipe_x, 2.28, wall - 0.42)], 0.020, "pipe", sides=7)
-        for bz in (wall - 0.65, -4.65, -5.40):
+        for bz in (wall - 0.65, -4.65, -5.65, -6.65, -7.65):
             add_box(body, (pipe_x - 0.03, 2.13, bz - 0.02), (HALL_X1, 2.31, bz + 0.02), "iron")
         # Small dark utility junction box high on the right wall
         add_box(body, (HALL_X1 - 0.11, 1.55, -4.55), (HALL_X1, 1.88, -4.30), "iron-mid")
         add_box(body, (HALL_X1 - 0.12, 1.62, -4.49), (HALL_X1 - 0.10, 1.80, -4.36), "iron")
 
         # 2. Old galvanized janitor mop bucket & leaning mop tucked against the right hallway wall
-        # (completely clear of the walkable corridor x <= 3.36 AND clear of the far door sightline!)
+        # (completely clear of the walkable corridor x <= 3.36)
         bx, bz = 3.62, -4.35
         add_lathe(body, bx, bz, [(0.0, 0.115), (0.28, 0.155)], "chrome", sides=10, cap_top=False)
         add_lathe(body, bx, bz, [(0.265, 0.158), (0.285, 0.162)], "iron-mid", sides=10, cap_bottom=False, cap_top=False)
         add_tube(body, [(bx, 0.14, bz), (HALL_X1 - 0.06, 1.46, bz - 0.16)], 0.015, "wood-plain", sides=6)
 
-        # Solid airtight dark recess behind the far back door (overlaps far-wall opening edges by
-        # 1 cm behind the door frame jambs & reaches HALL_BACK - 0.005 so ZERO pale-blue sky slivers leak!)
-        if "doorway" not in self.room.materials:
-            self.room.materials["doorway"] = material("doorway", DOORWAY)
-        rz_back = HALL_BACK - 1.15
-        add_box(body, (BACK_DOOR_X0 - 0.20, -0.14, rz_back - 0.14), (BACK_DOOR_X0 + 0.010, BACK_DOOR_TOP + 0.18, HALL_BACK - 0.004), "doorway")
-        add_box(body, (BACK_DOOR_X1 - 0.010, -0.14, rz_back - 0.14), (BACK_DOOR_X1 + 0.20, BACK_DOOR_TOP + 0.18, HALL_BACK - 0.004), "doorway")
-        add_box(body, (BACK_DOOR_X0 - 0.20, BACK_DOOR_TOP - 0.010, rz_back - 0.14), (BACK_DOOR_X1 + 0.20, BACK_DOOR_TOP + 0.18, HALL_BACK - 0.004), "doorway")
-        add_box(body, (BACK_DOOR_X0 - 0.20, -0.16, rz_back - 0.14), (BACK_DOOR_X1 + 0.20, 0.0, HALL_BACK + 0.015), "doorway")
-        add_box(body, (BACK_DOOR_X0 - 0.20, -0.16, rz_back - 0.16), (BACK_DOOR_X1 + 0.20, BACK_DOOR_TOP + 0.18, rz_back), "doorway")
 
     # --- 4. Brick utility pillar, damp patches, landlord noticeboard & hanging lobby bulbs ---
 
@@ -1463,41 +1443,41 @@ class GutterLobby:
 
         self.room.hotspot("security-front", fd.finish("security-front"), sign_sec1, sign_sec2, strict=False)
 
-    # --- 8. Plain Unmarked Wooden Back Door at end of hallway (`hit_security-back`) ---
+    # --- 8. The side passage (`hit_security-back`, hidden `leaf_security-back`, `spawn_security-back`) ---
 
-    def security_back_door(self) -> None:
-        """At the far end of the dim right-side hallway (z = HALL_BACK): the same totally
-        plain, ordinary wooden door with a simple shiny brass lever handle (NO sign of any kind)."""
-        door = self.room.body()
-        x0, x1 = BACK_DOOR_X0, BACK_DOOR_X1
-        ly1 = BACK_DOOR_TOP
-        z = HALL_BACK + 0.01
-
-        # Plain modest wooden frame overlapping far-wall opening cleanly (zero hairline leaks!)
-        add_box(door, (x0 - 0.08, 0.0, z - 0.03), (x0 + 0.025, ly1 + 0.10, z + 0.085), "door-frame")
-        add_box(door, (x1 - 0.025, 0.0, z - 0.03), (x1 + 0.08, ly1 + 0.10, z + 0.085), "door-frame")
-        add_box(door, (x0 - 0.10, ly1 - 0.005, z - 0.03), (x1 + 0.10, ly1 + 0.13, z + 0.095), "door-frame")
-
-        # Totally plain ordinary wooden door leaf (`wood-trim` warm lighter wood base so it reads
-        # unmistakably as a plain wooden door in the dimmer hallway, with `wood-plain` & `wood-panel` insets)
-        lx0, lx1 = x0 + 0.015, x1 - 0.015
-        z_leaf = z + 0.045
-        add_box(door, (lx0, 0.0, z - 0.005), (lx1, ly1 + 0.005, z_leaf), "wood-trim")
-        # Two simple recessed timber panels
-        add_box(door, (lx0 + 0.10, 1.24, z_leaf - 0.002), (lx1 - 0.10, 2.04, z_leaf + 0.012), "wood-plain")
-        add_box(door, (lx0 + 0.13, 1.27, z_leaf + 0.008), (lx1 - 0.13, 2.01, z_leaf + 0.018), "wood-panel")
-        add_box(door, (lx0 + 0.10, 0.22, z_leaf - 0.002), (lx1 - 0.10, 0.96, z_leaf + 0.012), "wood-plain")
-        add_box(door, (lx0 + 0.13, 0.25, z_leaf + 0.008), (lx1 - 0.13, 0.93, z_leaf + 0.018), "wood-panel")
-
-        # SIMPLE SHINY BRASS LEVER HANDLE (no padlock, no keypad, NO sign!)
-        hx, hy = lx1 - 0.10, 1.04
-        add_box(door, (hx - 0.026, hy - 0.070, z_leaf), (hx + 0.026, hy + 0.070, z_leaf + 0.012), "brass-bright")
-        add_tube(door, [(hx, hy, z_leaf + 0.010), (hx, hy, z_leaf + 0.056)], 0.012, "brass-bright", sides=8)
-        add_box(door, (hx - 0.135, hy - 0.014, z_leaf + 0.048), (hx + 0.012, hy + 0.014, z_leaf + 0.068), "brass-bright")
-
-        door_obj = door.finish("security-back")
-        self.room.hotspot("security-back", door_obj, strict=False)
-        self.room.leaf(door_obj, ["wood-trim"], top=ly1 + 0.005)
+    def side_passage(self) -> None:
+        """The way into the side passage: its architrave and a pick-only pane across the archway.
+        Like the stairs it has no door to swing, so its leaf is a small dark panel in the dark at
+        the end of the passage, and whoever comes back out of it starts well down the passage."""
+        wall = self.wall
+        trim = self.room.body()
+        add_box(trim, (HALL_X0 - 0.17, HALL_TOP + 0.14, wall - 0.02), (HALL_X1 + 0.17, HALL_TOP + 0.18, wall + 0.135), "cornice-mid")
+        for x0, x1 in ((HALL_X0 - 0.075, HALL_X0 - 0.045), (HALL_X1 + 0.045, HALL_X1 + 0.075)):
+            add_box(trim, (x0, 0.0, wall + 0.09), (x1, HALL_TOP - 0.02, wall + 0.108), "cornice-mid")
+        pane = self.room.body()
+        pane.plate(
+            [
+                (HALL_X0, 0.0, wall + 0.02),
+                (HALL_X1, 0.0, wall + 0.02),
+                (HALL_X1, HALL_TOP, wall + 0.02),
+                (HALL_X0, HALL_TOP, wall + 0.02),
+            ],
+            "ink",
+            (0, 0, 1),
+        )
+        hidden_leaf = self.room.body()
+        add_box(hidden_leaf, (0.0, 0.0, 0.0), (0.26, 0.42, 0.025), "doorway")
+        leaf_obj = hidden_leaf.finish("leaf_security-back")
+        leaf_obj.location = blender((HALL_X0 + 0.08, 1.2, HALL_END + 0.05))
+        self.room.hotspot(
+            "security-back",
+            trim.finish("security-back"),
+            pane.finish("proxy_security-back"),
+            leaf_obj,
+            strict=False,
+        )
+        self.room.leaves.append(leaf_obj)
+        self.room.spawn("security-back", (0.5 * (HALL_X0 + HALL_X1), 0.0, HALL_BACK), (0, 0, -1))
 
 
 def main() -> None:

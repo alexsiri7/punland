@@ -83,6 +83,7 @@ export {
   gameFacts,
   type Objectives,
   type Offer,
+  heldOffers,
 } from './dialogue';
 export {
   buildCannedNews,
@@ -377,6 +378,7 @@ export {
   easedMs,
   easedSpeed,
   groundLength,
+  meetingPoint,
   NPC_PACE,
   paceIn,
   ROUND_RADIUS,

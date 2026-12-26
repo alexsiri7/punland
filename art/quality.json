@@ -1068,8 +1068,13 @@
     },
     "scene/gutter-lobby": {
       "status": "passed",
-      "date": "2026-12-25",
+      "date": "2026-12-26",
       "previews": "docs/screenshots/blender/gutter-lobby"
+    },
+    "scene/gutter-passage": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/gutter-passage"
     },
     "scene/security-room": {
       "status": "passed",
