@@ -113,11 +113,11 @@ function ready(): GameState {
   expect(state.flags['mane-plucked']).toBe(true);
 
   // The kitchen: Gordon's brief (and 20 for the ingredients) and the pantry's butter (the cheese is
-  // chained up). The sink gives no plate before Gordon asks for one.
+  // chained up). The sink gives a dirty plate from the first click, before Gordon asks for one.
   state = play(state, [activate('kitchen'), activate('gordon-ram-sey'), activate('pantry-closed'), activate('butter-dish'), activate('cheese-bell'), activate('sink'), activate('door')]).state;
   expect(state.inventory.carried).toEqual(expect.arrayContaining(['butter', 'ingredient-money']));
   expect(state.inventory.carried).not.toContain('cheese');
-  expect(state.inventory.carried).not.toContain('dirty-plate');
+  expect(state.inventory.carried).toContain('dirty-plate');
   // The bartender pours the milk.
   state = play(state, [activate('bartender'), offerTrigger('bartender', 'serve-milk'), leave]).state;
 
@@ -150,8 +150,8 @@ function ready(): GameState {
   expect(state.inventory.carried).toContain('egg');
   state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('mixing-bowl'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
   expect(state.inventory.carried).toContain('omelette-pan');
-  // Straight from the pan won't do for Gordon: a dirty plate from the sink, which the goat at the bar licks clean.
-  state = play(state, [...use('omelette-pan', 'gordon-ram-sey'), activate('sink'), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
+  // Straight from the pan won't do for Gordon: the dirty plate from the sink, which the goat at the bar licks clean.
+  state = play(state, [...use('omelette-pan', 'gordon-ram-sey'), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
   expect(state.flags['plate-cleaned']).toBe(true);
   state = play(state, [{ type: 'combine', item: 'omelette-pan', on: 'clean-plate' }, activate('kitchen')]).state;
   expect(state.inventory.carried).toContain('herb-omelette');
