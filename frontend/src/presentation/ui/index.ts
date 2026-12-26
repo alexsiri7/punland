@@ -7,6 +7,7 @@ import {
   hintTargetOf,
   type Hotspot,
   hotspotName,
+  isScenery,
   type ModelId,
   type Room,
   type Speaker,
@@ -579,7 +580,7 @@ function createRoomControls(
 ): RoomControls {
   const hotspots = createHotspotLayer(
     doc,
-    room.hotspots.filter((h) => session.isPresent(h)),
+    room.hotspots.filter((h) => session.isPresent(h) && !isScenery(h)),
     (h) => renderer.hotspotBounds(h.id),
     renderer.picksHotspots,
     {
@@ -706,7 +707,7 @@ function createRoomControls(
       moving.set(event.hotspot, event.ms);
     } else if (event.type === 'hotspotShown') {
       const shown = room.hotspots.find((h) => h.id === event.hotspot);
-      if (shown) {
+      if (shown && !isScenery(shown)) {
         const placed = hotspots.add(shown);
         // Place again once its model/node bounds are known and on the next frame.
         settling.set(event.hotspot, placed ? 1 : 2);

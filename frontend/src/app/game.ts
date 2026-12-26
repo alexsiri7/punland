@@ -23,6 +23,7 @@ import {
   PROTAGONIST_STAGE_ID,
   stageClip,
   statValue,
+  isScenery,
   RUN_SCALE,
   WALK_PACE,
   easedMs,
@@ -91,7 +92,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     entities: current.hotspots.map((h): SceneEntity => {
       const { target } = h;
       const visible = session.isPresent(h);
-      if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible };
+      if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible, ...(isScenery(h) && { scenery: true as const }) };
       const model = h.memoryModel ?? (content.characters[target.entity] ?? content.objects[target.entity])?.model;
       if (!model) throw new Error(`entity "${target.entity}" is not in the content`);
       const at = placedAt(state, state.room, h.id, target.at);

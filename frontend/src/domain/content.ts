@@ -2236,7 +2236,8 @@ export interface Hotspot {
   /**
    * Activating the hotspot runs its first interaction without an `item` whose conditions hold;
    * with an item selected, the first `use` interaction for that item whose conditions hold, or
-   * else the item's `noUse` line.
+   * else the item's `noUse` line. Empty on a part of the scene (`node`), it is only drawn while
+   * present (`isScenery`): a click on it is for what is behind it.
    */
   interactions: Interaction[];
   /** The hotspot is in its room only while all of these hold; always, when left out. */
@@ -2261,6 +2262,14 @@ export interface Hotspot {
    * routine, in this room, so it is there only while the routine puts the character here.
    */
   routine?: RoomId;
+}
+
+/**
+ * Whether a hotspot only has its part of the scene drawn, with nothing to do on it: a photo pinned
+ * to a board. It is no target of its own, so a click on it goes to the hotspot behind it.
+ */
+export function isScenery(hotspot: Hotspot): boolean {
+  return 'node' in hotspot.target && hotspot.interactions.length === 0 && hotspot.board === undefined;
 }
 
 /**
