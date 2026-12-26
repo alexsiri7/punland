@@ -1,13 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { loadContent } from "../../src/content";
+import { loadContent } from "../../../src/content";
 import {
   type Command,
   type GameEvent,
   type GameState,
   newGame,
-} from "../../src/domain";
-import { apply } from "../../src/rules";
+} from "../../../src/domain";
+import { apply } from "../../../src/rules";
 
 const content = loadContent();
 const GLASSES = "incognito-glasses";

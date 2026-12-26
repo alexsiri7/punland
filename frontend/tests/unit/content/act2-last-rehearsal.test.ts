@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import chats from '../../src/content/chats.json';
-import { newGame, type Condition, type GameState } from '../../src/domain';
-import { allHold, apply, type Command, type GameEvent } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import chats from '../../../src/content/chats.json';
+import { newGame, type Condition, type GameState } from '../../../src/domain';
+import { allHold, apply, type Command, type GameEvent } from '../../../src/rules';
 
 // A dev-site report, 2026-12-26: after the row with the Song Master, Paws goes home and rehearses in
 // front of the CCTV, and only then on to the prime slot. That tape is his alibi in Act 3.
