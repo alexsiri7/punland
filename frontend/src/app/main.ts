@@ -6,7 +6,7 @@ import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
 import { accountSaveKey, type Session } from '../services/auth';
 import { BackendSaveStore, LocalSaveStore, type SaveStore, savesFor } from '../services/save';
-import { type AnnieLink, connectUrl, PROJECT_KEY, readAnnieGame, readAnnieLink, rememberedAnnieLink, TOKEN_KEY, withoutToken } from './annie';
+import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
 import { type DraftResult, type DraftStart, readDraft, startState } from './draft';
 import { type Game, builtInGame, dialogueGame, gameFromFiles, loadBundle } from './games';
 import { fullscreenOnFirstTap } from '../presentation/fullscreen';
@@ -196,21 +196,7 @@ async function playFromAnnie(
     refuseGame(document, problems, action);
   };
   if ('problem' in link) return refuse([link.problem]);
-  const storage = safeStorage();
-  try {
-    storage?.setItem(PROJECT_KEY, link.project);
-  } catch {
-    // Not remembered: a plain visit plays the built-in game.
-  }
-  if (link.token !== null) {
-    try {
-      storage?.setItem(TOKEN_KEY, link.token);
-    } catch {
-      // Kept for this page only: a reload will ask to connect again.
-    }
-    history.replaceState(null, '', withoutToken(location.href));
-  }
-  const token = link.token ?? storage?.getItem(TOKEN_KEY) ?? null;
+  const token = safeStorage()?.getItem(TOKEN_KEY) ?? null;
   const connect = { text: 'Connect this browser to Annie', href: connectUrl(link.project, link.start) };
   if (token === null) return refuse(['this browser is not connected to Annie yet'], connect);
   const read = await readAnnieGame(link.project, token);
@@ -238,18 +224,6 @@ function showLiveFromAnnie(): void {
   title.append(note);
 }
 
-/** Moves the token of an Annie link (#annie=…&token=…) from the address into this browser. */
-function keepAnnieToken(): void {
-  const link = readAnnieLink(location.hash);
-  if (!link || 'problem' in link || link.token === null) return;
-  try {
-    safeStorage()?.setItem(TOKEN_KEY, link.token);
-  } catch {
-    // Not kept: Annie's connect page is offered again.
-  }
-  history.replaceState(null, '', withoutToken(location.href));
-}
-
 function safeStorage(): Storage | null {
   try {
     return window.localStorage;
@@ -269,10 +243,9 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     return viewModel(container, builtInGame().registry, model);
   }
   // An Annie link's token leaves the address before anything else, sign-in's trip to Google included.
-  if (!__APP__) keepAnnieToken();
+  const annieFromHash = __APP__ ? null : takeAnnieLink(window, safeStorage());
   // Skip mounting the title backdrop on direct-play links (?room=, ?ai-lab, #draft=, or #annie= with start).
   const aiLabRequested = __DRAFTS__ && searchParams.has('ai-lab');
-  const annieFromHash = __APP__ ? null : readAnnieLink(location.hash);
   const skipsTitle =
     aiLabRequested ||
     (!__APP__ &&
@@ -303,7 +276,8 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     mountAiLab(container, builtInGame().content);
     return;
   }
-  const annie = __APP__ ? null : (readAnnieLink(location.hash) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage()));
+  // Read again: signing in puts the address from before it back.
+  const annie = __APP__ ? null : (takeAnnieLink(window, safeStorage()) ?? rememberedAnnieLink(__DEV_SITE__, location.search, safeStorage()));
   if (annie) return playFromAnnie(annie, container, newGameButton);
   const draft = !__APP__ && __DRAFTS__ ? await readDraft(location.hash) : null;
   if (draft) {
