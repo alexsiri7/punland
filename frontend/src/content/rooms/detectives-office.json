@@ -677,6 +677,12 @@
                 },
                 {
                   "flag": "clue-old-songs"
+                },
+                {
+                  "flag": "clue-alibi"
+                },
+                {
+                  "has": "launch-flyer"
                 }
               ]
             }
@@ -718,7 +724,7 @@
                       "flag": "clue-bark-print"
                     }
                   ],
-                  "missing": "Whose paw is it?"
+                  "missing": "Something to match goes here."
                 },
                 {
                   "id": "carton",
@@ -754,7 +760,7 @@
                       "flag": "clue-cheese"
                     }
                   ],
-                  "missing": "Where does the cheese go?"
+                  "missing": "Something else goes here. No idea what yet."
                 },
                 {
                   "id": "flyer",

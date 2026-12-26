@@ -202,7 +202,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       { type: 'tieString', a: 'glass', b: 'carton' },
       { type: 'closeStrings' },
     ]);
-    expect(closed.state.savedStrings?.['detectives-office/case-board']).toEqual([['glass', 'carton']]);
+    expect(Object.values(closed.state.savedStrings ?? {})).toEqual([[['glass', 'carton']]]);
 
     const reopened = play(closed.state, [{ type: 'activate', hotspot: 'case-board' }]);
     expect(reopened.state.connecting?.strung).toEqual([['glass', 'carton']]);

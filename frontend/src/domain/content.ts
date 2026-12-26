@@ -1619,7 +1619,8 @@ export interface StringCard {
   text: string;
   /**
    * What the board's teller says as the player ties two photos that prove this card (schema 1.81),
-   * so a right pair gets an answer before the whole story is told: "Glass and juice. No blood, then."
+   * once none of the card's photos is missing, so a right pair gets an answer before the whole
+   * story is told: "Glass and juice. No blood, then."
    */
   says?: string;
 }
