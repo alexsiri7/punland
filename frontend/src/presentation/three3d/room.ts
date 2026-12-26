@@ -11,6 +11,7 @@ import {
   Group,
   HemisphereLight,
   InstancedMesh,
+  Line3,
   type Intersection,
   Light,
   MathUtils,
@@ -54,6 +55,7 @@ import { palette, SCENE_HEIGHT, SCENE_WIDTH } from "../theme";
 import { Actor } from "./actor";
 import {
   aimAt,
+  type CameraPose,
   type DollyShot,
   dollyPose,
   dollyShot,
@@ -141,6 +143,10 @@ const ROUND = {
 };
 /** What a quarter turn round weighs against a clearer view: a small turn keeps the view like the room's. */
 const TURN_COST = 0.1;
+/** How many triangles, next to each other in a model, Room.boundsOf boxes together. */
+const RUN = 32;
+/** How far from the middle of a character, in metres, an arm or a tail of theirs may be. */
+const ARMS_REACH = 1;
 /** The most of what a zoom is on that someone may hide before its camera goes round them. */
 const HIDDEN = 0.15;
 /** The most of a zoom's frame that someone may cover before its camera goes round them. */
@@ -388,13 +394,7 @@ function seedOf(id: string): number {
   return ((h >>> 0) % 1000) / 1000;
 }
 
-interface Pose {
-  position: Vector3;
-  quaternion: Quaternion;
-  fov: number;
-}
-
-const pose = (camera: PerspectiveCamera): Pose => ({
+const pose = (camera: PerspectiveCamera): CameraPose => ({
   position: camera.getWorldPosition(new Vector3()),
   quaternion: camera.getWorldQuaternion(new Quaternion()),
   fov: camera.fov,
@@ -587,10 +587,12 @@ export class Room {
   private zoomRound: Vector3 | null | undefined;
   /** The middle of what the zoom went round someone to see: its camera moves in and out round it. */
   private swept: Vector3 | null = null;
+  /** How long choosing the way round just took, in ms: held back from the next frame's time, so the move plays whole. */
+  private chose = 0;
   /** The dolly zoom the view is in, if a zoom is one, and how far into it it is, in ms. */
   private dolly: { shot: DollyShot; elapsed: number } | null = null;
   /** A `pullBack` the view is in: from where the view was to a scene camera, over `ms`, then held. */
-  private pull: { from: Pose; to: Pose; ms: number; elapsed: number } | null = null;
+  private pull: { from: CameraPose; to: CameraPose; ms: number; elapsed: number } | null = null;
   /** The expression on each face (by 'player' or hotspot id), how much of it shows, and the one asked for. */
   private readonly faces = new Map<
     string,
@@ -682,11 +684,11 @@ export class Room {
   private walkPulse: { elapsed: number; ms: number; run: boolean } | null =
     null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
-  private shot: { from: Pose; elapsed: number; round?: Vector3 } | null = null;
+  private shot: { from: CameraPose; elapsed: number; round?: Vector3 } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
-  private held: Pose | null = null;
+  private held: CameraPose | null = null;
   /** Where the view is going, eased after its moving target over DRIFT_MS; from each new shot. */
-  private drift: Pose | null = null;
+  private drift: CameraPose | null = null;
   private readonly raycaster = new Raycaster();
   private readonly floorMesh: Object3D | null;
   /**
@@ -2948,7 +2950,7 @@ export class Room {
   }
 
   /** The room's own view: `cam_main`, moved by a following camera. */
-  private roomPose(): Pose {
+  private roomPose(): CameraPose {
     const own = pose(this.camera);
     own.position.add(this.follow);
     return own;
@@ -3504,7 +3506,9 @@ export class Room {
     const target = own ? live : this.drifted(live, dtMs);
     let t = 1;
     if (this.shot) {
-      this.shot.elapsed += dtMs;
+      const held = Math.min(this.chose, dtMs);
+      this.chose -= held;
+      this.shot.elapsed += dtMs - held;
       t = Math.min(1, this.shot.elapsed / CUT_MS);
       t = t * t * (3 - 2 * t);
       if (t >= 1) this.shot = null;
@@ -3546,7 +3550,7 @@ export class Room {
    * The view's target eased towards `live` by `dtMs`, exponentially over DRIFT_MS, so the same
    * time gives the same drift at any frame rate. A new shot starts at its target.
    */
-  private drifted(live: Pose, dtMs: number): Pose {
+  private drifted(live: CameraPose, dtMs: number): CameraPose {
     if (!this.drift) {
       this.drift = {
         position: live.position.clone(),
@@ -3563,7 +3567,7 @@ export class Room {
   }
 
   /** The close-up held where it was first framed, moved only SWAY of the way to `live`. */
-  private swayed(live: Pose | null): Pose | null {
+  private swayed(live: CameraPose | null): CameraPose | null {
     if (!live) return null;
     const held = (this.held ??= live);
     return {
@@ -3578,7 +3582,7 @@ export class Room {
    * drawn as fills about four fifths of the frame's height; never further out than the room's view.
    * On a thing that someone stands in front of, from round them instead (wayRound).
    */
-  private focus(hotspot: string): Pose | null {
+  private focus(hotspot: string): CameraPose | null {
     const object = this.zoomTarget(hotspot);
     if (!object) return null;
     const mirror = this.mirrorIn(object);
@@ -3601,8 +3605,11 @@ export class Room {
     const position = centre.clone().addScaledVector(towards, -distance);
     // Someone at the thing, their back to the camera, would be all the zoom shows.
     if (hotspot !== "player" && !this.characters.has(hotspot)) {
-      if (this.zoomRound === undefined)
+      if (this.zoomRound === undefined) {
+        const from = performance.now();
         this.zoomRound = this.wayRound(object, box, position);
+        this.chose = performance.now() - from;
+      }
       if (this.zoomRound) {
         position.copy(centre).add(this.zoomRound);
         this.swept = centre;
@@ -3628,8 +3635,8 @@ export class Room {
   /**
    * The way from the middle of `object`, drawn within `box`, to a camera that sees it past the
    * player and the characters, when they hide it from (or fill the frame of) one at `usual`: the
-   * place of ROUND most clear of them, the furniture and the walls. Null where
-   * nobody is in the way, or nowhere is better.
+   * place of ROUND most clear of them, the furniture and the walls. Null where nobody is in the
+   * way, or nowhere is better. It is worked out between two frames, so it looks at as little as it can.
    */
   private wayRound(object: Object3D, box: Box3, usual: Vector3): Vector3 | null {
     const people = [
@@ -3650,31 +3657,41 @@ export class Room {
       (size.y + flat / 2) / 0.8 / 2 / Math.tan(half),
     );
     const radius = Math.max(away, reach) + 2 * OFF_WALL;
-    const bodies = this.nearby(people.flatMap((o) => this.solids([object], o)), centre, radius);
-    if (bodies.length === 0) return null;
+    const trianglesOf = (found: Object3D[]) =>
+      this.nearby(found.flatMap((o) => this.solids([object], o)), centre, radius);
+    // Only those by the way from the camera to the thing can be in it: mostly nobody, and it is over here.
+    const line = new Line3(usual.clone().setY(0), centre.clone().setY(0));
+    const wide = flat / 2 + ARMS_REACH;
+    const by = people.filter((o) => {
+      const at = o.getWorldPosition(new Vector3()).setY(0);
+      return line.closestPointToPoint(at, true, new Vector3()).distanceTo(at) < wide;
+    });
+    const inWay = by.length > 0 ? trianglesOf(by) : [];
+    if (inWay.length === 0) return null;
     // Its middle, and points most of the way out to its corners.
     const points = [centre];
     for (const x of [-0.35, 0.35])
       for (const y of [-0.35, 0.35])
         for (const z of [-0.35, 0.35])
           points.push(centre.clone().add(new Vector3(x, y, z).multiply(size)));
-    // Both ways, as a surface is met by a ray from one side only, and the camera may be inside someone.
+    // From either side, as the camera may be inside someone.
     const hidden = (from: Vector3, by: number[]) =>
-      points.filter((to) => this.blocked(from, to, by) || this.blocked(to, from, by)).length /
-      points.length;
-    const crowded = (position: Vector3) => {
+      points.filter((to) => this.blocked(from, to, by, true)).length / points.length;
+    const crowded = (position: Vector3, by: number[]) => {
       const camera = new PerspectiveCamera(this.camera.fov, this.camera.aspect);
       camera.position.copy(position);
       camera.lookAt(centre);
       camera.updateMatrixWorld(true);
-      return this.covered(camera, position.distanceTo(centre), bodies, 1);
+      return this.covered(camera, position.distanceTo(centre), by, 1);
     };
-    const usually = { hidden: hidden(usual, bodies), crowded: crowded(usual) };
+    const usually = { hidden: hidden(usual, inWay), crowded: crowded(usual, inWay) };
     if (usually.hidden <= HIDDEN && usually.crowded <= CROWDED) return null;
+    const bodies = trianglesOf(people);
     const things = this.nearby(this.solids([object, ...people]), centre, radius);
     const low = Math.asin(MathUtils.clamp(offset.y / away, -1, 1));
     const round = Math.atan2(offset.x, offset.z);
-    let best: { way: Vector3; worth: number } | null = null;
+    let best: Vector3 | null = null;
+    let least = usually.hidden + usually.crowded / 2;
     for (const rise of size.y < flat / 2 ? ROUND.flat : ROUND.standing)
       for (const turn of ROUND.turns) {
         const up = Math.max(low, MathUtils.degToRad(rise));
@@ -3685,15 +3702,17 @@ export class Room {
         );
         const position = centre.clone().add(way);
         const behind = position.clone().addScaledVector(way, OFF_WALL / reach);
-        if (this.blocked(centre, behind, things) || this.blocked(behind, centre, things)) continue;
-        const worth =
-          hidden(position, bodies) +
-          hidden(position, things) +
-          crowded(position) / 2 +
-          (TURN_COST * Math.abs(turn)) / 90;
-        if (!best || worth < best.worth) best = { way, worth };
+        // A place is given up as soon as it is no better than the best so far.
+        let worth = (TURN_COST * Math.abs(turn)) / 90;
+        if (worth >= least) continue;
+        worth += hidden(position, bodies);
+        if (worth >= least || this.blocked(centre, behind, things, true)) continue;
+        worth += hidden(position, things);
+        if (worth >= least) continue;
+        worth += crowded(position, bodies) / 2;
+        if (worth < least) [best, least] = [way, worth];
       }
-    return best && best.worth < usually.hidden + usually.crowded / 2 ? best.way : null;
+    return best;
   }
 
   /**
@@ -3818,7 +3837,7 @@ export class Room {
    * on the side of the room's own camera, aimed at their face in the glass. So the shot holds both
    * the player (the back of their head, at one side) and their reflection (in the middle).
    */
-  mirrorShot(mirror: Mirror, player: Object3D): Pose {
+  mirrorShot(mirror: Mirror, player: Object3D): CameraPose {
     const glass = mirror.reflection;
     glass.updateMatrixWorld(true);
     const centre = glass.getWorldPosition(new Vector3());
@@ -3903,13 +3922,18 @@ export class Room {
               return at.premultiply(mesh.matrixWorld);
             })
           : [mesh.matrixWorld];
-      const corner = (i: number, place: Matrix4, into: Vector3) =>
-        mesh.getVertexPosition(index ? index.getX(i) : i, into).applyMatrix4(place);
-      for (const place of places)
+      // Each vertex placed once: the triangles share them, and a character's are posed by its bones.
+      const vertices = attributes.position?.count ?? 0;
+      const placed = new Float64Array(3 * vertices);
+      const corner = (i: number, into: Vector3) =>
+        into.fromArray(placed, 3 * (index ? index.getX(i) : i));
+      for (const place of places) {
+        for (let v = 0; v < vertices; v++)
+          mesh.getVertexPosition(v, a).applyMatrix4(place).toArray(placed, 3 * v);
         for (let i = 0; i + 2 < count; i += 3) {
-          corner(i, place, a);
-          corner(i + 1, place, b);
-          corner(i + 2, place, c);
+          corner(i, a);
+          corner(i + 1, b);
+          corner(i + 2, c);
           box.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
           if (!around.intersectsBox(box)) continue;
           triangles.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
@@ -3917,22 +3941,48 @@ export class Room {
           if (materials[group?.materialIndex ?? 0]?.side === DoubleSide)
             triangles.push(a.x, a.y, a.z, c.x, c.y, c.z, b.x, b.y, b.z);
         }
+      }
     }
     return triangles;
   }
 
-  /** Whether any of `triangles`, seen from its front, stands between `from` and `to`. */
-  private blocked(from: Vector3, to: Vector3, triangles: number[]): boolean {
+  /** The box round each run of RUN `triangles`, by their list (boundsOf). */
+  private readonly runs = new WeakMap<number[], Box3[]>();
+
+  /** The box round each run of RUN `triangles`, made once: a ray that misses it misses them all. */
+  private boundsOf(triangles: number[]): Box3[] {
+    let boxes = this.runs.get(triangles);
+    if (!boxes) {
+      boxes = [];
+      const corner = new Vector3();
+      for (let i = 0; i < triangles.length; i += 9 * RUN) {
+        const box = new Box3();
+        for (let k = i; k < Math.min(i + 9 * RUN, triangles.length); k += 3)
+          box.expandByPoint(corner.fromArray(triangles, k));
+        boxes.push(box);
+      }
+      this.runs.set(triangles, boxes);
+    }
+    return boxes;
+  }
+
+  /** Whether any of `triangles`, seen from its front (or from `either` side), stands between `from` and `to`. */
+  private blocked(from: Vector3, to: Vector3, triangles: number[], either = false): boolean {
     const way = to.clone().sub(from);
     const far = way.length() - 0.05;
     if (far <= 0) return false;
     const ray = new Ray(from, way.normalize());
+    const span = new Box3().setFromPoints([from, to]);
     const [a, b, c, at] = [new Vector3(), new Vector3(), new Vector3(), new Vector3()];
-    for (let i = 0; i < triangles.length; i += 9) {
-      a.fromArray(triangles, i);
-      b.fromArray(triangles, i + 3);
-      c.fromArray(triangles, i + 6);
-      if (ray.intersectTriangle(a, b, c, true, at) && at.distanceTo(from) < far) return true;
+    for (const [run, box] of this.boundsOf(triangles).entries()) {
+      if (!span.intersectsBox(box) || !ray.intersectsBox(box)) continue;
+      const start = run * 9 * RUN;
+      for (let i = start; i < Math.min(start + 9 * RUN, triangles.length); i += 9) {
+        a.fromArray(triangles, i);
+        b.fromArray(triangles, i + 3);
+        c.fromArray(triangles, i + 6);
+        if (ray.intersectTriangle(a, b, c, !either, at) && at.distanceTo(from) < far) return true;
+      }
     }
     return false;
   }
@@ -4006,7 +4056,7 @@ export class Room {
     return met.size / rays.length;
   }
 
-  private twoShot(hotspot: string): Pose | null {
+  private twoShot(hotspot: string): CameraPose | null {
     const player = this.player;
     const other = this.entities.get(hotspot);
     if (!player || !other) return null;
@@ -4074,7 +4124,7 @@ export class Room {
       ) +
         2 * OFF_WALL,
     );
-    let best: { stand: NonNullable<Room["cameraAt"]>; pose: Pose; worth: number } | null = null;
+    let best: { stand: NonNullable<Room["cameraAt"]>; pose: CameraPose; worth: number } | null = null;
     search: for (const spot of TWO_SHOT_SPOTS)
       for (const flip of [false, true]) {
         const stand = { hotspot, flip, spot, clear: false, near, far };
@@ -4121,7 +4171,7 @@ export class Room {
     toward: Vector3,
     usual: Vector3,
     stand: NonNullable<Room["cameraAt"]>,
-  ): Pose {
+  ): CameraPose {
     const apart = Math.hypot(far.x - near.x, far.z - near.z);
     const tall = Math.max(near.y - player.position.y, 0.1);
     const side = stand.flip ? usual.clone().negate() : usual;
@@ -4238,7 +4288,7 @@ export class Room {
     side: Vector3,
     apart: number,
     tall: number,
-  ): Pose {
+  ): CameraPose {
     const { cheat, shows, maxFov } = BAND_SHOT;
     const facing = (ahead: Vector3) =>
       ahead

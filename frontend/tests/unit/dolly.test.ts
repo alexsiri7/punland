@@ -1,4 +1,4 @@
-import { BoxGeometry, Group, Mesh, MeshToonMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Vector3 } from 'three';
+import { BoxGeometry, Group, MathUtils, Mesh, MeshToonMaterial, Object3D, PerspectiveCamera, PlaneGeometry, Quaternion, Vector3 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { describe, expect, it } from 'vitest';
 import type { FloorPoint, ModelId } from '../../src/domain';
@@ -192,12 +192,12 @@ describe('the way round someone', () => {
     }
   });
 
-  it('stays out of whoever stands right in front of the thing', () => {
-    const person = new Vector3(0, 0, 0.4);
-    for (let t = 0; t <= 1; t += 0.02) {
-      const { position } = sweptPose(far, near, centre, t);
-      expect(Math.hypot(position.x - person.x, position.z - person.z)).toBeGreaterThan(0.35);
-    }
+  it('swings round before it closes in', () => {
+    // Halfway, a straight line there would still be within 10 degrees of the front.
+    const { position } = sweptPose(far, near, centre, 0.5);
+    const round = MathUtils.radToDeg(Math.atan2(-position.x, position.z));
+    expect(round).toBeGreaterThan(70);
+    expect(position.distanceTo(centre)).toBeGreaterThan(2);
   });
 });
 
