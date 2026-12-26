@@ -17,7 +17,7 @@ const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{
 export interface LegacyGame {
   /** The old anonymous id, when this browser has one. */
   player: string | null;
-  /** The old save in this browser, when it has one. */
+  /** The old save in this browser, when it has one that can be read. */
   save: SaveGame | null;
 }
 
@@ -25,11 +25,19 @@ export interface LegacyGame {
 export function legacyGame(storage: Storage | null = safeLocalStorage()): LegacyGame | null {
   try {
     const id = storage?.getItem(PLAYER_KEY) ?? null;
-    const raw = storage?.getItem(SAVE_KEY) ?? null;
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    const save = isSaveGame(parsed) ? parsed : null;
+    const save = readSave(storage?.getItem(SAVE_KEY) ?? null);
     const player = id !== null && UUID4.test(id) ? id : null;
     return player || save ? { player, save } : null;
+  } catch {
+    return null;
+  }
+}
+
+function readSave(raw: string | null): SaveGame | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isSaveGame(parsed) ? parsed : null;
   } catch {
     return null;
   }

@@ -51,4 +51,20 @@ describe('the game from before sign-in', () => {
     expect(await importLegacy(legacyGame(localStorage)!, {}, { base: '', fetch, storage: localStorage })).toBeNull();
     expect(localStorage.getItem(SAVE_KEY)).not.toBeNull();
   });
+
+  it('is still the server’s copy when the save kept in this browser is unreadable', async () => {
+    localStorage.setItem(PLAYER_KEY, OLD);
+    localStorage.setItem(SAVE_KEY, '{not json');
+    const legacy = legacyGame(localStorage);
+    expect(legacy).toEqual({ player: OLD, save: null });
+
+    const imported: unknown[] = [];
+    const fetch = (async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'POST') return Response.json(SAVE);
+      imported.push(JSON.parse(init.body as string));
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof globalThis.fetch;
+    expect(await importLegacy(legacy!, {}, { base: '', fetch, storage: localStorage })).toEqual(SAVE);
+    expect(imported).toEqual([{ player: OLD }]);
+  });
 });
