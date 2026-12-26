@@ -27,12 +27,12 @@ from ..conversation import (
     prepare,
     with_picked,
 )
-from ..dialogue import answer_turn
 from ..facts import with_names
 from ..limits import BudgetSpent
 from ..model import Model
 from ..song import build_messages as build_song_messages
 from ..song import parse_song
+from ..turn import answer_turn
 from .loader import (
     ANY_TRIGGER,
     MAX_SONG_SCORE,
@@ -67,7 +67,7 @@ _RAW_OPTION_MARK = re.compile(
 class CallCapReached(BudgetSpent):
     """Raised when an eval run hits its model-call cap.
 
-    Subclasses `BudgetSpent` so `dialogue.answer_turn` stops immediately instead of retrying.
+    Subclasses `BudgetSpent` so `turn.answer_turn` stops immediately instead of retrying.
     """
 
 
