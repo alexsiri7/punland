@@ -85,7 +85,8 @@
               "sound": "sfx/door"
             },
             {
-              "goTo": "gutter-lobby"
+              "goTo": "gutter-passage",
+              "via": "security-back"
             }
           ]
         }

@@ -342,20 +342,22 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     };
     const looks0 = start.stats.looks ?? 0;
 
-    // Step out into Rent-chie's building lobby: fortress front door blocks, plain back door walks straight in!
+    // Step out into Rent-chie's building lobby: fortress front door blocks, the plain back door down the side passage walks straight in!
     const inSec = play(start, [
       { type: 'activate', hotspot: 'door' },
       { type: 'activate', hotspot: 'security-front' },
       { type: 'activate', hotspot: 'security-back' },
+      { type: 'activate', hotspot: 'security-back' },
     ]);
     expect(inSec.state.room).toBe('security-room');
     expect(inSec.state.flags['security-room-entered']).toBe(true);
-    expect(inSec.events.some((e) => e.type === 'said' && /not even locked/i.test(e.line))).toBe(true);
+    expect(inSec.events.some((e) => e.type === 'said' && /what this room is/i.test(e.line))).toBe(true);
 
     // Steal Flat 4's CCTV monitor, return to paws-room, plug into corner CCTV camera, rehearse on video!
     const rehearsed = play(inSec.state, [
       { type: 'activate', hotspot: 'paws-monitor' },
       { type: 'activate', hotspot: 'door' },
+      { type: 'activate', hotspot: 'lobby' },
       { type: 'activate', hotspot: 'paws-door' },
       { type: 'select', item: 'cctv-monitor' },
       { type: 'activate', hotspot: 'cctv-camera' },
