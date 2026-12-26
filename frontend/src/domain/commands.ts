@@ -417,8 +417,8 @@ export type GameEvent =
   | { type: 'weekResultsDismissed'; week: number }
   /** The band-name prompt opened (`nameBand` effect or clicking the feed banner, schema 1.50). */
   | { type: 'bandNamePrompted' }
-  /** A `prompt` opened (schema 1.73): its question and the options offered, in order. */
-  | { type: 'prompted'; text: string; options: string[] }
+  /** A `prompt` opened (schema 1.73): its question and the options offered, in order; `spoken` when its only option makes it a line of the cat's, which a click anywhere ends. */
+  | { type: 'prompted'; text: string; options: string[]; spoken?: true }
   /** The player picked option `option` of the `prompt`, which closed. */
   | { type: 'answered'; option: number }
   /** The player named (or renamed) the band (schema 1.50). */

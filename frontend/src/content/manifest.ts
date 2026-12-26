@@ -106,7 +106,8 @@ export interface Manifest {
  * And 72 `weeks.day.eve`: the day that brings show night ends on its eve, played in a room (the
  * bar's closing shift) with `dayOver` holding, until the `sleep` effect lets the day end.
  * And 73 the `prompt` effect: a question put to the player with a button per option, each with
- * its own effects (the camera's "Should we do a photo shoot?").
+ * its own effects (the camera's "Should we do a photo shoot?"). With one option only, the cat says
+ * it, with no card, and a click anywhere picks it.
  * And 74 a `connect` board's `cards` and `story`: photos strung to conclusion cards, and once all
  * are strung a character tells the story they make (the AI, else the board's own lines).
  * And 76 `sit` and `stand` with `by`: a character placed in the room sits on a seat of the scene

@@ -3,6 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame } from '../../src/domain';
 import { createPromptView } from '../../src/presentation/ui/prompt';
+import { createSpeech } from '../../src/presentation/ui/speech';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 
@@ -106,12 +107,37 @@ describe('the prompt card', () => {
     expect(view.open()).toBe(true);
     expect(view.element.getAttribute('role')).toBe('dialog');
     expect(view.element.querySelector('h2')?.textContent).toBe('Should we do a photo shoot?');
-    const buttons = [...view.element.querySelectorAll('button')].map((b) => b.textContent);
+    const buttons = [...view.element.querySelectorAll('.prompt-actions button')].map((b) => b.textContent);
     expect(buttons).toEqual(['Yes!', 'Not now']);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(session.state.prompting).toBeUndefined();
     expect(view.open()).toBe(false);
     expect(session.state.flags.shot).toBeUndefined();
+    view.element.remove();
+  });
+
+  it('with one option only is said by the cat, with no card, until a click anywhere', () => {
+    const content = loadContent(promptContent({ prompt: 'I can get out.', options: [{ text: 'Climb out', effects: [{ set: 'shot', to: true }] }] }));
+    const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const renderer = { anchor: () => ({ x: 640, y: 320 }), frame: () => () => {}, hotspotBounds: () => null };
+    const speech = createSpeech(document, session, renderer as never);
+    const view = createPromptView(document, session);
+    document.body.append(speech.element, view.element);
+    speech.shown();
+    session.dispatch({ type: 'activate', hotspot: 'bar' });
+    session.dispatch({ type: 'tick', dtMs: 10000 });
+    session.dispatch({ type: 'skip' });
+    expect(session.state.prompting?.spoken).toBe(true);
+    expect(view.element.querySelector<HTMLElement>('.prompt-sheet')?.hidden).toBe(true);
+    expect(speech.element.hidden).toBe(false);
+    expect(speech.element.textContent).toBe('I can get out.');
+    const anywhere = view.element.querySelector<HTMLButtonElement>('.prompt-anywhere')!;
+    expect(anywhere.getAttribute('aria-label')).toBe('Climb out');
+    anywhere.click();
+    expect(session.state.flags.shot).toBe(true);
+    expect(view.open()).toBe(false);
+    expect(speech.element.textContent).toBe('After.');
+    speech.element.remove();
     view.element.remove();
   });
 });

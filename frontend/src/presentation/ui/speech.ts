@@ -253,11 +253,20 @@ export function createSpeech(
     }
     show(line, true);
   }, session);
+  /** A `spoken` prompt's line is up: it stays until the player's click answers it. */
+  let staying = false;
   session.subscribe((event) => {
     if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
-    else if (event.type === 'songRequested') {
+    else if (event.type === 'prompted' && event.spoken && drawn) {
+      queue.hush();
+      staying = true;
+      show({ text: event.text, by: 'player' }, true);
+    } else if (event.type === 'answered' && staying) {
+      staying = false;
+      show(null, true);
+    } else if (event.type === 'songRequested') {
       stopPondering();
       ponder = { thoughts: ponderThoughts(event), i: 0, timer: setTimeout(() => undefined, 0) };
       ponderNext();
@@ -266,6 +275,7 @@ export function createSpeech(
     else if (event.type === 'roomChanged') {
       stopPondering();
       zoomedOn = null;
+      staying = false;
       drawn = false;
       voice.stop();
     }

@@ -2780,8 +2780,10 @@ function runEffects(
         .map(({ text, effects: picked }) => ({ text: withBandName(text, next.bandName), effects: picked }));
       if (options.length === 0) continue;
       const text = withBandName(effect.prompt, next.bandName);
-      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
-      events.push({ type: 'prompted', text, options: options.map((o) => o.text) });
+      // With only one option written, there is nothing to ask: the cat says it, and a click goes on.
+      const spoken = effect.options.length === 1 && { spoken: true as const };
+      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...spoken };
+      events.push({ type: 'prompted', text, options: options.map((o) => o.text), ...spoken });
       return settle(content, before, { ...next, walk: null, prompting }, events, room);
     }
     if ('nameBand' in effect) {

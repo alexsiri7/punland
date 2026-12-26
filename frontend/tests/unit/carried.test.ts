@@ -160,8 +160,10 @@ describe('climbing into the cheese sack', () => {
   it('rides in the dark to Bark\'s flat, and the cat climbs out when the player says so', () => {
     const ride = climb(['sardine-tin', 'pumpkin', 'sugar-doughnut']);
     expect(ride.room).toBe('bark-flat');
-    expect(ride.lines.slice(-4)).toEqual(['Ouch!', "What's that?", 'Nothing.', "I think I'm safe. I can get out."]);
+    expect(ride.lines.slice(-3)).toEqual(['Ouch!', "What's that?", 'Nothing.']);
     expect(ride.state.fade).toBe('black');
+    // Said by the cat, not asked on a card (Alex 2026-12-26).
+    expect(ride.state.prompting).toMatchObject({ text: "I think I'm safe. I can get out.", spoken: true });
     expect(ride.state.prompting?.options.map((o) => o.text)).toEqual(['Climb out of the sack']);
     expect(ride.events.filter((e) => e.type === 'faded').map((e) => (e as { fade: string }).fade)).toEqual(['out']);
 
