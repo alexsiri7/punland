@@ -162,8 +162,9 @@ export interface Manifest {
  * overhear as he comes by, while its `when` holds.
  * And 105 a `ran` condition, for watches: the player has just run in that room.
  * And 106 the `snap` effect: a photo of everyone in the room, shown as an instant print developing.
+ * And 107 `smoke`: a cloud hides hotspots of the room while they change, then clears.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 106 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 107 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

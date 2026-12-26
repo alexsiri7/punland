@@ -311,6 +311,8 @@ export type GameEvent =
   | { type: 'pulledBack'; shot: string; ms: number }
   /** The view fades to `colour` and stays so (`out`), or back from it (`in`), over `ms` (a `fade` effect, or the cutscene ending faded). */
   | { type: 'faded'; fade: Fade; colour: FadeColour; ms: number }
+  /** A cloud of smoke hides the `hotspots` within `ms`, then clears by itself (a `smoke` effect, schema 1.107). */
+  | { type: 'smoked'; hotspots: string[]; ms: number }
   /** A title card shows `text` for `ms` (a `caption` effect, schema 1.62). */
   | { type: 'captioned'; text: string; ms: number }
   /** A photo is taken of everyone in the room, its print showing for `ms` with `text` under it (a `snap` effect, schema 1.106). */

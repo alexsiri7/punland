@@ -915,6 +915,18 @@ A `fade` effect SHALL fade the whole view to its `colour` (`black`, the default,
 - WHEN a room's content fades a way other than `out` or `in`, to a colour other than `black` or `white`, or with an `ms` below 0
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: A cloud of smoke
+A `smoke` effect (schema 1.107) SHALL make a cloud of smoke and spray billow up over the hotspots of the room it names, one after the other, and hide them within its `ms` (default 2000); the effects after it SHALL wait until they are hidden, as after a `wait`, so what is there can change unseen. The cloud SHALL then clear by itself. It SHALL take no clicks. A skipped wait or a room change SHALL end it at once.
+
+#### Scenario: Something changes in the smoke
+- GIVEN Baa-nksy stands at his mural in the back alley
+- WHEN he paints Paws, in a cutscene that puts smoke over the mural and him and then changes them
+- THEN the cloud hides both before the mural turns into Paws, and he is gone as it clears
+
+#### Scenario: A cloud the engine can't play
+- WHEN a room's content puts smoke over no hotspots or over one the room does not have, or gives an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: A title card
 A `caption` effect SHALL show its text as a title card in large sign letters in the middle of the view, over a fade and under the lines said, for its `ms` (default 2500); the effects after it SHALL wait until it is gone, as after a `wait`. It SHALL take no clicks. With reduced motion asked for, it SHALL cut in and out instead of fading.
 

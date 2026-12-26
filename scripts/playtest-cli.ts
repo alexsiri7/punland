@@ -45,6 +45,7 @@ import {
   type WrittenChats,
   gameFacts,
   goalTree,
+  heldOffers,
   isGoalOpen,
   hotspotName,
   nameOf,
@@ -320,12 +321,7 @@ function buildUiChoices(
   const reason = turn.reason ?? undefined;
   const sub = (text: string) => withBandName(text, s.bandName);
   const allOffers = offers(content, s, chId);
-  const offered =
-    reason && !(reason === 'scripted' && turn.ended)
-      ? allOffers.filter(
-          (o) => reason !== 'scripted' || o.kind !== 'say' || !turn.options.some((opt) => opt.text === o.text),
-        )
-      : [];
+  const offered = heldOffers(turn, reason, allOffers);
   const over = Boolean(turn.ended && offered.length === 0);
   if (over) return { over: true, choices: [] };
 

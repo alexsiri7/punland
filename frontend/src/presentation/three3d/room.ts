@@ -41,6 +41,7 @@ import {
   nearestWalkable,
   type Rect,
   type RoomCamera,
+  SMOKE_CLEAR_MS,
 } from "../../domain";
 import type {
   AnimationName,
@@ -70,6 +71,7 @@ import {
   type PerformanceSource,
   RoomParticles,
 } from "./particles";
+import { Smoke } from "./smoke";
 import { type PageStats, SceneSigns } from "./signs";
 
 /**
@@ -734,6 +736,8 @@ export class Room {
   private contactInnerMat: MeshBasicMaterial | null = null;
   /** Room-themed ambient particles and dynamic musical-note emitter for stage performances. */
   private readonly particles: RoomParticles;
+  /** The cloud of smoke of a `smoke` effect, until it has cleared. */
+  private cloud: Smoke | null = null;
   private readonly performerSources: PerformanceSource[] = [];
 
   /** Whether an object of the scene model is part of a hotspot's `hit_<node>`. */
@@ -953,6 +957,7 @@ export class Room {
     this.disposeTazBuild();
     this.setHover(null);
     this.particles.dispose();
+    this.clearSmoke();
     for (const crowd of this.crowds.values()) crowd.dispose();
     this.crowds.clear();
     for (const mat of this.hoverClones) mat.dispose();
@@ -1789,6 +1794,12 @@ export class Room {
   hurry(): void {
     for (let i = 0; i < HURRY_ROUNDS && this.trips.size > 0; i++)
       this.advanceTrips(Number.POSITIVE_INFINITY);
+    this.clearSmoke();
+  }
+
+  private clearSmoke(): void {
+    this.cloud?.dispose();
+    this.cloud = null;
   }
 
   /** Advances every clip, trip, gaze, blink, ambient prop/light/particle motion, hover pulse, walk ring, and camera move by `dtMs`. */
@@ -1898,6 +1909,8 @@ export class Room {
       crowd.voices().forEach((origin, k) => this.performerSources.push({ id: `${who}:${k}`, clip: "sing", origin }));
     }
     this.particles.update(dtMs, this.performerSources, this.view.quaternion);
+    this.cloud?.update(dtMs, this.view.quaternion);
+    if (this.cloud?.over) this.clearSmoke();
   }
 
   /** World-space spawn anchor for a performer's musical notes (near head for singing, instrument/head for playing). */
@@ -3029,6 +3042,27 @@ export class Room {
     this.shot = null;
     this.pull = { from: pose(this.view), to: pose(camera), ms, elapsed: 0 };
     this.aimView(0);
+  }
+
+  /**
+   * A cloud of smoke hides the hotspots within `ms`, one after the other, then clears (a `smoke`
+   * effect). A hotspot not drawn now gets none.
+   */
+  smoke(hotspots: readonly string[], ms: number): void {
+    this.cloud?.dispose();
+    const boxes = hotspots.flatMap((id) => {
+      const target = this.hotspots.get(id);
+      if (!target?.visible) return [];
+      const box = new Box3().setFromObject(target);
+      return box.isEmpty() ? [] : [box];
+    });
+    this.cloud = boxes.length > 0 ? new Smoke(boxes, ms, SMOKE_CLEAR_MS) : null;
+    if (this.cloud) this.scene.add(this.cloud.group);
+  }
+
+  /** The cloud of smoke up now, if any (for tests). */
+  get smokeCloud(): Smoke | null {
+    return this.cloud;
   }
 
   /** Whether the view is in a `pullBack`, and how far along it is, 0 to 1 (for tests). */

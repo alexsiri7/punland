@@ -1297,6 +1297,13 @@ export type Effect =
    */
   | { fade: Fade; ms?: number; colour?: FadeColour }
   /**
+   * A cloud of smoke and spray (schema 1.107) billows up over these hotspots of the room, one after
+   * the other, and hides them within `ms` (SMOKE_MS when left out). The effects after it run once
+   * they are hidden, so a change of what is there happens unseen; then the cloud clears by itself,
+   * over SMOKE_CLEAR_MS. Baa-nksy turns his mural into Paws in one, and is gone as it clears.
+   */
+  | { smoke: HotspotId[]; ms?: number }
+  /**
    * A short call-out on a button, which flashes: something new the player can do now, such as
    * "Now you can dream!" on the Dream world's button. `at` is the button: "bag" (the inventory),
    * "goals" (the goals panel's header) or a world's id (its button in the world switcher).
@@ -1741,6 +1748,12 @@ export const FADE_MS = 1000;
 
 /** How long a `snap`'s print stays up when its `ms` is left out (schema 1.106). */
 export const PRINT_MS = 3000;
+
+/** How long a `smoke` cloud takes to hide what it covers when its effect gives no `ms` (schema 1.107). */
+export const SMOKE_MS = 2000;
+
+/** How long a `smoke` cloud takes to clear again (schema 1.107). */
+export const SMOKE_CLEAR_MS = 1600;
 
 /** How long a `caption` stays up when its `ms` is left out (schema 1.62). */
 export const CAPTION_MS = 2500;
