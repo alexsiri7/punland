@@ -21,6 +21,8 @@ import {
   placedAt,
   stageClip,
   statValue,
+  RUN_SCALE,
+  WALK_PACE,
 } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
@@ -206,24 +208,26 @@ export async function playGame(
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
   const rounds = patrols(session, renderer);
-  let doomFocusHotspot: string | null = null;
-  const syncDoomFocus = () => {
-    if (!doomFocusHotspot) return;
-    const walkingToIt = session.state.walk?.then?.hotspot === doomFocusHotspot;
+  let doomWatched: string | null = null;
+  const syncDoomWatch = () => {
+    if (!doomWatched) return;
+    const walkingToIt = session.state.walk?.then?.hotspot === doomWatched;
     const busy = session.state.cue !== null;
     if (session.state.room !== 'timeline' || (!walkingToIt && !busy)) {
-      doomFocusHotspot = null;
-      renderer.setDoomFocus?.(null);
+      doomWatched = null;
+      renderer.setDoomWatch?.(null);
     }
   };
-  session.watchCommands(syncDoomFocus);
-  session.locate = (hotspot) => {
+  session.watchCommands(syncDoomWatch);
+  session.locate = (hotspot, run) => {
     const met = rounds.meet(hotspot);
     if (met) return met;
-    const moving = renderer.movingHotspotAt?.(hotspot) ?? null;
+    // The feed's belt never stops: the player walks to where the station will be, not where it is.
+    const pace = WALK_PACE * (run ? RUN_SCALE : 1);
+    const moving = renderer.movingHotspotAt?.(hotspot, { at: session.state.at, pace }) ?? null;
     if (moving) {
-      doomFocusHotspot = hotspot;
-      renderer.setDoomFocus?.(hotspot);
+      doomWatched = hotspot;
+      renderer.setDoomWatch?.(hotspot);
     }
     return moving;
   };
@@ -349,7 +353,7 @@ export async function playGame(
       doom = nextDoom;
       renderer.setDoomSpeed?.(nextDoom);
     }
-    syncDoomFocus();
+    syncDoomWatch();
     syncStudioFilter();
   });
   session.subscribe((event) => {

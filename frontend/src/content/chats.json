@@ -1720,6 +1720,18 @@
         "note": "You have poured the cat a Milktini and he hasn't drunk it yet. If he asks for another, nod at the one in his paw.",
         "topics": [
           {
+            "ask": "Is there any work going here?",
+            "reply": "Maybe. Let's see if you're any good. Wire up the amps downstairs, clean the basement bathroom, and cook Gordon something he doesn't throw at the wall."
+          },
+          {
+            "ask": "Could I get a Milktini?",
+            "reply": "One house Milktini — shaken frothy, whisper of vermouth, anchovy on a stick. Put your money away, kid — I like your face."
+          },
+          {
+            "ask": "Does anyone in Punland teach songwriting?",
+            "reply": "Try asking around in the coop or in the music shop?"
+          },
+          {
             "ask": "Are you a long-standing citizen?",
             "reply": "Long-standing? I'm more of a leaning citizen, kid. Feet give out after six.",
             "when": [
@@ -6292,7 +6304,7 @@
           },
           {
             "ask": "Where do I get fresh herbs around here?",
-            "reply": "Not my problem. Co-op produce shelf's been bare for weeks. Figure it out."
+            "reply": "Go to the Co-op - they should have everything you can't find in the pantry."
           }
         ]
       },
