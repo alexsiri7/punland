@@ -1147,7 +1147,7 @@
     },
     {
       "id": "mem-detectives",
-      "fact": "Paws passed out on Starchy and Husk's rug and woke under a blanket; Husk took his glasses off, knew him at once, and knew all the words to his songs.",
+      "fact": "Paws took off his glasses at Starchy and Husk's office and Husk knew him at once, and all the words to his songs; then he passed out on their rug and woke under a blanket.",
       "memory": {
         "name": "Waking on their rug",
         "model": "character/husk",
