@@ -206,7 +206,7 @@ export function apply(
   command: Command,
 ): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
-  // A run across the room (`ran`) holds only as it ends.
+  // A run in the room (`ran`) holds only as it ends.
   const { ran, ...still } = state;
   const from = ran === undefined ? state : still;
   const s1 = syncWeeks(content, from, step(content, from, command, events), events);
@@ -1334,22 +1334,39 @@ function countDown(
   return runEffects(content, { ...state, cue: null }, effects, on, events);
 }
 
-/** What a walk under way keeps of the player running: that he does, and where he set off running from. */
-function runningOn(walk: NonNullable<GameState['walk']>): Pick<NonNullable<GameState['walk']>, 'run' | 'from'> {
-  return walk.run ? { run: true, ...(walk.from && { from: walk.from }) } : {};
+/** What a walk under way keeps of the player running: that he does, where he set off running from, and whether he has run far enough already. */
+function runningOn(walk: NonNullable<GameState['walk']>): Pick<NonNullable<GameState['walk']>, 'run' | 'from' | 'ran'> {
+  return {
+    ...(walk.run && { run: true as const, ...(walk.from && { from: walk.from }) }),
+    ...(walk.ran && { ran: true as const }),
+  };
 }
 
-/** How far the player must have run for `ran` to hold, in metres, straight from where he set off. */
-export const RAN_M = 3;
+/** How far the player must have run for `ran` to hold, in metres, straight from where he set off: more than a step or two. */
+export const RAN_M = 1;
+
+/** Whether the player has run far enough for `ran` on the way he is on, now that he is at `at`. */
+function hasRun(walk: GameState['walk'], at: FloorPoint): boolean {
+  if (!walk) return false;
+  return walk.ran === true || (walk.run === true && walk.from !== undefined && Math.hypot(at.x - walk.from.x, at.y - walk.from.y) >= RAN_M);
+}
 
 /**
- * `state` where the player's own run (`walk`, to nowhere in particular) ends: `ran` holds, for this
- * command only, when it took him across the room (schema 1.105).
+ * `state` where the player's own run (`walk`, wherever it was to) ends: `ran` holds, for this
+ * command only, when he ran far enough (schema 1.105).
  */
-function ranAcross(content: Content, state: GameState, walk: NonNullable<GameState['walk']>): GameState {
-  if (!walk.run || !walk.from || roomOf(content, state.room).units !== 'metres') return state;
-  const far = Math.hypot(state.at.x - walk.from.x, state.at.y - walk.from.y);
-  return far >= RAN_M ? { ...state, ran: state.room } : state;
+function afterRun(content: Content, state: GameState, walk: NonNullable<GameState['walk']>): GameState {
+  return roomOf(content, state.room).units === 'metres' && hasRun(walk, state.at) ? { ...state, ran: state.room } : state;
+}
+
+/** Whether a watch that plays once was waiting for the run that has just ended (`ran`, from `before`). */
+function runAwaited(content: Content, before: GameState, ran: GameState): boolean {
+  return (
+    ran !== before &&
+    content.watches.some(
+      ({ id, when, repeat }) => !repeat && !ran.watched?.includes(id) && !allHold(content, before, when) && allHold(content, ran, when),
+    )
+  );
 }
 
 function finishWalk(
@@ -1361,7 +1378,9 @@ function finishWalk(
 ): GameState {
   events.push({ type: 'moved', at }, { type: 'arrived' });
   const arrived = { ...state, at, walk: null };
-  if (!walk.then) return ranAcross(content, arrived, walk);
+  const ran = afterRun(content, arrived, walk);
+  // What a run sets off comes before what he ran to: he can use that again, and it may be a way out.
+  if (!walk.then || runAwaited(content, arrived, ran)) return ran;
   const hotspot = presentHotspot(content, arrived, walk.then.hotspot);
   if (!hotspot) return arrived;
   events.push({ type: 'turned', hotspot: hotspot.id });
@@ -4211,8 +4230,12 @@ function walkingIn(content: Content, room: string): { floor: FloorPoint[]; space
  * stops where they are; one to a hotspot goes on.
  */
 function walkToward(content: Content, state: GameState, toward: FloorPoint, events: GameEvent[], run?: boolean): GameState {
-  const stop = () =>
-    state.walk && state.walk.then === null ? walkTo(ranAcross(content, state, state.walk), state.at, null, events) : state;
+  const stop = () => {
+    if (!state.walk || state.walk.then !== null) return state;
+    // The run ends here, so what is left of the walk no longer counts as one.
+    const { run: _run, from: _from, ran: _ran, ...walk } = state.walk;
+    return walkTo({ ...afterRun(content, state, state.walk), walk }, state.at, null, events);
+  };
   const length = Math.hypot(toward.x, toward.y);
   if (length < 1e-9) return stop();
   const { floor, space } = walkingIn(content, state.room);
@@ -4258,8 +4281,9 @@ function walkTo(
   // Already on the way somewhere, the player goes on at the pace they had (#494), not from a standstill.
   const speed = state.walk?.speed;
   const velocity = state.walk?.velocity;
-  // Running on, another way or further, it is still the one run.
+  // Running on, another way or further, it is still the one run, and slowing to a walk doesn't undo it.
   const from = state.walk?.from ?? state.at;
+  const ran = hasRun(state.walk, state.at);
   // Seated, they stand up first (schema 1.39).
   const standing = standUp(state, events);
   return {
@@ -4268,7 +4292,8 @@ function walkTo(
     walk: {
       target: { ...target },
       then,
-      ...(run ? { run: true as const, ...(then === null && { from }) } : {}),
+      ...(run ? { run: true as const, from: { ...from } } : {}),
+      ...(ran ? { ran: true as const } : {}),
       ...(speed ? { speed } : {}),
       ...(velocity ? { velocity } : {}),
     },
