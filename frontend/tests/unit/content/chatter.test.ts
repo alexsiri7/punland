@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { animate } from '../../src/app/animation';
-import { overhearing } from '../../src/app/chatter';
-import { playGame } from '../../src/app/game';
-import { notice } from '../../src/app/notice';
-import { patrols } from '../../src/app/patrol';
-import { GameSession } from '../../src/app/session';
-import { trackPlay } from '../../src/app/telemetry';
-import { thinking } from '../../src/app/think';
-import { loadContent } from '../../src/content';
+import { animate } from '../../../src/app/animation';
+import { overhearing } from '../../../src/app/chatter';
+import { playGame } from '../../../src/app/game';
+import { notice } from '../../../src/app/notice';
+import { patrols } from '../../../src/app/patrol';
+import { GameSession } from '../../../src/app/session';
+import { trackPlay } from '../../../src/app/telemetry';
+import { thinking } from '../../../src/app/think';
+import { loadContent } from '../../../src/content';
 import {
   CHATTER_APART_M,
   CHATTER_HEAR_M,
@@ -27,13 +27,13 @@ import {
   type RoomChatter,
   THINK_AFTER_MS,
   toSave,
-} from '../../src/domain';
-import type { FeedbackSender } from '../../src/presentation/ui';
-import { createLineQueue } from '../../src/presentation/ui/speech';
-import { apply } from '../../src/rules';
-import type { Telemetry } from '../../src/services/telemetry';
-import { editedRoom } from './fixtures/content';
-import { FakeRenderer } from './fakes/renderer';
+} from '../../../src/domain';
+import type { FeedbackSender } from '../../../src/presentation/ui';
+import { createLineQueue } from '../../../src/presentation/ui/speech';
+import { apply } from '../../../src/rules';
+import type { Telemetry } from '../../../src/services/telemetry';
+import { editedRoom } from '../fixtures/content';
+import { FakeRenderer } from '../fakes/renderer';
 
 // Scenes spec: "Overheard chatter" (schema 1.104, #732).
 
