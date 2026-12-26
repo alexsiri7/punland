@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { wornBy } from '../../src/app/game';
-import { readGlb } from '../../src/assets/glb';
-import { loadContent } from '../../src/content';
-import { type GameState, newGame } from '../../src/domain';
+import { wornBy } from '../../../src/app/game';
+import { readGlb } from '../../../src/assets/glb';
+import { loadContent } from '../../../src/content';
+import { type GameState, newGame } from '../../../src/domain';
 
 // Alex's report of 2026-12-26: "The backstage pass needs to be visible in the pocket, so we can
 // click on it": Mr P. Ano's crew pass is drawn in his back pocket until Paws takes it.
@@ -30,7 +30,7 @@ describe("the crew pass in Mr P. Ano's back pocket", () => {
   });
 
   it('has a node in his model to draw', () => {
-    const file = new URL('../../public/models/characters/shop-owner.glb', import.meta.url);
+    const file = new URL('../../../public/models/characters/shop-owner.glb', import.meta.url);
     const glb = readGlb(new Uint8Array(readFileSync(file)));
     expect(glb.nodes.map((n) => n.name)).toContain(`worn_${PASS}`);
   });

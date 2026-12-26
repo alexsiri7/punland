@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { bandPage, sceneView } from '../../src/app/game';
-import { GameSession } from '../../src/app/session';
-import { loadContent } from '../../src/content';
+import { bandPage, sceneView } from '../../../src/app/game';
+import { GameSession } from '../../../src/app/session';
+import { loadContent } from '../../../src/content';
 import {
   BAND_STAGE_ROOM,
   bandHarmony,
@@ -20,11 +20,11 @@ import {
   resolveStagePositions,
   STAGE_SPOT_COORDS,
   toSave,
-} from '../../src/domain';
-import { createBandLineupView } from '../../src/presentation/ui/bandLineup';
-import { createProgress } from '../../src/presentation/ui/progress';
-import { apply, type Command, type GameEvent } from '../../src/rules';
-import { files } from './fixtures/content';
+} from '../../../src/domain';
+import { createBandLineupView } from '../../../src/presentation/ui/bandLineup';
+import { createProgress } from '../../../src/presentation/ui/progress';
+import { apply, type Command, type GameEvent } from '../../../src/rules';
+import { files } from '../fixtures/content';
 
 type Json = Record<string, any>;
 

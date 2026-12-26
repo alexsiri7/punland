@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
+import { loadContent } from '../../../src/content';
 import {
   approachingMusicians,
   type CharacterId,
@@ -12,11 +12,11 @@ import {
   newGame,
   qualitativeRequirements,
   skillLabel,
-} from '../../src/domain';
-import { apply } from '../../src/rules';
-import { GameSession } from '../../src/app/session';
-import { mountUi } from '../../src/presentation/ui';
-import { FakeRenderer } from './fakes/renderer';
+} from '../../../src/domain';
+import { apply } from '../../../src/rules';
+import { GameSession } from '../../../src/app/session';
+import { mountUi } from '../../../src/presentation/ui';
+import { FakeRenderer } from '../fakes/renderer';
 
 const content = loadContent();
 

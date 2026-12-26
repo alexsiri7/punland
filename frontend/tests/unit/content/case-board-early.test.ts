@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { type GameState, fromSave, isSaveGame, isScenery, newGame, toSave } from '../../src/domain';
-import type { Models } from '../../src/presentation/three3d/models';
-import { Room } from '../../src/presentation/three3d/room';
-import { apply } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import { type GameState, fromSave, isSaveGame, isScenery, newGame, toSave } from '../../../src/domain';
+import type { Models } from '../../../src/presentation/three3d/models';
+import { Room } from '../../../src/presentation/three3d/room';
+import { apply } from '../../../src/rules';
 
 // Looking at Starchy's case board opens it from the first photo on, with a slot for each one
 // still to find (Alex's -dev report, 2026-12-26), and never gives away what those are.
@@ -124,7 +124,7 @@ describe('the case board with photos still to find', () => {
 describe('the photos pinned to the case board in the room', () => {
   it('leave a click on them to the board behind', async () => {
     const office = content.rooms['detectives-office']!;
-    const glb = readFileSync(resolve(import.meta.dirname, '../../public/models/scenes/detectives-office.glb'));
+    const glb = readFileSync(resolve(import.meta.dirname, '../../../../public/models/scenes/detectives-office.glb'));
     const models = {
       instance: async () => (await new GLTFLoader().parseAsync(new Uint8Array(glb).buffer, '')).scene,
     } as unknown as Models;

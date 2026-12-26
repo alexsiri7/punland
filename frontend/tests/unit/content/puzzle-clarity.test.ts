@@ -305,7 +305,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const entered = play(mapStart, [{ type: 'activate', hotspot: 'paws-room' }]);
     expect(entered.state.room).toBe('gutter-lobby');
     expect(entered.state.flags['rentchie-tour-seen']).toBe(true);
-    expect(said(entered.events)).toEqual(expect.arrayContaining(linesOf(having(content.rooms['paws-room']!.onStart, { set: 'rentchie-tour-seen' }))));
+    expect(said(entered.events)).toEqual(expect.arrayContaining(linesOf(having(content.rooms['gutter-lobby']!.onStart, { set: 'rentchie-tour-seen' }))));
     const bed = hotspotIn(content, 'paws-room', 'bed').interactions;
 
     // The stairs are roped off until rentchie-let-in is true.
