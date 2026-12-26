@@ -101,7 +101,7 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
 });
 
 test("The band's group chat shows the members who left", async ({ page }) => {
-  // Requirement: A post's photo; and How a post's subject is drawn (a group stands clear of the message).
+  // Requirement: A group in a post.
   test.slow();
   await seedSave(page, {
     room: 'inbox',

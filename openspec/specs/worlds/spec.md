@@ -81,7 +81,7 @@ While shown, the online world's screens SHALL follow the game's state: the band'
 - THEN the timeline scrolls faster
 
 ### Requirement: A post's photo
-A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; when a line is about the band's group chat, the members in it without the player, or once the band has broken up, those the story took out of it; the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
+A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
 
 #### Scenario: A story about someone shows them
 - GIVEN the player looks at the Stories online
@@ -93,18 +93,13 @@ A post's photo SHALL show who or what the post is about, never just the room aro
 - WHEN the player checks the pigeonholes
 - THEN the post's photo is the bartender, not the pigeonholes
 
-#### Scenario: The band's group chat shows the members who left
-- GIVEN the band has left the player for Bark Anthony
-- WHEN the player reads the band's group chat in the inbox
-- THEN the post's photo shows the members who left, together, not Bark Anthony
-
 #### Scenario: A post about two characters shows both
 - GIVEN the detectives' ad is suggested to the player online
 - WHEN the player looks at it
 - THEN the post's photo shows Starchy and Husk together, from its first line, though that line names nobody
 
 ### Requirement: How a post's subject is drawn
-A character SHALL be named by name, by what the player calls it before its name (the bartender), by online handle (`@RubyRadish`) or inside a hashtag (`#FindTheSongMaster`), and drawn as a portrait; several SHALL stand together in one photo, above any message written in it. A part of the scene SHALL be its first picture in the picture registry, else the renderer's photo of it without the player, from straight above when it lies flat on the floor. On a part of the scene, a later line naming someone else SHALL show them.
+A character SHALL be named by name, by what the player calls it before its name (the bartender), by online handle (`@RubyRadish`) or inside a hashtag (`#FindTheSongMaster`), and drawn as a portrait. A part of the scene SHALL be its first picture in the picture registry, else the renderer's photo of it without the player, from straight above when it lies flat on the floor. On a part of the scene, a later line naming someone else SHALL show them.
 
 #### Scenario: Something flat on the floor is photographed from above
 - GIVEN the player looks online at something that lies flat on the floor and names nobody
@@ -120,6 +115,14 @@ A character SHALL be named by name, by what the player calls it before its name 
 - GIVEN the game's content, in every act
 - WHEN each look in the online world is checked
 - THEN each has a subject, and one whose lines name a character never shows just the scene
+
+### Requirement: A group in a post
+Several characters in a post SHALL stand together in one photo, above any message written in it. A post of the band's group chat SHALL show the members in it, without the player and whoever else is named, or, once the band has broken up, those the story took out of it.
+
+#### Scenario: The band's group chat shows the members who left
+- GIVEN the band has left the player for Bark Anthony
+- WHEN the player reads the band's group chat in the inbox
+- THEN the post's photo shows the members who left, together, not Bark Anthony
 
 ### Requirement: A message is in its post
 In the online world, a message in a look (a `caption`: an ad, headline or comment; or a line someone else says, which is them posting it) SHALL be written in the post's picture, with its poster as the photo, and not said aloud nor captioned under it. The player's own lines in that look SHALL be said over his head, and the post SHALL stay up while he says them.
