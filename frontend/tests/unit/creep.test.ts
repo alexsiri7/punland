@@ -3,7 +3,7 @@ import { CREEP_LOOK_MS, CREEP_WAIT_MS, creeping } from '../../src/app/creep';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
-import { CREEP_NEAR_M, CREEP_PACE, creepWay, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE } from '../../src/domain';
+import { CREEP_NEAR_M, CREEP_PACE, creepWay, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE, toSave } from '../../src/domain';
 import { editedRoom } from './fixtures/content';
 import { FakeRenderer, type RendererCall } from './fakes/renderer';
 
@@ -111,6 +111,64 @@ describe('creeping up during a chat', () => {
     expect(creeps.release('cop')).toBeNull();
     expect(creeps.release(HUSK)).toEqual(at);
     expect(creeps.where(HUSK)).toBeNull();
+  });
+
+  it('Only for show: the game and its save stay as they were', () => {
+    const { game, play, rounds } = playing();
+    const before = JSON.stringify([game.state, toSave(game.state)]);
+    play(20_000);
+    expect(rounds().length).toBeGreaterThan(0);
+    expect(JSON.stringify([game.state, toSave(game.state)])).toBe(before);
+  });
+
+  it('turns the cop back to the player after each look round', () => {
+    const { renderer, play } = playing();
+    play(30_000);
+    const backs = renderer.calls.flatMap((c, i) => (c.method === 'lookRound' && c.toward === null ? [i] : []));
+    expect(backs.length).toBeGreaterThan(1);
+    for (const i of backs) expect(renderer.calls[i + 1]).toEqual({ method: 'face', hotspot: 'cop', toward: 'player' });
+  });
+
+  it('Talking to the one who crept: he stands where he is, and walks on back after', () => {
+    const { game, creeps, renderer, play } = playing();
+    play(CREEP_WAIT_MS + 4_000);
+    game.dispatch({ type: 'leave' });
+    play(300);
+    const at = creeps.where(HUSK)!;
+    (game as unknown as { current: GameState }).current = { ...game.state, talking: 'husk' } as GameState;
+    expect(game.state.talking).toBe('husk');
+    renderer.calls.length = 0;
+    play(10_000);
+    expect(renderer.calls).toEqual([]);
+    expect(creeps.where(HUSK)).toEqual(at);
+    expect(creeps.held(HUSK)).toBe(true);
+    game.dispatch({ type: 'leave' });
+    play(10_000);
+    expect(creeps.where(HUSK)).toBeNull();
+    expect(renderer.calls[0]).toMatchObject({ method: 'play', who: HUSK, clip: 'walk' });
+  });
+
+  it('A cutscene takes over: its move sets off from where he is, and he creeps no more', async () => {
+    const to = { x: 0.8, y: -1.1 };
+    const room = { ...station, onStart: [{ effects: [{ move: HUSK, to }, { say: 'Over there.' }] }] };
+    const content = { ...story, rooms: { ...story.rooms, 'coach-station': room } } as typeof story;
+    const game = new GameSession(content, talking, { save: async () => {} });
+    const renderer = new FakeRenderer();
+    const container = document.createElement('div');
+    document.body.append(container);
+    await playGame(container, game, renderer, { turn: async () => null });
+    for (let i = 0; i < 80; i++) renderer.step(50);
+    const moves = () => renderer.calls.filter((c): c is Extract<RendererCall, { method: 'moveEntity' }> => c.method === 'moveEntity' && c.hotspot === HUSK);
+    const at = moves().at(-1)!.to;
+    expect(apart(at, { x: 1.4, y: -1.5 })).toBeGreaterThan(0.1);
+    const before = moves().length;
+    game.dispatch({ type: 'leave' });
+    game.dispatch({ type: 'begin', reaction: 0 });
+    for (let i = 0; i < 10; i++) renderer.step(50);
+    const after = moves().slice(before);
+    expect(after).toHaveLength(1);
+    expect(after[0]).toMatchObject({ from: at, to });
+    expect(after[0]!.ms).toBeGreaterThan(0);
   });
 
   it('is wired into the game', async () => {

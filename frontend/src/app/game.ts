@@ -238,7 +238,7 @@ export async function playGame(
       ...rounds,
       // One creeping up on another is where that has it, on its way.
       where: (hotspot) => creeps.where(hotspot) ?? rounds.where(hotspot),
-      activity: (hotspot) => (creeps.where(hotspot) ? { walking: true, hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
+      activity: (hotspot) => (creeps.where(hotspot) ? { walking: !creeps.held(hotspot), hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
     },
     () => reducedMotion?.matches ?? false,
   );
@@ -564,7 +564,11 @@ export async function playGame(
       renderer.setFacing(event.hotspot, null);
       // One creeping up on another sets off from where it is, not from its spot.
       const from = creeps.release(event.hotspot) ?? event.from;
-      renderer.moveEntity(event.hotspot, from, event.to, event.ms, event.via, event.run);
+      // It keeps the pace of the move, over the way it has from there.
+      const apart = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
+      const way = (start: FloorPoint) => [...(event.via ?? []), event.to].reduce((sum, p, i, all) => sum + apart(all[i - 1] ?? start, p), 0);
+      const ms = from === event.from || way(event.from) === 0 ? event.ms : (event.ms * way(from)) / way(event.from);
+      renderer.moveEntity(event.hotspot, from, event.to, ms, event.via, event.run);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
       const hotspot = session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === event.hotspot);

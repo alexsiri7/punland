@@ -13,6 +13,8 @@ export interface Creeping {
   frame(dtMs: number): void;
   /** Where the character of `hotspot` is while it is away from its spot, in the room's units; null while it isn't. */
   where(hotspot: string): FloorPoint | null;
+  /** Whether the character of `hotspot` stands on its way home, talked to by the player. */
+  held(hotspot: string): boolean;
   /** A cutscene moves the character of `hotspot`: it is the cutscene's from here on. Where it was, as `where`. */
   release(hotspot: string): FloorPoint | null;
 }
@@ -36,6 +38,8 @@ interface Creep {
   waitMs: number;
   /** How much longer the other looks round; 0 while it doesn't. */
   lookMs: number;
+  /** Stopped on the way home, for the player talks with it. */
+  held: boolean;
 }
 
 export function creeping(
@@ -58,10 +62,10 @@ export function creeping(
     return now.where(id) ?? placedAt(session.state, session.state.room, id, hotspot.target.at);
   };
   const present = (room: Room, id: string): Hotspot | undefined => room.hotspots.find((h) => h.id === id && session.isPresent(h));
-  /** Whether the player is in a conversation with the character of `def.upOn`. */
-  const talkedTo = (room: Room, def: RoomCreep): boolean => {
+  /** Whether the player is in a conversation with the character of hotspot `id`. */
+  const talkedTo = (room: Room, id: string): boolean => {
     const { state } = session;
-    const target = present(room, def.upOn)?.target;
+    const target = present(room, id)?.target;
     return !!target && 'entity' in target && (state.talking === target.entity || state.chat === target.entity);
   };
   /** Where everything placed in the room stands, but the one who creeps. */
@@ -80,15 +84,15 @@ export function creeping(
     c.lookMs = 0;
     renderer.lookRound?.(c.def.upOn, null);
     now.looking(null);
-    if (talkedTo(c.room, c.def)) renderer.face(c.def.upOn, 'player');
+    if (talkedTo(c.room, c.def.upOn)) renderer.face(c.def.upOn, 'player');
   };
   const start = () => {
     const { content, state } = session;
     const room = content.rooms[state.room];
-    if (!room?.creeps || room.units !== 'metres' || now.still()) return;
+    if (!room?.creeps || room.units !== 'metres' || state.cue || now.still()) return;
     for (const def of room.creeps) {
-      if (!present(room, def.by) || !talkedTo(room, def) || !allHold(content, state, def.when)) continue;
-      creep = { room, def, end: null, phase: 'wait', at: placed(room, def.by)!, path: [], waitMs: CREEP_WAIT_MS, lookMs: 0 };
+      if (!present(room, def.by) || !talkedTo(room, def.upOn) || !allHold(content, state, def.when)) continue;
+      creep = { room, def, end: null, phase: 'wait', at: placed(room, def.by)!, path: [], waitMs: CREEP_WAIT_MS, lookMs: 0, held: false };
       return;
     }
   };
@@ -148,7 +152,7 @@ export function creeping(
         creep = null;
         return;
       }
-      if (c.phase !== 'home' && (!talkedTo(c.room, c.def) || !allHold(session.content, session.state, c.def.when))) {
+      if (c.phase !== 'home' && (!talkedTo(c.room, c.def.upOn) || !allHold(session.content, session.state, c.def.when))) {
         lookBack(c);
         const target = c.room.hotspots.find((h) => h.id === c.def.by)!.target as { at: FloorPoint };
         goTo(c, 'home', placedAt(session.state, session.state.room, c.def.by, target.at));
@@ -163,6 +167,17 @@ export function creeping(
         setOff(c);
         return;
       }
+      if (c.phase === 'home') {
+        // The player talks with it on its way: it stands there for that, and walks on after.
+        if (talkedTo(c.room, c.def.by)) {
+          c.held = true;
+          return;
+        }
+        if (c.held) {
+          c.held = false;
+          renderer.play(c.def.by, 'walk');
+        }
+      }
       const pace = c.phase === 'creep' ? CREEP_PACE : NPC_PACE;
       const step = alongPath(c.at, c.path, (pace * dtMs) / 1000);
       if (step.at.x !== c.at.x || step.at.y !== c.at.y) renderer.moveEntity(c.def.by, c.at, step.at, 0);
@@ -172,6 +187,9 @@ export function creeping(
     },
     where(hotspot) {
       return creep?.def.by === hotspot ? creep.at : null;
+    },
+    held(hotspot) {
+      return creep?.def.by === hotspot && creep.held;
     },
     release(hotspot) {
       if (creep?.def.by !== hotspot) return null;
