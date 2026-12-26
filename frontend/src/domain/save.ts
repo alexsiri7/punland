@@ -122,6 +122,8 @@ export interface SaveGame {
   townMinute?: number;
   /** Last-seen chart places per ranking, for chart movement indicators without raw scores. */
   lastPlaces?: Record<string, Record<string, number>>;
+  /** Strings tied on deduction boards not yet solved, by room and photos; absent when there are none. */
+  savedStrings?: Record<string, [string, string][]>;
 }
 
 /** A save without its timestamp, which the rules can't read: whoever writes the save stamps it. */
@@ -155,6 +157,8 @@ const cloneChecked = (checked: Record<string, number[]>): Record<string, number[
   Object.fromEntries(Object.entries(checked).map(([key, seen]) => [key, [...seen]]));
 const isRecordOf = (value: unknown, ok: (v: unknown) => boolean): boolean =>
   isObject(value) && !Array.isArray(value) && Object.values(value).every(ok);
+const isPairs = (value: unknown): boolean =>
+  Array.isArray(value) && value.every((pair) => isStrings(pair) && pair.length === 2);
 const isFlags = (value: unknown): boolean => isRecordOf(value, isFlag);
 const isStats = (value: unknown): boolean => isRecordOf(value, (v) => typeof v === 'number' && Number.isFinite(v));
 const ENCOUNTERS: readonly unknown[] = ['seen', 'held', 'talked'] satisfies Encounter[];
@@ -294,7 +298,8 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.songs === undefined || (Array.isArray(value.songs) && value.songs.every(isSong))) &&
     (value.songsWritten === undefined || isNonNegInt(value.songsWritten)) &&
     (value.townMinute === undefined || isTownMinute(value.townMinute)) &&
-    (value.lastPlaces === undefined || isRecordOf(value.lastPlaces, (r) => isRecordOf(r, isNonNegInt)))
+    (value.lastPlaces === undefined || isRecordOf(value.lastPlaces, (r) => isRecordOf(r, isNonNegInt))) &&
+    (value.savedStrings === undefined || isRecordOf(value.savedStrings, isPairs))
   );
 }
 
@@ -381,6 +386,11 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
       })),
     }),
     ...(savedWeekClosing(state.weekClosing) && { weekClosing: savedWeekClosing(state.weekClosing)! }),
+    ...(state.savedStrings && Object.keys(state.savedStrings).length > 0 && {
+      savedStrings: Object.fromEntries(
+        Object.entries(state.savedStrings).map(([board, pairs]) => [board, pairs.map(([a, b]): [string, string] => [a, b])]),
+      ),
+    }),
     ...(state.lastPlaces && Object.keys(state.lastPlaces).length > 0 && {
       lastPlaces: Object.fromEntries(
         Object.entries(state.lastPlaces).map(([rankingId, places]) => [rankingId, { ...places }]),
@@ -511,6 +521,11 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
         ? { weekSeed: game.weekSeed }
         : {}),
     ...restoredWeeks(save.weekResults, save.weekClosing),
+    ...(save.savedStrings && Object.keys(save.savedStrings).length > 0 && {
+      savedStrings: Object.fromEntries(
+        Object.entries(save.savedStrings).map(([board, pairs]) => [board, pairs.map(([a, b]): [string, string] => [a, b])]),
+      ),
+    }),
     ...(save.lastPlaces && Object.keys(save.lastPlaces).length > 0 && {
       lastPlaces: Object.fromEntries(
         Object.entries(save.lastPlaces).map(([rankingId, places]) => [rankingId, { ...places }]),

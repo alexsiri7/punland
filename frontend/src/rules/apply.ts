@@ -990,6 +990,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       }
       const cleaned: GameState = savedStrings ? { ...rest, savedStrings } : (({ savedStrings: _, ...s }) => s)(rest);
       events.push({ type: 'stringsClosed', solved: connecting.solved === true });
+      if (savedStrings !== state.savedStrings) events.push({ type: 'saved' });
       const on = hotspotHere(content, state, connecting.hotspot);
       const after = [...(connecting.solved ? connecting.onSolved : []), ...connecting.effects];
       return after.length > 0 ? runEffects(content, cleaned, after, on, events) : cleaned;

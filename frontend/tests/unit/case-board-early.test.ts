@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
-import { type GameState, isScenery, newGame } from '../../src/domain';
+import { type GameState, fromSave, isSaveGame, isScenery, newGame, toSave } from '../../src/domain';
 import type { Models } from '../../src/presentation/three3d/models';
 import { Room } from '../../src/presentation/three3d/room';
 import { apply } from '../../src/rules';
@@ -77,7 +77,13 @@ describe('the case board with photos still to find', () => {
   it("keeps strings tied early for the detectives' own scene at the board", () => {
     const early = look(office(['find-suspect', 'find-motive'], [...BARK, ...REST])).state;
     const tied = apply(content, early, { type: 'tieString', a: 'glass', b: 'carton' }).state;
-    const closed = apply(content, tied, { type: 'closeStrings' }).state;
+    const close = apply(content, tied, { type: 'closeStrings' });
+    expect(close.events).toContainEqual({ type: 'saved' });
+    // Through a save and back, as Continue does.
+    const save = JSON.parse(JSON.stringify({ ...toSave(close.state, content), savedAt: '2026-12-26T00:00:00Z' }));
+    expect(isSaveGame(save)).toBe(true);
+    expect(isSaveGame({ ...save, savedStrings: { board: [['glass']] } })).toBe(false);
+    const closed = fromSave(save, content);
     let step = apply(content, { ...closed, goals: [...closed.goals, 'question-band'] }, { type: 'begin' });
     for (let i = 0; i < 1000 && !step.state.connecting; i++) {
       step = apply(content, step.state, { type: 'tick', dtMs: 100 });
@@ -95,6 +101,18 @@ describe('the case board with photos still to find', () => {
     expect(tie(['clue-bark-print', 'clue-alibi'])).toEqual([
       { type: 'stringTied', a: 'print', b: 'bark-print', proves: 'c5' },
     ]);
+  });
+
+  it('is the same board everywhere it opens: the same photos, by the same ids', () => {
+    const boards: string[][] = [];
+    const visit = (value: unknown): void => {
+      if (typeof value !== 'object' || value === null) return;
+      if ('connect' in value) boards.push((value.connect as { id: string }[]).map((pin) => pin.id).sort());
+      Object.values(value).forEach(visit);
+    };
+    visit(content.rooms['detectives-office']);
+    expect(boards).toHaveLength(3);
+    for (const ids of boards) expect(ids).toEqual(boards[0]);
   });
 
   it('is only a cork board before there is any evidence', () => {

@@ -1031,11 +1031,15 @@ A pin MAY give `says` (schema 1.80), a plain description of its photo of at most
 - THEN "Starchy" and "A broken glass on the floor." show over the board for a moment
 
 ### Requirement: A right pair is answered as it is tied
-A deduction card MAY give `says` (schema 1.81), at most 140 characters. When the player ties two photos that prove the same card, the board's story teller SHALL say that card's line over the board for a moment, with the teller's name. A tie of two photos that prove different cards SHALL get no line, so the player can make progress without being told which pairs are wrong.
+A deduction card MAY give `says` (schema 1.81), at most 140 characters. When the player ties two photos that prove the same card, the board's story teller SHALL say that card's line over the board for a moment, with the teller's name. A tie of two photos that prove different cards SHALL get no line, so the player can make progress without being told which pairs are wrong. While a photo of the card is still missing from the board (schema 1.95), its right pairs SHALL get no line either, as the line speaks of them all.
 
 #### Scenario: Starchy answers a right pair
 - WHEN the player ties the broken glass to the carton of Beet It! on a board told by Starchy, whose card for both says "No blood, then."
 - THEN "Starchy" and "No blood, then." show over the board for a moment
+
+#### Scenario: A right pair with a photo still to find gets no answer
+- WHEN the player ties two photos that prove the same card, and a third photo of that card is still an empty slot
+- THEN the string stays and no line shows over the board
 
 #### Scenario: A wrong pair gets no answer
 - WHEN the player ties two photos that prove different cards
