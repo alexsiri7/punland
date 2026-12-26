@@ -203,13 +203,19 @@
           "verb": "pickup",
           "effects": [
             {
-              "say": "Wait a second — pink kebab neon, lumpy mattress, Purrl Jam poster… THAT'S MY ROOM! Rent-chie's been spying on me! Well, if he's filming me for free, I'm taking the monitor."
+              "say": "Wait a second — pink kebab neon, lumpy mattress, Purrl Jam poster… THAT'S MY ROOM! Rent-chie's been spying on me!"
+            },
+            {
+              "gesture": "take"
             },
             {
               "sound": "sfx/pickup"
             },
             {
               "give": "cctv-monitor"
+            },
+            {
+              "say": "Well, if he's filming me for free, I'm taking the monitor."
             }
           ]
         }
