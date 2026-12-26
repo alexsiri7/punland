@@ -255,14 +255,20 @@ export function createSpeech(
   }, session);
   /** A `spoken` prompt's line is up: it stays until the player's click answers it. */
   let staying = false;
+  /** Shows the open `spoken` prompt's line, if there is one: also as a room is first drawn, when the prompt opened before that. */
+  const stay = () => {
+    const { prompting } = session.state;
+    if (!prompting?.spoken) return;
+    queue.hush();
+    staying = true;
+    show({ text: prompting.text, by: 'player' }, true);
+  };
   session.subscribe((event) => {
-    if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
+    if (event.type === 'said' && drawn && !event.stays && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
-    else if (event.type === 'prompted' && event.spoken && drawn) {
-      queue.hush();
-      staying = true;
-      show({ text: event.text, by: 'player' }, true);
+    else if (event.type === 'prompted') {
+      if (drawn) stay();
     } else if (event.type === 'answered' && staying) {
       staying = false;
       show(null, true);
@@ -291,6 +297,7 @@ export function createSpeech(
         });
       }
       queue.hush();
+      stay();
     },
   };
 }

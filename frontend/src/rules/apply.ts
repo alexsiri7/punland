@@ -2779,9 +2779,10 @@ function runEffects(
         .filter(({ when }) => allHold(content, next, when))
         .map(({ text, effects: picked }) => ({ text: withBandName(text, next.bandName), effects: picked }));
       if (options.length === 0) continue;
-      const text = withBandName(effect.prompt, next.bandName);
       // With only one option written, there is nothing to ask: the cat says it, and a click goes on.
       const spoken = effect.options.length === 1 && { spoken: true as const };
+      if (spoken) next = say(content, next, effect.prompt, 'player', events, { stays: true });
+      const text = spoken ? filledIn(content, next, effect.prompt) : withBandName(effect.prompt, next.bandName);
       const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...spoken };
       events.push({ type: 'prompted', text, options: options.map((o) => o.text), ...spoken });
       return settle(content, before, { ...next, walk: null, prompting }, events, room);
@@ -4396,7 +4397,7 @@ function say(
   line: string,
   by: Speaker,
   events: GameEvent[],
-  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
+  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId; stays?: true } = {},
 ): GameState {
   const text = filledIn(content, state, line);
   events.push({
@@ -4406,6 +4407,7 @@ function say(
     ...(body.gesture !== undefined && { gesture: body.gesture }),
     ...(body.mood !== undefined && { mood: body.mood }),
     ...(by === 'player' && body.to !== undefined && { to: body.to }),
+    ...(body.stays && { stays: true as const }),
   });
   return heardFrom(content, { ...state, saying: { line: text, by } }, by);
 }

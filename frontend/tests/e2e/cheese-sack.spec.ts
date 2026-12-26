@@ -110,10 +110,12 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   // The cat says so himself, with no card, and the line waits for the player (Alex 2026-12-26).
   await expect(page.locator('.prompt-sheet')).toBeHidden();
   await page.waitForTimeout(4000);
+  await expect(page.locator('.speech')).toBeVisible();
   await expect(page.locator('.speech')).toHaveText("I think I'm safe. I can get out.");
   await expect(page.locator('.fade')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: '/tmp/punland-sack-prompt.png' });
-  // Anywhere on the view will do.
+  // Anywhere on the view will do, and so would Enter: the view has the focus.
+  await expect(out).toBeFocused();
   const view = (await out.boundingBox())!;
   await page.mouse.click(view.x + view.width * 0.15, view.y + view.height * 0.6);
   await expect(game(page)).toHaveAttribute('data-say', 'Cheddar in my ears. Worth it.', { timeout: 30_000 });

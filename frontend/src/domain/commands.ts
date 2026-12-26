@@ -260,9 +260,10 @@ export type GameEvent =
    * A line said; `thought` when the cat only thinks it (a `think`); `to`, the character the cat
    * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it;
    * `call` when it is a voice calling now and then (`Room.calls`), not something that happened;
-   * `overheard` when characters say it to each other (`Room.chatter`), not to the player.
+   * `overheard` when characters say it to each other (`Room.chatter`), not to the player;
+   * `stays` when it is a `spoken` prompt's, up until the player's click answers it.
    */
-  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId; call?: true; overheard?: true }
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId; call?: true; overheard?: true; stays?: true }
   | { type: 'hushed' }
   /**
    * The line up was skipped: show the next one now. `hurried`: a cutscene's wait for something

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame } from '../../src/domain';
@@ -116,28 +116,68 @@ describe('the prompt card', () => {
     view.element.remove();
   });
 
-  it('with one option only is said by the cat, with no card, until a click anywhere', () => {
+  /** A one-option prompt in the pub, with the card and the speech line mounted. */
+  function spokenPrompt() {
     const content = loadContent(promptContent({ prompt: 'I can get out.', options: [{ text: 'Climb out', effects: [{ set: 'shot', to: true }] }] }));
     const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
     const renderer = { anchor: () => ({ x: 640, y: 320 }), frame: () => () => {}, hotspotBounds: () => null };
     const speech = createSpeech(document, session, renderer as never);
     const view = createPromptView(document, session);
-    document.body.append(speech.element, view.element);
+    document.body.replaceChildren(speech.element, view.element);
+    const events: GameEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    const open = () => {
+      session.dispatch({ type: 'activate', hotspot: 'bar' });
+      session.dispatch({ type: 'tick', dtMs: 10000 });
+      session.dispatch({ type: 'skip' });
+    };
+    return { session, speech, view, events, open, anywhere: view.element.querySelector<HTMLButtonElement>('.prompt-anywhere')! };
+  }
+
+  it('with one option only is said by the cat, with no card, until a click anywhere', () => {
+    vi.useFakeTimers();
+    try {
+      const { session, speech, view, events, open, anywhere } = spokenPrompt();
+      speech.shown();
+      open();
+      expect(session.state.prompting?.spoken).toBe(true);
+      // Said like any line, so dev mode's log has it too.
+      expect(said(events)).toEqual(['Before.', 'I can get out.']);
+      expect(view.element.querySelector<HTMLElement>('.prompt-sheet')?.hidden).toBe(true);
+      // Long after an ordinary line would be gone, it is still up.
+      vi.advanceTimersByTime(60_000);
+      expect(speech.element.hidden).toBe(false);
+      expect(speech.element.textContent).toBe('I can get out.');
+      // The whole view is the button, focused, so Enter presses it too.
+      expect(anywhere.getAttribute('aria-label')).toBe('Climb out');
+      expect(document.activeElement).toBe(anywhere);
+      anywhere.click();
+      expect(session.state.flags.shot).toBe(true);
+      expect(view.open()).toBe(false);
+      expect(speech.element.textContent).toBe('After.');
+    } finally {
+      vi.useRealTimers();
+      document.body.replaceChildren();
+    }
+  });
+
+  it('shows a one-option line once the room is drawn, when Skip got to it before that', () => {
+    const { speech, open } = spokenPrompt();
+    open();
+    expect(speech.element.hidden).toBe(true);
     speech.shown();
-    session.dispatch({ type: 'activate', hotspot: 'bar' });
-    session.dispatch({ type: 'tick', dtMs: 10000 });
-    session.dispatch({ type: 'skip' });
-    expect(session.state.prompting?.spoken).toBe(true);
-    expect(view.element.querySelector<HTMLElement>('.prompt-sheet')?.hidden).toBe(true);
     expect(speech.element.hidden).toBe(false);
     expect(speech.element.textContent).toBe('I can get out.');
-    const anywhere = view.element.querySelector<HTMLButtonElement>('.prompt-anywhere')!;
-    expect(anywhere.getAttribute('aria-label')).toBe('Climb out');
-    anywhere.click();
-    expect(session.state.flags.shot).toBe(true);
-    expect(view.open()).toBe(false);
-    expect(speech.element.textContent).toBe('After.');
-    speech.element.remove();
-    view.element.remove();
+    document.body.replaceChildren();
+  });
+
+  it('still asks on a card when only one of several options holds', () => {
+    const content = loadContent(
+      promptContent({ prompt: 'Well?', options: [{ text: 'Never', when: [{ flag: 'never' }], effects: [] }, { text: 'Not now', effects: [] }] }),
+    );
+    const out = run(content, { ...newGame(content), room: 'pub' }, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' });
+    expect(out.state.prompting?.options.map((o) => o.text)).toEqual(['Not now']);
+    expect(out.state.prompting?.spoken).toBeUndefined();
+    expect(said(out.events)).toEqual(['Before.']);
   });
 });
