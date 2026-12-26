@@ -418,7 +418,11 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Characters walk their rounds
-A character's placement in a room MAY have a `patrol`: points on the room's 3D floor and a pause. The character SHALL walk from where it stands through each point and back, again and again, round the walkable floor's dents (its furniture), idle for the pause at each point. While the player points at it, goes to it, or talks with it, or its line is up, it SHALL stop and face the player, then walk on from there. A `move` of it ends its rounds for the visit: it stays where the move left it, and is back on its rounds the next time the player comes into the room. Rounds are not saved.
+A character's placement in a room MAY have a `patrol`: points on the room's 3D floor and a pause. The character SHALL walk from where it stands through each point and back, again and again, round the walkable floor's dents (its furniture), idle for the pause at each point. While the player points at it, goes to it, or talks with it, or its line is up, it SHALL stop and face the player, then walk on from there. A `move` of it ends its rounds for the visit; rounds are not saved.
+
+#### Scenario: Moved off its rounds
+- WHEN a cutscene moves a character with a patrol, and the player leaves the room and comes back
+- THEN it stays where the move left it until the player leaves, and is back on its rounds when they return
 
 #### Scenario: Walking the rounds
 - WHEN a room is shown with a character whose placement has a patrol
