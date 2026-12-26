@@ -1156,11 +1156,11 @@ An `expression` effect SHALL put an expression on the face of the player, or of 
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Pictures
-A `zoom` on a part of the scene that has pictures in the picture registry SHALL open them over the whole game, one picture for each line said while it is open, in order, with the line as its caption, each panning slowly across its picture. A click on it, Escape or its Leave button SHALL close it and skip the rest of the lines up to the `zoomOut`, which closes it too. While it is open, nothing behind it SHALL take a click or the keyboard.
+A `zoom` on a part of the scene that has pictures in the picture registry SHALL open them over the whole game, one picture for each line said while it is open, in order, with the line as its caption, each picture shown whole and still. A click on it, Escape or its Leave button SHALL close it and skip the rest of the lines up to the `zoomOut`, which closes it too. While it is open, nothing behind it SHALL take a click or the keyboard.
 
 #### Scenario: The Wall of Fame up close
 - WHEN the player looks at the Wall of Fame
-- THEN its band pictures open one by one, each panning slowly while its line is the caption, and the room comes back after the last
+- THEN its band pictures open one by one, each whole and still while its line is the caption, and the room comes back after the last
 
 #### Scenario: Going back
 - WHEN the pictures are open and the player clicks or taps anywhere, presses Escape or Leave
