@@ -12,7 +12,12 @@ import {
   songFit,
   songMasterCritique,
 } from '../../src/domain';
+import { sceneView, playGame } from '../../src/app/game';
+import { GameSession } from '../../src/app/session';
+import { feelingGlow } from '../../src/presentation/theme';
+import { createSongSheet } from '../../src/presentation/ui/song';
 import { apply } from '../../src/rules';
+import { FakeRenderer } from './fakes/renderer';
 import { files } from './fixtures/content';
 
 // Worlds spec, "The three aspects of a song" (schema 1.109).
@@ -72,6 +77,55 @@ describe('the three aspects of a song', () => {
     expect(sung.song).toMatchObject({ score: 5, source: 'model', lines: ['a', 'b', 'c', 'd'] });
     expect(sung.song!.reason).not.toContain('clash');
     expect(sung.stats.lyrics! - (state.stats.lyrics ?? 0)).toBe(5 * SONG_QUALITY_FACTOR);
+  });
+
+  it('Without the model the song is still scored by its aspects', () => {
+    const picks = ['mem-coach', 'mem-last-string', 'mem-jimi-axe'];
+    const state: GameState = {
+      ...newGame(content),
+      room: 'dream',
+      known: picks,
+      composing: { need: 3, candidates: picks, picks, effects: [], hotspot: null, asked: true, memories: true, quality: 'lyrics' as never },
+    };
+    const { state: sung } = apply(content, state, { type: 'songComposed', lines: null });
+    expect(sung.song).toMatchObject({ score: 4, source: 'fallback' });
+    expect(sung.song!.lines.length).toBeGreaterThan(0);
+  });
+
+  it('The card shows what is learned and a "?" for the rest', () => {
+    const rows = (known: string[]) => {
+      const state: GameState = {
+        ...newGame(content),
+        room: 'dream',
+        known: [...GUITAR, ...known],
+        composing: { need: 3, candidates: GUITAR, picks: [], focused: 'mem-coach', effects: [], hotspot: null, memories: true },
+      };
+      const session = new GameSession(content, state, { save: async () => {} });
+      const { element } = createSongSheet(document, session, { turn: async () => null });
+      return [...element.querySelectorAll('[data-aspect]')].map((e) => e.textContent);
+    };
+    expect(rows([])).toEqual(['?', '?', '?']);
+    expect(rows(['song-topic'])).toEqual(['The guitar', '?', '?']);
+    expect(rows(ALL)).toEqual(['The guitar', 'Hopeful', 'The crowd']);
+  });
+
+  it('A memory glows in how it felt, also when that is learned with the dream already in view', async () => {
+    const dreaming = (known: string[]) =>
+      new GameSession(content, { ...newGame(content), act: '3', room: 'dream', flags: { ...newGame(content).flags, 'act3-dreaming': true }, known: [...GUITAR, ...known] } as GameState, { save: async () => {} });
+    const glow = (session: GameSession) => sceneView(session).entities.find((e) => e.hotspot === 'memory:mem-coach');
+    expect(glow(dreaming(['song-topic']))).not.toHaveProperty('glow');
+    expect(glow(dreaming(ALL))).toHaveProperty('glow', feelingGlow.hopeful);
+
+    const session = dreaming(['song-topic']);
+    const renderer = new FakeRenderer();
+    await playGame(document.body.appendChild(document.createElement('div')), session, renderer, { turn: async () => null });
+    const book = session.content.rooms.dream!.hotspots.find((h) => JSON.stringify(h.interactions).includes('"learn":"song-feeling"'))!;
+    // Past the dream's opening lines, then to the book.
+    for (let i = 0; i < 900 && !session.state.known?.includes('song-feeling' as never); i++) {
+      if (i % 60 === 0) session.dispatch({ type: 'activate', hotspot: book.id });
+      session.dispatch({ type: 'tick', dtMs: 100 });
+    }
+    expect(renderer.calls).toContainEqual({ method: 'setGlow', hotspot: 'memory:mem-coach', color: feelingGlow.hopeful });
   });
 
   it('The Song Master names what is weakest and never the memory to use instead', () => {

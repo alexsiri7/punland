@@ -116,7 +116,7 @@ class MemoryPick(BaseModel):
     # What it is about, how it felt and who the song of it is for (schema 1.109), when known.
     topic: Annotated[str, Field(max_length=120)] | None = None
     feeling: Annotated[str, Field(max_length=20)] | None = None
-    listener: Literal["crowd", "someone", "me"] | None = None
+    listener: Annotated[str, Field(max_length=20)] | None = None
 
 
 class SongRequest(BaseModel):

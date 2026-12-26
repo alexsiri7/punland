@@ -3030,16 +3030,13 @@ def deals_brief(
     return lines
 
 
-# How the dream rated the newest song (its 1-5 score), in words, with actionable memory guidance.
+# How the dream rated the newest song (its 1-5 score), in words. What to do about it
+# is in the reason and critique the game sends with the song, which know what it weighed.
 SONG_VERDICTS = {
-    1: "scattered: the three memories don't share one story or feeling. Next time in the dream, "
-    "start fresh with three memories that carry the same feeling",
-    2: "weak: the memories pull in different directions, so the song never lands. Next time in "
-    "the dream, drop the memory that doesn't belong and pick three from the same thread",
-    3: "getting somewhere, but uneven: two of the memories belong together and the third feels "
-    "tacked on. Swap that outlier in the dream for a memory that fits the other two",
-    4: "getting there: the three memories connect and one feeling comes through. Try pairing "
-    "more memories with that same honesty next time",
+    1: "scattered: the three memories don't add up to a song",
+    2: "weak: the memories pull in different directions, so the song never lands",
+    3: "getting somewhere, but uneven",
+    4: "getting there: the three memories nearly make one song, and one thing holds it back",
     5: "tight and well-built: all three memories belong under one roof and folk will sing it. "
     "It's getting there—catchy and clever—though in Act 2 never call it excellent or finished",
 }
