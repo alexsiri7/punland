@@ -499,12 +499,12 @@ export class Three3dRenderer implements Renderer {
     this.room?.setDoomSpeed(speed);
   }
 
-  movingHotspotAt(hotspot: string): FloorPoint | null {
-    return this.room?.movingHotspotAt(hotspot) ?? null;
+  movingHotspotAt(hotspot: string, walker?: { at: FloorPoint; pace: number }): FloorPoint | null {
+    return this.room?.movingHotspotAt(hotspot, walker) ?? null;
   }
 
-  setDoomFocus(hotspot: string | null): void {
-    this.room?.setDoomFocus(hotspot);
+  setDoomWatch(hotspot: string | null): void {
+    this.room?.setDoomWatch(hotspot);
     this.changed();
   }
 
@@ -603,18 +603,27 @@ export class Three3dRenderer implements Renderer {
    */
   photo(hotspot: string, aspect: number): string | null {
     const { room } = this;
-    const camera = aspect > 0 ? room?.photoCamera(hotspot, aspect) : null;
-    if (!room || !camera) return null;
-    return this.expose(room, camera, aspect, (draw) => room.withoutPlayer(draw, camera.userData.topDown === true));
+    if (!room || !(aspect > 0)) return null;
+    const url = room.withBeltLaidOut(() => {
+      const camera = room.photoCamera(hotspot, aspect);
+      return camera && this.expose(room, camera, aspect, (draw) => room.withoutPlayer(draw, camera.userData.topDown === true));
+    });
+    if (url !== null) this.draw();
+    return url;
   }
 
   groupPhoto(aspect: number): string | null {
     const { room } = this;
     const camera = aspect > 0 ? room?.groupCamera(aspect) : null;
-    return room && camera ? this.expose(room, camera, aspect, (draw) => draw()) : null;
+    const url = room && camera ? this.expose(room, camera, aspect, (draw) => draw()) : null;
+    if (url !== null) this.draw();
+    return url;
   }
 
-  /** What `camera` sees of the room, as a JPEG; `around` stages the room for the drawing of it. */
+  /**
+   * What `camera` sees of the room, as a JPEG; `around` stages the room for the drawing of it.
+   * It leaves the picture on the canvas: the caller draws the room back over it.
+   */
   private expose(room: Room, camera: PerspectiveCamera, aspect: number, around: (draw: () => void) => void): string | null {
     const { gl } = this;
     const doc = this.container?.ownerDocument;
@@ -638,7 +647,6 @@ export class Three3dRenderer implements Renderer {
       gl.render(room.scene, camera);
       context.drawImage(gl.domElement, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
     });
-    this.draw();
     return out.toDataURL('image/jpeg', 0.9);
   }
 

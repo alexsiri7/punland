@@ -100,8 +100,14 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   if (!station) throw new Error('the station has gone');
   await page.mouse.click(station.x + station.width / 2, station.y + station.height / 2);
   await expect(page.getByText(/Suggested for you/i).first()).toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(250);
+  // Nor does it stop while Paws reads it (playtest 2026-12-26): every station scrolls on under the line.
+  const beside = page.getByRole('button', { name: 'Hashtag', exact: true });
+  const before = await beside.boundingBox();
+  await page.waitForTimeout(600);
+  await expect(page.getByText(/Suggested for you/i).first()).toBeVisible();
   await page.screenshot({ path: 'test-results/online-doomscroll-inspect.png' });
+  const after = await beside.boundingBox();
+  expect(before && after && Math.abs(after.x - before.x)).toBeGreaterThan(10);
   await skipLines(page);
 
   // 4. Photo Studio live filter

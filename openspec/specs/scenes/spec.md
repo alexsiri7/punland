@@ -365,11 +365,15 @@ A `prompt` effect (schema 1.73) SHALL show its question over the room with a but
 - THEN it is answered with its last option
 
 ### Requirement: Beats one at a time
-In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses, or of the same gesture by several people, SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
+In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses, or of the same gesture by several people, SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, before a `snap`, or before singing's lines.
 
 #### Scenario: A sound, then a line
 - WHEN an interaction plays a sound and then a line
 - THEN the line comes up a moment after the sound, not with it
+
+#### Scenario: A shutter, then its photo
+- WHEN a cutscene plays the camera's shutter and then a `snap`
+- THEN the flash goes off with the shutter, with no pause between
 
 #### Scenario: Picking up a guitar and strumming
 - WHEN a cutscene has a character hold a guitar and then perform a strum
