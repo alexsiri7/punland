@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, GameEvent, GameState } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
-import { namedIn, postSubject } from '../../src/domain';
+import { bandChatters, namedIn, postSubject } from '../../src/domain';
 import { createPostView } from '../../src/presentation/ui/post';
 
 // worlds spec, "A post's photo": a post shows who or what it is about.
@@ -77,6 +77,19 @@ describe('postSubject', () => {
     expect(postSubject(content, husk, says('He reposted us. Bark Anthony is cross.') as never)).toEqual({ characters: ['husk'] });
     const wanted = { target: { entity: 'wanted', at: { x: 0, z: 0 } } } as never;
     expect(postSubject(content, wanted, says('WANTED: the cat who stormed out on the Song Master.') as never)).toEqual({ characters: ['player'] });
+  });
+});
+
+describe('bandChatters', () => {
+  const takes = (id: string) => ({ id: `takes-${id}`, when: [], effects: [{ leave: id }, { set: `took-${id}`, to: true }] });
+  const watches = { watches: [takes('ruby'), takes('bob'), takes('husk')] } as never;
+  it('is the members of the band', () => {
+    const state = { band: [{ character: 'bob', instrument: 'drums' }], flags: { 'took-ruby': true } };
+    expect(bandChatters(watches, state as never)).toEqual(['bob']);
+  });
+  it('is those the story took out of the band, once nobody is in it', () => {
+    expect(bandChatters(watches, { band: [], flags: { 'took-bob': true, 'took-husk': true } } as never)).toEqual(['bob', 'husk']);
+    expect(bandChatters(watches, { band: [], flags: {} } as never)).toEqual([]);
   });
 });
 

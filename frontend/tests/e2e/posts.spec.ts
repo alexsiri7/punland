@@ -99,3 +99,40 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('post-bartender.png') });
 });
+
+test("The band's group chat shows the members who left", async ({ page }) => {
+  // Requirement: A post's photo; and How a post's subject is drawn (a group stands clear of the message).
+  test.slow();
+  await seedSave(page, {
+    room: 'inbox',
+    act: '3',
+    goals: [],
+    flags: {
+      'page-made': true,
+      'online-open': true,
+      'lv-days': true,
+      'band-quit-msgs': true,
+      'bark-took-bob-marrow': true,
+      'bark-took-jimi-hendricks': true,
+      'bark-took-frank-sinatrout': true,
+    },
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
+  await skipLines(page);
+
+  await talkTo(page, 'Unread');
+  await expect(post(page).locator('.post-message')).toHaveText(/Can't be in a band with a wanted cat/, { timeout: 30_000 });
+  // One photo of the three of them, not Bark Anthony's portrait alone.
+  const photo = post(page).locator('img');
+  await expect(photo).toHaveClass(/post-group/, { timeout: 15_000 });
+  // They stand above the message, which covers none of it.
+  const [padding, message] = await Promise.all([
+    photo.evaluate((img) => parseFloat(getComputedStyle(img).paddingBottom)),
+    post(page).locator('.post-message').evaluate((p: HTMLElement) => p.offsetHeight),
+  ]);
+  expect(padding).toBeGreaterThanOrEqual(message - 1);
+  await page.screenshot({ path: test.info().outputPath('post-group-chat.png') });
+});
