@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { type Command, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../src/domain';
-import { allHold, apply, isPresent, offers } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import { type Command, type GameEvent, type GameState, newGame, type RoomId, speechMs } from '../../../src/domain';
+import { allHold, apply, isPresent, offers } from '../../../src/rules';
 
 // Act 2's shortcut puzzles (progress spec, "Shortcuts to fame"): each optional, once, and worth a
 // lot in one of the four things the charts score.
