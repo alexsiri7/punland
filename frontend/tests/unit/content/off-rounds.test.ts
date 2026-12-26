@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { patrols } from '../../src/app/patrol';
-import { GameSession } from '../../src/app/session';
-import { loadContent } from '../../src/content';
-import { type Command, type FloorPoint, type GameEvent, type GameState, footprint, insideObstacle, newGame, type RoomId, walkSpace } from '../../src/domain';
-import { apply } from '../../src/rules';
-import { FakeRenderer } from './fakes/renderer';
+import { patrols } from '../../../src/app/patrol';
+import { GameSession } from '../../../src/app/session';
+import { loadContent } from '../../../src/content';
+import { type Command, type FloorPoint, type GameEvent, type GameState, footprint, insideObstacle, newGame, type RoomId, walkSpace } from '../../../src/domain';
+import { apply } from '../../../src/rules';
+import { FakeRenderer } from '../fakes/renderer';
 
 // Scenes spec, "Characters walk their rounds" and "Walking round characters and props": a character
 // a cutscene's move takes off its rounds stands where it was left, walked round by everyone, until

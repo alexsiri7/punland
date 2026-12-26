@@ -2,12 +2,12 @@
 // same in chats". The story's questions and each stage of a written chat are worded apart, so the
 // same question was offered twice (dialogue spec, "One question, offered once").
 import { describe, expect, it } from 'vitest';
-import { type ActId, type ChatStage, type DialogueTurn, type GameState, heldOffers, type Offer, newGame } from '../../src/domain';
-import { loadContent } from '../../src/content';
-import { offers } from '../../src/rules';
-import { alike, covers } from '../../src/app/alike';
-import { gameChats, writtenChats } from '../../src/app/writtenChats';
-import type { DialogueBackend } from '../../src/presentation/ui';
+import { type ActId, type ChatStage, type DialogueTurn, type GameState, heldOffers, type Offer, newGame } from '../../../src/domain';
+import { loadContent } from '../../../src/content';
+import { offers } from '../../../src/rules';
+import { alike, covers } from '../../../src/app/alike';
+import { gameChats, writtenChats } from '../../../src/app/writtenChats';
+import type { DialogueBackend } from '../../../src/presentation/ui';
 
 const content = loadContent();
 const online = { turn: async () => null } as unknown as DialogueBackend;

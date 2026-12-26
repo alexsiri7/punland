@@ -367,7 +367,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     ]);
     expect(inSec.state.room).toBe('security-room');
     expect(inSec.state.flags['security-room-entered']).toBe(true);
-    const unlocked = having(hotspotIn(content, 'gutter-lobby', 'security-back').interactions, { set: 'security-room-entered' });
+    const unlocked = having(hotspotIn(content, 'gutter-passage', 'security-back').interactions, { set: 'security-room-entered' });
     expect(said(inSec.events)).toEqual(expect.arrayContaining(linesOf(unlocked)));
 
     // He sees it's his own room first, then takes the monitor, and only then says why.
