@@ -68,9 +68,9 @@ export class GameSession {
 
   /**
    * Where the character of a hotspot is now on its rounds (app/patrol.ts), or where it will meet
-   * the player to talk unobstructed, or null: an `activate` of it is sent `near` there.
+   * the player (walking, or running with `run`), or null: an `activate` of it is sent `near` there.
    */
-  locate: (hotspot: string) => FloorPoint | null = () => null;
+  locate: (hotspot: string, run?: boolean) => FloorPoint | null = () => null;
 
   /**
    * Live positions (room units) of other moving characters currently in the room (app/patrol.ts),
@@ -124,7 +124,7 @@ export class GameSession {
     // Anything the player does but going on to the next line lets a held game go on.
     if (this.held && command.type !== 'tick' && command.type !== 'skip') this.pause(false);
     if (command.type === 'activate') {
-      const near = command.near === undefined ? this.locate(command.hotspot) : null;
+      const near = command.near === undefined ? this.locate(command.hotspot, command.run) : null;
       const bystanders = command.bystanders === undefined ? this.bystanders(command.hotspot) : [];
       if (near || bystanders.length > 0) {
         command = {
