@@ -50,6 +50,7 @@ import {
   type Patroller,
   patroller,
   patrolStep,
+  onRounds,
   placedAt,
   type PlaceId,
   type Pose,
@@ -68,6 +69,7 @@ import {
   removeServer,
   resolvePatrolPath,
   routineAt,
+  type Room,
   type RoomProp,
   sampleRailStops,
   SEATED_CLIPS,
@@ -422,6 +424,19 @@ export function patrols(
       }
     }
     return others;
+  };
+  /** The footprints of what stands still in the room, in its walk space: also a character a `move` took off its rounds, where it was left. */
+  const standing = (room: Room): FloorPoint[][] => {
+    const { state } = session;
+    const walk = walkSpace(room.units);
+    return room.hotspots
+      .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && !h.target.serves && session.isPresent(h))
+      .map((h) => {
+        const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
+        const moved = state.placed[`${state.room}/${h.id}`];
+        const seated = !moved && (isSeatedPose(target.pose) || target.seat !== undefined);
+        return footprint(walk.to(moved ?? target.at), seated ? SEATED_FOOTPRINT : 1);
+      });
   };
   const roundOf = (character: string) => [...rounds.values()].find((r) => r.character === character);
 
@@ -1180,6 +1195,18 @@ export function patrols(
     renderer.play(round.hotspot, 'walk');
   };
 
+  /** A character moved off its rounds stands where the `move` leaves it: everyone on their way goes round it from now on. */
+  const standWhereLeft = (hotspot: string) => {
+    const room = session.content.rooms[session.state.room];
+    const moved = room?.hotspots.find((h) => h.id === hotspot);
+    if (!room || !moved || !('entity' in moved.target) || !moved.target.patrol) return;
+    roomStill = standing(room);
+    for (const round of rounds.values()) {
+      if (round.patroller) round.patroller = { ...round.patroller, obstacles: roomStill };
+      if (round.visitor) round.visitor = { ...round.visitor, obstacles: roomStill };
+    }
+  };
+
   session.subscribe((event: GameEvent) => {
     if (event.type === 'roomChanged') {
       rounds = new Map();
@@ -1218,6 +1245,7 @@ export function patrols(
       seatClaims = releaseSeats(seatClaims, [event.hotspot]);
       service = removeServer(service, event.hotspot);
       rounds.delete(event.hotspot);
+      if (roomShown) standWhereLeft(event.hotspot);
     } else if (event.type === 'said') {
       linesEnd = Math.max(linesEnd, clock) + speechMs(event.line);
       const round = event.by === 'player' ? undefined : roundOf(event.by);
@@ -1302,7 +1330,7 @@ export function patrols(
       const blockers: FloorPoint[] = [];
       for (const h of room.hotspots) {
         if (h.id === hotspot || !('entity' in h.target) || !Object.hasOwn(session.content.characters, h.target.entity)) continue;
-        if (h.target.patrol || h.target.serves || isVisitingHotspot(room, h) || !session.isPresent(h)) continue;
+        if (onRounds(session.state, session.state.room, h) || h.target.serves || isVisitingHotspot(room, h) || !session.isPresent(h)) continue;
         blockers.push(placedAt(session.state, session.state.room, h.id, h.target.at));
       }
       blockers.push(...bystandersOf(hotspot));
@@ -1458,14 +1486,7 @@ export function patrols(
       const floor = room.walkable.map((p) => walk.to(p));
       const gait: Gait = { space: walk, pace: paceIn(room.units, 'npc'), ease: room.units === 'metres' };
       const placed = (id: string) => Object.hasOwn(state.placed, `${state.room}/${id}`);
-      const still = room.hotspots
-        .filter((h) => 'entity' in h.target && !h.target.patrol && !isVisitingHotspot(room, h) && !h.target.serves && session.isPresent(h))
-        .map((h) => {
-          const target = h.target as { at: FloorPoint; pose?: string; seat?: string };
-          const moved = state.placed[`${state.room}/${h.id}`];
-          const seated = !moved && (isSeatedPose(target.pose) || target.seat !== undefined);
-          return footprint(walk.to(moved ?? target.at), seated ? SEATED_FOOTPRINT : 1);
-        });
+      const still = standing(room);
       roomFloor = floor;
       roomStill = still;
       roomGait = gait;

@@ -1,6 +1,6 @@
 import type { BandMember } from './band';
 import { type Stamps, TOWN_MORNING_MINUTE } from './clock';
-import type { Content, Effect, FadeColour, FlagValue, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
+import type { Content, Effect, FadeColour, FlagValue, Hotspot, PlacedGoal, PlayMode, StringPin, StringCard, BoardStory, BoardMiddle } from './content';
 import type { FloorPoint } from './geometry';
 import type { JourneyState, Place } from './journey';
 import type { Composing, Met, Song } from './song';
@@ -15,6 +15,14 @@ export type Speaker = 'player' | string;
 /** Where a placed entity stands: where a `move` left it, else where its hotspot puts it. */
 export function placedAt(state: Pick<GameState, 'placed'>, room: string, hotspot: string, at: FloorPoint): FloorPoint {
   return state.placed[`${room}/${hotspot}`] ?? at;
+}
+
+/**
+ * Whether what a hotspot of `room` places is on its rounds (`patrol`): not once a `move` has taken
+ * it off them, when it stands where the move left it and is walked round like anything else.
+ */
+export function onRounds(state: Pick<GameState, 'placed'>, room: string, hotspot: Hotspot): boolean {
+  return 'entity' in hotspot.target && Boolean(hotspot.target.patrol) && !Object.hasOwn(state.placed, `${room}/${hotspot.id}`);
 }
 
 /**
