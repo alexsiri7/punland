@@ -256,6 +256,9 @@
               "not": {
                 "goal": "go-on"
               }
+            },
+            {
+              "goal": "rehearse-home"
             }
           ],
           "text": "Tonight's prime slot downstairs is the cat's. He's back from the Song Master's flat, ruffled: they had words. The Song Master told him his songs are OK but not great, with no feeling in them, written for the audience and not for himself, and the cat stormed out. Calm him down, tell him to save it for the song, and to get down there and get on that stage."
@@ -1064,6 +1067,27 @@
             }
           ],
           "text": "It's closing time on the night before show night: tomorrow the Holding Pen downstairs fills up and the cat's band plays. The pub is shut, the chairs are up, and the cat has just brought you every glass. Sit him down at the bar with a Milktini: this is your end-of-the-week talk about how the band is doing. Ask how his week went first. Then, over a few replies and one thing at a time, tell him honestly how you think the band stands going into tomorrow: who's in it and whether they sound like a band yet, his look, whether folk online have seen them, where he sits on the Punland Charts against the dog, and the one thing you'd fix before tomorrow night. If he wrote a new song this week, ask what the band made of it. Go only by what you know; if you haven't seen something, say so and tease him. Warm and flirty, never a lecture. Once it's all said, send him home to bed: big night tomorrow."
+        },
+        {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            },
+            {
+              "not": {
+                "goal": "rehearse-home"
+              }
+            }
+          ],
+          "text": "Tonight's prime slot downstairs is the cat's. He's back from the Song Master's flat, ruffled: they had words. The Song Master told him his songs are OK but not great, with no feeling in them, written for the audience and not for himself, and the cat stormed out. He wants to go home and run through the set once more before he goes on. Calm him down, tell him to save it for the song, and that the stage will still be there when he's had his run-through. Don't send him downstairs yet."
         }
       ],
       "triggers": [
@@ -9587,7 +9611,7 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Pike in a purple suit"
+      "stranger": "Pike in a white suit"
     },
     {
       "id": "paws-trending",

@@ -20,6 +20,7 @@ export const SIGN_NODES = {
   followers: 'follower-sub',
   likes: 'like-count',
   unread: 'unread-count',
+  badge: 'inbox-badge-42',
 } as const;
 
 /** The feed's four photo frames on the right-hand Band Page corner (art/blender/feed.py): their centres across and up, and a face's size. */
@@ -342,16 +343,39 @@ function findUnread(model: Object3D): TextSign | null {
   );
 }
 
-/** The live signs of a room's scene: the feed's band page and the inbox's unread counter, those the scene has. */
+/** The red badge on the phone's Inbox app (art/blender/phone-map.py): the inbox's unread count as a bare number. */
+function findBadge(model: Object3D): TextSign | null {
+  const found = findText(model, 'badge');
+  if (!found) return null;
+  const side = found.size.y * 2;
+  return new TextSign(
+    found.node,
+    found.parent,
+    'inbox-badge-text',
+    { center: found.inFront(0.004), width: side, height: side },
+    {
+      canvas: { width: 128, height: 128 },
+      fontPx: 91,
+      color: palette.uiText,
+      drop: 4,
+      fit: { by: 'squeeze', margin: 8 },
+      redrawOnFonts: true,
+    },
+  );
+}
+
+/** The live signs of a room's scene: the feed's band page, the inbox's unread counter and the phone's Inbox badge, those the scene has. */
 export class SceneSigns {
   private readonly banner: BandBanner | null;
   private readonly page: BandPageSigns | null;
   private readonly unread: TextSign | null;
+  private readonly badge: TextSign | null;
 
   constructor(model: Object3D) {
     this.banner = BandBanner.find(model);
     this.page = BandPageSigns.find(model);
     this.unread = findUnread(model);
+    this.badge = findBadge(model);
   }
 
   /** Names the band on its banner: "THE BAND" while it has no name, never the static `[BAND NAME]` (schema 1.56, #598). */
@@ -372,10 +396,11 @@ export class SceneSigns {
   setUnreadCount(count: number): void {
     const clean = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
     this.unread?.show(`${clean} UNREAD`);
+    this.badge?.show(`${clean}`);
   }
 
   get unreadCount(): string | null {
-    return this.unread?.text ?? null;
+    return (this.unread ?? this.badge)?.text ?? null;
   }
 
   get likeCount(): string | null {
@@ -402,5 +427,6 @@ export class SceneSigns {
     this.banner?.sign.dispose();
     this.page?.dispose();
     this.unread?.dispose();
+    this.badge?.dispose();
   }
 }

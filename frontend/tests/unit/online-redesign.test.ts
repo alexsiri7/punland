@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { doomScrollSpeed, inboxUnreadCount, studioFilterOf } from '../../src/app/game';
+import { doomScrollSpeed, inboxUnreadCount, sceneView, studioFilterOf } from '../../src/app/game';
+import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import { easedMs, type GameState, meetingPoint, newGame, WALK_PACE, worldMapOf } from '../../src/domain';
 import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
@@ -161,6 +162,14 @@ describe('Online World Redesign', () => {
     const after = play(inbox, { type: 'activate', hotspot: 'unread' }).state;
     expect(after.flags['band-quit-read']).toBe(true);
     expect(inboxUnreadCount(after)).toBe(0);
+  });
+
+  it("gives the phone's Inbox badge the inbox's own unread count", () => {
+    const flags = { 'online-open': true, 'cookies-accepted': true, 'band-quit-msgs': true };
+    const badge = (more: Record<string, boolean>) =>
+      sceneView(new GameSession(content, act2Online('phone-map', { act: '3', flags: { ...flags, ...more } }), { save: async () => {} })).unreadCount;
+    expect(badge({})).toBe(42);
+    expect(badge({ 'band-quit-read': true })).toBe(0);
   });
 
   it('applies live screen filters in Photo Studio and clears them outside', () => {

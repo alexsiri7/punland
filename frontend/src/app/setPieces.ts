@@ -1,6 +1,6 @@
 import type { GameState } from '../domain';
 
-/** Live unread count shown on the inbox's split-flap counter (42 in Act 3 until read, else 0). */
+/** Live unread count shown on the inbox's split-flap counter and the phone's Inbox badge (42 in Act 3 until read, else 0). */
 export function inboxUnreadCount(state: GameState): number {
   return state.act === '3' && state.flags['band-quit-msgs'] && !state.flags['band-quit-read'] ? 42 : 0;
 }

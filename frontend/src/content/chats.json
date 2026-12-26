@@ -924,7 +924,12 @@
           },
           {
             "ask": "Do you think I should still play tonight?",
-            "reply": "Get down those stairs and get on that stage, because a cat who's been told off plays like he has nine lives to spare."
+            "reply": "Get down those stairs and get on that stage, because a cat who's been told off plays like he has nine lives to spare.",
+            "when": [
+              {
+                "goal": "rehearse-home"
+              }
+            ]
           }
         ]
       },
@@ -3786,7 +3791,7 @@
           },
           {
             "ask": "Why the sharp suit?",
-            "reply": "A fish in a purple suit looks honest from across the room. I prefer to keep a little distance."
+            "reply": "A fish in a white suit looks honest from across the room. I prefer to keep a little distance."
           }
         ]
       },

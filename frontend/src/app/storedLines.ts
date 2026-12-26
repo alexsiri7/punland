@@ -2,7 +2,7 @@ import type { Content } from '../domain';
 
 /** The content's fields that hold a line said or shown: those Annie's POST /game/lines fixes. */
 const LINE_FIELDS: ReadonlySet<string> = new Set([
-  'say', 'line', 'text', 'sing', 'caption', 'noUse', 'done', 'refer', 'canned', 'announce', 'right', 'wrong',
+  'say', 'line', 'text', 'sing', 'caption', 'snap', 'noUse', 'done', 'refer', 'canned', 'announce', 'right', 'wrong',
   'onWrong', 'missing', 'needMore', 'stay', 'reply', 'opening', 'reminisce', 'endLine', 'ask',
 ]);
 

@@ -391,6 +391,6 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     const alibi = play(act3Flat, [{ type: 'activate', hotspot: 'cctv-monitor-act3' }]);
     expect(alibi.state.inventory.carried).toContain('alibi-tape');
     expect(alibi.state.flags['clue-alibi']).toBe(true);
-    expect(alibi.events.some((e) => e.type === 'said' && /14:32/.test(e.line))).toBe(true);
+    expect(alibi.events.some((e) => e.type === 'said' && /20:32/.test(e.line))).toBe(true);
   });
 });

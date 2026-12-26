@@ -109,13 +109,14 @@ export function mountUi(
     | 'thumbnail'
     | 'inspect'
     | 'photo'
+    | 'groupPhoto'
   >,
   on: {
     hover(name: string): void;
     left(): void;
     ended?(): void;
     picture?(file: string): void;
-    /** The instant photo showing (its picture's path), '' once it is put away. */
+    /** The instant photo showing (its picture's path, or 'snap' for a `snap` effect's), '' once it is put away. */
     photo?(file: string): void;
     turn?(character: string, turn: DialogueTurn): void;
     /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
@@ -144,7 +145,7 @@ export function mountUi(
   const bar = createUiBar(doc, session, on);
   const thumbnail = renderer.thumbnail ? (model: ModelId, size: number) => renderer.thumbnail!(model, size) : undefined;
   const inspector = createItemInspector(doc, session, renderer, { click: uiClick });
-  const instant = createInstantPrint(doc, session, { click: uiClick, ...(on.photo && { photo: on.photo }) });
+  const instant = createInstantPrint(doc, session, { click: uiClick, ...(on.photo && { photo: on.photo }) }, renderer);
   const inventory = createInventoryBar(
     doc,
     session,

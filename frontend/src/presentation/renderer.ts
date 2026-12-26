@@ -47,7 +47,7 @@ export interface SceneView {
   bandName?: string;
   /** The band's page as the feed scene shows it (#608): its follower count, posts and the band's faces. */
   page?: BandPage;
-  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign. */
+  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign and the phone's Inbox badge. */
   unreadCount?: number;
   /** Kinetic Doomscroll travelator speed multiplier (1.0 normal, faster in Act 3 climax). */
   doomSpeed?: number;
@@ -414,7 +414,7 @@ export interface Renderer {
   setBandName?(name: string | null): void;
   /** The feed scene's band page: follower count, posts and the band's faces in its photo frames (#608). */
   setPage?(page: BandPage): void;
-  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign. */
+  /** Live unread message count drawn on the inbox's `unread-count` split-flap sign and the phone's Inbox badge. */
   setUnreadCount?(count: number): void;
   /** Kinetic Doomscroll travelator speed multiplier on the feed corridor (`timeline`). */
   setDoomSpeed?(speed: number): void;
@@ -441,6 +441,12 @@ export interface Renderer {
    * the hotspot is drawn as nothing or the renderer can't take one.
    */
   photo?(hotspot: string, aspect: number): string | null;
+  /**
+   * A photo of everyone drawn in the room now, the player too, as an image URL: from where the
+   * room's camera stands, filling a frame of `aspect` (width over height). A `snap` effect's print
+   * shows it (ui/instant.ts). Null when no one is drawn or the renderer can't take one.
+   */
+  groupPhoto?(aspect: number): string | null;
   /**
    * The canvas as the player sees it now, as a JPEG data URL, for a dev-site report (app/report.ts):
    * drawn and copied in the same task. Null when nothing is drawn yet.

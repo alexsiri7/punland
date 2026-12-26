@@ -1005,6 +1005,55 @@
       "interactions": [
         {
           "verb": "look",
+          "when": [
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "rehearse-home"
+              }
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The whole set, start to finish. Then I watch it back."
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "perform": null
+            },
+            {
+              "say": "OK, not great? I'd clap for that cat.",
+              "gesture": "nod"
+            },
+            {
+              "say": "I'll leave him playing. He looks happy."
+            },
+            {
+              "set": "rehearsal-video-recorded",
+              "to": true
+            },
+            {
+              "reachGoal": "record-rehearsal"
+            },
+            {
+              "reachGoal": "rehearse-home"
+            }
+          ]
+        },
+        {
+          "verb": "look",
           "effects": [
             {
               "say": "Testing, testing — angle's actually pretty flattering under the kebab neon."
@@ -1071,6 +1120,73 @@
         "z": -1.25
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "rehearse-home"
+              }
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "The whole set, start to finish. Then I watch it back."
+            },
+            {
+              "perform": "strum"
+            },
+            {
+              "wait": 3000
+            },
+            {
+              "perform": null
+            },
+            {
+              "say": "OK, not great? I'd clap for that cat.",
+              "gesture": "nod"
+            },
+            {
+              "say": "I'll leave him playing. He looks happy."
+            },
+            {
+              "set": "rehearsal-video-recorded",
+              "to": true
+            },
+            {
+              "reachGoal": "record-rehearsal"
+            },
+            {
+              "reachGoal": "rehearse-home"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "goal": "rehearse-home"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still going. He hasn't missed a chord yet. My turn, on the real stage."
+            }
+          ]
+        },
         {
           "verb": "look",
           "when": [
@@ -1200,7 +1316,7 @@
               "zoom": "cctv-monitor-act3"
             },
             {
-              "say": "There I am on loop, strumming in front of the kebab neon… wait a second! Look at the timestamp in the corner: 14:32! All afternoon!"
+              "say": "There I am on loop, strumming in front of the kebab neon… wait a second! Look at the timestamp in the corner: 20:32! That's the night he vanished!"
             },
             {
               "say": "Rent-chie's been charging fifty Punds to watch my ironclad alibi! I couldn't have touched the Song Master — I was right here on his own CCTV!"

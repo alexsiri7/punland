@@ -315,6 +315,8 @@ export type GameEvent =
   | { type: 'smoked'; hotspots: string[]; ms: number }
   /** A title card shows `text` for `ms` (a `caption` effect, schema 1.62). */
   | { type: 'captioned'; text: string; ms: number }
+  /** A photo is taken of everyone in the room, its print showing for `ms` with `text` under it (a `snap` effect, schema 1.106). */
+  | { type: 'snapped'; text: string; ms: number }
   /** The face of the player ("player") or of the character placed by the hotspot `who` shows an expression. */
   | { type: 'expressed'; who: string; expression: Expression }
   /** The player ("player") or the character placed by the hotspot `who` plays a gesture once with its upper body (schema 1.38). */

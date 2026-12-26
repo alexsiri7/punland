@@ -1072,7 +1072,6 @@ body {
 .instant-photo {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
   background: var(--cast-shadow);
 }
 
@@ -1094,6 +1093,19 @@ body {
 
 .instant-print.developing .instant-veil {
   opacity: 1;
+}
+
+/* The camera's flash, over the print as it comes out (a `snap`). */
+.instant-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ui-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.instant-keep[hidden] {
+  display: none;
 }
 
 .instant-caption {

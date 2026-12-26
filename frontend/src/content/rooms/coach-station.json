@@ -636,46 +636,31 @@
         {
           "verb": "use",
           "item": "pike-contract",
+          "clip": "give",
           "effects": [
             {
-              "take": "pike-contract"
-            },
-            {
-              "say": "Pleasure doing business, kitten. Two hundred and forty Punds up front, and your first jingle records in the morning: 'Milk Is Mega'.",
-              "by": "colonel"
-            },
-            {
-              "sound": "sfx/coins"
-            },
-            {
-              "changeStat": "money",
-              "by": 240
-            },
-            {
-              "changeStat": "followers",
-              "by": 600
-            },
-            {
-              "changeStat": "online-presence",
-              "by": 90
-            },
-            {
-              "changeStat": "looks",
-              "by": 50
-            },
-            {
-              "changeStat": "lyrics",
-              "by": -40
-            },
-            {
-              "set": "sold-out",
+              "set": "pike-signing",
               "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "has": "pike-contract"
             },
             {
-              "say": "Two hundred and forty Punds in my paw, my face on every bus. Enough to buy out the music shop and half the feed. So why does it feel like I sold something I can't buy back?"
+              "flag": "contract-signed"
             }
           ],
-          "clip": "give"
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
         },
         {
           "verb": "talk",
@@ -688,36 +673,8 @@
           ],
           "effects": [
             {
-              "say": "Colonel Tom Pike. I make stars, kitten. I've been watching your numbers.",
-              "by": "colonel"
-            },
-            {
-              "say": "Here's the deal. You sing my jingles: milk, sardines, the odd sofa. I put your face on posters, on buses, on every carton in the co-op.",
-              "by": "colonel"
-            },
-            {
-              "say": "Two hundred and forty Punds up front, kitten. Enough for the best amps, clothes, promoted posts, the lot. Plus followers by the hundred. All you do is sing what I give you.",
-              "by": "colonel"
-            },
-            {
-              "say": "What about my songs?"
-            },
-            {
-              "say": "Your songs are lovely. Nobody buys lovely. Sign it and hand it back, and you're a star by Friday.",
-              "by": "colonel"
-            },
-            {
-              "give": "pike-contract"
-            },
-            {
-              "set": "colonel-pitched",
+              "set": "pike-pitching",
               "to": true
-            },
-            {
-              "say": "A contract. The band would hate this. My bank balance would love it."
-            },
-            {
-              "learn": "mem-colonel-pitch"
             }
           ]
         },
@@ -774,6 +731,19 @@
         {
           "not": {
             "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "flag": "pike-at",
+          "is": "coach-station"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "pike-out"
+            },
+            "steps": 1,
+            "of": "day"
           }
         }
       ]
@@ -1172,12 +1142,41 @@
           }
         },
         {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
           "not": {
             "flag": "colonel-seen"
+          }
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
           }
         }
       ],
       "effects": [
+        {
+          "set": "pike-at",
+          "to": "coach-station"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
         {
           "wait": 400
         },
@@ -1194,10 +1193,70 @@
           "by": "colonel"
         },
         {
-          "say": "A pike in a purple suit. With a gold chain. At a coach station. That's either a very good sign or a very bad one."
+          "say": "A pike in a white suit. With a gold chain. That's either a very good sign or a very bad one."
         },
         {
           "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "coach-station"
+        },
+        {
+          "set": "pike-out",
           "to": true
         }
       ]

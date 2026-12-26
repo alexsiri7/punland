@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import type { Content, GameEvent, GameState } from '../../src/domain';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Command, Content, GameEvent, GameState } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
 import { createInstantPrint } from '../../src/presentation/ui/instant';
 import { loadContent } from '../../src/content';
@@ -31,6 +31,65 @@ function fakeSession() {
   const send = (event: GameEvent) => listeners.forEach((l) => l(event));
   return { session, send };
 }
+
+// scenes spec, "A photo taken in a cutscene" (schema 1.106).
+describe("a snap's print", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.replaceChildren();
+  });
+
+  const mount = (photo: string | null) => {
+    const { session, send } = fakeSession();
+    const sent: Command[] = [];
+    const cued = { ...session, state: { room: 'photo-booth', cue: { ms: 3000 } } as unknown as GameState };
+    cued.dispatch = (command) => {
+      sent.push(command);
+      return [];
+    };
+    const print = createInstantPrint(document, cued, {}, { groupPhoto: () => photo });
+    document.body.append(print.element);
+    return { print, send, sent };
+  };
+
+  it('shows everyone in the room, and goes by itself when its time is up', () => {
+    vi.useFakeTimers();
+    const { print, send, sent } = mount('data:image/jpeg;base64,AAAA');
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    expect(print.open()).toBe(true);
+    expect(print.element.querySelector('img')?.getAttribute('src')).toBe('data:image/jpeg;base64,AAAA');
+    expect(print.element.querySelector('figcaption')?.textContent).toBe('The Strays');
+    // It isn't kept: nothing to put in the bag.
+    expect(print.element.querySelector<HTMLElement>('.instant-keep')!.hidden).toBe(true);
+    vi.advanceTimersByTime(3000);
+    expect(print.open()).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('goes on with the cutscene on a click or Escape, and goes when the wait is skipped', () => {
+    const { print, send, sent } = mount('data:image/jpeg;base64,AAAA');
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    print.element.click();
+    expect(print.open()).toBe(false);
+    expect(sent).toEqual([{ type: 'skip' }]);
+
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(print.open()).toBe(false);
+    expect(sent.splice(0)).toEqual([{ type: 'skip' }, { type: 'skip' }]);
+
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    send({ type: 'skipped', hurried: true });
+    expect(print.open()).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it('shows no print when there is no picture to take', () => {
+    const { print, send } = mount(null);
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    expect(print.open()).toBe(false);
+  });
+});
 
 describe('instant photos', () => {
   afterEach(() => document.body.replaceChildren());
