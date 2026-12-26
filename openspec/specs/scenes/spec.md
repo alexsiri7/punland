@@ -915,7 +915,15 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: A photo taken in a cutscene
-A `snap` effect (schema 1.106) SHALL take a photo of everyone in the room, the player and the characters, as they stand at that moment: the view flashes, and an instant print of them comes up and develops over the room with its text (which may name `{band}`) written under it. The effects after it SHALL wait for its `ms` (default 3000), when the print goes by itself; it SHALL not go into the bag. A click on it, Escape or Skip SHALL put it away and go on. With reduced motion asked for, there SHALL be no flash and the print SHALL show developed at once.
+A `snap` effect (schema 1.106) SHALL take a photo of the player and every character in the room as they stand then: the view flashes, and an instant print of them develops over the room, with the effect's text (which may name `{band}`) under it. The effects after it SHALL wait for its `ms` (default 3000), when the print goes; it SHALL not go into the bag.
+
+#### Scenario: Moving on sooner
+- WHEN the player clicks the print, or presses Escape or Skip
+- THEN the print goes and the cutscene goes on
+
+#### Scenario: A photo with reduced motion
+- WHEN a photo is taken with reduced motion asked for
+- THEN there is no flash, and the print shows developed at once
 
 #### Scenario: The band poses
 - WHEN a cutscene snaps the band in front of the photo place's jet
