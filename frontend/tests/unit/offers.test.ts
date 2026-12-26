@@ -7,7 +7,7 @@ import { apply, offers } from '../../src/rules';
 // Dialogue spec, "Never silent while a character holds what you need": when the AI can't answer,
 // the conversation offers what the character still holds for the player, the same as without a
 // conversation: showing it an item it reacts to, or asking for an item one of its triggers gives.
-// And "Milk at the bar": the bartender pours the cat one glass of milk, which he can drink.
+// And "Milk at the bar": the bartender pours the cat a Milktini, which he can drink.
 
 const content = loadContent();
 
@@ -87,7 +87,7 @@ describe('what a character still holds for the player without the AI', () => {
 });
 
 describe('milk at the bar', () => {
-  it('pours one glass of milk, with her line, ending the conversation', () => {
+  it('pours one Milktini, with her line, ending the conversation', () => {
     const state = talking('bartender', 'pub', []);
     const { state: after, events } = apply(content, state, { type: 'offer', character: 'bartender', trigger: 'serve-milk' });
     expect(after.talking).toBeUndefined();
@@ -102,12 +102,12 @@ describe('milk at the bar', () => {
     const once = apply(content, state, { type: 'trigger', character: 'bartender', trigger: 'serve-milk' }).state;
     expect(once.inventory.carried).toEqual(['glass-of-milk']);
     expect(once.talking).toBe('bartender');
-    // A repeat order: she has poured one, so milk is not offered or poured again.
+    // A repeat order: she has poured one, so it is not offered or poured again.
     expect(offers(content, once, 'bartender').filter((o) => o.kind === 'ask')).toEqual([]);
     expect(apply(content, once, { type: 'trigger', character: 'bartender', trigger: 'serve-milk' }).state).toBe(once);
   });
 
-  it('is drunk on using it: gone, with a milk moustache', () => {
+  it('is drunk on using it: gone, with a remark on the drink', () => {
     const poured = apply(content, talking('bartender', 'pub', []), { type: 'offer', character: 'bartender', trigger: 'serve-milk' }).state;
     const settled = settle(poured);
     const { state, events } = apply(content, settled, { type: 'useItem', item: 'glass-of-milk' });

@@ -221,10 +221,10 @@ test('Talking to a crow', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
   // Requirement: Act 1 conversations. Each of the three crows behind the bar is a character to
-  // talk to, and one of them is Sheryl Caw. The first talk with any of them is a cutscene, the
-  // crow explaining that all three must agree, before the conversation opens; each crow asks for
-  // its own condition in the conversation (tests/e2e/triggers.spec.ts).
-  // Three full conversations and the crows' cutscene in one test, the most of any test here: a
+  // talk to, and one of them is Sheryl Caw. The first talk with any of them goes straight into the
+  // conversation, where that crow explains that all three must agree and each asks for its own
+  // condition (triggers, tests/e2e/triggers.spec.ts).
+  // Three full conversations in one test, the most of any test here: a
   // tight fit for the default timeout on the CI runner's slower, shared CPU, with the pub walked from one end to the other between them.
   test.setTimeout(300_000);
   const asked: string[] = [];
@@ -238,7 +238,6 @@ test('Talking to a crow', async ({ page }) => {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
-    // Only the first crow's talk is a cutscene, explaining that all three must agree.
     if (crow === content.sherylCaw) await skipCrowsExplaining(page);
     await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
     await conversation(page).getByRole('button', { name: 'Leave' }).click();

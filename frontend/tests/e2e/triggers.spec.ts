@@ -534,7 +534,7 @@ test('The character ends it', async ({ page }) => {
 });
 
 test('Ordering milk', async ({ page }) => {
-  // Requirement: Milk at the bar. Asked for milk, the bartender pours a glass (her trigger); the
+  // Requirement: Milk at the bar. Asked for one, the bartender pours a Milktini (her trigger); the
   // cat drinks it by using it, and it is gone.
   test.setTimeout(90_000);
   await stubDialogue(page, (body) => {

@@ -193,7 +193,7 @@ test('Finishing an act', async ({ page }) => {
 test("Act 1's goals", async ({ page }) => {
   // Requirement: Act 1: the first show. After the Arrival, Act 1 shows the arrival, reached, and
   // becoming a star by going to The Three Crows. Walking in adds getting a slot to play there,
-  // and talking to a crow the first time adds a goal per crow, each over its condition. There is
+  // and a crow explaining the rules adds a goal per crow, each over its condition. There is
   // no open mic or late slot goal.
   test.slow();
   await arrive(page);
@@ -236,9 +236,9 @@ test("Act 1's goals", async ({ page }) => {
 
 test('A working guitar', async ({ page }) => {
   // Requirement: Act 1: the first show. The dog buys the last string at the music shop, its pack
-  // gone from the rack; the cat leaves his broken guitar with Mr P. Ano, who needs a string; the
-  // Mayor gives him her rosette, a hair from her mane braided through it; Mr P. Ano strings
-  // the guitar with it, then hands it back for the chef's 20; shown the working guitar, the first crow agrees. Played without the AI,
+  // gone from the rack; the cat leaves his broken guitar with Mr P. Ano, who needs a string; he
+  // takes a hair of the Mayor's mane from her hairbrush; Mr P. Ano strings the guitar with it,
+  // then hands it back for the chef's 20; shown the working guitar, the first crow agrees. Played without the AI,
   // each step by its trigger's item (dialogue spec, "Triggers without the AI").
   test.setTimeout(240_000);
   await page.route('**/dialogue/**', (route) => route.fulfill({ status: 503, body: '' }));

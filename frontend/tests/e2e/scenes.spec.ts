@@ -57,8 +57,8 @@ test.use({ actionTimeout: 5_000 });
 
 test('Opening scene', async ({ page }) => {
   // Requirement: Rooms. A new game plays the Arrival in the coach station: a coach comes and
-  // goes, the cat introduces himself, the beetroot cop sends him up the road to The Three Crows
-  // and to the map stand, and the player then has control there.
+  // goes, the cat introduces himself to the beetroot cop, whose chat then opens, and the player
+  // has control there.
   test.slow();
   await page.goto('/');
   await page.getByRole('button', { name: 'New game' }).click();
