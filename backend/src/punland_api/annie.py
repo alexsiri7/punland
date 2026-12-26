@@ -18,7 +18,14 @@ from dataclasses import dataclass
 
 import httpx
 
-from .bundles import ACTS_FILE, CHARACTERS_FILE, KEY_MAX, MAX_SHEETS, SAYS_FILE, SHEET_FILE
+from .bundles import (
+    ACTS_FILE,
+    CHARACTER_ID_MAX,
+    CHARACTERS_FILE,
+    MAX_SHEETS,
+    SAYS_FILE,
+    SHEET_FILE,
+)
 from .characters import (
     Character,
     Deal,
@@ -50,14 +57,16 @@ TTL = 15.0
 CHECK_TIMEOUT = 3.0
 MAX_ENTRIES = 50
 MAX_BYTES = 4_000_000
-# Their conversations are kept apart from Tune Story's and every bundle's.
+# Their conversations are kept apart from Tune Story's and every bundle's, and by project.
 GAME_KEY = "annie"
 
 log = logging.getLogger(__name__)
 
 
-def conversation_key(character: str) -> str:
-    return f"{GAME_KEY}/{character}"
+def conversation_key(project: str, character: str) -> str:
+    """A conversation's stored key: a digest, since a project id alone can fill the column."""
+    digest = hashlib.sha256(f"{project}/{character}".encode()).hexdigest()[:32]
+    return f"{GAME_KEY}/{digest}"
 
 
 @dataclass
@@ -203,7 +212,7 @@ class AnnieSheets:
             if match is None:
                 continue
             character_id = match[1]
-            if len(conversation_key(character_id)) > KEY_MAX:
+            if len(character_id) > CHARACTER_ID_MAX:
                 log.warning("annie %s: %s skipped, its id is too long", project, path)
                 continue
             try:

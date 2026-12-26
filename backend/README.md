@@ -105,7 +105,8 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
   reset them; the dev site's are counted apart, `PUNLAND_DEV_LIMIT_FACTOR` times as many, in memory.
   Past that, characters answer without the model until the day turns over.
 - Conversations are kept per player and character in the `conversations` table (a bundle
-  game's character under `<game>/<character>`), next to the save;
+  game's character under `<game>/<character>`, a character of a game played from Annie under
+  `annie/<digest of project and character>`), next to the save;
   `DELETE /saves` (New game) clears them. Without a usable database they are kept in memory.
 - Dev-only AI lab & device-play routes (`POST /dialogue/prompt` and `POST /dialogue/evaluate`,
   allowed only for dev sessions or local `PUNLAND_TEST_LOGIN=1` servers outside production; 403 on

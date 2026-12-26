@@ -22,13 +22,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, model_serializer, model_validator
 
-from . import annie as annie_sheets
 from . import config, limits
 from .annie import AnnieSheets
 from .auth import SignedIn
-from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
+from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets
 from .characters import TUNE_STORY, Character
-from .dialogue import AnnieRef, annie_on_dev_only
+from .dialogue import AnnieRef, annie_on_dev_only, stored_key
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import GameFacts
 from .model import Model
@@ -306,17 +305,12 @@ def router(
 
         picks = body.picks or []
         player = account.player()
-        game = body.game or TUNE_STORY
         sheets = await sheets_of(body)
         heard: dict[str, list[dict[str, str]]] = {}
         for pick in picks:
             if pick.kind != "character" or pick.id not in sheets:
                 continue
-            key = (
-                annie_sheets.conversation_key(pick.id)
-                if body.annie is not None
-                else conversation_key(game, pick.id)
-            )
+            key = stored_key(body.annie, body.game, pick.id)
             conv = await store.get(player, key)
             heard[pick.id] = [dict(e) for e in conv.history[-HEARD_LINES:]]
         messages = build_messages(picks, sheets, heard, body.state)

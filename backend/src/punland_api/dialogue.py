@@ -24,7 +24,7 @@ from . import annie as annie_sheets
 from . import config, limits
 from .annie import AnnieSheets
 from .auth import DEV, Account, SignedIn
-from .bundles import GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
+from .bundles import CHARACTER_ID_MAX, GAME_ID, GAME_ID_MAX, BundleSheets, conversation_key
 from .characters import TUNE_STORY, Character, HintLadder, Says
 from .conversation import (
     HISTORY_LIMIT,
@@ -82,7 +82,7 @@ def dev_only(account: Account, *, allow_local: bool = False) -> None:
 class TurnRequest(BaseModel):
     # The game whose character this is; none means Tune Story.
     game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
-    character: str = Field(max_length=40)
+    character: str = Field(max_length=CHARACTER_ID_MAX)
     reply: str | None = Field(default=None, max_length=REPLY_MAX)
     # The item ids the cat carries, for the character's must_say lines.
     carrying: list[Id] = Field(default_factory=list, max_length=MANY)
@@ -634,7 +634,7 @@ class RestoreRequest(BaseModel):
     """Whose conversation to put back, as TurnRequest names it, and to what."""
 
     game: str | None = Field(default=None, max_length=GAME_ID_MAX, pattern=GAME_ID)
-    character: str = Field(max_length=40)
+    character: str = Field(max_length=CHARACTER_ID_MAX)
     annie: AnnieRef | None = None
     conversation: StoredConversation
 
@@ -742,12 +742,11 @@ async def _load_turn_context(
     return game, character, world_says, game_hints
 
 
-def _conversation_key(body: TurnRequest, game: str, character: Character) -> str:
-    return (
-        annie_sheets.conversation_key(character.id)
-        if body.annie is not None
-        else conversation_key(game, character.id)
-    )
+def stored_key(annie: AnnieRef | None, game: str | None, character: str) -> str:
+    """What the conversation with a request's character is stored under, whichever its game."""
+    if annie is not None:
+        return annie_sheets.conversation_key(annie.project, character)
+    return conversation_key(game or TUNE_STORY, character)
 
 
 def _evaluate_reply(
@@ -894,7 +893,7 @@ def router(
         allowed = allowance.take(account.id, account.site)
         if not allowed:
             log.warning("dialogue answered without the model: turns for the day are used up")
-        key = _conversation_key(body, game, character)
+        key = stored_key(body.annie, game, character.id)
         started = time.monotonic()
         metrics: dict[str, Any] = {}
 
@@ -999,12 +998,8 @@ def router(
         How dev mode's step back makes a character forget a chat that was undone. Dev site only.
         """
         dev_only(account)
-        # The key goes by the character's id alone, so the sheets needn't be read.
-        key = (
-            annie_sheets.conversation_key(body.character)
-            if body.annie is not None
-            else conversation_key(body.game or TUNE_STORY, body.character)
-        )
+        # The key needs only ids, so the sheets needn't be read.
+        key = stored_key(body.annie, body.game, body.character)
         player = account.player()
         may_store = store.watch(player)
         async with store.lock(player, key):
@@ -1027,7 +1022,7 @@ def router(
             body, characters, says, hints, bundles, annie
         )
         if body.use_store:
-            key = _conversation_key(body, game, character)
+            key = stored_key(body.annie, game, character.id)
             conv = await store.get(account.player(), key)
         else:
             conv = _conversation_from(body)
@@ -1070,7 +1065,7 @@ def router(
         )
         if body.record:
             player = account.player()
-            key = _conversation_key(body, game, character)
+            key = stored_key(body.annie, game, character.id)
             async with store.lock(player, key):
                 conv = await store.get(player, key)
                 response, after_conv, parsed = _evaluate_reply(
@@ -1082,7 +1077,7 @@ def router(
                     response.outcome.debug.before = conv.to_state()
                 return response
         if body.use_store:
-            key = _conversation_key(body, game, character)
+            key = stored_key(body.annie, game, character.id)
             conv = await store.get(account.player(), key)
         else:
             conv = _conversation_from(body)

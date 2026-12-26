@@ -10,14 +10,16 @@ from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
 from punland_api import auth
-from punland_api.annie import TTL, AnnieSheets
+from punland_api.annie import TTL, AnnieSheets, conversation_key
 from punland_api.app import create_app
+from punland_api.bundles import KEY_MAX
 
 # Games from Annie are played on the dev site, by its collaborators.
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94", site=auth.DEV)
 TOKEN = "annie_pat_" + "a" * 43
-EXPORT = "https://annie.interstellarai.net/api/projects/p1/game/export"
-VERSION = "https://annie.interstellarai.net/api/projects/p1/game/version"
+PROJECTS = "https://annie.interstellarai.net/api/projects"
+EXPORTS = {f"{PROJECTS}/{project}/game/export" for project in ("p1", "p2")}
+VERSIONS = {f"{PROJECTS}/{project}/game/version" for project in ("p1", "p2")}
 
 
 def sheet(text: str) -> str:
@@ -36,7 +38,7 @@ class Annie:
         self.status: int | None = 200
 
     def exports(self) -> int:
-        return sum(str(r.url) == EXPORT for r in self.requests)
+        return sum(str(r.url) in EXPORTS for r in self.requests)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -46,9 +48,9 @@ class Annie:
             raise httpx.ConnectError("down", request=request)
         if self.status != 200:
             return httpx.Response(self.status, json={"error": "Unavailable"})
-        if str(request.url) == VERSION:
+        if str(request.url) in VERSIONS:
             return httpx.Response(200, json={"version": "v1"})
-        if str(request.url) != EXPORT:
+        if str(request.url) not in EXPORTS:
             return httpx.Response(404, json={"error": "Not found"})
         files = [
             {"path": "manifest.json", "encoding": "utf8", "content": "{}"},
@@ -69,7 +71,7 @@ class FakeModel:
     def __init__(self) -> None:
         self.calls: list[list[dict[str, str]]] = []
 
-    async def __call__(self, messages: list[dict[str, str]]) -> str:
+    async def __call__(self, messages: list[dict[str, str]], **kwargs: object) -> str:
         self.calls.append(messages)
         return json.dumps({"line": "Hm.", "options": ["Hi.", "Nice rock.", "Bye."]})
 
@@ -87,9 +89,18 @@ def client(model: FakeModel, annie: Annie, clock: Clock) -> TestClient:
     return TestClient(create_app(settings(), model=model, annie=sheets))
 
 
-def turn(c: TestClient, token: str = TOKEN) -> httpx.Response:
-    body = {"character": "bartender", "annie": {"project": "p1", "token": token}}
+def turn(
+    c: TestClient, token: str = TOKEN, project: str = "p1", reply: str | None = None
+) -> httpx.Response:
+    ref = {"project": project, "token": token}
+    body = {"character": "bartender", "reply": reply, "annie": ref}
     return c.post("/dialogue/turn", headers=PLAYER, json=body)
+
+
+def restore(c: TestClient, conversation: dict, project: str = "p1") -> httpx.Response:
+    ref = {"project": project, "token": TOKEN}
+    body = {"character": "bartender", "annie": ref, "conversation": conversation}
+    return c.post("/dialogue/restore", headers=PLAYER, json=body)
 
 
 def test_a_character_talks_from_its_sheet_in_annie_and_an_edit_shows_soon() -> None:
@@ -152,10 +163,54 @@ def test_only_annie_tokens_and_project_ids_are_taken() -> None:
     assert annie.requests == []
 
 
-def test_a_game_from_annie_keeps_its_conversations_apart() -> None:
-    from punland_api import annie
+def test_restoring_a_conversation_in_a_game_from_annie() -> None:
+    # Dev mode's step back: the character's next turn there goes on from what was put back.
+    c = client(FakeModel(), Annie(), Clock())
+    told = "My guitar is under the bridge."
+    turn(c, reply="I play the harmonica.")
+    before = turn(c, reply=told).json()["debug"]["before"]
+    assert "harmonica" in json.dumps(before)
+    assert told in json.dumps(turn(c).json()["debug"]["before"])
 
-    assert annie.conversation_key("bartender") == "annie/bartender"
+    assert restore(c, before).status_code == 204
+    assert turn(c).json()["debug"]["before"] == before
+
+
+def test_two_projects_from_annie_with_the_same_character() -> None:
+    # Requirement: Playing from Annie. The second project's character remembers nothing of the
+    # first's conversation, and the first goes on where it was.
+    model = FakeModel()
+    c = client(model, Annie(), Clock())
+    told = "My guitar is under the bridge."
+
+    def asked() -> str:
+        return json.dumps(model.calls[-1])
+
+    def compose(project: str) -> None:
+        pick = {"id": "bartender", "name": "Barb", "kind": "character"}
+        body = {"picks": [pick], "annie": {"project": project, "token": TOKEN}}
+        assert c.post("/song/compose", headers=PLAYER, json=body).status_code == 200
+
+    turn(c)
+    assert turn(c, reply=told).status_code == 200
+
+    other = turn(c, project="p2")
+    assert other.status_code == 200
+    before = other.json()["debug"]["before"]
+    assert before["history"] == []
+    assert told not in asked()
+
+    assert restore(c, before, project="p2").status_code == 204
+    compose("p2")
+    assert told not in asked()
+    compose("p1")
+    assert told in asked()
+    assert told in json.dumps(turn(c).json()["debug"]["before"]["history"])
+
+
+def test_the_longest_annie_ids_fit_the_conversation_key_column() -> None:
+    # The tests' database doesn't enforce the column's length; Postgres does.
+    assert len(conversation_key("p" * 40, "c" * 40)) <= KEY_MAX
 
 
 def test_only_the_dev_site_plays_games_from_annie() -> None:

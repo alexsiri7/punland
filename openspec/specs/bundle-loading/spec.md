@@ -61,6 +61,10 @@ The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Ann
 - WHEN a conversation is played in a game from Annie
 - THEN the character talks from its sheet in Annie's export, and an edit to it shows within seconds
 
+#### Scenario: Two projects from Annie with the same character
+- WHEN the author talks with a character in a game from one Annie project, then with the character of the same id in another project's game
+- THEN the second remembers nothing of the first conversation, and the first goes on where it was
+
 #### Scenario: A token revoked in Annie
 - WHEN a conversation is played in a game from Annie and its token has been revoked there
 - THEN from the next turn the character no longer talks from that project's sheets, even ones read moments before
