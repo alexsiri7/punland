@@ -50,6 +50,32 @@ ANNIE_API_TOKEN=<token> ANNIE_PROJECT_ID=<project-id> node scripts/story-sync.mj
 
 ---
 
+## Annie is trusted
+
+Production depends on Annie's security, and that is accepted. The owner decided on 8 December 2026
+([#525](https://github.com/alexsiri7/punland/issues/525#issuecomment-7511798960)) that story sync
+pull requests merge once CI is green, with no owner gate. So whoever can change the game in Annie,
+or control the export Annie serves, can change what players see and the character sheets the
+dialogue AI is prompted with, without anyone here reviewing it first. Protecting Annie's accounts,
+tokens and server is part of protecting this game.
+
+What stands between Annie and production:
+
+- **CI, on every sync pull request.** The required `ci` check covers the content validators, unit
+  and e2e tests. They catch a story that is broken, not one that is hostile.
+- **The bundle writer, where [`scripts/story-sync.mjs`](../../scripts/story-sync.mjs) is what
+  writes the export.** It writes only to the places [`.annie-bundle`](../../.annie-bundle) maps, and
+  refuses the whole bundle, before writing anything, if a path would leave them, enter `.git` or go
+  to a symlink. It does not follow redirects when fetching. It limits where files go, not their type
+  or what they say: the mapped folders also hold code, so the trust is not limited to story text.
+
+The Claude scheduled task that
+[`.github/workflows/annie-watch.yml`](../../.github/workflows/annie-watch.yml) starts has its
+instructions outside this repository. Don't count on the bundle writer's checks for its pull
+requests: nothing here enforces them.
+
+---
+
 ## Story bible mirror (`story/annie/`, read-only)
 
 The files in this directory are a read-only mirror of the game's story bible in Annie,
