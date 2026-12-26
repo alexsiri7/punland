@@ -319,6 +319,36 @@
         },
         {
           "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "goal": "meet-at-station"
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "not": {
+                "goal": "rescue-song-master"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "map"
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "sound": "sfx/door"
@@ -1265,7 +1295,14 @@
           "wait": 400
         },
         {
-          "say": "There he is! Glasses and all. I'd know that tail anywhere!",
+          "say": "Can we help you, sir? Only we're expecting somebody. Somebody brilliant.",
+          "by": "husk"
+        },
+        {
+          "takeOff": "incognito-glasses"
+        },
+        {
+          "say": "There he is! I'd know that face anywhere!",
           "by": "husk",
           "gesture": "wave"
         },
@@ -1299,7 +1336,7 @@
           "say": "...Light. A blanket. A sofa. I passed out on their rug."
         },
         {
-          "say": "Morning, kid. Husk threw a blanket over you and took your glasses off so you wouldn't bend the tape.",
+          "say": "Morning, kid. Husk threw a blanket over you.",
           "by": "starchy"
         },
         {
@@ -1365,6 +1402,9 @@
       "effects": [
         {
           "wait": 400
+        },
+        {
+          "takeOff": "incognito-glasses"
         },
         {
           "say": "Right. Everything I photographed, up on the board.",
@@ -1629,6 +1669,27 @@
         },
         {
           "addGoal": "go-to-show"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "meet-at-station"
+        },
+        {
+          "wearing": "incognito-glasses"
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "takeOff": "incognito-glasses"
         }
       ]
     }

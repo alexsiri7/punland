@@ -417,5 +417,30 @@
         }
       ]
     }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "meet-at-station"
+        },
+        {
+          "has": "incognito-glasses"
+        },
+        {
+          "not": {
+            "goal": "rescue-song-master"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wear": "incognito-glasses"
+        }
+      ]
+    }
   ]
 }
