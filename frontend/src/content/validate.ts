@@ -168,7 +168,6 @@ import {
   type StringPin,
   eachCarryingStop,
   placeFills,
-  isSeatedPose,
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
@@ -3005,10 +3004,10 @@ function readCreep(
       key === "by" &&
       target &&
       "entity" in target &&
-      (target.patrol || target.visit || target.serves || target.seat || target.seats || isSeatedPose(target.pose))
+      (target.patrol || target.visit || target.serves || target.seat || target.seats || target.pose)
     )
       field.problem(
-        `"${id}" is on its rounds or seated: only one who stands still can creep`,
+        `"${id}" is on its rounds, seated or in a pose: only one who stands still can creep`,
       );
     return id as HotspotId;
   };

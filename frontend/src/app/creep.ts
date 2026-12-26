@@ -38,7 +38,7 @@ interface Creep {
   waitMs: number;
   /** How much longer the other looks round; 0 while it doesn't. */
   lookMs: number;
-  /** Stopped on the way home, for the player talks with it. */
+  /** Stands on the way home, for the player talks with it. */
   held: boolean;
 }
 
@@ -169,14 +169,10 @@ export function creeping(
       }
       if (c.phase === 'home') {
         // The player talks with it on its way: it stands there for that, and walks on after.
-        if (talkedTo(c.room, c.def.by)) {
-          c.held = true;
-          return;
-        }
-        if (c.held) {
-          c.held = false;
-          renderer.play(c.def.by, 'walk');
-        }
+        c.held = talkedTo(c.room, c.def.by);
+        if (c.held) return;
+        // Asked for at every step: leaving that chat has it stand idle, walking or not.
+        renderer.play(c.def.by, 'walk');
       }
       const pace = c.phase === 'creep' ? CREEP_PACE : NPC_PACE;
       const step = alongPath(c.at, c.path, (pace * dtMs) / 1000);

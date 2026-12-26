@@ -3,7 +3,7 @@ import { CREEP_LOOK_MS, CREEP_WAIT_MS, creeping } from '../../src/app/creep';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
-import { CREEP_NEAR_M, CREEP_PACE, creepWay, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE, toSave } from '../../src/domain';
+import { CREEP_NEAR_M, CREEP_PACE, creepWay, easedMs, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE, toSave } from '../../src/domain';
 import { editedRoom } from './fixtures/content';
 import { FakeRenderer, type RendererCall } from './fakes/renderer';
 
@@ -148,8 +148,31 @@ describe('creeping up during a chat', () => {
     expect(renderer.calls[0]).toMatchObject({ method: 'play', who: HUSK, clip: 'walk' });
   });
 
-  it('A cutscene takes over: its move sets off from where he is, and he creeps no more', async () => {
-    const to = { x: 0.8, y: -1.1 };
+  it('walks, not glides, on home when the drawer of a chat he ended is left', () => {
+    const { game, renderer, play } = playing();
+    play(CREEP_WAIT_MS + 4_000);
+    game.dispatch({ type: 'leave' });
+    play(300);
+    // The conversation's animator has him stand, as Leave does.
+    renderer.play(HUSK, 'idle');
+    const from = renderer.calls.length;
+    play(200);
+    const clip = renderer.calls.slice(from).findIndex((c) => c.method === 'play' && c.clip === 'walk');
+    const step = renderer.calls.slice(from).findIndex((c) => c.method === 'moveEntity');
+    expect(clip).toBeGreaterThanOrEqual(0);
+    expect(step).toBeGreaterThan(clip);
+  });
+
+  it('sets off for no one while a cutscene has its say', () => {
+    const { renderer, play } = playing({ ...talking, cue: { ms: 60_000, effects: [], hotspot: null } });
+    play(20_000);
+    expect(renderer.calls).toEqual([]);
+  });
+
+  it.each([
+    ['its move', { x: 0.8, y: -1.1 }],
+    ['a move to his own spot', { x: 1.4, y: -1.5 }],
+  ])('A cutscene takes over: %s sets off from where he is, and he creeps no more', async (_, to) => {
     const room = { ...station, onStart: [{ effects: [{ move: HUSK, to }, { say: 'Over there.' }] }] };
     const content = { ...story, rooms: { ...story.rooms, 'coach-station': room } } as typeof story;
     const game = new GameSession(content, talking, { save: async () => {} });
@@ -168,7 +191,8 @@ describe('creeping up during a chat', () => {
     const after = moves().slice(before);
     expect(after).toHaveLength(1);
     expect(after[0]).toMatchObject({ from: at, to });
-    expect(after[0]!.ms).toBeGreaterThan(0);
+    // At a walk.
+    expect(after[0]!.ms).toBeCloseTo(easedMs(apart(at, to), NPC_PACE), -1);
   });
 
   it('is wired into the game', async () => {
@@ -188,5 +212,12 @@ describe('creeping up during a chat', () => {
       });
     expect(wrong({ by: 'nowhere', upOn: 'sign' })).toThrow(/no hotspot of the room/);
     expect(wrong({ by: 'sign', upOn: 'sign' })).toThrow(/places no character/);
+    const pub = (pose?: string) => () =>
+      editedRoom('pub', (room) => {
+        room.creeps = [{ by: 'busker', upOn: 'bartender' }];
+        if (pose) room.hotspots.find((h: { id: string }) => h.id === 'busker').target.pose = pose;
+      });
+    expect(pub()).not.toThrow();
+    for (const pose of ['sit', 'lean']) expect(pub(pose)).toThrow(/stands still/);
   });
 });

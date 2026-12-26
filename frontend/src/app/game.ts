@@ -23,6 +23,9 @@ import {
   statValue,
   RUN_SCALE,
   WALK_PACE,
+  easedMs,
+  groundLength,
+  NPC_PACE,
 } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
@@ -568,11 +571,9 @@ export async function playGame(
       // Where a `move` leaves it, it faces the way it walked, not its `faces`.
       renderer.setFacing(event.hotspot, null);
       // One creeping up on another sets off from where it is, not from its spot.
-      const from = creeps.release(event.hotspot) ?? event.from;
-      // It keeps the pace of the move, over the way it has from there.
-      const apart = (a: FloorPoint, b: FloorPoint) => Math.hypot(a.x - b.x, a.y - b.y);
-      const way = (start: FloorPoint) => [...(event.via ?? []), event.to].reduce((sum, p, i, all) => sum + apart(all[i - 1] ?? start, p), 0);
-      const ms = from === event.from || way(event.from) === 0 ? event.ms : (event.ms * way(from)) / way(event.from);
+      const crept = creeps.release(event.hotspot);
+      const from = crept ?? event.from;
+      const ms = crept ? easedMs(groundLength(crept, [...(event.via ?? []), event.to]), NPC_PACE * (event.run ? RUN_SCALE : 1)) : event.ms;
       renderer.moveEntity(event.hotspot, from, event.to, ms, event.via, event.run);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
