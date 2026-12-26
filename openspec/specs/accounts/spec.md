@@ -64,11 +64,19 @@ The game SHALL let a signed-in player sign out from the title screen; this brows
 - THEN the title screen asks to sign in again
 
 ### Requirement: Bringing a game from before sign-in
-On a player's first sign-in in a browser that holds a game played before sign-in existed, the game SHALL offer to bring that game into the account, saying when it would replace a game the account already has. Declining keeps the old game in the browser.
+On a player's first sign-in in a browser that holds a game played before sign-in existed, the game SHALL offer to bring that game into the account, saying when it would replace a game the account already has, or might because the account couldn't be checked. An unreadable copy in the browser SHALL NOT stop the backend's copy from being offered. Declining keeps the old game in the browser.
 
 #### Scenario: Importing the old game
 - WHEN a player with a game saved before sign-in signs in for the first time and accepts the offer
 - THEN Continue resumes that game, and the characters remember their conversations
+
+#### Scenario: The account's save can't be checked
+- WHEN the old game is offered and the check for the account's own save fails or gets no answer
+- THEN the offer says that bringing the old game in replaces any game saved in the account
+
+#### Scenario: The old game in the browser can't be read
+- WHEN a player signs in for the first time in a browser whose copy of the old game is unreadable, and accepts the offer
+- THEN the backend's copy of that game is brought into the account
 
 ### Requirement: Dev site for collaborators
 The dev site SHALL let only the Google accounts on Annie's list of collaborators (its ALLOWED_EMAILS, asked of Annie, not copied) sign in. Anyone else SHALL see a polite page saying dev access is for collaborators. The dev site's sessions and saves SHALL be its own, apart from the production site's.
