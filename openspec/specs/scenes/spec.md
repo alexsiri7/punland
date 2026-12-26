@@ -28,7 +28,7 @@ A room in metres MAY be bigger than one view: its camera SHALL follow the player
 - THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
 
 ### Requirement: Arrows at the edges of a wide room
-While a room whose camera follows the player goes on past the view's left or right edge, the game SHALL show an arrow at that edge, and pressing it SHALL walk the player some way towards it. The arrows SHALL hide at the room's ends, and during a conversation, a cutscene or anything open over the room.
+While a room whose camera follows the player goes on past the view's left or right edge, the game SHALL show an arrow at that edge, and pressing it SHALL walk the player some way towards it. The arrows SHALL hide at the room's ends, and during a conversation, a cutscene or a view that holds the room's input: a picture, a photo print, a chart, a question, a string board, a week's results, the band's name, an item in 3D, the credits or the feedback form.
 
 #### Scenario: More of the room to the right
 - GIVEN a wide room with more of it past the view's right edge
@@ -67,14 +67,14 @@ The player character MUST walk to the point the player clicks on the floor of th
 - THEN the character runs there, as on a double click
 
 ### Requirement: Walking with the arrow keys
-While the player holds arrow keys, the cat SHALL walk that way on screen (two keys at once: a diagonal), as far as the floor is clear in a straight line, and run while Shift is held. Letting go of them all SHALL stop him, unless he is on his way to a hotspot. The keys SHALL NOT walk him while the player types, or in a conversation, a cutscene or anything open over the room.
+While the player holds arrow keys, the cat SHALL walk that way on screen (two keys at once: a diagonal), as far as the floor is clear in a straight line, running if Shift was down when an arrow key last went down or up. Letting go of them all SHALL stop him, unless he is on his way to a hotspot. An arrow key pressed while the player types, or in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room"), SHALL NOT walk him.
 
 #### Scenario: Holding an arrow key
 - WHEN the player holds the right arrow key in a room, then lets it go
 - THEN the cat walks right on screen while it is held, and stops where he is when it is let go
 
 #### Scenario: Running with Shift
-- WHEN the player holds an arrow key with Shift
+- WHEN the player holds Shift and then an arrow key
 - THEN the cat runs that way
 
 #### Scenario: An arrow key while typing
@@ -194,7 +194,7 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone
 
 ### Requirement: Showing the hotspots, with a hint
-While the player holds Space, or for about 2.5 seconds after H or the eye button, the game SHALL name every hotspot present and in view, and the cat, unless he is walking, SHALL think of a goal to work on. What that goal needs next, if known (a hotspot, the map, a world's button or the bag), SHALL blink until the player gets an item, reaches a goal, talks, changes room, or presses the blinking map or bag. None of it SHALL happen in a conversation, a cutscene or anything open over the room.
+While Space is held, or for about 2.5 seconds after H or the eye button, the game SHALL name every hotspot in view, and the cat, unless walking, SHALL think of a goal to work on. What that needs next, if known (a hotspot, the map, a world's button or the bag), SHALL blink until the player gets an item, reaches a goal, talks, changes room or presses that map or bag. None of it SHALL show in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room").
 
 #### Scenario: Pressing the eye button
 - GIVEN an open goal that something in the room helps with

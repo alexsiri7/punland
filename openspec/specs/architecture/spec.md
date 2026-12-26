@@ -2,7 +2,7 @@
 
 ## Purpose
 
-How the game's code is organised, so that story, rules and the look can each change without the others: a pure game model, rules that turn player commands into new state and events, content checked against schemas, and presentation behind a renderer interface that a 2D or a 3D renderer can fill. It also says what the browser is never given, and what it may load and call. The layers, the asset contract and the reasons are in docs/ARCHITECTURE.md. This capability's acceptance tests are unit tests (vitest) rather than browser tests, because what it promises is about the code, not about what the player sees.
+How the game's code is organised, so that story, rules and the look can each change without the others: a pure game model, rules that turn player commands into new state and events, content checked against schemas, and presentation behind a renderer interface that a 2D or a 3D renderer can fill. It also says what the browser is never given, and what it may load and call. The layers, the asset contract and the reasons are in docs/ARCHITECTURE.md. The acceptance tests for how the code is organised are unit tests (vitest) rather than browser tests, because what those requirements promise is about the code, not about what the player sees.
 
 ## Requirements
 

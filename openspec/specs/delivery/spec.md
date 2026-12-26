@@ -46,7 +46,7 @@ Every pull request that touches the frontend SHALL build the Android app. When s
 - THEN the build is kept with the run, and nothing is uploaded to Play
 
 ### Requirement: The videos are recorded again
-When the story's content or how the game looks changes on main, and by hand, the intro and the promo video SHALL be recorded again from the game and kept with the run for 30 days. No merge SHALL wait on it.
+When the story's content, the frontend's app, presentation or asset code, the models, the textures, the title screen's art or the recording itself changes on main, and by hand, the intro and the promo video SHALL be recorded again from the game and kept with the run for 30 days. No merge SHALL wait on it.
 
 #### Scenario: The story changes
 - WHEN a change to the story's content lands on main

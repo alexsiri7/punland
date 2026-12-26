@@ -420,7 +420,7 @@ The game SHALL keep a band with no fixed line-up: content lists the instruments,
 - THEN the same members play the same instruments, and the stats are as they were
 
 ### Requirement: How the band is doing, in words
-A line that asks for the band's critique (`{bandCritique:nina}` or `{bandCritique:pano}`), as a rehearsal's does, SHALL say in Nina's or Mr P. Ano's words what goes well in the band as it is now and what doesn't: who shines or struggles, who is unhappy, what is missing. The AI SHALL be told such notes for each of the two the band rehearses with. None SHALL give a stat's number. In a game with weeks, the goals panel SHALL mark an unhappy member "restless".
+A line that asks for the band's critique (`{bandCritique:nina}` or `{bandCritique:pano}`) SHALL say in Nina's or Mr P. Ano's words what goes well in the band and what doesn't: who shines, struggles or is unhappy, what is missing. The AI SHALL be told such notes for Nina only once Nina agrees to watch rehearsals or lend the basement, and for Mr P. Ano only once the band has practised. None SHALL give a stat's number. In a game with weeks, the goals panel SHALL mark an unhappy member "restless".
 
 #### Scenario: A rehearsal with someone on the wrong instrument
 - GIVEN a band member on an instrument they play badly
@@ -430,6 +430,11 @@ A line that asks for the band's critique (`{bandCritique:nina}` or `{bandCritiqu
 #### Scenario: An unhappy member
 - WHEN a band member becomes unhappy
 - THEN their line in the goals panel says "restless"
+
+#### Scenario: Talking to Mr P. Ano before any practice
+- GIVEN a band that has not practised yet
+- WHEN the player talks to Mr P. Ano
+- THEN the AI is told no notes on how the band is doing
 
 ### Requirement: An instrument's stage loop
 An instrument MAY name the stage loop it is played with (`clip`, schema 1.37): `strum`, `sing`, `drum`, `keys`, `trumpet`, `bass`, `tambourine` or `bongos`, which a band member placed in the pose `play` plays (scenes spec, "Playing on stage"). The content check SHALL refuse any other.

@@ -143,7 +143,7 @@ Deleting SHALL ask for confirmation first, and SHALL then sign this browser out 
 - THEN the turns used that day still count
 
 ### Requirement: The privacy page
-The site SHALL have a public privacy page, open without signing in, on what the game stores about a player, who handles it, how long it is kept, and how to have it deleted. A player SHALL be able to ask for that at the contact address on the game's Google Play listing, and the operator SHALL delete their saves and conversations within 30 days of being asked.
+The site SHALL have a public privacy page, open without signing in. It SHALL describe the saves, conversations and usage counts the game stores, what stays on the device, what is sent to the AI, which services handle the data, how long saves and conversations are kept, and how to have data deleted. A player SHALL be able to ask for that at the contact address on the game's Google Play listing, and the operator SHALL delete their saves and conversations within 30 days of being asked.
 
 #### Scenario: Reading the privacy page
 - WHEN anyone opens the privacy page without signing in
