@@ -1,7 +1,7 @@
 # Punland model evals
 
 YAML eval cases checked by `punland-evals` against the real `answer_turn`
-(`backend/src/punland_api/dialogue.py`) and song composition
+(`backend/src/punland_api/turn.py`) and song composition
 (`backend/src/punland_api/song.py`).
 
 ## Commands

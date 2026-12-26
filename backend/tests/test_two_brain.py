@@ -19,9 +19,9 @@ from punland_api.conversation import (
     build_cat_options_messages,
     prepare,
 )
-from punland_api.dialogue import AFTER_FIRING, answer_turn
 from punland_api.facts import GameFacts, LatestSong, Story
 from punland_api.model import RequestyModel, _LineDeltaExtractor
+from punland_api.turn import AFTER_FIRING, answer_turn
 
 
 class SplitMockModel:
