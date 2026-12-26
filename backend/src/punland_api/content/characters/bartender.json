@@ -264,6 +264,9 @@
           "not": {
             "goal": "go-on"
           }
+        },
+        {
+          "goal": "rehearse-home"
         }
       ]
     },
@@ -1069,6 +1072,27 @@
         },
         {
           "flag": "weekly-shift"
+        }
+      ]
+    },
+    {
+      "line": "Tonight's prime slot downstairs is the cat's. He's back from the Song Master's flat, ruffled: they had words. The Song Master told him his songs are OK but not great, with no feeling in them, written for the audience and not for himself, and the cat stormed out. He wants to go home and run through the set once more before he goes on. Calm him down, tell him to save it for the song, and that the stage will still be there when he's had his run-through. Don't send him downstairs yet.",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "see-song-master"
+        },
+        {
+          "not": {
+            "goal": "go-on"
+          }
+        },
+        {
+          "not": {
+            "goal": "rehearse-home"
+          }
         }
       ]
     }

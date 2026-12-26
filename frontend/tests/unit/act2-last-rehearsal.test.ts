@@ -59,6 +59,9 @@ describe('The last rehearsal before the prime slot', () => {
     expect(shown(home, 'go-on')).toBe(true);
     // Which ending he gets was settled by the weeks before, so this run-through scores nothing.
     expect(home.stats).toEqual(row.stats);
+    // Nor does playing the tape again, however often.
+    const again = play(home, activate('cctv-monitor-loop-act2'), activate('cctv-monitor-loop-act2')).state;
+    expect(again.stats).toEqual(row.stats);
 
     const night = play(into(home, 'opening'), activate('stairs')).state;
     expect([...night.goals, ...(night.pastGoals ?? [])]).toContain('go-on');
@@ -76,6 +79,25 @@ describe('The last rehearsal before the prime slot', () => {
     const row = afterTheRow({ 'cctv-installed': true, 'rehearsal-video-recorded': true });
     const old = { ...row, addedGoals: [...row.addedGoals.filter((g) => g !== 'rehearse-home'), 'go-on'] };
     expect(shown(play(into(old, 'opening'), activate('stairs')).state, 'rehearse-home')).toBe(true);
+    expect(shown(play(into(old, 'pub'), activate('stairs')).state, 'rehearse-home')).toBe(true);
+    // Saved down in the Holding Pen already: the stage waits too, with a band or without one.
+    for (const band of [[], [{ character: 'elvis-parsley', instrument: 'vocals' }]]) {
+      const stage = play(into({ ...old, band }, 'holding-pen'), activate('stage')).state;
+      expect(stage.room).toBe('holding-pen');
+      expect(stage.goals).not.toContain('go-on');
+      expect(shown(stage, 'rehearse-home')).toBe(true);
+    }
     expect(play(into(old, 'paws-room'), activate('cctv-monitor-loop-act2')).state.goals).toContain('rehearse-home');
+  });
+
+  it('has Nina send him to the stage only once he has rehearsed', () => {
+    const row = afterTheRow({ 'cctv-installed': true });
+    const told = (state: GameState) =>
+      content.characters['bartender']!.briefs!.filter((b) => allHold(content, state, b.when ?? [])).map((b) => b.text).join(' ');
+    expect(told(row)).toContain("Don't send him downstairs yet");
+    expect(told(row)).not.toContain('get on that stage');
+    const home = play(into(row, 'paws-room'), activate('cctv-monitor-live')).state;
+    expect(told(home)).toContain('get on that stage');
+    expect(told(home)).not.toContain("Don't send him downstairs yet");
   });
 });

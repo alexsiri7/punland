@@ -1173,6 +1173,24 @@
           "verb": "look",
           "when": [
             {
+              "goal": "rehearse-home"
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Still going. He hasn't missed a chord yet. My turn, on the real stage."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "showNight": true
             }
           ],
