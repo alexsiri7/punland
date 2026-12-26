@@ -83,6 +83,7 @@ describe('the game, drawn by a renderer', () => {
         ],
         player: { model: 'character/protagonist', at: { x: 100, y: 550 }, visible: true, carries: ['guitar'], wears: [] },
         page: { followers: 0, posts: 0, likes: 0, faces: ['character/protagonist'], wears: [] },
+        unreadCount: 0,
       },
     });
   });
