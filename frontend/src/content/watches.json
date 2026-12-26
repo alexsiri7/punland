@@ -1709,25 +1709,6 @@
           "to": true
         }
       ]
-    },
-    {
-      "id": "act3-glasses-online",
-      "when": [
-        {
-          "act": "3"
-        },
-        {
-          "goal": "rescue-song-master"
-        },
-        {
-          "wearing": "incognito-glasses"
-        }
-      ],
-      "effects": [
-        {
-          "takeOff": "incognito-glasses"
-        }
-      ]
     }
   ]
 }

@@ -116,6 +116,28 @@ describe("Act 3: the glasses come off in the detectives’ office", () => {
     expect(state.inventory.carried).toContain("booth-photo");
   });
 
+  it("they are on in the street when he uses the map from the photo studio", () => {
+    const office = play(onTheMap(["meet-at-station"]), toOffice).state;
+    const { state } = play(
+      {
+        ...office,
+        room: "photo-booth",
+        at: { ...content.rooms["photo-booth"]!.start },
+        journey: {
+          ...office.journey,
+          left: {
+            ...office.journey.left,
+            street: { room: "detectives-office", at: office.at },
+          },
+        },
+        worn: [GLASSES],
+      },
+      { type: "useItem", item: "map" },
+    );
+    expect(state.room).toBe("map");
+    expect(state.worn).toContain(GLASSES);
+  });
+
   it("once the Song Master is rescued they stay off by the door", () => {
     const office = play(
       onTheMap(["meet-at-station", "rescue-song-master"]),

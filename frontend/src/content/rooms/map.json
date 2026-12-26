@@ -432,11 +432,6 @@
         },
         {
           "not": {
-            "wearing": "incognito-glasses"
-          }
-        },
-        {
-          "not": {
             "goal": "rescue-song-master"
           }
         }
