@@ -44,6 +44,19 @@ export interface DialogueLinePreview {
   readonly streaming?: boolean;
 }
 
+/**
+ * What the character holds for the player that the panel offers as buttons under a turn without the
+ * AI. A written chat (`scripted`) asks a trigger by its words among the replies, so the talk goes on,
+ * or has folded it into another reply that asks the same: not as a button too. A written reply that
+ * ends the conversation ends it, whatever else is on offer.
+ */
+export function heldOffers(turn: Pick<DialogueTurn, 'options' | 'ended' | 'folded'>, reason: FallbackReason | undefined, offers: readonly Offer[]): readonly Offer[] {
+  if (!reason) return [];
+  if (reason !== 'scripted') return offers;
+  if (turn.ended) return [];
+  return offers.filter((o) => o.kind !== 'say' || !(turn.options.some(({ text }) => text === o.text) || turn.folded?.includes(o.trigger)));
+}
+
 /** One turn of a conversation, as the backend's POST /dialogue/turn answers it (#6). */
 export interface DialogueTurn {
   /** What the character says. */
@@ -61,6 +74,8 @@ export interface DialogueTurn {
   silent?: true;
   /** The character's written opening, answering the line the cat walked up with. */
   opened?: true;
+  /** The ids of the triggers a written chat leaves out, as what the cat would say asks what another reply does, or did (`scripted` turns only). */
+  folded?: readonly string[];
   /** What a written reply gives the player (`scripted` turns only, schema 1.103). */
   gives?: readonly ChatGift[];
   /** For a fired deal with a choice (`give:<deal>`), the chosen value (e.g. instrument id), keyed by fired id (#552). */

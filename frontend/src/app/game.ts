@@ -359,6 +359,7 @@ export async function playGame(
   session.subscribe((event) => {
     if (event.type === 'zoomed') renderer.setZoom(event.hotspot, event.dolly);
     if (event.type === 'pulledBack') renderer.setPullBack(event.shot, event.ms);
+    else if (event.type === 'smoked') renderer.smoke?.(event.hotspots, event.ms);
     else if (event.type === 'expressed') renderer.setExpression(event.who, event.expression);
     else if (event.type === 'gestured') renderer.gesture?.(event.who, event.gesture);
     // The player's performing is the animator's (app/animation.ts), which plays it.

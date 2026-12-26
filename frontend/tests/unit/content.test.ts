@@ -524,6 +524,28 @@ describe('content validation', () => {
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be more than 0/,
     },
+    // scenes spec, "A cloud of smoke": Scenario: A cloud the engine can't play
+    {
+      problem: 'a cloud of smoke over something the room has not',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ smoke: ['door', 'nowhere'] }),
+      field: 'hotspots[0].interactions[0].effects[0].smoke[1]',
+      message: /is not a hotspot of this room/,
+    },
+    {
+      problem: 'a cloud of smoke over nothing',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ smoke: [] }),
+      field: 'hotspots[0].interactions[0].effects[0].smoke',
+      message: /must name at least one hotspot/,
+    },
+    {
+      problem: 'a cloud of smoke that takes no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ smoke: ['door'], ms: 0 }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
     // scenes spec, "Fading the view": Scenario: A fade the engine can't play
     {
       problem: 'a fade neither out nor in',
