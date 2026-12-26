@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CREEP_LOOK_MS, CREEP_WAIT_MS, creeping } from '../../src/app/creep';
-import { playGame } from '../../src/app/game';
-import { GameSession } from '../../src/app/session';
-import { loadContent } from '../../src/content';
-import { CREEP_NEAR_M, CREEP_PACE, creepWay, easedMs, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE, toSave } from '../../src/domain';
-import { editedRoom } from './fixtures/content';
-import { FakeRenderer, type RendererCall } from './fakes/renderer';
+import { CREEP_LOOK_MS, CREEP_WAIT_MS, creeping } from '../../../src/app/creep';
+import { playGame } from '../../../src/app/game';
+import { GameSession } from '../../../src/app/session';
+import { loadContent } from '../../../src/content';
+import { CREEP_NEAR_M, CREEP_PACE, creepWay, easedMs, type FloorPoint, type GameState, insidePolygon, newGame, NPC_PACE, toSave } from '../../../src/domain';
+import { editedRoom } from '../fixtures/content';
+import { FakeRenderer, type RendererCall } from '../fakes/renderer';
 
 // Scenes spec: "Creeping up during a chat" (schema 1.108).
 
