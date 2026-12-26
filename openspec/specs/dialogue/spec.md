@@ -791,6 +791,14 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 - AND the conversation goes on, with the same replies to pick from
 - AND hints never take the place of a reply that moves the story on: with more to offer than fits, one hint comes before the replies that only add colour, and no more
 
+### Requirement: Town questions leave room for the character's own
+In a written chat with more to offer than fits, questions that several townsfolk can answer (spread knowledge) SHALL NOT take every place: when two or more of them are offered and none of the character's own topics is, the last of them SHALL give way to the character's first own topic.
+
+#### Scenario: The fox and the Co-op's ban
+- GIVEN the NO FOXES sign is up, and the player has three open questions that the fox and others in town can answer
+- WHEN the player talks to the fox in a written chat
+- THEN one of the replies offered is about the fox going into the Co-op
+
 ### Requirement: Everyone's pronouns
 A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.87). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
 

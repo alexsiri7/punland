@@ -1,4 +1,4 @@
-import { CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, type WrittenChats } from '../domain';
+import { ANSWER_PREFIX, CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type CharacterId, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, REFER_PREFIX, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
 import { apply, triggerOf } from '../rules';
 import type { GameSession } from './session';
@@ -33,6 +33,17 @@ export function coveredByOffer(ask: string, offers: readonly Offer[]): boolean {
     const own = [...words(offer.text)];
     return own.length > 0 && own.filter((w) => asked.has(w)).length / own.length >= 0.6;
   });
+}
+
+/** Whether a trigger answers, or names who can answer, what several townsfolk may know (spread knowledge), not something this character is the one to ask about. */
+function isGossip(content: GameSession['content'], character: string, trigger: string): boolean {
+  const prefix = [ANSWER_PREFIX, REFER_PREFIX].find((p) => trigger.startsWith(p));
+  if (prefix === undefined) return false;
+  const id = trigger.slice(prefix.length);
+  const item = Object.hasOwn(content.knowledge, id) ? content.knowledge[id] : undefined;
+  if (!item?.spread || item.spread.among.length < 2) return false;
+  const known: readonly string[] = (Object.hasOwn(content.characters, character) ? content.characters[character as CharacterId]?.knows : undefined) ?? [];
+  return !known.includes(id);
 }
 
 /**
@@ -91,7 +102,7 @@ export function writtenChats(
     session.offers(character).flatMap((offer) => {
       if (offer.kind !== 'say' || done(character).has(offer.trigger)) return [];
       const line = triggerOf(session.content, session.state, character, offer.trigger)?.line;
-      return line ? [{ text: offer.text, trigger: offer.trigger, line }] : [];
+      return line ? [{ text: offer.text, trigger: offer.trigger, line, gossip: isGossip(session.content, character, offer.trigger) }] : [];
     });
   const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
     const buttons = session.offers(character);
@@ -103,7 +114,7 @@ export function writtenChats(
     const shown = new Set([...left.filter((t) => t.gives), ...left.filter((t) => !t.gives)].slice(0, CHAT_TOPICS_SHOWN));
     offered.set(character, [...shown]);
     return [
-      ...sayings(character).map((s) => ({ text: s.text })),
+      ...sayings(character).map((s) => ({ text: s.text, ...(s.gossip && { gossip: true }) })),
       ...left.filter((t) => shown.has(t)).map((t) => ({ text: t.ask, ...(!t.gives && { aside: true }) })),
       ...(stay ? [] : [{ text: CHAT_GOODBYE, leave: true }]),
     ];
