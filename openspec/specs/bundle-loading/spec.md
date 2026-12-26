@@ -69,3 +69,8 @@ The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Ann
 - WHEN the dev site has no token for Annie, or Annie refuses it
 - THEN the title screen says so and links to Annie's page that connects the browser, carrying the start through
 
+#### Scenario: A link that would replace the connection
+- WHEN the dev site opens with an Annie link whose project or token differs from the one this browser keeps
+- THEN the person is asked first; confirmed, the link's project and token are kept and played; declined, what was kept stays as it was and the page opens as a plain visit
+- AND a token that is not in Annie's token format is never kept, and the token leaves the address in every case
+

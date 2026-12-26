@@ -26,13 +26,15 @@ export function rememberedAnnieLink(devSite: boolean, search: string, storage: P
 }
 
 const PROJECT = /^[a-z0-9]{1,40}$/;
+/** Annie's personal tokens, as the backend checks them (annie.py TOKEN_PATTERN). */
+const TOKEN = /^annie_pat_[A-Za-z0-9_-]{20,100}$/;
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 
 export interface AnnieLink {
   project: string;
   /** Where to start, past the title screen; null to show the title screen as usual. */
   start: DraftStart | null;
-  /** A token the link brought, to keep; it is then taken out of the address. */
+  /** A token the link brought, to keep; null when it brought none, or one that isn't Annie's format. */
   token: string | null;
 }
 
@@ -60,7 +62,49 @@ export function readAnnieLink(hash: string): AnnieLink | { problem: string } | n
   }
   // An act alone starts in the game's start room.
   if (act !== null) start = { ...start, act };
-  return { project, start, token: params.get('token') };
+  const token = params.get('token');
+  return { project, start, token: token !== null && TOKEN.test(token) ? token : null };
+}
+
+/**
+ * The Annie link in the page's address, its project and token kept in this browser. A link can
+ * come from anyone, and "Save to Annie" sends edits to the project it names, so one that would
+ * replace a different project or token is kept only once the person confirms it; declined, it
+ * leaves the address and the page is a plain visit. The token leaves the address in every case.
+ */
+export function takeAnnieLink(
+  page: { location: Pick<Location, 'href' | 'hash'>; history: Pick<History, 'replaceState'>; confirm: (message: string) => boolean },
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
+): AnnieLink | { problem: string } | null {
+  const link = readAnnieLink(page.location.hash);
+  if (!link) return null;
+  page.history.replaceState(null, '', withoutToken(page.location.href));
+  if ('problem' in link) return link;
+  const question = replacing(link, storage);
+  if (question !== null && !page.confirm(question)) {
+    const url = new URL(page.location.href);
+    url.hash = '';
+    page.history.replaceState(null, '', url.href);
+    return null;
+  }
+  try {
+    storage?.setItem(PROJECT_KEY, link.project);
+    if (link.token !== null) storage?.setItem(TOKEN_KEY, link.token);
+  } catch {
+    // Not kept: Annie's connect page is offered again.
+  }
+  return link;
+}
+
+/** What to ask before `link` replaces what this browser is connected with; null when it replaces nothing. */
+function replacing(link: AnnieLink, storage: Pick<Storage, 'getItem'> | null): string | null {
+  const project = storage?.getItem(PROJECT_KEY) ?? null;
+  const token = storage?.getItem(TOKEN_KEY) ?? null;
+  if (project !== null && project !== link.project)
+    return `This link switches this browser from the Annie project "${project}" to "${link.project}". Edits you save will go there. Continue only if you trust the link.`;
+  if (token !== null && link.token !== null && token !== link.token)
+    return 'This link replaces the token this browser is connected to Annie with. Continue only if you trust the link.';
+  return null;
 }
 
 /** The address without the token, for history.replaceState: a token never stays in the address bar. */

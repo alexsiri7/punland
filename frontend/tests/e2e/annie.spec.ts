@@ -6,9 +6,11 @@ import { bundleProblem, conversation, game, stubDialogue, talkTo, tuneStoryBundl
 // site reads a game straight from Annie's export, with the token the author connected it with.
 
 type Json = Record<string, any>;
+const TOKEN = `annie_pat_${'a'.repeat(43)}`;
+const REVOKED = `annie_pat_${'b'.repeat(43)}`;
 const EXPORT = 'https://annie.interstellarai.net/api/projects/p1/game/export';
 
-/** Annie, answering the export with Tune Story's bundle (edited), for the token "annie_pat_ok" only. */
+/** Annie, answering the export with Tune Story's bundle (edited), for TOKEN only. */
 async function annie(page: Page, edit?: (files: Json) => void): Promise<string[]> {
   const bundle = tuneStoryBundle();
   const json: Json = { 'manifest.json': bundle.manifest, ...structuredClone(bundle.json) };
@@ -18,7 +20,7 @@ async function annie(page: Page, edit?: (files: Json) => void): Promise<string[]
     const auth = route.request().headers().authorization ?? '';
     tokens.push(auth);
     const headers = { 'Access-Control-Allow-Origin': '*' };
-    if (auth !== 'Bearer annie_pat_ok') return route.fulfill({ status: 401, headers, json: { error: 'Unauthorized' } });
+    if (auth !== `Bearer ${TOKEN}`) return route.fulfill({ status: 401, headers, json: { error: 'Unauthorized' } });
     const files = Object.entries(json).map(([path, value]) => ({ path, encoding: 'utf8', content: JSON.stringify(value) }));
     return route.fulfill({ headers, json: { files, warnings: [] } });
   });
@@ -32,7 +34,7 @@ test('Playing from Annie', async ({ page }) => {
   await annie(page, (files) => {
     files['content/rooms/coach-station.json'].hint = 'Edited in Annie a moment ago.';
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok');
+  await page.goto(`/#annie=p1&token=${TOKEN}`);
   await expect(page).toHaveURL(/#annie=p1$/);
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
@@ -48,9 +50,9 @@ test('Playing a conversation from Annie with its sheet', async ({ page }) => {
     turns.push(body);
     return { line: 'What can I get you?', options: [], ended: false };
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await page.goto(`/#annie=p1&token=${TOKEN}&room=pub&talk=bartender`);
   await expect(conversation(page)).toContainText('What can I get you?');
-  expect(turns[0]).toMatchObject({ character: 'bartender', annie: { project: 'p1', token: 'annie_pat_ok' } });
+  expect(turns[0]).toMatchObject({ character: 'bartender', annie: { project: 'p1', token: TOKEN } });
 });
 
 test('Playing an act from Annie', async ({ page }) => {
@@ -58,7 +60,7 @@ test('Playing an act from Annie', async ({ page }) => {
   // room unless `&room=` says, with nothing an earlier act gives set.
   await annie(page);
   const second = (tuneStoryBundle().json['content/acts.json'] as Json).acts[1].id as string;
-  await page.goto(`/#annie=p1&token=annie_pat_ok&act=${second}`);
+  await page.goto(`/#annie=p1&token=${TOKEN}&act=${second}`);
   await expect(game(page)).toHaveAttribute('data-act', second);
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
 });
@@ -70,7 +72,7 @@ test("Playing an act from Annie that has its own start room", async ({ page }) =
     files['content/acts.json'].acts[1].start = { room: 'pub' };
   });
   const second = (tuneStoryBundle().json['content/acts.json'] as Json).acts[1].id as string;
-  await page.goto(`/#annie=p1&token=annie_pat_ok&act=${second}`);
+  await page.goto(`/#annie=p1&token=${TOKEN}&act=${second}`);
   await expect(game(page)).toHaveAttribute('data-act', second);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });
@@ -81,7 +83,7 @@ test("Playing from Annie without a character's sheet", async ({ page }) => {
   await annie(page, (files) => {
     delete files['characters/cop.json'];
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok');
+  await page.goto(`/#annie=p1&token=${TOKEN}`);
   await expect(bundleProblem(page)).toContainText('characters/cop.json: is missing');
   await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
 });
@@ -99,13 +101,35 @@ test('Connecting to Annie', async ({ page, problems }) => {
   expect(tokens).toEqual([]);
 
   await page.goto('about:blank');
-  await page.goto('/#annie=p1&token=annie_pat_revoked');
+  await page.goto(`/#annie=p1&token=${REVOKED}`);
   await expect(bundleProblem(page)).toContainText('token was revoked');
   await expect(page.getByRole('link', { name: 'Connect this browser to Annie' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'New game' })).toBeHidden();
   // The browser logs Annie's 401 itself; that one is expected.
   const expected = problems.findIndex((p) => p.includes('status of 401'));
   if (expected >= 0) problems.splice(expected, 1);
+});
+
+test('A link that would replace the connection', async ({ page }) => {
+  // Requirement: Playing from Annie. A link to another project than the one this browser is
+  // connected to changes nothing until it is confirmed.
+  await annie(page);
+  const kept = () => page.evaluate(() => [localStorage.getItem('punland.annie.project.v1'), localStorage.getItem('punland.annie.token.v1')]);
+  await page.goto(`/#annie=p1&token=${TOKEN}`);
+  await expect(page.getByRole('button', { name: 'New game' })).toBeEnabled();
+  expect(await kept()).toEqual(['p1', TOKEN]);
+
+  const asked: string[] = [];
+  page.once('dialog', (dialog) => {
+    asked.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await page.goto('about:blank');
+  await page.goto(`/#annie=p2&token=${REVOKED}`);
+  await expect(page.getByRole('button', { name: 'New game' })).toBeEnabled();
+  expect(asked).toEqual([expect.stringContaining('"p2"')]);
+  expect(new URL(page.url()).hash).toBe('');
+  expect(await kept()).toEqual(['p1', TOKEN]);
 });
 
 test('Fixing a chat in dev mode', async ({ page }) => {
@@ -126,7 +150,7 @@ test('Fixing a chat in dev mode', async ({ page }) => {
     saved.push({ auth: route.request().headers().authorization, body: route.request().postDataJSON() });
     return route.fulfill({ headers, json: { ok: true } });
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await page.goto(`/#annie=p1&token=${TOKEN}&room=pub&talk=bartender`);
   await conversation(page).getByRole('button', { name: /A milk, please/ }).click();
   await expect(conversation(page)).toContainText('Coming right up.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
@@ -160,7 +184,7 @@ test('Fixing a chat in dev mode', async ({ page }) => {
   await editor.getByRole('button', { name: 'Save to Annie' }).click();
   await expect(editor.getByRole('status')).toHaveText('Saved to Annie.');
   expect(saved).toHaveLength(1);
-  expect(saved[0]!.auth).toBe('Bearer annie_pat_ok');
+  expect(saved[0]!.auth).toBe(`Bearer ${TOKEN}`);
   expect(saved[0]!.body.stage).toMatchObject({
     opening: 'What can I get you?',
     topics: expect.arrayContaining([{ ask: 'A milk, please.', reply: 'Coming right up, love.', ends: true, when: [{ not: { has: 'glass-of-milk' } }], gives: [{ set: 'crows-marked', to: true }] }]),
@@ -183,7 +207,7 @@ test('Changing what the story requires and gives', async ({ page }) => {
     return route.fulfill({ headers, json: { ok: true } });
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
-  await page.goto('/#annie=p1&token=annie_pat_ok&act=1&room=pub&talk=bartender');
+  await page.goto(`/#annie=p1&token=${TOKEN}&act=1&room=pub&talk=bartender`);
   await conversation(page).getByRole('button', { name: /Ask for: Milktini/ }).click();
   await expect(conversation(page)).toContainText('The conversation is over.');
   await conversation(page).getByRole('button', { name: 'Edit chat' }).click();
@@ -228,7 +252,7 @@ test('A written reply closes the conversation', async ({ page }) => {
     };
   });
   await page.addInitScript(() => localStorage.setItem('punland.characterAi', 'offline'));
-  await page.goto('/#annie=p1&token=annie_pat_ok&act=star&room=coach-station&talk=cop');
+  await page.goto(`/#annie=p1&token=${TOKEN}&act=star&room=coach-station&talk=cop`);
   await conversation(page).getByRole('button', { name: ask }).click();
   await expect(conversation(page)).toContainText(reply);
   await expect(conversation(page)).toContainText('The conversation is over.');
@@ -258,7 +282,7 @@ test('Fixing a cutscene line in dev mode', async ({ page }) => {
     fixed.push(route.request().postDataJSON());
     return route.fulfill({ headers, json: { ok: true, changed: 1 } });
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub');
+  await page.goto(`/#annie=p1&token=${TOKEN}&room=pub`);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
   await talkTo(page, /^Bartender$/);
   await expect(conversation(page)).toContainText('Evening, kid. Busy night.');
@@ -286,7 +310,7 @@ test('Fixing a line said on picking something up', async ({ page }) => {
     fixed.push(route.request().postDataJSON());
     return route.fulfill({ headers, json: { ok: true, changed: 1 } });
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok&room=coach-station');
+  await page.goto(`/#annie=p1&token=${TOKEN}&room=coach-station`);
   await expect(game(page)).toHaveAttribute('data-scene', 'coach-station');
   await page.getByRole('button', { name: /map stand/i }).first().press('Enter');
   await expect(page.locator('.speech')).toContainText('Punland city map', { timeout: 20_000 });
@@ -321,7 +345,7 @@ test('Fixing a chat that is over', async ({ page }) => {
     saved.push(route.request().postDataJSON());
     return route.fulfill({ headers, json: { ok: true } });
   });
-  await page.goto('/#annie=p1&token=annie_pat_ok&room=pub&talk=bartender');
+  await page.goto(`/#annie=p1&token=${TOKEN}&room=pub&talk=bartender`);
   await conversation(page).getByRole('button', { name: /A milk, please/ }).click();
   await expect(conversation(page)).toContainText('Coming right up.');
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
