@@ -360,13 +360,17 @@ async def _too_many(send: Send) -> None:
 
 
 SECURITY_HEADERS = (
-    (b"strict-transport-security", b"max-age=31536000"),
+    (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
     (b"x-content-type-options", b"nosniff"),
+    (b"content-security-policy", b"frame-ancestors 'none'"),
 )
+NO_STORE = (b"cache-control", b"no-store")
+# Routes whose answers hold a session or a player's save, never to be kept by a cache.
+UNCACHED_PATHS = ("/auth/", "/saves")
 
 
 class SecurityHeaders:
-    """ASGI middleware: HSTS and nosniff on every response."""
+    """ASGI middleware: SECURITY_HEADERS on every response, no-store under UNCACHED_PATHS."""
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -376,10 +380,13 @@ class SecurityHeaders:
             await self.app(scope, receive, send)
             return
 
+        uncached = scope["path"].startswith(UNCACHED_PATHS)
+        added = (*SECURITY_HEADERS, NO_STORE) if uncached else SECURITY_HEADERS
+
         async def with_headers(message: Message) -> None:
             if message["type"] == "http.response.start":
                 names = {k.lower() for k, _ in message.get("headers", [])}
-                extra = [(k, v) for k, v in SECURITY_HEADERS if k not in names]
+                extra = [(k, v) for k, v in added if k not in names]
                 message = {**message, "headers": [*message.get("headers", []), *extra]}
             await send(message)
 
