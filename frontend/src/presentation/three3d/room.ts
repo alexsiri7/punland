@@ -5,7 +5,6 @@ import {
   CircleGeometry,
   CylinderGeometry,
   DirectionalLight,
-  CanvasTexture,
   Color,
   DoubleSide,
   Euler,
@@ -14,7 +13,6 @@ import {
   InstancedMesh,
   type Intersection,
   Light,
-  LinearFilter,
   MathUtils,
   Matrix4,
   Mesh,
@@ -23,12 +21,10 @@ import {
   type Object3D,
   PerspectiveCamera,
   Plane,
-  PlaneGeometry,
   Quaternion,
   Ray,
   Raycaster,
   RingGeometry,
-  SRGBColorSpace,
   Scene,
   SkinnedMesh,
   Sphere,
@@ -40,14 +36,10 @@ import {
   type Expression,
   type FloorPoint,
   type FloorUnits,
-  formatBandSub,
   type Lighting,
-  formatLikes,
   nearestWalkable,
-  pageLikes,
   type Rect,
   type RoomCamera,
-  withBandName,
 } from "../../domain";
 import type {
   AnimationName,
@@ -77,11 +69,7 @@ import {
   type PerformanceSource,
   RoomParticles,
 } from "./particles";
-
-/** The feed's four photo frames on the right-hand Band Page corner (art/blender/feed.py): their centres across and up, and a face's size. */
-const PAGE_FRAME_XS = [0.76, 1.36, 1.96, 2.56] as const;
-const PAGE_FRAME_Y = 1.28;
-const PAGE_FACE_SIZE = 0.34;
+import { type PageStats, SceneSigns } from "./signs";
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -691,44 +679,8 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
-  /** Dynamic band-name sign on the feed's `band-name` node (schema 1.50, #602; `{band}` fallback schema 1.56, #598). */
-  private bandSign: {
-    node: Object3D;
-    center: Vector3;
-    planeWidth: number;
-    planeHeight: number;
-    z: number;
-    hitBox: Box3;
-    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
-    texture: CanvasTexture | null;
-  } | null = null;
-  private bandSignText = "";
-  private followerSubText = "";
-  /** The feed's follower line and its four photo frames, drawn from the band's page (#608). */
-  private page: {
-    node: Object3D;
-    center: Vector3;
-    width: number;
-    height: number;
-    z: number;
-    frames: readonly Vector3[];
-    meshes: Mesh<PlaneGeometry, MeshBasicMaterial>[];
-    /** The like counter's drum window (`like-count`), drawn with the page's likes. */
-    likes: { node: Object3D; center: Vector3; width: number; height: number; z: number } | null;
-  } | null = null;
-  private pageKey = "";
-  private likeCountText = "0";
-  /** Dynamic unread counter on the inbox's `unread-count` split-flap sign (`art/blender/inbox.py`). */
-  private unreadSign: {
-    node: Object3D;
-    center: Vector3;
-    planeWidth: number;
-    planeHeight: number;
-    z: number;
-    mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null;
-    texture: CanvasTexture | null;
-  } | null = null;
-  private unreadCountText = "";
+  /** The scene's live text signs: the feed's band page, the inbox's unread counter. */
+  private signs: SceneSigns | null = null;
   /** Active cartoon Taz-Devil whirlwind building the Band Page in `feed`. */
   private tazBuild: {
     group: Group;
@@ -749,7 +701,6 @@ export class Room {
     sky: Object3D | null;
     baseLights: { light: Light; intensity: number; color: Color }[];
   } | null = null;
-  private disposed = false;
 
   /** What each hotspot is drawn as: the model it places, or its scene model's `hit_<node>`. */
   private readonly hotspots = new Map<string, Object3D>();
@@ -824,9 +775,7 @@ export class Room {
       this.initDoomBelt(model);
       this.initSeenEyes(model);
       this.initDayMode(model);
-      this.initBandSign(model);
-      this.initPage(model);
-      this.initUnreadSign(model);
+      this.signs = new SceneSigns(model);
     }
     this.scene.updateMatrixWorld(true);
     this.key = light(this.scene, this.camera, lit, {
@@ -982,18 +931,7 @@ export class Room {
     room.setUnreadCount(view.unreadCount ?? 0);
     room.setDoomSpeed(view.doomSpeed ?? 1);
     room.updateContactShadows();
-    if (room.page) {
-      room.page.node.visible = false;
-      room.followerSubText = formatBandSub(
-        view.page?.followers ?? 0,
-        view.page?.posts ?? 0,
-      );
-      if (room.page.likes) room.page.likes.node.visible = false;
-      room.likeCountText = formatLikes(
-        view.page?.likes ??
-          pageLikes(view.page?.followers ?? 0, view.page?.posts ?? 0),
-      );
-    }
+    room.signs?.expectPage(view.page ?? { followers: 0, posts: 0 });
     return room;
   }
 
@@ -1004,10 +942,7 @@ export class Room {
    * The models' geometry and materials are shared with Models' loaded copies, which keep them.
    */
   dispose(): void {
-    this.disposed = true;
-    this.disposeBandSignMesh();
-    this.disposePageMeshes();
-    this.disposeUnreadSignMesh();
+    this.signs?.dispose();
     this.disposeTazBuild();
     this.setHover(null);
     this.particles.dispose();
@@ -4495,422 +4430,34 @@ export class Room {
     return this.hotspotNear(screen, reach, settled, options);
   }
 
-  /** Finds the feed scene's `band-name` sign node (`art/blender/feed.py`) for dynamic naming. */
-  private initBandSign(model: Object3D): void {
-    const node = model.getObjectByName("band-name");
-    if (!node) return;
-    model.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(node);
-    if (box.isEmpty()) return;
-    const center = box.getCenter(new Vector3());
-    const size = box.getSize(new Vector3());
-    const planeWidth = Math.min(2.04, Math.max(size.x * 1.32, 1.92));
-    const planeHeight = Math.max(size.y * 1.15, 0.36);
-    const hitWidth = Math.max(planeWidth, 2.15);
-    const hitHeight = Math.max(planeHeight, 0.50);
-    const hitBox = new Box3(
-      new Vector3(
-        center.x - hitWidth / 2,
-        center.y - hitHeight / 2,
-        box.min.z - 0.08,
-      ),
-      new Vector3(
-        center.x + hitWidth / 2,
-        center.y + hitHeight / 2,
-        box.max.z + 0.08,
-      ),
-    );
-    this.bandSign = {
-      node,
-      center,
-      planeWidth,
-      planeHeight,
-      z: box.max.z + 0.006,
-      hitBox,
-      mesh: null,
-      texture: null,
-    };
-  }
-
-  private disposeBandSignMesh(): void {
-    if (!this.bandSign?.mesh) return;
-    this.bandSign.mesh.removeFromParent();
-    this.bandSign.mesh.geometry.dispose();
-    this.bandSign.mesh.material.dispose();
-    this.bandSign.texture?.dispose();
-    this.bandSign.mesh = null;
-    this.bandSign.texture = null;
-  }
-
-  private disposePageMeshes(): void {
-    if (!this.page) return;
-    for (const mesh of this.page.meshes.splice(0)) {
-      mesh.removeFromParent();
-      mesh.geometry.dispose();
-      mesh.material.map?.dispose();
-      mesh.material.dispose();
-    }
-  }
-
-  /**
-   * Draws `{band}` substituted via `withBandName` (`"the band"` fallback when unnamed) on the feed
-   * scene's `band-name` banner, always hiding the static `[BAND NAME]` mesh (schema 1.50 / 1.56, #598).
-   */
+  /** Draws the band's name on the feed's banner (schema 1.50 / 1.56, #598); null while it has none. */
   setBandName(name: string | null): void {
-    const clean = name?.trim() || null;
-    const label = withBandName("{band}", clean ?? undefined).toUpperCase();
-    this.bandSignText = label;
-    const sign = this.bandSign;
-    if (!sign) return;
-    sign.node.visible = false;
-    const renderCanvas = (): HTMLCanvasElement | null => {
-      if (typeof document === "undefined") return null;
-      const canvas = document.createElement("canvas");
-      canvas.width = 1024;
-      canvas.height = 160;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const maxWidth = canvas.width - 48;
-      let fontSize = 116;
-      const fontFor = (px: number) => `400 ${px}px "Bebas Neue", sans-serif`;
-      ctx.font = fontFor(fontSize);
-      const measured = ctx.measureText(label).width;
-      if (measured > maxWidth && measured > 0) {
-        fontSize = Math.max(36, Math.floor((fontSize * maxWidth) / measured));
-        ctx.font = fontFor(fontSize);
-      }
-      ctx.fillStyle = palette.signGold;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4);
-      return canvas;
-    };
-
-    const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.bandSignText !== label || !this.bandSign)
-        return;
-      this.disposeBandSignMesh();
-      const texture = new CanvasTexture(canvas);
-      texture.colorSpace = SRGBColorSpace;
-      texture.minFilter = LinearFilter;
-      texture.magFilter = LinearFilter;
-      texture.needsUpdate = true;
-      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
-      const material = new MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        toneMapped: false,
-      });
-      const mesh = new Mesh(geometry, material);
-      mesh.name = "band-name-text";
-      const parent = sign.node.parent ?? this.scene;
-      parent.updateMatrixWorld(true);
-      const worldPos = new Vector3(sign.center.x, sign.center.y, sign.z);
-      mesh.position.copy(parent.worldToLocal(worldPos));
-      parent.add(mesh);
-      sign.mesh = mesh;
-      sign.texture = texture;
-    };
-
-    const canvas = renderCanvas();
-    if (canvas) {
-      applyTexture(canvas);
-      // Redraw once self-hosted Bebas Neue finishes loading, if it wasn't ready yet.
-      if (typeof document !== "undefined" && document.fonts?.ready) {
-        void document.fonts.ready.then(() => {
-          if (this.disposed || this.bandSignText !== label) return;
-          const refreshed = renderCanvas();
-          if (refreshed) applyTexture(refreshed);
-        });
-      }
-    }
+    this.signs?.setBandName(name);
   }
 
-  /** Finds the feed scene's `follower-sub` line and the photo frames on its fence (`art/blender/feed.py`). */
-  private initPage(model: Object3D): void {
-    const node = model.getObjectByName("follower-sub");
-    if (!node) return;
-    model.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(node);
-    if (box.isEmpty()) return;
-    const size = box.getSize(new Vector3());
-    // The frames' fronts, found by a ray from in front of each one, so they follow the model.
-    const ray = new Raycaster();
-    const frames: Vector3[] = [];
-    for (const x of PAGE_FRAME_XS) {
-      ray.set(
-        new Vector3(x, PAGE_FRAME_Y, box.max.z + 4),
-        new Vector3(0, 0, -1),
-      );
-      const hit = ray
-        .intersectObject(model, true)
-        .find((at) => at.object.visible);
-      if (hit) frames.push(new Vector3(x, PAGE_FRAME_Y, hit.point.z + 0.012));
-    }
-    node.visible = false;
-    // The like counter's static "0" (art/blender/feed.py), replaced by the page's likes.
-    let likes: NonNullable<typeof this.page>["likes"] = null;
-    const count = model.getObjectByName("like-count");
-    if (count) {
-      const at = new Box3().setFromObject(count);
-      if (!at.isEmpty()) {
-        const extent = at.getSize(new Vector3());
-        count.visible = false;
-        likes = {
-          node: count,
-          center: at.getCenter(new Vector3()),
-          width: 0.3,
-          height: Math.max(extent.y * 1.4, 0.16),
-          z: at.max.z + 0.004,
-        };
-      }
-    }
-    this.page = {
-      node,
-      center: box.getCenter(new Vector3()),
-      width: Math.min(2.02, Math.max(size.x * 1.18, 1.85)),
-      height: Math.max(size.y * 1.6, 0.22),
-      z: box.max.z + 0.006,
-      frames,
-      meshes: [],
-      likes,
-    };
-  }
-
-  /** Finds the inbox scene's `unread-count` split-flap sign (`art/blender/inbox.py`). */
-  private initUnreadSign(model: Object3D): void {
-    const node = model.getObjectByName("unread-count");
-    if (!node) return;
-    model.updateMatrixWorld(true);
-    const box = new Box3().setFromObject(node);
-    if (box.isEmpty()) return;
-    const size = box.getSize(new Vector3());
-    this.unreadSign = {
-      node,
-      center: box.getCenter(new Vector3()),
-      planeWidth: Math.max(size.x * 1.18, 1.68),
-      planeHeight: Math.max(size.y * 1.45, 0.34),
-      z: box.max.z + 0.008,
-      mesh: null,
-      texture: null,
-    };
-  }
-
-  private disposeUnreadSignMesh(): void {
-    if (!this.unreadSign?.mesh) return;
-    this.unreadSign.mesh.removeFromParent();
-    this.unreadSign.mesh.geometry.dispose();
-    this.unreadSign.mesh.material.dispose();
-    this.unreadSign.texture?.dispose();
-    this.unreadSign.mesh = null;
-    this.unreadSign.texture = null;
-  }
-
-  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox split-flap counter. */
+  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox's split-flap counter. */
   setUnreadCount(count: number): void {
-    const clean = Math.max(0, Math.floor(Number.isFinite(count) ? count : 0));
-    const label = `${clean} UNREAD`;
-    this.unreadCountText = label;
-    const sign = this.unreadSign;
-    if (!sign) return;
-    sign.node.visible = false;
-    if (typeof document === "undefined") return;
-    const renderCanvas = (): HTMLCanvasElement | null => {
-      const canvas = document.createElement("canvas");
-      canvas.width = 512;
-      canvas.height = 128;
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return null;
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.font = '400 92px "Bebas Neue", sans-serif';
-      ctx.fillStyle = palette.uiText;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, canvas.width / 2, canvas.height / 2 + 4, canvas.width - 28);
-      return canvas;
-    };
-    const applyTexture = (canvas: HTMLCanvasElement) => {
-      if (this.disposed || this.unreadCountText !== label || !this.unreadSign) return;
-      this.disposeUnreadSignMesh();
-      const texture = new CanvasTexture(canvas);
-      texture.colorSpace = SRGBColorSpace;
-      texture.minFilter = LinearFilter;
-      texture.magFilter = LinearFilter;
-      texture.needsUpdate = true;
-      const geometry = new PlaneGeometry(sign.planeWidth, sign.planeHeight);
-      const material = new MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        toneMapped: false,
-      });
-      const mesh = new Mesh(geometry, material);
-      mesh.name = "unread-count-text";
-      const parent = sign.node.parent ?? this.scene;
-      parent.updateMatrixWorld(true);
-      mesh.position.copy(parent.worldToLocal(new Vector3(sign.center.x, sign.center.y, sign.z)));
-      parent.add(mesh);
-      sign.mesh = mesh;
-      sign.texture = texture;
-    };
-    const canvas = renderCanvas();
-    if (canvas) {
-      applyTexture(canvas);
-      if (document.fonts?.ready) {
-        void document.fonts.ready.then(() => {
-          if (this.disposed || this.unreadCountText !== label) return;
-          const refreshed = renderCanvas();
-          if (refreshed) applyTexture(refreshed);
-        });
-      }
-    }
+    this.signs?.setUnreadCount(count);
   }
 
   /** What the inbox's unread split-flap counter currently displays (for tests), or null outside inbox. */
   get unreadCount(): string | null {
-    return this.unreadSign ? this.unreadCountText : null;
+    return this.signs?.unreadCount ?? null;
   }
 
-  /**
-   * Draws the band's page on the feed (#608, #598): its live follower and post line (hiding the
-   * static `follower-sub` mesh), and a face in each photo frame (`faces` are image URLs, the
-   * band's in order; a frame without one keeps its empty "+").
-   */
-  async setPage(
-    page: { followers: number; posts: number; likes?: number },
-    faces: readonly (string | null)[],
-  ): Promise<void> {
-    const at = this.page;
-    if (!at) return;
-    const label = formatBandSub(page.followers, page.posts);
-    this.followerSubText = label;
-    const likes = formatLikes(page.likes ?? pageLikes(page.followers, page.posts));
-    this.likeCountText = likes;
-    at.node.visible = false;
-    if (at.likes) at.likes.node.visible = false;
-    if (typeof document === "undefined") return;
-    const key = JSON.stringify([page.followers, page.posts, likes, faces]);
-    if (key === this.pageKey) return;
-    this.pageKey = key;
-    this.disposePageMeshes();
-    const add = (
-      canvas: HTMLCanvasElement,
-      width: number,
-      height: number,
-      center: Vector3,
-      name: string,
-      parent: Object3D = this.scene,
-    ) => {
-      const texture = new CanvasTexture(canvas);
-      texture.colorSpace = SRGBColorSpace;
-      texture.minFilter = LinearFilter;
-      texture.magFilter = LinearFilter;
-      const material = new MeshBasicMaterial({
-        map: texture,
-        transparent: true,
-        toneMapped: false,
-      });
-      const mesh = new Mesh(new PlaneGeometry(width, height), material);
-      mesh.name = name;
-      parent.updateMatrixWorld(true);
-      mesh.position.copy(parent.worldToLocal(center.clone()));
-      parent.add(mesh);
-      at.meshes.push(mesh);
-    };
-    const pageParent = at.node.parent ?? this.scene;
-    const line = document.createElement("canvas");
-    line.width = 1024;
-    line.height = 96;
-    const ctx = line.getContext("2d");
-    if (ctx) {
-      ctx.font = '400 64px "Bebas Neue", sans-serif';
-      ctx.fillStyle = palette.mutedText;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText(label, line.width / 2, line.height / 2 + 3);
-      add(
-        line,
-        at.width,
-        (at.width * line.height) / line.width,
-        new Vector3(at.center.x, at.center.y, at.z),
-        "follower-text",
-        pageParent,
-      );
-    }
-    if (at.likes) {
-      const likesParent = at.likes.node.parent ?? this.scene;
-      const tally = document.createElement("canvas");
-      tally.width = 256;
-      tally.height = 128;
-      const draw = tally.getContext("2d");
-      if (draw) {
-        draw.font = '400 104px "Bebas Neue", sans-serif';
-        draw.fillStyle = palette.uiGround;
-        draw.textAlign = "center";
-        draw.textBaseline = "middle";
-        draw.fillText(likes, tally.width / 2, tally.height / 2 + 4, tally.width - 16);
-        add(
-          tally,
-          at.likes.width,
-          (at.likes.width * tally.height) / tally.width,
-          new Vector3(at.likes.center.x, at.likes.center.y, at.likes.z),
-          "like-count-text",
-          likesParent,
-        );
-      }
-    }
-    const loads = at.frames.map(async (center, slot) => {
-      const face = faces[slot];
-      if (!face) return;
-      const image = new Image();
-      image.src = face;
-      try {
-        await image.decode();
-      } catch {
-        return;
-      }
-      {
-        if (this.disposed || this.pageKey !== key) return;
-        const canvas = document.createElement("canvas");
-        canvas.width = 256;
-        canvas.height = 256;
-        const draw = canvas.getContext("2d");
-        if (!draw) return;
-        draw.fillStyle = palette.signGold;
-        draw.fillRect(0, 0, 256, 256);
-        draw.drawImage(image, 0, 0, 256, 256);
-        add(
-          canvas,
-          PAGE_FACE_SIZE,
-          PAGE_FACE_SIZE,
-          center,
-          `page-face-${slot}`,
-          pageParent,
-        );
-      }
-    });
-    await Promise.all(loads);
+  /** Draws the band's page on the feed (#608, #598), resolving once its faces (image URLs, the band's in order) are up. */
+  async setPage(page: PageStats, faces: readonly (string | null)[]): Promise<void> {
+    await this.signs?.setPage(page, faces);
   }
 
   /** What the feed's like counter shows (for tests), or null in a room without one. */
   get likeCount(): string | null {
-    return this.page?.likes ? this.likeCountText : null;
+    return this.signs?.likeCount ?? null;
   }
 
   /** What the feed scene's banner signs currently display (for tests). */
-  get feedSign(): {
-    band: string;
-    sub: string;
-    bandNodeVisible: boolean;
-    subNodeVisible: boolean;
-  } | null {
-    if (!this.bandSign && !this.page) return null;
-    return {
-      band: this.bandSignText,
-      sub: this.followerSubText,
-      bandNodeVisible: this.bandSign?.node.visible ?? false,
-      subNodeVisible: this.page?.node.visible ?? false,
-    };
+  get feedSign(): SceneSigns["feedSign"] {
+    return this.signs?.feedSign ?? null;
   }
 
   /** Whether a ray through `screen` hits the feed's `band-name` banner (schema 1.50, #602). */
@@ -4918,19 +4465,16 @@ export class Room {
     screen: ScenePoint,
     view: PerspectiveCamera = this.view,
   ): boolean {
-    const sign = this.bandSign;
-    if (!sign) return false;
-    if (sign.node.parent && !sign.node.parent.visible) return false;
+    const box = this.signs?.bannerBox;
+    if (!box) return false;
     this.aim(screen, view);
-    return this.raycaster.ray.intersectsBox(sign.hitBox);
+    return this.raycaster.ray.intersectsBox(box);
   }
 
   /** Projected scene-pixel bounds of the feed's `band-name` banner, or null if this room has none. */
   bandNameBounds(view: PerspectiveCamera = this.view): Rect | null {
-    const sign = this.bandSign;
-    if (!sign) return null;
-    if (sign.node.parent && !sign.node.parent.visible) return null;
-    return this.projectBox(sign.hitBox, view);
+    const box = this.signs?.bannerBox;
+    return box ? this.projectBox(box, view) : null;
   }
 
   /** The projected bounds of what a hotspot is drawn as, or null if the room draws it as nothing. */

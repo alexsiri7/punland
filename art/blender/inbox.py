@@ -687,7 +687,7 @@ def build_inbox_hotspots(room: Room, wall: float) -> None:
     # Stepped mahogany backing + burnished antique brass outer bezel
     bevel_box(un, (-1.08, 2.26, bz - 0.04), (1.08, 2.98, bz + 0.12), "wainscot", bevel=0.018)
     bevel_box(un, (-1.02, 2.32, bz + 0.06), (1.02, 2.92, bz + 0.17), "brass", bevel=0.016)
-    # Deep crimson oxblood split-flap display face (wide & tall enough for room.ts live canvas!)
+    # Deep crimson oxblood split-flap display face (wide & tall enough for three3d/signs.ts live canvas!)
     bevel_box(un, (-0.94, 2.40, bz + 0.12), (0.94, 2.84, bz + 0.21), "unread-red", bevel=0.010)
     # Subtle split-flap horizontal seam bar behind text + corner brass rivets
     bevel_box(un, (-0.93, 2.612, bz + 0.205), (0.93, 2.628, bz + 0.216), "wainscot", bevel=0.002)
