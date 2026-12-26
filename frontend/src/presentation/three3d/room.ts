@@ -37,6 +37,7 @@ import {
   type FloorPoint,
   type FloorUnits,
   type Lighting,
+  meetingPoint,
   nearestWalkable,
   type Rect,
   type RoomCamera,
@@ -179,6 +180,10 @@ export const SWAY = 0.2;
  * in a boat"), so there is movement, but it is not dizzying.
  */
 export const DRIFT_MS = 1500;
+/** How fast the Doomscroll belt carries its stations towards the DOOM doors at speed 1, in m/s. */
+const DOOM_BELT_MPS = 0.56;
+/** How far off Paws still watches the station he is inspecting go by, in metres. */
+const DOOM_WATCH_M = 1.8;
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
 /**
@@ -654,8 +659,8 @@ export class Room {
     }[];
   } | null = null;
   private doomSpeed = 1;
-  /** Scrolling Doomscroll station currently being walked to or inspected (`timeline.py`). */
-  private doomFocus: string | null = null;
+  /** Scrolling Doomscroll station Paws watches go by while inspecting it (`timeline.py`). */
+  private doomWatch: string | null = null;
   /** The Inbox Lounge's suspicious `SEEN` CRT pupils (`inbox.py`), tracking Paws as Paws moves. */
   private seenEyes: {
     node: Object3D;
@@ -2460,17 +2465,23 @@ export class Room {
     this.doomSpeed = Number.isFinite(speed) && speed > 0 ? speed : 1;
   }
 
-  /** Returns a live floor point right beside a scrolling Doomscroll station, or null for static hotspots. */
-  movingHotspotAt(hotspot: string): FloorPoint | null {
+  /**
+   * A live floor point right beside a scrolling Doomscroll station, or where a `walker` setting off
+   * now meets it; null for static hotspots.
+   */
+  movingHotspotAt(hotspot: string, walker?: { at: FloorPoint; pace: number }): FloorPoint | null {
     const st = this.doomBelt?.stations.find((s) => s.id === hotspot && s.node.visible);
     if (!st) return null;
-    const curX = MathUtils.clamp(st.pivot.x + st.offsetX, -2.65, 2.95);
-    return { x: curX, y: -0.52 };
+    const now = { x: st.pivot.x + st.offsetX, y: -0.52 };
+    const spot = walker
+      ? meetingPoint(now, { x: -DOOM_BELT_MPS * this.doomSpeed, y: 0 }, walker.at, walker.pace)
+      : now;
+    return { x: MathUtils.clamp(spot.x, -2.65, 2.95), y: spot.y };
   }
 
-  /** Pauses the scrolling Doomscroll stations briefly while Paws walks to and inspects `hotspot`. */
-  setDoomFocus(hotspot: string | null): void {
-    this.doomFocus = hotspot;
+  /** Has Paws watch the station `hotspot` go by while inspecting it; the belt scrolls on all the same. */
+  setDoomWatch(hotspot: string | null): void {
+    this.doomWatch = hotspot;
   }
 
   /** Finds the Doomscroll corridor's moving walkway chevrons and cycling feed stations (`art/blender/timeline.py`). */
@@ -2509,6 +2520,7 @@ export class Room {
    * Drives the kinetic Doomscroll corridor (`timeline`):
    * - Belt chevrons scroll leftward toward the crimson DOOM doors.
    * - Feed exhibits glide leftward along the corridor, shrink as DOOM swallows them, and loop back from the right.
+   * - Nothing the player does stops or slows it: not pointing at a station, clicking it or reading it.
    * - Paws continuously walks (or runs when `doomSpeed >= 1.5`) rightward against the belt while idle.
    */
   private animateDoomBelt(dtMs: number): void {
@@ -2516,26 +2528,14 @@ export class Room {
     if (!belt || dtMs <= 0) return;
     const dtS = Math.min(dtMs / 1000, 0.1);
     const speed = this.doomSpeed;
-    const focused =
-      this.doomFocus !== null
-        ? (belt.stations.find((s) => s.id === this.doomFocus && s.node.visible) ?? null)
-        : null;
-    // Pointing at a station never stops the feed; it holds steady only while Paws walks over to one and inspects it.
-    const stationSlow =
-      focused
-        ? 0
-        : this.closeUpOn !== null || this.zoomOn !== null
-          ? 0.25
-          : 1;
-    const beltMps = 0.56 * speed;
-    const chevronRate = focused ? 0.12 : 1;
-    belt.chevronPhase = (belt.chevronPhase + beltMps * chevronRate * dtS) % 0.5;
+    const beltMps = DOOM_BELT_MPS * speed;
+    belt.chevronPhase = (belt.chevronPhase + beltMps * dtS) % 0.5;
     belt.chevrons.position.x = belt.chevronBaseX - belt.chevronPhase;
 
     const minX = -3.15;
     const maxX = 4.35;
     const span = maxX - minX;
-    const stationStep = beltMps * stationSlow * dtS;
+    const stationStep = beltMps * dtS;
     for (const st of belt.stations) {
       if (!st.node.visible) continue;
       st.offsetX -= stationStep;
@@ -2552,20 +2552,10 @@ export class Room {
         s = MathUtils.clamp((maxX - curX) / (maxX - 3.78), 0.06, 1);
       }
       st.scale = s;
-      if (this.storiesRack && st.node === this.storiesRack.node) {
-        this.storiesRack.scrollX = st.offsetX;
-        this.storiesRack.scrollScale = s;
-      } else {
-        st.node.scale.setScalar(s);
-        st.node.position.set(
-          st.basePos.x + (1 - s) * st.pivot.x + st.offsetX,
-          st.basePos.y,
-          st.basePos.z + (1 - s) * st.pivot.z,
-        );
-      }
+      this.placeStation(st, st.offsetX, s);
     }
 
-    // While inspecting a focused station, Paws stands right beside it and faces it; otherwise keep walking against the belt.
+    // Inspecting a station, Paws turns after it as it goes by; once it is well past, or with none, Paws walks on against the belt.
     const playerActor = this.actors.get("player");
     if (
       this.player &&
@@ -2578,12 +2568,11 @@ export class Room {
       this.closeUpOn === null &&
       this.zoomOn === null
     ) {
-      if (focused) {
+      const watched = belt.stations.find((s) => s.id === this.doomWatch && s.node.visible);
+      const dx = watched ? watched.pivot.x + watched.offsetX - this.player.position.x : Infinity;
+      if (watched && Math.abs(dx) <= DOOM_WATCH_M) {
         if (playerActor.clip !== "idle") playerActor.play("idle");
-        const targetX = focused.pivot.x + focused.offsetX;
-        const targetZ = focused.pivot.z;
-        const dx = targetX - this.player.position.x;
-        const dz = targetZ - this.player.position.z;
+        const dz = watched.pivot.z - this.player.position.z;
         if (Math.hypot(dx, dz) > 1e-4) this.turn(this.player, Math.atan2(dx, dz));
       } else {
         const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
@@ -2591,6 +2580,41 @@ export class Room {
         playerActor.setPace(Math.max(0.85, beltMps * 1.45));
         this.turn(this.player, Math.PI / 2);
       }
+    }
+  }
+
+  /** Stands a Doomscroll station `offsetX` along the belt from where the model has it, at `scale`. */
+  private placeStation(
+    st: NonNullable<typeof this.doomBelt>["stations"][number],
+    offsetX: number,
+    scale: number,
+  ): void {
+    const rack = this.storiesRack;
+    if (rack && st.node === rack.node) {
+      rack.scrollX = offsetX;
+      rack.scrollScale = scale;
+      this.placeRack(rack);
+      return;
+    }
+    st.node.scale.setScalar(scale);
+    st.node.position.set(
+      st.basePos.x + (1 - scale) * st.pivot.x + offsetX,
+      st.basePos.y,
+      st.basePos.z + (1 - scale) * st.pivot.z,
+    );
+  }
+
+  /**
+   * Runs `draw` with the Doomscroll stations full size where the model has them, for a photo: the
+   * belt never waits, so the one checked may be halfway into the DOOM doors by now.
+   */
+  withBeltLaidOut<T>(draw: () => T): T {
+    const stations = this.doomBelt?.stations ?? [];
+    for (const st of stations) this.placeStation(st, 0, 1);
+    try {
+      return draw();
+    } finally {
+      for (const st of stations) this.placeStation(st, st.offsetX, st.scale);
     }
   }
 
@@ -2639,6 +2663,11 @@ export class Room {
     if (!rack || !rack.node.visible || dtMs <= 0) return;
     rack.angle =
       (rack.angle + STORIES_SPIN_RAD_S * (dtMs / 1000)) % (Math.PI * 2);
+    this.placeRack(rack);
+  }
+
+  /** Stands the story rack as far round, and as far along the belt, as it is now. */
+  private placeRack(rack: NonNullable<typeof this.storiesRack>): void {
     const q = this.gazeTmpQuat.setFromAxisAngle(UP_AXIS, rack.angle);
     const s = rack.scrollScale;
     rack.node.scale.setScalar(s);

@@ -377,6 +377,7 @@ export {
   easedMs,
   easedSpeed,
   groundLength,
+  meetingPoint,
   NPC_PACE,
   paceIn,
   ROUND_RADIUS,
