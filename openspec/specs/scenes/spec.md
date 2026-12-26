@@ -871,7 +871,7 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: A zoom goes round whoever is in the way
-Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them to a side it is seen from, clear of the walls and the furniture, and SHALL come back out the same way.
+Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them, up to 110 degrees to either side of the room's camera, to where the thing is seen, clear of the walls and the furniture, and SHALL come back out the same way. A zoom on a character, the player or a mirror SHALL NOT go round anyone.
 
 #### Scenario: Round whoever is in the way
 - WHEN the cat rubs a pencil over the notepad on Bark's table, his back to the room's camera, and the camera zooms on the notepad

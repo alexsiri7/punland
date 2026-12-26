@@ -1,6 +1,7 @@
 import {
   BoxGeometry,
   Group,
+  MathUtils,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -11,7 +12,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelId } from "../../src/domain";
 import type { SceneView } from "../../src/presentation/renderer";
 import type { Models } from "../../src/presentation/three3d/models";
@@ -291,15 +292,32 @@ describe("the 3D renderer, close-up", () => {
   describe("on a thing someone may stand in front of", () => {
     // Playtest report 2026-12-26: rubbing the notepad in Bark's flat with the pencil zoomed in on the cat's back.
     const NOTEPAD = new Vector3(0, 0.75, 0);
-    /** A notepad on a table, the player at `player` on the floor, with a wall up `wall` metres to the right if given. */
-    async function table(player: { x: number; z: number }, wall?: number) {
+    // The time that choosing the way round takes is held back from the move: none here, however slow the machine.
+    let choosing = 0;
+    beforeEach(() => {
+      let now = (choosing = 0);
+      vi.spyOn(performance, "now").mockImplementation(() => (now += choosing));
+    });
+    afterEach(() => vi.restoreAllMocks());
+    /** A notepad on a table, the player at `player` on the floor, with a wall `wall` metres to the right and the cop, of `shape`, at `cop` if given. */
+    async function table(
+      player: { x: number; z: number },
+      wall?: number,
+      cop?: { x: number; z: number },
+      shape = character,
+    ) {
       const r = await Room.build(
         {
           room: "flat",
           model: "scene/flat",
           units: "metres",
-          entities: [{ hotspot: "notepad", node: "notepad", visible: true }],
-          player: { model: "character/protagonist", at: player, visible: true },
+          entities: [
+            { hotspot: "notepad", node: "notepad", visible: true },
+            ...(cop
+              ? [{ hotspot: "cop", model: "character/cop", at: { x: cop.x, y: cop.z }, visible: true }]
+              : []),
+          ],
+          player: { model: "character/protagonist", at: { x: player.x, y: player.z }, visible: true },
         } as unknown as SceneView,
         fakeModels({
           "scene/flat": () => {
@@ -320,6 +338,7 @@ describe("the 3D renderer, close-up", () => {
             return scene;
           },
           "character/protagonist": character,
+          "character/cop": shape,
         }),
       );
       r.setZoom("notepad");
@@ -341,18 +360,107 @@ describe("the 3D renderer, close-up", () => {
     });
 
     it("goes round the player when they are in the way, and holds still there", async () => {
-      const r = await table({ x: 0, z: 0.5 });
+      const r = await table({ x: 0, z: 0.3 });
       expect(seen(r)).toBe("hit_notepad");
-      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.1);
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
       const at = r.view.position.clone();
       r.animate(CUT_MS);
       expect(r.view.position.distanceTo(at)).toBeLessThan(1e-3);
     });
 
+    it("swings round him on the way in, and back the same way", async () => {
+      const r = await table({ x: 0, z: 0.3 });
+      /** How far round the notepad the view is from the room's camera, in degrees. */
+      const round = () =>
+        MathUtils.radToDeg(Math.atan2(Math.abs(r.view.position.x), r.view.position.z));
+      const there = round();
+      r.setZoom(null);
+      r.animate(CUT_MS / 2);
+      const out = r.view.position.clone();
+      expect(round()).toBeGreaterThan(there * 0.6);
+      r.animate(CUT_MS);
+      expect(round()).toBeLessThan(1);
+      r.setZoom("notepad");
+      r.animate(CUT_MS / 2);
+      expect(round()).toBeGreaterThan(there * 0.6);
+      expect(r.view.position.distanceTo(out)).toBeLessThan(0.3);
+    });
+
+    it("plays the whole move, however long choosing the way took", async () => {
+      const r = await table({ x: 0, z: 0.3 });
+      r.setZoom(null);
+      r.animate(CUT_MS);
+      const from = r.view.position.clone();
+      choosing = 500;
+      r.setZoom("notepad");
+      // The first frame after comes that much later.
+      r.animate(500);
+      expect(r.view.position.distanceTo(from)).toBeLessThan(1e-3);
+    });
+
+    it("holds still as he moves", async () => {
+      const r = await table({ x: 0, z: 0.3 });
+      r.animate(CUT_MS);
+      const at = r.view.position.clone();
+      r.placePlayer({ x: 2, y: 1 });
+      r.animate(10 * DRIFT_MS);
+      expect(r.view.position.distanceTo(at)).toBeLessThan(1e-2);
+    });
+
+    it("goes round a character too", async () => {
+      const r = await table({ x: 3, z: 1 }, undefined, { x: 0, z: 0.3 });
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
+    });
+
+    it("sees a thing that lies flat from well above", async () => {
+      const r = await table({ x: 0, z: 0.3 });
+      const way = r.view.position.clone().sub(NOTEPAD);
+      expect(MathUtils.radToDeg(Math.asin(way.y / way.length()))).toBeGreaterThan(35);
+    });
+
+    it("goes round someone who stands beside the way but reaches into it", async () => {
+      const wide = () => {
+        const body = character();
+        const arm = new Mesh(new BoxGeometry(0.7, 1, 0.1));
+        arm.position.set(-0.4, 0.5, 0);
+        body.add(arm);
+        return body;
+      };
+      const r = await table({ x: 3, z: 1 }, undefined, { x: 0.55, z: 0.3 }, wide);
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
+    });
+
+    it("goes round a character of many triangles, whichever of them are in the way", async () => {
+      const detailed = () => {
+        const body = new Group();
+        // A finely made thing at his side comes first, then the body that hides the notepad.
+        const flower = new Mesh(new BoxGeometry(0.1, 0.1, 0.1, 4, 4, 4));
+        flower.position.set(0.35, 0.8, 0);
+        body.add(flower, ...character().children);
+        return body;
+      };
+      const r = await table({ x: 3, z: 1 }, undefined, { x: 0, z: 0.3 }, detailed);
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
+    });
+
+    it("leaves a zoom on a character as it is, whoever stands in front", async () => {
+      const looks = async (player: { x: number; z: number }) => {
+        const r = await table(player, undefined, { x: 0, z: -1 });
+        r.setZoom("cop");
+        r.animate(CUT_MS);
+        return r.view.position.clone();
+      };
+      const clear = await looks({ x: 3, z: 1 });
+      expect((await looks({ x: 0, z: 0 })).distanceTo(clear)).toBeLessThan(1e-2);
+    });
+
     it("goes round the side with no wall", async () => {
-      const open = await table({ x: 0, z: 0.5 });
+      const open = await table({ x: 0, z: 0.3 });
       expect(open.view.position.x).toBeGreaterThan(0);
-      const walled = await table({ x: 0, z: 0.5 }, 0.2);
+      const walled = await table({ x: 0, z: 0.3 }, 0.12);
       expect(seen(walled)).toBe("hit_notepad");
       expect(walled.view.position.x).toBeLessThan(0);
     });

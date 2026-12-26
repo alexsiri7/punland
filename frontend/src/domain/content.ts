@@ -1262,8 +1262,8 @@ export type Effect =
   | { show: "player"; at?: FloorPoint }
   /**
    * The camera moves in on a hotspot of the current room (a part of the scene, or a placed
-   * character or object) or on the player ("player"), looking the way the room's camera does,
-   * until a `zoomOut` or the room changes: for a cutscene's close look, such as the Wall of Fame,
+   * character or object) or on the player ("player"), looking the way the room's camera does
+   * (or round the player or a character who hides a thing), until a `zoomOut` or the room changes: for a cutscene's close look, such as the Wall of Fame,
    * or someone's song on a stage.
    */
   | { zoom: HotspotId | "player" }
