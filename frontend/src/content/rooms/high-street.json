@@ -2634,6 +2634,11 @@
           "not": {
             "flag": "colonel-seen"
           }
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
+          }
         }
       ],
       "effects": [
@@ -2659,6 +2664,13 @@
         {
           "say": "Psst. Kitten! Over here. A word about your future.",
           "by": "colonel"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -3.1,
+            "z": -0.8
+          }
         },
         {
           "say": "A pike in a white suit. With a gold chain. That's either a very good sign or a very bad one."
@@ -2765,6 +2777,21 @@
         },
         {
           "wait": 400
+        },
+        {
+          "gesture": "point",
+          "by": "colonel"
+        },
+        {
+          "say": "Kitten! Over here.",
+          "by": "colonel"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -3.1,
+            "z": -0.8
+          }
         },
         {
           "face": "player",

@@ -734,24 +734,17 @@
           }
         },
         {
-          "any": [
-            {
-              "not": {
-                "flag": "pike-out"
-              }
+          "flag": "pike-at",
+          "is": "coach-station"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "pike-out"
             },
-            {
-              "ago": {
-                "flag": "pike-out"
-              },
-              "steps": 1,
-              "of": "day"
-            },
-            {
-              "flag": "pike-at",
-              "is": "coach-station"
-            }
-          ]
+            "steps": 1,
+            "of": "day"
+          }
         }
       ]
     },
@@ -1149,8 +1142,29 @@
           }
         },
         {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
           "not": {
             "flag": "colonel-seen"
+          }
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
           }
         }
       ],
@@ -1183,6 +1197,66 @@
         },
         {
           "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "coach-station"
+        },
+        {
+          "set": "pike-out",
           "to": true
         }
       ]

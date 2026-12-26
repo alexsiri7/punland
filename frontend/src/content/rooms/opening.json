@@ -695,6 +695,11 @@
           "not": {
             "flag": "colonel-seen"
           }
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
+          }
         }
       ],
       "effects": [

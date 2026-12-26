@@ -341,12 +341,15 @@ describe('Act 2 pacing: 3-busk cap, Colonel temptation, cash sinks, synergies & 
   });
 
   it('makes Colonel Tom Pike a big cash/stat temptation that funds shop, ring-light, and trending promo sinks', () => {
-    const atStation = act2Base({
+    const arriving = act2Base({
+      flags: { ...act2Base().flags, arrived: true },
       room: 'coach-station',
       at: { ...content.rooms['coach-station']!.start },
       stats: { ...newGame(content).stats, 'music-quality': 60, lyrics: 60, money: 20, followers: 160 },
       inventory: { carried: ['guitar', 'map', 'found-phone', 'pike-contract'], pickedUp: [] },
     });
+    // Arriving is what puts him at the station for the day.
+    const atStation = play(arriving, [{ type: 'begin' }]).state;
     const signed = play(atStation, [{ type: 'select', item: 'pike-contract' }, { type: 'activate', hotspot: 'colonel' }]).state;
     expect(signed.flags['sold-out']).toBe(true);
     expect(signed.stats.money).toBe(260);
@@ -488,6 +491,51 @@ describe('The Colonel turns up around town with a different temptation in each p
     // Every trick played, he waits at the coach station.
     state = { ...state, day: 5 };
     for (const room of spots) expect(isThere(enter(state, room).state, room)).toBe(room === 'coach-station');
+  });
+
+  it.each([false, true])('keeps to the coach station for the day once he is met there (met before: %s)', (metBefore) => {
+    const start = base();
+    const state = metBefore ? { ...start, flags: { ...start.flags, 'colonel-seen': true } } : start;
+    const met = enter(state, 'coach-station').state;
+    expect(isThere(met, 'coach-station')).toBe(true);
+    for (const room of spots.slice(0, 3)) {
+      const { state: after, events } = enter(met, room);
+      expect(events.some((e) => e.type === 'said' && e.by === 'colonel'), room).toBe(false);
+      expect(isThere(after, room), room).toBe(false);
+    }
+    expect(isThere(enter(met, 'coach-station').state, 'coach-station')).toBe(true);
+  });
+
+  it.each(spots)('does not introduce himself at %s once he has pitched', (room) => {
+    const state = base();
+    const { events } = enter({ ...state, flags: { ...state.flags, 'colonel-pitched': true } }, room);
+    expect(said(events).some((l) => /^Psst\. Kitten!|^A pike in a white suit/.test(l))).toBe(false);
+  });
+
+  it('has Paws at his side for the High Street temptation, whichever way he came in', () => {
+    const colonel = content.rooms['high-street']!.hotspots.find((h) => h.id === 'colonel')!;
+    for (const x of [8.3, 5.5, -0.87]) {
+      for (const seen of [false, true]) {
+        const state = base();
+        const flags = seen ? { ...state.flags, 'colonel-seen': true } : state.flags;
+        const after = play({ ...state, flags, room: 'high-street', at: { x, y: -1.25 } }, [{ type: 'begin' }]).state;
+        expect(after.flags['pike-lured-high-street']).toBe(true);
+        expect(after.at.x).toBeCloseTo(colonel.walkTo.x);
+        expect(after.at.y).toBeCloseTo(colonel.walkTo.y);
+      }
+    }
+  });
+
+  it.each(['sold-out', 'turned-down-colonel'])('says nothing anywhere after %s', (flag) => {
+    for (const room of spots) {
+      for (const seen of [false, true]) {
+        const state = base();
+        const flags = { ...state.flags, [flag]: true, ...(seen ? { 'colonel-seen': true } : {}) };
+        const { events, state: after } = enter({ ...state, flags }, room);
+        expect(events.some((e) => e.type === 'said' && e.by === 'colonel'), room).toBe(false);
+        expect(isThere(after, room), room).toBe(false);
+      }
+    }
   });
 
   it.each(spots)('pitches the contract and takes it signed at %s', (room) => {
