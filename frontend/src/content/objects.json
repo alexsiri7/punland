@@ -514,6 +514,11 @@
       "id": "found-phone",
       "name": "Phone",
       "model": "object/found-phone"
+    },
+    {
+      "id": "omelette-pan",
+      "name": "Omelette in pan",
+      "model": "object/omelette-pan"
     }
   ]
 }
