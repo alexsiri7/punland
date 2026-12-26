@@ -126,3 +126,53 @@ describe("Act 3: the bartender stays upstairs until she knows Paws", () => {
     expect(isPresent(content, state, hotspot("pub", "bartender"))).toBe(true);
   });
 });
+
+/** The lines said when Paws comes into the Holding Pen with these flags. */
+function comingIn(flags: Record<string, boolean>, goals: string[] = []) {
+  const start = afterTheShow("pub", flags);
+  const { state, events } = play(
+    { ...start, room: "bathroom", at: { ...content.rooms.bathroom!.start }, goals: [...start.goals, ...goals] },
+    [{ type: "activate", hotspot: "door" }],
+  );
+  return { state, lines: events.flatMap((e) => (e.type === "said" ? [e.line] : [])) };
+}
+
+describe("Act 3: Bark calls a fan up on stage once Paws has found the rat in the stall", () => {
+  const CALL = "You, come up on stage.";
+  const KEY = "Brass. Same as that padlock.";
+
+  it("not during the show itself, which still sets the rescue going", () => {
+    const base = afterTheShow("pub", {
+      "pass-photo": true,
+      "bark-show-seen": false,
+      "stall-rat-talked": false,
+      "bark-key-seen": false,
+    });
+    const { state, events } = play({ ...base, at: { ...content.rooms.pub!.start }, goals: [...base.goals, "get-pass"] }, [
+      { type: "activate", hotspot: "stairs" },
+    ]);
+    const lines = events.flatMap((e) => (e.type === "said" ? [e.line] : []));
+    expect(state.room).toBe("holding-pen");
+    expect(lines).toContain("Trapped... in the last stall... the last stall!");
+    expect(lines).not.toContain(CALL);
+    expect(state.flags["bark-show-seen"]).toBe(true);
+    expect(state.goals).toContain("go-to-show");
+  });
+
+  it("not when he comes out having only seen the padlock", () => {
+    const { state, lines } = comingIn({ "stall-rat-talked": false, "stall-lock-seen": true, "bark-key-seen": false });
+    expect(lines).not.toContain(CALL);
+    expect(state.flags["bark-key-seen"]).toBe(false);
+  });
+
+  it("when he comes back out after talking to the rat, and he spots the key", () => {
+    const { state, lines } = comingIn({ "stall-lock-seen": true, "bark-key-seen": false });
+    expect(lines.indexOf(CALL)).toBeGreaterThanOrEqual(0);
+    expect(lines.indexOf(KEY)).toBeGreaterThan(lines.indexOf(CALL));
+    expect(state.flags["bark-key-seen"]).toBe(true);
+  });
+
+  it("only once", () => {
+    expect(comingIn({ "stall-lock-seen": true }).lines).not.toContain(CALL);
+  });
+});

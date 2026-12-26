@@ -6115,55 +6115,6 @@
           "wait": 600
         },
         {
-          "say": "You, come up on stage.",
-          "by": "rival",
-          "gesture": "point"
-        },
-        {
-          "move": "fan-radish",
-          "to": {
-            "x": 0.2,
-            "z": -2.75
-          }
-        },
-        {
-          "face": {
-            "x": -0.1,
-            "z": -2.8
-          },
-          "by": "coop-shopper-radish"
-        },
-        {
-          "zoom": "rival"
-        },
-        {
-          "gesture": "take",
-          "by": "coop-shopper-radish"
-        },
-        {
-          "wait": 1800
-        },
-        {
-          "zoomOut": true
-        },
-        {
-          "move": "fan-radish",
-          "to": {
-            "x": -0.85,
-            "z": -0.55
-          }
-        },
-        {
-          "face": {
-            "x": -0.1,
-            "z": -2.8
-          },
-          "by": "coop-shopper-radish"
-        },
-        {
-          "wait": 400
-        },
-        {
           "set": "bark-show-seen",
           "to": true
         },
@@ -6286,7 +6237,7 @@
           "flag": "bark-show-seen"
         },
         {
-          "flag": "stall-lock-seen"
+          "flag": "stall-rat-talked"
         },
         {
           "not": {
@@ -6309,10 +6260,33 @@
           "wait": 1000
         },
         {
+          "say": "You, come up on stage.",
+          "by": "rival",
+          "gesture": "point"
+        },
+        {
+          "move": "fan-radish",
+          "to": {
+            "x": 0.2,
+            "z": -2.75
+          }
+        },
+        {
+          "face": {
+            "x": -0.1,
+            "z": -2.8
+          },
+          "by": "coop-shopper-radish"
+        },
+        {
           "zoom": "rival"
         },
         {
-          "wait": 1500
+          "gesture": "take",
+          "by": "coop-shopper-radish"
+        },
+        {
+          "wait": 1800
         },
         {
           "say": "Brass. Same as that padlock."
@@ -6322,6 +6296,23 @@
         },
         {
           "zoomOut": true
+        },
+        {
+          "move": "fan-radish",
+          "to": {
+            "x": -0.85,
+            "z": -0.55
+          }
+        },
+        {
+          "face": {
+            "x": -0.1,
+            "z": -2.8
+          },
+          "by": "coop-shopper-radish"
+        },
+        {
+          "wait": 400
         },
         {
           "set": "bark-key-seen",
