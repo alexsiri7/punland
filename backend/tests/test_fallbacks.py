@@ -68,7 +68,11 @@ def test_a_quick_failure_is_tried_once_more(caplog: pytest.LogCaptureFixture) ->
         result = turn(client_with(model))
     assert result["line"] == "Evening, kid." and "reason" not in result
     assert len(model.calls) == 2
-    assert "dialogue model failed for bartender (attempt 1): ConnectionError: blip" in caplog.text
+    assert (
+        "dialogue model failed for bartender (attempt 1): ConnectionError at test_fallbacks.py:"
+        in caplog.text
+    )
+    assert "blip" not in caplog.text
 
 
 def test_a_failing_model_answers_canned_with_the_reason(caplog: pytest.LogCaptureFixture) -> None:
@@ -197,3 +201,73 @@ def test_asked_for_milk_she_sets_off_serve_milk() -> None:
     assert result["fired"] == ["serve-milk"]
     assert result["line"] == "One milk, coming up."
     assert "reason" not in result
+
+
+TYPED = "my secret is under the piano"
+QUOTING = {
+    "error": {
+        "type": "invalid_request_error",
+        "code": TYPED,
+        "message": f'cannot read "{TYPED}" at https://router.example/v1?q=piano',
+    }
+}
+
+
+@pytest.mark.parametrize("effort", ["off", "low"])
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize(
+    ("refusal", "logged"),
+    [
+        (json.dumps(QUOTING), "400 type=invalid_request_error"),
+        (json.dumps({"error": f"cannot read {TYPED}"}), "400"),
+        (f"<html>cannot read {TYPED}</html>", "400"),
+    ],
+    ids=["error object", "error string", "not JSON"],
+)
+def test_a_refused_way_of_asking_is_logged_without_the_players_words(
+    effort: str, stream: bool, refusal: str, logged: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/messages") or "reasoning_effort" in request.content.decode():
+            return httpx.Response(400, text=refusal)
+        choice = {"message": {"content": "{}"}, "delta": {"content": "{}"}}
+        if stream:
+            return httpx.Response(200, text=f"data: {json.dumps({'choices': [choice]})}\n\n")
+        return httpx.Response(200, json={"choices": [choice]})
+
+    model = RequestyModel(
+        "k", "m", "https://router.example/v1", httpx.MockTransport(handle), effort=effort
+    )
+    streaming = {"schema_kind": "npc", "on_line_delta": lambda _delta: None} if stream else {}
+    with caplog.at_level(logging.WARNING):
+        assert asyncio.run(model([{"role": "user", "content": TYPED}], **streaming)) == "{}"
+    assert logged in caplog.text
+    assert "piano" not in caplog.text
+
+
+@pytest.mark.parametrize("effort", ["off", "low"])
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize(
+    ("status", "logged"), [(200, "type=invalid_request_error"), (503, "HTTPStatusError: 503")]
+)
+def test_a_failed_call_is_logged_without_the_players_words(
+    effort: str, stream: bool, status: int, logged: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    def handle(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content).get("stream"):
+            event = json.dumps({"type": "error", **QUOTING})
+            return httpx.Response(status, text=f"data: {event}\n\n")
+        return httpx.Response(status, json=QUOTING)
+
+    requesty_model = RequestyModel(
+        "k", "m", "https://router.example/v1", httpx.MockTransport(handle), effort=effort
+    )
+    streaming = {"schema_kind": "npc", "on_line_delta": lambda _delta: None} if stream else {}
+
+    async def model(messages: list[dict[str, Any]], **kwargs: Any) -> Any:
+        return await requesty_model(messages, **{**kwargs, **streaming})
+
+    with caplog.at_level(logging.WARNING):
+        assert turn(client_with(model), reply=TYPED)["reason"] == "unavailable"
+    assert logged in caplog.text
+    assert "piano" not in caplog.text

@@ -1,5 +1,5 @@
 import { expect, test } from './fixtures';
-import { clickHotspot, content, conversation, enterPub, startOutsidePub } from './play';
+import { clickHotspot, content, conversation, enterPub, startOutsidePub, talkTo } from './play';
 import chats from '../../src/content/chats.json' with { type: 'json' };
 
 // Acceptance test for openspec/specs/dialogue/spec.md, "Character AI setting" (#702):
@@ -191,9 +191,12 @@ test('Talking offline with written chats', async ({ page }) => {
   await expect(offline).toBeChecked();
   await page.keyboard.press('Escape');
 
-  await clickHotspot(page, content.bartender);
+  // Through the hotspot's button: in the pub's opening view the middle of the bartender's button can
+  // be the counter in front, and a click there only walks the cat over.
+  await talkTo(page, content.bartender);
   const panel = conversation(page);
-  await expect(panel).toBeVisible();
+  // The cat walks to the bar first, seconds on CI's software rendering.
+  await expect(panel).toBeVisible({ timeout: 30_000 });
   // The cat speaks first: nothing from the character until one of the chat's questions is picked
   // (no AI asked).
   await expect(panel.getByRole('button', { name: /See you around\./ })).toBeVisible();

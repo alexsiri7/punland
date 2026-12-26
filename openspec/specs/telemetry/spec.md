@@ -22,11 +22,15 @@ While a game is played, the game SHALL send the backend play events in small bat
 - THEN the backend refuses them with 401 and keeps nothing
 
 ### Requirement: Active play and errors
-Every minute of active play (the page shown and the player doing something), the game SHALL send a heartbeat naming the act, the room and the goals still open, so time spent stuck on a goal can be counted. Page errors SHALL be sent as play events too.
+Every minute of active play (the page shown and the player doing something), the game SHALL send a heartbeat naming the act, the room and the goals still open, so time spent stuck on a goal can be counted. Page errors SHALL be sent as play events too, by their type and where in the code they came from, never with their text, which can quote what the player typed.
 
 #### Scenario: A minute of play
 - WHEN the player plays for a minute with the page shown
 - THEN a heartbeat names the act, the room and the open goals
+
+#### Scenario: A page error
+- WHEN an error whose text quotes what the player typed reaches the page
+- THEN the play event names the error's type and where in the code it came from, and holds none of its text
 
 ### Requirement: Sharing play data is the player's choice
 The Settings menu SHALL offer "Share play data", on unless the player turns it off. While it is off, the game SHALL send no play events. The choice SHALL be kept for the next visit.

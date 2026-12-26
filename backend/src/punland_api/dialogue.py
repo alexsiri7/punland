@@ -52,7 +52,7 @@ from .conversation import (
 from .dialogue_store import DialogueStore, TurnAllowance
 from .facts import MANY, GameFacts, Id, Name, with_names
 from .limits import BudgetSpent
-from .model import Model, Reply, ToolCall
+from .model import Model, Reply, ToolCall, failure_label
 
 # The longest reply a player may type (PUNLAND_REPLY_MAX_CHARS); the game's input has the same.
 REPLY_MAX = config.REPLY_MAX_CHARS
@@ -594,11 +594,10 @@ async def answer_turn(
             return None, (), None, reason
         except Exception as exc:
             log.warning(
-                "dialogue model failed for %s (attempt %d): %s: %s",
+                "dialogue model failed for %s (attempt %d): %s",
                 character,
                 attempt,
-                type(exc).__name__,
-                str(exc)[:200],
+                failure_label(exc),
             )
             continue
         if answer is not None or fired:
