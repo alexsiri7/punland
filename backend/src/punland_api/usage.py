@@ -16,6 +16,7 @@ import asyncio
 import datetime as dt
 import logging
 from collections.abc import Callable
+from itertools import batched
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql, sqlite
@@ -25,6 +26,8 @@ from .limits import DailyCounter
 from .saves import model_calls
 
 FLUSH_SECONDS = 60.0
+# Three parameters a row: Postgres takes at most 65,535 in one statement, SQLite 32,766.
+ROWS_PER_WRITE = 5_000
 TOTAL = "total"
 ACCOUNT = "account:"
 TURNS = "turns:"
@@ -44,19 +47,18 @@ def save(engine: sa.Engine, day: dt.date, counts: dict[str, int]) -> None:
     """Writes the day's counts (a stored count that is larger stays) and drops earlier days."""
     with engine.begin() as connection:
         connection.execute(sa.delete(model_calls).where(model_calls.c.day < day))
-        if not counts:
-            return
         pg = engine.dialect.name == "postgresql"
         insert = postgresql.insert if pg else sqlite.insert
-        stmt = insert(model_calls).values(
-            [{"day": day, "key": key, "calls": calls} for key, calls in counts.items()]
-        )
         larger = sa.func.greatest if pg else sa.func.max
-        stmt = stmt.on_conflict_do_update(
-            index_elements=[model_calls.c.day, model_calls.c.key],
-            set_={"calls": larger(model_calls.c.calls, stmt.excluded.calls)},
-        )
-        connection.execute(stmt)
+        for rows in batched(counts.items(), ROWS_PER_WRITE):
+            stmt = insert(model_calls).values(
+                [{"day": day, "key": key, "calls": calls} for key, calls in rows]
+            )
+            stmt = stmt.on_conflict_do_update(
+                index_elements=[model_calls.c.day, model_calls.c.key],
+                set_={"calls": larger(model_calls.c.calls, stmt.excluded.calls)},
+            )
+            connection.execute(stmt)
 
 
 def add(connection: sa.Connection, day: dt.date, counts: dict[str, int]) -> dict[str, int]:

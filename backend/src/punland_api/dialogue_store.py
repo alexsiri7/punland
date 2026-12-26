@@ -22,7 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from . import saves
 from .conversation import Conversation
-from .limits import DEV_SITE, DailyCounter
+from .limits import DEV_SITE, DailyCounter, _today
 
 TURNS_PER_DAY = 500
 # Conversations kept in memory while the database can't take them, and players whose turns
@@ -173,7 +173,7 @@ class TurnAllowance:
     def __init__(
         self,
         per_day: int = TURNS_PER_DAY,
-        today: Callable[[], dt.date] = lambda: dt.datetime.now(dt.UTC).date(),
+        today: Callable[[], dt.date] = _today,
         max_players: int = MAX_PLAYERS_COUNTED,
         dev_factor: int = 1,
     ) -> None:

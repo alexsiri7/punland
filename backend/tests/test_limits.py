@@ -502,3 +502,16 @@ def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
     # A smaller count (another container's, during a deploy) never lowers a stored one.
     assert usage.load(engine, today) == {"total": 5, "account:a": 2}
     engine.dispose()
+
+
+def test_every_count_is_kept_when_the_counters_per_account_are_full(tmp_path: Path) -> None:
+    from punland_api import saves, usage
+
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    saves.migrate(engine)
+    today = dt_date(2026, 12, 4)
+    accounts = [str(uuid.uuid4()) for _ in range(20_000)]
+    counts = {"total": 5} | {f"{kind}:{a}": 1 for kind in ("account", "turns") for a in accounts}
+    usage.save(engine, today, counts)
+    assert usage.load(engine, today) == counts
+    engine.dispose()
