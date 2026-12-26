@@ -22,6 +22,39 @@ The game SHALL save progress automatically, for the signed-in Google account (ac
 - WHEN the backend's storage for saves is full and a new player's game autosaves
 - THEN the save is kept in the browser only, and players already saved on the backend keep saving there
 
+### Requirement: The newer save wins
+Where the browser and the backend both hold a save of the account's game, Continue SHALL resume the newer one. When the backend doesn't answer within about 3 seconds, or can't be reached, Continue SHALL go by the browser's copy.
+
+#### Scenario: Played further on another device
+- GIVEN this browser holds an older save than the backend does
+- WHEN the player chooses Continue
+- THEN the game resumes from the backend's save
+
+#### Scenario: The backend is down
+- GIVEN this browser holds a save
+- WHEN the title screen can't reach the backend
+- THEN Continue is offered, and resumes this browser's save
+
+### Requirement: Playing on while saves can't be stored
+While the backend or its database is unavailable, the game SHALL go on, each autosave kept in the browser. A save the backend refused for now or never got SHALL be sent again later, the wait growing with each failure in a row; after six failures it SHALL wait for the next autosave. Characters SHALL go on answering, their conversations held in the backend's memory meanwhile. Once the database answers, the backend SHALL store saves again without a restart.
+
+#### Scenario: The database goes away while playing
+- WHEN the database can't be reached while the player plays
+- THEN the game goes on, saving in the browser, and characters still answer
+
+#### Scenario: The backend comes back
+- GIVEN the backend refused the last save for now
+- WHEN it takes saves again
+- THEN the latest save reaches it without the player doing anything but play on
+
+### Requirement: A new game replaces the old one
+Choosing New game SHALL remove the account's save in this browser, and SHALL have the backend delete the save and the conversations with characters it has stored for the account on that site. The account's game on the other site (dev or production) SHALL stay as it is.
+
+#### Scenario: Starting again
+- GIVEN the backend stores a player's save and what a character remembers of them
+- WHEN the player chooses New game
+- THEN the backend deletes both, and the character talks to them as someone new
+
 ### Requirement: Career stats
 The game SHALL track career stats, at least followers, musicians, practice and instruments, and show them to the player. A `changeStat` MAY add an amount worked out from another stat (times a factor, plus an offset, up to a cap), so rewards grow with the band, the slot or a post's gain.
 
@@ -150,6 +183,21 @@ The game SHALL be divided into acts. Acts 1 to 3 SHALL be the same for every pla
 #### Scenario: Reaching the last act
 - WHEN the player finishes the act before the last
 - THEN the last act that matches their decisions and stats starts
+
+### Requirement: The finale and credits
+Once every top-level goal of an act with no next act is reached, and no conversation or cutscene is under way, the game SHALL show that ending's finale with the credits, offering "Keep exploring" and "Back to title". Escape SHALL do as "Keep exploring". It SHALL show once each time the game is loaded, unless one of those goals is undone and reached again.
+
+#### Scenario: Reaching an ending
+- WHEN the player reaches the last goal of the last act, and the scene it ends in is over
+- THEN that ending's finale and the credits come up over the game
+
+#### Scenario: Keep exploring
+- WHEN the player picks "Keep exploring"
+- THEN the finale closes, the player has control in the room, and it does not come up again as they play on
+
+#### Scenario: Back to title
+- WHEN the player picks "Back to title"
+- THEN the title screen is shown
 
 ### Requirement: Goals of finished acts
 A goal reached in an act that is over SHALL still count for the rest of the game: the game SHALL keep the goals of finished acts, a condition on such a goal being reached, or shown, SHALL hold, and a save SHALL keep them. A game started in a later act SHALL have every goal of the acts before it on its path (from the first act by `next`, the shortest way) reached.
@@ -370,6 +418,18 @@ The game SHALL keep a band with no fixed line-up: content lists the instruments,
 #### Scenario: The band is saved
 - WHEN a game with a band is saved and resumed
 - THEN the same members play the same instruments, and the stats are as they were
+
+### Requirement: How the band is doing, in words
+A line that asks for the band's critique (`{bandCritique:nina}` or `{bandCritique:pano}`), as a rehearsal's does, SHALL say in Nina's or Mr P. Ano's words what goes well in the band as it is now and what doesn't: who shines or struggles, who is unhappy, what is missing. The AI SHALL be told such notes for each of the two the band rehearses with. None SHALL give a stat's number. In a game with weeks, the goals panel SHALL mark an unhappy member "restless".
+
+#### Scenario: A rehearsal with someone on the wrong instrument
+- GIVEN a band member on an instrument they play badly
+- WHEN the band rehearses with Mr P. Ano
+- THEN he says who isn't pulling their weight, with no number in it
+
+#### Scenario: An unhappy member
+- WHEN a band member becomes unhappy
+- THEN their line in the goals panel says "restless"
 
 ### Requirement: An instrument's stage loop
 An instrument MAY name the stage loop it is played with (`clip`, schema 1.37): `strum`, `sing`, `drum`, `keys`, `trumpet`, `bass`, `tambourine` or `bongos`, which a band member placed in the pose `play` plays (scenes spec, "Playing on stage"). The content check SHALL refuse any other.

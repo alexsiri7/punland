@@ -211,6 +211,17 @@ Each reply to the character SHALL be answered with an AI-written line from that 
 - WHEN the player says something to a character
 - THEN the character answers with an improvised line that fits who they are
 
+### Requirement: A line shows before the replies are ready
+When a client asks for a turn as a stream, the backend SHALL send the character's line as soon as it is written, in pieces where it can, and the whole turn once the suggested replies are ready too. The conversation panel SHALL ask for it so and show the line as it comes, and the whole turn's line SHALL take the place of what came before it. A client that doesn't ask SHALL get the whole turn at once.
+
+#### Scenario: Waiting for the replies
+- WHEN the character's line is written and the suggested replies are not
+- THEN the panel shows the line, and the replies follow
+
+#### Scenario: Not asking for a stream
+- WHEN a client asks for a turn as plain JSON
+- THEN it gets the line and the replies together
+
 ### Requirement: Characters pun on who they are
 An improvising character SHALL now and then, not in every line, pun on its own nature (the beetroot cop on root vegetables, a crow on birds and cawing, the bartender on cats), in character, as part of what it says and never instead of it, within the same line length. Each character's sheet MAY name its pun territory. The cat's suggested replies SHALL stay plain: he is from Literal Village.
 
@@ -301,6 +312,23 @@ What picking a suggested reply sets off SHALL be worked out when the reply is ma
 #### Scenario: Asking a stranger's name
 - WHEN the player picks "What's your name?" from a character he hasn't heard named
 - THEN the character's answer says its name, and the game calls it by that name from then on
+
+### Requirement: The cat's replies come from what he knows
+In a turn the server's AI writes, the cat's suggested replies SHALL be written in a call of their own, given only what the cat knows, what the two have said, how the character seems to feel and what it remembers of him, what a reply can set off, and any directions the sheet gives for his replies; never the character's other notes, what it knows or its secrets. A reply that addresses the character by a name he hasn't heard SHALL lose the name.
+
+#### Scenario: A secret on the character's sheet
+- GIVEN a character's sheet holds a secret it has not said
+- WHEN the cat's suggested replies are asked for
+- THEN the secret is not in what the model is given for them
+
+#### Scenario: A name he hasn't heard
+- GIVEN Nina hasn't told the cat her name
+- WHEN the model suggests "Thanks, Nina."
+- THEN the cat is offered "Thanks."
+
+#### Scenario: No replies come
+- WHEN the character's line is written and the call for the replies fails
+- THEN the line still shows, with stock replies
 
 ### Requirement: Speaker colours
 Each character's lines SHALL show in a colour of its own, the same in every room, over the speaker and in the conversation panel with its name; the player's lines SHALL keep the UI's own white, so it is clear who is speaking.
@@ -548,6 +576,17 @@ Characters SHALL remember earlier conversations with the player in the same game
 - WHEN the player talks to a character again
 - THEN the character can refer to what was said before
 
+### Requirement: How a character feels about the player
+In AI chats a character SHALL keep an attitude to the player (cold, annoyed, guarded, neutral, warm, impressed or fond) and its six latest short memories of them, kept with the conversation and told to it in later turns and chats. The panel SHALL show any attitude but neutral by the character's name. The character SHALL be told that its attitude colours how it talks and never holds back what the story needs.
+
+#### Scenario: Winning someone over
+- WHEN the AI answers a turn with the attitude "warm"
+- THEN the panel shows "Warm" by the character's name, and the character is told of it when the player talks to it again
+
+#### Scenario: Something worth remembering
+- WHEN a turn answered by the server's AI notes that the player made a promise
+- THEN the character is told of the promise in a later chat
+
 ### Requirement: Leaving and failure
 The player SHALL be able to leave a conversation at any time, and if the AI is unavailable the game MUST say so in character and let the player keep playing. While a conversation or a cutscene's chat is open, the game SHALL ignore clicks on other characters, hotspots, the floor and doors: only the conversation panel and Leave SHALL be played until the player leaves or the character ends the conversation.
 
@@ -586,6 +625,14 @@ The game MUST limit how many AI dialogue turns one player (a signed-in Google ac
 #### Scenario: Playtesting on the dev site
 - WHEN a collaborator plays on the dev site
 - THEN their turns and AI calls there are counted apart from the live site's, with ten times the live site's allowances for one account and for the day, and spending them neither uses up nor is held to the live site's
+
+### Requirement: The day's AI counts outlast a restart
+The backend SHALL keep the live site's AI calls of the day, for everyone together and for each account, in the database: written about once a minute and as it stops, and read back when it starts. The dev site's counts SHALL be kept in memory only, so a restart begins its day afresh.
+
+#### Scenario: A deploy after the day's budget is spent
+- GIVEN the live site's AI calls for the day are used up
+- WHEN the backend restarts the same day
+- THEN they are still used up until the UTC day ends
 
 ### Requirement: Never silent while a character holds what you need
 When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
@@ -777,6 +824,17 @@ The backend SHALL expose `POST /dialogue/prompt` (a turn's exact messages and to
 - THEN the backend persists the concluded turn in `DialogueStore` so subsequent server or device turns see the full conversation history
 - AND an unparseable device reply with `record: true` leaves `DialogueStore` unchanged so a fallback `POST /dialogue/turn` runs cleanly
 - AND a memory note in the device's reply is not kept
+
+### Requirement: The AI lab
+On the dev site, in the dev Android app and in local builds, `?ai-lab` SHALL open, once signed in, a page that plays the same turn with a character through the server's AI and each on-device model available there, side by side, from a chosen character and game state. A model that isn't available SHALL say so in its own column. The production site and app SHALL have no such page.
+
+#### Scenario: Comparing the models on one turn
+- WHEN a collaborator opens `?ai-lab` on the dev site, picks a character and says something
+- THEN each available model's reply to it shows in its own column
+
+#### Scenario: On the production site
+- WHEN a player opens the production site with `?ai-lab`
+- THEN the title screen is shown as usual
 
 ### Requirement: Character AI setting
 The game's Settings menu SHALL offer a kept "Character AI" choice: the server's AI ("AI chat") by default, a model on the player's device, or "Offline" (written chats, no AI). Options the device can't run SHALL be disabled with their reason, and one that must be downloaded SHALL offer Load. Device turns SHALL run `/dialogue/prompt`, the device model, then `/dialogue/evaluate`, falling back to `/dialogue/turn` on failure, with a badge on the dialogue panel naming the model that answered.

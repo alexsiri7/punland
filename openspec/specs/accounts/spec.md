@@ -81,6 +81,21 @@ The dev site SHALL let only the Google accounts on Annie's list of collaborators
 - WHEN a Google account not on Annie's list signs in on the dev site
 - THEN the page says dev access is for collaborators, and nothing can be played
 
+### Requirement: How long a sign-in lasts
+A sign-in's session SHALL last a set time, 168 hours unless the backend is configured otherwise, and SHALL be accepted only for the site it was issued for, dev or production. Once it is over, the title screen SHALL ask the player to sign in again, and a conversation SHALL say that they have been signed out.
+
+#### Scenario: Coming back after the session is over
+- WHEN a player opens the game after their session's time is over
+- THEN the title screen asks them to sign in, and offers no game until they do
+
+#### Scenario: The session ends during play
+- WHEN a player talks to a character once their session is over
+- THEN the panel says they have been signed out and to sign in again, and the game goes on
+
+#### Scenario: A session for the other site
+- WHEN a request from the dev site carries a production session, or the other way round
+- THEN the backend refuses it with 401
+
 ### Requirement: Limits per account
 The backend SHALL limit each Google account's AI dialogue turns a day, save writes a minute, save size and save slots, on top of the limits per client address and the day's model budget for everyone; each is set by an environment variable.
 
@@ -126,3 +141,14 @@ Deleting SHALL ask for confirmation first, and SHALL then sign this browser out 
 #### Scenario: Deleting doesn't reset the day's limits
 - WHEN a player deletes their data after using some of the day's AI turns
 - THEN the turns used that day still count
+
+### Requirement: The privacy page
+The site SHALL have a public privacy page, open without signing in, on what the game stores about a player, who handles it, how long it is kept, and how to have it deleted. A player SHALL be able to ask for that at the contact address on the game's Google Play listing, and the operator SHALL delete their saves and conversations within 30 days of being asked.
+
+#### Scenario: Reading the privacy page
+- WHEN anyone opens the privacy page without signing in
+- THEN it shows, with how to ask for one's data to be deleted and a link to Your data
+
+#### Scenario: Asking for deletion
+- WHEN a player asks at the contact address for their data to be deleted
+- THEN their saves and conversations are deleted within 30 days
