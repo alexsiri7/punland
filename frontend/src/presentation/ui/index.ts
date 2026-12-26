@@ -17,6 +17,7 @@ import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
+import { createBandLineupView } from './bandLineup';
 import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
 import { createCreditsView } from './credits';
@@ -290,6 +291,7 @@ export function mountUi(
   const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
   const bandName = createBandNamePrompt(doc, session);
+  const bandLineup = createBandLineupView(doc, session, { click: uiClick });
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -310,6 +312,7 @@ export function mountUi(
     fullscreen.element,
     ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
+    bandLineup.trigger,
     createFade(doc, session),
     // Over the fade, under the lines said.
     createCaption(doc, session, () => post.labels()),
@@ -328,6 +331,7 @@ export function mountUi(
     strings.element,
     weekResults.element,
     bandName.element,
+    bandLineup.element,
     ...(report ? [report.element] : []),
     inspector.element,
     credits.element,
@@ -424,6 +428,7 @@ export function mountUi(
     strings.open() ||
     weekResults.open() ||
     bandName.open() ||
+    bandLineup.open() ||
     (report?.isOpen() ?? false) ||
     inspector.open() ||
     credits.open();
@@ -433,6 +438,7 @@ export function mountUi(
     const locked = isLocked();
     conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
+    bandLineup.trigger.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
     reveal.lock(locked);

@@ -118,3 +118,249 @@ export function stageClip(content: Content, band: readonly BandMember[], charact
   const member = band.find((m) => m.character === character);
   return member && Object.hasOwn(content.instruments, member.instrument) ? content.instruments[member.instrument]!.clip : undefined;
 }
+
+/** Identifier used for the protagonist on the Band Lineup stage plot. */
+export const PROTAGONIST_STAGE_ID = 'player' as const;
+
+/**
+ * The six stage positions on the Band Page rearrangement plot: front line (closest to the crowd)
+ * and back line. Order matches left-to-right visual scanning from front to back.
+ */
+export const STAGE_SLOTS = [
+  'front-left',
+  'front-center',
+  'front-right',
+  'back-left',
+  'back-center',
+  'back-right',
+] as const;
+
+export type StageSlot = (typeof STAGE_SLOTS)[number];
+
+/** Human-readable labels for each stage position. */
+export const STAGE_SLOT_LABELS: Readonly<Record<StageSlot, string>> = {
+  'front-left': 'Front Left',
+  'front-center': 'Front Center',
+  'front-right': 'Front Right',
+  'back-left': 'Back Left',
+  'back-center': 'Back Center',
+  'back-right': 'Back Right',
+};
+
+/** Default fill priority when assigning stage positions to performers without a saved slot. */
+const STAGE_SLOT_PRIORITY: readonly StageSlot[] = [
+  'front-center',
+  'front-left',
+  'front-right',
+  'back-center',
+  'back-left',
+  'back-right',
+];
+
+/** Whether `value` is a known stage position id. */
+export function isStageSlot(value: unknown): value is StageSlot {
+  return typeof value === 'string' && (STAGE_SLOTS as readonly string[]).includes(value);
+}
+
+/**
+ * Resolves a complete, collision-free stage position map for the protagonist (`'player'`) and every
+ * current band member (up to `STAGE_SLOTS.length` performers). Valid saved slots are preserved;
+ * unplaced performers fill remaining slots in natural stage priority order.
+ */
+export function resolveStagePositions(
+  band: readonly BandMember[],
+  saved?: Readonly<Record<string, StageSlot>>,
+): Record<string, StageSlot> {
+  const performers = [PROTAGONIST_STAGE_ID, ...band.map((m) => m.character)].slice(0, STAGE_SLOTS.length);
+  const resolved: Record<string, StageSlot> = {};
+  const taken = new Set<StageSlot>();
+
+  if (saved) {
+    for (const id of performers) {
+      const slot = Object.hasOwn(saved, id) ? saved[id] : undefined;
+      if (slot && isStageSlot(slot) && !taken.has(slot)) {
+        resolved[id] = slot;
+        taken.add(slot);
+      }
+    }
+  }
+
+  for (const id of performers) {
+    if (Object.hasOwn(resolved, id)) continue;
+    const free = STAGE_SLOT_PRIORITY.find((s) => !taken.has(s));
+    if (!free) break;
+    resolved[id] = free;
+    taken.add(free);
+  }
+
+  return resolved;
+}
+
+/**
+ * Moves `member` (`'player'` or a recruited character) to `slot`. If another performer already
+ * stands in `slot`, the two swap positions. Returns `null` if `member` is not on stage, `slot` is
+ * invalid, or `member` is already in `slot`.
+ */
+export function moveStageMember(
+  band: readonly BandMember[],
+  saved: Readonly<Record<string, StageSlot>> | undefined,
+  member: string,
+  slot: StageSlot,
+): { positions: Record<string, StageSlot>; swapped?: string } | null {
+  if (!isStageSlot(slot)) return null;
+  const positions = resolveStagePositions(band, saved);
+  if (!Object.hasOwn(positions, member)) return null;
+  const from = positions[member]!;
+  if (from === slot) return null;
+
+  const occupant = Object.entries(positions).find(([id, s]) => id !== member && s === slot)?.[0];
+  const next: Record<string, StageSlot> = { ...positions, [member]: slot };
+  if (occupant !== undefined) {
+    next[occupant] = from;
+    return { positions: next, swapped: occupant };
+  }
+  return { positions: next };
+}
+
+/**
+ * Returns performer ids (`'player'` and band members) ordered by their stage slot (front-left to
+ * back-right). Useful for reflecting stage layout in visual summaries and band page frames.
+ */
+export function orderedStagePerformers(
+  band: readonly BandMember[],
+  saved?: Readonly<Record<string, StageSlot>>,
+): string[] {
+  const positions = resolveStagePositions(band, saved);
+  return STAGE_SLOTS.flatMap((slot) => {
+    const found = Object.entries(positions).find(([, s]) => s === slot)?.[0];
+    return found !== undefined ? [found] : [];
+  });
+}
+
+export type InstrumentFit = 'star' | 'solid' | 'rough' | 'clash';
+
+/** Qualitative fit rating for a character's skill on an instrument (1–5, or 0 if unable). */
+export function instrumentFit(skill: number): InstrumentFit {
+  if (skill >= 4) return 'star';
+  if (skill === 3) return 'solid';
+  if (skill >= 1) return 'rough';
+  return 'clash';
+}
+
+export type InstrumentCheck = { ok: true; skill: number } | { ok: false; skill: 0; reason: string };
+
+/**
+ * Checks whether a character can play `instrument` right now, including story-gated instruments
+ * (e.g. Jimi Hen-dricks won't play lead guitar until her red guitar is redeemed).
+ */
+export function canPlayInstrument(
+  content: Content,
+  state: { flags: Readonly<Record<string, unknown>> },
+  character: string,
+  instrument: string,
+): InstrumentCheck {
+  const charName = Object.hasOwn(content.characters, character) ? content.characters[character]!.name : character;
+  const instName = Object.hasOwn(content.instruments, instrument) ? content.instruments[instrument]!.name : instrument;
+  const plays = playsOf(content, character, instrument);
+  if (!plays) {
+    return { ok: false, skill: 0, reason: `${charName} doesn't play ${instName.toLowerCase()}.` };
+  }
+  if (character === 'jimi-hendricks' && instrument === 'lead-guitar' && state.flags['jimi-plays-lead'] !== true) {
+    return {
+      ok: false,
+      skill: 0,
+      reason: "Jimi won't touch lead guitar until she gets her own red guitar back.",
+    };
+  }
+  return { ok: true, skill: plays.skill };
+}
+
+/**
+ * Instruments relevant to the current band's rack: every instrument at least one recruited band
+ * member can play (or is currently assigned to), in content order.
+ */
+export function playableInstrumentsOfBand(content: Content, band: readonly BandMember[]): string[] {
+  const set = new Set<string>();
+  for (const member of band) {
+    set.add(member.instrument);
+    const plays = Object.hasOwn(content.characters, member.character) ? content.characters[member.character]!.plays : undefined;
+    if (plays) {
+      for (const p of plays) set.add(p.instrument);
+    }
+  }
+  return Object.keys(content.instruments).filter((id) => set.has(id));
+}
+
+export interface BandHarmony {
+  /** Average skill across current band members (0 if solo). */
+  averageSkill: number;
+  /** Whether someone in the band plays drums or hand drums. */
+  hasRhythm: boolean;
+  /** Whether someone in the band plays bass or double bass. */
+  hasBass: boolean;
+  /** Whether someone in the band sings vocals. */
+  hasVocals: boolean;
+  /** Instruments currently played by more than one band member. */
+  duplicates: string[];
+  /** Concise, player-friendly stage verdict line. */
+  verdict: string;
+}
+
+/** Computes live musical harmony and arrangement feedback for the Band Lineup stage UI. */
+export function bandHarmony(
+  content: Content,
+  state: { band: readonly BandMember[]; flags: Readonly<Record<string, unknown>> },
+): BandHarmony {
+  const { band } = state;
+  if (band.length === 0) {
+    return {
+      averageSkill: 0,
+      hasRhythm: false,
+      hasBass: false,
+      hasVocals: false,
+      duplicates: [],
+      verdict: 'Just you and your guitar for now — recruit musicians around Punland to fill the stage.',
+    };
+  }
+
+  let totalSkill = 0;
+  let weakMember: { name: string; instrument: string } | undefined;
+  const counts = new Map<string, number>();
+
+  for (const m of band) {
+    const skill = playsOf(content, m.character, m.instrument)?.skill ?? 0;
+    totalSkill += skill;
+    counts.set(m.instrument, (counts.get(m.instrument) ?? 0) + 1);
+    if (skill <= 2 && !weakMember) {
+      const name = Object.hasOwn(content.characters, m.character) ? content.characters[m.character]!.name : m.character;
+      const inst = Object.hasOwn(content.instruments, m.instrument) ? content.instruments[m.instrument]!.name : m.instrument;
+      weakMember = { name, instrument: inst.toLowerCase() };
+    }
+  }
+
+  const averageSkill = Math.round((totalSkill / band.length) * 10) / 10;
+  const hasRhythm = band.some((m) => m.instrument === 'drums' || m.instrument === 'hand-drums');
+  const hasBass = band.some((m) => m.instrument === 'bass' || m.instrument === 'double-bass');
+  const hasVocals = band.some((m) => m.instrument === 'vocals');
+  const duplicates = [...counts.entries()].filter(([, n]) => n > 1).map(([id]) => id);
+
+  let verdict: string;
+  if (weakMember) {
+    verdict = `${weakMember.name} is rough on ${weakMember.instrument} — try dragging a stronger instrument fit.`;
+  } else if (duplicates.length > 0) {
+    const dupName = Object.hasOwn(content.instruments, duplicates[0]!)
+      ? content.instruments[duplicates[0]!]!.name.toLowerCase()
+      : duplicates[0]!;
+    verdict = `Doubled up on ${dupName} — spreading instruments out makes the sound fuller.`;
+  } else if (band.length >= 2 && !hasRhythm) {
+    verdict = "Nobody's keeping a beat — try putting someone on drums or hand drums.";
+  } else if (band.length >= 2 && !hasBass) {
+    verdict = 'Sound is thin underneath — bass or double bass would anchor the stage.';
+  } else if (averageSkill >= 4) {
+    verdict = 'Electric lineup — everyone is locked in on their best chops!';
+  } else {
+    verdict = 'Solid stage balance. Drag performers or instruments anytime to tweak the sound.';
+  }
+
+  return { averageSkill, hasRhythm, hasBass, hasVocals, duplicates, verdict };
+}

@@ -113,7 +113,15 @@ export function createProgress(doc: Document, session: Session): Progress {
   const band = goalList(doc);
   band.classList.add('goals-band');
   band.setAttribute('aria-label', 'Band');
-  body.append(actName, weekLine, list, asks, band, notes);
+  const arrangeBand = doc.createElement('button');
+  arrangeBand.type = 'button';
+  arrangeBand.className = 'goals-band-arrange';
+  arrangeBand.textContent = 'Arrange stage';
+  arrangeBand.hidden = true;
+  arrangeBand.addEventListener('click', () => {
+    session.dispatch({ type: 'openBandLineup' });
+  });
+  body.append(actName, weekLine, list, asks, band, arrangeBand, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -470,6 +478,7 @@ export function createProgress(doc: Document, session: Session): Progress {
         return entry;
       }),
     );
+    arrangeBand.hidden = session.state.band.length === 0;
   };
 
   render();

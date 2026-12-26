@@ -16,9 +16,11 @@ import {
   isTownClockPaused,
   isVisitingHotspot,
   type ModelId,
+  orderedStagePerformers,
   pageLikes,
   type Pose,
   placedAt,
+  PROTAGONIST_STAGE_ID,
   stageClip,
   statValue,
   RUN_SCALE,
@@ -167,16 +169,30 @@ export const PAGE_FACES = 4;
 export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandPage {
   const { content, state } = session;
   const followers = statValue(content, state, 'followers');
-  const members = state.band.flatMap(({ character }): ModelId[] => {
-    const model = Object.hasOwn(content.characters, character) ? content.characters[character]!.model : undefined;
-    return model ? [model] : [];
-  });
+  const modelOf = (id: string): ModelId | undefined => {
+    if (id === PROTAGONIST_STAGE_ID) return content.protagonist.model;
+    return Object.hasOwn(content.characters, id) ? content.characters[id]!.model : undefined;
+  };
+  const faces = state.bandPositions
+    ? orderedStagePerformers(state.band, state.bandPositions)
+        .flatMap((id) => {
+          const model = modelOf(id);
+          return model ? [model] : [];
+        })
+        .slice(0, PAGE_FACES)
+    : [
+        content.protagonist.model,
+        ...state.band.flatMap(({ character }): ModelId[] => {
+          const model = modelOf(character);
+          return model ? [model] : [];
+        }),
+      ].slice(0, PAGE_FACES);
   const posts = state.songsWritten + statValue(content, state, 'posts');
   return {
     followers,
     posts,
     likes: pageLikes(followers, posts),
-    faces: [content.protagonist.model, ...members].slice(0, PAGE_FACES),
+    faces,
     wears: [...(state.worn ?? [])],
   };
 }
@@ -631,6 +647,7 @@ export async function playGame(
     session.state.talking !== undefined ||
     session.state.chat !== undefined ||
     session.state.namingBand !== undefined ||
+    session.state.arrangingBand !== undefined ||
     session.state.prompting !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;

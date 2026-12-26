@@ -1,3 +1,4 @@
+import type { StageSlot } from './band';
 import type { ChatGift } from './chats';
 import type {
   CharacterId,
@@ -200,6 +201,16 @@ export type Command =
   | { type: 'setBandName'; name: string }
   /** Cancels the band-name prompt without changing `bandName`; any waiting effects continue (schema 1.50). */
   | { type: 'cancelBandName' }
+  /** Opens the interactive Band Lineup / Stage Rearrangement overlay. */
+  | { type: 'openBandLineup' }
+  /** Closes the interactive Band Lineup / Stage Rearrangement overlay. */
+  | { type: 'closeBandLineup' }
+  /** Moves `'player'` or a recruited band member to a stage slot, swapping if occupied. */
+  | { type: 'moveBandMember'; member: string; slot: StageSlot }
+  /** Assigns an instrument to a recruited band member, updating stats and emitting feedback if invalid. */
+  | { type: 'assignBandInstrument'; character: string; instrument: string }
+  /** Swaps the instruments of two recruited band members if both can play each other's instrument. */
+  | { type: 'swapBandInstruments'; a: string; b: string }
   /** The player picks the option numbered `option` of the open `prompt` (schema 1.73). */
   | { type: 'answer'; option: number }
   /** On the string board (schema 1.66): the player ties string between pins `a` and `b`. */
@@ -426,6 +437,14 @@ export type GameEvent =
   | { type: 'bandNamed'; name: string }
   /** The player closed the band-name prompt without saving (schema 1.50). */
   | { type: 'bandNameCancelled' }
+  /** The interactive Band Lineup / Stage Rearrangement overlay opened. */
+  | { type: 'bandLineupOpened' }
+  /** The interactive Band Lineup / Stage Rearrangement overlay closed. */
+  | { type: 'bandLineupClosed' }
+  /** A performer moved to a new stage slot (optionally swapping with another performer). */
+  | { type: 'bandPositionChanged'; member: string; slot: StageSlot; swapped?: string }
+  /** A band member couldn't take an instrument on the lineup board (doesn't play it or story-gated). */
+  | { type: 'bandInstrumentRejected'; character: string; instrument: string; reason: string }
   /** A `connect` string board opened (schema 1.66). */
   | { type: 'stringsShown' }
   /** String tied between two pins a link names: it stays. */

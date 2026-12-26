@@ -1,4 +1,4 @@
-import { type BandMember, isValidBandName, playsOf } from './band';
+import { type BandMember, isStageSlot, isValidBandName, playsOf, PROTAGONIST_STAGE_ID, type StageSlot } from './band';
 import { clampTownMinute, cloneStamp, type Stamp, type Stamps, TOWN_MINUTES_PER_DAY, TOWN_MORNING_MINUTE } from './clock';
 import { MUSICIANS_STAT } from './stats';
 import { type Act, type Content, type Effect, type FlagValue, goalsBefore, goalTree } from './content';
@@ -74,6 +74,8 @@ export interface SaveGame {
   named?: string[];
   /** Who is in the band and what each plays; absent in older saves, and when none are: none. Their raises are in `stats`. */
   band?: BandMember[];
+  /** Stage positions of `'player'` and band members on the Band Page lineup plot; absent in older saves. */
+  bandPositions?: Record<string, StageSlot>;
   /** The player's chosen name for the band (schema 1.50, #602); absent while unnamed. */
   bandName?: string;
   /** The watches that fired once, and what waits to run once nothing is playing (progress spec, "Watches"); none when absent. */
@@ -270,6 +272,7 @@ export function isSaveGame(value: unknown): value is SaveGame {
     (value.named === undefined || isStrings(value.named)) &&
     (value.asked === undefined || isStrings(value.asked)) &&
     (value.band === undefined || isBand(value.band)) &&
+    (value.bandPositions === undefined || isRecordOf(value.bandPositions, isStageSlot)) &&
     (value.bandName === undefined || typeof value.bandName === 'string') &&
     (value.watched === undefined || isStrings(value.watched)) &&
     (value.due === undefined || isStrings(value.due)) &&
@@ -345,6 +348,7 @@ export function toSave(state: GameState, content?: Content): UnstampedSave {
     ...((state.asked ?? []).length > 0 && { asked: [...state.asked!] }),
     ...(state.named !== undefined && { named: [...state.named] }),
     ...(state.band.length > 0 && { band: state.band.map((member) => ({ ...member })) }),
+    ...(state.bandPositions && Object.keys(state.bandPositions).length > 0 && { bandPositions: { ...state.bandPositions } }),
     ...(state.bandName !== undefined && { bandName: state.bandName }),
     ...((state.watched ?? []).length > 0 && { watched: [...state.watched!] }),
     ...((state.due ?? []).length > 0 && { due: [...state.due!] }),
@@ -419,6 +423,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
   const band = (save.band ?? [])
     .filter(({ character, instrument }) => playsOf(content, character, instrument))
     .map(({ character, instrument }) => ({ character, instrument }));
+  const bandPositions = restoreBandPositions(save.bandPositions, band);
   const met: Record<string, Met> = save.met
     ? Object.fromEntries(Object.entries(save.met).map(([id, m]) => [id, { ...m }]))
     : metBefore(save, content);
@@ -461,6 +466,7 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
           named: Object.entries(met).flatMap(([id, m]) => (m.how === 'talked' && Object.hasOwn(content.characters, id) ? [id] : [])),
         }),
     band,
+    ...(bandPositions && { bandPositions }),
     ...(save.bandName !== undefined && isValidBandName(save.bandName) && { bandName: save.bandName.trim() }),
     ...(save.watched && { watched: [...save.watched] }),
     ...(save.due && { due: [...save.due] }),
@@ -511,6 +517,22 @@ export function fromSave(save: UnstampedSave, content: Content): GameState {
       ),
     }),
   };
+}
+
+function restoreBandPositions(
+  saved: Readonly<Record<string, StageSlot>> | undefined,
+  band: readonly BandMember[],
+): Record<string, StageSlot> | undefined {
+  if (!saved) return undefined;
+  const members = new Set([PROTAGONIST_STAGE_ID, ...band.map((m) => m.character)]);
+  const taken = new Set<StageSlot>();
+  const restored: Record<string, StageSlot> = {};
+  for (const [id, slot] of Object.entries(saved)) {
+    if (!members.has(id) || !isStageSlot(slot) || taken.has(slot)) continue;
+    restored[id] = slot;
+    taken.add(slot);
+  }
+  return Object.keys(restored).length > 0 ? restored : undefined;
 }
 
 function cloneStamps(stamps: Stamps | undefined): Stamps | undefined {

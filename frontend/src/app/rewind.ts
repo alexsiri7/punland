@@ -53,7 +53,7 @@ const NOT_AGAIN: ReadonlySet<GameEvent['type']> = new Set<GameEvent['type']>([
 
 /** Whether a panel over the room, which only the player closes, is open: there is no stepping back from under it. */
 function panelOpen(state: GameState): boolean {
-  return Boolean(state.board ?? state.connecting ?? state.namingBand ?? state.prompting ?? state.composing ?? state.weekClosing);
+  return Boolean(state.board ?? state.connecting ?? state.namingBand ?? state.arrangingBand ?? state.prompting ?? state.composing ?? state.weekClosing);
 }
 
 /** Whether these events led to something to go back to: a line, a title card, a room, or a cutscene's next beat. */
