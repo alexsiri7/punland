@@ -61,8 +61,10 @@ tokens and server is part of protecting this game.
 
 What stands between Annie and production:
 
-- **CI, on every sync pull request.** The required `ci` check covers the content validators, unit
-  and e2e tests. They catch a story that is broken, not one that is hostile.
+- **CI, for the folders a sync pull request changes.** The required `ci` check runs the content
+  validators, unit and e2e tests when `frontend/` changes, and the backend's tests when `backend/`
+  does. A sync of character sheets alone changes only `backend/`, so it gets only the backend's
+  tests. All of these catch a story that is broken, not one that is hostile.
 - **The bundle writer, where [`scripts/story-sync.mjs`](../../scripts/story-sync.mjs) is what
   writes the export.** It writes only to the places [`.annie-bundle`](../../.annie-bundle) maps, and
   refuses the whole bundle, before writing anything, if a path would leave them, enter `.git` or go
