@@ -84,6 +84,12 @@ def turn(
     return c.post("/dialogue/turn", headers=PLAYER, json=body)
 
 
+def restore(c: TestClient, conversation: dict, project: str = "p1") -> httpx.Response:
+    ref = {"project": project, "token": TOKEN}
+    body = {"character": "bartender", "annie": ref, "conversation": conversation}
+    return c.post("/dialogue/restore", headers=PLAYER, json=body)
+
+
 def test_a_character_talks_from_its_sheet_in_annie_and_an_edit_shows_soon() -> None:
     model, annie, clock = FakeModel(), Annie(), Clock()
     c = client(model, annie, clock)
@@ -117,6 +123,19 @@ def test_only_annie_tokens_and_project_ids_are_taken() -> None:
     assert annie.requests == []
 
 
+def test_restoring_a_conversation_in_a_game_from_annie() -> None:
+    # Dev mode's step back: the character's next turn there goes on from what was put back.
+    c = client(FakeModel(), Annie(), Clock())
+    told = "My guitar is under the bridge."
+    turn(c, reply="I play the harmonica.")
+    before = turn(c, reply=told).json()["debug"]["before"]
+    assert "harmonica" in json.dumps(before)
+    assert told in json.dumps(turn(c).json()["debug"]["before"])
+
+    assert restore(c, before).status_code == 204
+    assert turn(c).json()["debug"]["before"] == before
+
+
 def test_two_projects_from_annie_with_the_same_character() -> None:
     # Requirement: Playing from Annie. The second project's character remembers nothing of the
     # first's conversation, and the first goes on where it was.
@@ -141,16 +160,7 @@ def test_two_projects_from_annie_with_the_same_character() -> None:
     assert before["history"] == []
     assert told not in asked()
 
-    restored = c.post(
-        "/dialogue/restore",
-        headers=PLAYER,
-        json={
-            "character": "bartender",
-            "annie": {"project": "p2", "token": TOKEN},
-            "conversation": before,
-        },
-    )
-    assert restored.status_code == 204
+    assert restore(c, before, project="p2").status_code == 204
     compose("p2")
     assert told not in asked()
     compose("p1")

@@ -43,6 +43,8 @@ BUNDLE_SITE = "https://punland.interstellarai.net"
 # frontend/src/content/manifest.ts holds the same two; test_bundle_loading.py keeps them equal.
 GAME_ID = r"^[a-z0-9][a-z0-9-]*$"
 GAME_ID_MAX = 40
+# The longest character id a request can name.
+CHARACTER_ID_MAX = 40
 SHEET_FILE = re.compile(r"^characters/([a-z0-9][a-z0-9-]*)\.json$")
 ACTS_FILE = "content/acts.json"
 CHARACTERS_FILE = "content/characters.json"

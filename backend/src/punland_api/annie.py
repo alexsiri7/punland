@@ -18,7 +18,14 @@ from dataclasses import dataclass
 
 import httpx
 
-from .bundles import ACTS_FILE, CHARACTERS_FILE, MAX_SHEETS, SAYS_FILE, SHEET_FILE
+from .bundles import (
+    ACTS_FILE,
+    CHARACTER_ID_MAX,
+    CHARACTERS_FILE,
+    MAX_SHEETS,
+    SAYS_FILE,
+    SHEET_FILE,
+)
 from .characters import (
     Character,
     Deal,
@@ -180,6 +187,9 @@ class AnnieSheets:
             if match is None:
                 continue
             character_id = match[1]
+            if len(character_id) > CHARACTER_ID_MAX:
+                log.warning("annie %s: %s skipped, its id is too long", project, path)
+                continue
             try:
                 sheets[character_id] = character_from(
                     json.loads(file["content"]), character_id, path
