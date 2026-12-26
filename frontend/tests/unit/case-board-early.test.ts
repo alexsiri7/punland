@@ -60,14 +60,45 @@ describe('the case board with photos still to find', () => {
     expect(state.flags['board-pinned']).toBeUndefined();
   });
 
-  it('has no gaps once everything is found', () => {
-    const { state } = look(office(['find-suspect', 'find-motive', 'question-band'], [...BARK, ...REST]));
-    expect(state.connecting?.pins).toHaveLength(11);
-    expect(state.connecting?.missing).toBeUndefined();
+  it.each([
+    ['the paw print', ['clue-print'], []],
+    ['the old page', ['clue-old-songs'], []],
+    ['the alibi', ['clue-alibi'], []],
+    ['the launch flyer', [], ['launch-flyer']],
+  ])('opens with only %s found, giving away nothing of the rest', (_name, flags, items) => {
+    const { state } = look(office(['find-suspect'], flags, items));
+    expect(state.connecting?.pins.length).toBeGreaterThan(0);
+    for (const { id, missing } of state.connecting!.missing!) {
+      expect(missing).toBeTruthy();
+      expect(missing, id).not.toMatch(/bark|beet|juice|cuff|notepad|paw|cheese/i);
+    }
+  });
+
+  it("keeps strings tied early for the detectives' own scene at the board", () => {
+    const early = look(office(['find-suspect', 'find-motive'], [...BARK, ...REST])).state;
+    const tied = apply(content, early, { type: 'tieString', a: 'glass', b: 'carton' }).state;
+    const closed = apply(content, tied, { type: 'closeStrings' }).state;
+    let step = apply(content, { ...closed, goals: [...closed.goals, 'question-band'] }, { type: 'begin' });
+    for (let i = 0; i < 1000 && !step.state.connecting; i++) {
+      step = apply(content, step.state, { type: 'tick', dtMs: 100 });
+    }
+    expect(step.state.connecting?.hotspot).toBeNull();
+    expect(step.state.connecting?.strung).toEqual([['glass', 'carton']]);
+  });
+
+  it('answers a right pair only once all its photos are found', () => {
+    const tie = (rest: string[]) => {
+      const { state } = look(office(['find-suspect', 'find-motive'], [...BARK, ...rest]));
+      return apply(content, state, { type: 'tieString', a: 'print', b: 'bark-print' }).events;
+    };
+    expect(tie(['clue-bark-print'])).toEqual([{ type: 'stringTied', a: 'print', b: 'bark-print' }]);
+    expect(tie(['clue-bark-print', 'clue-alibi'])).toEqual([
+      { type: 'stringTied', a: 'print', b: 'bark-print', proves: 'c5' },
+    ]);
   });
 
   it('is only a cork board before there is any evidence', () => {
-    const { state } = look(office([], []));
+    const { state } = look(office([], [], []));
     expect(state.connecting).toBeUndefined();
   });
 });

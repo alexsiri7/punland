@@ -160,7 +160,7 @@ export interface GameState {
     effects: Effect[];
     hotspot: string | null;
   };
-  /** Partial deduction-board strings kept when closed early, keyed by `<room>/<hotspot>`. */
+  /** Partial deduction-board strings kept when closed early, keyed by `<room>/<its photos' ids>`. */
   savedStrings?: Record<string, [string, string][]>;
   /** The watches without `repeat` that have fired, which never fire again; none when left out. */
   watched?: string[];
