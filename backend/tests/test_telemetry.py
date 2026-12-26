@@ -34,7 +34,8 @@ def rows(database: Settings, table: sa.Table) -> list[dict]:
     engine = saves.connect(database.database_url)
     with engine.connect() as connection:
         found = [
-            dict(r._mapping) for r in connection.execute(sa.select(table).order_by(table.c.id))
+            dict(r._mapping)
+            for r in connection.execute(sa.select(table).order_by(*table.primary_key))
         ]
     engine.dispose()
     return found
@@ -128,6 +129,36 @@ def test_an_odd_event_is_refused(client: TestClient) -> None:
     assert client.post("/telemetry", headers=PLAYER, json=batch(big)).status_code == 422
     many = [{"kind": "room", "t": NOW}] * (telemetry.MAX_EVENTS + 1)
     assert client.post("/telemetry", headers=PLAYER, json=batch(*many)).status_code == 422
+
+
+@pytest.mark.parametrize(
+    ("sent", "t"), [(10**20, 0), (NOW, -(10**20)), (NOW, 10**20)], ids=["sent", "early", "late"]
+)
+def test_a_time_no_clock_shows_is_refused(
+    client: TestClient, database: Settings, sent: int, t: int
+) -> None:
+    body = batch({"kind": "room", "t": t}, sent=sent)
+    assert client.post("/telemetry", headers=PLAYER, json=body).status_code == 422
+    assert rows(database, saves.play_events) == []
+    assert rows(database, saves.model_calls) == []
+
+
+@pytest.mark.parametrize("value", ["NaN", "Infinity", "1e999"])
+@pytest.mark.parametrize("field", ["sent", "t"])
+def test_a_time_that_is_no_number_is_refused(client: TestClient, field: str, value: str) -> None:
+    times = {"sent": "1", "t": "1", field: value}
+    body = (
+        f'{{"session": "s", "game": "g", "sent": {times["sent"]}, '
+        f'"events": [{{"kind": "room", "t": {times["t"]}}}]}}'
+    )
+    headers = {**PLAYER, "Content-Type": "application/json"}
+    assert client.post("/telemetry", headers=headers, content=body).status_code == 422
+
+
+def test_the_widest_times_apart_are_kept(client: TestClient, database: Settings) -> None:
+    body = batch({"kind": "room", "t": 0}, sent=2**53 - 1)
+    assert client.post("/telemetry", headers=PLAYER, json=body).status_code == 204
+    assert len(rows(database, saves.play_events)) == 1
 
 
 def test_events_past_the_day_are_dropped_quietly(

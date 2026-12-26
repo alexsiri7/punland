@@ -6,8 +6,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
 import sqlalchemy as sa
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from . import (
@@ -61,6 +63,12 @@ def default_rules() -> list[limits.Rule]:
         limits.Rule(frozenset({"GET"}), "/dev/", limits.RateLimiter(30, 30)),
         limits.Rule(frozenset({"GET"}), "/dev/report", limits.RateLimiter(5, 5)),
     ]
+
+
+async def _refuse_invalid(request: Request, error: RequestValidationError) -> JSONResponse:
+    """422 without the refused values: a NaN or Infinity among them can't be written as JSON."""
+    detail = [{key: e[key] for key in ("type", "loc", "msg")} for e in error.errors()]
+    return JSONResponse({"detail": detail}, status_code=422)
 
 
 def _migrated(engine: sa.Engine, first: bool = False) -> bool:
@@ -150,6 +158,7 @@ def create_app(
         redoc_url=None,
         openapi_url=None if settings.environment == "production" else "/openapi.json",
     )
+    app.exception_handler(RequestValidationError)(_refuse_invalid)
     # At warning level so it shows in the deploy log (no logging setup raises app loggers to info).
     logger.warning(
         "client addresses from %s",

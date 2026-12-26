@@ -83,12 +83,14 @@ KIND = re.compile(r"^[A-Za-z][A-Za-z0-9_.-]{0,39}$")
 
 Text40 = Annotated[str, Field(min_length=1, max_length=40)]
 Text80 = Annotated[str, Field(min_length=1, max_length=80)]
+# A browser's clock, in milliseconds since the epoch: any whole number JavaScript holds exactly.
+ClientTime = Annotated[int, Field(ge=0, lt=2**53)]
 
 
 class PlayEvent(BaseModel):
     kind: Text40
-    # The client's clock, in milliseconds since the epoch, when it happened.
-    t: int
+    # The client's clock when it happened.
+    t: ClientTime
     data: dict[str, Any] = Field(default_factory=dict)
 
     @field_validator("kind")
@@ -111,7 +113,7 @@ class Batch(BaseModel):
     session: Text40
     game: Text80
     # The client's clock when it sent the batch, to place its events on the server's.
-    sent: int
+    sent: ClientTime
     events: list[PlayEvent] = Field(max_length=MAX_EVENTS)
 
 
