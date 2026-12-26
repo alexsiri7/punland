@@ -12,9 +12,9 @@ The game SHALL show one room at a time, with the player character in it.
 #### Scenario: Opening scene
 - WHEN a new game starts
 - THEN the Arrival plays in the coach station: a coach arrives at a bay and leaves again
-- AND the cat says "Punland." and introduces himself by name
-- AND the beetroot cop tells him the music lot go to The Three Crows, the pub up the road, and to grab a map from the stand
-- AND the player then has control, in the coach station, by the cop
+- AND the cat is glad to be in Punland at last, walks up to the beetroot cop and introduces himself by name
+- AND the Arrival ends by opening an improvised conversation with the cop, who, asked where the musicians go, names The Three Crows and offers to mark it on a free map from the stand
+- AND once the player leaves it they have control, in the coach station, by the cop
 
 ### Requirement: A room bigger than the view
 A room in metres MAY be bigger than one view: its camera SHALL follow the player, panning along the ground from the room's own camera with its height and tilt kept, and SHALL NOT pan while the player is in the middle of the frame. It SHALL stay within the room's bounds, start on the player with no pan, and keep conversations' close-ups and the hotspot buttons where they are drawn while it pans. A room that does not follow keeps its fixed camera.
@@ -312,13 +312,14 @@ Rooms SHALL have exits that take the player to other rooms. The outdoor places (
 
 #### Scenario: The Holding Pen from the street
 - WHEN the player clicks the basement steps outside The Three Crows
-- THEN before all three crows have agreed, the cat says the Holding Pen isn't for him yet, and stays outside
-- AND once they have, he goes down to The Holding Pen (the dog's song plays the first time), and its stairs up lead back to the steps
+- THEN before all three crows have agreed, the cat says the Holding Pen isn't for him yet, and stays outside, unless the bartender has offered him her job trial, whose chores take him down there
+- AND once they have, he goes down to The Holding Pen (the dog's song plays the first time)
+- AND its stairs up lead back to the steps, except while the crowd waits for his first show
 
 #### Scenario: The High Street, by the map
 - WHEN the player opens the map outside The Three Crows and picks the High Street
 - THEN the High Street is shown, with the music shop and the Song Master's intercom, and no signposts
-- AND the Song Master's flyer is inside the music shop, by the counter near Mr P. Ano
+- AND the Song Master's flyer is not out on the street: it is inside the Co-op
 - AND the way back to The Three Crows is the map
 
 #### Scenario: City Hall, by the map
@@ -1384,7 +1385,7 @@ The coach station SHALL be where every new game starts: a street room with the b
 #### Scenario: The coach station
 - WHEN the player is in the coach station
 - THEN the hint reads "Where every dreamer gets off. Free maps by the exit."
-- AND its hotspots are the Beetroot cop, the Map stand, the Departures board and the Way out
+- AND its hotspots include the Beet cop, the Map stand, the Departures board, the Bench and the Way out, and the Coach while it stands at its bay
 
 #### Scenario: Picking up a map
 - WHEN the player picks up a map from the map stand
@@ -1401,7 +1402,7 @@ The coach station SHALL be where every new game starts: a street room with the b
 - AND the way back to the coach station is the map
 
 ### Requirement: The map
-Using the map SHALL open the Map, Punland seen from high above at a slant, where only the places the cat knows about are marked, each by a pin with its icon over its building. The map SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except where a door would hold the cat back: inside the pub before he has heard all three crows, and in the Holding Pen before his first show.
+Using the map SHALL open the Map, Punland seen from high above at a slant, with a pin over each place the cat knows about. It SHALL be the only way between the outdoor places, and SHALL open from any room of the street once The Three Crows is marked on it, except while the story holds the cat where he is: then the cat SHALL say why it stays shut, as in the pub before he has heard all three crows, or in the Holding Pen before his first show.
 
 #### Scenario: Not before the pub is marked
 - WHEN the player uses the map before the beetroot cop has marked The Three Crows on it
@@ -1606,9 +1607,10 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 "Edit chat" SHALL show all the story requires and gives for each of the player's lines it answers, the game's own buttons included, and say when picking it closes the conversation, and SHALL list what else the story does in chats with the character. Each condition and gift SHALL be there to change, add or remove. "Save to Annie" SHALL send each changed list to where the game stores it, and the game being played SHALL follow it from then on. When Annie refuses, the editor SHALL say why.
 
 #### Scenario: Asking for something with the game's own button
-- GIVEN the game is played from Annie, and the player has picked "Ask for: Glass of milk" in a chat with the bartender
+- GIVEN the game is played from Annie, and a character has a trigger that gives an item and has no words of the player's own for asking
+- AND the player has picked its "Ask for: <item>" button in a chat with that character
 - WHEN the player opens "Edit chat"
-- THEN the line shows what the bartender's trigger requires, that it gives the glass of milk, and that it closes the conversation, and the opening line is there once
+- THEN the line shows what the trigger requires, that it gives the item, and that it closes the conversation if it does, and the opening line is there once
 - AND a condition added there is sent to Annie for that trigger, and no written option is made of the line
 
 #### Scenario: Finding what the story does with a character

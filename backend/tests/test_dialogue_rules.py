@@ -142,8 +142,8 @@ def test_character_content_loads() -> None:
         "told-her-name",
         "said-goodnight",
     ]
-    # The Mayor gives a hair of her mane, and the music shop's owner strings the guitar with it
-    # and mends it once paid, by their triggers as the cat chats.
+    # The Mayor asks for a flat key and gives her approval for it, and the music shop's owner
+    # strings the guitar with a hair of her mane and hands it back once paid, by their triggers.
     assert [t.id for t in characters["mayor"].triggers] == ["asked-for-key", "gave-mane"]
     assert [t.id for t in characters["shop-owner"].triggers] == [
         "took-guitar",

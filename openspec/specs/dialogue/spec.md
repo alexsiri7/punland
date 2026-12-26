@@ -455,17 +455,21 @@ A character MAY be told the player's objective and MAY have triggers: each an id
 - WHEN the cop has asked for the map, never giving the way in words, and the cat hands it over in the conversation
 - THEN the cop marks The Three Crows on it, setting off his trigger, and the way out opens the map
 
-#### Scenario: The Mayor gives a hair of her mane
-- GIVEN the cat has asked the Mayor for a hair from her mane, and she has asked whether he is staying or just passing through
-- WHEN he says he is only here for a gig, nothing happens; WHEN he convinces her he is staying in Punland for good
-- THEN she gives him a hair from her mane, setting off her trigger, and "Find a new string" is reached
+#### Scenario: The Mayor gives her approval
+- GIVEN the cat has no flat in Punland
+- WHEN he asks the Mayor for her approval
+- THEN she tells him to rent a flat and bring her the key to it, setting off her trigger, and the goal "Rent a room in Punland" appears
+- AND WHEN he later shows her the key to his flat
+- THEN she gives him her official seal of approval, setting off her other trigger, and the goal of getting a long-standing Punlander's approval is reached
 
 #### Scenario: Mr P. Ano mends the guitar
 - GIVEN the cat has asked Mr P. Ano, the music shop's owner, to fix his broken guitar
 - WHEN he hands it over in the conversation
 - THEN Mr P. Ano takes it in for a repair ticket and says it needs a string, setting off his trigger
 - AND WHEN the cat later hands him the Mayor's hair
-- THEN he strings the guitar with it and hands it back, mended, and "Fix the guitar" is reached
+- THEN he strings the guitar with it, setting off his next trigger, and says it is twenty to collect
+- AND WHEN the cat pays him
+- THEN he hands the guitar back, mended, setting off his last one, and "Fix the guitar" is reached
 
 ### Requirement: Not yet
 While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
@@ -541,26 +545,27 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 
 #### Scenario: The Mayor and Mr P. Ano without the AI
 - GIVEN the AI is unavailable
-- WHEN the player uses the broken guitar (or, with the guitar left at the music shop, its repair ticket) on the Mayor
-- THEN she gives the cat a hair from her mane
-- AND WHEN the player uses the broken guitar on Mr P. Ano, he takes it in for a repair ticket; WHEN the player uses the Mayor's hair on him, he mends the guitar with it, whether the cat left the guitar with him first or brought it with the hair
+- WHEN the player uses the broken guitar on the Mayor, or picks the question about her approval that the conversation offers
+- THEN she asks for the key to a flat of the cat's own
+- AND WHEN the player uses that key on her, she gives the cat her approval
+- AND WHEN the player uses the broken guitar on Mr P. Ano, he takes it in for a repair ticket; WHEN the player uses the Mayor's hair on him, he strings the guitar with it, whether the cat left the guitar with him first or brought it with the hair; WHEN the player then pays him twenty, he hands it back, mended
 
 ### Requirement: Act 1 conversations
 The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL be characters the cat can talk to. What they decide comes through their triggers.
 
 #### Scenario: Talking to the beetroot cop
-- WHEN the player talks to the beetroot cop in the coach station
-- THEN he says the music lot go to The Three Crows, the pub up the road
+- WHEN the player asks the beetroot cop in the coach station where the musicians go
+- THEN he names The Three Crows, but only ever shows the way on a map
 - AND only while the cat has no map, he tells him to grab one from the stand
 - AND talking never marks the map by itself: he marks it once it is handed to him (his trigger)
 
 #### Scenario: Talking to a crow
 - WHEN the player talks to one of the three crows
 - THEN the conversation opens, and one crow is Sheryl Caw
-- AND the first time he talks to any of them, that crow first explains in a cutscene's chat that all three must agree, and the cat answers "Three yeses. Got it."
+- AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks about playing there, that all three must agree, and names all three: a trigger each of them has (`explained-rules`), which only the first to explain sets off
 
 ### Requirement: The bartender's hints
-The bartender SHALL give what she knows as the cat chats, a little at a time, never as a direct answer: the music shop once he has met Sheryl Caw, and a kitchen job and a word with Russell once he shows her the guitar strung with the Mayor's hair. Each SHALL be a trigger whose item sets it off without the AI.
+The bartender SHALL give what she knows a little at a time, and answer what the cat asks outright: the music shop once he needs a guitar string, and a job trial when he asks for work. She SHALL hire him only once its chores are done: connecting the Holding Pen's amps, cleaning its bathroom and passing Gordon Ram-sey's cooking test. Without the AI, the broken guitar used on her gets the music shop, and the conversation offers lines asking for the trial and the job.
 
 #### Scenario: The bartender lets it slip as the cat chats
 - GIVEN the cat has met Russell Caw
@@ -601,7 +606,7 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: The beetroot cop with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the beetroot cop
-- THEN he says "The beetroot cop points his truncheon up the road: The Three Crows, son. And take a map. Move along."
+- THEN he gives a canned line in character that gives no directions: the way to The Three Crows is something he only shows on a map
 
 #### Scenario: The bartender with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the bartender
@@ -671,26 +676,27 @@ When a conversation ends, because the character ended it or the AI didn't answer
 - THEN the drawer is as tall and wide as it was, with the talk in it, and Leave closes it
 
 ### Requirement: Milk at the bar
-The bartender SHALL pour the cat a glass of milk, on the house, when he asks her for milk (her trigger `serve-milk`), once a game; without the AI the conversation offers "Ask for: Glass of milk". Using the glass on its own SHALL drink it, leaving a milk moustache. Asked for another, she SHALL pour nothing: she nods at the glass he holds or, once it's drunk, teases him that it's one a night. Nothing in the story needs it.
+The bartender SHALL pour the cat a Milktini, on the house, when he orders one in Act 1 or 2 (her trigger `serve-milk`), once a game; without the AI the conversation offers the order as a line to say. Using it on its own SHALL drink it. Act 1 needs one for Gordon Ram-sey's omelette: once Gordon has asked for it, the cat SHALL NOT drink one until it passes, and if he has none left she SHALL pour one more (`milk-for-omelette`). Otherwise, asked for another, she SHALL pour nothing.
 
 #### Scenario: Ordering milk
 - GIVEN the cat is talking to the bartender
-- WHEN he asks her for a glass of milk
-- THEN she pours one, setting off her trigger, and "Glass of milk" is in the inventory
+- WHEN he orders a Milktini
+- THEN she pours one, setting off her trigger, and "Milktini" is in the inventory
 
 #### Scenario: Milk without the AI
 - GIVEN the player's AI turns for the day are used up
-- WHEN the player talks to the bartender and picks "Ask for: Glass of milk"
-- THEN she says she pours it, on the house, and "Glass of milk" is in the inventory
+- WHEN the player talks to the bartender and picks the line ordering a Milktini
+- THEN she says she pours it, on the house, and "Milktini" is in the inventory
 
 #### Scenario: Drinking the milk
-- WHEN the player uses the glass of milk
-- THEN it is gone from the inventory and the cat remarks on his milk moustache
+- GIVEN Gordon has not asked the cat for an omelette
+- WHEN the player uses the Milktini
+- THEN it is gone from the inventory and the cat remarks on the drink
 
 #### Scenario: A repeat order
-- GIVEN the bartender has poured the cat his milk
-- WHEN he asks for another
-- THEN she pours nothing, and no second glass is offered without the AI
+- GIVEN the bartender has poured the cat his Milktini, and Gordon has not asked him for an omelette
+- WHEN he orders another
+- THEN she pours nothing, nodding at the one he holds or, once it's drunk, teasing him that it's one a night, and no second one is offered without the AI
 
 ### Requirement: NPCs show how they feel
 A character's line SHALL be said with its `gesture` and `mood` where it has them: from a conversation's line node, a `say` effect, or the AI's turn (which the backend keeps only when valid). The gesture, else the mood's clip, else a beat (a nod for "Yes", a headshake for "No", sometimes a shrug for a question) SHALL play as the line starts; `surprised` shows on the face while the line is up.
