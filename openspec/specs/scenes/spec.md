@@ -194,7 +194,7 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone
 
 ### Requirement: Showing the hotspots, with a hint
-While Space is held, or for about 2.5 seconds after H or the eye button, the game SHALL name every hotspot in view, and the cat, unless walking, SHALL think of a goal to work on. What that needs next, if known (a hotspot, the map, a world's button or the bag), SHALL blink until the player gets an item, reaches a goal, talks, changes room or presses that map or bag. None of it SHALL show in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room").
+While Space is held, or for 2.5 seconds after H or the eye button, the game SHALL name every hotspot in view, and the cat, unless walking, SHALL think of a goal to work on. What that needs next, if known (a hotspot, the map, a world's button or the bag), SHALL blink until the player gets an item, reaches a goal, talks, changes room or presses that map or bag. The three SHALL give no hint in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room").
 
 #### Scenario: Pressing the eye button
 - GIVEN an open goal that something in the room helps with
@@ -208,6 +208,11 @@ While Space is held, or for about 2.5 seconds after H or the eye button, the gam
 #### Scenario: What blinks is out of view
 - WHEN the hotspot a hint points to is past the edge of a wide room's view
 - THEN the arrow at that edge blinks instead
+
+#### Scenario: A cutscene starts while a hotspot blinks
+- GIVEN a hint's hotspot, or the arrow towards it, is blinking
+- WHEN a cutscene starts, or a view that holds the room's input opens
+- THEN the names and that blinking hide while it lasts
 
 ### Requirement: Strangers until they say their name
 A character with a `stranger` description SHALL be called by it (on hover, on its button and over the conversation panel) until a line the player hears says its name or first name, and by its name from then on, also when the game is resumed. A character without one SHALL be called by its name from the start. In a conversation, a character whose name the player hasn't heard SHALL be told so, so that it introduces itself.
