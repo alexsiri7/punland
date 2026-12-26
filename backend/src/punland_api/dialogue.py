@@ -745,7 +745,7 @@ async def _load_turn_context(
 
 def _conversation_key(body: TurnRequest, game: str, character: Character) -> str:
     return (
-        annie_sheets.conversation_key(character.id)
+        annie_sheets.conversation_key(body.annie.project, character.id)
         if body.annie is not None
         else conversation_key(game, character.id)
     )
@@ -1000,9 +1000,9 @@ def router(
         How dev mode's step back makes a character forget a chat that was undone. Dev site only.
         """
         dev_only(account)
-        # The key goes by the character's id alone, so the sheets needn't be read.
+        # The key needs only ids, so the sheets needn't be read.
         key = (
-            annie_sheets.conversation_key(body.character)
+            annie_sheets.conversation_key(body.annie.project, body.character)
             if body.annie is not None
             else conversation_key(body.game or TUNE_STORY, body.character)
         )

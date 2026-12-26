@@ -313,7 +313,7 @@ def router(
             if pick.kind != "character" or pick.id not in sheets:
                 continue
             key = (
-                annie_sheets.conversation_key(pick.id)
+                annie_sheets.conversation_key(body.annie.project, pick.id)
                 if body.annie is not None
                 else conversation_key(game, pick.id)
             )

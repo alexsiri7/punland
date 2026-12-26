@@ -61,6 +61,10 @@ The dev site (https://punland-dev.pages.dev) SHALL play a game straight from Ann
 - WHEN a conversation is played in a game from Annie
 - THEN the character talks from its sheet in Annie's export, and an edit to it shows within seconds
 
+#### Scenario: Two projects from Annie with the same character
+- WHEN the author talks with a character in a game from one Annie project, then with the character of the same id in another project's game
+- THEN the second remembers nothing of the first conversation, and the first goes on where it was
+
 #### Scenario: Playing an act from Annie
 - WHEN the dev site opens with an Annie project and an act, with or without a room
 - THEN a new game starts in that act, in that room or else the act's own `start` room (at its point, or the room's start) or else the game's start room, with every goal of the acts before it on its path reached, what the act's `startWith` says it begins with and nothing else an earlier act gives, and the act's opening (its `onStart`) first when the link names no cutscene; an act the game hasn't, or a `startWith` that contradicts itself, is refused
