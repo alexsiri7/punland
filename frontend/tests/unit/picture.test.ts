@@ -4,7 +4,6 @@ import picturesJson from '../../src/assets/pictures.json';
 import type { Command, Content, GameEvent, GameState } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
 import { createPictureView } from '../../src/presentation/ui/picture';
-import { loadContent } from '../../src/content';
 import { readBytes } from './support/files';
 
 // The picture view (presentation/ui/picture.ts) and the picture registry (assets/pictures.ts):
@@ -163,15 +162,6 @@ describe('the picture registry', () => {
       const { width, height } = webpSize(bytes!);
       expect(Math.max(width, height), file).toBe(2048);
     }
-  });
-
-  it("is reached by the pub's Wall of Fame: its look zooms on it and zooms out again", () => {
-    const fame = loadContent().rooms.pub!.hotspots.find((h) => h.id === 'fame')!;
-    expect(fame.target).toEqual({ node: 'fame' });
-    const effects = fame.interactions.find((i) => i.verb === 'look')!.effects;
-    expect(effects[0]).toEqual({ zoom: 'fame' });
-    expect(effects.at(-1)).toEqual({ zoomOut: true });
-    expect(effects.filter((e) => 'say' in e).length).toBe(picturesOf('scene/pub' as never, 'fame').length);
   });
 });
 

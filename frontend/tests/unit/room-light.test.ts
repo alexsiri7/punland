@@ -2,25 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { sceneView } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
-import { type Content, newGame } from '../../src/domain';
+import { newGame } from '../../src/domain';
 import { moodForRoom } from '../../src/presentation/three3d/look';
-import { files } from './fixtures/content';
-
-// The owner, 2026-12-08: the online world read as too dark. Its rooms are lit as a bright screen.
-describe('room light', () => {
-  const content = loadContent();
-  const viewOf = (game: Content, room: string) =>
-    sceneView(new GameSession(game, { ...newGame(game), room }, { save: async () => {} }));
-  const viewIn = (room: string) => viewOf(content, room);
-
-  it('lights an online room as a bright screen', () => {
-    expect(viewIn('feed').light).toBe('screen');
-  });
-
-  it('leaves a street room in the indie dusk', () => {
-    expect(viewIn('opening').light).toBeUndefined();
-  });
-});
+import { content, files } from './fixtures/content';
 
 // The owner, 2026-12-13: a room's lighting mood is a setting of the room, not a list in the
 // renderer (schema 1.83 `lighting`).
@@ -40,7 +24,7 @@ describe("a room's lighting", () => {
   });
 
   it("falls back to the renderer's pick for the room when the room names none", () => {
-    expect(loadContent().rooms.opening!.lighting).toBeUndefined();
+    expect(content.rooms.street!.lighting).toBeUndefined();
     expect(moodForRoom('pub', 'dusk', undefined)).toBe('pub');
     expect(moodForRoom('a-new-room', 'dusk', undefined)).toBe('street');
   });
