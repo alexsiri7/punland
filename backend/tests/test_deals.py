@@ -13,14 +13,8 @@ from punland_api.annie import AnnieSheets
 from punland_api.app import create_app
 from punland_api.bundles import BundleSheets
 from punland_api.characters import Character, Deal, attach_deals, character_from, deals_from_content
-from punland_api.conversation import (
-    Conversation,
-    conclude,
-    fire_tool,
-    offered_triggers,
-    prepare,
-    scripted,
-)
+from punland_api.conversation import Conversation, conclude, fire_tool, prepare, scripted
+from punland_api.eligibility import offered_triggers
 from punland_api.facts import DealFact, GameFacts
 from punland_api.model import Reply, ToolCall
 

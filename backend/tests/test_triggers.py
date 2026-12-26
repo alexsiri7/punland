@@ -282,7 +282,7 @@ def test_the_shop_owner_is_offered_his_triggers_in_either_order(
     # Dialogue spec, "Objectives and triggers": the music shop's owner mends the guitar with the
     # Mayor's hair, the guitar left with him first or brought with the hair.
     from punland_api.characters import load_characters
-    from punland_api.conversation import offered_triggers
+    from punland_api.eligibility import offered_triggers
 
     owner = load_characters()["shop-owner"]
     # The 20 the chef gave for the ingredients pays for the repair.
@@ -294,7 +294,7 @@ def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
     # Dialogue spec, "Objectives and triggers": without a flat key the Mayor asks for one;
     # once the cat has the flat key, she grants her official seal of approval, once.
     from punland_api.characters import load_characters
-    from punland_api.conversation import offered_triggers
+    from punland_api.eligibility import offered_triggers
 
     mayor = load_characters()["mayor"]
     no_key = GameFacts(carrying=["broken-guitar", "map"], act="1")
@@ -514,7 +514,8 @@ def test_a_game_sending_no_facts_gets_every_gated_triggers_not_yet(
 
 
 def test_not_yet_is_omitted_when_spent_or_no_entry_holds_and_keeps_objective_open() -> None:
-    from punland_api.conversation import OBJECTIVE_DONE, objective_done
+    from punland_api.conversation import OBJECTIVE_DONE
+    from punland_api.eligibility import objective_done
 
     elvis = _elvis(extra_trigger=False)
     below = GameFacts(stats={"score": 100}, talked=["bartender"], spent=[], pending=[])

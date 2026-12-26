@@ -10,7 +10,8 @@ questions it can't answer so it never invents one, and told what the cat already
 import pytest
 
 from punland_api.characters import character_from
-from punland_api.conversation import Conversation, objective_done, offered_triggers, prepare
+from punland_api.conversation import Conversation, prepare
+from punland_api.eligibility import objective_done, offered_triggers
 from punland_api.facts import GameFacts
 
 BARTENDER = character_from(

@@ -28,7 +28,8 @@ from punland_api.characters import (
     deals_from_content,
     gives_hints_from_content,
 )
-from punland_api.conversation import Conversation, hints_brief, prepare, unlocked_hints
+from punland_api.conversation import Conversation, hints_brief, prepare
+from punland_api.eligibility import unlocked_hints
 from punland_api.facts import DealFact, GameFacts, Objective, Stamp, Stamps
 
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94")
