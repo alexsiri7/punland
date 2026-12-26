@@ -370,7 +370,10 @@ UNCACHED_PATHS = ("/auth/", "/saves")
 
 
 class SecurityHeaders:
-    """ASGI middleware: SECURITY_HEADERS on every response, no-store under UNCACHED_PATHS."""
+    """ASGI middleware: SECURITY_HEADERS on every response, no-store under UNCACHED_PATHS.
+
+    Except an unhandled exception's 500, which Starlette sends from outside all app middleware.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
