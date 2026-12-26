@@ -13,7 +13,8 @@ rebuilt keeps its camera; content still in scene pixels writes them {x, y}, seen
 
 A set is closed (#232). The game films a room from more than `cam_main`: a conversation's
 close-up looks across it from behind the player's head, turned up to 90 degrees from `cam_main`
-(`twoShot()` in frontend/src/presentation/three3d/room.ts), and the zoom effect dollies in. So
+(`twoShot()` in frontend/src/presentation/three3d/room.ts), and the zoom effect dollies in,
+or goes round whoever stands in front of the thing, up to 110 degrees to either side. So
 an interior is a closed box, `Room.shell()`: the back wall, both side walls, a ceiling over the
 whole floor and a plain front wall behind `cam_main`. Every surface `cam_main` sees carries on
 MARGIN metres past its frame's sides (`Room.sides()`), and the side wall the close-ups face is

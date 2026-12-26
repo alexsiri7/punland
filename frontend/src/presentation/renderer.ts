@@ -303,7 +303,7 @@ export interface Renderer {
   setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void;
   /**
    * Moves the camera in on a hotspot or the player ("player") (a `zoom` effect), looking the way the room's camera does,
-   * or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
+   * but round the player or a character who hides it, or with null back out; a zoom outranks a close-up. The next room drawn starts zoomed out.
    * With `dolly` (ms), a dolly zoom on its face instead (a `dollyZoom` effect): the camera backs
    * away as the lens narrows, so the face keeps its size while the room behind it stretches.
    */
