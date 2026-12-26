@@ -1,4 +1,4 @@
-"""The published privacy policy names who the models come from and how long play data is kept."""
+"""The published privacy policy names who the models come from and how long play data and feedback are kept."""
 
 import re
 from pathlib import Path
@@ -35,3 +35,7 @@ def test_the_policy_names_each_default_models_provider(model: str, role: str) ->
 def test_the_policy_states_how_long_play_data_is_kept() -> None:
     # Said twice: under "Play data" and under "How long we keep it".
     assert stated(r"play data (?:is deleted )?after (\d+) days") == [str(telemetry.RETAIN_DAYS)] * 2
+
+
+def test_the_policy_states_how_long_feedback_is_kept() -> None:
+    assert stated(r"feedback after (\d+) days") == [str(telemetry.FEEDBACK_RETAIN_DAYS)]
