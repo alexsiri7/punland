@@ -194,11 +194,17 @@ def collect(content: Path = CONTENT) -> list[Group]:
     return groups
 
 
+def _git_ref(value: str) -> str:
+    if value.startswith("-"):
+        raise argparse.ArgumentTypeError(f"{value!r} is not a git ref")
+    return value
+
+
 def old_lines(since: str, content: Path = CONTENT) -> set[str]:
     """The line texts the content held at git ref `since`, to review only what is new."""
     rel = content.relative_to(REPO).as_posix()
     out = subprocess.run(  # noqa: S603
-        ["git", "ls-tree", "-r", "--name-only", since, rel],  # noqa: S607
+        ["git", "ls-tree", "-r", "--name-only", "--end-of-options", since, rel],  # noqa: S607
         cwd=REPO,
         capture_output=True,
         text=True,
@@ -220,7 +226,7 @@ def old_lines(since: str, content: Path = CONTENT) -> set[str]:
         if not name.endswith(".json"):
             continue
         blob = subprocess.run(  # noqa: S603
-            ["git", "show", f"{since}:{name}"],  # noqa: S607
+            ["git", "show", "--end-of-options", f"{since}:{name}"],  # noqa: S607
             cwd=REPO,
             capture_output=True,
             text=True,
@@ -359,7 +365,9 @@ def main(argv: list[str] | None = None, model: Model | None = None) -> int:
     )
     parser.add_argument("--content", type=Path, default=CONTENT)
     parser.add_argument(
-        "--since", help="Review only lines that are new since this git ref (e.g. origin/main)."
+        "--since",
+        type=_git_ref,
+        help="Review only lines that are new since this git ref (e.g. origin/main).",
     )
     parser.add_argument("--filter", help="Review only lines whose file or id contains this.")
     parser.add_argument("--model", default=JUDGE_MODEL, help=f"The Requesty model ({JUDGE_MODEL}).")
