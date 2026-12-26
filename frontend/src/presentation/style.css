@@ -6381,6 +6381,26 @@ body {
   cursor: default !important;
 }
 
+/* A `spoken` prompt: no card, the cat's line shows (ui/speech.ts), and the whole view is the button. */
+.prompt-view.prompt-spoken {
+  background: none;
+}
+
+.prompt-anywhere {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  cursor: pointer;
+}
+
+.prompt-sheet[hidden],
+.prompt-anywhere[hidden] {
+  display: none;
+}
+
 .prompt-sheet {
   display: flex;
   flex-direction: column;

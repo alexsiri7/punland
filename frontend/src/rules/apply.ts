@@ -740,6 +740,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'overhear':
       return overhear(content, state, command.chatter, command.line, events);
     case 'skip': {
+      // A spoken prompt's line is up until it is answered: "." doesn't end it.
+      if (state.prompting?.spoken) return state;
       // In a cutscene, the wait under way ends now, and the cutscene goes on: one that holds a
       // line up, or one that waits for something to play out (a walk, a door, a fade, a title
       // card, a pause), which the renderer then finishes at once (`hurried`).
@@ -868,7 +870,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const prompting = state.prompting;
       const picked = prompting?.options[command.option];
       if (!prompting || !picked) return state;
-      const { prompting: _, ...rest } = state;
+      const { prompting: _, ...answered } = state;
+      // A spoken prompt's line is over now, for everything that follows the lines said.
+      const rest = prompting.spoken ? hush(answered, events) : answered;
       events.push({ type: 'answered', option: command.option });
       const on = hotspotHere(content, state, prompting.hotspot);
       return runEffects(content, rest, [...exchange(picked.effects), ...prompting.effects], on, events, 0, 0, state);
@@ -2779,9 +2783,12 @@ function runEffects(
         .filter(({ when }) => allHold(content, next, when))
         .map(({ text, effects: picked }) => ({ text: withBandName(text, next.bandName), effects: picked }));
       if (options.length === 0) continue;
-      const text = withBandName(effect.prompt, next.bandName);
-      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
-      events.push({ type: 'prompted', text, options: options.map((o) => o.text) });
+      // With only one option written, there is nothing to ask: the cat says it, and a click goes on.
+      const spoken = effect.options.length === 1 && { spoken: true as const };
+      if (spoken) next = say(content, next, effect.prompt, 'player', events, { stays: true });
+      const text = spoken ? filledIn(content, next, effect.prompt) : withBandName(effect.prompt, next.bandName);
+      const prompting = { text, options, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null, ...spoken };
+      events.push({ type: 'prompted', text, options: options.map((o) => o.text), ...spoken });
       return settle(content, before, { ...next, walk: null, prompting }, events, room);
     }
     if ('nameBand' in effect) {
@@ -4394,7 +4401,7 @@ function say(
   line: string,
   by: Speaker,
   events: GameEvent[],
-  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId } = {},
+  body: { gesture?: Gesture; mood?: Mood; to?: CharacterId; stays?: true } = {},
 ): GameState {
   const text = filledIn(content, state, line);
   events.push({
@@ -4404,6 +4411,7 @@ function say(
     ...(body.gesture !== undefined && { gesture: body.gesture }),
     ...(body.mood !== undefined && { mood: body.mood }),
     ...(by === 'player' && body.to !== undefined && { to: body.to }),
+    ...(body.stays && { stays: true as const }),
   });
   return heardFrom(content, { ...state, saying: { line: text, by } }, by);
 }

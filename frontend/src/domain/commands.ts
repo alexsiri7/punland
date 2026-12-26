@@ -260,9 +260,10 @@ export type GameEvent =
    * A line said; `thought` when the cat only thinks it (a `think`); `to`, the character the cat
    * says it to (a `say`'s `to`, schema 1.89): a talk with them right after starts with it;
    * `call` when it is a voice calling now and then (`Room.calls`), not something that happened;
-   * `overheard` when characters say it to each other (`Room.chatter`), not to the player.
+   * `overheard` when characters say it to each other (`Room.chatter`), not to the player;
+   * `stays` when it is a `spoken` prompt's, up until the player's click answers it.
    */
-  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId; call?: true; overheard?: true }
+  | { type: 'said'; line: string; by: Speaker; gesture?: Gesture; mood?: Mood; thought?: true; to?: CharacterId; call?: true; overheard?: true; stays?: true }
   | { type: 'hushed' }
   /**
    * The line up was skipped: show the next one now. `hurried`: a cutscene's wait for something
@@ -417,8 +418,8 @@ export type GameEvent =
   | { type: 'weekResultsDismissed'; week: number }
   /** The band-name prompt opened (`nameBand` effect or clicking the feed banner, schema 1.50). */
   | { type: 'bandNamePrompted' }
-  /** A `prompt` opened (schema 1.73): its question and the options offered, in order. */
-  | { type: 'prompted'; text: string; options: string[] }
+  /** A `prompt` opened (schema 1.73): its question and the options offered, in order; `spoken` when its only option makes it a line of the cat's, which a click anywhere ends. */
+  | { type: 'prompted'; text: string; options: string[]; spoken?: true }
   /** The player picked option `option` of the `prompt`, which closed. */
   | { type: 'answered'; option: number }
   /** The player named (or renamed) the band (schema 1.50). */

@@ -11,11 +11,13 @@ export interface SpokenLine {
   by: Speaker;
   /** Only thought, not said (a `think`): shown as a thought. */
   thought?: boolean;
+  /** Up until it is hushed or skipped, however long that takes (a `spoken` prompt's). */
+  stays?: boolean;
 }
 
 export interface LineQueue {
   /** Shows the line for speechMs(text), once the lines said before it have had their turn. */
-  say(text: string, by: Speaker, thought?: boolean): void;
+  say(text: string, by: Speaker, thought?: boolean, stays?: boolean): void;
   /** Ends the line up and drops the ones waiting. */
   hush(): void;
   /** Ends the line up, and shows the next one waiting now. */
@@ -32,14 +34,15 @@ export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLin
   let up = false;
   let cancel = () => {};
   const next = () => {
+    cancel = () => {};
     const line = waiting.shift();
     up = line !== undefined;
     show(line ?? null, waiting[0]);
-    if (line) cancel = playTimeout(game, next, speechMs(line.text));
+    if (line && !line.stays) cancel = playTimeout(game, next, speechMs(line.text));
   };
   return {
-    say(text, by, thought) {
-      waiting.push({ text, by, ...(thought && { thought }) });
+    say(text, by, thought, stays) {
+      waiting.push({ text, by, ...(thought && { thought }), ...(stays && { stays }) });
       if (!up) next();
     },
     hush() {
@@ -253,11 +256,26 @@ export function createSpeech(
     }
     show(line, true);
   }, session);
+  /** A `spoken` prompt's line is up: it stays until the player's click answers it. */
+  let staying = false;
+  /** Shows the open `spoken` prompt's line, if there is one: also as a room is first drawn, when the prompt opened before that. */
+  const stay = () => {
+    const { prompting } = session.state;
+    if (!prompting?.spoken) return;
+    queue.hush();
+    staying = true;
+    show({ text: prompting.text, by: 'player' }, true);
+  };
   session.subscribe((event) => {
-    if (event.type === 'said' && drawn && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
+    if (event.type === 'said' && drawn && !event.stays && !elsewhere(event.by)) queue.say(event.line, event.by, event.thought);
     else if (event.type === 'hushed') queue.hush();
     else if (event.type === 'skipped') queue.skip();
-    else if (event.type === 'songRequested') {
+    else if (event.type === 'prompted') {
+      if (drawn) stay();
+    } else if (event.type === 'answered' && staying) {
+      staying = false;
+      show(null, true);
+    } else if (event.type === 'songRequested') {
       stopPondering();
       ponder = { thoughts: ponderThoughts(event), i: 0, timer: setTimeout(() => undefined, 0) };
       ponderNext();
@@ -266,6 +284,7 @@ export function createSpeech(
     else if (event.type === 'roomChanged') {
       stopPondering();
       zoomedOn = null;
+      staying = false;
       drawn = false;
       voice.stop();
     }
@@ -281,6 +300,7 @@ export function createSpeech(
         });
       }
       queue.hush();
+      stay();
     },
   };
 }

@@ -1,8 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame } from '../../src/domain';
+import { storedLines } from '../../src/app/storedLines';
 import { createPromptView } from '../../src/presentation/ui/prompt';
+import { createLineQueue, createSpeech } from '../../src/presentation/ui/speech';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 
@@ -97,6 +99,24 @@ describe('a prompt in play', () => {
   });
 });
 
+describe('a line that stays', () => {
+  it('is up until it is hushed, however long, and the next is said at once', () => {
+    vi.useFakeTimers();
+    try {
+      const shown: (string | null)[] = [];
+      const lines = createLineQueue((line) => shown.push(line?.text ?? null));
+      lines.say('I can get out.', 'player', false, true);
+      vi.advanceTimersByTime(60_000);
+      expect(shown).toEqual(['I can get out.']);
+      lines.hush();
+      lines.say('After.', 'player');
+      expect(shown).toEqual(['I can get out.', null, 'After.']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('the prompt card', () => {
   it('shows the question with a button per option; a click answers, Escape picks the last', () => {
     const { content, state } = opened();
@@ -106,12 +126,83 @@ describe('the prompt card', () => {
     expect(view.open()).toBe(true);
     expect(view.element.getAttribute('role')).toBe('dialog');
     expect(view.element.querySelector('h2')?.textContent).toBe('Should we do a photo shoot?');
-    const buttons = [...view.element.querySelectorAll('button')].map((b) => b.textContent);
+    const buttons = [...view.element.querySelectorAll('.prompt-actions button')].map((b) => b.textContent);
     expect(buttons).toEqual(['Yes!', 'Not now']);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(session.state.prompting).toBeUndefined();
     expect(view.open()).toBe(false);
     expect(session.state.flags.shot).toBeUndefined();
     view.element.remove();
+  });
+
+  /** A one-option prompt in the pub, with the card and the speech line mounted. */
+  function spokenPrompt() {
+    const content = loadContent(promptContent({ prompt: 'I can get out.', options: [{ text: 'Climb out', effects: [{ set: 'shot', to: true }] }] }));
+    const session = new GameSession(content, { ...newGame(content), room: 'pub' }, { save: async () => {} });
+    const renderer = { anchor: () => ({ x: 640, y: 320 }), frame: () => () => {}, hotspotBounds: () => null };
+    const speech = createSpeech(document, session, renderer as never);
+    const view = createPromptView(document, session);
+    document.body.replaceChildren(speech.element, view.element);
+    const events: GameEvent[] = [];
+    session.subscribe((event) => events.push(event));
+    const open = () => {
+      session.dispatch({ type: 'activate', hotspot: 'bar' });
+      session.dispatch({ type: 'tick', dtMs: 10000 });
+      session.dispatch({ type: 'skip' });
+    };
+    return { session, speech, view, events, open, anywhere: view.element.querySelector<HTMLButtonElement>('.prompt-anywhere')! };
+  }
+
+  it('with one option only is said by the cat, with no card, until a click anywhere', () => {
+    vi.useFakeTimers();
+    try {
+      const { session, speech, view, events, open, anywhere } = spokenPrompt();
+      speech.shown();
+      open();
+      expect(session.state.prompting?.spoken).toBe(true);
+      // Said like any line, so dev mode's log has it too.
+      expect(said(events)).toEqual(['Before.', 'I can get out.']);
+      expect(view.element.querySelector<HTMLElement>('.prompt-sheet')?.hidden).toBe(true);
+      // Long after an ordinary line would be gone, it is still up.
+      vi.advanceTimersByTime(60_000);
+      expect(speech.element.hidden).toBe(false);
+      expect(speech.element.textContent).toBe('I can get out.');
+      // Nor does "." end it, for anything that follows lines.
+      expect(session.dispatch({ type: 'skip' })).toEqual([]);
+      // Dev mode finds it among the stored lines, so its log offers Edit.
+      expect(storedLines(session.content).find('I can get out.')).toBe('I can get out.');
+      // The whole view is the button, focused, so Enter presses it too.
+      expect(anywhere.getAttribute('aria-label')).toBe('Climb out');
+      expect(document.activeElement).toBe(anywhere);
+      anywhere.click();
+      expect(session.state.flags.shot).toBe(true);
+      expect(view.open()).toBe(false);
+      expect(speech.element.textContent).toBe('After.');
+      // The line is over for everything that follows lines, before the next one is said.
+      expect(events.slice(-20).map((e) => e.type).filter((t) => t === 'hushed' || t === 'answered' || t === 'said').slice(-3)).toEqual(['hushed', 'answered', 'said']);
+    } finally {
+      vi.useRealTimers();
+      document.body.replaceChildren();
+    }
+  });
+
+  it('shows a one-option line once the room is drawn, when Skip got to it before that', () => {
+    const { speech, open } = spokenPrompt();
+    open();
+    expect(speech.element.hidden).toBe(true);
+    speech.shown();
+    expect(speech.element.hidden).toBe(false);
+    expect(speech.element.textContent).toBe('I can get out.');
+    document.body.replaceChildren();
+  });
+
+  it('still asks on a card when only one of several options holds', () => {
+    const content = loadContent(
+      promptContent({ prompt: 'Well?', options: [{ text: 'Never', when: [{ flag: 'never' }], effects: [] }, { text: 'Not now', effects: [] }] }),
+    );
+    const out = run(content, { ...newGame(content), room: 'pub' }, { type: 'activate', hotspot: 'bar' }, { type: 'tick', dtMs: 10000 }, { type: 'skip' });
+    expect(out.state.prompting?.options.map((o) => o.text)).toEqual(['Not now']);
+    expect(out.state.prompting?.spoken).toBeUndefined();
+    expect(said(out.events)).toEqual(['Before.']);
   });
 });

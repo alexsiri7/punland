@@ -1528,6 +1528,8 @@ export type Effect =
    * over the view with a button for each option whose `when` holds as it opens. The player picks
    * one (Escape picks the last, so put "Not now" last); its effects run, then the effects after
    * this one. With no option that holds, nothing opens and the rest runs at once.
+   * Written with one option only, it is no question: the cat says `prompt`, with no card, and the
+   * line stays up until a click anywhere picks the option (climbing out of the cheese sack).
    */
   | { prompt: string; options: PromptOption[] };
 

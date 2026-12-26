@@ -364,6 +364,13 @@ A `prompt` effect (schema 1.73) SHALL show its question over the room with a but
 - WHEN the player presses Escape while a prompt is up
 - THEN it is answered with its last option
 
+### Requirement: A line that waits for the player
+A `prompt` written with one option only is no question: it SHALL show no card, the cat SHALL say its text, and the line SHALL stay up until a click anywhere on the view (or Enter or Escape) picks the option.
+
+#### Scenario: A line that waits for a click
+- WHEN a prompt with a single option opens, such as the cat in the cheese sack saying he can get out
+- THEN no card shows, his line stays up, and a click anywhere climbs him out
+
 ### Requirement: Beats one at a time
 In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses, or of the same gesture by several people, SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, before a `snap`, or before singing's lines.
 

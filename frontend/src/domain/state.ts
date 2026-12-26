@@ -115,7 +115,7 @@ export interface GameState {
    * A `prompt` is open (schema 1.73): its question, the options offered with what each does, and
    * the effects after it, which wait until the player picks one. Not saved.
    */
-  prompting?: { text: string; options: { text: string; effects: Effect[] }[]; effects: Effect[]; hotspot: string | null };
+  prompting?: { text: string; options: { text: string; effects: Effect[] }[]; effects: Effect[]; hotspot: string | null; spoken?: true };
   /**
    * A `connect` string board is open (schema 1.66): its pins and links, the links tied so far (by
    * index), `solved` once all are, and what waits for it to close: `onSolved` (only if solved),
