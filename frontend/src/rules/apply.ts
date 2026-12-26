@@ -38,6 +38,7 @@ import {
   PULL_BACK_MS,
   DOOR_MS,
   FADE_MS,
+  SMOKE_MS,
   CAPTION_MS,
   MUSIC_FADE_MS,
   type Effect,
@@ -2569,6 +2570,13 @@ function runEffects(
       next = { ...next, cue: { ms: effect.ms ?? FADE_MS, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
       break;
     }
+    if ('smoke' in effect) {
+      // The rest runs once the cloud hides what it covers, and it clears by itself (schema 1.107).
+      const ms = effect.ms ?? SMOKE_MS;
+      events.push({ type: 'smoked', hotspots: effect.smoke, ms });
+      next = { ...next, cue: { ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+      break;
+    }
     if ('compose' in effect) {
       // The effects after it wait for the song, unless there is nothing to pick.
       const started = compose(content, next, effect, effects.slice(i + 1), hotspot, events);
@@ -2804,7 +2812,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
+    { wait: number } | { caption: string } | { fade: string } | { smoke: string[] } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],

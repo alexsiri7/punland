@@ -5,6 +5,7 @@ import {
   CAPTION_MS,
   type Content,
   FADE_MS,
+  SMOKE_MS,
   type FloorPoint,
   footprint,
   type GameState,
@@ -818,6 +819,28 @@ describe('enterWorld effect', () => {
     const { state } = play(newGame(c), [activate('flyer')], c);
     expect(state.room).toBe('street');
     expect(state.flags.tried).toBe(true);
+  });
+});
+
+// scenes spec, "A cloud of smoke"
+describe('smoke', () => {
+  const smoking = (effects: object[]) =>
+    editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').interactions[0].effects = effects;
+    });
+
+  // Scenario: Something changes in the smoke
+  it('holds the effects after it until the cloud hides what it covers', () => {
+    const c = smoking([{ smoke: ['flyer'], ms: 400 }, { set: 'arrived', to: true }]);
+    const up = play(newGame(c), [activate('flyer')], c);
+    expect(up.events).toContainEqual({ type: 'smoked', hotspots: ['flyer'], ms: 400 });
+    expect(apply(c, up.state, tick(399)).state.flags.arrived).toBeUndefined();
+    expect(apply(c, up.state, tick(400)).state.flags.arrived).toBe(true);
+  });
+
+  it('takes SMOKE_MS when the effect gives no time', () => {
+    const c = smoking([{ smoke: ['flyer'] }, { set: 'arrived', to: true }]);
+    expect(play(newGame(c), [activate('flyer')], c).state.cue?.ms).toBe(SMOKE_MS);
   });
 });
 
