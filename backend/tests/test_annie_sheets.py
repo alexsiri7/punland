@@ -32,8 +32,8 @@ class Annie:
         self.says = says
         self.requests: list[httpx.Request] = []
         self.revoked = False
-        # What the version route answers a token that stands; None when it is out of reach.
-        self.version_status: int | None = 200
+        # What Annie answers a token that stands; None when it is out of reach.
+        self.status: int | None = 200
 
     def exports(self) -> int:
         return sum(str(r.url) == EXPORT for r in self.requests)
@@ -42,10 +42,12 @@ class Annie:
         self.requests.append(request)
         if self.revoked or request.headers.get("authorization") != f"Bearer {TOKEN}":
             return httpx.Response(401, json={"error": "Unauthorized"})
+        if self.status is None:
+            raise httpx.ConnectError("down", request=request)
+        if self.status != 200:
+            return httpx.Response(self.status, json={"error": "Unavailable"})
         if str(request.url) == VERSION:
-            if self.version_status is None:
-                raise httpx.ConnectError("down", request=request)
-            return httpx.Response(self.version_status, json={"version": "v1"})
+            return httpx.Response(200, json={"version": "v1"})
         if str(request.url) != EXPORT:
             return httpx.Response(404, json={"error": "Not found"})
         files = [
@@ -120,13 +122,19 @@ def test_a_token_revoked_in_annie_reaches_no_character_from_the_next_turn() -> N
 
 
 @pytest.mark.parametrize("status", [None, 429, 500])
-def test_a_conversation_goes_on_while_annie_cannot_check_its_token(status: int | None) -> None:
-    annie = Annie()
-    c = client(FakeModel(), annie, Clock())
+def test_while_annie_cannot_answer_a_conversation_goes_on_only_until_its_sheets_expire(
+    status: int | None,
+) -> None:
+    annie, clock = Annie(), Clock()
+    c = client(FakeModel(), annie, clock)
     assert turn(c).status_code == 200
-    annie.version_status = status
+    annie.status = status
+    clock.now = TTL - 1
     assert turn(c).status_code == 200
     assert annie.exports() == 1
+    # Counted from when the sheets were read, not from the turn that last used them.
+    clock.now = TTL + 1
+    assert turn(c).status_code == 404
 
 
 def test_only_annie_tokens_and_project_ids_are_taken() -> None:

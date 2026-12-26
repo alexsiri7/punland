@@ -125,7 +125,9 @@ class AnnieSheets:
         except httpx.HTTPError as exc:
             log.warning("annie %s: token not checked: %s", project, type(exc).__name__)
             return False
-        if res.status_code not in (200, 401):
+        if res.status_code == 401:
+            log.warning("annie %s: token refused, its cached sheets dropped", project)
+        elif res.status_code != 200:
             log.warning(
                 "annie %s: token not checked: version answered %s", project, res.status_code
             )
