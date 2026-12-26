@@ -728,7 +728,7 @@ export async function toHighStreet(page: Page): Promise<void> {
   await travel(page, content.places.highStreet, content.highStreet);
 }
 
-/** To the music shop on the High Street, by the map, where the Song Master's flyer is. */
+/** To the music shop on the High Street, by the map. */
 export async function toMusicShop(page: Page): Promise<void> {
   await toHighStreet(page);
   await clickHotspot(page, content.musicShop);

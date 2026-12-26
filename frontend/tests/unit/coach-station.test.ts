@@ -474,9 +474,9 @@ describe("the crows' conditions", () => {
   });
 });
 
-// Act 1's guitar (dialogue spec, "Objectives and triggers"): the Mayor gives the cat a hair from
-// her mane once he convinces her he is staying, and the music shop's owner mends the guitar with
-// it, by their triggers, the guitar left with him first or brought with the hair.
+// Act 1's guitar (dialogue spec, "Objectives and triggers"): the cat takes a hair of the
+// Mayor's mane from her hairbrush, and the music shop's owner mends the guitar with it, by his
+// triggers, the guitar left with him first or brought with the hair.
 describe('the guitar mended at the music shop', () => {
   const act1: GameState = {
     ...newGame(content),

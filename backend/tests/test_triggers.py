@@ -290,7 +290,7 @@ def test_the_shop_owner_is_offered_his_triggers_in_either_order(
     assert [t.id for t in offered_triggers(owner, facts)] == offered
 
 
-def test_the_mayor_is_offered_her_trigger_until_she_has_given_a_hair() -> None:
+def test_the_mayor_is_offered_her_trigger_until_she_has_given_her_approval() -> None:
     # Dialogue spec, "Objectives and triggers": without a flat key the Mayor asks for one;
     # once the cat has the flat key, she grants her official seal of approval, once.
     from punland_api.characters import load_characters

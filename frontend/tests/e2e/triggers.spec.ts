@@ -26,8 +26,8 @@ import {
 // without the AI": Sheryl Caw turns the broken guitar down, Edgar Allan Caw asks for a song of
 // the cat's own and hears one, and Russell Caw asks for proof the cat lives here and sees it,
 // with the AI and without it; the beetroot cop marks The Three Crows on the map once it is handed
-// to him; the Mayor gives a hair of her mane to a cat who is staying, and Mr P. Ano mends the
-// guitar with it, the guitar left with him first or brought with the hair.
+// to him; the Mayor gives her approval to a cat with a key to a flat of his own, and Mr P. Ano
+// mends the guitar with a hair of her mane, the guitar left with him first or brought with the hair.
 
 test.use({ actionTimeout: 5_000 });
 
