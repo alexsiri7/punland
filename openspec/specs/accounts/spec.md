@@ -88,6 +88,15 @@ The backend SHALL limit each Google account's AI dialogue turns a day, save writ
 - WHEN one account writes its save faster than its limit allows, from any number of addresses
 - THEN the backend refuses the extra writes, and the copy in the browser keeps the game
 
+#### Scenario: A deploy in the middle of the day
+- GIVEN an account has used its AI dialogue turns for the day on the live site
+- WHEN the backend restarts the same day
+- THEN the account has no more turns until the UTC day ends
+
+#### Scenario: Many addresses of one network
+- WHEN requests come from different IPv6 addresses in the same /48 block
+- THEN they count as one client address for the limits on requests, model calls and new players
+
 ### Requirement: Your data
 A signed-in player SHALL be able to download a copy of everything the backend keeps under their account, and to delete it, whichever site or save slot it is from. The title screen, the Settings menu and the privacy page SHALL each lead there. A game from before sign-in found in the browser SHALL be included only when the player says so.
 

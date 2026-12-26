@@ -110,11 +110,12 @@ def test_the_proxy_key_comes_from_the_environment_and_is_not_shown(
     assert "a-proxy-key" not in repr(settings)
 
 
-def test_ipv6_clients_are_counted_per_64() -> None:
+def test_ipv6_clients_are_counted_per_48() -> None:
     address = limits.ClientAddress(None)
     one = address.of(scope("2001:db8:1:2::1", {}))
-    other = address.of(scope("2001:db8:1:2:ffff::9", {}))
-    assert one == other == "2001:db8:1:2::/64"
+    other = address.of(scope("2001:db8:1:ffff::9", {}))
+    assert one == other == "2001:db8:1::/48"
+    assert address.of(scope("2001:db8:2:2::1", {})) == "2001:db8:2::/48"
 
 
 # --- Rates
@@ -181,6 +182,22 @@ def test_naming_a_new_client_each_time_does_not_get_around_the_limit() -> None:
         assert turn("203.0.113.99", **{"X-Punland-Proxy-Key": "k"}) == 200
 
 
+def test_moving_about_one_network_does_not_get_around_the_request_limit() -> None:
+    # Scenario: Many addresses of one network (Limits per account).
+    # The bucket never refills, so a slow run can't earn a request back.
+    twice = limits.Rule(frozenset({"POST"}), "/dialogue/turn", limits.RateLimiter(2, 0))
+    app = create_app(make_settings(), model=CountingModel(), rules=[twice])
+    body = {"character": "cop", "reply": None}
+    with TestClient(app):
+        codes = [
+            TestClient(app, client=(f"2001:db8:1:{i}::1", 50000))
+            .post("/dialogue/turn", headers=player(), json=body)
+            .status_code
+            for i in range(3)
+        ]
+    assert codes == [200, 200, 429]
+
+
 def test_a_refusal_carries_cors_headers_and_preflights_do_not_count() -> None:
     origin = {"Origin": "https://punland.interstellarai.net"}
     with TestClient(create_app(make_settings(), model=CountingModel())) as client:
@@ -240,6 +257,20 @@ def test_one_client_spends_only_its_share_of_the_budget() -> None:
         theirs = other.post("/dialogue/turn", headers=player(), json=body).json()
     assert [a["ended"] for a in mine] == [False, False, True]
     assert theirs["ended"] is False
+
+
+def test_moving_about_one_network_does_not_get_a_new_share_of_the_budget() -> None:
+    # Scenario: Many addresses of one network (Limits per account).
+    app = create_app(make_settings(client_model_calls=2), model=CountingModel(), rules=[])
+    body = {"character": "cop", "reply": None}
+
+    def reason(address: str) -> str | None:
+        caller = TestClient(app, client=(address, 50000))
+        return caller.post("/dialogue/turn", headers=player(), json=body).json().get("reason")
+
+    with TestClient(app):
+        assert [reason(f"2001:db8:1:{i}::1") for i in range(3)] == [None, None, "budget"]
+        assert reason("2001:db8:2::1") is None
 
 
 def test_every_model_call_is_charged() -> None:
@@ -349,7 +380,7 @@ def test_turn_allowance_is_bounded() -> None:
     allowance = dialogue_store.TurnAllowance(per_day=5, max_players=4)
     for _ in range(10):
         allowance.take(uuid.uuid4())
-    assert len(allowance._used) == 4
+    assert len(allowance.live._used) == 4
 
 
 # --- Headers
@@ -433,6 +464,31 @@ def test_a_restart_does_not_hand_out_the_days_model_calls_again(tmp_path: Path) 
         assert client.post("/dialogue/turn", headers=me, json=body).json()["reason"] == "budget"
 
 
+def test_neither_a_restart_nor_deleting_hands_out_the_days_turns_again(tmp_path: Path) -> None:
+    # Scenarios: A deploy in the middle of the day (Limits per account); Deleting doesn't reset
+    # the day's limits (Deleting your data).
+    db = f"sqlite:///{tmp_path}/saves.db"
+    me = signed_in("kept-turns")
+
+    def app() -> TestClient:
+        settings = make_settings(database_url=db, account_turns_per_day=1)
+        return TestClient(create_app(settings, model=CountingModel(), rules=[]))
+
+    def reason(client: TestClient) -> str | None:
+        body = {"character": "cop", "reply": "Hello?"}
+        return client.post("/dialogue/turn", headers=me, json=body).json().get("reason")
+
+    with app() as client:
+        assert reason(client) is None
+    with app() as client:
+        assert reason(client) == "turns"
+        kept = client.get("/account/data", headers=me).json()["model_calls"]
+        assert [row["calls"] for row in kept if row["key"].startswith("turns:")] == [1]
+        assert client.delete("/account/data", headers=me).status_code == 204
+    with app() as client:
+        assert reason(client) == "turns"
+
+
 def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
     from punland_api import saves, usage
 
@@ -445,4 +501,17 @@ def test_only_todays_model_calls_are_kept(tmp_path: Path) -> None:
     assert usage.load(engine, yesterday) == {}
     # A smaller count (another container's, during a deploy) never lowers a stored one.
     assert usage.load(engine, today) == {"total": 5, "account:a": 2}
+    engine.dispose()
+
+
+def test_every_count_is_kept_when_the_counters_per_account_are_full(tmp_path: Path) -> None:
+    from punland_api import saves, usage
+
+    engine = saves.connect(f"sqlite:///{tmp_path}/saves.db")
+    saves.migrate(engine)
+    today = dt_date(2026, 12, 4)
+    accounts = [str(uuid.uuid4()) for _ in range(20_000)]
+    counts = {"total": 5} | {f"{kind}:{a}": 1 for kind in ("account", "turns") for a in accounts}
+    usage.save(engine, today, counts)
+    assert usage.load(engine, today) == counts
     engine.dispose()

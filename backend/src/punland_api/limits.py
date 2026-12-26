@@ -1,7 +1,10 @@
 """Per-client request limits, the daily model budget, and the API's response headers.
 
-A client is its IP address. IPv6 clients are counted per /64, the block one connection usually
-has. Off Railway (local runs, tests) it is the socket address. On Railway it depends on
+A client is its IP address. IPv6 clients are counted per /48, the largest block one site is
+usually given, so moving about inside it is still one client; people who share one share its
+limits, as people behind one IPv4 address do.
+
+Off Railway (local runs, tests) it is the socket address. On Railway it depends on
 PUNLAND_PROXY_KEY, which our own Cloudflare zone sends with every request it passes on, because
 anyone can send CF-Connecting-IP, and Railway may copy it into X-Real-IP for connections from
 Cloudflare:
@@ -87,7 +90,7 @@ def _address(value: str | None) -> ipaddress.IPv4Address | ipaddress.IPv6Address
 
 def _key(address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> str:
     if isinstance(address, ipaddress.IPv6Address):
-        return str(ipaddress.IPv6Network((address, 64), strict=False))
+        return str(ipaddress.IPv6Network((address, 48), strict=False))
     return str(address)
 
 
