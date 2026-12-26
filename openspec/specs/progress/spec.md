@@ -739,45 +739,53 @@ Act 1 SHALL end when the three crows of The Three Crows all agree to let the cat
 - WHEN the cat walks into the pub
 - THEN Act 1 shows arriving in Punland and going there reached, and becoming a star: getting a slot to play there, with talking to the three crows under it
 - AND playing the first show is not shown until getting a slot to play is reached
-- AND WHEN he first talks to a crow
+- AND WHEN a crow first tells him that all three must agree
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
 - AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
 - AND fixing the guitar shows getting it mended at the music shop under it only once the cat has talked to the shopkeeper, and finding a new string once the cat knows he needs one
+- AND proving he lives here shows getting the approval of a long-standing Punlander with it, renting a room once the Mayor asks for his key, and getting a job, with the bartender's trial chores under it, once he learns he needs one or she offers the trial
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 
 #### Scenario: A working guitar
 - GIVEN the dog bought the last string at the music shop
 - WHEN the cat leaves his broken guitar with Mr P. Ano, the shop's owner, for a repair ticket, and Mr P. Ano says it needs a string
-- AND the Mayor gives him a hair from her mane once he convinces her he is staying in Punland for good, and he hands it to Mr P. Ano
-- THEN Mr P. Ano strings the guitar with her hair and hands it back: he has a working guitar, and the guitar is fixed
+- AND the cat takes a hair of the Mayor's mane from her hairbrush and hands it to Mr P. Ano
+- THEN Mr P. Ano strings the guitar with her hair, and keeps it until he is paid twenty
+- AND WHEN the cat pays him, out of his own money or the money the chef gave him for ingredients
+- THEN Mr P. Ano hands the guitar back: he has a working guitar, and the guitar is fixed
 - AND WHEN he shows it to the first crow
 - THEN that crow agrees, and convincing her is reached
 
 #### Scenario: The guitar and the hair together
 - GIVEN the cat has the Mayor's hair and his broken guitar
 - WHEN he hands both to Mr P. Ano
-- THEN Mr P. Ano mends the guitar there and then, strung with her hair, and the guitar is fixed
-- AND the cat can't string it himself: the hair used on the broken guitar only says the music shop could mend it
+- THEN Mr P. Ano strings the guitar with her hair there and then, and hands it back, fixed, once he is paid
+- AND the cat can't string it himself: with the hair used on the broken guitar, he says he would only make a knot of it
 
 #### Scenario: A song of his own
-- GIVEN the Song Master has taught the cat his song
-- WHEN the cat finds the dog on the Holding Pen's stage playing it
-- THEN the Song Master stops answering his intercom and the dream world opens
-- AND WHEN the cat gives the second crow a song he wrote in the dream
+- GIVEN the second crow has asked the cat for an original song
+- WHEN the cat plays him one
 - THEN that crow agrees, and convincing him is reached
+- AND once the Song Master has taught the cat his song, he stops answering his intercom
+- AND WHEN all three crows have agreed and the cat hears the dog sing the Song Master's song on the Holding Pen's stage
+- THEN he can't play that song now: he runs to the bathroom, the dream world opens there, and in it he writes the song he plays at his first show
 
 #### Scenario: Someone who lives here
 - WHEN the third crow is asked
-- THEN he won't vouch for the cat
-- AND WHEN the cat shows the bartender his guitar, strung with the Mayor's hair (her trigger)
-- THEN she gets the cat a kitchen job and the third crow agrees, and convincing him is reached
-- AND WHEN instead the cat shows the third crow his guitar, strung with the Mayor's hair
+- THEN he won't vouch for the cat without the approval of a long-standing Punlander
+- AND WHEN the cat asks the Mayor for hers
+- THEN she wants to see the key to a flat of his own first
+- AND WHEN he has done the bartender's trial chores and she has hired him
+- THEN the landlord, who only lets to folk with a job, rents him a room and gives him its key
+- AND WHEN he shows the Mayor the key
+- THEN she gives him her official approval
+- AND WHEN he shows the third crow the Mayor's approval
 - THEN that crow agrees, and convincing him is reached
 
 #### Scenario: The first show
-- WHEN all three crows have agreed
-- THEN Act 1 ends with the cat's first show and Act 2 starts
+- WHEN all three crows have agreed and the cat plays the song he wrote in the dream on the Holding Pen's stage
+- THEN Act 1 ends with that first show and Act 2 starts
 - AND whichever crow agrees last, and however (shown the item, in a conversation, or by the conversation's offer), "All three crows agree" is said once and the cat goes down to the Holding Pen for it
 
 ### Requirement: Story as content

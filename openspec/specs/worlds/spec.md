@@ -20,7 +20,7 @@ The game SHALL show the three worlds and let the player switch to any world that
 #### Scenario: The dream opens
 - GIVEN a new game
 - THEN the dream world is locked
-- AND WHEN the dog has played the Song Master's song on the pub stage
+- AND WHEN the dog has sung the Song Master's song on the Holding Pen's stage and the cat has steadied himself at the bathroom mirror after it
 - THEN the dream world unlocks
 
 ### Requirement: A world's button answers first
