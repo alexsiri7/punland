@@ -210,8 +210,10 @@ export interface GameState {
     target: FloorPoint;
     then: { hotspot: string; item: string | null } | null;
     run?: true;
-    /** Where the player set off running from, on a run of his own (to no hotspot), for `ran`. */
+    /** Where the player set off running from, on a run of his own (not a `move`), for the `ran` condition. */
     from?: FloorPoint;
+    /** He has run far enough for the `ran` condition already, whichever way he turned or slowed since. */
+    ran?: true;
     /** How fast the player is going now, in a room in metres (m/s): walks ease in and out (#494). */
     speed?: number;
     /** Ground velocity (m/s) from the previous step, for smooth local avoidance (#521). */
@@ -225,7 +227,7 @@ export interface GameState {
     /** Whether no way round existed after waiting GIVE_WAY_MS, so the player walks on without deadlocking (#521). */
     yielded?: true;
   } | null;
-  /** The room the player has just run across, only until the next command: for the `ran` condition (schema 1.105). Not saved. */
+  /** The room the player has just run in, only until the next command: for the `ran` condition (schema 1.105). Not saved. */
   ran?: string;
   /** The line said last; `overheard`: the room's chatter (its id) it is of, which walking doesn't cut short. */
   saying: { line: string; by: Speaker; overheard?: string } | null;

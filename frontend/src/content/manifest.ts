@@ -160,7 +160,7 @@ export interface Manifest {
  * `gives`: what the player gets as its reply is said (an item, an objective, a fact, a place on the map).
  * And 104 a room's `chatter`: what characters placed in it say to each other, for the player to
  * overhear as he comes by, while its `when` holds.
- * And 105 a `ran` condition, for watches: the player has just run across that room.
+ * And 105 a `ran` condition, for watches: the player has just run in that room.
  */
 export const SUPPORTED_SCHEMA = { major: 1, minor: 105 } as const;
 

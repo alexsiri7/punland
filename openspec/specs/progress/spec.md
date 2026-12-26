@@ -462,19 +462,19 @@ The story SHALL be able to make things happen by themselves, as content data (`c
 - THEN the watch does not run
 
 ### Requirement: A run sets things off
-A watch MAY wait for `ran` (schema 1.105): the player ran, by a double click or tap on the floor or by Shift with the arrow keys, at least 3 m across the room it names. A run to a hotspot SHALL not count. It SHALL hold only as the run ends, in rooms whose floor is in metres, and only a watch may ask it. A watch with several lines SHALL hold each up while it is read.
+A watch MAY wait for `ran` (schema 1.105): the player ran, by a double click or tap on the floor or by Shift with the arrow keys, at least 1 m in the room it names, wherever he ran to, and however he turned or slowed on the way. When a run to a hotspot sets off a watch that plays once, the watch SHALL play instead of what the hotspot does. It SHALL hold only as the run ends, in rooms whose floor is in metres, and only a watch may ask it. A watch with several lines SHALL hold each up while it is read.
 
-#### Scenario: Running across a room
+#### Scenario: Running in a room
 - GIVEN a watch for the player running in the coach station
-- WHEN the player double-clicks the floor on the other side and runs there
-- THEN the watch runs once he stops, but not when he walks there or runs only a few steps
+- WHEN the player double-clicks the floor or a character and runs there
+- THEN the watch runs once he stops, but not when he walks there or runs only a step or two
 
 ### Requirement: Shortcuts to fame
 Act 2 SHALL have four puzzles that each raise one of the four things the charts score by a lot, at once: the Boss's jacket (looks), the Baa-nksy portrait (online presence), the Long Lunch (music quality, and some online presence) and the complaints wall (lyrics). Each SHALL be optional, pay once, and never show in the goals list; the slow climb SHALL be enough without them. Each SHALL be solvable without the AI, and a wrong try SHALL only cost time.
 
 #### Scenario: The Boss's jacket
 - GIVEN the player has asked Bruce Sproutsteen whose jacket is over his arm
-- WHEN the player runs across the coach station while he watches
+- WHEN the player runs anywhere in the coach station while he watches
 - THEN Bruce gives him the jacket, the player wears it, and his looks rise
 
 #### Scenario: The lookout sends the cop the wrong way
