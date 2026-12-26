@@ -1646,6 +1646,14 @@
       }
     },
     {
+      "id": "object/clean-plate",
+      "kind": "object",
+      "model3d": {
+        "file": "models/objects/clean-plate.glb",
+        "placeholder": false
+      }
+    },
+    {
       "id": "object/dirty-plate",
       "kind": "object",
       "model3d": {
