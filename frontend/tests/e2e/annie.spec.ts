@@ -51,7 +51,8 @@ test('Playing a conversation from Annie with its sheet', async ({ page }) => {
     return { line: 'What can I get you?', options: [], ended: false };
   });
   await page.goto(`/#annie=p1&token=${TOKEN}&room=pub&talk=bartender`);
-  await expect(conversation(page)).toContainText('What can I get you?');
+  // The pub's crowd takes seconds to load on CI's software rendering before the first line can come.
+  await expect(conversation(page)).toContainText('What can I get you?', { timeout: 20_000 });
   expect(turns[0]).toMatchObject({ character: 'bartender', annie: { project: 'p1', token: TOKEN } });
 });
 
