@@ -116,7 +116,7 @@ export function mountUi(
     left(): void;
     ended?(): void;
     picture?(file: string): void;
-    /** The instant photo showing (its picture's path), '' once it is put away. */
+    /** The instant photo showing (its picture's path, or 'snap' for a `snap` effect's), '' once it is put away. */
     photo?(file: string): void;
     turn?(character: string, turn: DialogueTurn): void;
     /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */

@@ -365,7 +365,7 @@ A `prompt` effect (schema 1.73) SHALL show its question over the room with a but
 - THEN it is answered with its last option
 
 ### Requirement: Beats one at a time
-In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
+In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses, or of the same gesture by several people, SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
 
 #### Scenario: A sound, then a line
 - WHEN an interaction plays a sound and then a line
@@ -374,6 +374,10 @@ In a cutscene or an interaction, a beat that is over at once (a sound, a gesture
 #### Scenario: Picking up a guitar and strumming
 - WHEN a cutscene has a character hold a guitar and then perform a strum
 - THEN they start strumming at once, and the next line or sound waits a moment
+
+#### Scenario: The whole band waves
+- WHEN a cutscene has several characters make the same gesture one after another
+- THEN they make it together, and the next thing seen or heard waits a moment
 
 ### Requirement: A model on its own
 The game SHALL draw one of its models on its own at `?model=<id>`, with the game's look: a scene from its own camera, a character or prop whole from the front. After each deploy the snapshot job SHALL post a picture of every model to Annie, where the author pins notes on it; a model it cannot post SHALL only warn.

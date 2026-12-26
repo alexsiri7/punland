@@ -1072,7 +1072,6 @@ body {
 .instant-photo {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
   background: var(--cast-shadow);
 }
 

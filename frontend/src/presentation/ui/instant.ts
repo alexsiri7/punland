@@ -8,7 +8,7 @@ export const DEVELOP_MS = 2600;
 const SLIDE_MS = 450;
 /** How long the camera's flash takes to clear, in ms. */
 const FLASH_MS = 260;
-/** A print's picture is this much wider than it is tall (style.css .instant-photo). */
+/** A print's picture is this much wider than it is tall. */
 const PRINT_ASPECT = 4 / 3;
 
 export interface InstantPrint {
@@ -32,7 +32,7 @@ export interface InstantPrint {
  * view flashes, the print develops, and it goes by itself when the effect's time is up, since it
  * isn't kept. A click or Escape skips the rest of that time, as Skip does.
  *
- * `on.photo` gets the picture showing (its path), and '' once it is put away, for the #game mirror.
+ * `on.photo` gets the picture showing (its path, or 'snap' for a `snap`'s), and '' once it is put away, for the #game mirror.
  */
 export function createInstantPrint(
   doc: Document,
@@ -52,6 +52,7 @@ export function createInstantPrint(
   card.className = 'instant-card';
   const frame = doc.createElement('div');
   frame.className = 'instant-photo';
+  frame.style.aspectRatio = String(PRINT_ASPECT);
   const image = doc.createElement('img');
   image.alt = '';
   image.decoding = 'async';

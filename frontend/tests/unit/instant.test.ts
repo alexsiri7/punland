@@ -66,7 +66,7 @@ describe("a snap's print", () => {
     expect(sent).toEqual([]);
   });
 
-  it('goes on with the cutscene on a click, and goes when the wait is skipped', () => {
+  it('goes on with the cutscene on a click or Escape, and goes when the wait is skipped', () => {
     const { print, send, sent } = mount('data:image/jpeg;base64,AAAA');
     send({ type: 'snapped', text: 'The Strays', ms: 3000 });
     print.element.click();
@@ -74,9 +74,14 @@ describe("a snap's print", () => {
     expect(sent).toEqual([{ type: 'skip' }]);
 
     send({ type: 'snapped', text: 'The Strays', ms: 3000 });
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(print.open()).toBe(false);
+    expect(sent.splice(0)).toEqual([{ type: 'skip' }, { type: 'skip' }]);
+
+    send({ type: 'snapped', text: 'The Strays', ms: 3000 });
     send({ type: 'skipped', hurried: true });
     expect(print.open()).toBe(false);
-    expect(sent).toHaveLength(1);
+    expect(sent).toEqual([]);
   });
 
   it('shows no print when there is no picture to take', () => {

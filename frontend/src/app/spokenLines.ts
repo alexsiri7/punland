@@ -113,6 +113,7 @@ export function lineLog(
         const who = event.by === 'player' ? content.protagonist.name : nameOf(content, state, event.by);
         add(event.thought ? `${who} (thinking)` : who, event.line);
       } else if (event.type === 'captioned') add('Title card', event.text);
+      else if (event.type === 'snapped') add('Photo', event.text);
       else if (event.type === 'announced') add('Notice', event.text);
     }
     if (!told && step !== null) log.addBeat({ who: 'Scene', text: beatInShort(content, state, events), ...to(step) });

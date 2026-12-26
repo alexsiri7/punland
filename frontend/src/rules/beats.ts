@@ -53,9 +53,14 @@ function kind(effect: Effect): string {
   );
 }
 
+/** Whether two people make the same gesture one after the other: a band waving, a crowd clapping, as one. */
+function together(a: Effect, b: Effect): boolean {
+  return 'gesture' in a && !('say' in a) && 'gesture' in b && !('say' in b) && a.gesture === b.gesture && a.by !== b.by;
+}
+
 /**
  * The effects with a `BEAT_MS` pause after each beat (a sound, a gesture, an expression, a pose, a
- * camera move) that the next thing seen or heard would otherwise land on at once. A run of pose effects is one beat; a `wait` already there, a line's own
+ * camera move) that the next thing seen or heard would otherwise land on at once. A run of pose effects is one beat, as is the same gesture made by several people; a `wait` already there, a line's own
  * `gesture`, and what leaves the room or opens a panel get none. Running it again adds nothing. A
  * skip (".", or closing a picture view) cuts a beat short, as it does a line.
  */
@@ -72,7 +77,7 @@ export function beats(effects: readonly Effect[]): readonly Effect[] {
     const next = effects[j];
     if (next === undefined) continue;
     const n = kind(next);
-    if (!SEEN.has(n) || (POSE.has(k) && POSE.has(n))) continue;
+    if (!SEEN.has(n) || (POSE.has(k) && POSE.has(n)) || together(effect, next)) continue;
     out ??= effects.slice(0, i + 1);
     out.push({ wait: BEAT_MS, beat: true });
   }
