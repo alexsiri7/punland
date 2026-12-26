@@ -700,6 +700,24 @@ describe('the DOM UI', () => {
     expect(flyer.hidden).toBe(true);
   });
 
+  it("keeps a table server's button over it as it walks its rounds", () => {
+    const given = editedRoom('pub', (room) => {
+      const { target } = room.hotspots.find((h: { id: string }) => h.id === 'bartender');
+      target.serves = { from: 'bar', tables: ['bar'] };
+    });
+    let at = { x: 660, y: 300, width: 80, height: 220 };
+    const { frame, button } = mount({
+      given,
+      state: { ...newGame(given), room: 'pub' },
+      boundsOf: (id) => (id === 'bartender' ? at : null),
+    });
+    frame();
+    at = { ...at, x: 640 };
+    frame();
+    const name = given.rooms.pub!.hotspots.find((h) => h.id === 'bartender')!.name;
+    expect(button('Hotspots', name).style.left).toBe('50%');
+  });
+
   it("places a hotspot shown during onStart once its bounds are known and after the room finishes entering (#596)", () => {
     const given = editedRoom('street', (room) => {
       room.hotspots.find((h: { id: string }) => h.id === 'flyer').presentWhen = [{ flag: 'closing' }];
