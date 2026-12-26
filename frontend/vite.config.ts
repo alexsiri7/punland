@@ -66,17 +66,18 @@ export function devSiteCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
 
 /**
  * Gives the Android app the web build's CSP: Capacitor serves dist/ from inside the app and ignores
- * _headers, so an app build (PUNLAND_APP=1) carries the policy of public/_headers as a <meta> in
+ * _headers, so an app build carries the policy of public/_headers as a <meta> in
  * index.html. The dev app's also allows the dev-only WebGPU model. The <meta> goes first in <head>,
  * to govern all of the page, but the literal `<head>` must stay ahead of it: on an older WebView
  * Capacitor puts its bridge there as an inline script, which the policy would block if it came first.
  */
-export function appCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
+function appCsp(): Plugin {
   return {
     name: 'app-csp',
     apply: 'build',
     transformIndexHtml() {
-      if (env.PUNLAND_APP !== '1') return;
+      const { __APP__, __DRAFTS__ } = buildFlags();
+      if (!__APP__) return;
       const web = CSP_LINE.exec(readFileSync(join(import.meta.dirname, 'public/_headers'), 'utf8'))?.[2];
       if (!web) throw new Error('public/_headers has no Content-Security-Policy for the app');
       // Browsers ignore frame-ancestors in a <meta>, with a console error.
@@ -89,7 +90,7 @@ export function appCsp(env: NodeJS.ProcessEnv = process.env): Plugin {
           tag: 'meta',
           attrs: {
             'http-equiv': 'Content-Security-Policy',
-            content: env.PUNLAND_APP_DEV === '1' ? allowWebLlm(policy) : policy,
+            content: __DRAFTS__ ? allowWebLlm(policy) : policy,
           },
           injectTo: 'head-prepend',
         },

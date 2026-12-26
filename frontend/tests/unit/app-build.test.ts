@@ -1,11 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build } from 'vite';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { capacitorConfig } from '../../capacitor.config';
 import { apiBase, PROD_API } from '../../src/services/api';
-import { appCsp, buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
+import config, { buildFlags, devSiteCsp, WEBLLM_ORIGINS } from '../../vite.config';
 
 describe('app build flags', () => {
   it('sets __APP__ true and turns off dev site and drafts for PUNLAND_APP=1', () => {
@@ -126,8 +126,12 @@ describe('dev site CSP for the device AI (#702)', () => {
 });
 
 describe('app CSP (#1138)', () => {
-  /** index.html as built with only the app's CSP plugin, on a stub of a page. */
-  async function builtHtml(env: NodeJS.ProcessEnv): Promise<string> {
+  const headersFile = join(__dirname, '../../public/_headers');
+  afterEach(() => vi.unstubAllEnvs());
+
+  /** index.html as the project's own config builds it, on a stub of a page. */
+  async function builtHtml(env: Record<string, string>): Promise<string> {
+    for (const name of ['PUNLAND_APP', 'PUNLAND_APP_DEV', 'PUNLAND_DEV_SITE', 'CF_PAGES']) vi.stubEnv(name, env[name]);
     const root = mkdtempSync(join(tmpdir(), 'punland-csp-app-'));
     try {
       writeFileSync(join(root, 'main.js'), 'console.log(1);');
@@ -135,7 +139,8 @@ describe('app CSP (#1138)', () => {
         join(root, 'index.html'),
         '<!doctype html><html><head><title>t</title></head><body><script type="module" src="/main.js"></script></body></html>',
       );
-      await build({ root, configFile: false, logLevel: 'silent', plugins: [appCsp(env)] });
+      cpSync(headersFile, join(root, 'public/_headers'));
+      await build({ ...config, root, configFile: false, logLevel: 'silent' });
       return readFileSync(join(root, 'dist/index.html'), 'utf8');
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -150,7 +155,7 @@ describe('app CSP (#1138)', () => {
 
   it("gives the production app the web build's policy, first thing in its head", async () => {
     const html = await builtHtml({ PUNLAND_APP: '1' });
-    const web = /Content-Security-Policy: (.*)/.exec(readFileSync(join(__dirname, '../../public/_headers'), 'utf8'))![1]!;
+    const web = /Content-Security-Policy: (.*)/.exec(readFileSync(headersFile, 'utf8'))![1]!;
     expect([...policyOf(html)!, "frame-ancestors 'none'"].sort()).toEqual(web.split('; ').sort());
     // Capacitor's fallback bridge is an inline script put right after the literal <head>.
     expect(html).toMatch(/<head>\s*<meta http-equiv="Content-Security-Policy"/);
