@@ -30,7 +30,10 @@ const SILENT = new Set([
   'pickUp',
 ]);
 
-/** What a beat waits before: the next thing seen or heard in the same place. */
+/**
+ * What a beat waits before: the next thing seen or heard in the same place. Not a `snap`, which
+ * goes off with its shutter's sound.
+ */
 const SEEN = new Set([
   ...BEAT,
   'say',

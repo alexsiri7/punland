@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type CharacterId,
   CAPTION_MS,
+  PRINT_MS,
   type Content,
   FADE_MS,
   type FloorPoint,
@@ -793,6 +794,28 @@ describe('caption', () => {
     const { events, state } = play(newGame(c), [activate('flyer')], c);
     expect(events).toContainEqual({ type: 'captioned', text: 'Later.', ms: CAPTION_MS });
     expect(state.cue?.ms).toBe(CAPTION_MS);
+  });
+});
+
+// scenes spec, "A photo taken in a cutscene"
+describe('snap', () => {
+  const snapped = (effects: object[]) =>
+    editedRoom('street', (room) => {
+      room.hotspots.find((h: { id: string }) => h.id === 'flyer').interactions[0].effects = effects;
+    });
+
+  it("goes off with the shutter, the band's name on the print, and holds the effects after it", () => {
+    const c = snapped([{ sound: 'sfx/camera-shutter' }, { snap: '{band}', ms: 1200 }, { set: 'later', to: true }]);
+    const { state, events } = play({ ...newGame(c), bandName: 'The Strays' }, [activate('flyer')], c);
+    expect(events).toContainEqual({ type: 'snapped', text: 'The Strays', ms: 1200 });
+    expect(state.cue).toMatchObject({ ms: 1200, effects: [{ set: 'later', to: true }] });
+    expect(apply(c, state, tick(1199)).state.flags.later).toBeUndefined();
+    expect(apply(c, state, tick(1200)).state.flags.later).toBe(true);
+  });
+
+  it('shows the print for PRINT_MS when the effect gives no time', () => {
+    const c = snapped([{ snap: 'Us' }]);
+    expect(play(newGame(c), [activate('flyer')], c).events).toContainEqual({ type: 'snapped', text: 'Us', ms: PRINT_MS });
   });
 });
 

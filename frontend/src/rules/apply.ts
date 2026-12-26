@@ -39,6 +39,7 @@ import {
   DOOR_MS,
   FADE_MS,
   CAPTION_MS,
+  PRINT_MS,
   MUSIC_FADE_MS,
   type Effect,
   type Encounter,
@@ -244,14 +245,14 @@ function setsOffTo(content: Content, state: GameState, chatter: RoomChatter): bo
 
 /**
  * The strangers whose names were said in a line the player heard in this command (schema 1.65,
- * domain/names.ts): any line said, captioned or announced, or the line a `heard` brings.
+ * domain/names.ts): any line said, captioned, written on a print or announced, or the line a `heard` brings.
  */
 function naming(content: Content, state: GameState, command: Command, events: GameEvent[]): GameState {
   const lines: string[] = command.type === 'heard' ? [command.line] : [];
   for (const event of events) {
     if (event.type === 'said' || event.type === 'fellBack' || event.type === 'itemShown') {
       if (event.line) lines.push(event.line);
-    } else if (event.type === 'captioned' || event.type === 'announced') lines.push(event.text);
+    } else if (event.type === 'captioned' || event.type === 'snapped' || event.type === 'announced') lines.push(event.text);
   }
   let next = state;
   for (const line of lines) {
@@ -2544,6 +2545,13 @@ function runEffects(
       next = { ...next, cue: { ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
       break;
     }
+    if ('snap' in effect) {
+      // A photo: the rest waits until its print is put away (schema 1.106).
+      const ms = effect.ms ?? PRINT_MS;
+      events.push({ type: 'snapped', text: withBandName(effect.snap, next.bandName), ms });
+      next = { ...next, cue: { ms, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
+      break;
+    }
     if ('fade' in effect) {
       next = fade(next, effect, events);
       next = { ...next, cue: { ms: effect.ms ?? FADE_MS, effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null } };
@@ -2784,7 +2792,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
+    { wait: number } | { caption: string } | { snap: string } | { fade: string } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],

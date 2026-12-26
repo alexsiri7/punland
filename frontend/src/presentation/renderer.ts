@@ -433,6 +433,12 @@ export interface Renderer {
    */
   photo?(hotspot: string, aspect: number): string | null;
   /**
+   * A photo of everyone drawn in the room now, the player too, as an image URL: from where the
+   * room's camera stands, filling a frame of `aspect` (width over height). A `snap` effect's print
+   * shows it (ui/instant.ts). Null when no one is drawn or the renderer can't take one.
+   */
+  groupPhoto?(aspect: number): string | null;
+  /**
    * The canvas as the player sees it now, as a JPEG data URL, for a dev-site report (app/report.ts):
    * drawn and copied in the same task. Null when nothing is drawn yet.
    */

@@ -45,7 +45,11 @@ test('The camera asks for a photo shoot, and the band shows up and poses for it'
   await expect(ask).toBeHidden();
   // The band is in the picture, Paws in the middle with his guitar.
   await expect(game(page)).toHaveAttribute('data-say', /squeeze in/, { timeout: 15_000 });
-  await page.waitForTimeout(1500);
+  // Each flash brings out an instant print of the band as it stands.
+  await expect(game(page)).toHaveAttribute('data-photo', 'snap', { timeout: 40_000 });
+  const print = page.locator('.instant-print');
+  await expect(print).toBeVisible();
+  await expect(print.locator('img')).toHaveAttribute('src', /^data:image\/jpeg/);
   await page.screenshot({ path: 'test-results/photo-shoot-band.png' });
   await expect(game(page)).toHaveAttribute('data-say', /Posted/, { timeout: 40_000 });
   await page.screenshot({ path: 'test-results/photo-shoot-posted.png' });

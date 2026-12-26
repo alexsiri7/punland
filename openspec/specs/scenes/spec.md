@@ -914,6 +914,17 @@ A `caption` effect SHALL show its text as a title card in large sign letters in 
 - WHEN a room's content gives a `caption` with no text, or an `ms` of 0 or less
 - THEN the content check names the file and the field, and the game does not start
 
+### Requirement: A photo taken in a cutscene
+A `snap` effect (schema 1.106) SHALL take a photo of everyone in the room, the player and the characters, as they stand at that moment: the view flashes, and an instant print of them comes up and develops over the room with its text (which may name `{band}`) written under it. The effects after it SHALL wait for its `ms` (default 3000), when the print goes by itself; it SHALL not go into the bag. A click on it, Escape or Skip SHALL put it away and go on. With reduced motion asked for, there SHALL be no flash and the print SHALL show developed at once.
+
+#### Scenario: The band poses
+- WHEN a cutscene snaps the band in front of the photo place's jet
+- THEN a print of the band in those poses, its name under it, develops over the room, goes, and only then does the cutscene go on
+
+#### Scenario: A photo the engine can't take
+- WHEN a room's content gives a `snap` with no text, or an `ms` of 0 or less
+- THEN the content check names the file and the field, and the game does not start
+
 ### Requirement: A string board
 A `connect` effect SHALL open a board of photo pins over the whole view, the effects after it waiting until it closes. Picking one pin and then another SHALL tie red string between them: a pair one of its `links` names SHALL stay tied, any other SHALL snap and fall, with a sound for each. Nothing on the board SHALL say which pins go together, and while it is open nothing behind it SHALL take a click or a key.
 

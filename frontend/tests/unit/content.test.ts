@@ -561,6 +561,21 @@ describe('content validation', () => {
       field: 'hotspots[0].interactions[0].effects[0].ms',
       message: /must be more than 0/,
     },
+    // scenes spec, "A photo taken in a cutscene": Scenario: A photo the engine can't take
+    {
+      problem: 'a print with nothing written under it',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ snap: ' ' }),
+      field: 'hotspots[0].interactions[0].effects[0].snap',
+      message: /is empty/,
+    },
+    {
+      problem: 'a print that is up for no time',
+      file: PUB,
+      edit: (room) => hotspot(room, 'door').interactions[0].effects.unshift({ snap: 'Us', ms: 0 }),
+      field: 'hotspots[0].interactions[0].effects[0].ms',
+      message: /must be more than 0/,
+    },
     // worlds spec, "Into a world by an effect"
     {
       problem: 'a way into a world there is not',

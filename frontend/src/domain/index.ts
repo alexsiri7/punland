@@ -206,6 +206,7 @@ export {
   DOOR_MS,
   FADE_MS,
   CAPTION_MS,
+  PRINT_MS,
   type FadeColour,
   FADES,
   MUSIC_FADE_MS,

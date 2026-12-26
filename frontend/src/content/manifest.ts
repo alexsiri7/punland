@@ -161,8 +161,9 @@ export interface Manifest {
  * And 104 a room's `chatter`: what characters placed in it say to each other, for the player to
  * overhear as he comes by, while its `when` holds.
  * And 105 a `ran` condition, for watches: the player has just run across that room.
+ * And 106 the `snap` effect: a photo of everyone in the room, shown as an instant print developing.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 105 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 106 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

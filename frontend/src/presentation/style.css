@@ -1096,6 +1096,19 @@ body {
   opacity: 1;
 }
 
+/* The camera's flash, over the print as it comes out (a `snap`). */
+.instant-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--ui-text);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.instant-keep[hidden] {
+  display: none;
+}
+
 .instant-caption {
   display: flex;
   align-items: center;

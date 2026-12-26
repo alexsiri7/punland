@@ -1,9 +1,15 @@
+import { playTimeout } from '../hold';
+import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 
 /** How long a print takes to develop, from a pale blank to the whole picture, in ms. */
 export const DEVELOP_MS = 2600;
 /** How long the print takes to slide up into view, in ms. */
 const SLIDE_MS = 450;
+/** How long the camera's flash takes to clear, in ms. */
+const FLASH_MS = 260;
+/** A print's picture is this much wider than it is tall (style.css .instant-photo). */
+const PRINT_ASPECT = 4 / 3;
 
 export interface InstantPrint {
   readonly element: HTMLElement;
@@ -21,12 +27,18 @@ export interface InstantPrint {
  * the print itself, a white frame with a wide picture and the item's name written under it,
  * sliding up and developing from a pale blank. A click, Escape or "Into the bag" puts it away;
  * the lines said meanwhile show over it. Inspecting it in the bag shows it again, developed.
+ *
+ * A `snap` effect (schema 1.106) shows a print too, of everyone in the room as they stand then: the
+ * view flashes, the print develops, and it goes by itself when the effect's time is up, since it
+ * isn't kept. A click or Escape skips the rest of that time, as Skip does.
+ *
  * `on.photo` gets the picture showing (its path), and '' once it is put away, for the #game mirror.
  */
 export function createInstantPrint(
   doc: Document,
   session: Session,
   on: { click?(): void; photo?(file: string): void } = {},
+  renderer?: Pick<Renderer, 'groupPhoto'>,
 ): InstantPrint {
   const itemOf = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id] : undefined);
   const view = doc.defaultView;
@@ -54,13 +66,21 @@ export function createInstantPrint(
   keep.type = 'button';
   keep.className = 'instant-keep';
   keep.textContent = 'Into the bag';
-  element.append(card, keep);
+  const flash = doc.createElement('div');
+  flash.className = 'instant-flash';
+  flash.setAttribute('aria-hidden', 'true');
+  element.append(card, keep, flash);
 
   let returnFocus: HTMLElement | null = null;
   let running: Animation[] = [];
+  /** Whether the print showing is a `snap`'s, which goes by itself, and the cancel of its going. */
+  let passing = false;
+  let cancelGone = () => {};
 
   const close = () => {
+    cancelGone();
     if (element.hidden) return;
+    passing = false;
     running.forEach((a) => a.cancel());
     running = [];
     element.hidden = true;
@@ -74,58 +94,95 @@ export function createInstantPrint(
     if (back?.isConnected) back.focus({ preventScroll: true });
   };
 
-  /** Shows the print of `id`; `develop` lets it come up from blank, as it does out of the camera. */
-  const present = (id: string, develop: boolean, opener: HTMLElement | null = null) => {
-    const item = itemOf(id);
-    if (!item?.photo) return;
+  /** Slides the print up and lets it come up from blank over `ms`, as it does out of the camera. */
+  const develop = (ms: number) => {
+    running.push(
+      card.animate(
+        [
+          { transform: 'translateY(60%) rotate(-6deg)', opacity: 0 },
+          { transform: 'translateY(0) rotate(-2deg)', opacity: 1 },
+        ],
+        { duration: SLIDE_MS, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
+      ),
+      veil.animate([{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], {
+        duration: ms,
+        easing: 'ease-in',
+        fill: 'forwards',
+      }),
+      image.animate(
+        [
+          { filter: 'saturate(0) brightness(1.6) contrast(0.4)' },
+          { filter: 'saturate(1) brightness(1) contrast(1)' },
+        ],
+        { duration: ms, easing: 'ease-in', fill: 'forwards' },
+      ),
+    );
+  };
+
+  /** Puts up a print of the picture `src` with `text` under it, blank if it is still to develop. */
+  const put = (src: string, text: string, blank: boolean) => {
+    cancelGone();
     running.forEach((a) => a.cancel());
     running = [];
-    returnFocus = opener ?? (doc.activeElement as HTMLElement | null);
-    element.setAttribute('aria-label', item.name);
-    image.src = `/${item.photo}`;
-    caption.textContent = item.name;
+    element.setAttribute('aria-label', text);
+    image.src = src;
+    caption.textContent = text;
     element.hidden = false;
+    element.classList.toggle('developing', blank);
+    veil.style.opacity = '';
+  };
+  const moves = () => !still() && typeof card.animate === 'function';
+
+  /** Shows the print of `id`; `fresh` lets it develop, as it does out of the camera. */
+  const present = (id: string, fresh: boolean, opener: HTMLElement | null = null) => {
+    const item = itemOf(id);
+    if (!item?.photo) return;
+    returnFocus = opener ?? (doc.activeElement as HTMLElement | null);
+    passing = false;
+    keep.hidden = false;
+    put(`/${item.photo}`, item.name, fresh);
     element.setAttribute('role', 'dialog');
     element.setAttribute('aria-modal', 'true');
-    element.classList.toggle('developing', develop);
     on.photo?.(item.photo);
     keep.focus({ preventScroll: true });
-    if (still() || typeof card.animate !== 'function') {
+    if (fresh && moves()) {
+      develop(DEVELOP_MS);
+      return;
+    }
+    veil.style.opacity = '0';
+    if (moves()) running.push(card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }));
+  };
+
+  /** A `snap`: the flash, and the print of everyone in the room for `ms`, developed for its last third. */
+  const snap = (text: string, ms: number) => {
+    const photo = renderer?.groupPhoto?.(PRINT_ASPECT);
+    if (!photo) return;
+    passing = true;
+    keep.hidden = true;
+    put(photo, text, true);
+    element.setAttribute('role', 'img');
+    element.removeAttribute('aria-modal');
+    on.photo?.('snap');
+    cancelGone = playTimeout(session, close, ms);
+    if (!moves()) {
       veil.style.opacity = '0';
       return;
     }
-    if (develop) {
-      running.push(
-        card.animate(
-          [
-            { transform: 'translateY(60%) rotate(-6deg)', opacity: 0 },
-            { transform: 'translateY(0) rotate(-2deg)', opacity: 1 },
-          ],
-          { duration: SLIDE_MS, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'forwards' },
-        ),
-        veil.animate([{ opacity: 1 }, { opacity: 1, offset: 0.15 }, { opacity: 0 }], {
-          duration: DEVELOP_MS,
-          easing: 'ease-in',
-          fill: 'forwards',
-        }),
-        image.animate(
-          [
-            { filter: 'saturate(0) brightness(1.6) contrast(0.4)' },
-            { filter: 'saturate(1) brightness(1) contrast(1)' },
-          ],
-          { duration: DEVELOP_MS, easing: 'ease-in', fill: 'forwards' },
-        ),
-      );
-    } else {
-      veil.style.opacity = '0';
-      running.push(card.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }));
-    }
+    running.push(flash.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FLASH_MS, easing: 'ease-out' }));
+    develop(Math.min(DEVELOP_MS, (ms * 2) / 3));
+  };
+
+  /** Puts the print away; a `snap`'s, with the rest of the time the cutscene holds for it. */
+  const dismiss = () => {
+    const skips = passing && session.state.cue !== null;
+    close();
+    if (skips) session.dispatch({ type: 'skip' });
   };
 
   const putAway = (event: Event) => {
     event.stopPropagation();
     on.click?.();
-    close();
+    dismiss();
   };
   element.addEventListener('click', putAway);
   element.addEventListener('pointerdown', (event) => event.stopPropagation());
@@ -135,14 +192,17 @@ export function createInstantPrint(
       if (element.hidden || event.key !== 'Escape') return;
       event.preventDefault();
       event.stopPropagation();
-      close();
+      dismiss();
     },
     true,
   );
 
   session.subscribe((event) => {
     if (event.type === 'itemAdded' && itemOf(event.item)?.photo) present(event.item, true);
+    else if (event.type === 'snapped') snap(event.text, event.ms);
     else if (event.type === 'roomChanged') close();
+    // The cutscene has gone on: its wait was skipped, or its clock ran a little ahead of the print's.
+    else if (passing && ((event.type === 'skipped' && event.hurried) || event.type === 'said')) close();
   });
 
   return {

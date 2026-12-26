@@ -240,12 +240,12 @@ A door SHALL flash while the room it leads to, or any online room beyond it, hol
 - THEN the door on the way to it flashes, or the Online world's button does
 
 ### Requirement: A band photo shoot
-In Act 2, with at least one musician in the band, clicking the photo place's camera SHALL ask the player "Should we do a photo shoot?" (a `prompt`, schema 1.73). Saying yes SHALL bring the whole band into the picture with the player, strike a few poses to the camera's shutter, and post the result: it counts as a post on the band's page (the `posts` stat, added to the songs written), raises followers and online presence, and takes the day. "Not now" (or Escape) SHALL do nothing.
+In Act 2, with at least one musician in the band, clicking the photo place's camera SHALL ask the player "Should we do a photo shoot?" (a `prompt`, schema 1.73). Saying yes SHALL bring the whole band into the picture with the player, strike a few poses to the camera's shutter, an instant print of the band as it stands coming out at each flash, and post the result: it counts as a post on the band's page (the `posts` stat, added to the songs written), raises followers and online presence, and takes the day. "Not now" (or Escape) SHALL do nothing.
 
 #### Scenario: The camera asks, and the band poses
 - GIVEN the player is in the photo place in Act 2 with musicians in the band
 - WHEN the player clicks the camera
-- THEN "Should we do a photo shoot?" is asked, "Not now" leaves everything as it was, and "Yes" brings every band member in to pose for the shots, and the shoot is posted
+- THEN "Should we do a photo shoot?" is asked, "Not now" leaves everything as it was, and "Yes" brings every band member in to pose for the shots, each shown as an instant print of the band, and the shoot is posted
 
 ### Requirement: Placeholder worlds
 In the skeleton, the online and dream worlds SHALL each have at least one placeholder room.

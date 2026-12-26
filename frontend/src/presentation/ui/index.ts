@@ -109,6 +109,7 @@ export function mountUi(
     | 'thumbnail'
     | 'inspect'
     | 'photo'
+    | 'groupPhoto'
   >,
   on: {
     hover(name: string): void;
@@ -144,7 +145,7 @@ export function mountUi(
   const bar = createUiBar(doc, session, on);
   const thumbnail = renderer.thumbnail ? (model: ModelId, size: number) => renderer.thumbnail!(model, size) : undefined;
   const inspector = createItemInspector(doc, session, renderer, { click: uiClick });
-  const instant = createInstantPrint(doc, session, { click: uiClick, ...(on.photo && { photo: on.photo }) });
+  const instant = createInstantPrint(doc, session, { click: uiClick, ...(on.photo && { photo: on.photo }) }, renderer);
   const inventory = createInventoryBar(
     doc,
     session,
