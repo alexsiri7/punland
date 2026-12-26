@@ -1,6 +1,6 @@
 import { BasicShadowMap, Color, Matrix4, WebGLRenderer } from 'three';
 import { modelStates, type Registry } from '../../assets/registry';
-import type { Expression, FloorPoint, ModelId, PlaceId, PropState, Rect } from '../../domain';
+import { type Expression, type FloorPoint, type ModelId, type PlaceId, type PropState, type Rect, SMOKE_CLEAR_MS } from '../../domain';
 import { DRAWER, holds, PHONE_DRAWER, PHONE_LANDSCAPE } from '../layout';
 import type { AnimationName, BandPage, Pick, PickOptions, Renderer, ScenePoint, SceneView } from '../renderer';
 import { palette, SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -396,6 +396,11 @@ export class Three3dRenderer implements Renderer {
     this.changed();
     this.room?.setHover(null);
     this.room?.setPullBack(shot, ms);
+  }
+
+  smoke(hotspots: readonly string[], ms: number): void {
+    this.changed(ms + SMOKE_CLEAR_MS);
+    this.room?.smoke(hotspots, ms);
   }
 
   setExpression(who: string, expression: Expression): void {

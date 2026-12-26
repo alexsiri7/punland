@@ -321,6 +321,12 @@ export interface Renderer {
    */
   setPullBack(shot: string, ms: number): void;
   /**
+   * A cloud of smoke billows up over the hotspots, one after the other, hides them within `ms`, and
+   * then clears by itself over SMOKE_CLEAR_MS (a `smoke` effect, schema 1.107). `hurry` and the next
+   * room drawn end it at once. A hotspot the room draws as nothing gets none.
+   */
+  smoke?(hotspots: readonly string[], ms: number): void;
+  /**
    * The face of the player ("player") or of the character of `hotspot` shows an expression (an
    * `expression` effect) until another, or the next room drawn; a model without the face's parts
    * keeps its own.

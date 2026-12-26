@@ -39,6 +39,7 @@ const SEEN = new Set([
   'enter',
   'exit',
   'fade',
+  'smoke',
   'caption',
 ]);
 

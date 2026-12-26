@@ -4658,6 +4658,7 @@ const EFFECTS = kindsOf<Effect>()([
   "dollyZoom",
   "pullBack",
   "fade",
+  "smoke",
   "caption",
   "enterWorld",
   "announce",
@@ -5410,6 +5411,25 @@ function readEffect(effect: Field, known: Known): Effect {
         ...(ms !== undefined && { ms }),
         ...(colour !== undefined && { colour }),
       };
+    }
+    case "smoke": {
+      const smoke = effect.get("smoke");
+      const hotspots = smoke.list((field) => {
+        const id = field.text();
+        // Outside a room's file, any room's hotspot may be the one, as for a `zoom`.
+        if (known.hotspot && id && !known.hotspot.has(id))
+          field.problem("is not a hotspot of this room");
+        return id as HotspotId;
+      });
+      if (Array.isArray(smoke.value) && smoke.value.length === 0)
+        smoke.problem("must name at least one hotspot");
+      const ms = effect.get("ms").optional((f) => {
+        const value = f.number();
+        if (typeof f.value === "number" && !(value > 0))
+          f.problem("must be more than 0");
+        return value;
+      });
+      return { smoke: hotspots, ...(ms !== undefined && { ms }) };
     }
     case "expression": {
       const field = effect.get("expression");

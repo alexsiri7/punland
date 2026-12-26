@@ -165,7 +165,7 @@ describe("the Boss's jacket", () => {
 describe('the Baa-nksy portrait', () => {
   const start = () => play(act2('alley'), [go('baa-nksy-act2')]);
 
-  it('is painted once Paws sends the cop the wrong way, and is up the next morning', () => {
+  it('is painted in a cloud of smoke once Paws sends the cop the wrong way, and draws a crowd the next morning', () => {
     const talk = start();
     paced(talk.lines);
     expect(talk.said).toEqual([
@@ -176,7 +176,7 @@ describe('the Baa-nksy portrait', () => {
       "Fine. You're the lookout. Look out.",
       'Evening. Anything to report?',
     ]);
-    const { state, lines, said } = play(talk.state, [answer(talk.state, 'High Street')]);
+    const { state, events, lines, said } = play(talk.state, [answer(talk.state, 'High Street')]);
     paced(lines);
     expect(said).toEqual([
       'Which way is the High Street?',
@@ -186,10 +186,19 @@ describe('the Baa-nksy portrait', () => {
       "You asked a policeman the way, and you're not going. That's anarchy.",
       'I live here. I know the way.',
       'Hold still.',
+      "That's me. He even got my whiskers right.",
     ]);
+    // The sheep on the wall is Paws, and Baa-nksy gone, only once the smoke hides them both.
+    expect(events.find((e) => e.type === 'smoked')).toEqual({ type: 'smoked', hotspots: ['mural', 'baa-nksy-act2'], ms: 2400 });
+    const smoked = events.findIndex((e) => e.type === 'smoked');
+    for (const [type, hotspot] of [['hotspotHidden', 'mural'], ['hotspotHidden', 'baa-nksy-act2'], ['hotspotShown', 'mural-paws']] as const) {
+      expect(events.findIndex((e) => e.type === type && e.hotspot === hotspot)).toBeGreaterThan(smoked);
+    }
     expect(state.flags['portrait-painted']).toBe(true);
     expect(here(state, 'baa-nksy-act2')).toBe(false);
-    expect(here(state, 'mural')).toBe(true);
+    expect(here(state, 'mural')).toBe(false);
+    expect(here(state, 'mural-paws')).toBe(true);
+    expect(here(state, 'gawper-henny-lennox')).toBe(false);
 
     // The next morning, on the way in from the High Street.
     const up = content.watches.find((w) => w.id === 'act2-portrait-up')!;
@@ -202,10 +211,11 @@ describe('the Baa-nksy portrait', () => {
     const morning = play({ ...turned, room: 'alley' as RoomId, at: { ...content.rooms.alley!.start } }, [go('door')]).state;
     const back = play(morning, [go('alley')]);
     expect(back.state.room).toBe('alley');
-    expect(back.said).toEqual(["That's me. He even got my whiskers right."]);
+    expect(back.said).toEqual([]);
     expect(back.state.stats['online-presence']! - state.stats['online-presence']!).toBe(120);
     expect(here(back.state, 'mural')).toBe(false);
     expect(here(back.state, 'mural-paws')).toBe(true);
+    expect(here(back.state, 'gawper-henny-lennox')).toBe(true);
   });
 
   it.each([
