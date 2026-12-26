@@ -101,7 +101,8 @@ describe('climbing into the cheese sack', () => {
     const { effects } = having(content.rooms['bark-flat']!.onStart, { flag: 'sack-delivered' });
     const prompt = effects.findIndex((e) => 'prompt' in e);
     const inTheDark = linesOf(effects.slice(0, prompt));
-    expect(ride.lines.slice(-inTheDark.length)).toEqual(inTheDark);
+    // The prompt's one option makes its text the last line said.
+    expect(ride.lines.slice(-inTheDark.length - 1)).toEqual([...inTheDark, ride.state.prompting?.text]);
     expect(ride.state.fade).toBe('black');
     // Said by the cat, not asked on a card (Alex 2026-12-26).
     expect(ride.state.prompting).toMatchObject({ spoken: true });
