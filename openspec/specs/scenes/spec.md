@@ -828,15 +828,11 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Zooming the camera
-A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, or on the player (`"player"`), looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them to a side it is seen from, clear of the walls and the furniture, and SHALL come back out the same way. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
+A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, or on the player (`"player"`), looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
 
 #### Scenario: A close look
 - WHEN a cutscene zooms on the Wall of Fame, says its lines, and zooms out
 - THEN the Wall of Fame fills the frame while the lines are up, and the room's view comes back after
-
-#### Scenario: Round whoever is in the way
-- WHEN the cat rubs a pencil over the notepad on Bark's table, his back to the room's camera, and the camera zooms on the notepad
-- THEN the camera goes round the cat and shows the notepad from beside him, held still there until it zooms back out
 
 #### Scenario: A singer keeps facing the crowd
 - WHEN a cutscene zooms on a character on a stage, and that character sings lines the player then answers
@@ -857,6 +853,13 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 #### Scenario: Never left zoomed in
 - WHEN a room's content zooms with no `zoomOut` after it in the same effects, or zooms on something that is neither a hotspot of the room nor the player
 - THEN the content check names the file and the field, and the game does not start
+
+### Requirement: A zoom goes round whoever is in the way
+Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them to a side it is seen from, clear of the walls and the furniture, and SHALL come back out the same way.
+
+#### Scenario: Round whoever is in the way
+- WHEN the cat rubs a pencil over the notepad on Bark's table, his back to the room's camera, and the camera zooms on the notepad
+- THEN the camera goes round the cat and shows the notepad from beside him, held still there until it zooms back out
 
 ### Requirement: A dolly zoom
 A `dollyZoom` effect SHALL cut to the face of the player (`"player"`) or of what a hotspot of the room places, then over its `ms` (default 3000) move the camera back while its field of view narrows, so the face keeps its size while the room behind it stretches, never backing past the room's own camera. Like a `zoom`, it is held until a `zoomOut`, which it needs after it in the same effects.
