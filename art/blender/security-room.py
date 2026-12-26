@@ -18,8 +18,9 @@ ceiling so close-ups show ZERO sky):
     with air guitar (`CAM 3: FLAT 3`).
   - Framed wall poster above the rack: `ALL NIGHT LONG SECURITY`, plus a swivel chair,
     VCR switcher deck, VHS tape shelf, and Rent-chie's cocoa mug on the desk.
-- Right (`x = 3.10`): `hit_door` (`leaf_door`, `spawn_door`) — the totally plain unlocked
-  wooden back door leading straight back out to `gutter-lobby`.
+- Right side wall, splayed from the back corner (`(3.05, wall)` to `(4.35, -1.90)`) so it faces
+  the camera: `hit_door` (`leaf_door`, `spawn_door`) — the totally plain unlocked wooden back
+  door, with no sign on it, leading straight back out to `gutter-lobby`.
 
     blender -b --factory-startup --python art/blender/security-room.py -- \\
         --out frontend/public/models/scenes/security-room.glb \\
@@ -34,11 +35,11 @@ from collections.abc import Sequence
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 from lib.build import Body, Point, blender
 from lib.export import arguments, empty_scene, export_glb
-from lib.scene import FRONT, UP, Room
+from lib.scene import FRONT, GLTF_TO_BLENDER, UP, Room
 
 COLOURS = {
     # Dim industrial surveillance room concrete / linoleum floor & walls
@@ -122,7 +123,7 @@ DEFAULT_CONTENT = {
         {"id": "mon-boiler", "target": {"node": "mon-boiler"}, "walkTo": {"x": -1.80, "z": -2.15}},
         {"id": "mon-onion", "target": {"node": "mon-onion"}, "walkTo": {"x": -0.60, "z": -2.15}},
         {"id": "mon-badger", "target": {"node": "mon-badger"}, "walkTo": {"x": 1.80, "z": -2.15}},
-        {"id": "door", "target": {"node": "door"}, "walkTo": {"x": 3.00, "z": -2.10}},
+        {"id": "door", "target": {"node": "door"}, "walkTo": {"x": 3.00, "z": -2.20}},
     ],
 }
 
@@ -131,6 +132,14 @@ RIGHT_WALL = 4.35
 WALL_TOP = 4.10
 SKIRTING_Y = 0.14
 CORNICE_Y = 3.50
+WALL_THICK = 0.20
+
+# The right side wall is splayed from the back corner (SPLAY_X, back wall) out to
+# (RIGHT_WALL, SPLAY_Z), so that the back door in it reads from `cam_main`.
+SPLAY_X = 3.05
+SPLAY_Z = -1.90
+DOOR_U0, DOOR_U1 = 0.30, 1.22  # the doorway along the splay, from the back corner
+DOOR_TOP = 2.22
 
 # Exact rack shelf height & depth for the 4 CRT monitors and `place_paws-monitor`
 SHELF_Y = 1.05
@@ -204,6 +213,17 @@ def add_box(
     quads = [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (2, 3, 7, 6), (0, 4, 7, 3), (1, 2, 6, 5)]
     faces = [bm.faces.new([vs[i] for i in q]) for q in quads]
     _paint(body, faces, part, smooth=False)
+
+
+def add_prism_xz(body: Body, pts: Sequence[tuple[float, float]], y0: float, y1: float, part: str) -> None:
+    """The upright prism over the convex outline `pts` (x, z), from `y0` up to `y1`."""
+    bm = body.bm
+    low = [bm.verts.new(blender((x, y0, z))) for x, z in pts]
+    high = [bm.verts.new(blender((x, y1, z))) for x, z in pts]
+    n = len(pts)
+    faces = [bm.faces.new(list(reversed(low))), bm.faces.new(high)]
+    faces += [bm.faces.new((low[i], low[(i + 1) % n], high[(i + 1) % n], high[i])) for i in range(n)]
+    _paint(body, faces, part)
 
 
 def add_lathe(
@@ -336,6 +356,30 @@ class SecurityRoom:
         self.wall = self.lens.depth_at(480)  # ~ -3.537 m
         self.body = room.body()
         self.ceiling_obj = None
+        # The splayed wall's frame: u from the back corner toward the camera, d into the room.
+        self.splay_from = Vector((SPLAY_X, 0.0, self.wall))
+        diff = Vector((RIGHT_WALL, 0.0, SPLAY_Z)) - self.splay_from
+        self.splay_len = diff.length
+        self.splay_along = diff.normalized()
+        self.splay_inward = Vector((-self.splay_along.z, 0.0, self.splay_along.x))
+        self.splay_yaw = math.atan2(-self.splay_along.z, self.splay_along.x)
+
+    def splay_pt(self, u: float, y: float, d: float) -> Point:
+        """The point `u` along the splayed wall from the back corner, `y` up, `d` into the room."""
+        return tuple(self.splay_from + self.splay_along * u + Vector((0.0, y, 0.0)) + self.splay_inward * d)
+
+    def add_splay_box(
+        self, body: Body, u0: float, u1: float, y0: float, y1: float, d0: float, d1: float, part: str
+    ) -> None:
+        """A box lined up with the splayed wall."""
+        outline = [self.splay_pt(u, 0.0, d) for u, d in ((u0, d0), (u1, d0), (u1, d1), (u0, d1))]
+        add_prism_xz(body, [(p[0], p[2]) for p in outline], y0, y1, part)
+
+    def right_x(self, z: float) -> float:
+        """The right wall's face at depth `z`."""
+        if z >= SPLAY_Z:
+            return RIGHT_WALL
+        return SPLAY_X + (RIGHT_WALL - SPLAY_X) * (z - self.wall) / (SPLAY_Z - self.wall)
 
     def build_all(self) -> None:
         self.ground()
@@ -357,7 +401,7 @@ class SecurityRoom:
     def ground(self) -> None:
         room, wall, body = self.room, self.wall, self.body
         room.floor(
-            [(LEFT_WALL, wall), (RIGHT_WALL, wall), (RIGHT_WALL, FRONT), (LEFT_WALL, FRONT)],
+            [(LEFT_WALL, wall), (SPLAY_X, wall), (RIGHT_WALL, SPLAY_Z), (RIGHT_WALL, FRONT), (LEFT_WALL, FRONT)],
             "lino",
         )
         body.plate(
@@ -380,9 +424,12 @@ class SecurityRoom:
             x = LEFT_WALL
             while x < RIGHT_WALL - 0.05:
                 x1 = min(x + tile, RIGHT_WALL - 0.05)
-                if (r + c) % 2 == 1:
+                # Cut to the splayed wall at the tile's far and near edges.
+                far = min(x1, self.right_x(z + 0.012)) - 0.012
+                near = min(x1, self.right_x(z1 - 0.012)) - 0.012
+                if (r + c) % 2 == 1 and far > x + 0.03:
                     body.plate(
-                        [(x + 0.012, 0.0014, z + 0.012), (x1 - 0.012, 0.0014, z + 0.012), (x1 - 0.012, 0.0014, z1 - 0.012), (x + 0.012, 0.0014, z1 - 0.012)],
+                        [(x + 0.012, 0.0014, z + 0.012), (far, 0.0014, z + 0.012), (near, 0.0014, z1 - 0.012), (x + 0.012, 0.0014, z1 - 0.012)],
                         "lino-alt",
                         UP,
                     )
@@ -398,21 +445,54 @@ class SecurityRoom:
         fz = room.front
 
         # Back wall + lower dark industrial dado paint
-        add_box(body, (LEFT_WALL - 0.25, 0.0, wall - 0.28), (RIGHT_WALL + 0.25, WALL_TOP + 0.2, wall), "wall")
-        for seg_x0, seg_x1 in ((LEFT_WALL, -4.12), (-3.08, 2.62), (3.58, RIGHT_WALL)):
+        add_box(body, (LEFT_WALL - 0.25, 0.0, wall - 0.28), (SPLAY_X, WALL_TOP + 0.2, wall), "wall")
+        for seg_x0, seg_x1 in ((LEFT_WALL, -4.12), (-3.08, SPLAY_X)):
             add_box(body, (seg_x0, SKIRTING_Y, wall), (seg_x1, 1.18, wall + 0.008), "wall-lower")
             add_box(body, (seg_x0, 1.16, wall), (seg_x1, 1.23, wall + 0.032), "wall-dado")
             add_box(body, (seg_x0, 0.0, wall), (seg_x1, SKIRTING_Y, wall + 0.045), "skirting")
 
         # Side & front closed-set walls
-        room.shell(body, LEFT_WALL, RIGHT_WALL, wall, WALL_TOP, "wall-side", floor="lino")
+        top = WALL_TOP + 0.2
+        add_box(body, (LEFT_WALL - WALL_THICK, 0.0, wall - WALL_THICK), (LEFT_WALL, top, fz + WALL_THICK), "wall-side")
+        add_box(body, (RIGHT_WALL, 0.0, SPLAY_Z), (RIGHT_WALL + WALL_THICK, top, fz + WALL_THICK), "wall-side")
+        add_box(body, (LEFT_WALL, 0.0, fz), (RIGHT_WALL, top, fz + WALL_THICK), "wall-side")
+        add_prism_xz(
+            body,
+            [
+                (LEFT_WALL, fz),
+                (LEFT_WALL, wall - WALL_THICK),
+                (SPLAY_X, wall - WALL_THICK),
+                (RIGHT_WALL, SPLAY_Z - WALL_THICK),
+                (RIGHT_WALL, fz),
+            ],
+            -WALL_THICK,
+            -0.002,
+            "lino",
+        )
+
+        # Splayed right wall, with a real opening for the back door, and its two outer corners
+        length = self.splay_len
+        self.add_splay_box(body, 0.0, length, DOOR_TOP, top, -WALL_THICK, 0.0, "wall-side")
+        self.add_splay_box(body, 0.0, DOOR_U0, 0.0, DOOR_TOP, -WALL_THICK, 0.0, "wall-side")
+        self.add_splay_box(body, DOOR_U1, length, 0.0, DOOR_TOP, -WALL_THICK, 0.0, "wall-side")
+        back_out, front_out = self.splay_pt(0.0, 0.0, -WALL_THICK), self.splay_pt(length, 0.0, -WALL_THICK)
+        add_prism_xz(body, [(SPLAY_X, wall), (back_out[0], back_out[2]), (SPLAY_X, wall - WALL_THICK)], 0.0, top, "wall-side")
+        add_prism_xz(
+            body, [(RIGHT_WALL, SPLAY_Z), (RIGHT_WALL + WALL_THICK, SPLAY_Z), (front_out[0], front_out[2])], 0.0, top, "wall-side"
+        )
+        for u0, u1 in ((0.0, DOOR_U0 - 0.09), (DOOR_U1 + 0.09, length)):
+            self.add_splay_box(body, u0, u1, 0.0, SKIRTING_Y, 0.0, 0.045, "skirting")
+            self.add_splay_box(body, u0, u1, SKIRTING_Y, 1.18, 0.0, 0.012, "wall-lower")
+            self.add_splay_box(body, u0, u1, 1.16, 1.23, 0.0, 0.030, "wall-dado")
+        self.add_splay_box(body, 0.0, length, CORNICE_Y, CORNICE_Y + 0.14, 0.0, 0.12, "cornice")
 
         # Single-sided downward-facing ceiling plate at y = WALL_TOP (ZERO sky in close-ups!)
         cbody = room.body()
         cbody.plate(
             [
                 (LEFT_WALL - 0.1, WALL_TOP, wall - 0.1),
-                (RIGHT_WALL + 0.1, WALL_TOP, wall - 0.1),
+                (SPLAY_X + 0.05, WALL_TOP, wall - 0.1),
+                (RIGHT_WALL + 0.1, WALL_TOP, SPLAY_Z - 0.05),
                 (RIGHT_WALL + 0.1, WALL_TOP, fz + 0.1),
                 (LEFT_WALL - 0.1, WALL_TOP, fz + 0.1),
             ],
@@ -422,16 +502,16 @@ class SecurityRoom:
         self.ceiling_obj = cbody.finish("ceiling")
 
         # Side wall trim, conduit runs & skirting
-        for wx, inward in ((LEFT_WALL, 1.0), (RIGHT_WALL, -1.0)):
+        for wx, inward, z0 in ((LEFT_WALL, 1.0, wall), (RIGHT_WALL, -1.0, SPLAY_Z)):
             sx0, sx1 = (wx, wx + 0.045) if inward > 0 else (wx - 0.045, wx)
-            add_box(body, (sx0, 0.0, wall), (sx1, SKIRTING_Y, fz), "skirting")
+            add_box(body, (sx0, 0.0, z0), (sx1, SKIRTING_Y, fz), "skirting")
             dx0, dx1 = (wx, wx + 0.012) if inward > 0 else (wx - 0.012, wx)
-            add_box(body, (dx0, SKIRTING_Y, wall), (dx1, 1.18, fz), "wall-lower")
+            add_box(body, (dx0, SKIRTING_Y, z0), (dx1, 1.18, fz), "wall-lower")
             rx0, rx1 = (wx, wx + 0.030) if inward > 0 else (wx - 0.030, wx)
-            add_box(body, (rx0, 1.16, wall), (rx1, 1.23, fz), "wall-dado")
+            add_box(body, (rx0, 1.16, z0), (rx1, 1.23, fz), "wall-dado")
             cx0, cx1 = (wx, wx + 0.12) if inward > 0 else (wx - 0.12, wx)
-            add_box(body, (cx0, CORNICE_Y, wall), (cx1, CORNICE_Y + 0.14, fz), "cornice")
-        add_box(body, (LEFT_WALL, CORNICE_Y, wall), (RIGHT_WALL, CORNICE_Y + 0.14, wall + 0.12), "cornice")
+            add_box(body, (cx0, CORNICE_Y, z0), (cx1, CORNICE_Y + 0.14, fz), "cornice")
+        add_box(body, (LEFT_WALL, CORNICE_Y, wall), (SPLAY_X, CORNICE_Y + 0.14, wall + 0.12), "cornice")
 
         # Front wall behind cam_main (visible in reverse.png: dark dado + VHS archive shelves)
         add_box(body, (LEFT_WALL, 0.0, fz - 0.045), (RIGHT_WALL, SKIRTING_Y, fz), "skirting")
@@ -695,40 +775,43 @@ class SecurityRoom:
     # --- 8. Right Side: Plain Unlocked Wooden Back Door (`hit_door`, `leaf_door`, `spawn_door`, x = 3.10) ---
 
     def back_door(self) -> None:
-        wall = self.wall
-        door = self.room.body()
-        x0, x1 = 2.64, 3.56
-        mx = 0.5 * (x0 + x1)  # +3.10 (exact match to brief x ≈ 3.1!)
-        z = wall + 0.01
+        u0, u1 = DOOR_U0, DOOR_U1
 
-        # Plain modest wooden frame
-        add_box(door, (x0 - 0.09, 0.0, z - 0.02), (x0 + 0.02, 2.32, z + 0.09), "door-frame")
-        add_box(door, (x1 - 0.02, 0.0, z - 0.02), (x1 + 0.09, 2.32, z + 0.09), "door-frame")
-        add_box(door, (x0 - 0.11, 2.22, z - 0.02), (x1 + 0.11, 2.36, z + 0.10), "door-frame")
+        # Plain modest wooden frame round the opening in the splayed wall
+        frame = self.room.body()
+        self.add_splay_box(frame, u0 - 0.09, u0 + 0.02, 0.0, DOOR_TOP + 0.10, -0.02, 0.09, "door-frame")
+        self.add_splay_box(frame, u1 - 0.02, u1 + 0.09, 0.0, DOOR_TOP + 0.10, -0.02, 0.09, "door-frame")
+        self.add_splay_box(frame, u0 - 0.11, u1 + 0.11, DOOR_TOP, DOOR_TOP + 0.14, -0.02, 0.10, "door-frame")
 
-        # Plain ordinary unlocked wooden door leaf (`wood-plain` defines leaf box)
-        lx0, lx1, ly1 = x0 + 0.02, x1 - 0.02, 2.22
-        z_leaf = z + 0.045
-        add_box(door, (lx0, 0.015, z - 0.005), (lx1, ly1, z_leaf), "wood-plain")
-        add_box(door, (lx0 + 0.11, 1.24, z_leaf - 0.002), (lx1 - 0.11, 2.04, z_leaf + 0.012), "wood-trim")
-        add_box(door, (lx0 + 0.14, 1.27, z_leaf + 0.008), (lx1 - 0.14, 2.01, z_leaf + 0.018), "wood-panel")
-        add_box(door, (lx0 + 0.11, 0.22, z_leaf - 0.002), (lx1 - 0.11, 0.96, z_leaf + 0.012), "wood-trim")
-        add_box(door, (lx0 + 0.14, 0.25, z_leaf + 0.008), (lx1 - 0.14, 0.93, z_leaf + 0.018), "wood-panel")
+        # The hallway behind it, seen when the door swings open
+        out = -self.splay_inward
+        across = Vector((-out.z, 0.0, out.x))
+        a, b = sorted(Vector(self.splay_pt(u, 0.0, 0.0)).dot(across) for u in (u0 + 0.02, u1 - 0.02))
+        self.room._build_vestibule("door", a, b, 0.0, DOOR_TOP, self.splay_from.dot(out), across, out, "hallway")
+        frame_obj = frame.finish("door")
 
-        # Simple shiny brass lever handle (NO locks!)
-        hx, hy = lx0 + 0.11, 1.04
-        add_box(door, (hx - 0.026, hy - 0.070, z_leaf), (hx + 0.026, hy + 0.070, z_leaf + 0.012), "brass-bright")
-        add_tube(door, [(hx, hy, z_leaf + 0.010), (hx, hy, z_leaf + 0.056)], 0.012, "brass-bright", sides=8)
-        add_box(door, (hx - 0.012, hy - 0.014, z_leaf + 0.048), (hx + 0.135, hy + 0.014, z_leaf + 0.068), "brass-bright")
+        # Plain ordinary unlocked wooden leaf, in its own frame: the hinge line at the origin, +X
+        # along the door toward the camera, +Z into the room, so +90 degrees about +Y opens it away.
+        width = (u1 - 0.02) - (u0 + 0.02)
+        leaf = self.room.body()
+        face = 0.045
+        add_box(leaf, (0.0, 0.015, 0.0), (width, DOOR_TOP, face), "wood-plain")
+        for y0, y1 in ((1.24, 2.04), (0.22, 0.96)):
+            add_box(leaf, (0.11, y0, face - 0.002), (width - 0.11, y1, face + 0.012), "wood-trim")
+            add_box(leaf, (0.14, y0 + 0.03, face + 0.008), (width - 0.14, y1 - 0.03, face + 0.018), "wood-panel")
+        # Simple shiny brass lever handle on the side away from the hinge (NO locks!)
+        hx, hy = width - 0.09, 1.10
+        add_box(leaf, (hx - 0.026, hy - 0.070, face), (hx + 0.026, hy + 0.070, face + 0.012), "brass-bright")
+        add_tube(leaf, [(hx, hy, face + 0.010), (hx, hy, face + 0.056)], 0.012, "brass-bright", sides=8)
+        add_box(leaf, (hx - 0.135, hy - 0.014, face + 0.048), (hx + 0.012, hy + 0.014, face + 0.068), "brass-bright")
+        leaf_obj = leaf.finish("leaf_door")
 
-        # Modest exit plate (`HALLWAY`) swinging with the door
-        add_box(door, (mx - 0.28, 1.58, z_leaf + 0.012), (mx + 0.28, 1.78, z_leaf + 0.024), "door-frame")
-        add_box(door, (mx - 0.26, 1.60, z_leaf + 0.022), (mx + 0.26, 1.76, z_leaf + 0.030), "paper-cream")
-        sign_hall = self.room.sign("sec-hall-txt", "HALLWAY", "ink", 0.082, (mx, 1.68, z_leaf + 0.036), spacing=1.10)
-
-        door_obj = door.finish("door")
-        self.room.hotspot("door", door_obj, sign_hall, strict=False)
-        self.room.leaf(door_obj, ["wood-plain"], top=ly1, carry=(sign_hall,))
+        self.room.hotspot("door", frame_obj, strict=False)
+        turn = (GLTF_TO_BLENDER @ Matrix.Rotation(self.splay_yaw, 3, "Y") @ GLTF_TO_BLENDER.inverted()).to_4x4()
+        leaf_obj.parent = frame_obj
+        leaf_obj.matrix_world = Matrix.Translation(blender(self.splay_pt(u0 + 0.02, 0.0, 0.0))) @ turn
+        self.room.leaves.append(leaf_obj)
+        self.room.spawn("door", self.splay_pt(0.5 * (u0 + u1), 0.0, 0.0), tuple(out))
 
 
 def main() -> None:
