@@ -7,6 +7,8 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   Quaternion,
+  Raycaster,
+  Vector2,
   Vector3,
 } from "three";
 import { describe, expect, it } from "vitest";
@@ -248,6 +250,76 @@ describe("the 3D renderer, close-up", () => {
     // Back in the room's view: as large as before (the close-up has turned him, so within 5%).
     const after = r.hotspotBounds("cop")!;
     expect(Math.abs(after.height / before.height - 1)).toBeLessThan(0.05);
+  });
+
+  describe("on a thing someone may stand in front of", () => {
+    // Playtest report 2026-12-26: rubbing the notepad in Bark's flat with the pencil zoomed in on the cat's back.
+    const NOTEPAD = new Vector3(0, 0.75, 0);
+    /** A notepad on a table, the player at `player` on the floor, with a wall up `wall` metres to the right if given. */
+    async function table(player: { x: number; z: number }, wall?: number) {
+      const r = await Room.build(
+        {
+          room: "flat",
+          model: "scene/flat",
+          units: "metres",
+          entities: [{ hotspot: "notepad", node: "notepad", visible: true }],
+          player: { model: "character/protagonist", at: player, visible: true },
+        } as unknown as SceneView,
+        fakeModels({
+          "scene/flat": () => {
+            const scene = sceneModel();
+            const top = new Mesh(new BoxGeometry(1.2, 0.04, 0.6));
+            top.position.set(0, 0.72, 0);
+            const hit = new Group();
+            hit.name = "hit_notepad";
+            const pad = new Mesh(new BoxGeometry(0.2, 0.02, 0.25));
+            pad.position.copy(NOTEPAD);
+            hit.add(pad);
+            scene.add(top, hit);
+            if (wall !== undefined) {
+              const side = new Mesh(new BoxGeometry(0.1, 3, 6));
+              side.position.set(wall, 1.5, 0);
+              scene.add(side);
+            }
+            return scene;
+          },
+          "character/protagonist": character,
+        }),
+      );
+      r.setZoom("notepad");
+      r.animate(CUT_MS);
+      return r;
+    }
+    /** What the middle of the view meets first. */
+    const seen = (r: Room) => {
+      r.scene.updateMatrixWorld(true);
+      const ray = new Raycaster();
+      ray.setFromCamera(new Vector2(0, 0), r.view);
+      return ray.intersectObjects(r.scene.children, true)[0]!.object.parent!.name;
+    };
+
+    it("looks the way the room's camera does when nobody is in the way", async () => {
+      const r = await table({ x: 2, z: 1 });
+      expect(seen(r)).toBe("hit_notepad");
+      expect(r.view.position.x).toBeCloseTo(NOTEPAD.x, 2);
+    });
+
+    it("goes round the player when they are in the way, and holds still there", async () => {
+      const r = await table({ x: 0, z: 0.5 });
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.1);
+      const at = r.view.position.clone();
+      r.animate(CUT_MS);
+      expect(r.view.position.distanceTo(at)).toBeLessThan(1e-3);
+    });
+
+    it("goes round the side with no wall", async () => {
+      const open = await table({ x: 0, z: 0.5 });
+      expect(open.view.position.x).toBeGreaterThan(0);
+      const walled = await table({ x: 0, z: 0.5 }, 0.2);
+      expect(seen(walled)).toBe("hit_notepad");
+      expect(walled.view.position.x).toBeLessThan(0);
+    });
   });
 
   it("keeps floor points where the room camera puts them, and goes back to it", async () => {
