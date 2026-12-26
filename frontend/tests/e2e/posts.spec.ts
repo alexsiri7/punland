@@ -83,10 +83,6 @@ test('A post about two characters shows both', async ({ page }) => {
   await expect(photo).toHaveAttribute('src', /^data:image\/png/);
   await expectClearOfMessage(page);
   await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
-
-  // Nor on a phone's small photo, where the ad's text is taller than half of it.
-  await page.setViewportSize({ width: 740, height: 360 });
-  await expectClearOfMessage(page);
 });
 
 test('A message someone sent is in the picture, not said aloud', async ({ page }) => {
@@ -116,7 +112,7 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
   await page.screenshot({ path: test.info().outputPath('post-bartender.png') });
 });
 
-test("The band's group chat shows the members who left", async ({ page }) => {
+async function groupChat(page: Page) {
   // Requirement: A group in a post.
   test.slow();
   await seedSave(page, {
@@ -146,4 +142,16 @@ test("The band's group chat shows the members who left", async ({ page }) => {
   await expect(photo).toHaveClass(/post-group/, { timeout: 15_000 });
   await expectClearOfMessage(page);
   await page.screenshot({ path: test.info().outputPath('post-group-chat.png') });
+}
+
+test("The band's group chat shows the members who left", ({ page }) => groupChat(page));
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true });
+
+  test("The band's group chat shows the members who left", async ({ page }) => {
+    await groupChat(page);
+    // The phone's own layout of the post (style.css, .ui.phone).
+    await expect(page.locator('.ui.phone')).toBeAttached();
+  });
 });

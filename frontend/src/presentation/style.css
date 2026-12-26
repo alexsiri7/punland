@@ -1228,7 +1228,8 @@ body {
 
 /*
  * A message (worlds spec, "A message is in its post"): what was posted, written in the picture
- * itself, a card of flyer paper over the foot of the photo, as a post's text is.
+ * itself, a card of flyer paper over the foot of the photo, as a post's text is; under it, when several
+ * characters stand in the photo (below).
  */
 .post-message {
   position: absolute;

@@ -80,8 +80,8 @@ export interface PostView {
  *
  * A look with a message (worlds spec, "A message is in its post"; the `interacted` event's
  * `message`) is read, not narrated: the message (a `caption`, or a line someone else says, which
- * is them posting it) is written in the picture, over the photo, with whoever posted it as the
- * photo; the player's own lines, before and after, are said over his head, as his reaction, and the
+ * is them posting it) is written in the picture, over the photo (under it, when several stand in it),
+ * with whoever posted it as the photo; the player's own lines, before and after, are said over his head, as his reaction, and the
  * post stays up while he says them. Its caption under the photo is left empty.
  */
 export function createPostView(
