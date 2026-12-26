@@ -1067,6 +1067,13 @@
           "wait": 300
         },
         {
+          "move": "player",
+          "to": {
+            "x": 0.25,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "baa-nksy"
         },
