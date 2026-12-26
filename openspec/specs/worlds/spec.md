@@ -65,7 +65,7 @@ In the online world, what the player looks at SHALL come up as a post: a photo o
 - AND once the lines are over, the post goes
 
 ### Requirement: Online screens follow the game
-While shown, the online world's screens SHALL follow the game's state: the band's page its followers, posts, likes and up to four faces, the player's first in what he wears; the inbox its unread count, 42 in Act 3 from when the band's messages arrive until they are read, otherwise 0; and Act 3's timeline its scrolling, faster with each clue found there.
+While shown, the online world's screens SHALL follow the game's state: the band's page its followers, posts, likes and up to four faces, the player's first in what he wears; the inbox its unread count, 42 in Act 3 from when the band's messages arrive until they are read, otherwise 0, and the phone's Inbox badge the same number; and Act 3's timeline its scrolling, faster with each clue found there.
 
 #### Scenario: The band's page grows
 - WHEN a musician joins the band and the followers go up
@@ -75,6 +75,7 @@ While shown, the online world's screens SHALL follow the game's state: the band'
 - GIVEN Act 3's inbox showing 42 unread
 - WHEN the player reads the band's messages
 - THEN it shows 0
+- AND the badge on the phone's Inbox shows 0
 
 #### Scenario: Clues on the timeline
 - WHEN the player finds another clue on Act 3's timeline

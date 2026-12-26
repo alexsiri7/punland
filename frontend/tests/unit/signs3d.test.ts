@@ -72,6 +72,17 @@ describe('the live signs of a scene', () => {
     for (const name of names) expect(drawnOn(model, name)).toHaveLength(1);
   });
 
+  it("shows the inbox's unread count on the phone's Inbox badge", () => {
+    const model = sceneWith('inbox-badge-42');
+    const signs = new SceneSigns(model);
+    signs.setUnreadCount(42);
+    expect(signs.unreadCount).toBe('42');
+    signs.setUnreadCount(0);
+    expect(signs.unreadCount).toBe('0');
+    expect(model.getObjectByName('inbox-badge-42')!.visible).toBe(false);
+    expect(drawnOn(model, 'inbox-badge-text')).toHaveLength(1);
+  });
+
   it('disposes of every sign with the room, and draws none once the fonts load after it', async () => {
     const model = sceneWith('band-name', 'follower-sub', 'like-count', 'unread-count');
     const statics = [...model.children];

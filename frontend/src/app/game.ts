@@ -132,7 +132,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
     },
     ...(state.bandName !== undefined && { bandName: state.bandName }),
     page: bandPage(session),
-    ...(current.model === 'scene/inbox' && { unreadCount: inboxUnreadCount(state) }),
+    ...((current.model === 'scene/inbox' || current.model === 'scene/phone-map') && { unreadCount: inboxUnreadCount(state) }),
     ...(state.room === 'timeline' && { doomSpeed: doomScrollSpeed(state) }),
   };
 }

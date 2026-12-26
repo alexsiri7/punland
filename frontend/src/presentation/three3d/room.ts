@@ -679,7 +679,7 @@ export class Room {
   private carries: ReadonlySet<string> | null = null;
   /** The items the player wears: only their `worn_<item>` nodes are drawn. */
   private wears: ReadonlySet<string> = new Set();
-  /** The scene's live text signs: the feed's band page, the inbox's unread counter. */
+  /** The scene's live text signs: the feed's band page, the inbox's unread counter, the phone's Inbox badge. */
   private signs: SceneSigns | null = null;
   /** Active cartoon Taz-Devil whirlwind building the Band Page in `feed`. */
   private tazBuild: {
@@ -4435,12 +4435,12 @@ export class Room {
     this.signs?.setBandName(name);
   }
 
-  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox's split-flap counter. */
+  /** Draws the live unread count (`42 UNREAD` / `0 UNREAD`) on the inbox's split-flap counter, and the bare number on the phone's Inbox badge. */
   setUnreadCount(count: number): void {
     this.signs?.setUnreadCount(count);
   }
 
-  /** What the inbox's unread split-flap counter currently displays (for tests), or null outside inbox. */
+  /** What the inbox's unread counter or the phone's Inbox badge currently displays (for tests), or null in a scene without either. */
   get unreadCount(): string | null {
     return this.signs?.unreadCount ?? null;
   }
