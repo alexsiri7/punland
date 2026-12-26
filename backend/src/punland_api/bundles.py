@@ -43,8 +43,9 @@ BUNDLE_SITE = "https://punland.interstellarai.net"
 # frontend/src/content/manifest.ts holds the same two; test_bundle_loading.py keeps them equal.
 GAME_ID = r"^[a-z0-9][a-z0-9-]*$"
 GAME_ID_MAX = 40
-# The longest character id a request can name.
-CHARACTER_ID_MAX = 40
+KEY_MAX = conversations.c.character.type.length
+# The longest character id a request can name: Tune Story's are stored bare.
+CHARACTER_ID_MAX = KEY_MAX
 SHEET_FILE = re.compile(r"^characters/([a-z0-9][a-z0-9-]*)\.json$")
 ACTS_FILE = "content/acts.json"
 CHARACTERS_FILE = "content/characters.json"
@@ -54,7 +55,6 @@ TTL = 300.0
 MAX_GAMES = 100
 MAX_BYTES = 256_000
 MAX_SHEETS = 50
-KEY_MAX = conversations.c.character.type.length
 
 log = logging.getLogger(__name__)
 
