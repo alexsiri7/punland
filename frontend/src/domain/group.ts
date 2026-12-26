@@ -1,5 +1,7 @@
 import type { Facing, Gesture, Hotspot, HotspotId, Room, SeatId } from './content';
+import { errandSeed } from './errand';
 import type { FloorPoint } from './geometry';
+import type { VisitPhase } from './visit';
 import type { WalkSpace } from './walkspace';
 import { mulberry32 } from './weeks';
 
@@ -265,4 +267,91 @@ export function stepGroupChat(
     },
     actions,
   };
+}
+
+/** Pure state of a `visit.with` group's visits: its members come, stay and leave together (#583). */
+export interface GroupVisit {
+  readonly phase: VisitPhase;
+  /** Away or here: how long the group still stays so, in ms. */
+  readonly left: number;
+  readonly stayMs: number;
+  readonly awayMs: number;
+  /** Incremented each time the group sets off in, for deterministic per-visit seeding. */
+  readonly visitIndex: number;
+  /** Its idle chatter while it is here. */
+  readonly chat: GroupChat | null;
+  /** Coming: the clock time each member steps in. */
+  readonly releaseAt: Readonly<Record<string, number>>;
+}
+
+/** What a group's visit has its driver do, in order. */
+export type GroupVisitAction =
+  /** The group sets off in: claim its seats, before anyone is released. */
+  | { readonly type: 'claimSeats' }
+  /** A member steps in at the door. */
+  | { readonly type: 'release'; readonly hotspot: string }
+  /** Everyone is in: turn them to each other. */
+  | { readonly type: 'settle' }
+  | GroupChatAction
+  /** The stay is over: everyone stands up and sets off out. */
+  | { readonly type: 'leave' };
+
+/** The group as its driver finds it this frame, once its walkers have walked. */
+export interface GroupVisitInput {
+  readonly leader: string;
+  /** The members in the room, leader first, each with where it is in its own visit. */
+  readonly members: readonly { readonly hotspot: string; readonly phase: VisitPhase }[];
+  /** Whether any member is kept where it is, by the player or a talk of its own: that holds a group that is here. */
+  readonly held: boolean;
+  /** The patrol clock, `dtMs` already added. */
+  readonly clock: number;
+  /** The day's base seed, for the idle chatter (`errandSeed`). */
+  readonly seed: number;
+}
+
+/**
+ * A group's visit `dtMs` later: away, it sets off in once its time away is over, its members
+ * GROUP_STAGGER_MS apart, the first at once; coming, it is here once every member is; here, it
+ * chats and stays until its stay is over, all of which waits while a member is held; going, it is
+ * away once every member is. Call it after the frame's walking, so the last arrival counts at once.
+ */
+export function stepGroupVisit(
+  visit: GroupVisit,
+  dtMs: number,
+  { leader, members, held, clock, seed }: GroupVisitInput,
+): { visit: GroupVisit; actions: readonly GroupVisitAction[] } {
+  if (members.length === 0) return { visit, actions: [] };
+  const release = (releaseAt: Readonly<Record<string, number>>): GroupVisitAction[] =>
+    members
+      .filter((m) => m.phase === 'away' && clock >= (releaseAt[m.hotspot] ?? 0))
+      .map((m) => ({ type: 'release', hotspot: m.hotspot }));
+  switch (visit.phase) {
+    case 'away': {
+      if (visit.left > dtMs) return { visit: { ...visit, left: visit.left - dtMs }, actions: [] };
+      const releaseAt = Object.fromEntries(members.map((m, i) => [m.hotspot, clock + i * GROUP_STAGGER_MS]));
+      return {
+        visit: { ...visit, phase: 'coming', left: 0, visitIndex: visit.visitIndex + 1, releaseAt },
+        actions: [{ type: 'claimSeats' }, ...release(releaseAt)],
+      };
+    }
+    case 'coming': {
+      if (!members.every((m) => m.phase === 'here')) return { visit, actions: release(visit.releaseAt) };
+      const chat = createGroupChat(
+        members.map((m) => m.hotspot),
+        errandSeed(seed, leader, visit.visitIndex, clock),
+      );
+      return { visit: { ...visit, phase: 'here', left: visit.stayMs, chat }, actions: [{ type: 'settle' }] };
+    }
+    case 'here': {
+      if (held) return { visit, actions: [] };
+      const stepped = visit.chat ? stepGroupChat(visit.chat, dtMs) : { chat: null, actions: [] };
+      if (visit.left > dtMs) {
+        return { visit: { ...visit, left: visit.left - dtMs, chat: stepped.chat }, actions: stepped.actions };
+      }
+      return { visit: { ...visit, phase: 'going', left: 0, chat: null }, actions: [...stepped.actions, { type: 'leave' }] };
+    }
+    case 'going':
+      if (!members.every((m) => m.phase === 'away')) return { visit, actions: [] };
+      return { visit: { ...visit, phase: 'away', left: visit.awayMs }, actions: [] };
+  }
 }
