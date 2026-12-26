@@ -28,6 +28,7 @@ import { createFade } from './fade';
 import { createCaption } from './caption';
 import { createSkipButton } from './skip';
 import { createFullscreenToggle } from './fullscreen';
+import { createHangoutView } from './hangout';
 import { createHotspotLayer } from './hotspots';
 import { createItemInspector } from './inspector';
 import { createInventoryBar, type InventoryBar } from './inventory';
@@ -161,10 +162,11 @@ export function mountUi(
   );
   const progress = createProgress(doc, session);
   const post = createPostView(doc, session, renderer, picturesOf);
+  const hangout = createHangoutView(doc, session, renderer, { click: uiClick });
   /** The chat drawer, made after the speech line, which asks whether it is up. */
   let drawer: HTMLElement | null = null;
   // Every line said while the chat drawer is up shows in it, not over the speakers.
-  const elsewhere = (by: Speaker) => (drawer !== null && !drawer.hidden) || post.takes(by);
+  const elsewhere = (by: Speaker) => (drawer !== null && !drawer.hidden) || post.takes(by) || hangout.takes(by);
   const speech = createSpeech(
     doc,
     session,
@@ -313,6 +315,7 @@ export function mountUi(
     ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
     bandLineup.trigger,
+    hangout.button,
     createFade(doc, session),
     // Over the fade, under the lines said.
     createCaption(doc, session, () => post.labels()),
@@ -332,6 +335,7 @@ export function mountUi(
     weekResults.element,
     bandName.element,
     bandLineup.element,
+    hangout.element,
     ...(report ? [report.element] : []),
     inspector.element,
     credits.element,
@@ -429,6 +433,7 @@ export function mountUi(
     weekResults.open() ||
     bandName.open() ||
     bandLineup.open() ||
+    hangout.open() ||
     (report?.isOpen() ?? false) ||
     inspector.open() ||
     credits.open();
@@ -442,6 +447,7 @@ export function mountUi(
     if (locked) inventory.close();
     controls?.lock(locked);
     reveal.lock(locked);
+    hangout.lock(locked);
     reveal.frame();
     scrollHints.lock(locked);
     scrollHints.blink(reveal.offscreenHintSide());

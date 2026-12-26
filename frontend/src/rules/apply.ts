@@ -795,6 +795,19 @@ function step(content: Content, state: GameState, command: Command, events: Game
       return show(content, state, command.character, command.item, events);
     case 'offer':
       return offer(content, state, command, events);
+    case 'recruit': {
+      // Online Musicians' Hangout: recruit a free musician via their ready join deal, running all
+      // `gives.effects` (`join`, `changeStat`, `endDay`, etc.) identically to the story rules.
+      if (state.cue || state.namingBand || state.talking !== undefined || state.chat !== undefined) return state;
+      const char = Object.hasOwn(content.characters, command.character) ? content.characters[command.character] : undefined;
+      if (!char?.plays?.length || state.band.some((m) => m.character === command.character)) return state;
+      const deal = dealsOf(content, command.character).find((d) => d.id === command.deal);
+      if (!deal || !isJoinDeal(deal) || dealState(content, state, command.character, deal) !== 'ready') return state;
+      if (deal.choose?.from === 'plays') {
+        if (command.choice === undefined || !playsOf(content, command.character, command.choice)) return state;
+      }
+      return giveDeal(content, state, command.character, deal, true, events, command.choice);
+    }
     case 'askHint':
       return askHint(content, state, command.character, command.target, events);
     case 'choose':

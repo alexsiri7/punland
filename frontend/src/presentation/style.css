@@ -7698,3 +7698,525 @@ body {
 .ui.phone .band-performer {
   min-height: 88px;
 }
+
+
+/*
+ * Online Musicians' Hangout ("Greenroom"): indie-dusk lounge with online screen-glow accents
+ * (spray teal & poster violet) and warm sign gold reserved for approaching musicians and Recruit.
+ */
+.hangout-toggle {
+  position: absolute;
+  top: calc(62px * var(--s));
+  right: calc(16px * var(--s));
+  height: calc(36px * var(--s));
+  padding: 0 calc(12px * var(--s));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7px * var(--s));
+  border: 1px solid var(--spray-teal);
+  border-radius: calc(8px * var(--s));
+  background: rgb(28 29 34 / 0.86);
+  color: var(--ui-text);
+  font: 500 calc(13px * var(--s)) / 1 var(--font-ui);
+  letter-spacing: calc(0.5px * var(--s));
+  cursor: pointer;
+  pointer-events: auto;
+  box-shadow: calc(4px * var(--s)) calc(4px * var(--s)) 0 var(--cast-shadow);
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.hangout-toggle[hidden] {
+  display: none;
+}
+
+.hangout-toggle:hover,
+.hangout-toggle:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  background: var(--slot);
+  outline: none;
+}
+
+.hangout-toggle[data-approaching] {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  animation: hangout-pulse 2.2s ease-in-out infinite;
+}
+
+.hangout-toggle-icon {
+  width: calc(16px * var(--s));
+  height: calc(16px * var(--s));
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.hangout-badge {
+  min-width: calc(18px * var(--s));
+  height: calc(18px * var(--s));
+  padding: 0 calc(5px * var(--s));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--sign-gold);
+  color: var(--ui-ground);
+  font: 600 calc(11px * var(--s)) / 1 var(--font-ui);
+}
+
+.hangout-badge[hidden] {
+  display: none;
+}
+
+@keyframes hangout-pulse {
+  0%,
+  100% {
+    box-shadow:
+      calc(4px * var(--s)) calc(4px * var(--s)) 0 var(--cast-shadow),
+      0 0 0 0 rgb(227 197 138 / 0.4);
+  }
+  50% {
+    box-shadow:
+      calc(4px * var(--s)) calc(4px * var(--s)) 0 var(--cast-shadow),
+      0 0 0 calc(5px * var(--s)) rgb(227 197 138 / 0);
+  }
+}
+
+.hangout-view {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.78);
+}
+
+.hangout-view[hidden] {
+  display: none;
+}
+
+.game.busy .hangout-view,
+.game.busy .hangout-view * {
+  cursor: default !important;
+}
+
+.hangout-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--s));
+  width: calc(880px * var(--s));
+  max-width: 94%;
+  max-height: 90%;
+  padding: calc(22px * var(--s)) calc(26px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-top: calc(3px * var(--s)) solid var(--spray-teal);
+  border-radius: calc(12px * var(--s));
+  background: var(--ui-ground);
+  box-shadow: calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow);
+  overflow: hidden;
+}
+
+.hangout-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(16px * var(--s));
+  padding-bottom: calc(12px * var(--s));
+  border-bottom: 1px solid var(--divider);
+}
+
+.hangout-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--s));
+  min-width: 0;
+}
+
+.hangout-kicker {
+  margin: 0;
+  font: 600 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: calc(2px * var(--s));
+  text-transform: uppercase;
+  color: var(--spray-teal);
+}
+
+.hangout-title {
+  margin: 0;
+  font: 400 calc(38px * var(--s)) / 0.96 var(--font-sign);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--sign-gold);
+}
+
+.hangout-subtitle {
+  margin: 0;
+  font: 400 calc(13px * var(--s)) / 1.4 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.hangout-close,
+.hangout-celebration-dismiss {
+  width: calc(34px * var(--s));
+  height: calc(34px * var(--s));
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--slot);
+  color: var(--muted-text);
+  cursor: pointer;
+}
+
+.hangout-close:hover,
+.hangout-close:focus-visible,
+.hangout-celebration-dismiss:hover,
+.hangout-celebration-dismiss:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--sign-gold);
+  outline: none;
+}
+
+.hangout-close-icon {
+  width: calc(18px * var(--s));
+  height: calc(18px * var(--s));
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.hangout-celebration {
+  display: flex;
+  align-items: center;
+  gap: calc(14px * var(--s));
+  padding: calc(12px * var(--s)) calc(14px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(10px * var(--s));
+  background: rgb(227 197 138 / 0.1);
+}
+
+.hangout-celebration[hidden] {
+  display: none;
+}
+
+.hangout-celebration-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4px * var(--s));
+}
+
+.hangout-celebration-headline {
+  margin: 0;
+  font: 600 calc(13px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--sign-gold);
+}
+
+.hangout-celebration-line {
+  margin: 0;
+  font: 400 calc(14px * var(--s)) / 1.4 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.hangout-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(18px * var(--s));
+  overflow-y: auto;
+  padding-right: calc(4px * var(--s));
+}
+
+.hangout-section {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+}
+
+.hangout-section-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(8px * var(--s));
+  font: 600 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: calc(2px * var(--s));
+  text-transform: uppercase;
+  color: var(--label-text);
+}
+
+.hangout-section-title-approaching {
+  color: var(--sign-gold);
+}
+
+.hangout-ping-dot {
+  width: calc(8px * var(--s));
+  height: calc(8px * var(--s));
+  border-radius: 50%;
+  background: var(--spray-teal);
+  box-shadow: 0 0 0 calc(3px * var(--s)) rgb(95 163 154 / 0.25);
+}
+
+.hangout-approaching-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+}
+
+.hangout-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(calc(248px * var(--s)), 1fr));
+  gap: calc(12px * var(--s));
+}
+
+.hangout-card {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+  padding: calc(14px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: var(--slot);
+}
+
+.hangout-card-approaching {
+  border-color: var(--sign-gold);
+  background: rgb(38 39 46 / 0.96);
+  box-shadow: inset 0 0 0 1px rgb(227 197 138 / 0.22);
+}
+
+.hangout-card-top {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(12px * var(--s));
+}
+
+.hangout-portrait {
+  width: calc(64px * var(--s));
+  height: calc(64px * var(--s));
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(10px * var(--s));
+  background: rgb(138 127 168 / 0.16);
+  overflow: hidden;
+}
+
+.hangout-card-approaching .hangout-portrait {
+  border-color: var(--sign-gold);
+  background: rgb(95 163 154 / 0.18);
+}
+
+.hangout-portrait-sm {
+  width: calc(48px * var(--s));
+  height: calc(48px * var(--s));
+}
+
+.hangout-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.hangout-monogram {
+  font: 400 calc(26px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.05em;
+  color: var(--muted-text);
+}
+
+.hangout-card-info {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(6px * var(--s));
+}
+
+.hangout-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(8px * var(--s));
+}
+
+.hangout-name {
+  margin: 0;
+  font: 400 calc(24px * var(--s)) / 1 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--ui-text);
+}
+
+.hangout-card-approaching .hangout-name {
+  color: var(--sign-gold);
+}
+
+.hangout-wave-tag {
+  padding: calc(3px * var(--s)) calc(8px * var(--s));
+  border: 1px solid var(--spray-teal);
+  border-radius: 999px;
+  background: rgb(95 163 154 / 0.16);
+  font: 600 calc(11px * var(--s)) / 1.1 var(--font-ui);
+  color: var(--spray-teal);
+}
+
+.hangout-blurb {
+  margin: 0;
+  font: 400 calc(13px * var(--s)) / 1.35 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.hangout-instruments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hangout-instrument-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--s));
+  padding: calc(3px * var(--s)) calc(8px * var(--s));
+  border: 1px solid var(--divider);
+  border-radius: calc(6px * var(--s));
+  background: var(--ui-ground);
+  font: 500 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--muted-text);
+}
+
+.hangout-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(2.5px * var(--s));
+}
+
+.hangout-pip {
+  width: calc(5px * var(--s));
+  height: calc(5px * var(--s));
+  border-radius: 50%;
+  background: var(--slot-edge);
+}
+
+.hangout-pip-filled {
+  background: var(--spray-teal);
+}
+
+.hangout-card-approaching .hangout-pip-filled {
+  background: var(--sign-gold);
+}
+
+.hangout-reqs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
+  margin: auto 0 0;
+  padding: calc(8px * var(--s)) 0 0;
+  border-top: 1px solid var(--divider);
+  list-style: none;
+}
+
+.hangout-req-pill {
+  padding: calc(4px * var(--s)) calc(9px * var(--s));
+  border: 1px solid var(--poster-violet);
+  border-radius: 999px;
+  background: rgb(138 127 168 / 0.16);
+  font: 500 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  color: var(--ui-text);
+}
+
+.hangout-approach-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(10px * var(--s));
+  padding-top: calc(10px * var(--s));
+  border-top: 1px solid var(--divider);
+}
+
+.hangout-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(6px * var(--s));
+}
+
+.hangout-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(7px * var(--s));
+  padding: calc(6px * var(--s)) calc(10px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(8px * var(--s));
+  background: var(--ui-ground);
+  color: var(--muted-text);
+  font: 500 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.hangout-choice:hover,
+.hangout-choice:focus-visible {
+  border-color: var(--sign-gold);
+  color: var(--ui-text);
+  outline: none;
+}
+
+.hangout-choice[aria-pressed='true'] {
+  border-color: var(--sign-gold);
+  background: rgb(227 197 138 / 0.14);
+  color: var(--sign-gold);
+}
+
+.hangout-recruit {
+  padding: calc(8px * var(--s)) calc(16px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(8px * var(--s));
+  background: var(--sign-gold);
+  color: var(--ui-ground);
+  font: 600 calc(13px * var(--s)) / 1.2 var(--font-ui);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.hangout-recruit:hover,
+.hangout-recruit:focus-visible {
+  background: var(--sign-gold-hover);
+  border-color: var(--sign-gold-hover);
+  outline: none;
+}
+
+.hangout-empty {
+  margin: calc(18px * var(--s)) 0;
+  text-align: center;
+  font: 500 calc(15px * var(--s)) / 1.4 var(--font-ui);
+  color: var(--sign-gold);
+}
+
+.ui.phone .hangout-toggle {
+  top: calc(56px * var(--s));
+  right: calc(12px * var(--s));
+  height: calc(38px * var(--s));
+}
+
+.ui.phone .hangout-sheet {
+  width: 96%;
+  max-height: 94%;
+  padding: calc(14px * var(--s)) calc(16px * var(--s));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hangout-toggle[data-approaching] {
+    animation: none;
+  }
+}
