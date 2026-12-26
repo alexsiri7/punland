@@ -123,7 +123,8 @@ def add_woven_lanyard(body: Body, spine: list[Point], half_w: float, half_t: flo
             f.smooth = False
 
 
-def build() -> Body:
+def build(lanyard: bool = True) -> Body:
+    """The pass; without its `lanyard` for Mr P. Ano's back pocket (shop-owner.py), where it hangs down."""
     mats = {k: material(k, v) for k, v in COLOURS.items()}
     # Semi-transparent frosted clear-trimmed laminated sleeve border
     mats["sleeve"] = material("sleeve", "#DCE8F0", alpha=0.44)
@@ -216,6 +217,9 @@ def build() -> Body:
         (0.009, 0.162, 0.0),
     ]
     pipe(body, bail, 0.0022, "brass-hi", sides=5, closed=True)
+
+    if not lanyard:
+        return body
 
     # 4. Looped charcoal-and-gold woven lanyard arching up from the brass swivel bail!
     lanyard_loop: list[Point] = [
