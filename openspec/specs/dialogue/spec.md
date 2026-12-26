@@ -800,7 +800,7 @@ In a written chat with more to offer than fits, questions that several townsfolk
 - THEN one of the replies offered is about the fox going into the Co-op
 
 ### Requirement: One question, offered once
-A written chat SHALL NOT offer two replies that ask the same in other words: about nearly the same things and the same names, for the same kind of answer. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. Once one of them is asked, the others SHALL NOT be offered in that conversation. A topic that gives something SHALL NOT be left out for this.
+Two replies ask the same in other words when they are about nearly the same things and the same names, for the same kind of answer; a topic also asks the same as one of the story's own questions when it is about most of what that question is, for the same kind of answer, whatever names or words it adds. Except for a topic that gives something, which SHALL never be left out for this, a written chat SHALL NOT offer two replies that ask the same, as a reply or as a button, and once one of them is asked SHALL NOT offer the others in that conversation. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. A new conversation SHALL offer them again.
 
 #### Scenario: Two wordings of one question
 - GIVEN Billy can answer the objective's question "How do I set up my page online?", and his written chat has "How do I set up a page on The Bird Place?"

@@ -83,6 +83,7 @@ export {
   gameFacts,
   type Objectives,
   type Offer,
+  heldOffers,
 } from './dialogue';
 export {
   buildCannedNews,

@@ -4,14 +4,14 @@
  * question twice ("Can you fix my guitar?", "My guitar's broken. Could you fix it?").
  */
 
-/** Words that don't say what a question is about, by the start they are cut to (`stem`). */
+/** Words that don't say what a question is about, as they are written: they are left out before the rest are cut to their stems. */
 const FILLER = new Set(
   (
     "a an the this that these those there here i i'm i've you you're your my me we us our it its it's he she they them " +
     "is are was were be been am do does did don't doesn't didn't have has had haven't get got gotten can can't could will would should shall may might " +
     "to of in on at for from with by about up out off down and or but so if then as than too also just really actually ever always still already keep " +
     "who who's whose what what's where where's when why how how's which please exactly any some all much many more " +
-    "excuse sorry well hey oh deal story tell know mean like days"
+    "excuse sorry well hey oh deal story tell mean like days"
   ).split(' '),
 );
 

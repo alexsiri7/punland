@@ -102,16 +102,18 @@ export function writtenChats(
    * with `ask`) and the line it says for it: asked in the chat, like the AI's triggers, so the
    * conversation goes on after it (Alex 2026-12-16: an answer's button ended the talk).
    */
-  const sayings = (character: string) => {
-    const open = session.offers(character).flatMap((offer) => {
+  const sayingsOf = (character: string) => {
+    const all = session.offers(character).flatMap((offer) => {
       if (offer.kind !== 'say' || done(character).has(offer.trigger)) return [];
       const line = triggerOf(session.content, session.state, character, offer.trigger)?.line;
       return line ? [{ text: offer.text, trigger: offer.trigger, line, gossip: isGossip(session.content, character, offer.trigger) }] : [];
     });
     // Two of them can ask the same in other words (a trigger's `ask` and an open question): one is enough.
     const said = [...storyDone(character)];
-    return open.filter((s, i) => ![...said, ...open.slice(0, i).map(({ text }) => text)].some((text) => alike(text, s.text)));
+    const repeats = (s: { text: string }, i: number) => [...said, ...all.slice(0, i).map(({ text }) => text)].some((text) => alike(text, s.text));
+    return { open: all.filter((s, i) => !repeats(s, i)), folded: all.filter(repeats).map((s) => s.trigger) };
   };
+  const sayings = (character: string) => sayingsOf(character).open;
   const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
     const buttons = session.offers(character);
     // What the story answers is offered by the story when it is time, never again as a plain question;
@@ -154,8 +156,11 @@ export function writtenChats(
     reason: 'scripted',
   });
   /** A reply, with what the cat can say next, or none when the reply ends the conversation. */
-  const answer = (line: string, character: string, topics: readonly ChatTopic[], stay: boolean, ends = false): DialogueTurn =>
-    ends ? scripted(line, [], true) : scripted(line, optionsOf(character, topics, stay));
+  const answer = (line: string, character: string, topics: readonly ChatTopic[], stay: boolean, ends = false): DialogueTurn => {
+    if (ends) return scripted(line, [], true);
+    const { folded } = sayingsOf(character);
+    return { ...scripted(line, optionsOf(character, topics, stay)), ...(folded.length > 0 && { folded }) };
+  };
   const wrapped: WrittenChatsBackend = {
     current: () => (loaded ??= load()),
     rewrite(character, stage) {
@@ -178,9 +183,9 @@ export function writtenChats(
         storyDone(character).clear();
       }
       // The player speaks first: the character says nothing until something is picked.
-      if (opening) return { ...scripted('', optionsOf(character, now.topics, stay === true)), silent: true };
+      if (opening) return { ...answer('', character, now.topics, stay === true), silent: true };
       // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
-      if (reply === null) return scripted('', optionsOf(character, now.topics, stay === true));
+      if (reply === null) return answer('', character, now.topics, stay === true);
       const saying = sayings(character).find((s) => s.text === reply);
       if (saying) {
         const written = writtenAnswer(chats, character, saying.text, saying.trigger);

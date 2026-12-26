@@ -2,7 +2,7 @@
 // same in chats". The story's questions and each stage of a written chat are worded apart, so the
 // same question was offered twice (dialogue spec, "One question, offered once").
 import { describe, expect, it } from 'vitest';
-import { type ActId, type ChatStage, type GameState, type Offer, newGame } from '../../src/domain';
+import { type ActId, type ChatStage, type DialogueTurn, type GameState, heldOffers, type Offer, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
 import { offers } from '../../src/rules';
 import { alike, covers } from '../../src/app/alike';
@@ -34,6 +34,7 @@ describe('Questions that ask the same', () => {
     ['Who are those three crows on the perch?', 'What do those three crows up on the perch drink?'],
     ['What did you make of the new song?', "What do you make of Bark Anthony's new songs?"],
     ['Where do I get a string for my guitar?', 'Was that really the last guitar string?'],
+    ['So how do I get the street humming my tunes?', 'How will you know when the street is humming them?'],
     ['What can you tell about me just by looking?', 'What are we looking for?'],
   ])('tells "%s" from "%s"', (a, b) => expect(alike(a, b)).toBe(false));
 
@@ -48,6 +49,7 @@ describe('One question, offered once', () => {
   const billy = at({
     act: '2' as ActId,
     room: 'feed',
+    visited: ['feed'] as never,
     talking: 'pub-regular-goat',
     flags: { arrived: true, 'online-open': true, 'band-name-asked': true },
     addedGoals: ['become-star', 'help-close', 'prime-slot', 'make-page'],
@@ -58,11 +60,15 @@ describe('One question, offered once', () => {
   const bird = 'How do I set up a page on The Bird Place?';
 
   it("asks Billy how to set the page up once, and not again once he has said", async () => {
-    const chat = chatWith('pub-regular-goat', billy);
+    let held = offers(content, billy, 'pub-regular-goat');
+    const chat = chatWith('pub-regular-goat', billy, undefined, () => held);
     const first = await chat(null);
     expect(first).toContain(page);
     expect(first).not.toContain(bird);
     expect(await chat(page)).not.toContain(bird);
+    // Once the story has nothing to ask there, a new conversation has the chat's own wording again.
+    held = [];
+    expect(await chat(null)).toContain(bird);
   });
 
   it('asks the bartender for the job once', async () => {
@@ -78,6 +84,34 @@ describe('One question, offered once', () => {
     const first = (await chat(null)).filter((text) => text.includes('Do I get the job?'));
     expect(first).toHaveLength(1);
     expect((await chat(first[0]!)).filter((text) => text.includes('Do I get the job?'))).toEqual([]);
+  });
+
+  it('leaves the second wording out of the buttons too, before and after the first is asked', async () => {
+    const say = (trigger: string, text: string): Offer => ({ kind: 'say', trigger, text });
+    const both = [say('hired', 'All the chores are done. Do I get the job?'), say('answer-job-hired', 'The chores are done. Do I get the job?')];
+    const state = at({ act: '1' as ActId, talking: 'bartender', goals: ['do-chores'], addedGoals: ['become-star', 'get-job', 'do-chores', 'hired'] });
+    const chats = writtenChats({ content, state, offers: () => both }, online, () => true, gameChats(content));
+    const held = (turn: DialogueTurn | null) => heldOffers(turn!, turn!.reason, both).map((o) => (o.kind === 'say' ? o.text : ''));
+    const first = await chats.turn('bartender', null, []);
+    expect(first!.options.map((o) => o.text)).toContain('All the chores are done. Do I get the job?');
+    expect(first!.folded).toEqual(['answer-job-hired']);
+    expect(held(first)).toEqual([]);
+    const asked = await chats.turn('bartender', 'All the chores are done. Do I get the job?', []);
+    expect(asked!.folded).toEqual(['answer-job-hired']);
+    // The one asked has fired by the time the panel shows its buttons; the other is still held back.
+    expect(held(asked)).not.toContain('The chores are done. Do I get the job?');
+  });
+
+  it('never leaves out a topic that gives something, though its twin was asked', async () => {
+    const gift = { ask: 'Have you ever performed yourself?', reply: 'Here.', gives: [{ set: 'arrived', to: true }] as never };
+    const twin = { ask: 'Did you ever perform yourself?', reply: 'Once.' };
+    const stages: ChatStage[] = [{ id: 'base', opening: '', topics: [twin] }];
+    const session = { content, state: at({}), offers: () => [] };
+    const chats = writtenChats(session, online, () => true, async () => ({ chats: { 'sheryl-caw': stages } }));
+    const say = async (text: string | null) => (await chats.turn('sheryl-caw', text, []))!.options.map((o) => o.text);
+    await say(null);
+    chats.rewrite('sheryl-caw', { id: 'base', opening: '', topics: [twin, gift] });
+    expect(await say(twin.ask)).toContain(gift.ask);
   });
 
   it('offers one of two stages\' wordings, the one that gives something first, and neither once asked', async () => {
