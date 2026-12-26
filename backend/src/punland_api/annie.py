@@ -44,8 +44,10 @@ ANNIE_ORIGIN = "https://annie.interstellarai.net"
 PROJECT_ID = r"^[a-z0-9]{1,40}$"
 TOKEN_PATTERN = r"^annie_pat_[A-Za-z0-9_-]{20,100}$"  # noqa: S105 (a pattern, not a secret)
 # Short, so an edit saved in Annie shows within seconds, yet a conversation's turns don't each
-# spend one of the author's Annie reads.
+# read the whole export, only ask whether the token still stands.
 TTL = 15.0
+# How long a cached read waits for Annie to say whether its token still stands.
+CHECK_TIMEOUT = 3.0
 MAX_ENTRIES = 50
 MAX_BYTES = 4_000_000
 # Their conversations are kept apart from Tune Story's and every bundle's.
@@ -67,7 +69,9 @@ class _Entry:
 
 
 class AnnieSheets:
-    """A project's sheets and `says` lines from Annie, per project and token, cached for TTL."""
+    """A project's sheets and `says` lines from Annie, per project and token, cached for TTL.
+
+    Cached sheets are served only while Annie still takes the token, or can't be asked."""
 
     def __init__(
         self,
@@ -94,6 +98,8 @@ class AnnieSheets:
         async with self._locks.setdefault(key, asyncio.Lock()):
             entry = self._cache.get(key)
             if entry is not None and self._clock() - entry.read_at < self._ttl:
+                if entry.sheets and await self._revoked(project, token):
+                    entry = self._cache[key] = _Entry({}, (), (), entry.read_at)
                 return entry.sheets, entry.says, entry.hints
             sheets, says, hints = await self._read(project, token)
             self._cache.pop(key, None)
@@ -107,6 +113,23 @@ class AnnieSheets:
     async def characters(self, project: str, token: str) -> dict[str, Character]:
         sheets, _ = await self.load(project, token)
         return sheets
+
+    async def _revoked(self, project: str, token: str) -> bool:
+        """Whether Annie no longer takes the token, asked of its light version route."""
+        url = f"{self._origin}/api/projects/{project}/game/version"
+        try:
+            async with httpx.AsyncClient(
+                transport=self._transport, timeout=CHECK_TIMEOUT
+            ) as client:
+                res = await client.get(url, headers={"Authorization": f"Bearer {token}"})
+        except httpx.HTTPError as exc:
+            log.warning("annie %s: token not checked: %s", project, type(exc).__name__)
+            return False
+        if res.status_code not in (200, 401):
+            log.warning(
+                "annie %s: token not checked: version answered %s", project, res.status_code
+            )
+        return res.status_code == 401
 
     async def _read(
         self, project: str, token: str

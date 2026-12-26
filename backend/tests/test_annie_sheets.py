@@ -5,6 +5,7 @@ with the token the dev site was connected with. Annie is served by an httpx Mock
 import json
 
 import httpx
+import pytest
 from accounts import settings, signed_in
 from fastapi.testclient import TestClient
 
@@ -16,6 +17,7 @@ from punland_api.app import create_app
 PLAYER = signed_in("6f1c0e2a-4b7d-4c1e-9a53-2d8e7f0b1c94", site=auth.DEV)
 TOKEN = "annie_pat_" + "a" * 43
 EXPORT = "https://annie.interstellarai.net/api/projects/p1/game/export"
+VERSION = "https://annie.interstellarai.net/api/projects/p1/game/version"
 
 
 def sheet(text: str) -> str:
@@ -29,11 +31,23 @@ class Annie:
         self.text = "You pour drinks at The Three Crows. Draft one."
         self.says = says
         self.requests: list[httpx.Request] = []
+        self.revoked = False
+        # What the version route answers a token that stands; None when it is out of reach.
+        self.version_status: int | None = 200
+
+    def exports(self) -> int:
+        return sum(str(r.url) == EXPORT for r in self.requests)
 
     def handler(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
-        if str(request.url) != EXPORT or request.headers.get("authorization") != f"Bearer {TOKEN}":
+        if self.revoked or request.headers.get("authorization") != f"Bearer {TOKEN}":
             return httpx.Response(401, json={"error": "Unauthorized"})
+        if str(request.url) == VERSION:
+            if self.version_status is None:
+                raise httpx.ConnectError("down", request=request)
+            return httpx.Response(self.version_status, json={"version": "v1"})
+        if str(request.url) != EXPORT:
+            return httpx.Response(404, json={"error": "Not found"})
         files = [
             {"path": "manifest.json", "encoding": "utf8", "content": "{}"},
             {"path": "characters/bartender.json", "encoding": "utf8", "content": sheet(self.text)},
@@ -83,7 +97,7 @@ def test_a_character_talks_from_its_sheet_in_annie_and_an_edit_shows_soon() -> N
     assert "Draft one." in model.calls[-1][0]["content"]
     annie.text = "You pour drinks at The Three Crows. Draft two."
     assert turn(c).status_code == 200
-    assert len(annie.requests) == 1, "a conversation's turns share one read of Annie"
+    assert annie.exports() == 1, "a conversation's turns share one read of Annie"
     clock.now += TTL + 1
     assert turn(c).status_code == 200
     assert "Draft two." in model.calls[-1][0]["content"]
@@ -92,6 +106,27 @@ def test_a_character_talks_from_its_sheet_in_annie_and_an_edit_shows_soon() -> N
 def test_a_token_annie_refuses_reaches_no_character() -> None:
     c = client(FakeModel(), Annie(), Clock())
     assert turn(c, "annie_pat_" + "b" * 43).status_code == 404
+
+
+def test_a_token_revoked_in_annie_reaches_no_character_from_the_next_turn() -> None:
+    model, annie, clock = FakeModel(), Annie(), Clock()
+    c = client(model, annie, clock)
+    assert turn(c).status_code == 200
+    annie.revoked = True
+    # The clock has not moved: the sheets read a moment ago are still cached.
+    assert turn(c).status_code == 404
+    assert turn(c).status_code == 404
+    assert len(model.calls) == 1
+
+
+@pytest.mark.parametrize("status", [None, 429, 500])
+def test_a_conversation_goes_on_while_annie_cannot_check_its_token(status: int | None) -> None:
+    annie = Annie()
+    c = client(FakeModel(), annie, Clock())
+    assert turn(c).status_code == 200
+    annie.version_status = status
+    assert turn(c).status_code == 200
+    assert annie.exports() == 1
 
 
 def test_only_annie_tokens_and_project_ids_are_taken() -> None:
