@@ -55,6 +55,8 @@ export function beatInShort(content: Content, state: GameState, events: readonly
         return [`${name(event.who)} acts`];
       case 'faded':
         return [event.fade === 'out' ? `Fade to ${event.colour}` : 'Fade in'];
+      case 'smoked':
+        return ['A cloud of smoke'];
       case 'zoomed':
         return [event.hotspot === null ? 'Camera back out' : `Camera on ${name(event.hotspot)}`];
       case 'pulledBack':

@@ -252,6 +252,17 @@ describe('loading a bundle', () => {
     expect(result.game.content.knowledge.oil?.answers).toEqual(['light', 'tide']);
   });
 
+  it('loads an export of schema 1.107 with a cloud of smoke', async () => {
+    const smoking = lighthouse((json) => {
+      const hotspot = json['content/rooms/jetty.json'].hotspots[0];
+      hotspot.interactions[0].effects = [{ smoke: [hotspot.id], ms: 900 }];
+    }, '1.107');
+    const result = await load(smoking).loaded;
+    if (!('game' in result)) throw new Error(result.problems.join('\n'));
+    const hotspot = result.game.content.rooms['jetty' as RoomId]!.hotspots[0]!;
+    expect(hotspot.interactions[0]?.effects[0]).toEqual({ smoke: [hotspot.id], ms: 900 });
+  });
+
   it('loads an export of schema 1.23 that fades the view (#407)', async () => {
     const fading = lighthouse((json) => {
       json['content/rooms/jetty.json'].hotspots[0].interactions[0].effects = [

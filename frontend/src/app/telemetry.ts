@@ -189,6 +189,7 @@ const QUIET = new Set<GameEvent['type']>([
   'selected',
   'zoomed',
   'pulledBack',
+  'smoked',
   'hushed',
 ]);
 

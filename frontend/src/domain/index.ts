@@ -206,6 +206,8 @@ export {
   type ActFilter,
   DOOR_MS,
   FADE_MS,
+  SMOKE_CLEAR_MS,
+  SMOKE_MS,
   CAPTION_MS,
   type FadeColour,
   FADES,
