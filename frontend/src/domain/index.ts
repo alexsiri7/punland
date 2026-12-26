@@ -658,3 +658,14 @@ export {
   talkSightline,
 } from './talkspot';
 export { CHAT_GIFTS, CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type ChatGift, type ChatStage, type ChatTopic, chatNow, chatStages, type WrittenChats } from './chats';
+export {
+  approachingMusicians,
+  freeMusicians,
+  type HangoutInstrument,
+  type HangoutMusician,
+  isRecruitDeal,
+  joinDealsOf,
+  qualitativeRequirements,
+  type RecruitOption,
+  skillLabel,
+} from './hangout';

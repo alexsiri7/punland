@@ -227,6 +227,12 @@ export type Command =
   /** After a deduction board's wrong story (schema 1.74), the player starts again: every string comes off. */
   | { type: 'retryStrings' }
   /**
+   * From the Online Musicians' Hangout: recruits a free musician whose join deal is ready,
+   * running the deal's `gives.effects` (`join`, `changeStat`, `endDay`, etc.) identically to the
+   * story rules. `choice` is the chosen instrument for a `choose: { from: 'plays' }` deal.
+   */
+  | { type: 'recruit'; character: string; deal: string; choice?: string }
+  /**
    * From the conversation panel: a line the player heard that the rules didn't make, such as a
    * character's improv line; a stranger whose name it says is a stranger no more (`named`, schema 1.65).
    */
