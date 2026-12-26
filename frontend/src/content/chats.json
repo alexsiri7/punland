@@ -6346,6 +6346,10 @@
         "opening": "Look who's too famous for the washing-up now. Don't get comfortable — the stove's still mine.",
         "topics": [
           {
+            "ask": "THE hot dog.",
+            "reply": "Yes. This is my new creation. I want to launch it soon."
+          },
+          {
             "ask": "How's the kitchen holding up?",
             "reply": "Chaos, as usual. Three burnt pies and a goat trying to lick the pass. How's the music going?"
           }
@@ -16317,8 +16321,12 @@
         "opening": "Every case needs three things, kid: a suspect, a motive, and the object. Start with the crime scene.",
         "topics": [
           {
+            "ask": "How do I investigate the crime scene?",
+            "reply": "Sealed by the beet cop. Keys are on his belt down at the coach station — and he never takes his eyes off that beat."
+          },
+          {
             "ask": "How do we get past the beet cop?",
-            "reply": "Nobody ever interviews a beat cop, kid. Flatter his badge, get him talking, and let Husk work the camera."
+            "reply": "Let's distract him. Nobody ever interviews a beat cop, kid. Flatter his badge, get him talking, and let Husk get the keys."
           },
           {
             "ask": "Why are you helping me?",

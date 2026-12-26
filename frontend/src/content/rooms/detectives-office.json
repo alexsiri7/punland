@@ -65,6 +65,21 @@
         },
         {
           "not": {
+            "flag": "tried-sm-door"
+          }
+        }
+      ],
+      "text": "The Song Master's flat. Above the music shop on the High Street."
+    },
+    {
+      "when": [
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        },
+        {
+          "not": {
             "has": "cop-keys"
           }
         }
@@ -1326,6 +1341,16 @@
           "to": true
         },
         {
+          "show": "player",
+          "at": {
+            "x": -1.45,
+            "z": -2.05
+          }
+        },
+        {
+          "lie": "sofa"
+        },
+        {
           "wait": 1000
         },
         {
@@ -1343,6 +1368,9 @@
           "say": "I've been humming your song all morning! Starchy doesn't believe anything till there's evidence, so let's go get some!",
           "by": "husk",
           "gesture": "wave"
+        },
+        {
+          "stand": true
         },
         {
           "gesture": "give",

@@ -90,7 +90,7 @@ describe("the Boss's jacket", () => {
     expect(said).toEqual([
       'Hey! Where are you running to?',
       "Nowhere. I was over there, and now I'm here.",
-      "Nowhere, flat out. Here. It's yours.",
+      "Nowhere, flat out. It's like you were born to run. Here. It's yours.",
       "It's still warm.",
       "It's been on fire twice.",
     ]);

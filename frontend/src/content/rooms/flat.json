@@ -517,10 +517,10 @@
               "say": "Nobody's touched it since that night. The blood. There's so much of it. Wait... there's a print in it."
             },
             {
-              "say": "A paw print. Four toes, big claws, a pad like a saucer. That's not a cat's."
+              "say": "A paw print. Four toes, big claws, a pad like a saucer."
             },
             {
-              "say": "That's a dog, kid. And it's not you.",
+              "say": "That looks too big to be yours. We might have something here.",
               "by": "starchy",
               "gesture": "point"
             },

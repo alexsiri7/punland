@@ -946,7 +946,7 @@
           "by": "husk"
         },
         {
-          "say": "Good nose, partner. If he was dragged out clutching his cheese, somebody in town is still buying every block.",
+          "say": "Good nose, partner. If he was dragged out clutching his cheese, maybe cheese is where we have to dip into next.",
           "by": "starchy"
         },
         {
@@ -1522,6 +1522,36 @@
       ]
     },
     {
+      "id": "act2-portrait-up",
+      "when": [
+        {
+          "flag": "portrait-painted"
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "act": "2"
+              }
+            },
+            {
+              "ago": {
+                "flag": "portrait-painted"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "portrait-up",
+          "to": true
+        }
+      ]
+    },
+    {
       "id": "act2-boss-jacket",
       "when": [
         {
@@ -1565,7 +1595,7 @@
           }
         },
         {
-          "say": "Nowhere, flat out. Here. It's yours.",
+          "say": "Nowhere, flat out. It's like you were born to run. Here. It's yours.",
           "by": "bruce-sproutsteen",
           "gesture": "give"
         },
@@ -1638,7 +1668,7 @@
           }
         },
         {
-          "say": "Nowhere, flat out. Here. It's yours.",
+          "say": "Nowhere, flat out. It's like you were born to run. Here. It's yours.",
           "by": "bruce-sproutsteen",
           "gesture": "give"
         },
@@ -1676,36 +1706,6 @@
         },
         {
           "set": "boss-jacket",
-          "to": true
-        }
-      ]
-    },
-    {
-      "id": "act2-portrait-up",
-      "when": [
-        {
-          "flag": "portrait-painted"
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "act": "2"
-              }
-            },
-            {
-              "ago": {
-                "flag": "portrait-painted"
-              },
-              "steps": 1,
-              "of": "day"
-            }
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "set": "portrait-up",
           "to": true
         }
       ]
@@ -1806,6 +1806,25 @@
         },
         {
           "say": "Two hundred and forty Punds in my paw, my face on every bus. Enough to buy out the music shop and half the feed. So why does it feel like I sold something I can't buy back?"
+        }
+      ]
+    },
+    {
+      "id": "act3-glasses-online",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "rescue-song-master"
+        },
+        {
+          "wearing": "incognito-glasses"
+        }
+      ],
+      "effects": [
+        {
+          "takeOff": "incognito-glasses"
         }
       ]
     },

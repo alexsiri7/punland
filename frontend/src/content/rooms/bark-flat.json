@@ -625,6 +625,20 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "flag": "bark-flat-entered"
+            }
+          ]
+        }
       ]
     },
     {
@@ -685,6 +699,23 @@
           "effects": [
             {
               "talk": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sack-delivered"
+              }
+            },
+            {
+              "flag": "bark-flat-entered"
+            },
+            {
+              "flag": "husk-at-bark-flat"
             }
           ]
         }
@@ -790,11 +821,61 @@
           "say": "...Wait a minute. Gold discs? 'Sniff It'? 'Lamp Post Love'? A velvet dog bed? This isn't the Song Master's flat — this is BARK ANTHONY'S?!"
         },
         {
+          "wait": 600
+        },
+        {
+          "sound": "sfx/footstep"
+        },
+        {
+          "say": "Kid! I followed the cheese all the way up the stairs!",
+          "by": "husk"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -2.9,
+            "z": -1.55
+          }
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -3.05,
+            "z": -1.75
+          }
+        },
+        {
+          "gesture": "take"
+        },
+        {
           "sound": "sfx/door"
         },
         {
-          "say": "Kid! I followed the cheese all the way up the stairs — hang on. Smells like hairspray and wet dog in here.",
+          "set": "husk-at-bark-flat",
+          "to": true
+        },
+        {
+          "enter": "husk",
+          "via": "door"
+        },
+        {
+          "say": "Hang on. Smells like hairspray and wet dog in here.",
           "by": "husk"
+        },
+        {
+          "set": "bark-flat-entered",
+          "to": true
+        },
+        {
+          "enter": "starchy",
+          "via": "door"
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": -2.75,
+            "z": -1.2
+          }
         },
         {
           "say": "Well, well. Our mystery buyer. Glasses on, kid. Touch nothing. Sniff everything. Well, Husk sniffs.",
@@ -802,10 +883,6 @@
         },
         {
           "learn": "bark-is-suspect"
-        },
-        {
-          "set": "bark-flat-entered",
-          "to": true
         }
       ]
     },
