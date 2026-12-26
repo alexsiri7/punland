@@ -399,7 +399,7 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 
 #### Scenario: Where it was left
 - WHEN the player leaves a room after a move and comes back, or reloads the save
-- THEN the moved entity stands where the move left it
+- THEN the moved entity stands where the move left it, except that a character with rounds is back on them when the player comes back
 
 #### Scenario: On the road, off the floor
 - WHEN an entity is moved to a point below the floor's front edge, where the scene model has a road
@@ -419,6 +419,10 @@ A `move` effect SHALL send a character or object that a hotspot of the current r
 
 ### Requirement: Characters walk their rounds
 A character's placement in a room MAY have a `patrol`: points on the room's 3D floor and a pause. The character SHALL walk from where it stands through each point and back, again and again, round the walkable floor's dents (its furniture), idle for the pause at each point. While the player points at it, goes to it, or talks with it, or its line is up, it SHALL stop and face the player, then walk on from there. A `move` of it ends its rounds for the visit; rounds are not saved.
+
+#### Scenario: Moved off its rounds
+- WHEN a cutscene moves a character with a patrol, and the player leaves the room and comes back
+- THEN it stays where the move left it until the player leaves, and is back on its rounds when they return
 
 #### Scenario: Walking the rounds
 - WHEN a room is shown with a character whose placement has a patrol

@@ -66,6 +66,24 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(laid.state.flags['egg-laid']).toBe(true);
     expect(laid.state.room).toBe('high-street');
 
+    // The hen comes over to where the egg drops first, and only then takes fright and lays it.
+    const step = (test: (e: (typeof laid.events)[number]) => boolean) => laid.events.findIndex(test);
+    const fox = step((e) => e.type === 'said' && e.line.startsWith('Afternoon, officer'));
+    const over = laid.events.findIndex((e, i) => i > fox && e.type === 'entityMoved' && e.hotspot === 'eggy-pop');
+    const fright = step((e) => e.type === 'said' && e.line.startsWith('F-F-FOX'));
+    const egg = step((e) => e.type === 'hotspotShown' && e.hotspot === 'laid-egg');
+    expect(fox).toBeGreaterThan(-1);
+    expect(over).toBeGreaterThan(fox);
+    expect(fright).toBeGreaterThan(over);
+    expect(egg).toBeGreaterThan(fright);
+    const eggAt = content.rooms['co-op']!.hotspots.find((h) => h.id === 'laid-egg')!.target as { at: { x: number; y: number } };
+    const hen = laid.state.placed['co-op/eggy-pop']!;
+    expect(Math.hypot(hen.x - eggAt.at.x, hen.y - eggAt.at.y)).toBeLessThan(0.6);
+    // Moved for the visit only: she is back on her rounds the next time he comes in.
+    const again = play(laid.state, [{ type: 'activate', hotspot: 'co-op-door' }]);
+    expect(again.state.room).toBe('co-op');
+    expect(again.state.placed['co-op/eggy-pop']).toBeUndefined();
+
     // Back outside: armoured anti-graffiti sign blocks spray-can!
     const blocked = play(laid.state, [
       { type: 'select', item: 'spray-can' },
