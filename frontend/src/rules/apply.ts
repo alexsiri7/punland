@@ -2400,6 +2400,14 @@ function readyShowDeal(content: Content, state: GameState, character: string, it
   );
 }
 
+/** The deal `key` (firedKey) is stated: the character has told what it wants. */
+function stateDeal(content: Content, state: GameState, key: string): GameState {
+  const before = state.stated ?? [];
+  if (before.includes(key)) return state;
+  const stamps = withStamp(state.stamps, 'stated', key, stampNow(content, state));
+  return { ...state, stated: [...before, key], ...(stamps !== undefined && { stamps }) };
+}
+
 /** A deal is revealed (stated): kept in `state.stated`, and its reveal effects run. */
 function revealDeal(
   content: Content,
@@ -2412,13 +2420,7 @@ function revealDeal(
   before: GameState = state,
 ): GameState {
   events.push({ type: 'dealRevealed', character, deal: deal.id });
-  const key = firedKey(character, deal.id);
-  const prevStated = state.stated ?? [];
-  const stated = prevStated.includes(key) ? prevStated : [...prevStated, key];
-  const stamps = prevStated.includes(key)
-    ? state.stamps
-    : withStamp(state.stamps, 'stated', key, stampNow(content, state));
-  const next = talkedTo(content, { ...state, stated, ...(stamps !== undefined && { stamps }) }, character);
+  const next = talkedTo(content, stateDeal(content, state, firedKey(character, deal.id)), character);
   const effects = deal.reveal?.effects ?? [];
   const revealLine = deal.reveal?.line ?? (effects.some((e) => 'say' in e) ? undefined : deal.asks);
   const line: Effect[] = say && revealLine !== undefined ? [{ say: revealLine, by: character as CharacterId }] : [];
@@ -2445,7 +2447,10 @@ function giveDeal(
   events.push({ type: 'dealGiven', character, deal: deal.id, ...(choice !== undefined && { choice }) });
   const key = firedKey(character, deal.id);
   const fired = !deal.repeat && !state.fired.includes(key) ? [...state.fired, key] : state.fired;
-  const stepped = step ? advanceStep({ ...state, fired }) : { ...state, fired };
+  // A deal that can be given again was stated by being given: asked again before it is ready, the
+  // character says why not yet, not what it first wanted.
+  const given = deal.repeat && deal.reveal ? stateDeal(content, { ...state, fired }, key) : { ...state, fired };
+  const stepped = step ? advanceStep(given) : given;
   const next = talkedTo(content, stepped, character);
   const resolved: Effect[] = deal.gives.effects.map((effect) =>
     'join' in effect && effect.as === CHOICE_TOKEN && choice !== undefined

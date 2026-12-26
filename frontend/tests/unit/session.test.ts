@@ -75,6 +75,20 @@ describe('GameSession', () => {
     expect(saves.every(isSaveGame)).toBe(true);
   });
 
+  // Progress spec, "Autosave", scenario "Closing in the middle of a scene".
+  it('Closing in the middle of a scene: what plays by itself is saved only once it is over', () => {
+    const base = session().game.state;
+    const start: typeof base = { ...base, cue: { ms: 500, effects: [{ set: 'half', to: true }, { wait: 500 }, { set: 'whole', to: true }], hotspot: null } };
+    const playing = session(start);
+    playing.game.dispatch({ type: 'tick', dtMs: 500 });
+    expect(playing.game.state.flags).toMatchObject({ half: true });
+    expect(playing.events.map((e) => e.type)).toContain('saved');
+    expect(playing.saves).toEqual([]);
+    playing.game.dispatch({ type: 'tick', dtMs: 500 });
+    expect(playing.saves).toHaveLength(1);
+    expect(playing.saves[0]).toMatchObject({ flags: { half: true, whole: true } });
+  });
+
   it('continues a save made before it, and saves it back in the same format', () => {
     const { game, saves } = session(fromSave(JSON.parse(JSON.stringify(V1_SAVE)), content));
     expect(game.state.room).toBe('pub');

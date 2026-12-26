@@ -40,7 +40,10 @@ export type CommandListener = (command: Command, events: readonly GameEvent[], b
 /**
  * The one stateful object (docs/ARCHITECTURE.md, section 4): it holds the game state, which
  * only the rules change, one command at a time. Each event goes to every listener once the
- * command is applied, so `state` is already the new state; a `saved` event also saves it.
+ * command is applied, so `state` is already the new state; a `saved` event also saves it, or once
+ * what plays by itself is over: effects that wait on time (`cue`) are in no save, so what is before
+ * a wait is not saved without what comes after it. One that waits for the player (a question, a
+ * chart, a board) is saved as it stands.
  */
 export class GameSession {
   private readonly listeners = new Set<Listener>();
@@ -49,6 +52,8 @@ export class GameSession {
   private readonly pauseListeners = new Set<(paused: boolean) => void>();
   private held = false;
   private replays = false;
+  /** Whether a save waits for the effects that are playing to end. */
+  private unsaved = false;
 
   constructor(
     readonly content: Content,
@@ -133,9 +138,11 @@ export class GameSession {
     const { state, events } = apply(this.content, this.current, command);
     this.current = state;
     for (const event of events) {
-      if (event.type === 'saved') this.save();
+      if (event.type === 'saved' && state.cue === null) this.save();
+      else if (event.type === 'saved') this.unsaved = true;
       for (const listener of this.listeners) listener(event);
     }
+    if (this.unsaved && this.current.cue === null) this.save();
     for (const listener of this.commandListeners) listener(command, events, before);
     return events;
   }
@@ -215,6 +222,7 @@ export class GameSession {
 
   /** Saves the state now, stamped with the time: the rules read no clock. */
   save(): void {
+    this.unsaved = false;
     void this.store.save({ ...toSave(this.current, this.content), savedAt: this.now().toISOString() });
   }
 }

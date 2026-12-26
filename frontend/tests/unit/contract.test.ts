@@ -39,6 +39,9 @@ describe('the asset contract', () => {
     expect(breaches(full)).toEqual([]);
     expect(breaches({ ...full, boxes: [...full.boxes, hat] })).toEqual([]);
     expect(breaches({ ...full, boxes: [...full.boxes, { ...hat, name: 'hat' }] })).toEqual(['budget: triangles']);
+    // A worn piece over its own budget is refused, however small the rest is.
+    expect(breaches({ ...CHARACTER, bulk: 1_000, bulkName: 'worn_hat' })).toEqual([]);
+    expect(breaches({ ...CHARACTER, bulk: 1_001, bulkName: 'worn_hat' })).toEqual(['budget: triangles']);
   });
 
   it.each<{ rule: string; kind: ModelKind; model: Model }>([

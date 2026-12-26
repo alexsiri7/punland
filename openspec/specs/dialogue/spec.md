@@ -711,6 +711,11 @@ A deal MAY let the player choose what it gives from what the character plays; th
 - WHEN the player picks "Will you join my band?"
 - THEN the musician says the deal's first holding `notYet` text and does not join, and once the deal is ready the panel offers "Ask to join: on <instrument>"
 
+#### Scenario: Asked back too soon
+- GIVEN a musician who joined the band and has just left it, with a repeatable band deal that is not ready again
+- WHEN the player asks the musician to come back
+- THEN the musician refuses with the deal's first holding `notYet` text, and does not say yes or repeat what it first asked for
+
 #### Scenario: A repeatable deal
 - GIVEN a character with a `repeat` deal
 - WHEN the deal is given

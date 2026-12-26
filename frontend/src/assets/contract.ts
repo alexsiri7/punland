@@ -129,17 +129,29 @@ function yfovOf(glb: Glb, node: GlbNode | undefined): number | null {
   return lens?.type === 'perspective' ? lens.yfov : null;
 }
 
+/**
+ * A model's triangles: its own, and those of each thing a character can wear (`worn_<item>`), which
+ * isn't drawn until it is put on and has a budget of its own.
+ */
+export function countTriangles(glb: Glb, kind: ModelKind): { own: number; worn: { name: string; triangles: number }[] } {
+  const names = new Map(glb.nodes.flatMap(({ name, mesh }) => (kind === 'character' && name.startsWith('worn_') && mesh !== null ? [[mesh, name] as const] : [])));
+  let own = 0;
+  const worn: { name: string; triangles: number }[] = [];
+  glb.meshes.forEach((primitives, mesh) => {
+    const triangles = primitives.reduce((sum, primitive) => sum + trianglesIn(primitive.mode, primitive.vertices), 0);
+    const name = names.get(mesh);
+    if (name === undefined) own += triangles;
+    else worn.push({ name, triangles });
+  });
+  return { own, worn };
+}
+
 function checkBudgets(glb: Glb, kind: ModelKind, breach: Breach): void {
   const budget = BUDGETS[kind];
-  // What a character can wear (`worn_<item>`) isn't drawn until it is put on: each has a budget of its own.
-  const worn = new Map(glb.nodes.flatMap(({ name, mesh }) => (kind === 'character' && name.startsWith('worn_') && mesh !== null ? [[mesh, name] as const] : [])));
-  let triangles = 0;
-  glb.meshes.forEach((primitives, mesh) => {
-    const count = primitives.reduce((sum, primitive) => sum + trianglesIn(primitive.mode, primitive.vertices), 0);
-    const name = worn.get(mesh);
-    if (name === undefined) triangles += count;
-    else if (count > WORN_TRIANGLES) breach('budget: triangles', `has ${count} triangles in "${name}"; what is worn may have ${WORN_TRIANGLES}`);
-  });
+  const { own: triangles, worn } = countTriangles(glb, kind);
+  for (const piece of worn) {
+    if (piece.triangles > WORN_TRIANGLES) breach('budget: triangles', `has ${piece.triangles} triangles in "${piece.name}"; what is worn may have ${WORN_TRIANGLES}`);
+  }
   if (triangles > budget.triangles) {
     breach('budget: triangles', `has ${triangles} triangles; a ${kind} may have ${budget.triangles}`);
   }
