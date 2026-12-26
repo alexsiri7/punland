@@ -161,8 +161,9 @@ export interface Manifest {
  * And 104 a room's `chatter`: what characters placed in it say to each other, for the player to
  * overhear as he comes by, while its `when` holds.
  * And 105 a `ran` condition, for watches: the player has just run across that room.
+ * And 107 `smoke`: a cloud hides hotspots of the room while they change, then clears.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 105 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 107 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

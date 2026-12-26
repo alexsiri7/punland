@@ -441,16 +441,48 @@
                       "by": "baa-nksy"
                     },
                     {
-                      "fade": "out",
-                      "ms": 900
+                      "zoom": "mural"
+                    },
+                    {
+                      "move": "baa-nksy-act2",
+                      "to": {
+                        "x": 1.15,
+                        "z": -2.5
+                      }
+                    },
+                    {
+                      "hold": "spray-can",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "sound": "sfx/spray"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "baa-nksy"
+                    },
+                    {
+                      "smoke": [
+                        "mural",
+                        "baa-nksy-act2"
+                      ],
+                      "ms": 2400
                     },
                     {
                       "set": "portrait-painted",
                       "to": true
                     },
                     {
-                      "fade": "in",
-                      "ms": 900
+                      "wait": 1800
+                    },
+                    {
+                      "zoom": "mural-paws"
+                    },
+                    {
+                      "say": "That's me. He even got my whiskers right."
+                    },
+                    {
+                      "zoomOut": true
                     }
                   ]
                 },
@@ -839,7 +871,7 @@
       "presentWhen": [
         {
           "not": {
-            "flag": "portrait-up"
+            "flag": "portrait-painted"
           }
         }
       ]
@@ -867,7 +899,7 @@
       ],
       "presentWhen": [
         {
-          "flag": "portrait-up"
+          "flag": "portrait-painted"
         }
       ]
     },
@@ -1111,9 +1143,6 @@
         },
         {
           "sound": "sfx/camera-shutter"
-        },
-        {
-          "say": "That's me. He even got my whiskers right."
         },
         {
           "zoomOut": true

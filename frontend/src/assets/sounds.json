@@ -185,6 +185,12 @@
       "kind": "sfx",
       "file": "sounds/sfx/whistle.ogg",
       "loop": false
+    },
+    {
+      "id": "sfx/spray",
+      "kind": "sfx",
+      "file": "sounds/sfx/spray.ogg",
+      "loop": false
     }
   ]
 }
