@@ -14,13 +14,10 @@ export {
   whereIs,
   closedQuestions,
   countsAsAction,
-  gatherDirectorInput,
   hasActionEffect,
   helpsWith,
   helpsHere,
   holds,
-  bandStatusOf,
-  memberMoodOf,
   openGoals,
   openQuestions,
   GLIDE_SPEED,
@@ -37,11 +34,11 @@ export {
   BOARD_SIZE,
   rankOf,
   rankingsOf,
-  rivalStandingOf,
   RUN_SPEED,
   stealsFrom,
   WALK_SPEED,
 } from './apply';
+export { bandStatusOf, gatherDirectorInput, memberMoodOf, rivalStandingOf } from './band';
 export { meeting } from './meeting';
 export { isNews, type News, news } from './news';
 export type { Command, GameEvent } from '../domain';

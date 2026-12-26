@@ -392,6 +392,9 @@ describe('Act 2 Charts Board deltas, Show Night indirect recap, and world hummin
     expect(recap.every((line) => !/\d/.test(line))).toBe(true);
     expect(recap.some((line) => line.includes('Strung with a golden hair'))).toBe(true);
     expect(recap.some((line) => /selfie/i.test(line))).toBe(true);
+    expect(recap.some((line) => /busking on the High Street/.test(line))).toBe(true);
+    expect(recap.some((line) => /filled the basement stage/.test(line))).toBe(true);
+    expect(recap.some((line) => /climbed the Punland Charts/.test(line))).toBe(true);
     expect(view.element.querySelectorAll('.week-results-recap-item').length).toBe(recap.length);
 
     // Persists across save/reload!
