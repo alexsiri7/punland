@@ -1,6 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial, type PlaneGeometry } from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SceneSigns } from '../../src/presentation/three3d/signs';
+import { readGlb } from '../../src/assets/glb';
+import { SceneSigns, SIGN_NODES } from '../../src/presentation/three3d/signs';
 
 // The scene's live signs own a canvas texture each (#1076): one left behind leaks on the GPU.
 
@@ -55,13 +58,24 @@ describe('the live signs of a scene', () => {
     Reflect.deleteProperty(HTMLImageElement.prototype, 'decode');
   });
 
+  it.each([
+    ['feed', 'band'],
+    ['feed', 'followers'],
+    ['feed', 'likes'],
+    ['inbox', 'unread'],
+    ['phone-map', 'badge'],
+  ] as const)('finds in the shipped %s model the text its %s sign takes the place of', (scene, sign) => {
+    const file = resolve(import.meta.dirname, `../../public/models/scenes/${scene}.glb`);
+    expect(readGlb(readFileSync(file)).nodes.map((node) => node.name)).toContain(SIGN_NODES[sign]);
+  });
+
   it('disposes of what a sign was drawn with when its text is replaced', async () => {
-    const model = sceneWith('band-name', 'follower-sub', 'like-count', 'unread-count');
+    const model = sceneWith('band-name', 'follower-sub', 'like-count', 'unread-count', 'inbox-badge-42');
     const signs = new SceneSigns(model);
     signs.setBandName('The Strays');
     signs.setUnreadCount(42);
     await signs.setPage({ followers: 1, posts: 0 }, []);
-    const names = ['band-name-text', 'unread-count-text', 'follower-text', 'like-count-text'];
+    const names = ['band-name-text', 'unread-count-text', 'follower-text', 'like-count-text', 'inbox-badge-text'];
     const before = names.map((name) => disposals(drawnOn(model, name)[0]!));
 
     signs.setBandName('The Alley Cats');
@@ -84,14 +98,14 @@ describe('the live signs of a scene', () => {
   });
 
   it('disposes of every sign with the room, and draws none once the fonts load after it', async () => {
-    const model = sceneWith('band-name', 'follower-sub', 'like-count', 'unread-count');
+    const model = sceneWith('band-name', 'follower-sub', 'like-count', 'unread-count', 'inbox-badge-42');
     const statics = [...model.children];
     const signs = new SceneSigns(model);
     signs.setBandName(null);
     signs.setUnreadCount(42);
     await signs.setPage({ followers: 1, posts: 0 }, []);
     const drawn = model.children.filter((o): o is Drawn => !statics.includes(o));
-    expect(drawn).toHaveLength(4);
+    expect(drawn).toHaveLength(5);
     const gone = drawn.map(disposals);
 
     signs.dispose();
