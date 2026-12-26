@@ -99,7 +99,7 @@ def build() -> Body:
     # 3. Cream-white top-face label stripe (rear half) with teal band, dark ink lines & red REC dot
     box(body, (-0.096, h - 0.001, -hd + 0.008), (0.096, h + 0.003, -0.033), "label")
     box(body, (-0.096, h + 0.002, -hd + 0.008), (0.096, h + 0.0045, -hd + 0.018), "label-band")
-    # Stylized handwritten label text stripes ("FLAT 4 · 14:32 ALIBI")
+    # Stylized handwritten label text stripes ("FLAT 4 · 20:32 ALIBI")
     box(body, (-0.052, h + 0.002, -0.047), (0.048, h + 0.0048, -0.042), "ink")
     box(body, (-0.052, h + 0.002, -0.039), (0.022, h + 0.0048, -0.035), "ink")
     # Prominent solid red REC dot on top label left side (capped cleanly at r=0)

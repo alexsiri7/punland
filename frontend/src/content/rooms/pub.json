@@ -1491,6 +1491,35 @@
           "verb": "go",
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "goal": "see-song-master"
+            },
+            {
+              "not": {
+                "goal": "rehearse-home"
+              }
+            },
+            {
+              "not": {
+                "goal": "go-on"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "addGoal": "rehearse-home"
+            },
+            {
+              "say": "OK, not great? I want to see that for myself, at home, before the whole town does."
+            }
+          ]
+        },
+        {
+          "verb": "go",
+          "when": [
+            {
               "flag": "dog-sang-first"
             }
           ],

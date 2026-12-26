@@ -854,9 +854,38 @@
               "description": "I got the prime slot! The Song Master should hear it from me.",
               "hidden": true,
               "opens": [
-                "go-on"
+                "rehearse-home"
               ],
               "ask": false
+            },
+            {
+              "id": "rehearse-home",
+              "name": "Get the set perfect before the show",
+              "description": "OK, not great? I'd like to see that for myself before the whole town does.",
+              "hidden": true,
+              "opens": [
+                "go-on"
+              ],
+              "hints": [
+                {
+                  "after": {
+                    "asks": 1
+                  },
+                  "text": "The cat wants to see himself the way the crowd will, before they do."
+                },
+                {
+                  "after": {
+                    "asks": 2
+                  },
+                  "text": "There's a camera in the corner of the room on Gutter Lane."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
+                  "text": "Run through the set in front of the CCTV monitor in the room on Gutter Lane. If it isn't there yet, it's in Rent-chie's security room, through the plain back door down the hallway."
+                }
+              ]
             },
             {
               "id": "go-on",

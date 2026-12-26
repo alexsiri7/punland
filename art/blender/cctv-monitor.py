@@ -9,7 +9,7 @@ Two switchable screen states (both children of root, `state_live` first/default 
 - `state_live`: green-tinted glowing CRT screen showing Paws's empty Gutter Lane bedsit
   (glowing pink kebab window, round cat bed, pinned posters, scanline bars, red `REC` dot).
 - `state_loop`: same CRT housing, screen showing stylized orange cat Paws with guitar
-  rehearsing in front of the bed, with amber/green timestamp bar `14:32` and `LOOP` badge.
+  rehearsing in front of the bed, with amber/green timestamp bar `20:32` and `LOOP` badge.
 
     blender -b --factory-startup --python art/blender/cctv-monitor.py -- \\
         --out frontend/public/models/objects/cctv-monitor.glb \\
@@ -219,7 +219,7 @@ def build_state_live(mats: dict[str, bpy.types.Material], parent: bpy.types.Obje
 
 def build_state_loop(mats: dict[str, bpy.types.Material], parent: bpy.types.Object) -> bpy.types.Object:
     """Alibi loop state (`state_loop`): Paws (stylized orange cat with blue hoodie & guitar)
-    rehearsing in front of the bed, with glowing amber/green `14:32` timestamp & `LOOP` badge."""
+    rehearsing in front of the bed, with glowing amber/green `20:32` timestamp & `LOOP` badge."""
     body = Body(mats)
     _build_room_backdrop(body)
 
@@ -279,17 +279,17 @@ def build_state_loop(mats: dict[str, bpy.types.Material], parent: bpy.types.Obje
     for idx, ch in enumerate("LOOP"):
         _add_7seg_digit(body, ch, 0.030 + idx * 0.022, 0.306, 0.015, 0.020, z1, z1 + 0.0025, "cctv-dark")
 
-    # 3. Glowing amber/green bottom timestamp bar reading `14:32`!
+    # 3. Glowing amber/green bottom timestamp bar reading `20:32`!
     box(body, (-0.162, 0.074, z0), (0.112, 0.104, z1), "cctv-dark")
     box(body, (-0.162, 0.102, z0), (0.112, 0.1055, z1 + 0.001), "lamp-amber")
-    # Crisp 7-segment `14:32` digits in glowing amber!
-    digits = [("1", -0.140), ("4", -0.115), ("3", -0.076), ("2", -0.050)]
+    # Crisp 7-segment `20:32` digits in glowing amber!
+    digits = [("2", -0.140), ("0", -0.115), ("3", -0.076), ("2", -0.050)]
     for ch, dx in digits:
         _add_7seg_digit(body, ch, dx, 0.089, 0.016, 0.021, z1, z1 + 0.0025, "lamp-amber")
-    # Colon dots between 14 and 32
+    # Colon dots between 20 and 32
     box(body, (-0.098, 0.092, z1), (-0.093, 0.096, z1 + 0.0025), "lamp-amber")
     box(body, (-0.098, 0.082, z1), (-0.093, 0.086, z1 + 0.0025), "lamp-amber")
-    # Green-phosphor progress loop bar to the right of `14:32`
+    # Green-phosphor progress loop bar to the right of `20:32`
     box(body, (-0.024, 0.085, z1), (0.098, 0.093, z1 + 0.002), "window-glow")
 
     obj = body.finish("state_loop")
@@ -330,7 +330,7 @@ def _add_alibi_photo_text(mats: dict[str, bpy.types.Material], shift) -> list[bp
     # Clean high-contrast Case Board CCTV overlay text on top of the screen
     z_txt = SCR_Z + 0.017
     label("photo-cam", "CAM 4  ·  FLAT 4", "window-glow", 0.017, (-0.068, 0.305, z_txt))
-    label("photo-stamp", "14:32  ·  GUTTER LN", "lamp-amber", 0.020, (-0.025, 0.088, z_txt))
+    label("photo-stamp", "20:32  ·  GUTTER LN", "lamp-amber", 0.020, (-0.025, 0.088, z_txt))
     return created
 
 
@@ -389,11 +389,11 @@ def main() -> None:
         cam_loop = camera("state-loop", centre + blender((-0.38, 0.14, 1.45)), centre, ortho=0.52)
         render(os.path.join(folder, "state-loop.png"), cam_loop)
 
-        # 4. Crisp 800x600 Case Board close-up of state_loop's glowing screen (Paws rehearsing at 14:32 · GUTTER LN)
+        # 4. Crisp 800x600 Case Board close-up of state_loop's glowing screen (Paws rehearsing at 20:32 · GUTTER LN)
         #    Saved as PNG in previews folder; convert to frontend/public/pictures/detectives-office/cctv-alibi.webp via PIL.
         fl.hide_render = True
         photo_labels = _add_alibi_photo_text(mats, shift)
-        # Replace bottom bar area cleanly behind our crisp "14:32 · GUTTER LN" label so there's zero double text!
+        # Replace bottom bar area cleanly behind our crisp "20:32 · GUTTER LN" label so there's zero double text!
         mask_body = Body(mats)
         box(mask_body, (-0.163, 0.073, SCR_Z + 0.013), (0.113, 0.102, SCR_Z + 0.0155), "cctv-dark")
         mask_obj = mask_body.finish("photo-mask")
