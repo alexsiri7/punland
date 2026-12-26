@@ -1,4 +1,4 @@
-"""The published privacy policy names who the models come from and how long play data and feedback are kept."""
+"""The published privacy policy names the model providers and how long play data is kept."""
 
 import re
 from pathlib import Path
