@@ -23,8 +23,7 @@ import {
   type Gait,
   type GameEvent,
   GESTURES,
-  GROUP_STAGGER_MS,
-  type GroupChat,
+  type GroupVisit,
   halfTurnYaw,
   heldOf,
   insideObstacle,
@@ -88,7 +87,7 @@ import {
   setPropState,
   setQueuePaused,
   speechMs,
-  stepGroupChat,
+  stepGroupVisit,
   stepProps,
   stepQueueWalker,
   stepServer,
@@ -224,14 +223,9 @@ interface ActiveQueueMembership {
 interface ActiveGroup {
   leader: string;
   members: string[];
-  phase: VisitPhase;
-  left: number;
-  stayMs: number;
-  awayMs: number;
-  visitIndex: number;
-  chat: GroupChat | null;
+  /** Where the group is in its visits (domain/group.ts `stepGroupVisit`). */
+  visit: GroupVisit;
   claimedSeats: Record<string, SeatId>;
-  releaseAt: Record<string, number>;
 }
 
 interface Round {
@@ -901,7 +895,7 @@ export function patrols(
       group.claimedSeats = assigned;
       return;
     }
-    const seed = errandSeed(baseSeed(), group.leader, group.visitIndex, clock);
+    const seed = errandSeed(baseSeed(), group.leader, group.visit.visitIndex, clock);
     const pool = leader?.homeSeats;
     const claimed = claimGroupSeats(seatClaims, group.members, room.seatGroups, pool, seed);
     seatClaims = claimed.claims;
@@ -998,207 +992,166 @@ export function patrols(
     }
   };
 
-  /** Steps one `visit.with` group through synchronized arrival, idle chatter, talk hold, and departure (#583). */
-  const stepGroup = (group: ActiveGroup, dtMs: number) => {
+  /** Walks one visitor on its way in or out by `dtMs`, waiting for whoever is in its way; the phase it is in then. */
+  const walkVisitor = (round: Round, from: Visitor, dtMs: number): VisitPhase => {
+    if (!round.walking) {
+      round.walking = true;
+      renderer.play(round.hotspot, 'walk');
+    }
+    const to = visitStep(from, dtMs, othersThan(round));
+    round.visitor = to;
+    const moved = from.at.x !== to.at.x || from.at.y !== to.at.y;
+    const waiting = (to.waited ?? 0) > 0 && !moved;
+    if (waiting !== Boolean(round.waiting)) {
+      round.waiting = waiting;
+      renderer.play(round.hotspot, waiting ? 'idle' : 'walk');
+    }
     const walk = space();
-    const members = group.members.map((id) => rounds.get(id)).filter((r): r is Round => r !== undefined);
-    if (members.length === 0) return;
+    if (moved) renderer.moveEntity(round.hotspot, walk.from(from.at), walk.from(to.at), 0);
+    if (to.phase !== 'coming' && to.phase !== 'going') round.waiting = false;
+    return to.phase;
+  };
 
-    if (group.phase === 'away') {
-      if (group.left > dtMs) {
-        group.left -= dtMs;
-        return;
-      }
-      group.phase = 'coming';
-      group.left = 0;
-      group.visitIndex++;
-      assignGroupSeats(group);
-      group.releaseAt = {};
-      members.forEach((m, i) => {
-        group.releaseAt[m.hotspot] = clock + i * GROUP_STAGGER_MS;
-      });
+  /** A group member steps in at the door. */
+  const enterMember = (member: Round) => {
+    if (!member.visitor) return;
+    // Its time away is the group's: it comes now, whatever is left of its own.
+    member.visitor = visitStep({ ...member.visitor, left: 0 }, 0);
+    const door = space().from(member.visitor.door);
+    if (member.door !== undefined && renderer.through) {
+      renderer.through(member.hotspot, member.door, 'in', [door], DOOR_MS);
+      member.throughUntil = clock + DOOR_MS;
+    } else {
+      renderer.moveEntity(member.hotspot, door, door, 0);
     }
+    session.dispatch({ type: 'visit', hotspot: member.hotspot, here: true });
+    member.walking = true;
+    renderer.play(member.hotspot, 'walk');
+  };
 
-    if (group.phase === 'coming') {
-      for (const m of members) {
-        if (!m.visitor) continue;
-        if (m.visitor.phase === 'away') {
-          if (clock < (group.releaseAt[m.hotspot] ?? 0)) continue;
-          // Force immediate transition away -> coming from leader's door/from.
-          m.visitor = visitStep({ ...m.visitor, left: 0 }, 0);
-          const doorPt = walk.from(m.visitor.door);
-          if (m.door !== undefined && renderer.through) {
-            renderer.through(m.hotspot, m.door, 'in', [doorPt], DOOR_MS);
-            m.throughUntil = clock + DOOR_MS;
-          } else {
-            renderer.moveEntity(m.hotspot, doorPt, doorPt, 0);
-          }
-          session.dispatch({ type: 'visit', hotspot: m.hotspot, here: true });
-          m.walking = true;
-          renderer.play(m.hotspot, 'walk');
-          continue;
-        }
-        if (m.throughUntil !== undefined) {
-          if (clock < m.throughUntil) continue;
-          m.throughUntil = undefined;
-        }
-        if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
-        if (clock < m.until) {
-          stop(m);
-          turnToPlayer(m);
-          continue;
-        }
-        if (m.turned) {
-          m.turned = false;
-          m.nextBusy = 0;
-        }
-        if (m.visitor.phase === 'coming') {
-          const from = m.visitor.at;
-          if (!m.walking) {
-            m.walking = true;
-            renderer.play(m.hotspot, 'walk');
-          }
-          m.visitor = visitStep(m.visitor, dtMs, othersThan(m));
-          const to = m.visitor.at;
-          const waiting = (m.visitor.waited ?? 0) > 0 && from.x === to.x && from.y === to.y;
-          if (waiting !== Boolean(m.waiting)) {
-            m.waiting = waiting;
-            renderer.play(m.hotspot, waiting ? 'idle' : 'walk');
-          }
-          if (from.x !== to.x || from.y !== to.y) renderer.moveEntity(m.hotspot, walk.from(from), walk.from(to), 0);
-          if (m.visitor.phase === 'here') {
-            m.waiting = false;
-            m.walking = false;
-            m.nextBusy = 0;
-            renderer.play(m.hotspot, 'idle');
-            settleHome(m, false);
-            orientGroup(group);
-          }
-        }
+  /** Walks a group's members in or out, each held on its own while the player deals with it. */
+  const walkGroup = (group: ActiveGroup, members: readonly Round[], dtMs: number) => {
+    for (const m of members) {
+      if (!m.visitor || m.visitor.phase === 'away') continue;
+      if (m.upAt !== undefined && clock < m.upAt) continue;
+      m.upAt = undefined;
+      if (m.throughUntil !== undefined && clock < m.throughUntil) continue;
+      m.throughUntil = undefined;
+      if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
+      if (clock < m.until) {
+        stop(m);
+        turnToPlayer(m);
+        continue;
       }
-      if (members.every((m) => m.visitor?.phase === 'here')) {
-        group.phase = 'here';
-        group.left = group.stayMs;
-        group.chat = createGroupChat(
-          members.map((m) => m.hotspot),
-          errandSeed(baseSeed(), group.leader, group.visitIndex, clock),
-        );
+      if (m.turned) {
+        m.turned = false;
+        m.nextBusy = 0;
+      }
+      if (m.visitor.phase === 'here') continue;
+      const phase = walkVisitor(m, m.visitor, dtMs);
+      if (phase === 'here') {
+        m.walking = false;
+        m.nextBusy = 0;
+        renderer.play(m.hotspot, 'idle');
+        settleHome(m, false);
         orientGroup(group);
+      } else if (phase === 'away') {
+        stopDining(m);
+        putDown(m);
+        m.walking = false;
+        renderer.play(m.hotspot, 'idle');
+        if (m.door !== undefined) renderer.through?.(m.hotspot, m.door, 'out', [], DOOR_MS);
+        session.dispatch({ type: 'visit', hotspot: m.hotspot, here: false });
       }
-      return;
     }
+  };
 
-    if (group.phase === 'here') {
-      let anyHeld = false;
-      for (const m of members) {
-        if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
-        if (heldByChatter(m)) anyHeld = true;
-        else if (clock < m.until) {
-          anyHeld = true;
-          stop(m);
-          turnToPlayer(m);
-        }
+  /**
+   * Whether a member of a group that is here is held, by the player (until LINGER_MS after) or its
+   * own talk with another, which holds them all (#583); once none is, those turned away turn back.
+   */
+  const holdGroup = (group: ActiveGroup, members: readonly Round[]): boolean => {
+    let held = false;
+    for (const m of members) {
+      if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
+      if (heldByChatter(m)) held = true;
+      else if (clock < m.until) {
+        held = true;
+        stop(m);
+        turnToPlayer(m);
       }
-      if (anyHeld) {
-        // Talking to one member holds the whole group until LINGER_MS after chat (#583); so does its own talk with another.
-        return;
-      }
-      let returned = false;
-      for (const m of members) {
-        if (m.turned) {
-          m.turned = false;
-          m.nextBusy = 0;
-          returned = true;
-          if (!m.walking) renderer.play(m.hotspot, m.homePose === 'lean' && m.seat === undefined ? 'lean' : 'idle');
-        }
-      }
-      if (returned) orientGroup(group);
+    }
+    if (held) return true;
+    let returned = false;
+    for (const m of members) {
+      if (!m.turned) continue;
+      m.turned = false;
+      m.nextBusy = 0;
+      returned = true;
+      if (!m.walking) renderer.play(m.hotspot, m.homePose === 'lean' && m.seat === undefined ? 'lean' : 'idle');
+    }
+    if (returned) orientGroup(group);
+    return false;
+  };
 
-      if (group.chat) {
-        const stepped = stepGroupChat(group.chat, dtMs);
-        group.chat = stepped.chat;
-        for (const action of stepped.actions) {
+  /** A group's stay is over: everyone gives up their seat and stands up to leave, one just after another. */
+  const leaveTogether = (group: ActiveGroup, members: readonly Round[]) => {
+    seatClaims = releaseSeats(seatClaims, group.members);
+    group.claimedSeats = {};
+    members.forEach((m, i) => {
+      stopDining(m);
+      m.claimedSeat = undefined;
+      m.upAt = clock + i * 250;
+      if (m.seat !== undefined) {
+        m.seat = undefined;
+        renderer.sit?.(m.hotspot, null);
+        m.upAt += STAND_MS;
+      }
+      if (m.visitor) m.visitor = leave(m.visitor, at(m));
+      m.walking = false;
+      m.idleAt = 0;
+    });
+  };
+
+  /** Steps one `visit.with` group: walks its members, then does what `stepGroupVisit` decides (#583). */
+  const stepGroup = (group: ActiveGroup, dtMs: number) => {
+    const members = group.members.map((id) => rounds.get(id)).filter((r): r is Round => r !== undefined);
+    let held = false;
+    if (group.visit.phase === 'here') held = holdGroup(group, members);
+    else walkGroup(group, members, dtMs);
+    const step = stepGroupVisit(group.visit, dtMs, {
+      leader: group.leader,
+      members: members.flatMap((m) => (m.visitor ? [{ hotspot: m.hotspot, phase: m.visitor.phase }] : [])),
+      held,
+      clock,
+      seed: baseSeed(),
+    });
+    group.visit = step.visit;
+    for (const action of step.actions) {
+      switch (action.type) {
+        case 'claimSeats':
+          assignGroupSeats(group);
+          break;
+        case 'settle':
+          orientGroup(group);
+          break;
+        case 'leave':
+          leaveTogether(group, members);
+          break;
+        default: {
           const actor = rounds.get(action.hotspot);
-          if (!actor) continue;
-          if (action.type === 'face') {
+          if (!actor) break;
+          if (action.type === 'release') {
+            enterMember(actor);
+          } else if (action.type === 'face') {
             const target = rounds.get(action.toward);
             if (target) faceGroupCompanion(actor, target);
           } else if (action.type === 'clip') {
             if (!actor.consuming) renderer.play(actor.hotspot, action.clip);
-          } else if (action.type === 'gesture') {
+          } else {
             renderer.gesture?.(actor.hotspot, action.clip);
           }
         }
-      }
-
-      if (group.left > dtMs) {
-        group.left -= dtMs;
-        return;
-      }
-      // Stay over: whole group stands up and leaves together!
-      group.phase = 'going';
-      group.left = 0;
-      group.chat = null;
-      seatClaims = releaseSeats(seatClaims, group.members);
-      group.claimedSeats = {};
-      members.forEach((m, i) => {
-        stopDining(m);
-        m.claimedSeat = undefined;
-        if (m.seat !== undefined) {
-          m.seat = undefined;
-          renderer.sit?.(m.hotspot, null);
-          m.upAt = clock + STAND_MS + i * 250;
-        } else {
-          m.upAt = clock + i * 250;
-        }
-        if (m.visitor) m.visitor = leave(m.visitor, at(m));
-        m.walking = false;
-        m.idleAt = 0;
-      });
-      return;
-    }
-
-    if (group.phase === 'going') {
-      for (const m of members) {
-        if (!m.visitor || m.visitor.phase === 'away') continue;
-        if (m.upAt !== undefined && clock < m.upAt) continue;
-        m.upAt = undefined;
-        if (dealtWith(m)) m.until = Math.max(m.until, clock + LINGER_MS);
-        if (clock < m.until) {
-          stop(m);
-          turnToPlayer(m);
-          continue;
-        }
-        if (m.turned) {
-          m.turned = false;
-          m.nextBusy = 0;
-        }
-        const from = m.visitor.at;
-        if (!m.walking) {
-          m.walking = true;
-          renderer.play(m.hotspot, 'walk');
-        }
-        m.visitor = visitStep(m.visitor, dtMs, othersThan(m));
-        const to = m.visitor.at;
-        const waiting = (m.visitor.waited ?? 0) > 0 && from.x === to.x && from.y === to.y;
-        if (waiting !== Boolean(m.waiting)) {
-          m.waiting = waiting;
-          renderer.play(m.hotspot, waiting ? 'idle' : 'walk');
-        }
-        if (from.x !== to.x || from.y !== to.y) renderer.moveEntity(m.hotspot, walk.from(from), walk.from(to), 0);
-        if (m.visitor.phase === 'away') {
-          m.waiting = false;
-          stopDining(m);
-          putDown(m);
-          m.walking = false;
-          renderer.play(m.hotspot, 'idle');
-          if (m.door !== undefined) renderer.through?.(m.hotspot, m.door, 'out', [], DOOR_MS);
-          session.dispatch({ type: 'visit', hotspot: m.hotspot, here: false });
-        }
-      }
-      if (members.every((m) => !m.visitor || m.visitor.phase === 'away')) {
-        group.phase = 'away';
-        group.left = group.awayMs;
       }
     }
   };
@@ -1594,14 +1547,16 @@ export function patrols(
         const group: ActiveGroup = {
           leader: h.id,
           members: memberIds,
-          phase: here ? 'here' : 'away',
-          left: here ? stayMs - t : stayMs + awayMs - t,
-          stayMs,
-          awayMs,
-          visitIndex: 0,
-          chat: null,
+          visit: {
+            phase: here ? 'here' : 'away',
+            left: here ? stayMs - t : stayMs + awayMs - t,
+            stayMs,
+            awayMs,
+            visitIndex: 0,
+            chat: null,
+            releaseAt: {},
+          },
           claimedSeats: {},
-          releaseAt: {},
         };
         groups.set(h.id, group);
         groupDoorByLeader.set(h.id, { ...(door !== undefined && { door: door.id }), from });
@@ -1679,13 +1634,13 @@ export function patrols(
             const base = visitor(
               spot,
               walk.to(fromPt),
-              { from: fromPt, stayMs: group.stayMs, awayMs: group.awayMs },
-              group.phase === 'here' ? 0 : 1,
+              { from: fromPt, stayMs: group.visit.stayMs, awayMs: group.visit.awayMs },
+              group.visit.phase === 'here' ? 0 : 1,
               floor,
               still,
               gait,
             );
-            comes = { ...base, phase: group.phase, left: group.left };
+            comes = { ...base, phase: group.visit.phase, left: group.visit.left };
           }
         } else if (visit) {
           const door = visit.via !== undefined ? room.hotspots.find((d) => d.id === visit.via && d.door) : undefined;
@@ -1791,16 +1746,17 @@ export function patrols(
 
       // Settle any groups that start `here` on room entry.
       for (const group of groups.values()) {
-        if (group.phase === 'here') {
+        if (group.visit.phase === 'here') {
           assignGroupSeats(group);
           for (const id of group.members) {
             const m = rounds.get(id);
             if (m) settleHome(m, false);
           }
-          group.chat = createGroupChat(
+          const chat = createGroupChat(
             group.members,
-            errandSeed(baseSeed(), group.leader, group.visitIndex, clock),
+            errandSeed(baseSeed(), group.leader, group.visit.visitIndex, clock),
           );
+          group.visit = { ...group.visit, chat };
           orientGroup(group);
         }
       }
@@ -1946,21 +1902,8 @@ export function patrols(
               }
             }
           } else {
-            const from = round.visitor.at;
-            if (!round.walking) {
-              round.walking = true;
-              renderer.play(round.hotspot, 'walk');
-            }
-            round.visitor = visitStep(round.visitor, dtMs, othersThan(round));
-            const to = round.visitor.at;
-            const waiting = (round.visitor.waited ?? 0) > 0 && from.x === to.x && from.y === to.y;
-            if (waiting !== Boolean(round.waiting)) {
-              round.waiting = waiting;
-              renderer.play(round.hotspot, waiting ? 'idle' : 'walk');
-            }
-            if (from.x !== to.x || from.y !== to.y) renderer.moveEntity(round.hotspot, walk.from(from), walk.from(to), 0);
-            if (round.visitor.phase !== 'coming' && round.visitor.phase !== 'going') round.waiting = false;
-            if (round.visitor.phase === 'here') {
+            const now = walkVisitor(round, round.visitor, dtMs);
+            if (now === 'here') {
               // In: it stands where it stands, setting off on its rounds from there (or sitting and ordering).
               if (round.server) {
                 service = syncServerAt(service, round.hotspot, round.visitor.at);
@@ -1976,7 +1919,7 @@ export function patrols(
               round.nextBusy = 0;
               renderer.play(round.hotspot, 'idle');
               if (!round.patroller && !round.server) settleHome(round, false);
-            } else if (round.visitor.phase === 'away') {
+            } else if (now === 'away') {
               stopDining(round);
               if (round.server) service = suspendServer(service, round.hotspot, round.spot);
               putDown(round);
