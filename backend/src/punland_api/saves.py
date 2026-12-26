@@ -119,10 +119,12 @@ def connect(url: str) -> sa.Engine:
     # Supabase hands out postgresql:// URLs, which SQLAlchemy would give to psycopg2.
     if parsed.drivername == "postgresql":
         parsed = parsed.set(drivername="postgresql+psycopg")
+    # A failed statement's error goes to the log: without the values, which hold what players typed.
     if parsed.get_backend_name() != "postgresql":
-        return sa.create_engine(parsed, pool_pre_ping=True)
+        return sa.create_engine(parsed, pool_pre_ping=True, hide_parameters=True)
     return sa.create_engine(
         parsed,
+        hide_parameters=True,
         pool_size=POOL_SIZE,
         max_overflow=POOL_OVERFLOW,
         pool_timeout=POOL_TIMEOUT,

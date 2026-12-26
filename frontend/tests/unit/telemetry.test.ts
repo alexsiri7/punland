@@ -150,6 +150,30 @@ describe('trackPlay', () => {
     expect(beat?.data.goals).toEqual(session.openGoals().map((g) => g.id));
   });
 
+  it('reports page errors by their type and place in the code, never by their text', async () => {
+    // Requirement: Active play and errors. Scenario: A page error.
+    const { telemetry, sent } = client();
+    const session = new GameSession(content, newGame(content), { save: async () => {} });
+    const page = Object.assign(new EventTarget(), { setInterval: () => 0 }) as unknown as Window;
+    trackPlay(session, telemetry, 'new', page);
+
+    const typed = 'my secret /notes.js:1:2 https://punland.test/?q=piano';
+    const thrown = (stack: (message: string) => string) => {
+      const error = new SyntaxError(`Unexpected token 'm', "${typed}" is not valid JSON`);
+      error.stack = stack(error.message);
+      return error;
+    };
+    const chromium = thrown((m) => `SyntaxError: ${m}\n    at parse (https://punland.test/assets/index-a1.js?v=piano:12:34)`);
+    const firefox = thrown(() => 'parse@https://punland.test/assets/index-a1.js:12:34\n');
+    page.dispatchEvent(new ErrorEvent('error', { error: chromium, message: chromium.message }));
+    page.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: firefox }));
+    page.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: typed }));
+    await telemetry.flush();
+
+    const messages = events(sent).filter((e) => e.kind === 'error').map((e) => e.data.message);
+    expect(messages).toEqual(['SyntaxError at index-a1.js:12:34', 'SyntaxError at index-a1.js:12:34', 'not an Error']);
+  });
+
   it('sends feedback with where the player is and their recent actions, or without', async () => {
     const { session, feedback, sent } = tracked();
     play(session, { type: 'activate', hotspot: 'flyer' });

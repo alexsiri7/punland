@@ -90,6 +90,12 @@ def test_a_failing_query_gives_its_connection_back(engine: sa.Engine) -> None:
     assert engine.pool.checkedout() == 0
 
 
+@pytest.mark.parametrize("url", ["sqlite://", "postgresql://punland:secret@db.example/postgres"])
+def test_a_failed_statements_error_holds_no_values(url: str) -> None:
+    # The error goes to the log, and a conversation's values are what the player typed.
+    assert saves.connect(url).hide_parameters
+
+
 # --- Reads retried
 
 

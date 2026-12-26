@@ -8,6 +8,7 @@ import asyncio
 import copy
 import json
 import logging
+import re
 import time
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
@@ -431,7 +432,43 @@ Model = Callable[..., Awaitable[Any]]
 
 
 class ModelUnusable(Exception):
-    """The model answered, but with no message to use: an error body, or no content at all."""
+    """The model answered, but with no message to use: an error body, or no content at all.
+
+    Its text goes to the log, so it never holds what the provider wrote (see `error_label`)."""
+
+
+_ERROR_WORD = re.compile(r"[A-Za-z0-9_.\[\]-]{1,64}")
+
+
+def error_label(error: Any) -> str:
+    """A provider's error as the log may hold it: its type, code and param, the fields that are
+    single words. Never its message, which can quote the request, and so what the player typed."""
+    fields = error if isinstance(error, dict) else {}
+    named = [
+        f"{key}={fields[key]}"
+        for key in ("type", "code", "param")
+        if _ERROR_WORD.fullmatch(str(fields.get(key) or ""))
+    ]
+    return " ".join(named) or "no error type"
+
+
+def _refusal(status: int, body: str) -> str:
+    """A refused call as the log may hold it: the status and the error's label."""
+    try:
+        data = json.loads(body)
+    except ValueError:
+        data = None
+    return f"{status} {error_label(data.get('error') if isinstance(data, dict) else None)}"
+
+
+def failure_label(exc: Exception) -> str:
+    """A failed model call as the log may hold it. Other exceptions' text can quote the call."""
+    name = type(exc).__name__
+    if isinstance(exc, ModelUnusable):
+        return f"{name}: {exc}"
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"{name}: {exc.response.status_code}"
+    return name
 
 
 _JSON_ESCAPES = {
@@ -716,7 +753,7 @@ class RequestyModel:
         message = choice.get("message") if isinstance(choice, dict) else None
         if not isinstance(message, dict):
             error = data.get("error") if isinstance(data, dict) else None
-            raise ModelUnusable(f"no message (error: {str(error)[:200]})")
+            raise ModelUnusable(f"no message (error: {error_label(error)})")
         finish = choice.get("finish_reason")
         if not tools:
             content = message.get("content")
@@ -780,7 +817,7 @@ class RequestyModel:
         if 400 <= res.status_code < 500 and res.status_code != 429:
             log.warning(
                 "messages endpoint refused a call, now chat completions: %s",
-                f"{res.status_code} {res.text[:300]}",
+                _refusal(res.status_code, res.text),
             )
             self._thinking_off = False
             return None
@@ -793,7 +830,7 @@ class RequestyModel:
         blocks = data.get("content") if isinstance(data, dict) else None
         if not isinstance(blocks, list):
             error = data.get("error") if isinstance(data, dict) else None
-            raise ModelUnusable(f"no message (error: {str(error)[:200]})")
+            raise ModelUnusable(f"no message (error: {error_label(error)})")
         blocks = [b for b in blocks if isinstance(b, dict)]
         text = "".join(str(b.get("text", "")) for b in blocks if b.get("type") == "text")
         if not tools:
@@ -836,7 +873,7 @@ class RequestyModel:
                 err_text = (await res.aread()).decode("utf-8", errors="replace")
                 log.warning(
                     "messages endpoint refused a streaming call, now chat completions: %s",
-                    f"{res.status_code} {err_text[:300]}",
+                    _refusal(res.status_code, err_text),
                 )
                 self._thinking_off = False
                 return None
@@ -855,7 +892,7 @@ class RequestyModel:
                     continue
                 ev_type = ev.get("type")
                 if ev_type == "error":
-                    raise ModelUnusable(f"stream error: {str(ev.get('error'))[:200]}")
+                    raise ModelUnusable(f"stream error: {error_label(ev.get('error'))}")
                 if ev_type == "content_block_start":
                     idx = int(ev.get("index", len(blocks)))
                     cb = ev.get("content_block")
@@ -967,7 +1004,7 @@ class RequestyModel:
                     if not isinstance(ev, dict):
                         continue
                     if ev.get("error"):
-                        raise ModelUnusable(f"stream error: {str(ev.get('error'))[:200]}")
+                        raise ModelUnusable(f"stream error: {error_label(ev.get('error'))}")
                     if ev.get("usage") is not None:
                         usage = ev["usage"]
                     choices = ev.get("choices")
@@ -1012,7 +1049,11 @@ class RequestyModel:
         if status == 400 and extra:
             status2, err2, text, ordered_tools, finish, usage = await _run_stream(body)
             if status2 != 400:
-                log.warning("model refused %s (stream), now dropped: %s", list(extra), err[:300])
+                log.warning(
+                    "model refused %s (stream), now dropped: %s",
+                    list(extra),
+                    _refusal(status, err),
+                )
                 if self._variants and self._variants[0] is extra:
                     self._variants.pop(0)
             status, err = status2, err2
@@ -1048,7 +1089,11 @@ class RequestyModel:
             # Refused: is it this way of lowering the effort? The same call without it tells.
             plain = await self._send(body)
             if plain.status_code != 400:
-                log.warning("model refused %s, now dropped: %s", list(extra), res.text[:300])
+                log.warning(
+                    "model refused %s, now dropped: %s",
+                    list(extra),
+                    _refusal(res.status_code, res.text),
+                )
                 if self._variants and self._variants[0] is extra:
                     self._variants.pop(0)
             res = plain
