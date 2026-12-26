@@ -1,4 +1,4 @@
-import { namedIn, speechMs, type ModelId, type PostSubject, type Speaker } from '../../domain';
+import { bandChatters, namedIn, speechMs, type ModelId, type PostSubject, type Speaker } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createLineQueue } from './speech';
@@ -9,7 +9,7 @@ export const POST_WORLD = 'online';
 export const POST_ASPECT = 4 / 3;
 /** How big a character's portrait (head and shoulders) is drawn for a post, in px. */
 const PORTRAIT_PX = 512;
-/** A group photo's size, in px: the post's frame. */
+/** A group photo's width, in px, and the most its height may be: the post's frame. */
 const GROUP_W = 1024;
 const GROUP_H = GROUP_W / POST_ASPECT;
 /** The most faces a group photo holds. */
@@ -18,8 +18,8 @@ const GROUP_MAX = 6;
 const MESSAGE_GRACE_MS = 600;
 
 /**
- * Portraits side by side in one photo, overlapping a little as a group does, on a clear ground; the
- * first portrait alone where there is no canvas to draw on.
+ * Portraits side by side in one photo as tall as they are, overlapping a little as a group does, on
+ * a clear ground; the first portrait alone where there is no canvas to draw on.
  */
 async function group(doc: Document, portraits: readonly string[]): Promise<string | null> {
   if (portraits.length <= 1) return portraits[0] ?? null;
@@ -31,8 +31,6 @@ async function group(doc: Document, portraits: readonly string[]): Promise<strin
     context = null;
   }
   if (!context) return portraits[0]!;
-  canvas.width = GROUP_W;
-  canvas.height = GROUP_H;
   const images = await Promise.all(
     portraits.map(
       (src) =>
@@ -48,9 +46,11 @@ async function group(doc: Document, portraits: readonly string[]): Promise<strin
   if (drawn.length === 0) return null;
   const slot = GROUP_W / drawn.length;
   const size = Math.min(GROUP_H * 0.95, slot * 1.3);
+  canvas.width = GROUP_W;
+  canvas.height = Math.round(size);
   drawn.forEach((image, i) => {
     const x = slot * (i + 0.5) - size / 2;
-    context!.drawImage(image, x, GROUP_H - size, size, size);
+    context!.drawImage(image, x, 0, size, size);
   });
   return canvas.toDataURL('image/png');
 }
@@ -71,7 +71,7 @@ export interface PostView {
  * comes up as a post, a photo of it with what they say about it as its caption, instead of the
  * player saying it over their head. The photo is the look's subject (worlds spec, "A post's photo",
  * domain/post.ts), which the `interacted` event brings: characters as portraits, several in one
- * photo, the band as its faces, an object drawn on its own, a part of the scene as its picture in
+ * photo, the band as its faces, its group chat as the members in it, an object drawn on its own, a part of the scene as its picture in
  * the registry or else the renderer's photo of it. On a part of the scene, a later line that names
  * someone else shows them. Each of the look's lines is the
  * caption in turn, for as long as a line over a head would be up; skipping a line skips a
@@ -80,8 +80,8 @@ export interface PostView {
  *
  * A look with a message (worlds spec, "A message is in its post"; the `interacted` event's
  * `message`) is read, not narrated: the message (a `caption`, or a line someone else says, which
- * is them posting it) is written in the picture, over the photo, with whoever posted it as the
- * photo; the player's own lines, before and after, are said over his head, as his reaction, and the
+ * is them posting it) is written in the picture, over the photo (under it, when several stand in it),
+ * with whoever posted it as the photo; the player's own lines, before and after, are said over his head, as his reaction, and the
  * post stays up while he says them. Its caption under the photo is left empty.
  */
 export function createPostView(
@@ -156,7 +156,7 @@ export function createPostView(
     caption.textContent = '';
     shown = null;
     asked += 1;
-    photo.classList.remove('post-portrait');
+    photo.classList.remove('post-portrait', 'post-group');
     photo.removeAttribute('src');
     armed = null;
     on.post?.('');
@@ -167,7 +167,7 @@ export function createPostView(
     element.setAttribute('aria-label', name);
     photo.hidden = true;
     photo.removeAttribute('src');
-    photo.classList.remove('post-portrait');
+    photo.classList.remove('post-portrait', 'post-group');
     show(subject ?? null, hotspot);
     element.hidden = false;
     // Played afresh each time, so one post after another still comes up.
@@ -177,10 +177,11 @@ export function createPostView(
     on.post?.(hotspot);
   };
 
-  const put = (src: string, portrait: boolean) => {
+  const put = (src: string, portrait: boolean, grouped = false) => {
     photo.src = src;
     photo.hidden = false;
     photo.classList.toggle('post-portrait', portrait);
+    photo.classList.toggle('post-group', grouped);
   };
 
   /** The registry's picture of the hotspot's scene node, if it has one, else the renderer's photo. */
@@ -214,7 +215,7 @@ export function createPostView(
 
   /**
    * Shows `subject` (worlds spec, "A post's photo"): characters as portraits, a group of them as
-   * one photo, the band as its faces, an object drawn on its own, a part of the scene as the
+   * one photo, the band as its faces, its group chat as the members in it, an object drawn on its own, a part of the scene as the
    * registry's picture of it or the renderer's photo. A drawing that fails falls back to the photo
    * of the hotspot, so a post is never blank.
    */
@@ -238,7 +239,10 @@ export function createPostView(
     const models =
       'object' in subject
         ? []
-        : ('band' in subject ? bandModels() : modelsOf(subject.characters)).slice(0, GROUP_MAX);
+        : ('band' in subject
+            ? bandModels()
+            : modelsOf('bandChat' in subject ? bandChatters(session.content, session.state) : subject.characters)
+          ).slice(0, GROUP_MAX);
     const drawing =
       'object' in subject
         ? thumbnail(session.content.objects[subject.object]?.model ?? (`object/${subject.object}` as ModelId), PORTRAIT_PX, 'whole')
@@ -248,7 +252,7 @@ export function createPostView(
     void drawing.then(
       (src) => {
         if (ask !== asked || element.hidden) return;
-        if (src) put(src, true);
+        if (src) put(src, true, models.length > 1);
         else fallback();
       },
       () => fallback(),

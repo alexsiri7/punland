@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Content, GameEvent, GameState } from '../../src/domain';
 import type { Session } from '../../src/presentation/session';
-import { namedIn, postSubject } from '../../src/domain';
+import { bandChatters, namedIn, postSubject } from '../../src/domain';
 import { createPostView } from '../../src/presentation/ui/post';
 
 // worlds spec, "A post's photo": a post shows who or what it is about.
@@ -77,6 +77,19 @@ describe('postSubject', () => {
     expect(postSubject(content, husk, says('He reposted us. Bark Anthony is cross.') as never)).toEqual({ characters: ['husk'] });
     const wanted = { target: { entity: 'wanted', at: { x: 0, z: 0 } } } as never;
     expect(postSubject(content, wanted, says('WANTED: the cat who stormed out on the Song Master.') as never)).toEqual({ characters: ['player'] });
+  });
+});
+
+describe('bandChatters', () => {
+  const takes = (id: string) => ({ id: `takes-${id}`, when: [], effects: [{ leave: id }, { set: `took-${id}`, to: true }] });
+  const watches = { watches: [takes('ruby'), takes('bob'), takes('husk')] } as never;
+  it('is the members of the band', () => {
+    const state = { band: [{ character: 'bob', instrument: 'drums' }], flags: { 'took-ruby': true } };
+    expect(bandChatters(watches, state as never)).toEqual(['bob']);
+  });
+  it('is those the story took out of the band, once nobody is in it', () => {
+    expect(bandChatters(watches, { band: [], flags: { 'took-bob': true, 'took-husk': true } } as never)).toEqual(['bob', 'husk']);
+    expect(bandChatters(watches, { band: [], flags: {} } as never)).toEqual([]);
   });
 });
 
@@ -207,5 +220,40 @@ describe('a message in its post', () => {
     expect(written().textContent).toBe("Kid. Your milk's waiting.");
     await new Promise((r) => setTimeout(r, 0));
     expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:portrait/character/bartender');
+  });
+
+  it("draws the band's group chat as exactly the members who left, without the player or whoever he names", async () => {
+    const listeners: ((event: GameEvent) => void)[] = [];
+    const drawn: string[] = [];
+    const takes = (id: string) => ({ id: `takes-${id}`, when: [], effects: [{ leave: id }, { set: `took-${id}`, to: true }] });
+    const session = {
+      content: {
+        ...content,
+        watches: [takes('ruby'), takes('bob'), takes('husk')],
+        rooms: { inbox: { world: 'online', model: 'scene/inbox', hotspots: [{ id: 'unread', name: 'Unread', target: { node: 'unread' } }] } },
+      },
+      state: { room: 'inbox', band: [], flags: { 'took-bob': true, 'took-husk': true } } as unknown as GameState,
+      dispatch: () => [],
+      subscribe: (l: (event: GameEvent) => void) => {
+        listeners.push(l);
+        return () => {};
+      },
+      isPresent: () => true,
+      isUnlocked: () => true,
+    } as unknown as Session;
+    const send = (event: GameEvent) => listeners.forEach((l) => l(event));
+    createPostView(document, session, {
+      photo: () => null,
+      thumbnail: async (model) => {
+        drawn.push(model);
+        return `data:portrait/${model}`;
+      },
+    });
+    send({ type: 'interacted', hotspot: 'unread', verb: 'look', post: { bandChat: true }, message: true });
+    send({ type: 'captioned', text: 'Sorry, mate.', ms: 50 });
+    send({ type: 'said', line: "And they've all joined... Bark Anthony.", by: 'player' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(drawn).toEqual(['character/bob', 'character/husk']);
+    send({ type: 'hushed' });
   });
 });

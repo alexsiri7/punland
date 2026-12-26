@@ -1,18 +1,24 @@
 import type { Content, Effect, Hotspot, Interaction } from './content';
+import type { GameState } from './state';
 
 /**
  * What a post's photo shows (worlds spec, "A post's photo"): the characters it is about, as
- * portraits; the band, as the band's faces; a placed object, drawn on its own; or, for a look at a
+ * portraits; the band, as the band's faces; the band's group chat, as the members in it, who wrote
+ * its messages (bandChatters); a placed object, drawn on its own; or, for a look at a
  * part of the scene that names nobody, that part of the scene. Never just the room around it.
  */
 export type PostSubject =
   | { characters: readonly string[] }
   | { band: true }
+  | { bandChat: true }
   | { object: string }
   | { node: string };
 
 /** Words that make a line about the player's band: its name, or "the band", "our", "us"... */
 const BAND_WORDS = /\{band\}|\bband'?s?\b|\bours?\b|\bus\b|\bwe\b|\blikes\b/iu;
+
+/** Words that make a line about the band's group chat, whose messages the members wrote. */
+const BAND_CHAT = /(?:\{band\}|\bband)(?:['’]?s)? group chat\b/iu;
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const notWord = '[^\\p{L}\\p{N}]';
@@ -54,6 +60,7 @@ function playerLines(effects: readonly Effect[]): string[] {
 /**
  * The subject of a post made by looking at `hotspot` with `interaction` (worlds spec, "A post's
  * photo"): a character looked at, with whoever the line that names it names with it; else the
+ * members in the band's group chat, when a line is about it, whoever else is named after; else the
  * characters named in the first of its lines that names any (Starchy & Husk on their ad, the Song
  * Master on a story about him); else the object looked at; else the band, when a line is about
  * the band; else, on a part of the scene, whoever its other looks in the same act are about; else
@@ -76,6 +83,7 @@ export function postSubject(
     if (!character.model) return null;
     return { characters: named.includes(target.entity) ? named : [target.entity] };
   }
+  if (lines.some((line) => BAND_CHAT.test(line))) return { bandChat: true };
   if (named.length > 0) return { characters: named };
   if ('entity' in target) {
     if (Object.hasOwn(content.objects, target.entity)) return { object: target.entity };
@@ -90,7 +98,7 @@ export function postSubject(
     for (const other of hotspot.interactions ?? []) {
       if (other === interaction || other.verb !== 'look' || other.item !== undefined || actOf(other) !== act) continue;
       const theirs = postSubject(content, { target }, other, true);
-      if (theirs && ('characters' in theirs || 'band' in theirs)) return theirs;
+      if (theirs && ('characters' in theirs || 'band' in theirs || 'bandChat' in theirs)) return theirs;
     }
   }
   if ('node' in target) return { node: target.node };
@@ -121,6 +129,21 @@ function namedBy(content: Pick<Content, 'characters' | 'protagonist'>, interacti
     if (named.length > 0) return named;
   }
   return [];
+}
+
+/**
+ * Who wrote in the band's group chat: the members, not the player; once nobody is in the band,
+ * whoever the story took out of it: each watch's `leave` whose flag, set with it, holds (Bark's
+ * poaching). Read from the flags, so a game started after the break-up knows them too.
+ */
+export function bandChatters(content: Pick<Content, 'watches'>, state: Pick<GameState, 'band' | 'flags'>): string[] {
+  if (state.band.length > 0) return state.band.map((member) => member.character);
+  const gone = content.watches.flatMap(({ effects }) => {
+    const flags = effects.flatMap((e) => ('set' in e && e.to === true ? [e.set] : []));
+    if (flags.length === 0 || !flags.every((flag) => state.flags[flag] === true)) return [];
+    return effects.flatMap((e) => ('leave' in e ? [e.leave] : []));
+  });
+  return [...new Set(gone)];
 }
 
 /** The act a look's conditions hold it to, if they name one at the top. */

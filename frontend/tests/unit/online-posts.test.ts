@@ -52,6 +52,11 @@ describe('online posts', () => {
     expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['atturnip'] });
   });
 
+  it("the band's group chat shows the members who wrote in it, not Bark, who the player names after", () => {
+    const chat = looks.find((l) => l.hotspot.id === 'unread' && l.interaction.effects.some((e) => 'caption' in e));
+    expect(chat && postSubject(content, chat.hotspot, chat.interaction)).toEqual({ bandChat: true });
+  });
+
   it('the detectives ad shows Starchy and Husk', () => {
     const ad = looks.find((l) => l.hotspot.id === 'suggested' && l.interaction.effects.some((e) => ('say' in e && /STARCHY/.test(e.say)) || ('caption' in e && /STARCHY/.test(e.caption))));
     expect(ad && postSubject(content, ad.hotspot, ad.interaction)).toEqual({ characters: ['starchy', 'husk'] });

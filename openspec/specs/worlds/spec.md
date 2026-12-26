@@ -82,7 +82,7 @@ While shown, the online world's screens SHALL follow the game's state: the band'
 - THEN the timeline scrolls faster
 
 ### Requirement: A post's photo
-A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
+A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the band's group chat ("A group in a post"); the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
 
 #### Scenario: A story about someone shows them
 - GIVEN the player looks at the Stories online
@@ -116,6 +116,14 @@ A character SHALL be named by name, by what the player calls it before its name 
 - GIVEN the game's content, in every act
 - WHEN each look in the online world is checked
 - THEN each has a subject, and one whose lines name a character never shows just the scene
+
+### Requirement: A group in a post
+Several characters in a post SHALL stand together in one photo, above any message written in it. A post of the band's group chat SHALL show the members in it, without the player and whoever else is named, or, once the band has broken up, those the story took out of it.
+
+#### Scenario: The band's group chat shows the members who left
+- GIVEN the band has left the player for Bark Anthony
+- WHEN the player reads the band's group chat in the inbox
+- THEN the post's photo shows the members who left, together, not Bark Anthony
 
 ### Requirement: A message is in its post
 In the online world, a message in a look (a `caption`: an ad, headline or comment; or a line someone else says, which is them posting it) SHALL be written in the post's picture, with its poster as the photo, and not said aloud nor captioned under it. The player's own lines in that look SHALL be said over his head, and the post SHALL stay up while he says them.

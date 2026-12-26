@@ -8,6 +8,17 @@ import { clickHotspot, continueGame, game, seedSave, skipLines, talkTo } from '.
 
 const post = (page: Page) => page.getByRole('figure');
 
+/** Requirement: A group in a post. The message covers none of the photo. */
+async function expectClearOfMessage(page: Page) {
+  // Laid out in the frame, before the post's tilt.
+  const { foot, top } = await post(page).evaluate((figure) => {
+    const img = figure.querySelector('img')!;
+    return { foot: img.offsetTop + img.offsetHeight, top: figure.querySelector<HTMLElement>('.post-message')!.offsetTop };
+  });
+  expect(foot).toBeGreaterThan(0);
+  expect(top).toBeGreaterThanOrEqual(foot);
+}
+
 test('Checking something online shows a photo with a caption', async ({ page }) => {
   // Requirement: Checking things online.
   test.slow();
@@ -70,6 +81,7 @@ test('A post about two characters shows both', async ({ page }) => {
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
   await expect(photo).toHaveAttribute('src', /^data:image\/png/);
+  await expectClearOfMessage(page);
   await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
 });
 
@@ -98,4 +110,48 @@ test('A message someone sent is in the picture, not said aloud', async ({ page }
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
   await page.screenshot({ path: test.info().outputPath('post-bartender.png') });
+});
+
+async function groupChat(page: Page) {
+  // Requirement: A group in a post.
+  test.slow();
+  await seedSave(page, {
+    room: 'inbox',
+    act: '3',
+    goals: [],
+    flags: {
+      'page-made': true,
+      'online-open': true,
+      'lv-days': true,
+      'band-quit-msgs': true,
+      'bark-took-bob-marrow': true,
+      'bark-took-jimi-hendricks': true,
+      'bark-took-frank-sinatrout': true,
+    },
+    stats: { followers: 0, musicians: 0, practice: 0, instruments: 1 },
+  });
+  await page.goto('/');
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'inbox');
+  await skipLines(page);
+
+  await talkTo(page, 'Unread');
+  await expect(post(page).locator('.post-message')).toHaveText(/Can't be in a band with a wanted cat/, { timeout: 30_000 });
+  // One photo of the three of them, not Bark Anthony's portrait alone.
+  const photo = post(page).locator('img');
+  await expect(photo).toHaveClass(/post-group/, { timeout: 15_000 });
+  await expectClearOfMessage(page);
+  await page.screenshot({ path: test.info().outputPath('post-group-chat.png') });
+}
+
+test("The band's group chat shows the members who left", ({ page }) => groupChat(page));
+
+test.describe('on a phone held sideways', () => {
+  test.use({ viewport: { width: 740, height: 360 }, hasTouch: true, isMobile: true });
+
+  test("The band's group chat shows the members who left", async ({ page }) => {
+    await groupChat(page);
+    // The phone's own layout of the post (style.css, .ui.phone).
+    await expect(page.locator('.ui.phone')).toBeAttached();
+  });
 });
