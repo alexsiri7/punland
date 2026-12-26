@@ -986,6 +986,11 @@
       "date": "2026-12-19",
       "previews": "docs/screenshots/blender/cheese-bell-empty"
     },
+    "object/clean-plate": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/clean-plate"
+    },
     "object/dirty-plate": {
       "status": "passed",
       "date": "2026-12-19",

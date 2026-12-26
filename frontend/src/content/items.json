@@ -882,7 +882,7 @@
     "clean-plate": {
       "name": "Clean plate",
       "noUse": "Spotless. Gordon must never know how it got this clean.",
-      "model": "object/plate",
+      "model": "object/clean-plate",
       "uses": [
         {
           "item": "omelette-pan",
