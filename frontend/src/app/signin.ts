@@ -2,7 +2,6 @@ import { isSaveGame } from '../domain/save';
 import { YOUR_DATA } from '../services/accountData';
 import { apiBase } from '../services/api';
 import {
-  accountSaveKey,
   authConfig,
   authHeaders,
   clearNativeSignIn,
@@ -15,7 +14,7 @@ import {
   testSignIn,
 } from '../services/auth';
 import { decline, declined, importLegacy, legacyGame } from '../services/player';
-import { LocalSaveStore } from '../services/save';
+import { localAccountSaves } from '../services/save';
 import { createYourData } from './yourData';
 
 /**
@@ -174,6 +173,8 @@ async function checkAccountSave(headers: Record<string, string>): Promise<'saved
 async function offerImport(ui: Ui, session: Session): Promise<void> {
   const legacy = legacyGame();
   if (!legacy || declined(session.account)) return;
+  // Held from before the waits below, so a deletion in another tab meanwhile isn't undone here.
+  const local = localAccountSaves(session.account);
   const headers = authHeaders();
   const accountSave = await checkAccountSave(headers);
   ui.offerNote.hidden = accountSave === 'none';
@@ -197,5 +198,5 @@ async function offerImport(ui: Ui, session: Session): Promise<void> {
     say(ui, "Couldn't bring the old game in just now.", "It is still in this browser: you'll be asked again next time.");
     return;
   }
-  if (isSaveGame(save)) await new LocalSaveStore(undefined, accountSaveKey(session.account)).save(save);
+  if (isSaveGame(save)) await local.save(save);
 }

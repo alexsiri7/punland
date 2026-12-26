@@ -4,6 +4,16 @@ import { SAVE_KEY as LEGACY_SAVE_KEY } from '../../src/services/save';
 import { PLAYER_KEY } from '../../src/services/player';
 import { readFile } from 'node:fs/promises';
 import { E2E_SESSION, expect, test } from './fixtures';
+import {
+  arrive,
+  clickHotspot,
+  content,
+  conversation,
+  inventoryItem,
+  skipLines,
+  stubDialogue,
+  talkTo,
+} from './play';
 
 // openspec/specs/accounts/spec.md. Google is stubbed: its sign-in page answers at once with a
 // redirect back to the game's /auth/callback carrying a made-up code, as Google does after the player picks an
@@ -155,7 +165,7 @@ const ACCOUNT_SAVE = accountSaveKey(E2E_SESSION.account);
 const saved = JSON.stringify({ version: 1, room: 'opening', savedAt: '2026-11-01T10:00:00.000Z' });
 
 /** Opens /?your-data signed in once (signing out sticks), with the account's save and `more` in this browser. */
-async function openYourData(page: Page, more: Record<string, string> = {}): Promise<{ requests: string[] }> {
+async function openYourData(page: Page, more: Record<string, string> = {}): Promise<{ requests: string[]; tokens: (string | undefined)[] }> {
   await signInIsSetUp(page);
   await page.addInitScript(
     (items) => {
@@ -166,15 +176,17 @@ async function openYourData(page: Page, more: Record<string, string> = {}): Prom
     { [SESSION_KEY]: JSON.stringify(E2E_SESSION), [ACCOUNT_SAVE]: saved, ...more },
   );
   const requests: string[] = [];
+  const tokens: (string | undefined)[] = [];
   await page.route(API('/account/data'), (route) => {
     const method = route.request().method();
     if (method === 'OPTIONS') return route.fallback();
     requests.push(`${method} ${new URL(route.request().url()).search}`);
+    tokens.push(route.request().headers()['authorization']);
     return method === 'DELETE' ? route.fulfill({ status: 204, body: '' }) : route.fulfill({ json: { saves: [{ slot: 0 }] } });
   });
   await page.goto('/?your-data');
   await expect(yourData(page)).toBeVisible();
-  return { requests };
+  return { requests, tokens };
 }
 
 const yourData = (page: Page) => page.getByRole('dialog', { name: 'Your data' });
@@ -227,6 +239,15 @@ test('Changing my mind: nothing is deleted, and the player stays signed in', asy
 });
 
 for (const include of [false, true]) {
+  test(`A game from before sign-in: ${include ? 'downloaded too when ticked' : 'not downloaded unless ticked'}`, async ({ page }) => {
+    const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
+    if (include) await yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' }).check();
+    await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+    await expect(yourData(page).getByRole('status')).toHaveText('Your data has been downloaded.');
+    expect(requests).toEqual([include ? `GET ?player=${OLD_PLAYER}` : 'GET ']);
+    expect(await kept(page, PLAYER_KEY)).toBe(OLD_PLAYER);
+  });
+
   test(`A game from before sign-in: ${include ? 'deleted too when ticked' : 'left alone unless ticked'}`, async ({ page }) => {
     const { requests } = await openYourData(page, { [LEGACY_SAVE_KEY]: saved, [PLAYER_KEY]: OLD_PLAYER });
     const box = yourData(page).getByRole('checkbox', { name: 'Include the game played in this browser before sign-in' });
@@ -240,6 +261,103 @@ for (const include of [false, true]) {
     expect(await kept(page, LEGACY_SAVE_KEY)).toBe(include ? null : saved);
   });
 }
+
+test('Someone else signed in from another tab: only the data of the account shown is downloaded and deleted', async ({ page }) => {
+  const { requests, tokens } = await openYourData(page);
+  const other = JSON.stringify({ ...E2E_SESSION, token: 'other-token', name: 'Other Cat', account: 'other-account' });
+  const otherSave = accountSaveKey('other-account');
+  // Storage is all another tab's sign-in changes in this one.
+  await page.evaluate((items) => items.forEach(([key, value]) => localStorage.setItem(key!, value!)), [
+    [SESSION_KEY, other],
+    [otherSave, saved],
+  ]);
+  await yourData(page).getByRole('button', { name: 'Download my data' }).click();
+  await expect(yourData(page).getByRole('status')).toHaveText('Your data has been downloaded.');
+  await yourData(page).getByRole('button', { name: 'Delete all my data…' }).click();
+  await yourData(page).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(yourData(page).getByRole('status')).toContainText('The data of E2E Cat has been deleted.');
+  await page.screenshot({ path: test.info().outputPath('your-data-other-account.png') });
+  expect(requests).toEqual(['GET ', 'DELETE ']);
+  expect(tokens).toEqual(Array(2).fill(`Bearer ${E2E_SESSION.token}`));
+  expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
+  expect(await kept(page, SESSION_KEY)).toBe(other);
+  expect(await kept(page, otherSave)).toBe(saved);
+  await yourData(page).getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByText('Signed in as Other Cat')).toBeVisible();
+});
+
+/** Opens another tab of the browser, deletes the player's data there, and signs `account` in. */
+async function deleteInAnotherTab(page: Page, account: typeof E2E_SESSION): Promise<void> {
+  const other = await page.context().newPage();
+  await openYourData(other);
+  await yourData(other).getByRole('button', { name: 'Delete all my data…' }).click();
+  await yourData(other).getByRole('button', { name: 'Delete everything' }).click();
+  await expect(yourData(other).getByRole('status')).toContainText('has been deleted');
+  // Storage is all a sign-in changes in the other tabs.
+  await other.evaluate(([key, value]) => localStorage.setItem(key!, value!), [SESSION_KEY, JSON.stringify(account)]);
+  await other.close();
+}
+
+for (const [who, account] of [
+  ['the player signs in again', E2E_SESSION],
+  ['someone else signs in', { ...E2E_SESSION, token: 'other-token', name: 'Other Cat', account: 'other-account' }],
+] as const) {
+  test(`A game still open in another tab: after deleting, when ${who}, it saves and sends nothing as them`, async ({ page }) => {
+    test.slow();
+    await signInIsSetUp(page);
+    await page.addInitScript(([key, value]) => {
+      if (sessionStorage.getItem('signed-in') !== null) return;
+      localStorage.setItem(key!, value!);
+      sessionStorage.setItem('signed-in', '1');
+    }, [SESSION_KEY, JSON.stringify(E2E_SESSION)]);
+    const sent: { path: string; token: string | undefined }[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (!url.hostname.startsWith('punland-api') || request.method() === 'OPTIONS' || request.method() === 'GET') return;
+      sent.push({ path: url.pathname, token: request.headers()['authorization'] });
+    });
+    await page.route(API('/telemetry'), (route) => route.fulfill({ status: 204, body: '' }));
+    await stubDialogue(page, () => ({ line: 'Evening.', options: [{ text: 'Evening.' }], ended: false }));
+    await arrive(page);
+    await expect.poll(() => sent.find((r) => r.path === '/saves')?.token).toBe(`Bearer ${E2E_SESSION.token}`);
+
+    await deleteInAnotherTab(page, account);
+    expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
+    sent.length = 0;
+    await talkTo(page, content.cop);
+    await expect(conversation(page)).toContainText('Evening.');
+    await conversation(page).getByRole('button', { name: 'Leave' }).click();
+    await skipLines(page);
+    await clickHotspot(page, content.mapStand);
+    await expect(inventoryItem(page, content.mapItem)).toBeAttached();
+    // What waits goes as the page is left.
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    for (const path of ['/saves', '/dialogue/turn', '/telemetry']) {
+      await expect.poll(() => sent.map((r) => r.path), `the open game tries ${path}`).toContain(path);
+    }
+    expect(sent.filter((r) => r.token !== undefined)).toEqual([]);
+    expect(await kept(page, ACCOUNT_SAVE)).toBeNull();
+    expect(await kept(page, accountSaveKey(account.account))).toBeNull();
+  });
+}
+
+test('A title screen still open in another tab: after deleting and signing in again, New game loads it afresh', async ({ page }) => {
+  await signInIsSetUp(page);
+  await page.addInitScript(([key, value]) => {
+    if (sessionStorage.getItem('signed-in') !== null) return;
+    localStorage.setItem(key!, value!);
+    sessionStorage.setItem('signed-in', '1');
+  }, [SESSION_KEY, JSON.stringify(E2E_SESSION)]);
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'New game' })).toBeVisible();
+  await deleteInAnotherTab(page, E2E_SESSION);
+  // A game saved since the deletion, which the stale tab's New game must not clear.
+  await page.evaluate(([key, value]) => localStorage.setItem(key!, value!), [ACCOUNT_SAVE, saved]);
+  await page.getByRole('button', { name: 'New game' }).click();
+  await expect(page.getByRole('button', { name: 'Continue' })).toBeVisible();
+  await expect(page.locator('#game')).toBeHidden();
+  expect(await kept(page, ACCOUNT_SAVE)).toBe(saved);
+});
 
 test('A deletion the server refuses: says so, and the player stays signed in', async ({ page, problems }) => {
   await openYourData(page);
