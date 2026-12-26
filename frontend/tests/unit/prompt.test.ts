@@ -167,6 +167,8 @@ describe('the prompt card', () => {
       vi.advanceTimersByTime(60_000);
       expect(speech.element.hidden).toBe(false);
       expect(speech.element.textContent).toBe('I can get out.');
+      // Nor does "." end it, for anything that follows lines.
+      expect(session.dispatch({ type: 'skip' })).toEqual([]);
       // Dev mode finds it among the stored lines, so its log offers Edit.
       expect(storedLines(session.content).find('I can get out.')).toBe('I can get out.');
       // The whole view is the button, focused, so Enter presses it too.

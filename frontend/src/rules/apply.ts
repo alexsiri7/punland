@@ -740,6 +740,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'overhear':
       return overhear(content, state, command.chatter, command.line, events);
     case 'skip': {
+      // A spoken prompt's line is up until it is answered: "." doesn't end it.
+      if (state.prompting?.spoken) return state;
       // In a cutscene, the wait under way ends now, and the cutscene goes on: one that holds a
       // line up, or one that waits for something to play out (a walk, a door, a fade, a title
       // card, a pause), which the renderer then finishes at once (`hurried`).
