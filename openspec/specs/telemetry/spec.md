@@ -60,3 +60,26 @@ The backend SHALL bound the play events and the feedback it keeps from all accou
 #### Scenario: Feedback storage is full
 - WHEN the player sends a report while the backend holds as much feedback as it keeps
 - THEN the backend keeps nothing of it, and the report says it could not be sent
+
+### Requirement: Reading playtests and where players get stuck
+To a dev site session, or a holder of the read-only token, the backend SHALL give the dev site's recorded play sessions, listed or one at a time as text or JSON, and a report on either site's play over a number of days that ranks its goals by how much trouble players had with them: goals not reached, hints asked for, dead ends and time taken. It SHALL refuse anyone else.
+
+#### Scenario: Ranking the goals
+- GIVEN play events in which players reached one goal at once, and asked for hints on another they never reached
+- WHEN a dev site session asks for the report
+- THEN the second goal ranks above the first
+
+#### Scenario: A production session
+- WHEN a player's production session asks for the playtests or the report
+- THEN the backend refuses it with 403
+
+### Requirement: Taking the play log away
+With dev mode on, the dev column SHALL offer to copy the play session's log, or download it, as Markdown: what the player did and what came of it, the chats' lines included, with the game, act, room and open goals.
+
+#### Scenario: Copying the log
+- WHEN dev mode is on and the player presses "Copy Log"
+- THEN the clipboard holds the session's play so far as Markdown
+
+#### Scenario: Downloading the log
+- WHEN dev mode is on and the player presses "Save .md"
+- THEN the browser downloads it as a Markdown file

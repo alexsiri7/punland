@@ -27,6 +27,14 @@ A room in metres MAY be bigger than one view: its camera SHALL follow the player
 - WHEN the player walks on to the room's end
 - THEN the view stops at the room's bounds, and the player walks on to the edge of the floor
 
+### Requirement: Arrows at the edges of a wide room
+While a room whose camera follows the player goes on past the view's left or right edge, the game SHALL show an arrow at that edge, and pressing it SHALL walk the player some way towards it. The arrows SHALL hide at the room's ends, and during a conversation, a cutscene or a view that holds the room's input: a picture, a photo print, a chart, a question, a string board, a week's results, the band's name, an item in 3D, the credits or the feedback form.
+
+#### Scenario: More of the room to the right
+- GIVEN a wide room with more of it past the view's right edge
+- WHEN the player presses the arrow at that edge
+- THEN the player walks right, and once the view reaches the room's end the arrow goes
+
 ### Requirement: Click to walk
 The player character MUST walk to the point the player clicks on the floor of the room, or to the nearest reachable floor spot when the player clicks elsewhere in the room (such as a wall, shopfront, kerb, furniture, or sky) off any hotspot. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide.
 
@@ -57,6 +65,21 @@ The player character MUST walk to the point the player clicks on the floor of th
 #### Scenario: Running on a touch screen
 - WHEN the player taps the same walkable spot or hotspot twice within 300 ms
 - THEN the character runs there, as on a double click
+
+### Requirement: Walking with the arrow keys
+While the player holds arrow keys, the cat SHALL walk that way on screen (two keys at once: a diagonal), as far as the floor is clear in a straight line, running if Shift was down when an arrow key last went down or up. Letting go of them all SHALL stop him, unless he is on his way to a hotspot. An arrow key pressed while the player types, or in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room"), SHALL NOT walk him.
+
+#### Scenario: Holding an arrow key
+- WHEN the player holds the right arrow key in a room, then lets it go
+- THEN the cat walks right on screen while it is held, and stops where he is when it is let go
+
+#### Scenario: Running with Shift
+- WHEN the player holds Shift and then an arrow key
+- THEN the cat runs that way
+
+#### Scenario: An arrow key while typing
+- WHEN the player presses an arrow key in a conversation's reply box
+- THEN the cat stays where he is
 
 ### Requirement: Turning
 A character or the player SHALL turn to a new way to face over a few frames, the shortest way round, never in one: about a third of a second for half a turn, easing out (#493). A walker setting off more than 100° from the way it faces SHALL turn on the spot first, then walk. Turning is drawing only; the rules are not held up by it. The way the player faces as drawn SHALL be mirrored on `#game` as `data-player-yaw`, in degrees.
@@ -99,6 +122,18 @@ The player character SHALL NOT walk through a character or prop that a present h
 #### Scenario: A counter
 - WHEN a counter or stand is in the room
 - THEN the room's floor has a dent round it, and the character walks round both the dent and whoever stands in front of it
+
+### Requirement: A clear spot to talk from
+When the player goes to talk to a character, the player SHALL stop at a reachable spot at talking distance with no other character standing between the two, and not pressed against one, where the room has such a spot; already at one, the player SHALL stay. A character on its rounds or serving MAY step to a clearer spot to meet the player.
+
+#### Scenario: A customer sits between them
+- GIVEN a customer between the player's usual spot and the character to talk to
+- WHEN the player goes to talk to that character
+- THEN the player stops to one side, with nobody between the two of them
+
+#### Scenario: Nobody in the way
+- WHEN the player stands at talking distance with a clear view of the character and starts talking to it
+- THEN the player stays where they are
 
 ### Requirement: Skipping a line
 Pressing "." SHALL end the line being spoken and show the next one, also in a cutscene, which goes on at once. In a cutscene it SHALL also cut short whatever the cutscene waits for to play out (a walk, a door, a fade, a title card, a pause): that is over at once, everyone where it would have left them. It SHALL do nothing while the player is typing. On a touch screen, a tap on the room while a line is up SHALL do the same, and nothing else, unless the line is only overheard.
@@ -157,6 +192,27 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 #### Scenario: The last pack of strings
 - WHEN the player first walks into the music shop and the dog buys the last guitar string
 - THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone
+
+### Requirement: Showing the hotspots, with a hint
+While Space is held, or for 2.5 seconds after H or the eye button, the game SHALL name every hotspot in view, and the cat, unless walking, SHALL think of a goal to work on. What that needs next, if known (a hotspot, the map, a world's button or the bag), SHALL blink until the player gets an item, reaches a goal, talks, changes room or presses that map or bag. The three SHALL give no hint in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room").
+
+#### Scenario: Pressing the eye button
+- GIVEN an open goal that something in the room helps with
+- WHEN the player presses the eye button
+- THEN the room's hotspots are named for a moment, the cat thinks of the goal, and the hotspot that helps goes on blinking after the names go
+
+#### Scenario: Holding Space
+- WHEN the player holds Space, not in a text box or on a button
+- THEN the hotspots' names stay up until it is let go
+
+#### Scenario: What blinks is out of view
+- WHEN the hotspot a hint points to is past the edge of a wide room's view
+- THEN the arrow at that edge blinks instead
+
+#### Scenario: A cutscene starts while a hotspot blinks
+- GIVEN a hint's hotspot, or the arrow towards it, is blinking
+- WHEN a cutscene starts, or a view that holds the room's input opens
+- THEN the names and that blinking hide while it lasts
 
 ### Requirement: Strangers until they say their name
 A character with a `stranger` description SHALL be called by it (on hover, on its button and over the conversation panel) until a line the player hears says its name or first name, and by its name from then on, also when the game is resumed. A character without one SHALL be called by its name from the start. In a conversation, a character whose name the player hasn't heard SHALL be told so, so that it introduces itself.
@@ -232,6 +288,21 @@ A button beside the full-screen button SHALL turn all sound off and on again, an
 - WHEN the player presses the mute button
 - THEN the game falls silent, the button shows it is pressed, and it is still muted on the next visit until pressed again
 
+### Requirement: Volumes and voice blips
+The Settings menu SHALL offer a volume each for music, ambience and sound effects, and "Voice blips", the short sounds as a character's line comes up, on unless turned off. Each SHALL apply at once and be kept for the next visit. While the page is hidden, the game's sound SHALL pause.
+
+#### Scenario: Turning the music down
+- WHEN the player moves the Music slider down in Settings
+- THEN the music is quieter at once, the ambience and effects are as they were, and it is still so on the next visit
+
+#### Scenario: Turning voice blips off
+- WHEN the player unticks "Voice blips"
+- THEN characters' lines come up without them, also on the next visit
+
+#### Scenario: Looking at another tab
+- WHEN the page is hidden while music plays, and then shown again
+- THEN the sound pauses, and goes on once the page is shown
+
 ### Requirement: Exits
 Rooms SHALL have exits that take the player to other rooms. The outdoor places (the coach station, outside The Three Crows and the High Street) SHALL have no exits, signposts or other markers to one another: the map is the way between them (requirement "The map"). Doors SHALL join an outdoor place to the rooms inside it, and those rooms to one another: outside The Three Crows, the pub door and the steps down to The Holding Pen.
 
@@ -281,6 +352,17 @@ While a cutscene plays, the game SHALL ignore the player's clicks and the pointe
 #### Scenario: A click's exchange
 - WHEN the player clicks a character whose interaction says two lines or more
 - THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
+
+### Requirement: A question with options
+A `prompt` effect (schema 1.73) SHALL show its question over the room with a button for each option whose conditions hold, and the room SHALL take no input until one is picked. Picking one SHALL run its effects, then those after the prompt. Escape SHALL pick the last option shown. With no option that holds, the question SHALL be skipped.
+
+#### Scenario: Picking an option
+- WHEN a prompt asks a question and the player picks an option
+- THEN the question closes, that option's effects run, and then the effects after the prompt
+
+#### Scenario: Pressing Escape
+- WHEN the player presses Escape while a prompt is up
+- THEN it is answered with its last option
 
 ### Requirement: Beats one at a time
 In a cutscene or an interaction, a beat that is over at once (a sound, a gesture, an expression, a pose, a camera zoom in or out) SHALL be followed by a short pause (`BEAT_MS`, 0.7 s) before the next thing seen or heard. A run of poses SHALL be one beat, and no pause SHALL be added where the content already waits, before leaving the room, or before singing's lines.
@@ -1128,6 +1210,26 @@ A room MAY have `chatter` (schema 1.104): written lines that characters placed i
 #### Scenario: Talking to one of them
 - WHEN the player sets off to one of those talking, or anything else is said
 - THEN their chatter stops at once
+
+### Requirement: Idle fidgets
+A character standing with nothing to do, or sitting alone with nothing served to eat or drink, SHALL make a small gesture every 6 to 12 seconds (a nod, a shrug, a listening pose, seldom a point), but not in a cutscene, on stage, or while it talks. The gestures SHALL come the same for the same game, day and character. With reduced motion there SHALL be none.
+
+#### Scenario: Standing about
+- WHEN the player watches a character that stands with nothing to do for 15 seconds
+- THEN it has made at least one small gesture
+
+#### Scenario: Reduced motion
+- GIVEN the player's system asks for reduced motion
+- WHEN a character stands with nothing to do
+- THEN it makes none of these gestures
+
+### Requirement: Characters at one table
+Characters seated together, in one of the room's seat groups or near each other, SHALL look as if they chat: every few seconds another of them talks to a neighbour, or the two laugh, and the rest look at whoever talks and now and then drink. No words SHALL show. It SHALL go the same for the same game, day and table, and pause in a cutscene. With reduced motion only the looks SHALL stay.
+
+#### Scenario: Two regulars at a table
+- GIVEN two characters seated at one table
+- WHEN the room is shown for a while
+- THEN they take turns to talk, each looking at the other, with no line shown
 
 ### Requirement: Overheard lines in the room's view
 An overheard line SHALL show over its speaker in the room's own view, with no close-up. No chatter SHALL play, or be spent, while a chat's drawer is up, also once that chat is over, nor while an online post takes the lines of those in the room.

@@ -129,6 +129,17 @@ An item MAY be an instant photo of a picture (its `photo`, a `.webp` under `pict
 - WHEN an item's `photo` is not a `.webp` under `pictures/`, or no such file is under `public/`
 - THEN the content check names the file and the field
 
+### Requirement: Inspecting an item in 3D
+Inspecting a carried item that is not an instant photo SHALL show its 3D model over the game, turning slowly by itself (not with reduced motion), which the player can turn by dragging it or with the arrow keys. Where the model can't be drawn, a still picture of the item SHALL show in its place. Close, Escape and a click outside it SHALL close it.
+
+#### Scenario: Turning an item round
+- WHEN the player inspects an item from the bag and drags it, or presses an arrow key
+- THEN its 3D model turns that way
+
+#### Scenario: No 3D
+- WHEN the player inspects an item and its model can't be drawn
+- THEN a still picture of the item is shown, with its name
+
 ### Requirement: Starting inventory
 A new game SHALL start with the broken guitar in the inventory.
 

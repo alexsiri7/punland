@@ -64,6 +64,22 @@ In the online world, what the player looks at SHALL come up as a post: a photo o
 - THEN a post comes up with a photo of it and the player's line as its caption, and no line shows over the player's head
 - AND once the lines are over, the post goes
 
+### Requirement: Online screens follow the game
+While shown, the online world's screens SHALL follow the game's state: the band's page its followers, posts, likes and up to four faces, the player's first in what he wears; the inbox its unread count, 42 in Act 3 from when the band's messages arrive until they are read, otherwise 0; and Act 3's timeline its scrolling, faster with each clue found there.
+
+#### Scenario: The band's page grows
+- WHEN a musician joins the band and the followers go up
+- THEN the band's page shows the musician's face, and more followers and likes
+
+#### Scenario: Reading the band's messages
+- GIVEN Act 3's inbox showing 42 unread
+- WHEN the player reads the band's messages
+- THEN it shows 0
+
+#### Scenario: Clues on the timeline
+- WHEN the player finds another clue on Act 3's timeline
+- THEN the timeline scrolls faster
+
 ### Requirement: A post's photo
 A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
 
