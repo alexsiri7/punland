@@ -2,6 +2,7 @@ import { asksOneQuestion, type GameEvent, type Goal, type GameState, goalToWorkO
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
+import { createGoalIcon, goalIconOf, setGoalIcon } from './goalIcons';
 
 export interface Progress {
   /** The career stats, on the UI bar. */
@@ -50,8 +51,7 @@ export const AUTO_FOLD_MS = 8_000;
 export const HOLD_MAX_MS = 20_000;
 
 const SVG = 'http://www.w3.org/2000/svg';
-/** A pennant on a pole, and a chevron, on a 24 unit grid. */
-const FLAG = 'M6 21V3M6 4h11l-3 4 3 4H6';
+/** A chevron on a 24 unit grid. */
 const CHEVRON = 'M7 10l5 5 5-5';
 
 /** What the panel draws: an act, its reached goals and its added hidden goals. */
@@ -86,12 +86,13 @@ export function createProgress(doc: Document, session: Session): Progress {
   toggle.type = 'button';
   toggle.className = 'goals-toggle';
   toggle.setAttribute('aria-controls', 'goals-body');
+  const headerIcon = createGoalIcon(doc, 'flag', 'goals-flag');
   const now = doc.createElement('span');
   now.className = 'goals-now';
   const count = doc.createElement('span');
   count.className = 'goals-count';
   count.setAttribute('aria-hidden', 'true');
-  toggle.append(icon(doc, FLAG, 'goals-flag'), now, count, icon(doc, CHEVRON, 'goals-chevron'));
+  toggle.append(headerIcon, now, count, icon(doc, CHEVRON, 'goals-chevron'));
   const body = doc.createElement('div');
   body.className = 'goals-body';
   body.id = 'goals-body';
@@ -210,8 +211,9 @@ export function createProgress(doc: Document, session: Session): Progress {
       box.type = 'checkbox';
       box.disabled = true;
       box.checked = reached;
+      const goalSvg = createGoalIcon(doc, goalIconOf(goal));
       const label = doc.createElement('label');
-      label.append(box, ` ${withBandName(goal.name, session.state.bandName)}`);
+      label.append(box, goalSvg, ` ${withBandName(goal.name, session.state.bandName)}`);
       const entry = doc.createElement('li');
       entry.classList.toggle('goals-reached', reached);
       // Its fade goes on where it was: the panel is drawn afresh as things change.
@@ -231,7 +233,7 @@ export function createProgress(doc: Document, session: Session): Progress {
         name.setAttribute('aria-describedby', text.id);
         name.setAttribute('aria-expanded', String(about === goal.id));
         name.textContent = withBandName(goal.name, session.state.bandName);
-        label.replaceChildren(box, ' ', name);
+        label.replaceChildren(box, goalSvg, ' ', name);
         // The box keeps the goal's name as its own, as a plain goal's box has it from its label.
         box.setAttribute('aria-label', name.textContent);
         entry.classList.add('goals-described');
@@ -316,6 +318,7 @@ export function createProgress(doc: Document, session: Session): Progress {
         ? goalToWorkOn(act, ended)
         : undefined
       : (nextHintOf(content, state)?.goal ?? (act ? goalToWorkOn(act, shown) : undefined));
+    setGoalIcon(headerIcon, current ? goalIconOf(current) : 'flag');
     now.textContent = withBandName(current?.name ?? act?.name ?? '', session.state.bandName);
     count.textContent = String(toGo.length);
     count.hidden = toGo.length === 0;
@@ -429,7 +432,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     asks.replaceChildren(
       ...open.map((q) => {
         const entry = doc.createElement('li');
-        entry.textContent = `Ask around: ${withBandName(q.text, session.state.bandName)}${lead(q.id)}`;
+        entry.append(createGoalIcon(doc, 'ask'), `Ask around: ${withBandName(q.text, session.state.bandName)}${lead(q.id)}`);
         return entry;
       }),
     );
