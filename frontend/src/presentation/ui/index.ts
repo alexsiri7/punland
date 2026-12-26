@@ -644,8 +644,8 @@ function createRoomControls(
   const moving = new Map<string, number>();
   /** Newly shown hotspots waiting for their bounds to be known and settled on the next frame. */
   const settling = new Map<string, number>();
-  /** The hotspots of characters on their rounds or coming and going, which may be anywhere on them any frame. */
-  const rounds = room.hotspots.filter((h) => 'entity' in h.target && (h.target.patrol || h.target.visit)).map((h) => h.id);
+  /** The hotspots of characters on their rounds, serving tables or coming and going, which may be anywhere any frame. */
+  const rounds = room.hotspots.filter((h) => 'entity' in h.target && (h.target.patrol || h.target.visit || h.target.serves)).map((h) => h.id);
   /** Re-place all buttons once the room has drawn its first frame or finished an entering cutscene / talk. */
   let placeAfterEnter = true;
   let wasInCue = session.state.cue !== null;
