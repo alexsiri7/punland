@@ -479,6 +479,9 @@ export async function lookFor(page: Page, name: string | RegExp): Promise<void> 
   // button out of view is hidden, so with arrows up it is given a moment more before looking round.
   const arrows = page.getByRole('button', { name: /^More room to the/ });
   await expect(hotspot(page, name).or(arrows).first()).toBeVisible({ timeout: 30_000 });
+  // The buttons move on the next drawn frame: just out of a close-up they still lie where it
+  // had them, a far hotspot "visible" among them.
+  await frames(page, 2);
   if (await hotspot(page, name).isVisible()) return;
   await page.waitForTimeout(1500);
   const left = await isLeftOfPlayer(page, name);
