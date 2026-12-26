@@ -35,6 +35,19 @@ function clip(text: string, max: number): string {
   return text.length <= max ? text : `${text.slice(0, max - 1)}…`;
 }
 
+/**
+ * A page error as play data may hold it: its type and the script, line and column it came from.
+ * Never its message, which can quote what the player typed or an address with its query.
+ */
+function errorLabel(thrown: unknown): string {
+  if (!(thrown instanceof Error || thrown instanceof DOMException)) return 'not an Error';
+  const name = /^\w{1,60}$/.test(thrown.name) ? thrown.name : 'Error';
+  // Chromium's stacks open with the message.
+  const frames = (thrown.stack ?? '').replace(thrown.message, () => '');
+  const at = /\/([\w.-]+\.[jt]s)(?:\?[^\s:)]*)?:(\d+):(\d+)/.exec(frames);
+  return at ? `${name} at ${at[1]}:${at[2]}:${at[3]}` : name;
+}
+
 function formatOffset(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));
   const m = Math.floor(total / 60);
@@ -351,12 +364,12 @@ export function trackPlay(
       telemetry.track('active', { ...where(), mins: Math.round(activeMs / 60_000) });
     }, HEARTBEAT_MS);
     let errors = 0;
-    const error = (message: string) => {
+    const report = (thrown: unknown) => {
       if (++errors > ERRORS) return;
-      note('error', { message: message.slice(0, 300), room: session.state.room });
+      note('error', { message: errorLabel(thrown), room: session.state.room });
     };
-    page.addEventListener('error', (e) => error(e.message || 'error'));
-    page.addEventListener('unhandledrejection', (e) => error(String((e as PromiseRejectionEvent).reason).slice(0, 300)));
+    page.addEventListener('error', (e) => report(e.error));
+    page.addEventListener('unhandledrejection', (e) => report((e as PromiseRejectionEvent).reason));
   }
 
   const log: PlayLog = {
