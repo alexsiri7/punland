@@ -388,8 +388,26 @@ def test_turn_allowance_is_bounded() -> None:
 
 def test_security_headers(client: TestClient) -> None:
     res = client.get("/health")
-    assert res.headers["strict-transport-security"] == "max-age=31536000"
+    assert res.headers["strict-transport-security"] == "max-age=31536000; includeSubDomains"
     assert res.headers["x-content-type-options"] == "nosniff"
+    assert res.headers["content-security-policy"] == "frame-ancestors 'none'"
+    assert "cache-control" not in res.headers
+
+
+def test_sign_in_and_save_responses_are_never_cached() -> None:
+    rules = [limits.Rule(frozenset({"POST"}), "/saves/import", limits.RateLimiter(1, 1))]
+    with TestClient(create_app(make_settings(), rules=rules)) as client:
+        signed_out = client.get("/saves")
+        client.post("/saves/import")
+        answers = {
+            200: client.get("/auth/config"),
+            401: signed_out,
+            429: client.post("/saves/import"),
+        }
+    for status, res in answers.items():
+        assert res.status_code == status
+        assert res.headers["cache-control"] == "no-store"
+        assert res.headers["content-security-policy"] == "frame-ancestors 'none'"
 
 
 def test_an_account_spends_only_its_model_calls_whatever_its_turns_or_address() -> None:

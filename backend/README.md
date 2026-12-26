@@ -176,7 +176,10 @@ The limits:
   `PUNLAND_ACCOUNT_SAVES_PER_MINUTE` (20) a minute (429 past that), saves of at most
   `PUNLAND_MAX_SAVE_KB` (512) KiB (413), and `PUNLAND_SAVE_SLOTS` (1) save slots (422 for others).
   `POST /auth/google` is limited to 10 a minute per address and `POST /saves/import` to 5.
-- Every response carries `Strict-Transport-Security` and `X-Content-Type-Options: nosniff`.
+- Every response carries `Strict-Transport-Security` (with `includeSubDomains`),
+  `X-Content-Type-Options: nosniff` and `Content-Security-Policy: frame-ancestors 'none'`. Those
+  under `/auth/` and `/saves` also carry `Cache-Control: no-store`. The one exception is the bare
+  500 "Internal Server Error" of an unhandled exception, which carries none of these.
 - Improv chat lengths (read at startup): a typed reply is at most `PUNLAND_REPLY_MAX_CHARS` (300)
   characters (422 past that; the game's input stops there too and counts them); a character's line
   is at most `PUNLAND_LINE_MAX_CHARS` (280), cut at its last full sentence; each model call is sent
