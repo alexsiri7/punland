@@ -2942,8 +2942,31 @@ body {
   padding-left: calc(19px * var(--s));
 }
 
+.goals-list > li > label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: calc(5px * var(--s));
+}
+
+.goals-icon {
+  flex: none;
+  width: calc(15px * var(--s));
+  height: calc(15px * var(--s));
+  margin-top: calc(1px * var(--s));
+  fill: none;
+  stroke: var(--sign-gold);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .goals-reached > label {
   color: var(--label-text);
+}
+
+.goals-reached .goals-icon {
+  stroke: var(--label-text);
+  opacity: 0.65;
 }
 
 /* A reached goal stays ticked for a moment (REACHED_MS in ui/progress.ts), then fades out. */
@@ -2979,7 +3002,7 @@ body {
 
 .goals-about {
   display: none;
-  margin: calc(3px * var(--s)) 0 calc(2px * var(--s)) calc(19px * var(--s));
+  margin: calc(3px * var(--s)) 0 calc(2px * var(--s)) calc(38px * var(--s));
   max-width: calc(360px * var(--s));
   font-size: calc(12px * var(--s));
   line-height: 1.35;
@@ -2993,10 +3016,10 @@ body {
 }
 
 .goals-list input {
+  flex: none;
   width: calc(13px * var(--s));
   height: calc(13px * var(--s));
-  margin: 0 calc(6px * var(--s)) 0 0;
-  vertical-align: middle;
+  margin: calc(2px * var(--s)) 0 0;
   accent-color: var(--sign-gold);
 }
 
@@ -3014,7 +3037,14 @@ body {
 }
 
 .goals-asks li {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(6px * var(--s));
   font-style: italic;
+}
+
+.goals-asks .goals-icon {
+  stroke: var(--spray-teal);
 }
 
 .goals-band {
@@ -3524,15 +3554,29 @@ body {
   padding-left: 14px;
 }
 
+.ui.phone .goals-list > li > label {
+  gap: 4px;
+}
+
+.ui.phone .goals-icon {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+
 .ui.phone .goals-about {
-  margin-left: 17px;
+  margin-left: 34px;
   font-size: 11px;
 }
 
 .ui.phone .goals-list input {
   width: 12px;
   height: 12px;
-  margin-right: 5px;
+  margin: 2px 0 0;
+}
+
+.ui.phone .goals-asks li {
+  gap: 5px;
 }
 
 .ui.phone .callout {

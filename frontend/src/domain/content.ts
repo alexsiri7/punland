@@ -569,6 +569,26 @@ export interface Act {
 export const ACT_FILTERS = ["glitter", "sepia"] as const;
 export type ActFilter = (typeof ACT_FILTERS)[number];
 
+/** Visual icon categories for objectives in the goals panel (presentation/ui/goalIcons.ts). */
+export const GOAL_ICONS = [
+  "flag",
+  "star",
+  "music",
+  "guitar",
+  "stage",
+  "band",
+  "map",
+  "chat",
+  "ask",
+  "gear",
+  "key",
+  "clue",
+  "online",
+  "ticket",
+  "heart",
+] as const;
+export type GoalIcon = (typeof GOAL_ICONS)[number];
+
 /**
  * An objective (progress spec, "Goals as a tree"). A goal with `goals` is reached the moment
  * its last child is, hidden children included, or by a `reachGoal` of its own.
@@ -577,6 +597,11 @@ export interface Goal {
   id: GoalId;
   /** Shown in the act's goal list. */
   name: string;
+  /**
+   * Optional visual icon category shown beside the goal in the objectives panel; when left out,
+   * the UI picks one from the goal's id and name.
+   */
+  icon?: GoalIcon;
   /**
    * What the goal is about, in a sentence or two (schema 1.88, progress spec, "What a goal is
    * about"): shown when the player points at the goal in the panel, or clicks or taps it. Never the

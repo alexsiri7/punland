@@ -48,7 +48,9 @@ import {
   type FloorPoint,
   type FloorUnits,
   formatTownTime,
+  GOAL_ICONS,
   type Goal,
+  type GoalIcon,
   type GoalId,
   type HeldProp,
   HIGHEST_TIES,
@@ -2589,6 +2591,16 @@ function readActs(file: Field, known: Known): Act[] {
   const readGoal = (goal: Field): Goal => {
     const id = unique(goal.get("id"), goalIds, "goal") as GoalId;
     const name = goal.get("name").text();
+    const icon = goal.get("icon").optional((field): GoalIcon => {
+      const value = field.text();
+      if (
+        typeof field.value === "string" &&
+        !(GOAL_ICONS as readonly string[]).includes(value)
+      ) {
+        field.problem(`must be ${GOAL_ICONS.map((k) => `"${k}"`).join(", ")}`);
+      }
+      return value as GoalIcon;
+    });
     const description = goal
       .get("description")
       .optional((field) => named(field.text(), known));
@@ -2622,6 +2634,7 @@ function readActs(file: Field, known: Known): Act[] {
     return {
       id,
       name,
+      ...(icon !== undefined && { icon }),
       ...(description !== undefined && { description }),
       ...(goals !== undefined && { goals }),
       ...(hidden !== undefined && { hidden }),
