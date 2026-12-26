@@ -1325,6 +1325,9 @@ class Kitchen:
         add_tube(s, [(bx - 0.085, TOP + 0.20, bz), (bx - 0.06, TOP + 0.30, bz), (bx + 0.06, TOP + 0.30, bz), (bx + 0.085, TOP + 0.20, bz)], 0.009, "iron", sides=6)
         add_tube(s, [(bx - 0.048, TOP + 0.30, bz), (bx + 0.048, TOP + 0.30, bz)], 0.016, "wood-dark", sides=8)
         room.hotspot("stove", s.finish("stove"))
+        # On the grate of the free burner, front right: where the cat's omelette pan cooks (`place_kitchen-stove`).
+        bx, bz = burners[5]
+        room.place_node("kitchen-stove", (bx, TOP + 0.034, bz), facing=0)
 
     def sink(self) -> None:
         """The deep fluted farmhouse butler sink (`hit_sink`), proud moulded porcelain apron,

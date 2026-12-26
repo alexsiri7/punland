@@ -252,8 +252,18 @@ describe('Act 1 clarity and hinting upgrades', () => {
       inventory: { carried: ['mixing-bowl'], pickedUp: [] },
       addedGoals: ['cook-for-chef'],
     };
-    const { state } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
+    const { state, events } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
     expect(state.inventory.carried).toContain('omelette-pan');
+    // The pan is on the stove, with the camera on it, while he talks about it, and gone once he carries it.
+    const at = (found: (e: (typeof events)[number]) => boolean) => events.findIndex(found);
+    const shown = at((e) => e.type === 'hotspotShown' && e.hotspot === 'stove-pan');
+    const zoomed = at((e) => e.type === 'zoomed' && e.hotspot === 'stove-pan');
+    const line = at((e) => e.type === 'said' && /still in the pan/.test(e.line));
+    const hidden = at((e) => e.type === 'hotspotHidden' && e.hotspot === 'stove-pan');
+    expect(shown).toBeGreaterThan(-1);
+    expect(zoomed).toBeGreaterThan(shown);
+    expect(line).toBeGreaterThan(zoomed);
+    expect(hidden).toBeGreaterThan(line);
     expect(state.inventory.carried).not.toContain('mixing-bowl');
     // Straight from the pan, Gordon only asks for a plate.
     const served = play(state, [{ type: 'select', item: 'omelette-pan' }, { type: 'activate', hotspot: 'gordon-ram-sey' }]).state;
