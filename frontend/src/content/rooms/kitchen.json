@@ -297,7 +297,31 @@
               "say": "The freshest."
             },
             {
+              "move": "player",
+              "to": {
+                "x": -1.35,
+                "z": -1.8
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -1,
+                "z": -2.05
+              }
+            },
+            {
               "take": "mixing-bowl"
+            },
+            {
+              "set": "omelette-cooking",
+              "to": true
+            },
+            {
+              "wait": 400
+            },
+            {
+              "zoom": "stove-pan"
             },
             {
               "wait": 1500
@@ -307,6 +331,13 @@
             },
             {
               "say": "One herb omelette, à la Literal Village."
+            },
+            {
+              "zoomOut": true
+            },
+            {
+              "set": "omelette-cooking",
+              "to": false
             },
             {
               "give": "omelette-pan"
@@ -481,7 +512,31 @@
               "say": "The freshest."
             },
             {
+              "move": "player",
+              "to": {
+                "x": -1.35,
+                "z": -1.8
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -1,
+                "z": -2.05
+              }
+            },
+            {
               "take": "mixing-bowl"
+            },
+            {
+              "set": "omelette-cooking",
+              "to": true
+            },
+            {
+              "wait": 400
+            },
+            {
+              "zoom": "stove-pan"
             },
             {
               "wait": 1500
@@ -493,10 +548,49 @@
               "say": "One herb omelette, à la Literal Village."
             },
             {
+              "zoomOut": true
+            },
+            {
+              "set": "omelette-cooking",
+              "to": false
+            },
+            {
               "give": "omelette-pan"
             }
           ],
           "clip": "use"
+        }
+      ]
+    },
+    {
+      "id": "stove-pan",
+      "name": "Omelette in the pan",
+      "verb": "Look at",
+      "target": {
+        "entity": "omelette-pan",
+        "at": {
+          "x": -0.5,
+          "z": -2.31
+        },
+        "place": "kitchen-stove"
+      },
+      "walkTo": {
+        "x": -1,
+        "z": -2.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "It's still in the pan."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "flag": "omelette-cooking"
         }
       ]
     },
@@ -516,7 +610,7 @@
           "verb": "look",
           "when": [
             {
-              "flag": "gordon-demanded-plate"
+              "act": "1"
             },
             {
               "not": {
@@ -527,11 +621,16 @@
               "not": {
                 "has": "dirty-plate"
               }
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
             }
           ],
           "effects": [
             {
-              "say": "A mountain of plates, every one caked in last night's gravy. An omelette needs a plate."
+              "say": "A mountain of plates, every one caked in last night's gravy."
             },
             {
               "give": "dirty-plate"

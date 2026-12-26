@@ -885,11 +885,11 @@ test('Going into the kitchen', async ({ page }) => {
   await expect(game(page)).toHaveAttribute('data-scene', 'kitchen', { timeout: 30_000 });
   for (const [name, line] of [
     [/^stove$/i, /range/],
-    [/^sink$/i, /sink/],
+    [/^sink$/i, /speaking terms/], // the last line, once he has a dirty plate
     [/^dish rack$/i, /saucers/],
   ] as const) {
     await clickHotspot(page, name);
-    await expect(game(page)).toHaveAttribute('data-say', line);
+    await expect(game(page)).toHaveAttribute('data-say', line, { timeout: 15_000 });
   }
   await clickHotspot(page, /back to the bar/i);
   // Across the kitchen to its door at a walking pace of 1.5 m/s (#492), then the fade: several seconds.

@@ -252,8 +252,18 @@ describe('Act 1 clarity and hinting upgrades', () => {
       inventory: { carried: ['mixing-bowl'], pickedUp: [] },
       addedGoals: ['cook-for-chef'],
     };
-    const { state } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
+    const { state, events } = play(state0, [{ type: 'select', item: 'mixing-bowl' }, { type: 'activate', hotspot: 'stove' }]);
     expect(state.inventory.carried).toContain('omelette-pan');
+    // The pan is on the stove, with the camera on it, while he talks about it, and gone once he carries it.
+    const at = (found: (e: (typeof events)[number]) => boolean) => events.findIndex(found);
+    const shown = at((e) => e.type === 'hotspotShown' && e.hotspot === 'stove-pan');
+    const zoomed = at((e) => e.type === 'zoomed' && e.hotspot === 'stove-pan');
+    const line = at((e) => e.type === 'said' && /still in the pan/.test(e.line));
+    const hidden = at((e) => e.type === 'hotspotHidden' && e.hotspot === 'stove-pan');
+    expect(shown).toBeGreaterThan(-1);
+    expect(zoomed).toBeGreaterThan(shown);
+    expect(line).toBeGreaterThan(zoomed);
+    expect(hidden).toBeGreaterThan(line);
     expect(state.inventory.carried).not.toContain('mixing-bowl');
     // Straight from the pan, Gordon only asks for a plate.
     const served = play(state, [{ type: 'select', item: 'omelette-pan' }, { type: 'activate', hotspot: 'gordon-ram-sey' }]).state;
@@ -281,6 +291,21 @@ describe('Act 1 clarity and hinting upgrades', () => {
       [{ type: 'select', item: 'omelette-pan' }, { type: 'activate', hotspot: 'gordon-ram-sey' }],
     );
     expect(state.inventory.carried).toContain('clean-plate');
+  });
+
+  it('offers a dirty plate at the sink all through the omelette job, and only then', () => {
+    const base = newGame(content);
+    const sink = (over: Partial<GameState>) =>
+      play({ ...base, act: '1', room: 'kitchen', at: { ...content.rooms.kitchen!.start }, ...over }, [{ type: 'activate', hotspot: 'sink' }]).state.inventory.carried;
+    const pan = { carried: ['omelette-pan'], pickedUp: [] };
+    // Before Gordon says a word, with the omelette in the pan, and after he asked for a plate.
+    expect(sink({})).toContain('dirty-plate');
+    expect(sink({ flags: { ...base.flags, 'chef-briefed': true }, inventory: pan })).toContain('dirty-plate');
+    expect(sink({ flags: { ...base.flags, 'chef-briefed': true, 'gordon-demanded-plate': true }, inventory: pan })).toContain('dirty-plate');
+    // One at a time, none once it is licked clean, and none in a later act.
+    expect(sink({ inventory: { carried: ['dirty-plate'], pickedUp: [] } })).toEqual(['dirty-plate']);
+    expect(sink({ flags: { ...base.flags, 'plate-cleaned': true } })).not.toContain('dirty-plate');
+    expect(sink({ act: '2' })).not.toContain('dirty-plate');
   });
 
   it('chains Act 1 questions step by step without spoiling later discoveries', () => {

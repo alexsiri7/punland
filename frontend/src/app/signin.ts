@@ -156,22 +156,30 @@ function devOnly(ui: Ui): void {
   ui.problem.append(link);
 }
 
+/** Whether the account has a save: the backend says there is none with a 204, so any failure is `unknown`. */
+async function checkAccountSave(headers: Record<string, string>): Promise<'saved' | 'none' | 'unknown'> {
+  try {
+    const { status } = await fetch(`${apiBase()}/saves`, { headers, signal: AbortSignal.timeout(5000) });
+    if (status === 200) return 'saved';
+    return status === 204 ? 'none' : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
 /**
  * The game this browser played before sign-in: offered to the account, once (accounts spec,
- * "Bringing a game from before sign-in"), saying when it would replace the account's own game.
+ * "Bringing a game from before sign-in"), saying when it would, or might, replace the account's own game.
  */
 async function offerImport(ui: Ui, session: Session): Promise<void> {
   const legacy = legacyGame();
   if (!legacy || declined(session.account)) return;
   const headers = authHeaders();
-  let hasSave = false;
-  try {
-    const res = await fetch(`${apiBase()}/saves`, { headers, signal: AbortSignal.timeout(5000) });
-    hasSave = res.status === 200;
-  } catch {
-    hasSave = false;
+  const accountSave = await checkAccountSave(headers);
+  ui.offerNote.hidden = accountSave === 'none';
+  if (accountSave === 'unknown') {
+    ui.offerNote.textContent = "We couldn't check your account: if a game is saved there, this replaces it.";
   }
-  ui.offerNote.hidden = !hasSave;
   ui.offer.hidden = false;
   const yes = await new Promise<boolean>((choose) => {
     ui.offerYes.addEventListener('click', () => choose(true), { once: true });

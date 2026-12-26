@@ -18,7 +18,7 @@ describe('suggested replies (Alex 2026-12-21: at most four)', () => {
     expect(texts(suggested(replies, shows))).toEqual(['a', 'Bye.', 'Look!', 'Ask for: key']);
   });
 
-  const kind = (text: string, k: 'aside' | 'hint', mark?: string) =>
+  const kind = (text: string, k: 'aside' | 'gossip' | 'hint', mark?: string) =>
     [text, nothing, mark, k] as unknown as Suggestion;
 
   // Alex 2026-12-23: four hint buttons pushed "Is there any work going here?" out of the chat.
@@ -33,5 +33,13 @@ describe('suggested replies (Alex 2026-12-21: at most four)', () => {
     const busy = [reply('Work?'), kind('Glass?', 'aside'), kind('Photos?', 'aside'), reply('Bye.', 'Leave')];
     expect(texts(suggested(busy, hints))).toEqual(['Work?', 'Glass?', 'Bye.', 'Idea 1?']);
     expect(texts(suggested([reply('Bye.', 'Leave')], hints))).toEqual(['Bye.', 'Idea 1?', 'Idea 2?']);
+  });
+
+  // Alex 2026-12-26: three questions anyone in town answers left the fox no word of the Co-op's ban.
+  it('gives the last of several town questions up for one of the character\'s own', () => {
+    const own = [kind('Foxes?', 'aside'), kind('Chips?', 'aside'), reply('Bye.', 'Leave')];
+    const town = ['Job?', 'Amps?', 'Cooking?'].map((t) => kind(t, 'gossip'));
+    expect(texts(suggested([...town, ...own], []))).toEqual(['Job?', 'Amps?', 'Foxes?', 'Bye.']);
+    expect(texts(suggested([reply('Work?'), reply('Milk?'), town[0]!, ...own], []))).toEqual(['Work?', 'Milk?', 'Job?', 'Bye.']);
   });
 });
