@@ -2410,6 +2410,119 @@
           ]
         }
       ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "verb": "Talk to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": -3.7,
+          "z": -1.2
+        }
+      },
+      "walkTo": {
+        "x": -3.1,
+        "z": -0.8
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "pike-contract",
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "has": "pike-contract"
+            },
+            {
+              "flag": "contract-signed"
+            }
+          ],
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "colonel-pitched"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "pike-pitching",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Plenty more where that came from, kitten. It's all in the small print.",
+              "by": "colonel"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "pike-at",
+          "is": "high-street"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "pike-out"
+            },
+            "steps": 1,
+            "of": "day"
+          }
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
@@ -2455,6 +2568,232 @@
         },
         {
           "set": "alley-psst-heard",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-high-street"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "colonel-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "high-street"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "gesture": "point",
+          "by": "colonel"
+        },
+        {
+          "say": "Psst. Kitten! Over here. A word about your future.",
+          "by": "colonel"
+        },
+        {
+          "say": "A pike in a white suit. With a gold chain. That's either a very good sign or a very bad one."
+        },
+        {
+          "say": "That rail up the street, kitten. The sequins, the leather. Here's ten Punds towards it. No strings.",
+          "by": "colonel"
+        },
+        {
+          "gesture": "give",
+          "by": "colonel"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 10
+        },
+        {
+          "say": "No strings? I had that problem with my guitar."
+        },
+        {
+          "say": "The strings come later.",
+          "by": "colonel"
+        },
+        {
+          "set": "pike-lured-high-street",
+          "to": true
+        },
+        {
+          "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-high-street"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "high-street"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "say": "That rail up the street, kitten. The sequins, the leather. Here's ten Punds towards it. No strings.",
+          "by": "colonel"
+        },
+        {
+          "gesture": "give",
+          "by": "colonel"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 10
+        },
+        {
+          "say": "No strings? I had that problem with my guitar."
+        },
+        {
+          "say": "The strings come later.",
+          "by": "colonel"
+        },
+        {
+          "set": "pike-lured-high-street",
           "to": true
         }
       ]

@@ -507,6 +507,340 @@
           "flag": "guitar-dropped"
         }
       ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "verb": "Talk to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": 2,
+          "z": -0.6
+        }
+      },
+      "walkTo": {
+        "x": 1.4,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "pike-contract",
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "has": "pike-contract"
+            },
+            {
+              "flag": "contract-signed"
+            }
+          ],
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "colonel-pitched"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "pike-pitching",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Still thinking, kitten? Thinking's free. I'd have charged for it.",
+              "by": "colonel"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "pike-at",
+          "is": "opening"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "pike-out"
+            },
+            "steps": 1,
+            "of": "day"
+          }
+        },
+        {
+          "not": {
+            "flag": "bartender-outside"
+          }
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-opening"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "bartender-outside"
+          }
+        },
+        {
+          "not": {
+            "flag": "colonel-seen"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "opening"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "gesture": "point",
+          "by": "colonel"
+        },
+        {
+          "say": "Psst. Kitten! Over here. A word about your future.",
+          "by": "colonel"
+        },
+        {
+          "say": "A pike in a white suit. With a gold chain. That's either a very good sign or a very bad one."
+        },
+        {
+          "say": "Look up, kitten. That sign over the door. I could have your name on it by teatime.",
+          "by": "colonel"
+        },
+        {
+          "say": "It's a pub. People would come in and ask me for crisps."
+        },
+        {
+          "say": "They'd come in and ask for you.",
+          "by": "colonel"
+        },
+        {
+          "set": "pike-lured-opening",
+          "to": true
+        },
+        {
+          "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-opening"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "bartender-outside"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "opening"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "say": "Look up, kitten. That sign over the door. I could have your name on it by teatime.",
+          "by": "colonel"
+        },
+        {
+          "say": "It's a pub. People would come in and ask me for crisps."
+        },
+        {
+          "say": "They'd come in and ask for you.",
+          "by": "colonel"
+        },
+        {
+          "set": "pike-lured-opening",
+          "to": true
+        }
+      ]
     }
   ]
 }

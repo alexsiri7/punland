@@ -1709,6 +1709,105 @@
           "to": true
         }
       ]
+    },
+    {
+      "id": "colonel-pitch",
+      "when": [
+        {
+          "flag": "pike-pitching"
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "Colonel Tom Pike. I make stars, kitten. I've been watching your numbers.",
+          "by": "colonel"
+        },
+        {
+          "say": "Here's the deal. You sing my jingles: milk, sardines, the odd sofa. I put your face on posters, on buses, on every carton in the co-op.",
+          "by": "colonel"
+        },
+        {
+          "say": "Two hundred and forty Punds up front, kitten. Enough for the best amps, clothes, promoted posts, the lot. Plus followers by the hundred. All you do is sing what I give you.",
+          "by": "colonel"
+        },
+        {
+          "say": "What about my songs?"
+        },
+        {
+          "say": "Your songs are lovely. Nobody buys lovely. Sign it and hand it back, and you're a star by Friday.",
+          "by": "colonel"
+        },
+        {
+          "give": "pike-contract"
+        },
+        {
+          "set": "colonel-pitched",
+          "to": true
+        },
+        {
+          "say": "A contract. The band would hate this. My bank balance would love it."
+        },
+        {
+          "learn": "mem-colonel-pitch"
+        }
+      ]
+    },
+    {
+      "id": "colonel-signed",
+      "when": [
+        {
+          "flag": "pike-signing"
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "take": "pike-contract"
+        },
+        {
+          "say": "Pleasure doing business, kitten. Two hundred and forty Punds up front, and your first jingle records in the morning: 'Milk Is Mega'.",
+          "by": "colonel"
+        },
+        {
+          "sound": "sfx/coins"
+        },
+        {
+          "changeStat": "money",
+          "by": 240
+        },
+        {
+          "changeStat": "followers",
+          "by": 600
+        },
+        {
+          "changeStat": "online-presence",
+          "by": 90
+        },
+        {
+          "changeStat": "looks",
+          "by": 50
+        },
+        {
+          "changeStat": "lyrics",
+          "by": -40
+        },
+        {
+          "set": "sold-out",
+          "to": true
+        },
+        {
+          "say": "Two hundred and forty Punds in my paw, my face on every bus. Enough to buy out the music shop and half the feed. So why does it feel like I sold something I can't buy back?"
+        }
+      ]
     }
   ]
 }
