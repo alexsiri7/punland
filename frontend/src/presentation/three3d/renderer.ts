@@ -499,12 +499,12 @@ export class Three3dRenderer implements Renderer {
     this.room?.setDoomSpeed(speed);
   }
 
-  movingHotspotAt(hotspot: string): FloorPoint | null {
-    return this.room?.movingHotspotAt(hotspot) ?? null;
+  movingHotspotAt(hotspot: string, walker?: { at: FloorPoint; pace: number }): FloorPoint | null {
+    return this.room?.movingHotspotAt(hotspot, walker) ?? null;
   }
 
-  setDoomFocus(hotspot: string | null): void {
-    this.room?.setDoomFocus(hotspot);
+  setDoomWatch(hotspot: string | null): void {
+    this.room?.setDoomWatch(hotspot);
     this.changed();
   }
 
@@ -602,6 +602,12 @@ export class Three3dRenderer implements Renderer {
    * the browser shows the canvas, then draws the room back over it: the player never sees it.
    */
   photo(hotspot: string, aspect: number): string | null {
+    const url = this.room?.withBeltLaidOut(() => this.takePhoto(hotspot, aspect)) ?? null;
+    if (url !== null) this.draw();
+    return url;
+  }
+
+  private takePhoto(hotspot: string, aspect: number): string | null {
     const { room, gl } = this;
     const doc = this.container?.ownerDocument;
     if (!room || !gl || !doc || !(aspect > 0)) return null;
@@ -626,7 +632,6 @@ export class Three3dRenderer implements Renderer {
       gl.render(room.scene, camera);
       context.drawImage(gl.domElement, 0, 0, out.width, out.height, 0, 0, out.width, out.height);
     }, camera.userData.topDown === true);
-    this.draw();
     return out.toDataURL('image/jpeg', 0.9);
   }
 

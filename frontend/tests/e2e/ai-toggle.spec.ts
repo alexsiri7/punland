@@ -203,7 +203,9 @@ test('Talking offline with written chats', async ({ page }) => {
   await expect(panel.locator('.dialogue-line')).toBeHidden();
 
   // A question picked is answered by its written reply, and isn't offered again.
-  const asks = written.flatMap((stage) => stage.topics);
+  // Not the one about work, which is asked below: a chat fixed in dev mode can hold it as a topic too.
+  const asksForWork = /Is there any work going here\?/;
+  const asks = written.flatMap((stage) => stage.topics).filter((t) => !asksForWork.test(t.ask));
   const texts = (await panel.locator('.dialogue-options button').allTextContents()).map((t) => t.replace(/^\d+\.?\s*/, '').trim());
   const at = texts.findIndex((text) => asks.some((t) => text.endsWith(t.ask)));
   expect(at, texts.join(' | ')).toBeGreaterThanOrEqual(0);
@@ -213,7 +215,7 @@ test('Talking offline with written chats', async ({ page }) => {
   await expect(panel).toContainText(topic!.reply);
 
   // What sets a trigger off (here, asking for work) is asked among the replies, and the talk goes on.
-  const work = panel.getByRole('button', { name: /Is there any work going here\?/ });
+  const work = panel.getByRole('button', { name: asksForWork });
   await work.click();
   await expect(panel.locator('.dialogue-options button').first()).toBeVisible();
   await expect(panel).not.toContainText('The conversation is over.');

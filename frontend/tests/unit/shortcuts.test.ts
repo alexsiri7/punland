@@ -102,6 +102,18 @@ describe("the Boss's jacket", () => {
     expect(run(after, true).said).toEqual([]);
   });
 
+  // Report of 26 December 2026: any running there will do, to whatever he double-clicks.
+  it.each(['bruce-waiting', 'cop', 'bench', 'board'])('goes to Paws when he runs to %s, before anything else happens there', (hotspot) => {
+    const state = asked();
+    const to = content.rooms['coach-station']!.hotspots.find((h) => h.id === hotspot)!.walkTo;
+    const far = { x: to.x > 0 ? to.x - 2.5 : to.x + 2.5, y: -0.6 };
+    const { state: after, said } = play({ ...state, at: far }, [{ type: 'activate', hotspot, run: true }]);
+    expect(said[0]).toBe('Hey! Where are you running to?');
+    expect(said).toHaveLength(5);
+    expect(after.talking).toBeUndefined();
+    expect(after.worn).toContain('bruce-jacket');
+  });
+
   it('is swapped for the leather jacket if he has one, which the rail never sells again', () => {
     const asking = asked();
     const owner = { ...asking, inventory: { ...asking.inventory, carried: [...asking.inventory.carried, 'leather-jacket'] }, worn: ['leather-jacket'] };

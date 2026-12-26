@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { doomScrollSpeed, inboxUnreadCount, studioFilterOf } from '../../src/app/game';
 import { loadContent } from '../../src/content';
-import { type GameState, newGame, worldMapOf } from '../../src/domain';
+import { easedMs, type GameState, meetingPoint, newGame, WALK_PACE, worldMapOf } from '../../src/domain';
 import { apply, type Command, type GameEvent, isPresent } from '../../src/rules';
 
 const content = loadContent();
@@ -195,6 +195,19 @@ describe('Online World Redesign', () => {
     expect(clamped.state.walk).not.toBeNull();
     expect(clamped.state.walk!.target.x).toBeLessThanOrEqual(3.16);
     expect(clamped.state.walk!.target.x).toBeGreaterThan(2.8);
+  });
+
+  it('meets a station the belt carries on, from either side of it', () => {
+    const belt = { x: -0.56, y: 0 };
+    for (const x of [2.5, -0.5]) {
+      const from = { x: 0.9, y: -0.45 };
+      const met = meetingPoint({ x, y: -0.52 }, belt, from, WALK_PACE);
+      // Further along the belt than it was, and there just as Paws gets there.
+      expect(met.x).toBeLessThan(x);
+      const walkMs = easedMs(Math.hypot(met.x - from.x, met.y - from.y), WALK_PACE);
+      const beltMs = ((x - met.x) / 0.56) * 1000;
+      expect(Math.abs(beltMs - walkMs)).toBeLessThan(100);
+    }
   });
 
   it('falls back to phone-map as Online world map when Annie omits world.map', () => {

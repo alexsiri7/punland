@@ -99,3 +99,21 @@ export function easedMs(length: number, pace: number): number {
   }
   return ms;
 }
+
+/** How often `meetingPoint` looks where the thing is, and how far ahead it looks, in ms. */
+const MEET_STEP_MS = 50;
+const MEET_AHEAD_MS = 10_000;
+
+/**
+ * Where a walker standing at `from` meets something that is at `at` now and moves on at `velocity`
+ * (metres a second), walking straight to it at `pace`: the first place it is once the walker has had
+ * the time to get there. One it can't catch up with is where it will be MEET_AHEAD_MS from now.
+ */
+export function meetingPoint(at: FloorPoint, velocity: FloorPoint, from: FloorPoint, pace: number): FloorPoint {
+  let spot = { ...at };
+  for (let ms = 0; ms <= MEET_AHEAD_MS; ms += MEET_STEP_MS) {
+    spot = { x: at.x + (velocity.x * ms) / 1000, y: at.y + (velocity.y * ms) / 1000 };
+    if (easedMs(Math.hypot(spot.x - from.x, spot.y - from.y), pace) <= ms) break;
+  }
+  return spot;
+}
