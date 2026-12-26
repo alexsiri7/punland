@@ -81,7 +81,7 @@ While shown, the online world's screens SHALL follow the game's state: the band'
 - THEN the timeline scrolls faster
 
 ### Requirement: A post's photo
-A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
+A post's photo SHALL show who or what the post is about, never just the room around it, nor what holds a message. Its subject SHALL be, in order: the character looked at; the band's group chat ("A group in a post"); the characters the first naming line names, together; the object looked at, drawn on its own; the band, as its faces, when a line is about the band; whoever the same spot's other looks in that act are about; else the part of the scene looked at.
 
 #### Scenario: A story about someone shows them
 - GIVEN the player looks at the Stories online

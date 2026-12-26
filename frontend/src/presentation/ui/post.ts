@@ -142,9 +142,6 @@ export function createPostView(
   const write = (text: string) => {
     message.textContent = text;
     message.hidden = false;
-    // A group stands above the message, their faces clear of it (style.css, .post-group). Its
-    // scrollHeight, as its box is squashed until the photo is in and gives the frame its height.
-    frame.style.setProperty('--message-height', `${message.scrollHeight}px`);
     caption.textContent = '';
     caption.hidden = true;
   };
@@ -155,7 +152,6 @@ export function createPostView(
     element.hidden = true;
     message.hidden = true;
     message.textContent = '';
-    frame.style.removeProperty('--message-height');
     caption.hidden = false;
     caption.textContent = '';
     shown = null;

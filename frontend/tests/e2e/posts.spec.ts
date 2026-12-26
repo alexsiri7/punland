@@ -8,6 +8,17 @@ import { clickHotspot, continueGame, game, seedSave, skipLines, talkTo } from '.
 
 const post = (page: Page) => page.getByRole('figure');
 
+/** Requirement: A group in a post. The message covers none of the photo. */
+async function expectClearOfMessage(page: Page) {
+  // Laid out in the frame, before the post's tilt.
+  const { foot, top } = await post(page).evaluate((figure) => {
+    const img = figure.querySelector('img')!;
+    return { foot: img.offsetTop + img.offsetHeight, top: figure.querySelector<HTMLElement>('.post-message')!.offsetTop };
+  });
+  expect(foot).toBeGreaterThan(0);
+  expect(top).toBeGreaterThanOrEqual(foot);
+}
+
 test('Checking something online shows a photo with a caption', async ({ page }) => {
   // Requirement: Checking things online.
   test.slow();
@@ -70,7 +81,12 @@ test('A post about two characters shows both', async ({ page }) => {
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-portrait/, { timeout: 15_000 });
   await expect(photo).toHaveAttribute('src', /^data:image\/png/);
+  await expectClearOfMessage(page);
   await page.screenshot({ path: test.info().outputPath('post-detectives.png') });
+
+  // Nor on a phone's small photo, where the ad's text is taller than half of it.
+  await page.setViewportSize({ width: 740, height: 360 });
+  await expectClearOfMessage(page);
 });
 
 test('A message someone sent is in the picture, not said aloud', async ({ page }) => {
@@ -128,11 +144,6 @@ test("The band's group chat shows the members who left", async ({ page }) => {
   // One photo of the three of them, not Bark Anthony's portrait alone.
   const photo = post(page).locator('img');
   await expect(photo).toHaveClass(/post-group/, { timeout: 15_000 });
-  // They stand above the message, which covers none of it.
-  const [padding, message] = await Promise.all([
-    photo.evaluate((img) => parseFloat(getComputedStyle(img).paddingBottom)),
-    post(page).locator('.post-message').evaluate((p: HTMLElement) => p.offsetHeight),
-  ]);
-  expect(padding).toBeGreaterThanOrEqual(message - 1);
+  await expectClearOfMessage(page);
   await page.screenshot({ path: test.info().outputPath('post-group-chat.png') });
 });

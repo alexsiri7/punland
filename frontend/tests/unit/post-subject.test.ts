@@ -221,4 +221,39 @@ describe('a message in its post', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:portrait/character/bartender');
   });
+
+  it("draws the band's group chat as exactly the members who left, without the player or whoever he names", async () => {
+    const listeners: ((event: GameEvent) => void)[] = [];
+    const drawn: string[] = [];
+    const takes = (id: string) => ({ id: `takes-${id}`, when: [], effects: [{ leave: id }, { set: `took-${id}`, to: true }] });
+    const session = {
+      content: {
+        ...content,
+        watches: [takes('ruby'), takes('bob'), takes('husk')],
+        rooms: { inbox: { world: 'online', model: 'scene/inbox', hotspots: [{ id: 'unread', name: 'Unread', target: { node: 'unread' } }] } },
+      },
+      state: { room: 'inbox', band: [], flags: { 'took-bob': true, 'took-husk': true } } as unknown as GameState,
+      dispatch: () => [],
+      subscribe: (l: (event: GameEvent) => void) => {
+        listeners.push(l);
+        return () => {};
+      },
+      isPresent: () => true,
+      isUnlocked: () => true,
+    } as unknown as Session;
+    const send = (event: GameEvent) => listeners.forEach((l) => l(event));
+    createPostView(document, session, {
+      photo: () => null,
+      thumbnail: async (model) => {
+        drawn.push(model);
+        return `data:portrait/${model}`;
+      },
+    });
+    send({ type: 'interacted', hotspot: 'unread', verb: 'look', post: { bandChat: true }, message: true });
+    send({ type: 'captioned', text: 'Sorry, mate.', ms: 50 });
+    send({ type: 'said', line: "And they've all joined... Bark Anthony.", by: 'player' });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(drawn).toEqual(['character/bob', 'character/husk']);
+    send({ type: 'hushed' });
+  });
 });
