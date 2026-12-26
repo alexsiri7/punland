@@ -1041,6 +1041,13 @@ A deduction card MAY give `says` (schema 1.81), at most 140 characters. When the
 - WHEN the player ties two photos that prove different cards
 - THEN no line shows over the board
 
+### Requirement: A right pair waits for its card's missing photos
+While a photo of a deduction card is still missing from the board (schema 1.95), tying two of its other photos SHALL get no line, as the card's line speaks of them all.
+
+#### Scenario: A right pair with a photo still to find gets no answer
+- WHEN the player ties two photos that prove the same card, and a third photo of that card is still an empty slot
+- THEN the string stays and no line shows over the board
+
 ### Requirement: A deduction board's content is checked
 Each card's `links` SHALL name the photos that prove it. The content check SHALL refuse a link that is not a photo and a card, a photo in no link or in more than one, a card with fewer than two photos, and `cards` without a `story` or a `story` without `cards`.
 

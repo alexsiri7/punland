@@ -980,7 +980,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'closeStrings': {
       if (!state.connecting) return state;
       const { connecting, ...rest } = state;
-      const key = `${state.room}/${connecting.hotspot ?? ''}`;
+      const key = stringsKey(state.room, [...connecting.pins, ...(connecting.missing ?? [])]);
       let savedStrings = rest.savedStrings;
       if (connecting.cards && !connecting.solved && (connecting.strung?.length ?? 0) > 0) {
         savedStrings = { ...savedStrings, [key]: connecting.strung! };
@@ -991,6 +991,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
       }
       const cleaned: GameState = savedStrings ? { ...rest, savedStrings } : (({ savedStrings: _, ...s }) => s)(rest);
       events.push({ type: 'stringsClosed', solved: connecting.solved === true });
+      if (savedStrings !== state.savedStrings) events.push({ type: 'saved' });
       const on = hotspotHere(content, state, connecting.hotspot);
       const after = [...(connecting.solved ? connecting.onSolved : []), ...connecting.effects];
       return after.length > 0 ? runEffects(content, cleaned, after, on, events) : cleaned;
@@ -998,6 +999,14 @@ function step(content: Content, state: GameState, command: Command, events: Game
     default:
       return command satisfies never;
   }
+}
+
+/**
+ * Where a board's strings are saved: by its room and photos, found or not, so a cutscene that
+ * opens the same board as a click on it finds the strings already there.
+ */
+function stringsKey(room: string, pins: readonly { id: string }[]): string {
+  return `${room}/${pins.map((pin) => pin.id).sort().join(',')}`;
 }
 
 /**
@@ -1050,7 +1059,9 @@ function tieToCard(
   // Two photos that prove the same card: a right pair, which the teller answers (schema 1.81).
   const cardOf = (pin: string) => board.links.find(([photo]) => photo === pin)?.[1];
   const proves = cardOf(a);
-  events.push({ type: 'stringTied', a, b, ...(proves !== undefined && proves === cardOf(b) && { proves }) });
+  // A card with a photo still missing (schema 1.95) stays unanswered: its line speaks of them all.
+  const gap = board.missing?.some((pin) => cardOf(pin.id) === proves);
+  events.push({ type: 'stringTied', a, b, ...(proves !== undefined && proves === cardOf(b) && !gap && { proves }) });
   return { ...state, connecting: { ...rest, strung: [...strung, [a, b]] } };
 }
 
@@ -2836,7 +2847,7 @@ function runEffects(
       for (const pin of absent) if (pin.hunt) next = addGoal(content, next, pin.hunt, events);
       const present = effect.connect.filter((pin) => !absent.includes(pin));
       const presentIds = new Set(present.map((p) => p.id));
-      const savedKey = `${next.room}/${hotspot?.id ?? ''}`;
+      const savedKey = stringsKey(next.room, effect.connect);
       const restored =
         effect.cards && next.savedStrings && Object.hasOwn(next.savedStrings, savedKey)
           ? next.savedStrings[savedKey]!.filter(([a, b]) => presentIds.has(a) && presentIds.has(b))

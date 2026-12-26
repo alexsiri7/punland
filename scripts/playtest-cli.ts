@@ -59,6 +59,7 @@ import {
   helpsHere,
   helpsWith,
   isPresent,
+  isScenery,
   isUnlocked,
   offers,
   openGoals,
@@ -531,7 +532,7 @@ function describeRoom(content: LoadedContent, p: Persisted) {
   }
 
   // Visible hotspots
-  const visible = (room?.hotspots ?? []).filter((h) => isPresent(content, s, h));
+  const visible = (room?.hotspots ?? []).filter((h) => isPresent(content, s, h) && !isScenery(h));
   console.log('\nHotspots:');
   for (const h of visible) {
     const label = hotspotName(content, s, h);
@@ -852,7 +853,7 @@ async function main() {
   if (cmd === 'act') {
     const target = args[0];
     if (!target) throw new Error('Usage: act <hotspot-id>');
-    if (!content.rooms[p.state.room]?.hotspots.some((h) => h.id === target && isPresent(content, p.state, h))) {
+    if (!content.rooms[p.state.room]?.hotspots.some((h) => h.id === target && isPresent(content, p.state, h) && !isScenery(h))) {
       throw new Error(`There is no "${target}" here.`);
     }
     const res = runCommand(content, p.state, { type: 'activate', hotspot: target });
@@ -901,7 +902,7 @@ async function main() {
       if (!p.state.inventory.carried.includes(item)) throw new Error(`Not carrying "${item}".`);
       if (
         !p.state.inventory.carried.includes(target) &&
-        !content.rooms[p.state.room]?.hotspots.some((h) => h.id === target && isPresent(content, p.state, h))
+        !content.rooms[p.state.room]?.hotspots.some((h) => h.id === target && isPresent(content, p.state, h) && !isScenery(h))
       ) {
         throw new Error(`There is no "${target}" here or in the bag.`);
       }
