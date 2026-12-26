@@ -192,6 +192,17 @@ export const DRIFT_MS = 1500;
 const DOOM_BELT_MPS = 0.56;
 /** How far off Paws still watches the station he is inspecting go by, in metres. */
 const DOOM_WATCH_M = 1.8;
+/** What Paws does with his upper body alone on the Doomscroll belt, his legs walking on. */
+const DOOM_GESTURES: ReadonlySet<AnimationName> = new Set<AnimationName>([
+  "look",
+  "point",
+  "pickup",
+  "use",
+  "reach_mid",
+  "reach_high",
+  "give",
+  "take",
+]);
 /** How far below a holder's `anchor_back` what they hold sits, in metres: at the belly, not the chest. */
 export const HOLD_DROP = 0.18;
 /**
@@ -1429,6 +1440,12 @@ export class Room {
       this.arriving.set(who, clip);
       return;
     }
+    if (who === "player" && this.treading()) {
+      const actor = this.actors.get(who);
+      actor?.play(this.treadClip());
+      if (DOOM_GESTURES.has(clip)) actor?.gesture(clip);
+      return;
+    }
     this.actors.get(who)?.play(clip);
   }
 
@@ -1540,6 +1557,8 @@ export class Room {
           this.turnCharacter("player", this.player, Math.atan2(step.x, step.z));
         return;
       }
+      // On the Doomscroll belt he walks on against it, and only his head turns (updateGaze).
+      if (this.doomBelt && this.closeUpOn === null && this.zoomOn === null) return;
       this.turnAlong(this.player, step);
       return;
     }
@@ -2151,24 +2170,26 @@ export class Room {
 
   /**
    * Smoothly turns Paws's `head` bone toward whichever interactive prop or character the player
-   * hovers over (classic point-and-click gaze tracking), easing back to neutral when idle or in
+   * hovers over (classic point-and-click gaze tracking), or the Doomscroll station he reads, easing back to neutral when idle or in
    * close-ups/zooms.
    */
   private updateGaze(dtMs: number): void {
     if (!this.player || !this.gazeBone) return;
     let targetYaw = 0;
     let targetPitch = 0;
+    // On the Doomscroll belt, the station he reads comes before the one pointed at.
+    const gazedOn = this.watchedStation() ?? this.hoveredOn;
     if (
       this.player.visible &&
-      this.hoveredOn !== null &&
-      !this.hidden.has(this.hoveredOn) &&
+      gazedOn !== null &&
+      !this.hidden.has(gazedOn) &&
       this.closeUpOn === null &&
       this.zoomOn === null
     ) {
-      const target = this.hotspots.get(this.hoveredOn);
+      const target = this.hotspots.get(gazedOn);
       if (target && target !== this.player) {
         let focus: Vector3 | null = null;
-        if (this.characters.has(this.hoveredOn)) {
+        if (this.characters.has(gazedOn)) {
           focus = this.head(target);
         } else {
           target.updateMatrixWorld(true);
@@ -2507,7 +2528,7 @@ export class Room {
     return { x: MathUtils.clamp(spot.x, -2.65, 2.95), y: spot.y };
   }
 
-  /** Has Paws watch the station `hotspot` go by while inspecting it; the belt scrolls on all the same. */
+  /** Has Paws's head follow the station `hotspot` as it goes by; he walks on, and the belt scrolls on all the same. */
   setDoomWatch(hotspot: string | null): void {
     this.doomWatch = hotspot;
   }
@@ -2549,7 +2570,8 @@ export class Room {
    * - Belt chevrons scroll leftward toward the crimson DOOM doors.
    * - Feed exhibits glide leftward along the corridor, shrink as DOOM swallows them, and loop back from the right.
    * - Nothing the player does stops or slows it: not pointing at a station, clicking it or reading it.
-   * - Paws continuously walks (or runs when `doomSpeed >= 1.5`) rightward against the belt while idle.
+   * - Paws continuously walks (or runs when `doomSpeed >= 1.5`) rightward against the belt, also while he
+   *   looks at a station or talks: only his head turns after it.
    */
   private animateDoomBelt(dtMs: number): void {
     const belt = this.doomBelt;
@@ -2583,32 +2605,39 @@ export class Room {
       this.placeStation(st, st.offsetX, s);
     }
 
-    // Inspecting a station, Paws turns after it as it goes by; once it is well past, or with none, Paws walks on against the belt.
     const playerActor = this.actors.get("player");
-    if (
-      this.player &&
-      playerActor &&
-      this.player.visible &&
-      this.playerWantedClip === "idle" &&
+    if (this.player && playerActor && this.treading() && !this.lags.has(this.player)) {
+      const treadClip = this.treadClip();
+      if (playerActor.clip !== treadClip) playerActor.play(treadClip);
+      playerActor.setPace(Math.max(0.85, beltMps * 1.45));
+      this.turn(this.player, Math.PI / 2);
+    }
+  }
+
+  /** Whether Paws walks on the spot against the Doomscroll belt now: wherever he would stand idle, look or talk. */
+  private treading(): boolean {
+    const wanted = this.playerWantedClip;
+    return (
+      this.doomBelt !== null &&
+      this.player?.visible === true &&
+      (wanted === "idle" || wanted.startsWith("talk") || DOOM_GESTURES.has(wanted)) &&
       !this.trips.has("player") &&
       !this.sitting.has("player") &&
-      !this.lags.has(this.player) &&
       this.closeUpOn === null &&
       this.zoomOn === null
-    ) {
-      const watched = belt.stations.find((s) => s.id === this.doomWatch && s.node.visible);
-      const dx = watched ? watched.pivot.x + watched.offsetX - this.player.position.x : Infinity;
-      if (watched && Math.abs(dx) <= DOOM_WATCH_M) {
-        if (playerActor.clip !== "idle") playerActor.play("idle");
-        const dz = watched.pivot.z - this.player.position.z;
-        if (Math.hypot(dx, dz) > 1e-4) this.turn(this.player, Math.atan2(dx, dz));
-      } else {
-        const treadClip: AnimationName = speed >= 1.5 ? "run" : "walk";
-        if (playerActor.clip !== treadClip) playerActor.play(treadClip);
-        playerActor.setPace(Math.max(0.85, beltMps * 1.45));
-        this.turn(this.player, Math.PI / 2);
-      }
-    }
+    );
+  }
+
+  /** How Paws keeps up with the Doomscroll belt: at a run once it is fast. */
+  private treadClip(): AnimationName {
+    return this.doomSpeed >= 1.5 ? "run" : "walk";
+  }
+
+  /** The Doomscroll station Paws reads, while it is near enough for his head to follow; else null. */
+  private watchedStation(): string | null {
+    const st = this.doomBelt?.stations.find((s) => s.id === this.doomWatch && s.node.visible);
+    if (!st || !this.player) return null;
+    return Math.abs(st.pivot.x + st.offsetX - this.player.position.x) <= DOOM_WATCH_M ? st.id : null;
   }
 
   /** Stands a Doomscroll station `offsetX` along the belt from where the model has it, at `scale`. */

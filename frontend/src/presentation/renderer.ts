@@ -430,7 +430,7 @@ export interface Renderer {
    * with a `walker`, the spot where one that sets off from `at` now at `pace` (m/s) meets it.
    */
   movingHotspotAt?(hotspot: string, walker?: { at: FloorPoint; pace: number }): FloorPoint | null;
-  /** The scrolling Doomscroll station Paws watches go by while inspecting it, or null for none. */
+  /** The scrolling Doomscroll station Paws's head follows while he reads it, walking on; null for none. */
   setDoomWatch?(hotspot: string | null): void;
   /** Plays the cartoon Taz-Devil whirlwind animation when Paws builds his Band Page in `feed`. */
   playPageBuild?(): void;
