@@ -12,7 +12,7 @@ import {
   Vector2,
   Vector3,
 } from "three";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelId } from "../../src/domain";
 import type { SceneView } from "../../src/presentation/renderer";
 import type { Models } from "../../src/presentation/three3d/models";
@@ -292,8 +292,20 @@ describe("the 3D renderer, close-up", () => {
   describe("on a thing someone may stand in front of", () => {
     // Playtest report 2026-12-26: rubbing the notepad in Bark's flat with the pencil zoomed in on the cat's back.
     const NOTEPAD = new Vector3(0, 0.75, 0);
-    /** A notepad on a table, the player at `player` on the floor, with a wall `wall` metres to the right and the cop at `cop` if given. */
-    async function table(player: { x: number; z: number }, wall?: number, cop?: { x: number; z: number }) {
+    // The time that choosing the way round takes is held back from the move: none here, however slow the machine.
+    let choosing = 0;
+    beforeEach(() => {
+      let now = (choosing = 0);
+      vi.spyOn(performance, "now").mockImplementation(() => (now += choosing));
+    });
+    afterEach(() => vi.restoreAllMocks());
+    /** A notepad on a table, the player at `player` on the floor, with a wall `wall` metres to the right and the cop, of `shape`, at `cop` if given. */
+    async function table(
+      player: { x: number; z: number },
+      wall?: number,
+      cop?: { x: number; z: number },
+      shape = character,
+    ) {
       const r = await Room.build(
         {
           room: "flat",
@@ -326,7 +338,7 @@ describe("the 3D renderer, close-up", () => {
             return scene;
           },
           "character/protagonist": character,
-          "character/cop": character,
+          "character/cop": shape,
         }),
       );
       r.setZoom("notepad");
@@ -379,10 +391,8 @@ describe("the 3D renderer, close-up", () => {
       r.setZoom(null);
       r.animate(CUT_MS);
       const from = r.view.position.clone();
-      let now = 0;
-      const clock = vi.spyOn(performance, "now").mockImplementation(() => (now += 500));
+      choosing = 500;
       r.setZoom("notepad");
-      clock.mockRestore();
       // The first frame after comes that much later.
       r.animate(500);
       expect(r.view.position.distanceTo(from)).toBeLessThan(1e-3);
@@ -399,6 +409,39 @@ describe("the 3D renderer, close-up", () => {
 
     it("goes round a character too", async () => {
       const r = await table({ x: 3, z: 1 }, undefined, { x: 0, z: 0.3 });
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
+    });
+
+    it("sees a thing that lies flat from well above", async () => {
+      const r = await table({ x: 0, z: 0.3 });
+      const way = r.view.position.clone().sub(NOTEPAD);
+      expect(MathUtils.radToDeg(Math.asin(way.y / way.length()))).toBeGreaterThan(35);
+    });
+
+    it("goes round someone who stands beside the way but reaches into it", async () => {
+      const wide = () => {
+        const body = character();
+        const arm = new Mesh(new BoxGeometry(0.7, 1, 0.1));
+        arm.position.set(-0.4, 0.5, 0);
+        body.add(arm);
+        return body;
+      };
+      const r = await table({ x: 3, z: 1 }, undefined, { x: 0.55, z: 0.3 }, wide);
+      expect(seen(r)).toBe("hit_notepad");
+      expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
+    });
+
+    it("goes round a character of many triangles, whichever of them are in the way", async () => {
+      const detailed = () => {
+        const body = new Group();
+        // A finely made thing at his side comes first, then the body that hides the notepad.
+        const flower = new Mesh(new BoxGeometry(0.1, 0.1, 0.1, 4, 4, 4));
+        flower.position.set(0.35, 0.8, 0);
+        body.add(flower, ...character().children);
+        return body;
+      };
+      const r = await table({ x: 3, z: 1 }, undefined, { x: 0, z: 0.3 }, detailed);
       expect(seen(r)).toBe("hit_notepad");
       expect(Math.abs(r.view.position.x)).toBeGreaterThan(0.05);
     });
@@ -616,7 +659,7 @@ describe("the 3D renderer, close-up in a tight room", () => {
     // Between the camera and the two, off the line to either face: over the frame's side.
     const side = Math.sign(open.camera.z);
     const { r, camera } = await among(box([0.4, 3, 0.3], [-0.7, 1, side * 0.05]));
-    expect(camera.distanceTo(open.camera)).toBeGreaterThan(0.05);
+    expect(camera.distanceTo(open.camera)).toBeGreaterThan(0.1);
     inFrame(r);
   });
 });

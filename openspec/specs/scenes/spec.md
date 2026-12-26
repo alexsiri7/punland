@@ -836,7 +836,7 @@ A `hide` effect SHALL take the player out of the scene and a `show` effect SHALL
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: Zooming the camera
-A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, or on the player (`"player"`), looking the way the room's camera does unless someone is in the way, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
+A `zoom` effect SHALL move the camera in on a hotspot of the current room, a part of the scene or a placed character or object, or on the player (`"player"`), looking the way the room's camera does, so it fills most of the frame; a `zoomOut` effect SHALL take it back to the room's view. The camera SHALL ease in and out, and a zoom SHALL outrank a conversation's close-up. Changing room ends a zoom. Every `zoom` SHALL be followed by a `zoomOut` in the same effects.
 
 #### Scenario: A close look
 - WHEN a cutscene zooms on the Wall of Fame, says its lines, and zooms out
@@ -863,7 +863,7 @@ A `zoom` effect SHALL move the camera in on a hotspot of the current room, a par
 - THEN the content check names the file and the field, and the game does not start
 
 ### Requirement: A zoom goes round whoever is in the way
-Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them to a side it is seen from, clear of the walls and the furniture, and SHALL come back out the same way.
+Where the player or a character stands in the way of a thing zoomed on, the camera SHALL go round them, up to 110 degrees to either side of the room's camera, to where the thing is seen, clear of the walls and the furniture, and SHALL come back out the same way. A zoom on a character, the player or a mirror SHALL NOT go round anyone.
 
 #### Scenario: Round whoever is in the way
 - WHEN the cat rubs a pencil over the notepad on Bark's table, his back to the room's camera, and the camera zooms on the notepad
