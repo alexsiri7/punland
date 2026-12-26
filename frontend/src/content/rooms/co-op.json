@@ -1931,7 +1931,7 @@
               "zoom": "cheese-sack"
             },
             {
-              "say": "A sack of cheese. The tag says: PRIVATE CLIENT. 20 KILOS EXACTLY. DELIVER TO FLAT. NO PEEKING."
+              "say": "A sack of cheese. The tag says: PRIVATE CLIENT. 20 KILOS EXACTLY. DELIVER TO FLAT."
             },
             {
               "wait": 2000

@@ -406,6 +406,20 @@
               "by": "starchy"
             },
             {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.6
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
               "wear": "incognito-glasses"
             },
             {
@@ -534,6 +548,20 @@
               "by": "starchy"
             },
             {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.6
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
               "wear": "incognito-glasses"
             },
             {
@@ -660,6 +688,13 @@
                     {
                       "set": "photo-shoot",
                       "to": true
+                    },
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -0.6
+                      }
                     },
                     {
                       "move": "player",
@@ -913,6 +948,13 @@
                 {
                   "text": "Yes, set the timer",
                   "effects": [
+                    {
+                      "move": "player",
+                      "to": {
+                        "x": -0.1,
+                        "z": -0.6
+                      }
+                    },
                     {
                       "move": "player",
                       "to": {

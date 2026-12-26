@@ -5536,8 +5536,6 @@
           "text": "You gave the cat the jacket you were keeping, because he ran across the station to nowhere at all. He's wearing it, or he should be."
         }
       ],
-      "pronouns": "he",
-      "stranger": "Sprout in denim",
       "triggers": [
         {
           "id": "jacket-asked",
@@ -5609,7 +5607,9 @@
           ],
           "repeat": true
         }
-      ]
+      ],
+      "pronouns": "he",
+      "stranger": "Sprout in denim"
     },
     {
       "id": "hare-styles",
@@ -8294,6 +8294,115 @@
           "text": "You ate Gordon's hot dogs at the Three Crows, then went down to the basement and filmed the cat's band rehearsing behind you. You posted it. You think the video is mostly about you."
         }
       ],
+      "triggers": [
+        {
+          "id": "hot-dog",
+          "condition": "the cat has shown you the flyer for the Three Crows' new hot dog, and you are going there at once to eat it",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "has": "hot-dog-flyer"
+            },
+            {
+              "not": {
+                "flag": "kim-coming"
+              }
+            }
+          ],
+          "notYet": [
+            {
+              "when": [
+                {
+                  "act": "2"
+                },
+                {
+                  "not": {
+                    "has": "hot-dog-flyer"
+                  }
+                },
+                {
+                  "not": {
+                    "flag": "kim-coming"
+                  }
+                }
+              ],
+              "text": "The cat hasn't shown you anything worth getting up for."
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "closeChat": true
+                },
+                {
+                  "say": "There's a new hot dog at The Three Crows."
+                },
+                {
+                  "take": "hot-dog-flyer"
+                },
+                {
+                  "expression": "surprised",
+                  "by": "kim-kar-dachshund"
+                },
+                {
+                  "zoom": "kim-kar-dachshund"
+                },
+                {
+                  "wait": 1800
+                },
+                {
+                  "zoomOut": true
+                },
+                {
+                  "say": "Darling. It sticks out at both ends.",
+                  "by": "kim-kar-dachshund"
+                },
+                {
+                  "say": "I think the bun's too small."
+                },
+                {
+                  "say": "No, sweetie. The bun just couldn't keep up. I need to try it.",
+                  "by": "kim-kar-dachshund"
+                },
+                {
+                  "say": "It's only a picture."
+                },
+                {
+                  "say": "Then I'm late.",
+                  "by": "kim-kar-dachshund"
+                },
+                {
+                  "move": "kim-kar-dachshund",
+                  "to": {
+                    "x": 5.5,
+                    "z": -0.6
+                  },
+                  "run": true
+                },
+                {
+                  "set": "kim-coming",
+                  "to": true
+                },
+                {
+                  "move": "kim-kar-dachshund",
+                  "to": {
+                    "x": 0.55,
+                    "z": -0.76
+                  },
+                  "from": {
+                    "x": 0.55,
+                    "z": -0.76
+                  }
+                }
+              ]
+            }
+          ],
+          "useItem": "hot-dog-flyer"
+        }
+      ],
       "deals": [
         {
           "id": "repost",
@@ -8345,95 +8454,7 @@
           ]
         }
       ],
-      "pronouns": "she",
-      "triggers": [
-        {
-          "id": "hot-dog",
-          "condition": "the cat has shown you the flyer for the Three Crows' new hot dog, and you are going there at once to eat it",
-          "when": [
-            {
-              "act": "2"
-            },
-            {
-              "has": "hot-dog-flyer"
-            },
-            {
-              "not": {
-                "flag": "kim-coming"
-              }
-            }
-          ],
-          "notYet": [
-            {
-              "when": [
-                {
-                  "act": "2"
-                },
-                {
-                  "not": {
-                    "has": "hot-dog-flyer"
-                  }
-                },
-                {
-                  "not": {
-                    "flag": "kim-coming"
-                  }
-                }
-              ],
-              "text": "The cat hasn't shown you anything worth getting up for."
-            }
-          ],
-          "onFire": [
-            {
-              "effects": [
-                {
-                  "closeChat": true
-                },
-                {
-                  "take": "hot-dog-flyer"
-                },
-                {
-                  "expression": "surprised",
-                  "by": "kim-kar-dachshund"
-                },
-                {
-                  "zoom": "kim-kar-dachshund"
-                },
-                {
-                  "wait": 1800
-                },
-                {
-                  "zoomOut": true
-                },
-                {
-                  "move": "kim-kar-dachshund",
-                  "to": {
-                    "x": 5.5,
-                    "z": -0.6
-                  },
-                  "run": true
-                },
-                {
-                  "set": "kim-coming",
-                  "to": true
-                },
-                {
-                  "move": "kim-kar-dachshund",
-                  "from": {
-                    "x": 0.55,
-                    "z": -0.76
-                  },
-                  "to": {
-                    "x": 0.55,
-                    "z": -0.76
-                  }
-                }
-              ]
-            }
-          ],
-          "useItem": "hot-dog-flyer"
-        }
-      ]
+      "pronouns": "she"
     },
     {
       "id": "charli-d-emu-lio",

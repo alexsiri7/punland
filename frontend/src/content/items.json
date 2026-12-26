@@ -460,52 +460,316 @@
         {
           "when": [
             {
-              "inBand": "kurt-cobbain"
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            },
+            {
+              "not": {
+                "flag": "contract-signed"
+              }
+            },
+            {
+              "not": {
+                "flag": "contract-read"
+              }
             }
           ],
           "effects": [
             {
-              "take": "pike-contract"
+              "say": "\"The Artist, from here on called Kitten, shall sing what he is given.\""
             },
             {
-              "say": "Songs that mean something. That's the only deal I want."
+              "say": "\"Any songs of Kitten's own shall be kept in a drawer. The drawer belongs to the Colonel.\""
             },
             {
-              "set": "turned-down-colonel",
+              "say": "Page nine is a drawing of a bus. I'm on it. I look very tall."
+            },
+            {
+              "set": "contract-read",
               "to": true
             },
             {
-              "changeStat": "lyrics",
-              "by": 10
-            },
-            {
-              "changeStat": "street-buzz",
-              "by": 1
-            },
-            {
-              "say": "Kurt hears about it by teatime. His message: \"Whatever. ...That was actually cool.\""
+              "prompt": "Sign the Colonel's contract?",
+              "options": [
+                {
+                  "text": "Sign it",
+                  "effects": [
+                    {
+                      "set": "contract-signed",
+                      "to": true
+                    },
+                    {
+                      "say": "There. One paw print, on the dotted line."
+                    }
+                  ]
+                },
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "inBand": "kurt-cobbain"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    },
+                    {
+                      "say": "Kurt hears about it by teatime. His message: \"Whatever. ...That was actually cool.\""
+                    }
+                  ]
+                },
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "not": {
+                        "inBand": "kurt-cobbain"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    }
+                  ]
+                },
+                {
+                  "text": "Decide later",
+                  "effects": [
+                    {
+                      "say": "I'll sleep on it. Not on the contract. It's got staples."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
         {
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "prime-slot-booked"
+              }
+            },
+            {
+              "not": {
+                "flag": "contract-signed"
+              }
+            }
+          ],
           "effects": [
             {
-              "take": "pike-contract"
-            },
+              "prompt": "Sign the Colonel's contract?",
+              "options": [
+                {
+                  "text": "Sign it",
+                  "effects": [
+                    {
+                      "set": "contract-signed",
+                      "to": true
+                    },
+                    {
+                      "say": "There. One paw print, on the dotted line."
+                    }
+                  ]
+                },
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "inBand": "kurt-cobbain"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    },
+                    {
+                      "say": "Kurt hears about it by teatime. His message: \"Whatever. ...That was actually cool.\""
+                    }
+                  ]
+                },
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "not": {
+                        "inBand": "kurt-cobbain"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    }
+                  ]
+                },
+                {
+                  "text": "Decide later",
+                  "effects": [
+                    {
+                      "say": "I'll sleep on it. Not on the contract. It's got staples."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "when": [
             {
-              "say": "Songs that mean something. That's the only deal I want."
-            },
+              "any": [
+                {
+                  "not": {
+                    "act": "2"
+                  }
+                },
+                {
+                  "flag": "prime-slot-booked"
+                }
+              ]
+            }
+          ],
+          "effects": [
             {
-              "set": "turned-down-colonel",
-              "to": true
-            },
-            {
-              "changeStat": "lyrics",
-              "by": 10
-            },
-            {
-              "changeStat": "street-buzz",
-              "by": 1
+              "prompt": "Tear up the Colonel's contract?",
+              "options": [
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "inBand": "kurt-cobbain"
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    },
+                    {
+                      "say": "Kurt hears about it by teatime. His message: \"Whatever. ...That was actually cool.\""
+                    }
+                  ]
+                },
+                {
+                  "text": "Tear it up",
+                  "when": [
+                    {
+                      "not": {
+                        "inBand": "kurt-cobbain"
+                      }
+                    }
+                  ],
+                  "effects": [
+                    {
+                      "take": "pike-contract"
+                    },
+                    {
+                      "say": "Songs that mean something. That's the only deal I want."
+                    },
+                    {
+                      "set": "turned-down-colonel",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "lyrics",
+                      "by": 10
+                    },
+                    {
+                      "changeStat": "street-buzz",
+                      "by": 1
+                    }
+                  ]
+                },
+                {
+                  "text": "Keep it",
+                  "effects": []
+                }
+              ]
             }
           ]
         }
