@@ -354,7 +354,7 @@ While a cutscene plays, the game SHALL ignore the player's clicks and the pointe
 - THEN the lines play one after another as a cutscene, and the player's clicks wait until the last is over
 
 ### Requirement: A question with options
-A `prompt` effect (schema 1.73) SHALL show its question over the room with a button for each option whose conditions hold, and the room SHALL take no input until one is picked. Picking one SHALL run its effects, then those after the prompt. Escape SHALL pick the last option shown. With no option that holds, the question SHALL be skipped. A `prompt` written with one option only is no question: it SHALL show no card, the cat SHALL say its text, and the line SHALL stay up until a click anywhere on the view (or Enter or Escape) picks the option.
+A `prompt` effect (schema 1.73) SHALL show its question over the room with a button for each option whose conditions hold, and the room SHALL take no input until one is picked. Picking one SHALL run its effects, then those after the prompt. Escape SHALL pick the last option shown. With no option that holds, the question SHALL be skipped.
 
 #### Scenario: Picking an option
 - WHEN a prompt asks a question and the player picks an option
@@ -363,6 +363,9 @@ A `prompt` effect (schema 1.73) SHALL show its question over the room with a but
 #### Scenario: Pressing Escape
 - WHEN the player presses Escape while a prompt is up
 - THEN it is answered with its last option
+
+### Requirement: A line that waits for the player
+A `prompt` written with one option only is no question: it SHALL show no card, the cat SHALL say its text, and the line SHALL stay up until a click anywhere on the view (or Enter or Escape) picks the option.
 
 #### Scenario: A line that waits for a click
 - WHEN a prompt with a single option opens, such as the cat in the cheese sack saying he can get out
