@@ -64,11 +64,14 @@ export function createPictureView(
     img.alt = '';
     img.decoding = 'async';
     img.src = `/${file}`;
+    // Out of sight until it has loaded: the picture before it stays up meanwhile.
+    img.style.visibility = 'hidden';
     stage.append(img);
     const before = Array.from(stage.querySelectorAll('img')).filter((i) => i !== img);
     const start = () => {
       if (index !== showing) return img.remove();
       setCaption(text);
+      img.style.visibility = '';
       fade(img, before);
     };
     if (img.complete) start();

@@ -7,7 +7,7 @@ Wall in the pub with photos of famous acts that played there, as visual puns. Ev
 - the Beetles (beetles with 60s mop-top haircuts, on an upturned flowerpot), 
 - the Romaines (a punk band of romaine lettuces in leather jackets), 
 - Katty Purry (a pop-star cat, distracted by a laser dot).
-Looking at the wall zooms in on the photos one by one, panning across each.
+Looking at the wall opens the photos one by one, each shown whole and still.
 
 ## Notes
 
