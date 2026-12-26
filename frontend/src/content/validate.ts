@@ -33,6 +33,9 @@ import {
   type DialogueNode,
   type Effect,
   EXPRESSIONS,
+  FEELINGS,
+  LISTENERS,
+  SONG_ASPECTS,
   type ImprovFallback,
   type Outcome,
   type Expression,
@@ -1433,12 +1436,21 @@ function readKnowledge(
       const reminisce = named(f.get("reminisce").text(), known);
       const line = named(f.get("line").text(), known);
       const tags = f.get("tags").list((t) => t.text());
+      // Schema 1.109: what a song weighs, all three or none, so every memory that has them can be compared.
+      const topic = f.get("topic").optional((t) => named(t.text(), known));
+      const feeling = f.get("feeling").optional((v) => v.oneOf(FEELINGS));
+      const listener = f.get("listener").optional((v) => v.oneOf(LISTENERS));
+      const given = [topic, feeling, listener].filter((v) => v !== undefined).length;
+      if (given > 0 && given < 3) f.problem("needs a topic, a feeling and a listener, or none of them");
       return {
         ...(name !== undefined && { name }),
         model,
         reminisce,
         line,
         tags,
+        ...(topic !== undefined && { topic }),
+        ...(feeling !== undefined && { feeling }),
+        ...(listener !== undefined && { listener }),
       };
     });
     const answersField = k.get("answers");
@@ -1510,6 +1522,7 @@ function readKnowledge(
         : answers.length === 0 && !lineField.present
           ? ""
           : named(lineField.text(), known);
+    const aspect = k.get("aspect").optional((f) => f.oneOf(SONG_ASPECTS));
     const mentions = k
       .get("mentions")
       .optional((f) => f.list((word) => word.text()));
@@ -1523,6 +1536,7 @@ function readKnowledge(
       ...(effects !== undefined && effects.length > 0 && { effects }),
       ...(useItems !== undefined && useItems.length > 0 && { useItems }),
       ...(memory !== undefined && { memory }),
+      ...(aspect !== undefined && { aspect }),
       ...(spread !== undefined && { spread }),
       ...(mentions !== undefined && mentions.length > 0 && { mentions }),
     };
@@ -5990,6 +6004,12 @@ export class Field {
     return id as Ids[K];
   }
 
+  /** One of a few words, or undefined with a problem. */
+  oneOf<T extends string>(words: readonly T[]): T | undefined {
+    const value = words.find((w) => w === this.value);
+    if (value === undefined) this.problem(`must be one of ${words.map((w) => `"${w}"`).join(", ")}`);
+    return value;
+  }
   boolean(): boolean {
     if (typeof this.value === "boolean") return this.value;
     this.wrong("true or false");

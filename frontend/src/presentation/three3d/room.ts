@@ -459,6 +459,9 @@ const SEAT_LIFT_MAX = 0.3;
 const SEAT_LOWER_MAX = 0.06;
 const SEAT_LOWER_LIMIT = 0.26;
 /** Height of a character's grounded contact shadow above the floor, in metres: clears floor seams without clipping shoe soles. */
+/** The least and the most a memory's light reaches from its middle, in metres. */
+const GLOW_MIN_M = 0.35;
+const GLOW_MAX_M = 0.75;
 const CONTACT_SHADOW_Y = 0.004;
 const CONTACT_SHADOW_COLOR = 0x141218;
 const CONTACT_OUTER_OPACITY = 0.22;
@@ -774,6 +777,8 @@ export class Room {
   private contactShadowGeo: CircleGeometry | null = null;
   private contactOuterMat: MeshBasicMaterial | null = null;
   private contactInnerMat: MeshBasicMaterial | null = null;
+  /** The light round each memory of the dream (schema 1.109), by hotspot: how it felt. */
+  private readonly feelingGlows = new Map<string, Group>();
   /** Room-themed ambient particles and dynamic musical-note emitter for stage performances. */
   private readonly particles: RoomParticles;
   /** The cloud of smoke of a `smoke` effect, until it has cleared. */
@@ -955,6 +960,7 @@ export class Room {
         // On a place of the scene (schema 1.71): standing on its `place_<id>`, a glass on a table.
         if (entity.place !== undefined) room.standOnPlace(object, entity.place);
       }
+      if (entity.glow !== undefined) room.addFeelingGlow(entity.hotspot, object, entity.glow);
       // Turned to where it looks (its `faces`) first, so a pose rests that way too.
       if (entity.faces && room.characters.has(entity.hotspot))
         room.setFacing(entity.hotspot, entity.faces);
@@ -1015,6 +1021,13 @@ export class Room {
       this.walkRingOuter.material.dispose();
       this.walkRingOuter = null;
     }
+    for (const glow of this.feelingGlows.values())
+      glow.traverse((part) => {
+        if (!(part instanceof Mesh)) return;
+        part.geometry.dispose();
+        (part.material as MeshBasicMaterial).dispose();
+      });
+    this.feelingGlows.clear();
     this.contactShadows.clear();
     this.contactShadowGroup.clear();
     this.contactShadowGeo?.dispose();
@@ -4943,8 +4956,31 @@ export class Room {
     this.contactShadowGroup.add(group);
   }
 
+  /** Two flat rings of light on the floor round a memory (STYLE.md: two steps, no blur), in how it felt. */
+  private addFeelingGlow(who: string, object: Object3D, color: string): void {
+    const box = drawnBox(object);
+    const radius = box.isEmpty() ? GLOW_MIN_M : MathUtils.clamp(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 0.6, GLOW_MIN_M, GLOW_MAX_M);
+    const group = new Group();
+    group.name = `feeling_glow_${who}`;
+    for (const [size, opacity] of [[1, 0.35], [0.72, 0.6]] as const) {
+      const disc = new Mesh(
+        new CircleGeometry(radius * size, 32).rotateX(-Math.PI / 2),
+        new MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+      );
+      disc.raycast = () => {};
+      group.add(disc);
+    }
+    this.feelingGlows.set(who, group);
+    this.contactShadowGroup.add(group);
+  }
+
   /** Keeps each character's grounded contact shadow under their feet and hides it when absent, seated, or lying. */
   private updateContactShadows(): void {
+    for (const [who, glow] of this.feelingGlows) {
+      const object = this.entities.get(who);
+      glow.visible = object?.visible ?? false;
+      if (object) glow.position.set(object.position.x, object.position.y + CONTACT_SHADOW_Y / 2, object.position.z);
+    }
     for (const [who, shadow] of this.contactShadows) {
       const object = who === "player" ? this.player : this.entities.get(who);
       const actor = this.actors.get(who);

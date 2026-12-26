@@ -1,4 +1,4 @@
-import { SCENE } from '../domain';
+import { type Feeling, SCENE } from '../domain';
 
 /**
  * Tune Story design tokens (docs/design/STYLE.md). Scenes and UI take their colours
@@ -31,6 +31,18 @@ export const palette = {
   labelText: '#8E8B98',
   castShadow: '#141218',
 } as const;
+
+/** The light round a memory in the dream, by how it felt (schema 1.109). */
+export const feelingGlow: Readonly<Record<Feeling, string>> = {
+  hopeful: palette.windowGlow,
+  touched: palette.horizonClay,
+  nervous: palette.posterViolet,
+  angry: palette.posterRed,
+  cheeky: palette.sprayTeal,
+  proud: palette.bulb,
+  afraid: palette.mutedText,
+  sad: palette.duskBlue,
+};
 
 export const fonts = {
   ui: 'Inter, system-ui, sans-serif',

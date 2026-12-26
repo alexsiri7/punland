@@ -113,7 +113,8 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
     const critique = songMasterCritique(content, withPartial);
     expect(critique).toContain('The night coach');
     expect(critique).toContain('Milk on the house');
-    expect(critique).toContain('The last string');
+    // Never which memory to use instead: that is the player's to find (Alex, 2026-12-24).
+    expect(critique).not.toContain('The last string');
     expect(critique).not.toMatch(/\d/);
     expect(critique.toLowerCase()).not.toContain('excellent');
 
@@ -133,7 +134,7 @@ describe('Act 2 Song Master feedback & Dream memory guidance', () => {
     expect(topCritique.toLowerCase()).not.toContain('excellent');
     expect(topCritique.toLowerCase()).not.toContain('masterpiece');
     expect(topCritique).toMatch(/getting there|good bones/i);
-    expect(dreamSongReaction(withTight.song)).toMatch(/clicked into one song/i);
+    expect(dreamSongReaction(content, withTight.song)).toMatch(/clicked into one song/i);
   });
 
   it('opens AI talk with Song Master in the Co-op after writing an Act 2 song and injects craft notes into gameFacts', () => {

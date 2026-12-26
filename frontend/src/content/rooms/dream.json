@@ -206,6 +206,15 @@
           ],
           "effects": [
             {
+              "learn": "song-topic"
+            },
+            {
+              "learn": "song-feeling"
+            },
+            {
+              "learn": "song-listener"
+            },
+            {
               "say": "Three memories. Not for the crowd this time. For me."
             },
             {
@@ -315,6 +324,9 @@
           ],
           "effects": [
             {
+              "learn": "song-topic"
+            },
+            {
               "say": "Three memories, one song. They'd better belong together."
             },
             {
@@ -390,6 +402,9 @@
             }
           ],
           "effects": [
+            {
+              "learn": "song-topic"
+            },
             {
               "say": "Three memories, one song. They'd better belong together."
             },

@@ -224,7 +224,25 @@ export interface Memory {
   line: string;
   /** Authored affinity tags (e.g. "crows", "rejection", "home") used by the offline coherence score. */
   tags: string[];
+  /** What it is about, in a few words (schema 1.109): "The guitar". The best songs keep to one topic. */
+  topic?: string;
+  /** How it felt (schema 1.109). The best songs have a different feeling in each memory. */
+  feeling?: Feeling;
+  /** Who a song of it is for (schema 1.109). The best songs are for one listener. */
+  listener?: Listener;
 }
+
+/** How a memory felt (schema 1.109); each has its glow in the dream (presentation/theme.ts). */
+export const FEELINGS = ["hopeful", "touched", "nervous", "angry", "cheeky", "proud", "afraid", "sad"] as const;
+export type Feeling = (typeof FEELINGS)[number];
+
+/** Who a song is for (schema 1.109): everybody listening, one person, or the singer himself. */
+export const LISTENERS = ["crowd", "someone", "me"] as const;
+export type Listener = (typeof LISTENERS)[number];
+
+/** What the player learns to weigh in a memory (schema 1.109), each shown in the dream once learned. */
+export const SONG_ASPECTS = ["topic", "feeling", "listener"] as const;
+export type SongAspect = (typeof SONG_ASPECTS)[number];
 
 /**
  * Common-knowledge setting on a knowledge item: `true` (all acts, or limited by `Knowledge.acts`),
@@ -263,6 +281,11 @@ export interface Knowledge {
   useItems?: ItemId[];
   /** When set, this knowledge item is a dream memory that can be woven into a song (schema 1.48). */
   memory?: Memory;
+  /**
+   * Knowing this, the player sees this aspect of each memory in the dream (schema 1.109). An aspect
+   * no knowledge item teaches is always seen.
+   */
+  aspect?: SongAspect;
   /**
    * Knowledge spread around town at random (schema 1.58, docs/CONVERSATIONS.md "Knowledge spread
    * around town"): besides the characters with it in their `knows`, a few of `among` hold it, picked

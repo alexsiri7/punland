@@ -84,6 +84,8 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
       model: ModelId;
       at: FloorPoint;
       fit?: true;
+      /** `glow`: the colour of the light round its feet: how a memory in the dream felt (schema 1.109). */
+      glow?: string;
       pose?: AnimationName;
       faces?: FloorPoint;
       seat?: string;

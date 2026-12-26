@@ -1,6 +1,10 @@
-import { gameFacts, memoryFeelings, memoryName, memoryResonance, nameOf as nameOfCharacter } from '../../domain';
+import { gameFacts, memoryAspects, memoryFeelings, memoryGlow, memoryName, memoryResonance, nameOf as nameOfCharacter, type SongAspect } from '../../domain';
+import { feelingGlow } from '../theme';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
+
+/** What each aspect of a memory asks (worlds spec, "The three aspects of a song"). */
+const ASPECT_LABELS: Readonly<Record<SongAspect, string>> = { topic: 'About', feeling: 'Feels', listener: 'For' };
 
 export interface SongSheet {
   readonly element: HTMLElement;
@@ -34,6 +38,8 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
   const focusMotif = doc.createElement('p');
   focusMotif.className = 'song-focus-motif';
   focusMotif.hidden = true;
+  const aspects = doc.createElement('dl');
+  aspects.className = 'song-aspects';
   const action = doc.createElement('button');
   action.type = 'button';
   action.className = 'song-action';
@@ -41,7 +47,7 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     const focused = session.state.composing?.focused;
     if (focused !== undefined) session.dispatch({ type: 'songPick', memory: focused });
   });
-  focus.append(focusName, focusMotif, action);
+  focus.append(focusName, focusMotif, aspects, action);
   sheet.append(title, status, list, focus);
 
   const nameOf = (id: string, memories: boolean) =>
@@ -109,9 +115,36 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     if (focused !== undefined) {
       const picked = composing.picks.includes(focused);
       focusName.textContent = nameOf(focused, true);
+      // What the player has learned to weigh in a memory (schema 1.109), a "?" for the rest.
+      const rows = memoryAspects(session.content, session.state.known, focused);
+      const glow = memoryGlow(session.content, session.state.known, focused);
+      aspects.hidden = rows.length === 0;
+      aspects.replaceChildren(
+        ...rows.flatMap(({ aspect, value }) => {
+          const term = doc.createElement('dt');
+          term.textContent = ASPECT_LABELS[aspect];
+          const words = doc.createElement('dd');
+          words.dataset.aspect = aspect;
+          words.textContent = value ?? '?';
+          if (value === undefined) {
+            words.classList.add('song-aspect-unknown');
+            words.setAttribute('aria-label', 'Not sure yet');
+          }
+          if (aspect === 'feeling' && glow !== undefined) {
+            const dot = doc.createElement('span');
+            dot.className = 'song-feeling-dot';
+            dot.style.backgroundColor = feelingGlow[glow];
+            words.prepend(dot);
+          }
+          return [term, words];
+        }),
+      );
       const feelings = memoryFeelings(session.content, focused);
       const resonates = picked ? [] : memoryResonance(session.content, composing.picks, focused);
-      if (resonates.length > 0 && resonates.length === composing.picks.length) {
+      if (rows.length > 0) {
+        focusMotif.textContent = '';
+        focusMotif.hidden = true;
+      } else if (resonates.length > 0 && resonates.length === composing.picks.length) {
         focusMotif.textContent = `Clicks with ${resonates.join(' & ')}`;
         focusMotif.classList.add('song-focus-resonates');
         focusMotif.hidden = false;

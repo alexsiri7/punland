@@ -55,6 +55,15 @@
           ],
           "effects": [
             {
+              "learn": "song-topic"
+            },
+            {
+              "learn": "song-feeling"
+            },
+            {
+              "learn": "song-listener"
+            },
+            {
               "say": "Three memories. You pick, I'll argue.",
               "by": "song-master"
             },
@@ -142,6 +151,15 @@
           ],
           "effects": [
             {
+              "learn": "song-topic"
+            },
+            {
+              "learn": "song-feeling"
+            },
+            {
+              "learn": "song-listener"
+            },
+            {
               "say": "Three memories. You pick, I'll argue.",
               "by": "song-master"
             },
@@ -224,6 +242,15 @@
             }
           ],
           "effects": [
+            {
+              "learn": "song-topic"
+            },
+            {
+              "learn": "song-feeling"
+            },
+            {
+              "learn": "song-listener"
+            },
             {
               "say": "Three memories. You pick, I'll argue.",
               "by": "song-master"

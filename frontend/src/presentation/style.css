@@ -3877,6 +3877,15 @@ body {
   pointer-events: auto;
 }
 
+/* The memory in focus sits beside the picks, so the card stays clear of the line said under it. */
+.song.song-memories:not([hidden]):has(.song-focus:not([hidden])) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto auto 1fr;
+  column-gap: calc(16px * var(--s));
+  width: calc(480px * var(--s));
+}
+
 .song.song-memories .song-pick-row {
   display: inline-flex;
   width: 100%;
@@ -3912,9 +3921,10 @@ body {
 }
 
 .song-focus {
-  margin-top: calc(10px * var(--s));
-  padding-top: calc(8px * var(--s));
-  border-top: 1px solid var(--slot-edge);
+  grid-column: 2;
+  grid-row: 1 / -1;
+  padding-left: calc(16px * var(--s));
+  border-left: 1px solid var(--slot-edge);
   display: flex;
   flex-direction: column;
   gap: calc(6px * var(--s));
@@ -3939,6 +3949,39 @@ body {
 
 .song-focus-motif.song-focus-resonates {
   color: var(--sign-gold);
+}
+
+/* A memory's aspects (schema 1.109): what it is about, how it feels and who it is for. */
+.song-aspects {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: calc(2px * var(--s)) calc(10px * var(--s));
+  font-size: calc(13px * var(--s));
+}
+
+.song-aspects[hidden] {
+  display: none;
+}
+
+.song-aspects dt {
+  color: var(--muted-text);
+}
+
+.song-aspects dd {
+  margin: 0;
+}
+
+.song-aspects .song-aspect-unknown {
+  color: var(--label-text);
+}
+
+.song-feeling-dot {
+  display: inline-block;
+  width: calc(9px * var(--s));
+  height: calc(9px * var(--s));
+  margin-right: calc(6px * var(--s));
+  border-radius: 50%;
 }
 
 .song-action {

@@ -79,8 +79,11 @@ def memory_songwriter() -> str:
         "memories of things that happened around town. Write a short, catchy song of exactly "
         f"{MEMORY_SONG_LINES} lines, each under 60 characters, connecting all three memories: "
         "two lines about each memory, in the order given, "
-        "grounded in each memory's fact and reminisce line. Funny-sad, plain words, rhymes "
-        "welcome, nothing explicit. Also judge how well the three memories hang together on "
+        "grounded in each memory's fact and reminisce line. A memory may say its topic, how it "
+        "felt (feeling) and who it is sung to (listener: the crowd, one person, or the cat "
+        "himself): let its two lines carry that feeling and speak to that listener. "
+        "Funny-sad, plain words, rhymes welcome, nothing explicit. "
+        "Also judge how well the three memories hang together on "
         "this fixed 1-5 rubric: 1 = the three have nothing to do with each other; 3 = a "
         "plausible thread through two of them; 5 = one clear story that makes sense of all "
         "three (2 and 4 are in between). In `reason`, write one plain sentence (no digits or "
@@ -110,6 +113,10 @@ class MemoryPick(BaseModel):
     name: Annotated[str, Field(min_length=1, max_length=120)]
     fact: MemoryText
     reminisce: MemoryText
+    # What it is about, how it felt and who the song of it is for (schema 1.109), when known.
+    topic: Annotated[str, Field(max_length=120)] | None = None
+    feeling: Annotated[str, Field(max_length=20)] | None = None
+    listener: Literal["crowd", "someone", "me"] | None = None
 
 
 class SongRequest(BaseModel):
@@ -242,7 +249,7 @@ def build_memory_messages(
 ) -> list[dict[str, str]]:
     """The model's prompt for a memories song: brief + rubric, then the three memories as data."""
     data: dict[str, object] = {
-        "memories": [{"name": m.name, "fact": m.fact, "reminisce": m.reminisce} for m in memories]
+        "memories": [m.model_dump(exclude={"id"}, exclude_none=True) for m in memories]
     }
     if facts is not None and facts.band_name:
         data["band_name"] = facts.band_name

@@ -1,4 +1,5 @@
-import type { CharacterId, Content, Effect, Hotspot, HotspotId, KnowledgeId, ObjectId, Pose, StatId } from './content';
+import { SONG_ASPECTS } from './content';
+import type { CharacterId, Content, Effect, Feeling, Hotspot, HotspotId, KnowledgeId, Listener, Memory, ObjectId, Pose, SongAspect, StatId } from './content';
 import type { FloorPoint } from './geometry';
 
 /**
@@ -108,6 +109,10 @@ export interface MemorySongPick {
   name: string;
   fact: string;
   reminisce: string;
+  /** What it is about, how it felt and who it is for (schema 1.109), when the content says. */
+  topic?: string;
+  feeling?: Feeling;
+  listener?: Listener;
 }
 
 /**
@@ -429,6 +434,9 @@ export function memorySongPicks(content: Content, picks: readonly string[]): Mem
         name: fitText(k.memory.name ?? id, 120),
         fact: fitText(k.fact, MEMORY_TEXT_MAX_CHARS),
         reminisce: fitText(k.memory.reminisce, MEMORY_TEXT_MAX_CHARS),
+        ...(k.memory.topic !== undefined && { topic: fitText(k.memory.topic, 120) }),
+        ...(k.memory.feeling !== undefined && { feeling: k.memory.feeling }),
+        ...(k.memory.listener !== undefined && { listener: k.memory.listener }),
       },
     ];
   });
@@ -457,6 +465,131 @@ export function memoryTagScore(memories: readonly { tags: readonly string[] }[])
   if (shares(b, c)) score += 1;
   if ([...a].some((t) => b.has(t) && c.has(t))) score += 1;
   return score;
+}
+
+/** A memory with all three aspects (schema 1.109). */
+type AspectMemory = Memory & Required<Pick<Memory, SongAspect>>;
+
+const hasAspects = (memory: Memory | undefined): memory is AspectMemory =>
+  memory?.topic !== undefined && memory.feeling !== undefined && memory.listener !== undefined;
+
+/** The picked memories, when they are three and each has all three aspects; else undefined. */
+function aspectMemories(content: Content, picks: readonly string[]): AspectMemory[] | undefined {
+  const memories = picks.map((id) => (Object.hasOwn(content.knowledge, id) ? content.knowledge[id]!.memory : undefined));
+  return memories.length === MEMORIES_PER_SONG && memories.every(hasAspects) ? memories : undefined;
+}
+
+const sameWords = (text: string): string => text.trim().toLowerCase();
+const kinds = (values: readonly string[]): number => new Set(values.map(sameWords)).size;
+
+/** How three memories go together by their aspects (schema 1.109). */
+export interface SongFit {
+  /** The most of the three that share a topic: 3 is one topic. */
+  topic: 1 | 2 | 3;
+  /** Whether each memory feels different. */
+  feelings: boolean;
+  /** Whether all three are for the same listener. */
+  listener: boolean;
+  /** 1 to 5: a point to start with, two for one topic (one for two of a topic), one for each of the others. */
+  score: number;
+}
+
+/**
+ * How well a song's three memories go together by what the player can see of them (worlds spec, "The
+ * three aspects of a song"): one topic, a different feeling in each, one listener. Undefined for
+ * memories without the aspects, which are scored as before schema 1.109.
+ */
+export function songFit(content: Content, picks: readonly string[]): SongFit | undefined {
+  const memories = aspectMemories(content, picks);
+  if (!memories) return undefined;
+  const topic = (MEMORIES_PER_SONG + 1 - kinds(memories.map((m) => m.topic))) as 1 | 2 | 3;
+  const feelings = kinds(memories.map((m) => m.feeling)) === MEMORIES_PER_SONG;
+  const listener = kinds(memories.map((m) => m.listener)) === 1;
+  return { topic, feelings, listener, score: topic + (feelings ? 1 : 0) + (listener ? 1 : 0) };
+}
+
+/** The aspects of a memory the player sees in the dream: those they learned of, and those nobody teaches. */
+export function learnedAspects(content: Content, known: readonly string[] | undefined): Set<SongAspect> {
+  const teachers = Object.values(content.knowledge).filter((k) => k.aspect !== undefined);
+  return new Set(
+    SONG_ASPECTS.filter((aspect) => {
+      const items = teachers.filter((k) => k.aspect === aspect);
+      return items.length === 0 || items.some((k) => (known ?? []).includes(k.id));
+    }),
+  );
+}
+
+const LISTENER_NAMES: Readonly<Record<Listener, string>> = { crowd: 'The crowd', someone: 'One person', me: 'Me' };
+
+/** One row of a memory's card in the dream: an aspect in words, `value` left out while it is not learned. */
+export interface AspectRow {
+  aspect: SongAspect;
+  value?: string;
+}
+
+/** The three aspects of a memory as the dream shows them; none for a memory without them. */
+export function memoryAspects(content: Content, known: readonly string[] | undefined, id: string): AspectRow[] {
+  const memory = Object.hasOwn(content.knowledge, id) ? content.knowledge[id]!.memory : undefined;
+  if (!hasAspects(memory)) return [];
+  const learned = learnedAspects(content, known);
+  const words: Record<SongAspect, string> = {
+    topic: memory.topic,
+    feeling: memory.feeling[0]!.toUpperCase() + memory.feeling.slice(1),
+    listener: LISTENER_NAMES[memory.listener],
+  };
+  return SONG_ASPECTS.map((aspect) => ({ aspect, ...(learned.has(aspect) && { value: words[aspect] }) }));
+}
+
+/** The feeling a memory glows with in the dream, once the player has learned to notice feelings. */
+export function memoryGlow(content: Content, known: readonly string[] | undefined, id: string): Feeling | undefined {
+  const memory = Object.hasOwn(content.knowledge, id) ? content.knowledge[id]!.memory : undefined;
+  return hasAspects(memory) && learnedAspects(content, known).has('feeling') ? memory.feeling : undefined;
+}
+
+/** The two memories of `picks` alike in `aspect`, by name, and the third; undefined when no two or all are. */
+function pairAlike(content: Content, picks: readonly string[], aspect: SongAspect): { pair: [string, string]; other: string } | undefined {
+  const memories = aspectMemories(content, picks);
+  if (!memories || kinds(memories.map((m) => m[aspect])) !== 2) return undefined;
+  const value = (i: number) => sameWords(memories[i]![aspect]);
+  const other = value(0) === value(1) ? 2 : value(0) === value(2) ? 1 : 0;
+  const names = picks.map((id) => `"${memoryName(content, id)}"`);
+  const [a, b] = names.filter((_, i) => i !== other) as [string, string];
+  return { pair: [a, b], other: names[other]! };
+}
+
+/** What holds a song together or pulls it apart, by its aspects, in a sentence or two without numbers. */
+function aspectReason(content: Content, picks: readonly string[], fit: SongFit): string {
+  if (fit.score === SONG_SCORE_MAX) return 'One topic, one listener, and a different feeling in each memory.';
+  if (fit.topic < 3) {
+    const two = pairAlike(content, picks, 'topic');
+    return two
+      ? `${two.pair[0]} and ${two.pair[1]} are about the same thing, and ${two.other} is about something else.`
+      : 'The three memories are each about something different.';
+  }
+  if (!fit.feelings) {
+    const two = pairAlike(content, picks, 'feeling');
+    return two ? `One topic, but ${two.pair[0]} and ${two.pair[1]} feel the same.` : 'One topic, but all three memories feel the same.';
+  }
+  return 'One topic, but it is not clear who the song is for.';
+}
+
+/** The Song Master's word on a song by its aspects: what is weakest in it, never the memory to use instead. */
+function aspectCritique(content: Content, picks: readonly string[], fit: SongFit): string {
+  if (fit.score === SONG_SCORE_MAX)
+    return "Now you're getting there, kid. One thing to say, somebody to say it to, and it doesn't sit still. Good bones.";
+  if (fit.topic < 3) {
+    const two = pairAlike(content, picks, 'topic');
+    return two
+      ? `${two.pair[0]} and ${two.pair[1]} live in the same house, kid. ${two.other} is the neighbour, shouting over the fence.`
+      : "Three memories, three houses. That's not a song, kid, that's a street.";
+  }
+  if (!fit.feelings) {
+    const two = pairAlike(content, picks, 'feeling');
+    return two
+      ? `Getting there, kid. But ${two.pair[0]} and ${two.pair[1]} pull the same face. Folk notice when a song stops moving.`
+      : "One house, kid, and it's the same weather in every room.";
+  }
+  return "Getting there, kid. But who are you singing it to? You keep turning round halfway through.";
 }
 
 /** Whether `score` is a valid integer song coherence score in the fixed 1–5 rubric. */
@@ -602,6 +735,8 @@ export function fallbackSongReason(
   pickedIds: readonly string[],
   score: number,
 ): string {
+  const fit = songFit(content, pickedIds);
+  if (fit) return aspectReason(content, pickedIds, fit);
   const analysis = analyzeSongMemories(content, known, pickedIds);
   if (analysis.commonTag) {
     const feeling = feelingForTag(analysis.commonTag);
@@ -635,6 +770,8 @@ export function songMasterCritique(
   if (!song || !song.memories || song.memories.length < MEMORIES_PER_SONG) {
     return "Go home, lie down and dream up three memories that live under one roof. Then we'll talk.";
   }
+  const fit = songFit(content, song.memories);
+  if (fit) return aspectCritique(content, song.memories, fit);
   const score = song.score ?? SONG_SCORE_MIN;
   const analysis = analyzeSongMemories(content, state.known, song.memories);
   const names = song.memories.map((id) => `"${memoryName(content, id)}"`);
@@ -670,19 +807,14 @@ export function songMasterCritique(
 }
 
 /** Paws's immediate gut reaction right after singing a newly composed Dream song (`{songReaction}`). */
-export function dreamSongReaction(song: Song | null): string {
+export function dreamSongReaction(content: Content, song: Song | null): string {
   const score = song?.score;
-  if (score === undefined) return "That's a tune I can take to the stage.";
-  if (score <= 2) {
-    return "Hmm... those three memories pulled in different directions. I should ask the Song Master at the Co-op how to tie them together.";
-  }
-  if (score === 3) {
-    return "Not bad—two of those really fit, though the third felt a little tacked on. Worth asking the Song Master what he thinks.";
-  }
-  if (score === 4) {
-    return "Wait... those three really belong together. That's getting somewhere.";
-  }
-  return "Whoa. All three of those clicked into one song. I can already hear the basement singing it back.";
+  if (song === null || score === undefined) return "That's a tune I can take to the stage.";
+  const fit = songFit(content, song.memories ?? []);
+  if (fit ? fit.topic === 1 : score <= 2) return 'Hmm... I started singing about one thing and finished on another.';
+  if (score <= 3) return "Not bad. Some of it fits. Some of it sounds like it's waiting for a different song.";
+  if (score === 4) return "Wait... that's nearly it. One thing's still off, and I can't put my paw on it.";
+  return 'Whoa. All of that clicked into one song. I can already hear the basement singing it back.';
 }
 
 /** Picks a short, singable line from the latest song for townsfolk to hum (`{songLine}`). */
@@ -700,7 +832,7 @@ export function withSongText(
 ): string {
   let out = text;
   if (out.includes('{songLine}')) out = out.replaceAll('{songLine}', featuredSongLine(state.song));
-  if (out.includes('{songReaction}')) out = out.replaceAll('{songReaction}', dreamSongReaction(state.song));
+  if (out.includes('{songReaction}')) out = out.replaceAll('{songReaction}', dreamSongReaction(content, state.song));
   if (out.includes('{songCritique}')) out = out.replaceAll('{songCritique}', songMasterCritique(content, state));
   return out;
 }
