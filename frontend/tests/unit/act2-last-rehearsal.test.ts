@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
+import chats from '../../src/content/chats.json';
 import { newGame, type Condition, type GameState } from '../../src/domain';
 import { allHold, apply, type Command, type GameEvent } from '../../src/rules';
 
@@ -99,5 +100,20 @@ describe('The last rehearsal before the prime slot', () => {
     const home = play(into(row, 'paws-room'), activate('cctv-monitor-live')).state;
     expect(told(home)).toContain('get on that stage');
     expect(told(home)).not.toContain("Don't send him downstairs yet");
+  });
+
+  it('has Nina say the same with Character AI set to Offline', () => {
+    const row = afterTheRow({ 'cctv-installed': true });
+    const holds = (state: GameState, when: unknown) => allHold(content, state, (when ?? []) as Condition[]);
+    // Every reply her written chats hold for him now, as an offline player can pick them.
+    const replies = (state: GameState) =>
+      (chats.chats.bartender as { when?: unknown; topics: { reply: string; when?: unknown }[] }[])
+        .filter((stage) => holds(state, stage.when))
+        .flatMap((stage) => stage.topics.filter((topic) => holds(state, topic.when)).map((topic) => topic.reply))
+        .join(' ');
+    expect(replies(row)).toContain('save it for the song');
+    expect(replies(row)).not.toContain('get on that stage');
+    const home = play(into(row, 'paws-room'), activate('cctv-monitor-live')).state;
+    expect(replies(home)).toContain('get on that stage');
   });
 });
