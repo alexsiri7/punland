@@ -119,7 +119,8 @@ def connect(url: str) -> sa.Engine:
     # Supabase hands out postgresql:// URLs, which SQLAlchemy would give to psycopg2.
     if parsed.drivername == "postgresql":
         parsed = parsed.set(drivername="postgresql+psycopg")
-    # A failed statement's error goes to the log: without the values, which hold what players typed.
+    # hide_parameters keeps the values, which can be what players typed, out of SQLAlchemy's errors.
+    # The database's own text can still quote them: see error_label.
     if parsed.get_backend_name() != "postgresql":
         return sa.create_engine(parsed, pool_pre_ping=True, hide_parameters=True)
     return sa.create_engine(
@@ -292,8 +293,16 @@ def _engine(request: Request) -> sa.Engine:
     return engine
 
 
-def _unavailable() -> HTTPException:
-    logger.exception("saves database error")
+def error_label(error: sa.exc.SQLAlchemyError) -> str:
+    """A failed write as the log may hold it: its type and the driver's, such as
+    `DataError (UntranslatableCharacter)`. Never its text, where Postgres can quote the row."""
+    cause = getattr(error, "orig", None)
+    name = type(error).__name__
+    return name if cause is None else f"{name} ({type(cause).__name__})"
+
+
+def _unavailable(error: sa.exc.SQLAlchemyError) -> HTTPException:
+    logger.error("saves database error: %s", error_label(error))
     return HTTPException(503, "saves are unavailable")
 
 
@@ -343,7 +352,7 @@ async def _store(request: Request, player: uuid.UUID, game: dict[str, Any]) -> N
                 raise HTTPException(507, "saves are full")
         await run_in_threadpool(store, engine, player, game)
     except sa.exc.SQLAlchemyError as error:
-        raise _unavailable() from error
+        raise _unavailable(error) from error
     if quota is not None:
         quota.added(len(json.dumps(game)))
 
@@ -357,7 +366,7 @@ def get_save(request: Request, account: SignedIn, slot: Slot = 0) -> Any:
     try:
         game = retrying_read(load, _engine(request), player)
     except sa.exc.SQLAlchemyError as error:
-        raise _unavailable() from error
+        raise _unavailable(error) from error
     # No save is 204, not 404: the browser logs every 404 as a console error.
     return Response(status_code=204) if game is None else game
 
@@ -377,7 +386,7 @@ def delete_save(request: Request, account: SignedIn, slot: Slot = 0) -> None:
     try:
         clear(_engine(request), player)
     except sa.exc.SQLAlchemyError as error:
-        raise _unavailable() from error
+        raise _unavailable(error) from error
 
 
 @router.post("/saves/import", status_code=204)
@@ -404,7 +413,7 @@ async def import_save(request: Request, account: SignedIn, slot: Slot = 0) -> No
         try:
             game = await run_in_threadpool(retrying_read, load, _engine(request), old)
         except sa.exc.SQLAlchemyError as error:
-            raise _unavailable() from error
+            raise _unavailable(error) from error
         if game is None:
             raise HTTPException(404, "no save to import")
     if not isinstance(game, dict):
@@ -413,4 +422,4 @@ async def import_save(request: Request, account: SignedIn, slot: Slot = 0) -> No
     try:
         await run_in_threadpool(move_conversations, _engine(request), old, player)
     except sa.exc.SQLAlchemyError as error:
-        raise _unavailable() from error
+        raise _unavailable(error) from error

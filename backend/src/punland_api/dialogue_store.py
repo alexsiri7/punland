@@ -125,8 +125,10 @@ class DialogueStore:
                 if await run_in_threadpool(_store, engine, player, character, state, self._quota):
                     self._memory.pop(key, None)
                     return
-            except sa.exc.SQLAlchemyError:
-                log.exception("conversation not stored; keeping it in memory")
+            except sa.exc.SQLAlchemyError as error:
+                log.error(
+                    "conversation not stored; keeping it in memory: %s", saves.error_label(error)
+                )
         self._memory.pop(key, None)
         self._memory[key] = conv
         while len(self._memory) > self._max_in_memory:

@@ -91,8 +91,7 @@ def test_a_failing_query_gives_its_connection_back(engine: sa.Engine) -> None:
 
 
 @pytest.mark.parametrize("url", ["sqlite://", "postgresql://punland:secret@db.example/postgres"])
-def test_a_failed_statements_error_holds_no_values(url: str) -> None:
-    # The error goes to the log, and a conversation's values are what the player typed.
+def test_sqlalchemys_errors_leave_out_the_parameters(url: str) -> None:
     assert saves.connect(url).hide_parameters
 
 
@@ -163,6 +162,27 @@ def test_saves_come_back_once_the_database_answers(tmp_path: Path) -> None:
             time.sleep(0.02)
         assert client.put("/saves", headers=PLAYER, json=SAVE).status_code == 204
         assert client.get("/saves", headers=PLAYER).json() == SAVE
+
+
+# --- What the log holds of a failed write
+
+
+def test_a_failed_write_is_logged_without_the_players_words(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def refuse(*_: object) -> None:
+        # As Postgres refuses a NUL in JSON: its text quotes the row.
+        quoted = 'CONTEXT:  JSON data, line 1: ..."text": "my secret is under the piano'
+        raise sa.exc.DataError("insert", {}, Exception(quoted), hide_parameters=True)
+
+    with TestClient(create_app(settings(database_url=f"sqlite:///{tmp_path}/s.db"))) as client:
+        monkeypatch.setattr(saves, "upsert", refuse)
+        assert client.put("/saves", headers=PLAYER, json=SAVE).status_code == 503
+        turn = {"character": "cop", "reply": None}
+        assert client.post("/dialogue/turn", headers=PLAYER, json=turn).status_code == 200
+    assert "saves database error: DataError" in caplog.text
+    assert "conversation not stored; keeping it in memory: DataError" in caplog.text
+    assert "piano" not in caplog.text
 
 
 # --- Conversations when the database fails

@@ -10,8 +10,10 @@ import json
 import logging
 import re
 import time
+import traceback
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -462,13 +464,15 @@ def _refusal(status: int, body: str) -> str:
 
 
 def failure_label(exc: Exception) -> str:
-    """A failed model call as the log may hold it. Other exceptions' text can quote the call."""
+    """A failed model call as the log may hold it. Other exceptions' text can quote the call, so
+    they are named by their type and the line that raised them."""
     name = type(exc).__name__
     if isinstance(exc, ModelUnusable):
         return f"{name}: {exc}"
     if isinstance(exc, httpx.HTTPStatusError):
         return f"{name}: {exc.response.status_code}"
-    return name
+    raised = traceback.extract_tb(exc.__traceback__)[-1]
+    return f"{name} at {Path(raised.filename).name}:{raised.lineno}"
 
 
 _JSON_ESCAPES = {

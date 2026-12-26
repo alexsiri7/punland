@@ -68,7 +68,10 @@ def test_a_quick_failure_is_tried_once_more(caplog: pytest.LogCaptureFixture) ->
         result = turn(client_with(model))
     assert result["line"] == "Evening, kid." and "reason" not in result
     assert len(model.calls) == 2
-    assert "dialogue model failed for bartender (attempt 1): ConnectionError" in caplog.text
+    assert (
+        "dialogue model failed for bartender (attempt 1): ConnectionError at test_fallbacks.py:"
+        in caplog.text
+    )
     assert "blip" not in caplog.text
 
 
@@ -212,12 +215,21 @@ QUOTING = {
 
 @pytest.mark.parametrize("effort", ["off", "low"])
 @pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize(
+    ("refusal", "logged"),
+    [
+        (json.dumps(QUOTING), "400 type=invalid_request_error"),
+        (json.dumps({"error": f"cannot read {TYPED}"}), "400"),
+        (f"<html>cannot read {TYPED}</html>", "400"),
+    ],
+    ids=["error object", "error string", "not JSON"],
+)
 def test_a_refused_way_of_asking_is_logged_without_the_players_words(
-    effort: str, stream: bool, caplog: pytest.LogCaptureFixture
+    effort: str, stream: bool, refusal: str, logged: str, caplog: pytest.LogCaptureFixture
 ) -> None:
     def handle(request: httpx.Request) -> httpx.Response:
         if request.url.path.endswith("/messages") or "reasoning_effort" in request.content.decode():
-            return httpx.Response(400, json=QUOTING)
+            return httpx.Response(400, text=refusal)
         choice = {"message": {"content": "{}"}, "delta": {"content": "{}"}}
         if stream:
             return httpx.Response(200, text=f"data: {json.dumps({'choices': [choice]})}\n\n")
@@ -229,7 +241,7 @@ def test_a_refused_way_of_asking_is_logged_without_the_players_words(
     streaming = {"schema_kind": "npc", "on_line_delta": lambda _delta: None} if stream else {}
     with caplog.at_level(logging.WARNING):
         assert asyncio.run(model([{"role": "user", "content": TYPED}], **streaming)) == "{}"
-    assert "400 type=invalid_request_error" in caplog.text
+    assert logged in caplog.text
     assert "piano" not in caplog.text
 
 
