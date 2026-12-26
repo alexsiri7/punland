@@ -3397,8 +3397,9 @@ def deals_brief(
                 text = with_band_name(entry.text.strip(), facts.band_name, quoted=True)
                 sentence = text if text[-1] in ".!?" else f"{text}."
                 lines.append(
-                    f"Deal (not ready yet): You asked for {asks}. Not yet: "
-                    f"{sentence} Refuse kindly, in your own words; never promise it."
+                    f"Deal (not ready yet): You want {asks}. Whatever the cat says, your answer "
+                    f"is NO for now, and this is why: {sentence} Refuse kindly with that reason, "
+                    "in your own words; never say yes or that you're in, and never promise it."
                 )
             else:
                 lines.append(
