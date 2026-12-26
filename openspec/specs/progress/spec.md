@@ -733,7 +733,7 @@ At each week's results the game SHALL offer the director only the moves its rule
 - AND a member who left is not brought back by the director for two days, and content can gate a rejoin on the `left-<id>` flag the director sets
 
 ### Requirement: Act 1: the first show
-Act 1 SHALL end when the three crows of The Three Crows all agree to let the cat perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
+Act 1 SHALL end with the cat's first show, which he gets to play once the three crows of The Three Crows all agree to let him perform, each for its own condition. Its goals SHALL be a tree that grows as the cat learns what he has to do.
 
 #### Scenario: Act 1's goals
 - WHEN the cat walks into the pub
@@ -743,7 +743,7 @@ Act 1 SHALL end when the three crows of The Three Crows all agree to let the cat
 - THEN that is reached and a goal per crow is added under it: convincing Sheryl Caw, Edgar Allan Caw and Russell Caw
 - AND each crow's condition shows only once that crow asks for it, in a conversation once the cat asks to play, or when shown his guitar: fixing the guitar (Sheryl Caw), a song of his own (Edgar Allan Caw), proving he lives here (Russell Caw)
 - AND fixing the guitar shows getting it mended at the music shop under it only once the cat has talked to the shopkeeper, and finding a new string once the cat knows he needs one
-- AND proving he lives here shows getting the approval of a long-standing Punlander with it, renting a room once the Mayor asks for his key, and getting a job, with the bartender's trial chores under it, once he learns he needs one or she offers the trial
+- AND proving he lives here shows getting the approval of a long-standing Punlander with it, renting a room once the Mayor asks for his key, and getting a job once he learns he needs one or the bartender offers him her trial, with the trial's chores under it once she has offered it
 - AND bringing Sheryl Caw the working guitar shows once the guitar is fixed
 - AND there is no open mic or late slot goal
 

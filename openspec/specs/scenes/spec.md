@@ -1568,9 +1568,10 @@ On the dev site, playing a game from Annie, dev mode on or off, the chat drawer 
 "Edit chat" SHALL show all the story requires and gives for each of the player's lines it answers, the game's own buttons included, and say when picking it closes the conversation, and SHALL list what else the story does in chats with the character. Each condition and gift SHALL be there to change, add or remove. "Save to Annie" SHALL send each changed list to where the game stores it, and the game being played SHALL follow it from then on. When Annie refuses, the editor SHALL say why.
 
 #### Scenario: Asking for something with the game's own button
-- GIVEN the game is played from Annie, and the player has picked "Ask for: Milktini" in a chat with the bartender
+- GIVEN the game is played from Annie, and a character has a trigger that gives an item and has no words of the player's own for asking
+- AND the player has picked its "Ask for: <item>" button in a chat with that character
 - WHEN the player opens "Edit chat"
-- THEN the line shows what the bartender's trigger requires, that it gives the Milktini, and that it closes the conversation, and the opening line is there once
+- THEN the line shows what the trigger requires, that it gives the item, and that it closes the conversation if it does, and the opening line is there once
 - AND a condition added there is sent to Annie for that trigger, and no written option is made of the line
 
 #### Scenario: Finding what the story does with a character

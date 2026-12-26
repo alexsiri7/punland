@@ -565,7 +565,7 @@ The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL 
 - AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks about playing there, that all three must agree, and names all three: a trigger each of them has (`explained-rules`), which only the first to explain sets off
 
 ### Requirement: The bartender's hints
-The bartender SHALL give what she knows a little at a time, and answer what the cat asks outright: the music shop once he needs a guitar string, and a job trial when he asks for work (her trigger `offered-job`). She SHALL hire him only once its chores are done: connecting the Holding Pen's amps, cleaning its bathroom and passing Gordon Ram-sey's cooking test. Without the AI, the broken guitar used on her gets the music shop, and the conversation offers lines asking for the trial and the job.
+The bartender SHALL give what she knows a little at a time, and answer what the cat asks outright: the music shop once he needs a guitar string, and a job trial when he asks for work. She SHALL hire him only once its chores are done: connecting the Holding Pen's amps, cleaning its bathroom and passing Gordon Ram-sey's cooking test. Without the AI, the broken guitar used on her gets the music shop, and the conversation offers lines asking for the trial and the job.
 
 #### Scenario: The bartender lets it slip as the cat chats
 - GIVEN the cat has met Russell Caw
