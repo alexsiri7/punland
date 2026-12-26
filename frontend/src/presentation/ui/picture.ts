@@ -1,19 +1,8 @@
 import type { Hotspot, ModelId } from '../../domain';
 import type { Session } from '../session';
 
-/**
- * How long a picture takes to pan from one corner to the other, in ms: slow, never dizzying. A
- * line is up for a few seconds (speechMs), so a picture moves about a third of the way while its
- * line shows, at an even pace.
- */
-export const PAN_MS = 14_000;
 /** How long a picture takes to fade in over the one before it, in ms. */
 const FADE_MS = 900;
-/** How far in the pan starts and ends, over the scale that just covers the view. */
-const ZOOM_FROM = 1.04;
-const ZOOM_TO = 1.16;
-/** The size a picture is taken to be before its file has loaded: the registry's 2048 x 1536. */
-const DEFAULT_SIZE = { width: 2048, height: 1536 } as const;
 /** At most this many lines are skipped to close the view, in case a cutscene never zooms out. */
 const MAX_SKIPS = 64;
 
@@ -26,11 +15,11 @@ export interface PictureView {
 /**
  * The picture view: a `zoom` on a hotspot whose scene node has pictures in the picture registry
  * (assets/pictures.ts) opens them over the whole game, one for each line said while it is open,
- * in order, each line as the caption, and each picture panning slowly from one corner to the
- * other (the Ken Burns way). It closes on the `zoomOut`, or when the player clicks it, presses
- * Escape or Leave: then the rest of the cutscene's lines are skipped up to its `zoomOut`. While
- * it is open, nothing behind it takes a click. `on.picture` gets the picture showing (its path),
- * and '' once the view closes, for the #game mirror.
+ * in order, each line as the caption, and each picture whole and still. It closes on the
+ * `zoomOut`, or when the player clicks it, presses Escape or Leave: then the rest of the
+ * cutscene's lines are skipped up to its `zoomOut`. While it is open, nothing behind it takes a
+ * click. `on.picture` gets the picture showing (its path), and '' once the view closes, for the
+ * #game mirror.
  */
 export function createPictureView(
   doc: Document,
@@ -58,8 +47,6 @@ export function createPictureView(
   /** The line said since the view opened, from 0; -1 before the first. */
   let line = -1;
   let showing = -1;
-  const view = doc.defaultView;
-  const still = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   /** The caption goes up with its picture, once that has loaded, so the two always match. */
   const setCaption = (text: string | null) => {
@@ -77,12 +64,14 @@ export function createPictureView(
     img.alt = '';
     img.decoding = 'async';
     img.src = `/${file}`;
+    // Out of sight until it has loaded: the picture before it stays up meanwhile.
+    img.style.visibility = 'hidden';
     stage.append(img);
     const before = Array.from(stage.querySelectorAll('img')).filter((i) => i !== img);
     const start = () => {
       if (index !== showing) return img.remove();
       setCaption(text);
-      pan(img, index % 2 === 1, still());
+      img.style.visibility = '';
       fade(img, before);
     };
     if (img.complete) start();
@@ -91,32 +80,6 @@ export function createPictureView(
       img.addEventListener('error', start, { once: true });
     }
     on.picture?.(file);
-  };
-
-  /** Pans `img` across the stage, from its top (where a band's name is) down to its bottom. */
-  const pan = (img: HTMLImageElement, mirrored: boolean, reduced: boolean) => {
-    const w = stage.clientWidth || 1280;
-    const h = stage.clientHeight || 800;
-    const iw = img.naturalWidth || DEFAULT_SIZE.width;
-    const ih = img.naturalHeight || DEFAULT_SIZE.height;
-    img.style.width = `${iw}px`;
-    img.style.height = `${ih}px`;
-    const cover = Math.max(w / iw, h / ih);
-    /** The transform that shows the picture at `zoom` times cover, with (fx, fy) of its overflow off to the left and top. */
-    const at = (zoom: number, fx: number, fy: number) => {
-      const s = cover * zoom;
-      return `translate(${(w - iw * s) * fx}px, ${(h - ih * s) * fy}px) scale(${s})`;
-    };
-    if (reduced || typeof img.animate !== 'function') {
-      img.style.transform = at(1, 0.5, 0);
-      return;
-    }
-    const [x0, x1] = mirrored ? [0.8, 0.2] : [0.2, 0.8];
-    img.animate([{ transform: at(ZOOM_FROM, x0, 0) }, { transform: at(ZOOM_TO, x1, 1) }], {
-      duration: PAN_MS,
-      easing: 'linear',
-      fill: 'forwards',
-    });
   };
 
   /** Fades `img` in over the pictures `before` it, which go once it is in. */

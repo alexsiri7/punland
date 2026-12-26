@@ -956,8 +956,8 @@ body {
 
 /*
  * The picture view (ui/picture.ts): a zoom on a part of the scene with pictures, such as the Wall
- * of Fame, over the whole game. The picture pans slowly under it, the line said is its caption,
- * and a click anywhere, Escape or Leave closes it.
+ * of Fame, over the whole game. The picture is shown whole and still, the line said is its
+ * caption, and a click anywhere, Escape or Leave closes it.
  */
 .picture-view {
   position: absolute;
@@ -982,11 +982,12 @@ body {
 
 .picture-image {
   position: absolute;
-  top: 0;
-  left: 0;
-  max-width: none;
-  transform-origin: 0 0;
-  will-change: transform;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  /* Beside the picture too, so one fading in covers the one before it. */
+  background: var(--ui-ground);
   user-select: none;
   -webkit-user-drag: none;
 }

@@ -107,6 +107,21 @@ describe('the picture view', () => {
     expect(caption()?.textContent).toBe('And another.');
   });
 
+  it('keeps the picture before in sight until the next one has loaded', () => {
+    const { view, send, caption } = mount();
+    send({ type: 'zoomed', hotspot: 'fame' });
+    send({ type: 'said', line: 'First band.', by: 'player' });
+    // jsdom fetches no pictures: each has loaded once the test says so.
+    view.element.querySelector('img')!.dispatchEvent(new Event('load'));
+    send({ type: 'said', line: 'Second band.', by: 'player' });
+    const [first, second] = Array.from(view.element.querySelectorAll('img'));
+    expect(first!.style.visibility).toBe('');
+    expect(second!.style.visibility).toBe('hidden');
+    second!.dispatchEvent(new Event('load'));
+    expect(second!.style.visibility).toBe('');
+    expect(caption()?.textContent).toBe('Second band.');
+  });
+
   it.each([
     ['a click', (el: HTMLElement) => el.click()],
     ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],

@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { clickHotspot, content, continueGame, game, seedSave } from './play';
 
 // The picture view (presentation/ui/picture.ts): looking at The Three Crows' Wall of Fame zooms in
-// on its band pictures, panning slowly across each while its line is the caption. A click,
+// on its band pictures, each whole and still while its line is the caption. A click,
 // Escape or Leave goes back, and while it is open nothing else in the room takes a click.
 
 const STATS = { followers: 0, musicians: 0, practice: 0, instruments: 1 };
@@ -38,21 +38,12 @@ test('Looking at the Wall of Fame opens its pictures, and Escape closes them', a
   // All of them are fetched once the view opens, so each is ready when its line comes.
   await expect.poll(() => pictures.length).toBeGreaterThanOrEqual(4);
 
-  // The picture pans: a moment later the same picture is drawn somewhere else.
-  const sample = () =>
-    page.evaluate(() => {
-      const img = document.querySelector<HTMLImageElement>('.picture-view img:last-of-type');
-      return { picture: document.querySelector<HTMLElement>('#game')?.dataset.picture, transform: img ? getComputedStyle(img).transform : '' };
-    });
-  await expect
-    .poll(async () => {
-      const before = await sample();
-      await page.waitForTimeout(400);
-      const after = await sample();
-      return after.picture === before.picture && after.transform !== before.transform;
-    })
-    .toBe(true);
-  await page.screenshot({ path: test.info().outputPath('wall-of-fame-mid-pan.png') });
+  // The picture is whole and stays still while its line is up (Alex's report, 2026-12-26: no slow pan).
+  const image = view(page).locator('img').last();
+  await expect(image).toHaveCSS('object-fit', 'contain');
+  await expect(image).toHaveCSS('transform', 'none');
+  expect(await image.boundingBox()).toEqual(await view(page).boundingBox());
+  await page.screenshot({ path: test.info().outputPath('wall-of-fame-still.png') });
 
   await page.keyboard.press('Escape');
   await expect(view(page)).toBeHidden();
