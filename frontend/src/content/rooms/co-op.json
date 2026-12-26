@@ -2323,6 +2323,13 @@
       ],
       "effects": [
         {
+          "move": "eggy-pop",
+          "to": {
+            "x": -3.55,
+            "z": -1.95
+          }
+        },
+        {
           "wait": 800
         },
         {
@@ -2345,6 +2352,13 @@
           "say": "Afternoon, officer. Just popping in for a sachet of vinegar—",
           "by": "pub-regular-fox",
           "gesture": "wave"
+        },
+        {
+          "move": "eggy-pop",
+          "to": {
+            "x": -4.35,
+            "z": -1.6
+          }
         },
         {
           "face": {

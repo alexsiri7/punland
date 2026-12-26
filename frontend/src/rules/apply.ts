@@ -3550,7 +3550,17 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
   const { away: _, seated: __, lying: ___, ...entered } = endTalk(endChat(next, events));
-  return { ...entered, room: place.room, at, walk: null, visited };
+  return { ...entered, room: place.room, at, walk: null, visited, placed: backOnRounds(state.placed, place.room, room) };
+}
+
+/**
+ * Where the entities a `move` left stand, as the room `id` is come into: a character with rounds
+ * (`patrol`) there is back on them, since a move ends them for that visit only.
+ */
+function backOnRounds(placed: GameState['placed'], id: string, room: Room): GameState['placed'] {
+  const keys = new Set(room.hotspots.filter((h) => 'entity' in h.target && h.target.patrol).map((h) => `${id}/${h.id}`));
+  if (!Object.keys(placed).some((key) => keys.has(key))) return placed;
+  return Object.fromEntries(Object.entries(placed).filter(([key]) => !keys.has(key)));
 }
 
 /** The item goes into the inventory, and counts as picked up for good. */
