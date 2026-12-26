@@ -167,6 +167,8 @@ interface GameState {
 
 `Command` and `GameEvent` are types in `domain/commands.ts`, so presentation can send the one and draw the other without importing `rules/`; `rules/` re-exports them with `apply`.
 
+`rules/apply.ts` is the reducer. Decisions that only read the state live beside it and never import it: `rules/band.ts` (each member's mood, neglect and settling in, the rival's standing, and what the week director may do) and `rules/weekClose.ts` (a closing week's moves and news, from the director's proposal or the fallback, and the Show Night recap's lines). `apply.ts` `finalizeWeekClose` applies what they decide.
+
 ```ts
 type Command =
   | { type: 'walk'; to: FloorPoint }                       // a floor click; the rules clamp it to the floor
