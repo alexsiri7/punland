@@ -102,6 +102,7 @@ import {
   namesIn,
   nearestFree,
   nearestWalkable,
+  onRounds,
   placedAt,
   walkPath,
   type WalkSpace,
@@ -3416,7 +3417,7 @@ function characterWay(content: Content, state: GameState, hotspot: string, a: Fl
   if (floor.length < 3) return [{ ...b }];
   const room = roomOf(content, state.room);
   const around = room.hotspots
-    .filter((h) => h.id !== hotspot && 'entity' in h.target && !h.target.patrol && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => h.id !== hotspot && 'entity' in h.target && !onRounds(state, state.room, h) && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!state.hidden) around.push(footprint(space.to(state.at)));
   const onA = insidePolygon(a, floor);
@@ -3550,7 +3551,17 @@ function arrive(content: Content, state: GameState, place: Place, events: GameEv
   if (room.world !== from) events.push({ type: 'worldChanged', world: room.world });
   const visited = next.visited.includes(place.room) ? next.visited : [...next.visited, place.room];
   const { away: _, seated: __, lying: ___, ...entered } = endTalk(endChat(next, events));
-  return { ...entered, room: place.room, at, walk: null, visited };
+  return { ...entered, room: place.room, at, walk: null, visited, placed: backOnRounds(state.placed, place.room, room) };
+}
+
+/**
+ * Where the entities a `move` left stand, as the room `id` is come into: a character with rounds
+ * (`patrol`) there is back on them, since a move ends them for that visit only.
+ */
+function backOnRounds(placed: GameState['placed'], id: string, room: Room): GameState['placed'] {
+  const keys = new Set(room.hotspots.filter((h) => 'entity' in h.target && h.target.patrol).map((h) => `${id}/${h.id}`));
+  if (!Object.keys(placed).some((key) => keys.has(key))) return placed;
+  return Object.fromEntries(Object.entries(placed).filter(([key]) => !keys.has(key)));
 }
 
 /** The item goes into the inventory, and counts as picked up for good. */
@@ -4051,7 +4062,7 @@ function obstacles(content: Content, state: GameState): FloorPoint[][] {
   const space = walkSpace(room.units);
   return room.hotspots
     // A character on its rounds, serving, or coming and going is not where its hotspot stands it: the player walks past it.
-    .filter((h) => 'entity' in h.target && !h.target.patrol && !h.target.serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => 'entity' in h.target && !onRounds(state, state.room, h) && !h.target.serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
 }
 
@@ -4096,7 +4107,7 @@ function talkingSpot(
   const blockers: FloorPoint[] = [];
   for (const h of room.hotspots) {
     if (h.id === hotspot.id || !('entity' in h.target) || !content.characters[h.target.entity]) continue;
-    if (h.target.patrol || h.target.serves || isVisitingHotspot(room, h) || !isPresent(content, state, h)) continue;
+    if (onRounds(state, state.room, h) || h.target.serves || isVisitingHotspot(room, h) || !isPresent(content, state, h)) continue;
     blockers.push(placedAt(state, state.room, h.id, h.target.at));
   }
   if (bystanders) blockers.push(...bystanders);
@@ -4170,7 +4181,7 @@ function clearOfCharacters(content: Content, state: GameState, point: FloorPoint
   const room = roomOf(content, state.room);
   const characters = room.hotspots
     .filter((h) => 'entity' in h.target && Boolean(content.characters[h.target.entity]))
-    .filter((h) => !(h.target as { patrol?: unknown }).patrol && !(h.target as { serves?: unknown }).serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
+    .filter((h) => !onRounds(state, state.room, h) && !(h.target as { serves?: unknown }).serves && !isVisitingHotspot(room, h) && isPresent(content, state, h))
     .map((h) => standingOn(state, h, space));
   if (!characters.some((o) => insideObstacle(at, o))) return point;
   const around = obstacles(content, state).filter((o) => !insideObstacle(space.to(state.at), o));
