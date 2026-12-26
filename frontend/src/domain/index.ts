@@ -45,6 +45,7 @@ export {
   isChatterKey,
   pickChatter,
 } from './chatter';
+export { alongPath, CREEP_NEAR_M, CREEP_PACE, creepPath, type CreepWay, creepWay } from './creep';
 export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
 export { hasShuffledSockets, SOCKET_PLACEHOLDER, shuffledShapes, socketsNamed, withSocketShapes, withSockets } from './sockets';
 export { LINEUP_PLACEHOLDER, LINEUP_SIZE, lineupOf, lineupsNamed, NOBODY_ELSE, sayList, withLineup } from './lineup';
@@ -222,6 +223,7 @@ export {
   type PropStateChange,
   type RoomCall,
   type RoomChatter,
+  type RoomCreep,
   type RoomProp,
   type SeatId,
   type PromptOption,
