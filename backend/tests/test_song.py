@@ -270,6 +270,21 @@ def test_memories_song_returns_lines_score_and_digit_free_reason(
     assert data["story_so_far"] == {"done": ["Meet the crows"], "carrying": ["Guitar"]}
 
 
+def test_the_lyrics_are_told_what_each_memory_is_about_how_it_felt_and_who_it_is_for() -> None:
+    # Requirement: The three aspects of a song (schema 1.109). They reach the model as data; a
+    # memory without them is sent as before.
+    model = Songwriter(SCORED_SONG)
+    aspects = {"topic": "The guitar", "feeling": "hopeful", "listener": "crowd"}
+    with client(model) as c:
+        res = compose_memories(c, memories=[{**MEMORIES[0], **aspects}, *MEMORIES[1:]])
+    assert res.status_code == 200
+    [(messages, _)] = model.calls
+    first, second, _third = json.loads(messages[1]["content"])["memories"]
+    assert {k: first[k] for k in aspects} == aspects
+    assert not aspects.keys() & second.keys()
+    assert "speak to that listener" in messages[0]["content"]
+
+
 def test_memories_song_drops_reason_containing_digits() -> None:
     leaky = json.dumps(
         {

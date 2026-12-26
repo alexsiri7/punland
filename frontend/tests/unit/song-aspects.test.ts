@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+import { loadContent, validateContent } from '../../src/content';
+import {
+  dreamSongReaction,
+  type GameState,
+  learnedAspects,
+  memoryAspects,
+  memoryGlow,
+  memorySongPicks,
+  newGame,
+  SONG_QUALITY_FACTOR,
+  songFit,
+  songMasterCritique,
+} from '../../src/domain';
+import { apply } from '../../src/rules';
+import { files } from './fixtures/content';
+
+// Worlds spec, "The three aspects of a song" (schema 1.109).
+
+const content = loadContent();
+const ALL = ['song-topic', 'song-feeling', 'song-listener'];
+const GUITAR = ['mem-coach', 'mem-last-string', 'mem-mayor'];
+
+/** The story's memories. */
+const memories = Object.values(content.knowledge).filter((k) => k.memory !== undefined);
+
+/** Every three of `ids`. */
+function threes(ids: readonly string[]): string[][] {
+  return ids.flatMap((a, i) => ids.slice(i + 1).flatMap((b, j) => ids.slice(i + j + 2).map((c) => [a, b, c])));
+}
+
+describe('the three aspects of a song', () => {
+  it('The dream shows only what the player has learned to weigh', () => {
+    expect(memoryAspects(content, [], 'mem-coach')).toEqual([{ aspect: 'topic' }, { aspect: 'feeling' }, { aspect: 'listener' }]);
+    expect(memoryAspects(content, ['song-topic'], 'mem-coach')[0]).toEqual({ aspect: 'topic', value: 'The guitar' });
+    expect(memoryAspects(content, ALL, 'mem-coach').map((r) => r.value)).toEqual(['The guitar', 'Hopeful', 'The crowd']);
+    expect(memoryGlow(content, ['song-topic'], 'mem-coach')).toBeUndefined();
+    expect(memoryGlow(content, ['song-feeling'], 'mem-coach')).toBe('hopeful');
+  });
+
+  it('An aspect no knowledge teaches is always seen', () => {
+    const knowledge = Object.fromEntries(Object.entries(content.knowledge).filter(([, k]) => k.aspect !== 'listener'));
+    expect([...learnedAspects({ ...content, knowledge }, [])]).toEqual(['listener']);
+  });
+
+  it('The best song has one topic, three feelings and one listener', () => {
+    expect(songFit(content, GUITAR)).toEqual({ topic: 3, feelings: true, listener: true, score: 5 });
+    // The guitar for one person among songs for the crowd.
+    expect(songFit(content, ['mem-coach', 'mem-last-string', 'mem-jimi-axe'])).toMatchObject({ topic: 3, listener: false, score: 4 });
+    // The last string and the stolen song are both angry.
+    expect(songFit(content, ['mem-coach', 'mem-last-string', 'mem-stolen-song'])).toMatchObject({ topic: 2, feelings: false, score: 3 });
+    expect(songFit(content, [...GUITAR].reverse())?.score).toBe(5);
+  });
+
+  it('Every memory has all three aspects, and each act has a best song to find', () => {
+    expect(memories.length).toBeGreaterThan(20);
+    for (const k of memories) expect(memoryAspects(content, ALL, k.id).every((r) => r.value), k.id).toBe(true);
+    const best = (ids: string[]) => threes(ids).filter((picks) => songFit(content, picks)!.score === 5);
+    expect(best(['mem-coach', 'mem-map', 'mem-crows', 'mem-last-string', 'mem-mayor', 'mem-stolen-song'])).toEqual([GUITAR]);
+    expect(best(['mem-map', 'mem-first-show', 'mem-milk', 'mem-closing-up', 'mem-first-follower']).length).toBeGreaterThan(0);
+    expect(best(['mem-glasses', 'mem-time-out', 'mem-detectives', 'mem-stormed-out', 'mem-lost-him', 'mem-old-songs']).length).toBeGreaterThan(0);
+  });
+
+  it('The game scores the song by the aspects, whatever the model makes of it', () => {
+    const state: GameState = {
+      ...newGame(content),
+      room: 'dream',
+      known: GUITAR,
+      composing: { need: 3, candidates: GUITAR, picks: GUITAR, effects: [], hotspot: null, asked: true, memories: true, quality: 'lyrics' as never },
+    };
+    const { state: sung } = apply(content, state, { type: 'songComposed', lines: ['a', 'b', 'c', 'd'], score: 1, reason: 'They clash.' });
+    expect(sung.song).toMatchObject({ score: 5, source: 'model', lines: ['a', 'b', 'c', 'd'] });
+    expect(sung.song!.reason).not.toContain('clash');
+    expect(sung.stats.lyrics! - (state.stats.lyrics ?? 0)).toBe(5 * SONG_QUALITY_FACTOR);
+  });
+
+  it('The Song Master names what is weakest and never the memory to use instead', () => {
+    const said = (picks: string[]) =>
+      songMasterCritique(content, { act: '2', known: memories.map((k) => k.id), song: { picks, memories: picks, lines: ['x'], score: songFit(content, picks)!.score } });
+    for (const picks of threes(memories.map((k) => k.id as string))) {
+      const line = said(picks);
+      expect(line).not.toMatch(/\d|undefined|excellent/);
+      for (const k of memories) if (!picks.includes(k.id)) expect(line).not.toContain(`"${k.memory!.name}"`);
+    }
+    expect(said(['mem-coach', 'mem-mayor', 'mem-milk'])).toContain('"Milk on the house" is the neighbour');
+    expect(said(['mem-coach', 'mem-last-string', 'mem-jimi-axe'])).toMatch(/who are you singing it to/);
+    expect(dreamSongReaction(content, { picks: GUITAR, memories: GUITAR, lines: ['x'], score: 5 })).toMatch(/clicked into one song/);
+  });
+
+  it('sends the aspects with the memories, for the lyrics', () => {
+    expect(memorySongPicks(content, ['mem-coach'])[0]).toMatchObject({ topic: 'The guitar', feeling: 'hopeful', listener: 'crowd' });
+  });
+
+  it('refuses a memory with only some of the aspects, and one of an unknown feeling', () => {
+    const problems = (change: (memory: Record<string, unknown>) => void) => {
+      const memory: Record<string, unknown> = { ...content.knowledge['mem-coach']!.memory, model: 'object/guitar' };
+      change(memory);
+      const copy = { ...structuredClone(files), 'content/knowledge.json': { questions: [], knowledge: [{ id: 'm', fact: 'F', memory }] } };
+      return validateContent(copy).map((i) => i.message);
+    };
+    expect(problems(() => {})).toEqual([]);
+    expect(problems((m) => delete m.listener)).toEqual(['needs a topic, a feeling and a listener, or none of them']);
+    expect(problems((m) => (m.feeling = 'peckish')).join()).toContain('must be one of "hopeful"');
+  });
+});
+
+describe('who teaches the aspects', () => {
+  const songs = ['song-topic', 'song-feeling', 'song-listener'];
+  const learns = (effects: readonly object[]) => effects.flatMap((e) => ('learn' in e && songs.includes(e.learn as string) ? [e.learn] : []));
+
+  it('The Song Master teaches the topic in his lesson, and the row at the end of Act 2 the rest', () => {
+    const scenes = content.rooms.flat!.onStart!.map((r) => learns(r.effects)).filter((l) => l.length > 0);
+    expect(scenes).toEqual(expect.arrayContaining([['song-topic'], ['song-feeling', 'song-listener']]));
+    expect(scenes).toHaveLength(2);
+  });
+
+  it('A save from before the aspects has the topic by its next song, and all three from Act 3 on', () => {
+    const book = content.rooms.dream!.hotspots.find((h) => h.id === 'songbook')!;
+    const byAct = book.interactions.filter((i) => i.effects.some((e) => 'compose' in e)).map((i) => [JSON.stringify(i.when), learns(i.effects)]);
+    expect(byAct).toHaveLength(3);
+    for (const [when, learned] of byAct) expect(learned).toEqual((when as string).includes('"act":"3"') ? songs : ['song-topic']);
+  });
+
+  it('Nina teaches the listener when asked, after the lesson', () => {
+    const trigger = content.characters.bartender!.triggers!.find((t) => t.id === 'song-listener')!;
+    expect(trigger.ask).toBe('What makes a song stay with you?');
+    expect(trigger.onFire[0]!.effects).toEqual([{ learn: 'song-listener' }]);
+  });
+
+  it('The Song Master teaches the feelings the first time they meet in the Co-op', () => {
+    const lessons = content.rooms['co-op']!.onStart!.filter((r) => r.effects.some((e) => 'learn' in e && e.learn === 'song-feeling'));
+    expect(lessons).toHaveLength(1);
+    expect(lessons[0]!.when).toContainEqual({ not: { known: 'song-feeling' } });
+  });
+});

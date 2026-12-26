@@ -1673,6 +1673,51 @@
           "line": "Goodnight, kid. Come back tomorrow. Milktini's on the house.",
           "useItem": "empty-glass",
           "ask": "Goodnight — time to go."
+        },
+        {
+          "id": "song-listener",
+          "condition": "the cat has asked you what makes a song stay with you, and you have told him the ones that do know who they are singing to: a whole room, one person, or just the singer himself",
+          "when": [
+            {
+              "not": {
+                "known": "song-listener"
+              }
+            },
+            {
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
+            },
+            {
+              "flag": "song-lesson"
+            },
+            {
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "flag": "band-name-asked"
+                }
+              ]
+            }
+          ],
+          "onFire": [
+            {
+              "effects": [
+                {
+                  "learn": "song-listener"
+                }
+              ]
+            }
+          ],
+          "line": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing.",
+          "ask": "What makes a song stay with you?"
         }
       ],
       "pronouns": "she",
@@ -2801,7 +2846,7 @@
       "knows": [
         "sm-is-rat"
       ],
-      "playerObjective": "learn why his latest dreamed song worked or clashed, and how to pair three memories for a stronger song next time",
+      "playerObjective": "learn why his latest dreamed song worked or clashed, and what to weigh when he picks three memories next time",
       "briefs": [
         {
           "when": [
@@ -2809,7 +2854,7 @@
               "act": "2"
             }
           ],
-          "text": "You are browsing the Co-op aisles for cheese, holding a small basket, when the cat from Literal Village comes up to ask about his songwriting. You are wry and hard to impress, you call everyone kid, and you care about real songwriting craft: three memories that share an emotional thread instead of three random moments tossed together."
+          "text": "You are browsing the Co-op aisles for cheese, holding a small basket, when the cat from Literal Village comes up to ask about his songwriting. You are wry and hard to impress, you call everyone kid, and you care about real songwriting craft: a song sticks to one thing, and its three memories each feel different, or it is only weather."
         },
         {
           "when": [
@@ -2820,7 +2865,7 @@
               "flag": "wrote-act2-song"
             }
           ],
-          "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and suggest a concrete memory or feeling to pair next time he lies down to dream. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece—even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
+          "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and say what the song lacks (one topic, feelings that change, somebody it is sung to) as your notes have it, never which memory to use instead. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece—even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
         }
       ],
       "pronouns": "he"

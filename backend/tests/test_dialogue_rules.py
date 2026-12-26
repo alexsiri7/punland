@@ -141,6 +141,7 @@ def test_character_content_loads() -> None:
         "thanked-bartender",
         "told-her-name",
         "said-goodnight",
+        "song-listener",
     ]
     # The Mayor asks for a flat key and gives her approval for it, and the music shop's owner
     # strings the guitar with a hair of her mane and hands it back once paid, by their triggers.

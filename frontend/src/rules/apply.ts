@@ -85,6 +85,7 @@ import {
   memoryHotspot,
   memorySongPicks,
   memoryTagScore,
+  songFit,
   sameMemories,
   type Song,
   SONG_QUALITY_FACTOR,
@@ -3300,12 +3301,14 @@ function composed(
       Object.hasOwn(content.knowledge, id) && content.knowledge[id]!.memory ? [content.knowledge[id]!.memory!] : [],
     );
     const finalLines = modelOk ? given : fallbackMemorySong(content, composing.picks);
-    const finalScore = modelOk ? score : memoryTagScore(pickedMemories);
+    // By what the player can see of the memories (schema 1.109), not what the model makes of them.
+    const fit = songFit(content, composing.picks);
+    const finalScore = fit?.score ?? (modelOk ? score : memoryTagScore(pickedMemories));
     const source: SongSource = modelOk ? 'model' : 'fallback';
     const cleanReason =
       typeof reason === 'string' && reason.trim() && !/\d/.test(reason) ? reason.trim().slice(0, 240) : undefined;
     const finalReason =
-      (modelOk ? cleanReason : undefined) ??
+      (modelOk && !fit ? cleanReason : undefined) ??
       fallbackSongReason(content, state.known, composing.picks, finalScore);
     const previous = state.songs ?? (state.song ? [state.song] : []);
     const repeat = previous.some((s) => s.memories !== undefined && sameMemories(s.memories, composing.picks));

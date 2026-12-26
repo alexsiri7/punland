@@ -166,8 +166,10 @@ export interface Manifest {
  * And 107 `smoke`: a cloud hides hotspots of the room while they change, then clears.
  * And 108 a room's `creeps`: one of its characters creeps up behind another while the player talks
  * with that one, over and over, while its `when` holds.
+ * And 109 a memory's `topic`, `feeling` and `listener`, which a song is scored by, and a knowledge
+ * item's `aspect`: knowing it, the player sees that aspect of each memory in the dream.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 108 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 109 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

@@ -399,6 +399,30 @@
         }
       ],
       "text": "The cat has found out: An anonymous VIP client buys all the Co-op's cheese: every night a twenty-kilo sack of it is packed in the Co-op and taken to their flat."
+    },
+    {
+      "when": [
+        {
+          "known": "song-topic"
+        }
+      ],
+      "text": "The cat has found out: A good song sticks to one thing: the Song Master says a song about everything is a shopping list."
+    },
+    {
+      "when": [
+        {
+          "known": "song-feeling"
+        }
+      ],
+      "text": "The cat has found out: A good song changes how it feels as it goes: the Song Master says a song in one mood is only weather."
+    },
+    {
+      "when": [
+        {
+          "known": "song-listener"
+        }
+      ],
+      "text": "The cat has found out: A good song knows who it is sung to: a whole room, one person, or whoever is singing it."
     }
   ]
 }

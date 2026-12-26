@@ -14,6 +14,7 @@ import {
   type Expression,
   type FloorPoint,
   isTownClockPaused,
+  memoryGlow,
   isVisitingHotspot,
   type ModelId,
   orderedStagePerformers,
@@ -33,7 +34,7 @@ import {
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
 import type { AnimationName, BandPage, Renderer, SceneEntity, SceneView } from '../presentation/renderer';
-import { SCENE_WIDTH } from '../presentation/theme';
+import { feelingGlow, SCENE_WIDTH } from '../presentation/theme';
 import { type CharacterAiStore, type DevStore, type DialogueBackend, type ChatLine, type FeedbackSender, mountUi, openChatEditor, type PlayLog, warningList } from '../presentation/ui';
 import { animate, ONCE_MS } from './animation';
 import { frameShots } from './framing';
@@ -101,6 +102,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         (h.memoryModel !== undefined
           ? h.memoryModel.startsWith('character/')
           : Object.hasOwn(content.characters, target.entity));
+      const glow = h.memoryModel !== undefined ? memoryGlow(content, state.known, h.memory!) : undefined;
       const memoryPose = isMemoryCharacter ? state.composing?.poses?.[h.memory!] : undefined;
       const pose = restClip(session, target.entity, target.pose ?? memoryPose);
       // Moved by a cutscene, it faces the way it walked there, not its `faces`.
@@ -124,6 +126,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
+        ...(glow !== undefined && { glow: feelingGlow[glow] }),
         ...(restPose !== undefined && { pose: restPose }),
         ...(seat !== undefined && { seat }),
         ...(faces && seat === undefined && { faces }),

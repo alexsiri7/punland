@@ -1445,6 +1445,41 @@
         }
       ],
       "line": "Goodnight, kid. Come back tomorrow. Milktini's on the house."
+    },
+    {
+      "id": "song-listener",
+      "condition": "the cat has asked you what makes a song stay with you, and you have told him the ones that do know who they are singing to: a whole room, one person, or just the singer himself",
+      "when": [
+        {
+          "not": {
+            "known": "song-listener"
+          }
+        },
+        {
+          "any": [
+            {
+              "act": "1"
+            },
+            {
+              "act": "2"
+            }
+          ]
+        },
+        {
+          "flag": "song-lesson"
+        },
+        {
+          "any": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "band-name-asked"
+            }
+          ]
+        }
+      ],
+      "line": "The ones that know who they're singing to, kid. A whole room, one person at the bar, or just yourself. The rest I've forgotten by closing."
     }
   ],
   "goals": [

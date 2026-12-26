@@ -181,8 +181,41 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 - WHEN the player opens the dream again (such as via a `write` action at their place to stay)
 - THEN every known memory is available to add again, and `sing` sings the latest song
 
+### Requirement: The three aspects of a song
+A memory MAY say its `topic`, its `feeling` and its `listener` (the crowd, one person, or the player himself), all three or none (schema 1.109). A knowledge item MAY teach one of them with `aspect`: the dream SHALL show an aspect of a memory only once the player knows an item that teaches it, and always when no item does.
+
+#### Scenario: The dream shows only what the player has learned
+- GIVEN the player knows a song sticks to one topic, and nothing of feelings or listeners
+- WHEN the player clicks a memory in the dream
+- THEN its card says what it is about, and "?" for how it feels and who it is for
+
+#### Scenario: Memories glow with their feelings
+- GIVEN the player has learned that feelings matter in a song
+- WHEN the memories stand in the dream
+- THEN each has a light round it in the colour of its feeling, and its card shows the same colour by the feeling's name
+
+### Requirement: Townsfolk teach what to weigh in a song
+In Tune Story the Song Master SHALL teach the topic in his Act 1 lesson and the feeling the first time Paws meets him in the Co-op, and the bartender SHALL teach the listener when asked. From the row with the Song Master at the end of Act 2 on, Paws SHALL know all three.
+
+#### Scenario: The lesson in the Co-op
+- GIVEN Paws has never talked feelings with the Song Master
+- WHEN he meets him in the Co-op in Act 2
+- THEN the Song Master tells him a song in one mood is only weather, and the feelings show in the dream from then on
+
+#### Scenario: Asking the bartender
+- GIVEN Paws has had the Song Master's lesson
+- WHEN he asks the bartender what makes a song stay with her
+- THEN she says the ones that know who they are singing to, and the listeners show in the dream from then on
+
+### Requirement: A song is scored by its aspects
+A song of three memories with aspects SHALL be scored from 1 to 5 by the game from them alone, whatever the model answers: one topic, a different feeling in each, and one listener. Nothing in the dream or in the Song Master's advice SHALL name the memory to use instead.
+
+#### Scenario: The best song
+- WHEN the player writes a song from three memories with one topic, three different feelings and one listener
+- THEN the song has the highest score, whatever the model makes of it
+
 ### Requirement: Song quality from memory coherence
-A memories song SHALL be scored 1 to 5 for how well its three memories hang together by the model on a fixed rubric, or, when the model fails or answers out of shape, deterministically from their affinity tags with lyrics from their authored lines. The score times a tunable factor SHALL be added to `compose.quality` and never shown as a number; repeating the same three memories SHALL add nothing.
+A song of memories without the three aspects SHALL be scored 1 to 5 for how well its three memories hang together by the model on a fixed rubric, or, when the model fails or answers out of shape, deterministically from their affinity tags with lyrics from their authored lines. The score times a tunable factor SHALL be added to `compose.quality` and never shown as a number; repeating the same three memories SHALL add nothing.
 
 #### Scenario: The AI scores memory coherence into a stat
 - GIVEN a `compose` with `memories: true` and `quality` naming a stat

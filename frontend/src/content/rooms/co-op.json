@@ -2565,8 +2565,96 @@
         },
         {
           "not": {
+            "known": "song-feeling"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "learn": "sm-is-rat"
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "song-master"
+        },
+        {
+          "say": "Kid. Don't look at the basket. A rat's allowed four kinds of cheese.",
+          "by": "song-master",
+          "gesture": "smug"
+        },
+        {
+          "say": "I heard your song through the wall. Tell me, how did it feel?",
+          "by": "song-master"
+        },
+        {
+          "say": "Good?"
+        },
+        {
+          "say": "All the way through? That's not a song, kid. That's weather. Laugh in it, sulk in it, slam a door in it. Then I'll put the cheese down and listen.",
+          "by": "song-master",
+          "gesture": "shrug"
+        },
+        {
+          "learn": "song-feeling"
+        },
+        {
+          "set": "sm-advice",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "band-name-asked"
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "sm-advice"
+              }
+            },
+            {
+              "ago": {
+                "flag": "sm-advice"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
             "flag": "wrote-act2-song"
           }
+        },
+        {
+          "known": "song-feeling"
         }
       ],
       "effects": [
@@ -2644,6 +2732,9 @@
               "of": "day"
             }
           ]
+        },
+        {
+          "known": "song-feeling"
         }
       ],
       "effects": [

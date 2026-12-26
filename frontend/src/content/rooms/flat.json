@@ -748,6 +748,12 @@
           "sound": "sfx/door"
         },
         {
+          "learn": "song-feeling"
+        },
+        {
+          "learn": "song-listener"
+        },
+        {
           "set": "fought-song-master",
           "to": true
         },
@@ -897,7 +903,11 @@
           "say": "So where do I get one of my own?"
         },
         {
-          "say": "Not from me. Not from the radio. From what happens to you. A song is a dream, a problem and a rhyme.",
+          "say": "Not from me. Not from the radio. From what happens to you. And stick to one thing: a song about everything is a shopping list.",
+          "by": "song-master"
+        },
+        {
+          "say": "A song is a dream, a problem and a rhyme.",
           "by": "song-master"
         },
         {
@@ -961,6 +971,9 @@
         },
         {
           "take": "lesson-flyer"
+        },
+        {
+          "learn": "song-topic"
         },
         {
           "set": "song-lesson",
