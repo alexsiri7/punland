@@ -134,14 +134,16 @@ export const OFFERS_NOTE = 'You can still show or ask for what you need.';
 /** The most replies offered at once (Alex 2026-12-21): more is a wall of chips to read. */
 export const MAX_SUGGESTIONS = 4;
 
-type Suggestion = readonly [string, () => void, (string | undefined)?, ('aside' | 'hint' | undefined)?];
+type Suggestion = readonly [string, () => void, (string | undefined)?, ('aside' | 'gossip' | 'hint' | undefined)?];
 
 /**
  * The replies and buttons to offer, at most MAX_SUGGESTIONS, in their order. What moves the talk
  * on keeps its place first: what the character holds or a deal's face (`shows`), then a reply that
  * shows an item, then a goodbye (every turn offers one), then plain replies in the order given.
  * A hint never takes their place: one comes before the replies that only add colour (`aside`),
- * and more only fill what room is left.
+ * and more only fill what room is left. Of the questions half the town could answer (`gossip`), the
+ * last gives way to the first reply of the character's own (`aside`), so street talk never crowds out
+ * what only this character has to say.
  */
 export function suggested(replies: readonly Suggestion[], shows: readonly Suggestion[]): readonly Suggestion[] {
   const all = [...replies, ...shows];
@@ -161,6 +163,12 @@ export function suggested(replies: readonly Suggestion[], shows: readonly Sugges
       .slice(0, MAX_SUGGESTIONS)
       .map(({ i }) => i),
   );
+  const gossip = all.flatMap((s, i) => (s[3] === 'gossip' && kept.has(i) ? [i] : []));
+  const own = all.findIndex((s) => s[3] === 'aside');
+  if (gossip.length > 1 && own >= 0 && !kept.has(own)) {
+    kept.delete(gossip.at(-1)!);
+    kept.add(own);
+  }
   return all.filter((_, i) => kept.has(i));
 }
 
@@ -950,7 +958,7 @@ export function createDialoguePanel(
           const shown = option.show === undefined ? undefined : carriedItem(option.show);
           if (shown !== undefined) return [sub(option.text), () => void showItem(shown, option.text), `Show: ${itemName(shown)}`];
           if (option.leave === true && !staying()) return [sub(option.text), () => leaveConversation(sub(option.text)), 'Leave'];
-          return [sub(option.text), () => void reply(option.text), undefined, option.aside ? 'aside' : undefined];
+          return [sub(option.text), () => void reply(option.text), undefined, option.aside ? 'aside' : option.gossip ? 'gossip' : undefined];
         });
     // With the AI too, a deal's face stays in reach as a button (#608): "Will you join my band?"
     // asked of a musician, and Ask to join once they are ready, not left to free typing.

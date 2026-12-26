@@ -26,6 +26,8 @@ export interface DialogueOption {
   show?: string;
   /** A written question that only adds colour: with more to offer than fits, it gives way first, to a hint too. */
   aside?: boolean;
+  /** A question any of several townsfolk can answer (spread knowledge): with more to offer than fits, the last one gives way to what only this character talks about. */
+  gossip?: boolean;
 }
 
 /** Persistent per-NPC relational attitude toward Paws across turns and return visits. */
