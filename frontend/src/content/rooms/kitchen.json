@@ -516,7 +516,7 @@
           "verb": "look",
           "when": [
             {
-              "flag": "gordon-demanded-plate"
+              "act": "1"
             },
             {
               "not": {
@@ -527,11 +527,16 @@
               "not": {
                 "has": "dirty-plate"
               }
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
             }
           ],
           "effects": [
             {
-              "say": "A mountain of plates, every one caked in last night's gravy. An omelette needs a plate."
+              "say": "A mountain of plates, every one caked in last night's gravy."
             },
             {
               "give": "dirty-plate"

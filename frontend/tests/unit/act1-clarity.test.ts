@@ -283,6 +283,21 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(state.inventory.carried).toContain('clean-plate');
   });
 
+  it('offers a dirty plate at the sink all through the omelette job, and only then', () => {
+    const base = newGame(content);
+    const sink = (over: Partial<GameState>) =>
+      play({ ...base, act: '1', room: 'kitchen', at: { ...content.rooms.kitchen!.start }, ...over }, [{ type: 'activate', hotspot: 'sink' }]).state.inventory.carried;
+    const pan = { carried: ['omelette-pan'], pickedUp: [] };
+    // Before Gordon says a word, with the omelette in the pan, and after he asked for a plate.
+    expect(sink({})).toContain('dirty-plate');
+    expect(sink({ flags: { ...base.flags, 'chef-briefed': true }, inventory: pan })).toContain('dirty-plate');
+    expect(sink({ flags: { ...base.flags, 'chef-briefed': true, 'gordon-demanded-plate': true }, inventory: pan })).toContain('dirty-plate');
+    // One at a time, none once it is licked clean, and none in a later act.
+    expect(sink({ inventory: { carried: ['dirty-plate'], pickedUp: [] } })).toEqual(['dirty-plate']);
+    expect(sink({ flags: { ...base.flags, 'plate-cleaned': true } })).not.toContain('dirty-plate');
+    expect(sink({ act: '2' })).not.toContain('dirty-plate');
+  });
+
   it('chains Act 1 questions step by step without spoiling later discoveries', () => {
     const base = newGame(content);
     const qIds = (s: GameState) => openQuestions(content, s).map((q) => q.id);
