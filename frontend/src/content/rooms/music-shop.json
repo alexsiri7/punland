@@ -238,7 +238,27 @@
           ],
           "pauseMs": 3000,
           "clip": "use"
-        }
+        },
+        "wears": [
+          {
+            "item": "backstage-pass",
+            "when": [
+              {
+                "act": "3"
+              },
+              {
+                "not": {
+                  "has": "backstage-pass"
+                }
+              },
+              {
+                "not": {
+                  "goal": "get-pass"
+                }
+              }
+            ]
+          }
+        ]
       },
       "walkTo": {
         "x": 1.35,
@@ -934,7 +954,27 @@
         "faces": {
           "x": 2.2,
           "z": -3.5
-        }
+        },
+        "wears": [
+          {
+            "item": "backstage-pass",
+            "when": [
+              {
+                "act": "3"
+              },
+              {
+                "not": {
+                  "has": "backstage-pass"
+                }
+              },
+              {
+                "not": {
+                  "goal": "get-pass"
+                }
+              }
+            ]
+          }
+        ]
       },
       "walkTo": {
         "x": 2.2,

@@ -14,6 +14,7 @@ About 1.40 m to the tip of his curled pea-stem crown.
 Built from scratch every run. Points are in glTF axes, metres: +Y up, facing +Z, his left +X.
 """
 
+import importlib
 import math
 import os
 import sys
@@ -561,6 +562,7 @@ def build_body(body: Body) -> None:
     stacked_peas_inside_pod(body)
     pea_pod_coat(body)
     calyx_and_collar_stem(body)
+    back_pocket(body)
     for side, x in SIDES.items():
         sleeve_and_peas(body, side, x)
         leg_and_oxford(body, side, x)
@@ -1191,6 +1193,112 @@ def calyx_and_collar_stem(body: Body) -> None:
     )
 
 
+#: The back pocket, on his left: its middle's azimuth, its half width there and its height, metres.
+POCKET_ANG = math.radians(148.0)
+POCKET_HALF = 0.096
+POCKET_Y = (0.452, 0.592)
+#: The crew pass out of the pocket: larger than life (1 is object/backstage-pass's own size), to be
+#: read from across the shop when he is up the stepladder.
+PASS_SCALE = 1.4
+
+
+def pocket_point(u: float, y: float, off: float) -> Point:
+    """A point over the pocket: `u` metres across it from its middle, at height `y`, `off` the coat."""
+    w, _front, _back = sample_profile(POD_PROFILE, y)
+    return pod_surface_point(y, POCKET_ANG + u / w, off)
+
+
+def back_pocket(body: Body) -> None:
+    """The pocket the crew pass lives in: a leaf-green patch on the back of the pod with a rolled
+    hem, standing open a finger's width at the top."""
+    y0, y1 = POCKET_Y
+    us = [POCKET_HALF * k for k in (-1, -0.86, -0.5, 0, 0.5, 0.86, 1)]
+    outer, inner = [], []
+    for r in range(5):
+        t = r / 4
+        half = 0.80 + 0.20 * min(1.0, t * 2.2)  # rounded in at the bottom corners
+        row = [
+            pocket_point(u * half, y0 + (y1 - y0) * t, 0.006 + 0.034 * t * (1 - (u / POCKET_HALF) ** 8))
+            for u in us
+        ]
+        back = [pocket_point(u * half, y0 + (y1 - y0) * t, -0.003) for u in us]
+        outer.append(row)
+        inner.append(back)
+    add_solid_sheet(body, outer, inner, "pod", coat_skin, smooth=True, rim_part="pod-stem")
+    hem = [tuple(Vector(p) + Vector((0.0, -0.004, 0.0))) for p in outer[-1]]
+    add_curved_tube(body, hem, [(0.0055, 0.0085)] * len(hem), "pod-stem", coat_skin, sides=5, up_hint=(0.0, 0.0, -1.0))
+
+
+def drop_hidden(prop: Body, below: float) -> None:
+    """Takes off the pass's loose parts nobody sees in the pocket: what is wholly lower than `below`,
+    and what lies on its back, against the coat (a worn thing may have 1,000 triangles)."""
+    todo = set(prop.bm.verts)
+    hidden: list[bmesh.types.BMVert] = []
+    while todo:
+        part, edge = set(), [todo.pop()]
+        while edge:
+            vert = edge.pop()
+            part.add(vert)
+            for near in (e.other_vert(vert) for e in vert.link_edges):
+                if near in todo:
+                    todo.remove(near)
+                    edge.append(near)
+        points = [gltf(v.co) for v in part]
+        if max(p.y for p in points) < below or max(p.z for p in points) < -0.0012:
+            hidden.extend(part)
+    bmesh.ops.delete(prop.bm, geom=hidden, context="VERTS")
+
+
+def pass_in_pocket(rig) -> bpy.types.Object:
+    """The crew pass sticking out of his back pocket (`worn_backstage-pass`, Act 3): the very pass
+    that goes into the bag (backstage-pass.py), face out, tipped, its lanyard hanging down over the
+    pocket. Drawn only while a hotspot says he has it on him."""
+    prop = importlib.import_module("backstage-pass").build(lanyard=False)
+    drop_hidden(prop, below=0.034)
+    y1 = POCKET_Y[1]
+    skin = rigid_skin_at(TORSO_SKIN, (0.0, y1, 0.0))
+    # Out of the coat at the pocket, up along it, and the axis across the card (its face outward).
+    root = Vector(pocket_point(0.0, y1 - 0.052, 0.008))
+    top = Vector(pocket_point(0.0, y1 + 0.130, 0.016))
+    up = (top - root).normalized()
+    out = Vector((math.sin(POCKET_ANG), 0.0, math.cos(POCKET_ANG)))
+    across = up.cross(out).normalized()
+    out = across.cross(up).normalized()
+    tip = math.radians(-9.0)
+    side = across * math.cos(tip) + up * math.sin(tip)
+    rise = up * math.cos(tip) - across * math.sin(tip)
+
+    def place(p: Vector) -> Vector:
+        return root + (side * p.x + rise * p.y + out * p.z) * PASS_SCALE
+
+    for vert in prop.bm.verts:
+        vert.co = blender(place(gltf(vert.co)))
+        for bone, weight in (skin(Vector()) if callable(skin) else {skin: 1.0}).items():
+            if bone not in prop.bones:
+                prop.bones.append(bone)
+            vert[prop.deform][prop.bones.index(bone)] = weight
+    # The lanyard: from the clip's bail, over to the coat's side and down past the pocket in a loop.
+    bail = place(Vector((0.0, 0.170, 0.0)))
+    loop = [
+        tuple(bail),
+        pocket_point(0.045, y1 + 0.178, 0.022),
+        pocket_point(0.092, y1 + 0.120, 0.016),
+        pocket_point(0.108, y1 + 0.020, 0.018),
+        pocket_point(0.108, y1 - 0.110, 0.018),
+        pocket_point(0.096, y1 - 0.196, 0.018),
+        pocket_point(0.074, y1 - 0.216, 0.020),
+        pocket_point(0.056, y1 - 0.190, 0.022),
+        pocket_point(0.060, y1 - 0.090, 0.030),
+        pocket_point(0.082, y1 + 0.030, 0.026),
+        pocket_point(0.074, y1 + 0.110, 0.024),
+        pocket_point(0.036, y1 + 0.160, 0.028),
+        tuple(bail),
+    ]
+    add_curved_tube(prop, loop, [(0.0030, 0.0088)] * len(loop), "gold", skin, sides=4, smooth=False,
+                    up_hint=tuple(out))
+    return prop.finish("worn_backstage-pass", rig.object)
+
+
 def sleeve_and_peas(body: Body, side: str, x: int) -> None:
     """Fresh pea-pod green botanical shoot sleeve with a subtle raised pod seam rib, rolled leafy
     pod cuff opening into a pale inner-pod lining, and plump green peas peeking cleanly out!"""
@@ -1554,6 +1662,8 @@ def main() -> None:
     build_body(body)
     mesh_obj = body.finish("shop-owner-body", rig.object)
     mouth_open = build_mouth_open(rig, materials)
+    worn = pass_in_pocket(rig)
+    worn.hide_render = True
     anchors(rig, BIPED)
     style = Style(stride=0.72, knee=0.82, waddle=3.6)
     clips(rig, BIPED, style)
@@ -1576,6 +1686,15 @@ def main() -> None:
             entity="shop-owner",
         )
         talk_preview(rig, mouth_open, os.path.abspath(args.previews))
+        # Act 3: the crew pass in his back pocket.
+        from lib.preview import turnaround
+
+        worn.hide_render = False
+        folder = os.path.join(os.path.abspath(args.previews), "backstage-pass")
+        os.makedirs(folder, exist_ok=True)
+        rig.play(bpy.data.actions["idle"], 0)
+        turnaround(rig.object, folder, HEIGHT)
+        worn.hide_render = True
 
 
 main()
