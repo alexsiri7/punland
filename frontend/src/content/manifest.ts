@@ -163,8 +163,10 @@ export interface Manifest {
  * And 105 a `ran` condition, for watches: the player has just run in that room.
  * And 106 the `snap` effect: a photo of everyone in the room, shown as an instant print developing.
  * And 107 `smoke`: a cloud hides hotspots of the room while they change, then clears.
+ * And 108 a room's `creeps`: one of its characters creeps up behind another while the player talks
+ * with that one, over and over, while its `when` holds.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 107 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 108 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 

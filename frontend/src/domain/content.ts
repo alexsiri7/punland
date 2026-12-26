@@ -2305,6 +2305,22 @@ export interface Room {
   calls?: RoomCall[];
   /** What characters of the room say to each other, for the player to overhear (schema 1.104). */
   chatter?: RoomChatter[];
+  /** Characters creeping up on the one the player is talking to (schema 1.108). */
+  creeps?: RoomCreep[];
+}
+
+/**
+ * While the player talks with the character of one hotspot, the character of another creeps up
+ * behind its back. As it gets close the one talking turns round, and it strolls on past as if
+ * nothing were the matter, then tries again from the other side, over and over until the chat ends
+ * (schema 1.108, scenes spec "Creeping up during a chat"). Only for show: no rule goes by it.
+ */
+export interface RoomCreep {
+  /** The hotspot of the character who creeps: one who stands still in the room otherwise. */
+  by: HotspotId;
+  /** The hotspot of the character crept up on. */
+  upOn: HotspotId;
+  when?: Condition[];
 }
 
 /**

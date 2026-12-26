@@ -230,6 +230,42 @@ describe("the 3D renderer, close-up", () => {
     expect(at15).toBeCloseTo(at60, 3);
   });
 
+  it("holds the shot while the character looks round at another, and turns it back after", async () => {
+    const r = await Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "scene",
+        entities: [
+          { hotspot: "cop", model: "character/cop", at: { x: 900, y: 560 }, visible: true },
+          { hotspot: "husk", model: "character/cop", at: { x: 1150, y: 540 }, visible: true },
+        ],
+        player: { model: "character/protagonist", at: { x: 400, y: 560 }, visible: true },
+      } as SceneView,
+      fakeModels({ "scene/street": sceneModel, "character/protagonist": character, "character/cop": character }),
+    );
+    const [, cop, husk] = r.scene.children.filter((o) => o.getObjectByName("anchor_head"));
+    /** How far the cop is turned from facing straight at `other`, in radians. */
+    const off = (other: Object3D) => {
+      const way = Math.atan2(other.position.x - cop!.position.x, other.position.z - cop!.position.z) - cop!.rotation.y;
+      return Math.abs(Math.atan2(Math.sin(way), Math.cos(way)));
+    };
+    const player = r.scene.children.filter((o) => o.getObjectByName("anchor_head"))[0]!;
+    r.setCloseUp("cop");
+    r.animate(CUT_MS);
+    r.animate(1000);
+    expect(off(player)).toBeLessThan(0.1);
+    const camera = r.view.getWorldPosition(new Vector3());
+    r.lookRound("cop", "husk");
+    for (let i = 0; i < 20; i++) r.animate(50);
+    expect(off(husk!)).toBeLessThan(0.1);
+    expect(r.view.getWorldPosition(new Vector3()).distanceTo(camera)).toBeLessThan(0.05);
+    r.lookRound("cop", null);
+    r.face("cop", "player");
+    for (let i = 0; i < 20; i++) r.animate(50);
+    expect(off(player)).toBeLessThan(0.1);
+  });
+
   it("zooms in on a hotspot, centred and larger, over the close-up, and back out", async () => {
     const r = await room();
     const before = r.hotspotBounds("cop")!;

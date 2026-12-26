@@ -1549,12 +1549,22 @@ export class Room {
       this.zoomOn === null
     )
       return;
+    if (toward === "player" && this.lookingRound.has(hotspot)) return;
     const object = this.entities.get(hotspot);
     const other = toward === "player" ? this.player : this.entities.get(toward);
     if (!object || !other || this.trips.has(hotspot)) return;
     const step = other.position.clone().sub(object.position);
     if (step.x * step.x + step.z * step.z > 1e-8)
       this.turnCharacter(hotspot, object, Math.atan2(step.x, step.z));
+  }
+
+  /** Who each character looking round looks at, by hotspot (Renderer.lookRound). */
+  private readonly lookingRound = new Map<string, string>();
+
+  /** The character of `hotspot` looks round at the character of `toward`, or no longer (Renderer.lookRound). */
+  lookRound(hotspot: string, toward: string | null): void {
+    if (toward === null) this.lookingRound.delete(hotspot);
+    else this.lookingRound.set(hotspot, toward);
   }
 
   /** The scene's own parts that are hotspots (`hit_<node>`), by hotspot id. */
@@ -1841,6 +1851,7 @@ export class Room {
     this.untwist();
     for (const actor of this.actors.values()) actor.update(dtMs / 1000);
     this.standAll(dtMs);
+    for (const [hotspot, toward] of this.lookingRound) this.face(hotspot, toward);
     this.twistAll(dtMs);
     this.advanceTrips(dtMs);
     this.swingDoors(dtMs);
@@ -4001,7 +4012,12 @@ export class Room {
     if (!player || !other) return null;
     // Where their heads will be once they have turned to each other, so the shot is held as they will stand.
     const near = this.turnedHead(player);
-    const far = this.turnedHead(other);
+    // Looking round at someone else, it keeps the shot it had: as if it still faced the player.
+    const back = player.position.clone().sub(other.position);
+    const far = this.turnedHead(
+      other,
+      this.lookingRound.has(hotspot) ? Math.atan2(back.x, back.z) : undefined,
+    );
     const toward = far.clone().sub(near).setY(0);
     const apart = toward.length();
     if (apart < 1e-6) return null;
@@ -4023,7 +4039,8 @@ export class Room {
         tall,
       );
     this.turn(player, Math.atan2(toward.x, toward.z));
-    this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
+    if (!this.lookingRound.has(hotspot))
+      this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
     // The usual shot, unless something in the room is in its way: a wall behind the player, which
     // the camera would stand in or beyond, or a thing (the coach station's map stand) before the
     // character's face or over the frame. Then the first of TWO_SHOT_SPOTS that is clear, over
@@ -4231,7 +4248,8 @@ export class Room {
     const mine = facing(toward);
     const theirs = facing(toward.clone().negate());
     this.turn(player, Math.atan2(mine.x, mine.z));
-    this.turnCharacter(hotspot, other, Math.atan2(theirs.x, theirs.z));
+    if (!this.lookingRound.has(hotspot))
+      this.turnCharacter(hotspot, other, Math.atan2(theirs.x, theirs.z));
     const band = this.band;
     // From over the taller head down to under the lower face (`shows` of each one's height), or
     // wide enough for both: how tall the band is where they stand, and its middle between them.
@@ -4283,10 +4301,12 @@ export class Room {
   }
 
   /** A model's `anchor_head`, else the top middle of its bounds. */
-  /** Where `model`'s head will be once it has turned the way it is turning (#493). */
-  private turnedHead(model: Object3D): Vector3 {
+  /** Where `model`'s head will be once it has turned the way it is turning (#493), or to `yaw`. */
+  private turnedHead(
+    model: Object3D,
+    yaw = this.headings.get(model),
+  ): Vector3 {
     const head = this.head(model);
-    const yaw = this.headings.get(model);
     if (yaw === undefined) return head;
     const offset = head.clone().sub(model.position);
     return offset

@@ -87,6 +87,7 @@ import {
   type QueueConfig,
   type RoomCall,
   type RoomChatter,
+  type RoomCreep,
   type RoomProp,
   type SeatId,
   type Serves,
@@ -2954,6 +2955,11 @@ function readRoom(room: Field, everywhere: Known): Room {
   const chatter = room
     .get("chatter")
     .optional((field) => readChatter(field, known, everywhere));
+  const creeps = room
+    .get("creeps")
+    .optional((field) =>
+      field.list((entry) => readCreep(entry, hotspots, known)),
+    );
   return {
     world,
     model,
@@ -2974,7 +2980,43 @@ function readRoom(room: Field, everywhere: Known): Room {
     ...(onStart !== undefined && { onStart }),
     ...(calls !== undefined && { calls }),
     ...(chatter !== undefined && { chatter }),
+    ...(creeps !== undefined && { creeps }),
   };
+}
+
+/** One of a room's `creeps`: two of its characters, the one who creeps standing still otherwise. */
+function readCreep(
+  entry: Field,
+  hotspots: readonly Hotspot[],
+  known: Known,
+): RoomCreep {
+  const character = (key: "by" | "upOn") => {
+    const field = entry.get(key);
+    const id = field.text();
+    const target = hotspots.find((h) => h.id === id)?.target;
+    if (id && !target) field.problem(`"${id}" is no hotspot of the room`);
+    else if (
+      target &&
+      (!("entity" in target) || known.object.has(target.entity))
+    )
+      field.problem(`"${id}" places no character`);
+    else if (
+      key === "by" &&
+      target &&
+      "entity" in target &&
+      (target.patrol || target.visit || target.serves || target.seat || target.seats || target.pose)
+    )
+      field.problem(
+        `"${id}" is on its rounds, seated or in a pose: only one who stands still can creep`,
+      );
+    return id as HotspotId;
+  };
+  const by = character("by");
+  const upOn = character("upOn");
+  if (by && by === upOn)
+    entry.get("upOn").problem("must be another character than by");
+  const when = entry.get("when").optional((list) => conditions(list, known));
+  return { by, upOn, ...(when !== undefined && { when }) };
 }
 
 /**

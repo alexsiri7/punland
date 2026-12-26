@@ -1245,6 +1245,31 @@ A room MAY have `calls` (schema 1.102): a character the room does not place call
 - WHEN a call is due while the cat is in a chat
 - THEN it waits until the chat is over
 
+### Requirement: Creeping up during a chat
+A room in metres MAY have `creeps` (schema 1.108): while the player talks with one of its characters and the creep's conditions hold, another SHALL creep up slowly behind that one's back. Once it is close the one talked to SHALL turn round, and it SHALL stroll on past without a stop, then creep up again from the other side, until the chat is over and it walks back to its spot.
+
+#### Scenario: Husk creeps up on the beet cop
+- GIVEN Act 3, the detectives with the cat at the coach station, and the keys still on the beet cop's belt
+- WHEN the cat talks with the beet cop
+- THEN Husk creeps up behind him, the beet cop turns round, Husk strolls on past, and it starts again
+
+#### Scenario: A cutscene takes over
+- WHEN a cutscene moves the one creeping
+- THEN it sets off from where it is then
+
+#### Scenario: Talking to the one who crept
+- GIVEN Husk on his way back to his spot after the chat with the beet cop
+- WHEN the cat talks with Husk
+- THEN he stands where he is until that chat is over, then walks on back
+
+#### Scenario: Only for show
+- WHEN someone creeps up
+- THEN the close-up stays as it is, and nothing of it is saved
+
+#### Scenario: Creeping with reduced motion
+- GIVEN reduced motion
+- THEN nobody creeps
+
 ### Requirement: Overheard chatter
 A room MAY have `chatter` (schema 1.104): written lines that characters placed in it say to each other, without the AI. One SHALL play while its conditions hold, all its characters are in the room within 3 m of each other, none walking or busy, and the player is within 6 m of each and in no chat, cutscene, choice or panel. They SHALL turn to each other, and stay where they are only until the last line is over.
 

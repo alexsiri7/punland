@@ -167,6 +167,7 @@ frontend/
                         notice.ts (drives domain/notice.ts each frame: Renderer.glance, gestures and clips),
                         calls.ts (voices calling now and then from a hotspot of the room, a room's `calls`, schema 1.102: the alley's "Pspsps"),
                         chatter.ts (characters of the room talking to each other as the player comes by, a room's `chatter`, schema 1.104),
+                        creep.ts (one character creeping up behind the one the player talks to, a room's `creeps`, schema 1.108; the way is domain/creep.ts),
                         think.ts (left standing about, the cat thinks of the goal to work on now: a `think` after 45 s with no input),
                         rewind.ts (dev mode's list of steps to go to, spokenLines.ts's log, and Pause: goes to a line, room or cutscene beat by drawing the
                         room anew and telling its events again, and holds the game there; presentation/hold.ts is time that stops meanwhile;

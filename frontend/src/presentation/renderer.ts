@@ -294,6 +294,12 @@ export interface Renderer {
    */
   face(hotspot: string, toward: 'player' | string): void;
   /**
+   * The character of `hotspot` looks round at the character of `toward`, following it as it goes,
+   * also in a close-up, where it would face the player: the shot stays as it is. With null it no
+   * longer does, and faces the player again if the close-up is on it. The next room forgets it.
+   */
+  lookRound?(hotspot: string, toward: string | null): void;
+  /**
    * Where the character of `hotspot` looks while it stands idle, as its view's `faces` says (a
    * `face` effect): a floor point, or the camera ("camera"). It turns there now, unless it is on
    * its way somewhere, and again each time it stands idle after turning to someone (`face`, a

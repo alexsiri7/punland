@@ -1837,5 +1837,21 @@
         }
       ]
     }
+  ],
+  "creeps": [
+    {
+      "by": "husk-with-me",
+      "upOn": "cop",
+      "when": [
+        {
+          "flag": "keys-briefed"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ]
+    }
   ]
 }

@@ -23,6 +23,9 @@ import {
   statValue,
   RUN_SCALE,
   WALK_PACE,
+  easedMs,
+  groundLength,
+  NPC_PACE,
 } from '../domain';
 import { hiddenOnBegin } from '../rules';
 import { createWebAudio } from '../presentation/audio';
@@ -40,6 +43,7 @@ import { patrols } from './patrol';
 import { undoable } from './chatUndo';
 import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
+import { creeping } from './creep';
 import { doomScrollSpeed, inboxUnreadCount, onlineDay, studioFilterOf } from './setPieces';
 import { soundtrack } from './sound';
 import { lineLog } from './spokenLines';
@@ -234,7 +238,23 @@ export async function playGame(
   session.bystanders = (except) => rounds.bystanders(except);
   // Over their rounds, the characters notice the player (#731); with reduced motion, glances only.
   const reducedMotion = container.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)');
-  const noticing = notice(session, renderer, rounds, () => reducedMotion?.matches ?? false);
+  const noticing = notice(
+    session,
+    renderer,
+    {
+      ...rounds,
+      // One creeping up on another is where that has it, on its way.
+      where: (hotspot) => creeps.where(hotspot) ?? rounds.where(hotspot),
+      activity: (hotspot) => (creeps.where(hotspot) ? { walking: !creeps.held(hotspot), hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
+    },
+    () => reducedMotion?.matches ?? false,
+  );
+  // While the player talks with one of the room's characters, another creeps up behind it.
+  const creeps = creeping(session, renderer, {
+    where: (hotspot) => rounds.where(hotspot),
+    looking: (toward) => noticing.chatting(toward),
+    still: () => reducedMotion?.matches ?? false,
+  });
   // Left standing about, the cat thinks of what to do next; anything the player does starts the wait over.
   const thoughts = thinking(session, () => mirror.saying());
   // Voices calling now and then from a part of the room.
@@ -550,7 +570,11 @@ export async function playGame(
     } else if (event.type === 'entityMoved') {
       // Where a `move` leaves it, it faces the way it walked, not its `faces`.
       renderer.setFacing(event.hotspot, null);
-      renderer.moveEntity(event.hotspot, event.from, event.to, event.ms, event.via, event.run);
+      // One creeping up on another sets off from where it is, not from its spot.
+      const crept = creeps.release(event.hotspot);
+      const from = crept ?? event.from;
+      const ms = crept ? easedMs(groundLength(crept, [...(event.via ?? []), event.to]), NPC_PACE * (event.run ? RUN_SCALE : 1)) : event.ms;
+      renderer.moveEntity(event.hotspot, from, event.to, ms, event.via, event.run);
     } else if (event.type === 'hotspotShown' || event.type === 'hotspotHidden') {
       renderer.setVisible(event.hotspot, event.type === 'hotspotShown');
       const hotspot = session.content.rooms[session.state.room]?.hotspots.find((h) => h.id === event.hotspot);
@@ -760,6 +784,7 @@ export async function playGame(
     }
     if (!ui.paused() && !session.paused) {
       rounds.frame(dtMs);
+      creeps.frame(dtMs);
       noticing.frame(dtMs);
       // First, so that neither a thought nor a call comes in between two of its lines.
       chatter.frame(dtMs);
