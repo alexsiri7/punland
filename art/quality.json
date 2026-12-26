@@ -1145,6 +1145,26 @@
       "status": "passed",
       "date": "2026-12-25",
       "previews": "docs/screenshots/blender/wanted-poster"
+    },
+    "object/museum-rope": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/museum-rope"
+    },
+    "object/museum-banner": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/museum-banner"
+    },
+    "object/museum-case": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/museum-case"
+    },
+    "object/gift-shop": {
+      "status": "passed",
+      "date": "2026-12-26",
+      "previews": "docs/screenshots/blender/gift-shop"
     }
   }
 }

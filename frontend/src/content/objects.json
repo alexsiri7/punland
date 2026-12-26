@@ -519,6 +519,26 @@
       "id": "omelette-pan",
       "name": "Omelette in pan",
       "model": "object/omelette-pan"
+    },
+    {
+      "id": "museum-rope",
+      "name": "Velvet rope",
+      "model": "object/museum-rope"
+    },
+    {
+      "id": "museum-banner",
+      "name": "Museum banner",
+      "model": "object/museum-banner"
+    },
+    {
+      "id": "museum-case",
+      "name": "Glass case",
+      "model": "object/museum-case"
+    },
+    {
+      "id": "gift-shop",
+      "name": "Gift shop",
+      "model": "object/gift-shop"
     }
   ]
 }

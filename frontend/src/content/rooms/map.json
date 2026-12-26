@@ -328,6 +328,30 @@
         },
         {
           "verb": "go",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "goTo": "gutter-lobby",
+              "via": "street-door"
+            }
+          ]
+        },
+        {
+          "verb": "go",
           "effects": [
             {
               "goTo": "paws-room"

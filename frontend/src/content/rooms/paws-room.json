@@ -66,27 +66,6 @@
         },
         {
           "not": {
-            "flag": "rentchie-let-in"
-          }
-        },
-        {
-          "not": {
-            "goal": "clear-name"
-          }
-        }
-      ],
-      "text": "Lionel Rent-chie turned my room into a true-crime tourist trap. Better talk my way past him without blowing my cover."
-    },
-    {
-      "when": [
-        {
-          "act": "3"
-        },
-        {
-          "flag": "rentchie-let-in"
-        },
-        {
-          "not": {
             "flag": "clue-alibi"
           }
         },
@@ -102,9 +81,6 @@
       "when": [
         {
           "act": "3"
-        },
-        {
-          "flag": "rentchie-let-in"
         },
         {
           "not": {
@@ -165,46 +141,6 @@
       "door": true
     },
     {
-      "id": "landlord",
-      "name": "Lionel Rent-chie",
-      "verb": "Talk to",
-      "target": {
-        "entity": "landlord",
-        "at": {
-          "x": -1.8,
-          "z": -0.9
-        },
-        "faces": {
-          "x": -2.4,
-          "z": -0.6
-        }
-      },
-      "walkTo": {
-        "x": -2.4,
-        "z": -0.75
-      },
-      "interactions": [
-        {
-          "verb": "talk",
-          "effects": [
-            {
-              "talk": "landlord"
-            }
-          ]
-        }
-      ],
-      "presentWhen": [
-        {
-          "act": "3"
-        },
-        {
-          "not": {
-            "goal": "clear-name"
-          }
-        }
-      ]
-    },
-    {
       "id": "bed",
       "name": "Bed",
       "verb": "Lie down on",
@@ -221,33 +157,6 @@
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — strictly no touching the haunted mattress!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
             },
             {
               "not": {
@@ -346,33 +255,6 @@
             },
             {
               "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — the Escape-Route Window is part of the paid tour!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
-            },
-            {
-              "not": {
                 "goal": "clear-name"
               }
             }
@@ -410,33 +292,6 @@
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — no leaning over the Basin of Betrayal!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
             },
             {
               "not": {
@@ -480,33 +335,6 @@
             },
             {
               "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — that's the Closet of Secrets you're eyeballing!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
-            },
-            {
-              "not": {
                 "goal": "clear-name"
               }
             }
@@ -544,33 +372,6 @@
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — Exhibit C is for ticket-holders only!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
             },
             {
               "not": {
@@ -614,33 +415,6 @@
             },
             {
               "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
-            },
-            {
-              "not": {
                 "goal": "clear-name"
               }
             }
@@ -678,33 +452,6 @@
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
             },
             {
               "not": {
@@ -748,33 +495,6 @@
             },
             {
               "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
-            },
-            {
-              "not": {
                 "goal": "clear-name"
               }
             }
@@ -812,33 +532,6 @@
           "when": [
             {
               "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "flag": "rentchie-let-in"
             },
             {
               "not": {
@@ -901,30 +594,6 @@
             },
             {
               "say": "Coaxial cable plugged right in — and boom! Live CCTV of my own room! Now I can rehearse in front of the camera and watch myself back."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "act": "3"
-            },
-            {
-              "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first — strictly no tampering with Building Security!",
-              "by": "landlord"
             }
           ]
         },
@@ -1273,30 +942,6 @@
           "when": [
             {
               "not": {
-                "flag": "rentchie-let-in"
-              }
-            },
-            {
-              "not": {
-                "goal": "clear-name"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "say": "Ah-ah-ah, sir! Velvet rope! Exhibit A — 'Chilling Footage of the Fugitive' — is strictly for paying guests or accredited press!",
-              "by": "landlord"
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "flag": "rentchie-let-in"
-            },
-            {
-              "not": {
                 "has": "alibi-tape"
               }
             },
@@ -1350,48 +995,41 @@
           "act": "3"
         }
       ]
-    }
-  ],
-  "onStart": [
+    },
     {
-      "when": [
+      "id": "museum-rope",
+      "name": "Velvet rope",
+      "verb": "Look at",
+      "target": {
+        "entity": "museum-rope",
+        "at": {
+          "x": -1.75,
+          "z": -1.45
+        },
+        "state": "closed"
+      },
+      "walkTo": {
+        "x": -1.75,
+        "z": -0.9
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A velvet rope round my own bed. It never needed one before. Nobody else wanted to go near it."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
         {
           "act": "3"
         },
         {
           "not": {
-            "flag": "rentchie-let-in"
-          }
-        },
-        {
-          "not": {
-            "flag": "rentchie-tour-seen"
-          }
-        },
-        {
-          "not": {
             "goal": "clear-name"
           }
-        }
-      ],
-      "effects": [
-        {
-          "wait": 400
-        },
-        {
-          "face": "player",
-          "by": "landlord"
-        },
-        {
-          "say": "Hello… is it crime you're looking for? Welcome to the Killer Cat's Lair! Fifty Punds at the rope, sir — strictly no touching the haunted mattress!",
-          "by": "landlord"
-        },
-        {
-          "say": "He turned my crummy room into a tourist attraction?!"
-        },
-        {
-          "set": "rentchie-tour-seen",
-          "to": true
         }
       ]
     }

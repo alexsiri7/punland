@@ -43,7 +43,20 @@
           }
         }
       ],
-      "text": "My old room is up the stairs on the left. Sounds like Lionel's set up shop inside."
+      "text": "Lionel's turned the ground floor into a museum about me. My old room is up the stairs, past his velvet rope."
+    },
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "text": "Lionel's museum, all about me. The rope's down, so I can go up to my old room."
     }
   ],
   "start": {
@@ -113,6 +126,30 @@
         "z": -2.95
       },
       "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "flag": "rentchie-let-in"
+              }
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        },
         {
           "verb": "go",
           "effects": [
@@ -903,6 +940,281 @@
       "presentWhen": [
         {
           "flag": "complaints-sung"
+        }
+      ]
+    },
+    {
+      "id": "landlord",
+      "name": "Lionel Rent-chie",
+      "verb": "Talk to",
+      "target": {
+        "entity": "landlord",
+        "at": {
+          "x": -2.05,
+          "z": -2.3
+        },
+        "faces": {
+          "x": -2.85,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": -2.8,
+        "z": -1.95
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "landlord"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "museum-rope",
+      "name": "Velvet rope",
+      "verb": "Look at",
+      "target": {
+        "entity": "museum-rope",
+        "at": {
+          "x": -3.1,
+          "z": -3.27
+        },
+        "state": "closed"
+      },
+      "walkTo": {
+        "x": -3.08,
+        "z": -2.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ah-ah-ah, sir! Velvet rope! Pay the fifty Punds or talk to management first!",
+              "by": "landlord"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        }
+      ]
+    },
+    {
+      "id": "museum-rope-open",
+      "name": "Velvet rope",
+      "verb": "Look at",
+      "target": {
+        "entity": "museum-rope",
+        "at": {
+          "x": -3.1,
+          "z": -3.27
+        },
+        "state": "open"
+      },
+      "walkTo": {
+        "x": -3.08,
+        "z": -2.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Unhooked, just for the press. I used to come home up these stairs for nothing."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "flag": "rentchie-let-in"
+        }
+      ]
+    },
+    {
+      "id": "museum-banner",
+      "name": "Banner",
+      "verb": "Look at",
+      "target": {
+        "entity": "museum-banner",
+        "at": {
+          "x": -3.1,
+          "z": -3.48
+        }
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -2.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "THE KILLER CAT'S LAIR. It just said FLATS 1-6 when I lived here."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "museum-case",
+      "name": "Glass case",
+      "verb": "Look at",
+      "target": {
+        "entity": "museum-case",
+        "at": {
+          "x": 1.62,
+          "z": -2.75
+        }
+      },
+      "walkTo": {
+        "x": 1.55,
+        "z": -2.05
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "'The Claw.' That's my guitar pick. I looked for that for a week."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    },
+    {
+      "id": "gift-shop",
+      "name": "Gift shop",
+      "verb": "Look at",
+      "target": {
+        "entity": "gift-shop",
+        "at": {
+          "x": 4.35,
+          "z": -3.2
+        }
+      },
+      "walkTo": {
+        "x": 3.75,
+        "z": -2.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mugs with my face on. I always wanted merch. Not like this."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ]
+    }
+  ],
+  "onStart": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "flag": "rentchie-let-in"
+          }
+        },
+        {
+          "not": {
+            "flag": "rentchie-tour-seen"
+          }
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "landlord"
+        },
+        {
+          "say": "Hello… is it crime you're looking for? Welcome to the Killer Cat's Lair! Fifty Punds at the rope, sir — strictly no touching the haunted mattress!",
+          "by": "landlord"
+        },
+        {
+          "say": "He turned my crummy room into a tourist attraction?!"
+        },
+        {
+          "set": "rentchie-tour-seen",
+          "to": true
         }
       ]
     }
