@@ -14,6 +14,14 @@ import { formatBandSub, formatLikes, pageLikes, withBandName } from '../../domai
 import type { BandPage } from '../renderer';
 import { palette } from '../theme';
 
+/** The scene nodes whose static text a live sign takes the place of; models.ts keeps them unmerged, so they can be hidden. */
+export const SIGN_NODES = {
+  band: 'band-name',
+  followers: 'follower-sub',
+  likes: 'like-count',
+  unread: 'unread-count',
+} as const;
+
 /** The feed's four photo frames on the right-hand Band Page corner (art/blender/feed.py): their centres across and up, and a face's size. */
 const PAGE_FRAME_XS = [0.76, 1.36, 1.96, 2.56] as const;
 const PAGE_FRAME_Y = 1.28;
@@ -25,7 +33,7 @@ const PAGE_FACE_PX = 256;
 const MIN_FONT_PX = 36;
 
 /** What a page's signs say. */
-type PageStats = Pick<BandPage, 'followers' | 'posts' | 'likes'>;
+export type PageStats = Pick<BandPage, 'followers' | 'posts' | 'likes'>;
 
 /** Where a sign's plane stands in the world (its centre), and its size, in metres. */
 interface Placement {
@@ -163,8 +171,8 @@ class TextSign {
 }
 
 /** A text node of the scene and the box it fills, or null in a scene without it. */
-function findText(model: Object3D, name: string) {
-  const node = model.getObjectByName(name);
+function findText(model: Object3D, sign: keyof typeof SIGN_NODES) {
+  const node = model.getObjectByName(SIGN_NODES[sign]);
   if (!node) return null;
   model.updateMatrixWorld(true);
   const box = new Box3().setFromObject(node);
@@ -187,7 +195,7 @@ class BandBanner {
   ) {}
 
   static find(model: Object3D): BandBanner | null {
-    const found = findText(model, 'band-name');
+    const found = findText(model, 'band');
     if (!found) return null;
     const { node, parent, box, size } = found;
     const center = found.inFront(0.006);
@@ -219,7 +227,7 @@ class BandPageSigns {
   ) {}
 
   static find(model: Object3D): BandPageSigns | null {
-    const found = findText(model, 'follower-sub');
+    const found = findText(model, 'followers');
     if (!found) return null;
     const { node, parent, box, size } = found;
     const width = Math.min(2.02, Math.max(size.x * 1.18, 1.85));
@@ -274,7 +282,7 @@ function likesOf({ followers, posts, likes }: PageStats): string {
 
 /** The feed's `like-count` drum window (art/blender/feed.py). */
 function findLikes(model: Object3D): TextSign | null {
-  const found = findText(model, 'like-count');
+  const found = findText(model, 'likes');
   if (!found) return null;
   const width = 0.3;
   const canvas = { width: 256, height: 128 };
@@ -315,7 +323,7 @@ async function drawFace(url: string): Promise<HTMLCanvasElement | null> {
 
 /** The inbox's `unread-count` split-flap counter (art/blender/inbox.py). */
 function findUnread(model: Object3D): TextSign | null {
-  const found = findText(model, 'unread-count');
+  const found = findText(model, 'unread');
   if (!found) return null;
   const { node, parent, size } = found;
   return new TextSign(

@@ -20,6 +20,7 @@ import { model3dFile, type Registry } from '../../assets/registry';
 import type { ModelId } from '../../domain';
 import { addFace } from './face';
 import { glowMaterial, isGlossMaterial, isGlowMaterial, isNonShadowCaster, toonMaterial } from './look';
+import { SIGN_NODES } from './signs';
 
 /**
  * A registry's glb files (model3d.file), each loaded once and drawn with the toon look: every
@@ -178,7 +179,7 @@ const FACE = new Set(['eyes', 'pupils', 'eye-shine', 'eyelids', 'brows', 'mouth'
  * (the feed's band banner, follower line, like counter, inbox unread counter, and doomscroll belt
  * chevrons): merged, hiding or moving the node would break them.
  */
-const REDRAWN = new Set(['band-name', 'follower-sub', 'like-count', 'unread-count', 'belt_chevrons', 'sky_day', 'seen_pupils']);
+const REDRAWN = new Set<string>([...Object.values(SIGN_NODES), 'belt_chevrons', 'sky_day', 'seen_pupils']);
 
 /**
  * Draws each part of a model that is in one flat toon colour together with its neighbours, in

@@ -69,7 +69,7 @@ import {
   type PerformanceSource,
   RoomParticles,
 } from "./particles";
-import { SceneSigns } from "./signs";
+import { type PageStats, SceneSigns } from "./signs";
 
 /**
  * A mirror shot (Room.mirrorShot), in the player's heights: how far behind their face, to the side
@@ -4446,10 +4446,7 @@ export class Room {
   }
 
   /** Draws the band's page on the feed (#608, #598), resolving once its faces (image URLs, the band's in order) are up. */
-  async setPage(
-    page: { followers: number; posts: number; likes?: number },
-    faces: readonly (string | null)[],
-  ): Promise<void> {
+  async setPage(page: PageStats, faces: readonly (string | null)[]): Promise<void> {
     await this.signs?.setPage(page, faces);
   }
 
