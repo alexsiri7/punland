@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent, validateContent } from '../../src/content';
 import { type Content, type GameState, isTownClockPaused, newGame } from '../../src/domain';
+import { storedLines } from '../../src/app/storedLines';
 import { createPromptView } from '../../src/presentation/ui/prompt';
-import { createSpeech } from '../../src/presentation/ui/speech';
+import { createLineQueue, createSpeech } from '../../src/presentation/ui/speech';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { files } from './fixtures/content';
 
@@ -98,6 +99,24 @@ describe('a prompt in play', () => {
   });
 });
 
+describe('a line that stays', () => {
+  it('is up until it is hushed, however long, and the next is said at once', () => {
+    vi.useFakeTimers();
+    try {
+      const shown: (string | null)[] = [];
+      const lines = createLineQueue((line) => shown.push(line?.text ?? null));
+      lines.say('I can get out.', 'player', false, true);
+      vi.advanceTimersByTime(60_000);
+      expect(shown).toEqual(['I can get out.']);
+      lines.hush();
+      lines.say('After.', 'player');
+      expect(shown).toEqual(['I can get out.', null, 'After.']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('the prompt card', () => {
   it('shows the question with a button per option; a click answers, Escape picks the last', () => {
     const { content, state } = opened();
@@ -148,6 +167,8 @@ describe('the prompt card', () => {
       vi.advanceTimersByTime(60_000);
       expect(speech.element.hidden).toBe(false);
       expect(speech.element.textContent).toBe('I can get out.');
+      // Dev mode finds it among the stored lines, so its log offers Edit.
+      expect(storedLines(session.content).find('I can get out.')).toBe('I can get out.');
       // The whole view is the button, focused, so Enter presses it too.
       expect(anywhere.getAttribute('aria-label')).toBe('Climb out');
       expect(document.activeElement).toBe(anywhere);
@@ -155,6 +176,8 @@ describe('the prompt card', () => {
       expect(session.state.flags.shot).toBe(true);
       expect(view.open()).toBe(false);
       expect(speech.element.textContent).toBe('After.');
+      // The line is over for everything that follows lines, before the next one is said.
+      expect(events.slice(-20).map((e) => e.type).filter((t) => t === 'hushed' || t === 'answered' || t === 'said').slice(-3)).toEqual(['hushed', 'answered', 'said']);
     } finally {
       vi.useRealTimers();
       document.body.replaceChildren();

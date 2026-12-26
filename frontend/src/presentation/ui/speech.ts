@@ -11,11 +11,13 @@ export interface SpokenLine {
   by: Speaker;
   /** Only thought, not said (a `think`): shown as a thought. */
   thought?: boolean;
+  /** Up until it is hushed or skipped, however long that takes (a `spoken` prompt's). */
+  stays?: boolean;
 }
 
 export interface LineQueue {
   /** Shows the line for speechMs(text), once the lines said before it have had their turn. */
-  say(text: string, by: Speaker, thought?: boolean): void;
+  say(text: string, by: Speaker, thought?: boolean, stays?: boolean): void;
   /** Ends the line up and drops the ones waiting. */
   hush(): void;
   /** Ends the line up, and shows the next one waiting now. */
@@ -32,14 +34,15 @@ export function createLineQueue(show: (line: SpokenLine | null, next?: SpokenLin
   let up = false;
   let cancel = () => {};
   const next = () => {
+    cancel = () => {};
     const line = waiting.shift();
     up = line !== undefined;
     show(line ?? null, waiting[0]);
-    if (line) cancel = playTimeout(game, next, speechMs(line.text));
+    if (line && !line.stays) cancel = playTimeout(game, next, speechMs(line.text));
   };
   return {
-    say(text, by, thought) {
-      waiting.push({ text, by, ...(thought && { thought }) });
+    say(text, by, thought, stays) {
+      waiting.push({ text, by, ...(thought && { thought }), ...(stays && { stays }) });
       if (!up) next();
     },
     hush() {

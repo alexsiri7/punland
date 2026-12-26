@@ -111,6 +111,7 @@ test('The ride in the cheese sack is heard in the dark, and a click gets the cat
   await expect(page.locator('.prompt-sheet')).toBeHidden();
   await page.waitForTimeout(4000);
   await expect(page.locator('.speech')).toBeVisible();
+  await expect(game(page)).toHaveAttribute('data-say', "I think I'm safe. I can get out.");
   await expect(page.locator('.speech')).toHaveText("I think I'm safe. I can get out.");
   await expect(page.locator('.fade')).toHaveCSS('opacity', '1');
   await page.screenshot({ path: '/tmp/punland-sack-prompt.png' });

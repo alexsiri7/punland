@@ -868,7 +868,9 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const prompting = state.prompting;
       const picked = prompting?.options[command.option];
       if (!prompting || !picked) return state;
-      const { prompting: _, ...rest } = state;
+      const { prompting: _, ...answered } = state;
+      // A spoken prompt's line is over now, for everything that follows the lines said.
+      const rest = prompting.spoken ? hush(answered, events) : answered;
       events.push({ type: 'answered', option: command.option });
       const on = hotspotHere(content, state, prompting.hotspot);
       return runEffects(content, rest, [...exchange(picked.effects), ...prompting.effects], on, events, 0, 0, state);
