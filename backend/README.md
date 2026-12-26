@@ -92,7 +92,9 @@ Another game's are the `characters/<id>.json` its bundle's manifest lists, read 
 `https://punland.interstellarai.net/bundles/<game>/` and kept for 5 minutes (`bundles.py`).
 
 - `REQUESTY_API_KEY` is the Requesty key (server-side only); `PUNLAND_DIALOGUE_MODEL` overrides
-  the model. Without a key, or when the model fails, the character answers without the model
+  the model. The privacy policy (`frontend/public/privacy.html`) names each model's provider: before
+  this or `PUNLAND_CAT_OPTIONS_MODEL` moves to another provider, update it there.
+  Without a key, or when the model fails, the character answers without the model
   (`conversation.scripted`: a just-fired Show trigger/deal line, or its canned / `notYet` line with
   `ended: true`, no options), and the game panel offers what the character can still do without the
   AI.
