@@ -59,6 +59,7 @@ import {
   dollyShot,
   songPose,
   THIRDS,
+  sweptPose,
 } from "./dolly";
 import { CrowdSway } from "./crowd";
 import { EXPRESSION_MS, setBlink, setTalk, showFace, talkOpen } from "./face";
@@ -127,6 +128,23 @@ const TWO_SHOT_SPOTS = [
 ] as const;
 /** The most of a close-up's clear part that things nearer than the player's head may cover. */
 const COVERED = 0.05;
+/**
+ * Where a zoom's camera may stand when the player or a character is in the way of what it is on
+ * (Room.wayRound): how far round it from the room's camera, to either side, and how high over it
+ * at least, in degrees. A thing that lies flat (a notepad on a table) is seen from well above, one
+ * that stands (a fridge) from the room camera's own height or a little over.
+ */
+const ROUND = {
+  turns: [30, -30, 55, -55, 80, -80, 110, -110],
+  flat: [40, 60],
+  standing: [0, 30],
+};
+/** What a quarter turn round weighs against a clearer view: a small turn keeps the view like the room's. */
+const TURN_COST = 0.1;
+/** The most of what a zoom is on that someone may hide before its camera goes round them. */
+const HIDDEN = 0.15;
+/** The most of a zoom's frame that someone may cover before its camera goes round them. */
+const CROWDED = 0.4;
 /** How far, in metres, a close-up's camera stays off a wall behind it. */
 const OFF_WALL = 0.15;
 /** The rays across and down a close-up's clear part that `Room.covered` casts. */
@@ -562,6 +580,13 @@ export class Room {
   private zoomOn: string | null = null;
   /** How long, in ms, the zoom has been held: a song's camera moves with it (dolly.ts, SONG). */
   private zoomAge = 0;
+  /**
+   * The way from what the zoom is on to its camera when that is not the room camera's own
+   * (wayRound), chosen once per zoom so the shot holds still; undefined until it is chosen.
+   */
+  private zoomRound: Vector3 | null | undefined;
+  /** The middle of what the zoom went round someone to see: its camera moves in and out round it. */
+  private swept: Vector3 | null = null;
   /** The dolly zoom the view is in, if a zoom is one, and how far into it it is, in ms. */
   private dolly: { shot: DollyShot; elapsed: number } | null = null;
   /** A `pullBack` the view is in: from where the view was to a scene camera, over `ms`, then held. */
@@ -657,7 +682,7 @@ export class Room {
   private walkPulse: { elapsed: number; ms: number; run: boolean } | null =
     null;
   /** The view's way from where it was to where it is going, over CUT_MS. */
-  private shot: { from: Pose; elapsed: number } | null = null;
+  private shot: { from: Pose; elapsed: number; round?: Vector3 } | null = null;
   /** The close-up as it was first framed, which the view sways around by SWAY. */
   private held: Pose | null = null;
   /** Where the view is going, eased after its moving target over DRIFT_MS; from each new shot. */
@@ -2988,6 +3013,10 @@ export class Room {
     this.pull = null;
     this.zoomOn = on;
     this.zoomAge = 0;
+    // Back out the way it came in, round whoever it went round.
+    const swept = on === null && this.zoomRound ? this.swept : null;
+    this.zoomRound = undefined;
+    this.swept = null;
     this.drift = null;
     this.dolly = null;
     // A zoom on someone is a performer's moment (a song on a stage, a face filling the frame): they
@@ -3021,7 +3050,7 @@ export class Room {
       };
       this.shot = null;
     } else {
-      this.shot = { from: pose(this.view), elapsed: 0 };
+      this.shot = { from: pose(this.view), elapsed: 0, ...(swept && { round: swept }) };
     }
     this.aimView(0);
   }
@@ -3037,6 +3066,8 @@ export class Room {
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.updateMatrixWorld(true);
     this.zoomOn = null;
+    this.zoomRound = undefined;
+    this.swept = null;
     this.dolly = null;
     this.drift = null;
     this.shot = null;
@@ -3467,6 +3498,19 @@ export class Room {
       t = t * t * (3 - 2 * t);
       if (t >= 1) this.shot = null;
     }
+    if (this.shot && (this.zoomRound || this.shot.round)) {
+      const { from, round } = this.shot;
+      const at = round
+        ? sweptPose(target, from, round, 1 - t)
+        : sweptPose(from, target, this.swept!, t);
+      this.view.position.copy(at.position);
+      this.view.quaternion.copy(at.quaternion);
+      this.view.fov = at.fov;
+      this.view.updateProjectionMatrix();
+      this.view.updateMatrixWorld(true);
+      this.moved = true;
+      return;
+    }
     const from = this.shot?.from ?? target;
     this.view.position.lerpVectors(from.position, target.position, t);
     this.view.quaternion.slerpQuaternions(
@@ -3521,6 +3565,7 @@ export class Room {
   /**
    * The room's camera moved in along its line of sight to a hotspot, until what the hotspot is
    * drawn as fills about four fifths of the frame's height; never further out than the room's view.
+   * On a thing that someone stands in front of, from round them instead (wayRound).
    */
   private focus(hotspot: string): Pose | null {
     const object = this.zoomTarget(hotspot);
@@ -3543,6 +3588,15 @@ export class Room {
     const reach = Math.max(size.y, size.x / 2, size.z / 2) / 0.8 / 2;
     const distance = Math.min(far, reach / Math.tan(half));
     const position = centre.clone().addScaledVector(towards, -distance);
+    // Someone at the thing, their back to the camera, would be all the zoom shows.
+    if (hotspot !== "player" && !this.characters.has(hotspot)) {
+      if (this.zoomRound === undefined)
+        this.zoomRound = this.wayRound(object, box, position);
+      if (this.zoomRound) {
+        position.copy(centre).add(this.zoomRound);
+        this.swept = centre;
+      }
+    }
     // On a character (a singer on a stage), the song's camera: slowly in, and a little way round them.
     if (hotspot === "player" || this.entities.has(hotspot)) {
       return {
@@ -3558,6 +3612,77 @@ export class Room {
       quaternion: camera.quaternion.clone(),
       fov: this.camera.fov,
     };
+  }
+
+  /**
+   * The way from the middle of `object`, drawn within `box`, to a camera that sees it past the
+   * player and the characters, when they hide it from (or fill the frame of) one at `usual`: the
+   * place of ROUND most clear of them, the furniture and the walls. Null where
+   * nobody is in the way, or nowhere is better.
+   */
+  private wayRound(object: Object3D, box: Box3, usual: Vector3): Vector3 | null {
+    const people = [
+      this.player,
+      ...[...this.characters].map((id) => this.entities.get(id)),
+    ].filter((o): o is Object3D => !!o?.visible);
+    if (people.length === 0) return null;
+    this.scene.updateMatrixWorld(true);
+    const centre = box.getCenter(new Vector3());
+    const size = box.getSize(new Vector3());
+    const half = MathUtils.degToRad(this.camera.fov) / 2;
+    const flat = Math.hypot(size.x, size.z);
+    const offset = usual.clone().sub(centre);
+    const away = offset.length();
+    // Far enough for the thing to fit whichever side it is seen from, but not out past the usual view.
+    const reach = Math.min(
+      away,
+      (size.y + flat / 2) / 0.8 / 2 / Math.tan(half),
+    );
+    const radius = Math.max(away, reach) + 2 * OFF_WALL;
+    const bodies = this.nearby(people.flatMap((o) => this.solids([object], o)), centre, radius);
+    if (bodies.length === 0) return null;
+    // Its middle, and points most of the way out to its corners.
+    const points = [centre];
+    for (const x of [-0.35, 0.35])
+      for (const y of [-0.35, 0.35])
+        for (const z of [-0.35, 0.35])
+          points.push(centre.clone().add(new Vector3(x, y, z).multiply(size)));
+    // Both ways, as a surface is met by a ray from one side only, and the camera may be inside someone.
+    const hidden = (from: Vector3, by: number[]) =>
+      points.filter((to) => this.blocked(from, to, by) || this.blocked(to, from, by)).length /
+      points.length;
+    const crowded = (position: Vector3) => {
+      const camera = new PerspectiveCamera(this.camera.fov, this.camera.aspect);
+      camera.position.copy(position);
+      camera.lookAt(centre);
+      camera.updateMatrixWorld(true);
+      return this.covered(camera, position.distanceTo(centre), bodies, 1);
+    };
+    const usually = { hidden: hidden(usual, bodies), crowded: crowded(usual) };
+    if (usually.hidden <= HIDDEN && usually.crowded <= CROWDED) return null;
+    const things = this.nearby(this.solids([object, ...people]), centre, radius);
+    const low = Math.asin(MathUtils.clamp(offset.y / away, -1, 1));
+    const round = Math.atan2(offset.x, offset.z);
+    let best: { way: Vector3; worth: number } | null = null;
+    for (const rise of size.y < flat / 2 ? ROUND.flat : ROUND.standing)
+      for (const turn of ROUND.turns) {
+        const up = Math.max(low, MathUtils.degToRad(rise));
+        const way = new Vector3().setFromSphericalCoords(
+          reach,
+          Math.PI / 2 - up,
+          round + MathUtils.degToRad(turn),
+        );
+        const position = centre.clone().add(way);
+        const behind = position.clone().addScaledVector(way, OFF_WALL / reach);
+        if (this.blocked(centre, behind, things) || this.blocked(behind, centre, things)) continue;
+        const worth =
+          hidden(position, bodies) +
+          hidden(position, things) +
+          crowded(position) / 2 +
+          (TURN_COST * Math.abs(turn)) / 90;
+        if (!best || worth < best.worth) best = { way, worth };
+      }
+    return best && best.worth < usually.hidden + usually.crowded / 2 ? best.way : null;
   }
 
   /**
@@ -3729,8 +3854,8 @@ export class Room {
     far: Vector3;
   } | null = null;
 
-  /** What is drawn in the room, but `except`: what can stand in a close-up's way. */
-  private solids(except: Object3D[]): Mesh[] {
+  /** What is drawn in the room, or in `of`, but `except`: what can stand in a close-up's way. */
+  private solids(except: Object3D[], of: Object3D = this.scene): Mesh[] {
     const found: Mesh[] = [];
     const walk = (object: Object3D) => {
       if (!object.visible || object.name === "hit" || object.name.startsWith(PROXY) || except.includes(object)) return;
@@ -3740,7 +3865,7 @@ export class Room {
         found.push(mesh);
       object.children.forEach(walk);
     };
-    walk(this.scene);
+    walk(of);
     return found;
   }
 

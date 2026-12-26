@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { describe, expect, it } from 'vitest';
 import type { FloorPoint, ModelId } from '../../src/domain';
 import type { SceneView } from '../../src/presentation/renderer';
-import { DOLLY_FOV, dollyDistance, dollyFov, dollyPose, dollyShot, SONG, songMove } from '../../src/presentation/three3d/dolly';
+import { DOLLY_FOV, dollyDistance, dollyFov, dollyPose, dollyShot, SONG, songMove, sweptPose } from '../../src/presentation/three3d/dolly';
 import { addFace, JAW, JAW_OPEN, OPEN_MOUTH, setTalk, showFace, TALK_SIZE, talkOpen } from '../../src/presentation/three3d/face';
 import type { Models } from '../../src/presentation/three3d/models';
 import { CUT_MS, Room } from '../../src/presentation/three3d/room';
@@ -169,6 +169,35 @@ describe('the dolly zoom in a room', () => {
     r.animate(CUT_MS);
     const room = r.camera.getWorldPosition(new Vector3());
     expect(r.view.position.distanceTo(room)).toBeLessThan(1e-6);
+  });
+});
+
+describe('the way round someone', () => {
+  // Playtest report 2026-12-26: a zoom goes round the cat, not through him.
+  const centre = new Vector3(0, 0.5, 0);
+  const looking = (position: Vector3) => {
+    const camera = new PerspectiveCamera(30);
+    camera.position.copy(position);
+    camera.lookAt(centre);
+    return { position, quaternion: camera.quaternion.clone(), fov: 30 };
+  };
+  const far = looking(new Vector3(0, 1.5, 5));
+  const near = looking(new Vector3(-0.6, 0.9, 0));
+
+  it('starts at one shot and ends at the other', () => {
+    for (const [t, end] of [[0, far], [1, near]] as const) {
+      const at = sweptPose(far, near, centre, t);
+      expect(at.position.distanceTo(end.position)).toBeLessThan(1e-6);
+      expect(at.quaternion.angleTo(end.quaternion)).toBeLessThan(1e-3);
+    }
+  });
+
+  it('stays out of whoever stands right in front of the thing', () => {
+    const person = new Vector3(0, 0, 0.4);
+    for (let t = 0; t <= 1; t += 0.02) {
+      const { position } = sweptPose(far, near, centre, t);
+      expect(Math.hypot(position.x - person.x, position.z - person.z)).toBeGreaterThan(0.35);
+    }
   });
 });
 

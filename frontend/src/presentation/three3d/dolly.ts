@@ -1,4 +1,4 @@
-import { Euler, MathUtils, PerspectiveCamera, Quaternion, Vector3 } from 'three';
+import { Euler, MathUtils, PerspectiveCamera, Quaternion, Spherical, Vector3 } from 'three';
 
 /**
  * The camera's moves on a face and on a singer, as pure functions of time.
@@ -23,6 +23,13 @@ export function dollyDistance(half: number, fov: number): number {
 /** The field of view, in degrees, at which `half` metres fill half the frame's height from `distance`. */
 export function dollyFov(half: number, distance: number): number {
   return MathUtils.radToDeg(2 * Math.atan(half / distance));
+}
+
+/** Where a camera is, which way it looks and its lens, in degrees. */
+export interface CameraPose {
+  position: Vector3;
+  quaternion: Quaternion;
+  fov: number;
 }
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -91,6 +98,33 @@ export function songPose(
   camera.position.copy(moved);
   camera.lookAt(centre);
   return { position: moved, quaternion: camera.quaternion.clone() };
+}
+
+/**
+ * A camera on its way from `far` to `near` round `centre`, `t` (0 to 1) of the way there: it swings
+ * round to `near`'s side first and closes in after, turned to `centre` meanwhile, so it passes
+ * whoever stands between them rather than going through them.
+ */
+export function sweptPose(far: CameraPose, near: CameraPose, centre: Vector3, t: number): CameraPose {
+  const out = new Spherical().setFromVector3(far.position.clone().sub(centre));
+  const close = new Spherical().setFromVector3(near.position.clone().sub(centre));
+  const swung = 1 - (1 - t) ** 3;
+  const turn = MathUtils.euclideanModulo(close.theta - out.theta + Math.PI, 2 * Math.PI) - Math.PI;
+  const position = new Vector3()
+    .setFromSphericalCoords(
+      MathUtils.lerp(out.radius, close.radius, t),
+      MathUtils.lerp(out.phi, close.phi, swung),
+      out.theta + turn * swung,
+    )
+    .add(centre);
+  const camera = new PerspectiveCamera();
+  camera.position.copy(position);
+  camera.lookAt(centre);
+  return {
+    position,
+    quaternion: far.quaternion.clone().slerp(camera.quaternion, swung).slerp(near.quaternion, t),
+    fov: MathUtils.lerp(far.fov, near.fov, t),
+  };
 }
 
 /**
