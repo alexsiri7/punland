@@ -734,17 +734,24 @@
           }
         },
         {
-          "flag": "pike-at",
-          "is": "coach-station"
-        },
-        {
-          "not": {
-            "ago": {
-              "flag": "pike-out"
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
             },
-            "steps": 1,
-            "of": "day"
-          }
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            },
+            {
+              "flag": "pike-at",
+              "is": "coach-station"
+            }
+          ]
         }
       ]
     },
@@ -1210,66 +1217,6 @@
           "goal": "help-close"
         },
         {
-          "stat": "followers",
-          "atLeast": 150
-        },
-        {
-          "not": {
-            "flag": "sold-out"
-          }
-        },
-        {
-          "not": {
-            "flag": "turned-down-colonel"
-          }
-        },
-        {
-          "not": {
-            "showNight": true
-          }
-        },
-        {
-          "not": {
-            "flag": "prime-slot-booked"
-          }
-        },
-        {
-          "any": [
-            {
-              "not": {
-                "flag": "pike-out"
-              }
-            },
-            {
-              "ago": {
-                "flag": "pike-out"
-              },
-              "steps": 1,
-              "of": "day"
-            }
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "set": "pike-at",
-          "to": "coach-station"
-        },
-        {
-          "set": "pike-out",
-          "to": true
-        }
-      ]
-    },
-    {
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "goal": "help-close"
-        },
-        {
           "not": {
             "showNight": true
           }
@@ -1301,6 +1248,10 @@
         }
       ],
       "effects": [
+        {
+          "set": "station-visit",
+          "to": true
+        },
         {
           "wait": 300
         },
@@ -1378,6 +1329,10 @@
         }
       ],
       "effects": [
+        {
+          "set": "station-visit",
+          "to": true
+        },
         {
           "wait": 300
         },
@@ -1458,6 +1413,10 @@
       ],
       "effects": [
         {
+          "set": "station-visit",
+          "to": true
+        },
+        {
           "wait": 400
         },
         {
@@ -1535,6 +1494,10 @@
       ],
       "effects": [
         {
+          "set": "station-visit",
+          "to": true
+        },
+        {
           "wait": 400
         },
         {
@@ -1602,6 +1565,10 @@
         }
       ],
       "effects": [
+        {
+          "set": "station-visit",
+          "to": true
+        },
         {
           "wait": 400
         },
@@ -1675,6 +1642,10 @@
         }
       ],
       "effects": [
+        {
+          "set": "station-visit",
+          "to": true
+        },
         {
           "wait": 400
         },
@@ -1751,6 +1722,10 @@
       ],
       "effects": [
         {
+          "set": "station-visit",
+          "to": true
+        },
+        {
           "wait": 400
         },
         {
@@ -1814,6 +1789,10 @@
       ],
       "effects": [
         {
+          "set": "station-visit",
+          "to": true
+        },
+        {
           "wait": 400
         },
         {
@@ -1833,6 +1812,22 @@
         },
         {
           "set": "fan-moment",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        }
+      ],
+      "effects": [
+        {
+          "set": "station-visit",
           "to": true
         }
       ]

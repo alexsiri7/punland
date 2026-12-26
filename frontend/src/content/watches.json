@@ -1808,6 +1808,80 @@
           "say": "Two hundred and forty Punds in my paw, my face on every bus. Enough to buy out the music shop and half the feed. So why does it feel like I sold something I can't buy back?"
         }
       ]
+    },
+    {
+      "id": "colonel-at-station",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "flag": "station-visit"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "station-visit"
+            },
+            "steps": 1,
+            "of": "day"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "coach-station"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        }
+      ],
+      "repeat": true
     }
   ]
 }

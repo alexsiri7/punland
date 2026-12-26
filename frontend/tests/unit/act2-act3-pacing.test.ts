@@ -560,9 +560,33 @@ describe('The Colonel turns up around town with a different temptation in each p
     expect(talked.inventory.carried).not.toContain('pike-contract');
   });
 
-  it('is gone from every place once the contract is torn up', () => {
-    const met = enter(base(), 'high-street').state;
-    const torn = { ...met, flags: { ...met.flags, 'turned-down-colonel': true }, day: 3 };
-    for (const room of spots) expect(isThere(enter(torn, room).state, room)).toBe(false);
+  it('plays a fan scene that is due at the coach station, and is there for the day all the same', () => {
+    let state = base(250);
+    state = { ...state, flags: { ...state.flags, 'colonel-seen': true, 'fan-moment': true }, stamps: { ...state.stamps, flags: { 'fan-moment': { step: 0, day: 0 } } } };
+    for (const day of [2, 3, 4]) {
+      state = { ...state, day, steps: state.steps + 20 };
+      const { state: met, events } = enter(state, 'coach-station');
+      expect(events.some((e) => e.type === 'said' && e.by !== undefined && e.by !== 'colonel'), `day ${day}`).toBe(true);
+      expect(met.flags['pike-at']).toBe('coach-station');
+      expect(isThere(met, 'coach-station')).toBe(true);
+      for (const room of spots.slice(0, 3)) expect(isThere(enter(met, room).state, room), `day ${day} ${room}`).toBe(false);
+      state = met;
+    }
+  });
+
+  it.each(spots.slice(0, 3))('is not at the coach station on a day %s has him', (room) => {
+    const met = enter(base(), room).state;
+    const { state: after, events } = enter(met, 'coach-station');
+    expect(isThere(after, 'coach-station')).toBe(false);
+    expect(events.some((e) => e.type === 'said' && e.by === 'colonel')).toBe(false);
+    expect(after.flags['pike-at']).toBe(room);
+    expect(isThere(after, room)).toBe(true);
+  });
+
+  it.each(spots)('leaves %s the moment the contract is torn up', (room) => {
+    const met = enter(base(), room).state;
+    expect(isThere(met, room)).toBe(true);
+    const torn = { ...met, flags: { ...met.flags, 'turned-down-colonel': true } };
+    for (const other of spots) expect(isThere(torn, other), other).toBe(false);
   });
 });
