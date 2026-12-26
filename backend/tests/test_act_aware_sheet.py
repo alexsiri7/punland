@@ -5,14 +5,8 @@
 import pytest
 
 from punland_api.characters import SheetPart, character_from
-from punland_api.conversation import (
-    Conversation,
-    objective_done,
-    offered_triggers,
-    prepare,
-    sheet_text,
-    trigger_by_id,
-)
+from punland_api.conversation import Conversation, prepare, sheet_text
+from punland_api.eligibility import objective_done, offered_triggers, trigger_by_id
 from punland_api.facts import GameFacts
 
 LEGACY_SHEET = {

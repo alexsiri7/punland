@@ -19,12 +19,12 @@ from punland_api.conversation import (
     Conversation,
     canned,
     conclude,
-    objective_done,
     parse_answer,
     prepare,
     scripted,
     settled_canned,
 )
+from punland_api.eligibility import objective_done
 from punland_api.facts import DealFact, GameFacts, all_hold
 
 AFTER_SHOW = {"first-show-played": True, "crows-marked": True, "mane-given": True}

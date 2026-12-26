@@ -25,16 +25,8 @@ from ..characters import (
     deals_from_content,
     gives_hints_from_content,
 )
-from ..conversation import (
-    ANSWER_PREFIX,
-    DEAL_GIVE_PREFIX,
-    DEAL_REVEAL_PREFIX,
-    GESTURES,
-    MOODS,
-    REFER_PREFIX,
-    Conversation,
-    prepare,
-)
+from ..conversation import GESTURES, MOODS, Conversation, prepare
+from ..eligibility import ANSWER_PREFIX, DEAL_GIVE_PREFIX, DEAL_REVEAL_PREFIX, REFER_PREFIX
 from ..facts import GameFacts
 from ..song import HEARD_LINES, Pick
 from ..song import build_messages as build_song_messages

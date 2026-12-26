@@ -1,7 +1,7 @@
 """TS <-> Python parity over shared fixtures (dialogue spec, "What the character knows now"; #523).
 
 Runs frontend/tests/fixtures/conditions.json through `facts.check_condition` and `facts.holds`,
-and frontend/tests/fixtures/answers.json through `conversation.answers`. Also verifies that a
+and frontend/tests/fixtures/answers.json through `eligibility.answers`. Also verifies that a
 character sheet with an unknown condition in any `when` fails to load with a clear error, and
 that `rank` works in a character sheet's brief and triggers.
 """
@@ -12,7 +12,8 @@ from pathlib import Path
 import pytest
 
 from punland_api.characters import character_from
-from punland_api.conversation import Conversation, answers, canned, offered_triggers, prepare
+from punland_api.conversation import Conversation, canned, prepare
+from punland_api.eligibility import answers, offered_triggers
 from punland_api.facts import GameFacts, check_condition, holds
 
 FIXTURES = Path(__file__).parents[2] / "frontend/tests/fixtures"

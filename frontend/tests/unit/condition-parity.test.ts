@@ -28,7 +28,7 @@ import conditionCases from '../fixtures/conditions.json';
 // TS <-> Python parity over shared fixtures (dialogue spec, "What the character knows now"; #523):
 // vitest runs frontend/tests/fixtures/conditions.json through `holds`, and pytest runs the same
 // file through `punland_api.facts.holds`; answers.json keeps `answer-<knowledge>` trigger synthesis
-// in step between `rules/apply.ts` and `punland_api/conversation.py`.
+// in step between `rules/apply.ts` and `punland_api/eligibility.py`.
 
 interface FixtureFacts {
   carrying?: string[];

@@ -5,12 +5,8 @@ pointer (`refers`), who names the holder instead. The holder's name comes from i
 """
 
 from punland_api.characters import character_from
-from punland_api.conversation import (
-    Conversation,
-    offered_triggers,
-    prepare,
-    trigger_by_id,
-)
+from punland_api.conversation import Conversation, prepare
+from punland_api.eligibility import offered_triggers, trigger_by_id
 from punland_api.facts import GameFacts, with_names
 
 
