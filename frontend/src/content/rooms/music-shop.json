@@ -1328,6 +1328,119 @@
           }
         }
       ]
+    },
+    {
+      "id": "colonel",
+      "name": "Colonel Tom Pike",
+      "verb": "Talk to",
+      "target": {
+        "entity": "colonel",
+        "at": {
+          "x": 2.7,
+          "z": -0.95
+        }
+      },
+      "walkTo": {
+        "x": 2,
+        "z": -0.6
+      },
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "pike-contract",
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "has": "pike-contract"
+            },
+            {
+              "flag": "contract-signed"
+            }
+          ],
+          "clip": "give",
+          "effects": [
+            {
+              "set": "pike-signing",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "not": {
+                "flag": "colonel-pitched"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "pike-pitching",
+              "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "The amp's still warm, kitten. So is the ink.",
+              "by": "colonel"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "flag": "pike-at",
+          "is": "music-shop"
+        },
+        {
+          "not": {
+            "ago": {
+              "flag": "pike-out"
+            },
+            "steps": 1,
+            "of": "day"
+          }
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        }
+      ]
     }
   ],
   "onStart": [
@@ -1497,6 +1610,221 @@
         },
         {
           "say": "Gold guitars and bigger amps. Where's a dog getting that kind of money?"
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-music-shop"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        },
+        {
+          "not": {
+            "flag": "colonel-seen"
+          }
+        },
+        {
+          "not": {
+            "flag": "colonel-pitched"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "music-shop"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "gesture": "point",
+          "by": "colonel"
+        },
+        {
+          "say": "Psst. Kitten! Over here. A word about your future.",
+          "by": "colonel"
+        },
+        {
+          "say": "A pike in a white suit. With a gold chain. That's either a very good sign or a very bad one."
+        },
+        {
+          "say": "Hear that hum, kitten? Loudest amp in the shop. Say the word and it's on your stage tonight.",
+          "by": "colonel"
+        },
+        {
+          "say": "What would I owe you?"
+        },
+        {
+          "say": "One song about sardines. Two, at the outside.",
+          "by": "colonel"
+        },
+        {
+          "say": "I do like sardines."
+        },
+        {
+          "set": "pike-lured-music-shop",
+          "to": true
+        },
+        {
+          "set": "colonel-seen",
+          "to": true
+        }
+      ]
+    },
+    {
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "goal": "help-close"
+        },
+        {
+          "stat": "followers",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "flag": "turned-down-colonel"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        },
+        {
+          "not": {
+            "dayOver": true
+          }
+        },
+        {
+          "not": {
+            "flag": "prime-slot-booked"
+          }
+        },
+        {
+          "not": {
+            "flag": "pike-lured-music-shop"
+          }
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "pike-out"
+              }
+            },
+            {
+              "ago": {
+                "flag": "pike-out"
+              },
+              "steps": 1,
+              "of": "day"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set": "pike-at",
+          "to": "music-shop"
+        },
+        {
+          "set": "pike-out",
+          "to": true
+        },
+        {
+          "wait": 400
+        },
+        {
+          "face": "player",
+          "by": "colonel"
+        },
+        {
+          "say": "Hear that hum, kitten? Loudest amp in the shop. Say the word and it's on your stage tonight.",
+          "by": "colonel"
+        },
+        {
+          "say": "What would I owe you?"
+        },
+        {
+          "say": "One song about sardines. Two, at the outside.",
+          "by": "colonel"
+        },
+        {
+          "say": "I do like sardines."
+        },
+        {
+          "set": "pike-lured-music-shop",
+          "to": true
         }
       ]
     },

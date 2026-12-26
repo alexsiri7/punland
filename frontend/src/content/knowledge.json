@@ -2247,7 +2247,7 @@
     },
     {
       "id": "mem-colonel-pitch",
-      "fact": "Colonel Tom Pike pitched a glossy studio contract to the cat at the coach station.",
+      "fact": "Colonel Tom Pike, a slick music manager, pitched a glossy studio contract to the cat.",
       "memory": {
         "name": "Colonel Pike's contract",
         "model": "object/pike-contract",
