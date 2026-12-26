@@ -92,7 +92,8 @@ export type SceneEntity = { hotspot: string; visible: boolean } & (
       /** `wears`: the items whose `worn_<item>` nodes a character has on now (schema 1.97); none when left out. */
       wears?: readonly string[];
     }
-  | { model?: undefined; node: string }
+  /** `scenery`: only drawn, never picked: a click on it is for what is behind it. */
+  | { model?: undefined; node: string; scenery?: true }
 );
 
 /** What is under a point of the canvas. */

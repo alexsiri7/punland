@@ -395,9 +395,6 @@
               "act": "3"
             },
             {
-              "goal": "question-band"
-            },
-            {
               "goal": "find-motive"
             },
             {
@@ -407,10 +404,6 @@
             }
           ],
           "effects": [
-            {
-              "set": "board-pinned",
-              "to": true
-            },
             {
               "connect": [
                 {
@@ -483,7 +476,13 @@
                   "id": "song",
                   "name": "Bark's #1 Hit",
                   "picture": "pictures/detectives-office/cheese-song.webp",
-                  "says": "Bark's Number One hit from the charts. All about cheese."
+                  "says": "Bark's Number One hit from the charts. All about cheese.",
+                  "when": [
+                    {
+                      "goal": "question-band"
+                    }
+                  ],
+                  "missing": "What do Bark's own band make of his songs?"
                 },
                 {
                   "id": "page",
@@ -664,58 +663,272 @@
           "verb": "look",
           "when": [
             {
-              "goal": "find-motive"
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "talk-case"
+              }
+            },
+            {
+              "any": [
+                {
+                  "flag": "clue-print"
+                },
+                {
+                  "flag": "clue-old-songs"
+                }
+              ]
             }
           ],
           "effects": [
             {
-              "zoom": "case-board"
-            },
-            {
-              "say": "The detectives' photos. The paw print in the red."
-            },
-            {
-              "say": "The Song Master's old page: Bark's number one, written years before Bark."
-            },
-            {
-              "say": "Bark's fridge. Nothing in it but cheese."
-            },
-            {
-              "say": "The stained notepad, with an unfinished song on it."
-            },
-            {
-              "say": "Handcuffs on his radiator, one cuff chewed half through."
-            },
-            {
-              "zoomOut": true
-            },
-            {
-              "say": "I don't think we have all the pieces of the puzzle yet."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "when": [
-            {
-              "goal": "find-suspect"
-            }
-          ],
-          "effects": [
-            {
-              "zoom": "case-board"
-            },
-            {
-              "say": "The detectives' photos, dead centre: the paw print in the red."
-            },
-            {
-              "say": "And the Song Master's old page, with Bark's number one on it."
-            },
-            {
-              "zoomOut": true
-            },
-            {
-              "say": "A dog's paw print and a cheese smudge leading to the door. Husk says: follow the cheese."
+              "connect": [
+                {
+                  "id": "glass",
+                  "name": "Broken glass",
+                  "picture": "pictures/detectives-office/broken-glass.webp",
+                  "says": "The Song Master's broken wine glass, in the red puddle.",
+                  "when": [
+                    {
+                      "flag": "clue-print"
+                    }
+                  ],
+                  "missing": "What happened on that floor?"
+                },
+                {
+                  "id": "print",
+                  "name": "Paw print",
+                  "picture": "pictures/detectives-office/paw-print.webp",
+                  "says": "A dog's paw print in the red puddle at the Song Master's.",
+                  "when": [
+                    {
+                      "flag": "clue-print"
+                    }
+                  ],
+                  "missing": "Who else was in that flat?"
+                },
+                {
+                  "id": "bark-print",
+                  "name": "Print off Bark's guitar",
+                  "picture": "pictures/detectives-office/bark-print.webp",
+                  "says": "The print we lifted off Bark's guitar. Icing sugar and police tape.",
+                  "when": [
+                    {
+                      "flag": "clue-bark-print"
+                    }
+                  ],
+                  "missing": "Whose paw is it?"
+                },
+                {
+                  "id": "carton",
+                  "name": "Beet It!",
+                  "picture": "pictures/detectives-office/beet-it.webp",
+                  "says": "A carton of Beet It! from Bark's fridge.",
+                  "when": [
+                    {
+                      "flag": "clue-cheese"
+                    }
+                  ],
+                  "missing": "Something goes here. No idea what yet."
+                },
+                {
+                  "id": "cuffs",
+                  "name": "Handcuffs",
+                  "picture": "pictures/detectives-office/handcuffs.webp",
+                  "says": "Handcuffs on Bark's radiator. One cuff's chewed half through.",
+                  "when": [
+                    {
+                      "flag": "clue-cuffs"
+                    }
+                  ],
+                  "missing": "Where is he now?"
+                },
+                {
+                  "id": "fridge",
+                  "name": "Bark's fridge",
+                  "picture": "pictures/detectives-office/fridge.webp",
+                  "says": "Bark's fridge. Nothing in it but cheese.",
+                  "when": [
+                    {
+                      "flag": "clue-cheese"
+                    }
+                  ],
+                  "missing": "Where does the cheese go?"
+                },
+                {
+                  "id": "flyer",
+                  "name": "Launch flyer",
+                  "picture": "pictures/detectives-office/launch-flyer.webp",
+                  "says": "Bark's launch flyer. A brand-new single, launched tonight.",
+                  "when": [
+                    {
+                      "has": "launch-flyer"
+                    }
+                  ],
+                  "missing": "What's on tonight?"
+                },
+                {
+                  "id": "notepad",
+                  "name": "Notepad rubbing",
+                  "picture": "pictures/detectives-office/notepad-rubbing.webp",
+                  "says": "The rubbing off Bark's notepad. A chorus that stops halfway.",
+                  "when": [
+                    {
+                      "flag": "clue-rubbing"
+                    }
+                  ],
+                  "missing": "Who's behind all this?"
+                },
+                {
+                  "id": "song",
+                  "name": "Bark's #1 Hit",
+                  "picture": "pictures/detectives-office/cheese-song.webp",
+                  "says": "Bark's Number One hit from the charts. All about cheese.",
+                  "when": [
+                    {
+                      "goal": "question-band"
+                    }
+                  ],
+                  "missing": "Somebody must be talking. Who?"
+                },
+                {
+                  "id": "page",
+                  "name": "Old page",
+                  "picture": "pictures/detectives-office/old-page.webp",
+                  "says": "An old page from the Song Master's flat. Bark's Number One on it.",
+                  "when": [
+                    {
+                      "flag": "clue-old-songs"
+                    }
+                  ],
+                  "missing": "What was he working on?"
+                },
+                {
+                  "id": "alibi",
+                  "name": "CCTV rehearsal loop",
+                  "picture": "pictures/detectives-office/cctv-alibi.webp",
+                  "says": "Timestamped CCTV from Gutter Lane. Rehearsing at home all evening.",
+                  "when": [
+                    {
+                      "flag": "clue-alibi"
+                    }
+                  ],
+                  "missing": "The cop thinks YOU did it. We need your alibi."
+                }
+              ],
+              "links": [
+                [
+                  "glass",
+                  "c1"
+                ],
+                [
+                  "carton",
+                  "c1"
+                ],
+                [
+                  "cuffs",
+                  "c2"
+                ],
+                [
+                  "fridge",
+                  "c2"
+                ],
+                [
+                  "flyer",
+                  "c3"
+                ],
+                [
+                  "notepad",
+                  "c3"
+                ],
+                [
+                  "song",
+                  "c4"
+                ],
+                [
+                  "page",
+                  "c4"
+                ],
+                [
+                  "print",
+                  "c5"
+                ],
+                [
+                  "bark-print",
+                  "c5"
+                ],
+                [
+                  "alibi",
+                  "c5"
+                ]
+              ],
+              "onSolved": [
+                {
+                  "learn": "sm-alive"
+                },
+                {
+                  "learn": "stain-is-beet-juice"
+                },
+                {
+                  "learn": "sm-writes-for-bark"
+                },
+                {
+                  "say": "He's alive, kid, and Bark's on at the Holding Pen tonight. Let's go find him and get clues about where he's keeping the Song Master now.",
+                  "by": "starchy"
+                },
+                {
+                  "say": "Tonight. That's hours yet. And I'm dead on my feet. I can hardly keep my eyes open."
+                },
+                {
+                  "say": "Wait. It's most of the job, kid. Make yourself at home. Sofa's free.",
+                  "by": "husk"
+                },
+                {
+                  "reachGoal": "talk-case"
+                }
+              ],
+              "cards": [
+                {
+                  "id": "c1",
+                  "text": "It isn't blood. It's beet juice from his glass.",
+                  "says": "Broken glass and Beet It! That red puddle's no blood, kid."
+                },
+                {
+                  "id": "c2",
+                  "text": "Bark has him locked up somewhere and keeps him fed: cheese.",
+                  "says": "Cuffs, and a fridge full of cheese. Somebody's being kept, and fed."
+                },
+                {
+                  "id": "c3",
+                  "text": "The Song Master is writing Bark's new song, and it isn't finished.",
+                  "says": "Half a chorus and a launch tonight. Someone's writing to a deadline."
+                },
+                {
+                  "id": "c4",
+                  "text": "Bark is using the Song Master's songs as his own.",
+                  "says": "Bark's #1 Hit and the old page. Same hand, if you ask me."
+                },
+                {
+                  "id": "c5",
+                  "text": "It wasn't me in the Song Master's flat — I was on CCTV at home, and the paw print is Bark's.",
+                  "says": "Bark's paw in the flat, and you on CCTV at home all evening. Ironclad alibi, kid."
+                }
+              ],
+              "story": {
+                "by": "starchy",
+                "right": [
+                  "That puddle's no blood. Broken wine glass and Beet It! — his evening tipple, all over the floor.",
+                  "And the paw in it matches the paw on Bark's guitar — while Rent-chie's timestamped CCTV puts you rehearsing at home all evening. Bark was there, not you.",
+                  "Cuffs, and a fridge of nothing but cheese. You don't feed a dead rat. He's keeping him.",
+                  "Half a chorus on that notepad, and a new single launched tonight. He's still writing.",
+                  "And Bark's Number One cheese hit is the old page all over again. He's alive, kid."
+                ],
+                "wrong": [
+                  "Hang on. Read that back to me...",
+                  "No, that doesn't make sense. Let's try again."
+                ]
+              }
             }
           ]
         },
@@ -740,29 +953,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "when": [
-            {
-              "flag": "clue-bark-print"
-            }
-          ],
-          "effects": [
-            {
-              "say": "Starchy's photo of the paw print in the red, and the one we lifted off Bark's guitar."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Starchy's photo of the paw print in the red."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-print"
@@ -780,16 +971,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "The Song Master's broken wine glass, in the red puddle."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-print"
@@ -807,16 +989,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "An old page from the Song Master's flat. Bark's Number One on it."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-old-songs"
@@ -834,16 +1007,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Bark Anthony, circled in red."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "bark-flat-entered"
@@ -861,16 +1025,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "A carton of Beet It! from Bark's fridge."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-cheese"
@@ -888,16 +1043,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Bark's fridge. Nothing in it but cheese."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-cheese"
@@ -915,16 +1061,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Handcuffs on Bark's radiator. One cuff's chewed half through."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "clue-cuffs"
@@ -942,29 +1079,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "when": [
-            {
-              "flag": "clue-rubbing"
-            }
-          ],
-          "effects": [
-            {
-              "say": "The rubbing off Bark's notepad. A chorus that stops halfway."
-            }
-          ]
-        },
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "A cheese-stained notepad from Bark's flat. Scribbles of a new song that's clearly unfinished."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "flag": "notepad-found"
@@ -982,16 +1097,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Bark's Number One hit from the charts. All about cheese."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "goal": "question-band"
@@ -1009,16 +1115,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Bark's flyer. A brand-new single, launched tonight."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "any": [
@@ -1043,16 +1140,7 @@
         "x": -1.45,
         "z": -2.15
       },
-      "interactions": [
-        {
-          "verb": "look",
-          "effects": [
-            {
-              "say": "Red string from every photo, and every one of them runs back to Bark."
-            }
-          ]
-        }
-      ],
+      "interactions": [],
       "presentWhen": [
         {
           "goal": "talk-case"

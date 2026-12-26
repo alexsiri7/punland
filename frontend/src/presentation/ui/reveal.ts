@@ -1,4 +1,4 @@
-import { hotspotName, type Rect } from '../../domain';
+import { hotspotName, isScenery, type Rect } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
@@ -169,7 +169,7 @@ export function createHotspotReveal(
     }
     const entries: { id: string; name: string; x: number; y: number }[] = [];
     for (const h of room.hotspots) {
-      if (!session.isPresent(h)) continue;
+      if (!session.isPresent(h) || isScenery(h)) continue;
       const rect = renderer.hotspotBounds(h.id);
       if (!rect || !inScene(rect)) continue;
       entries.push({

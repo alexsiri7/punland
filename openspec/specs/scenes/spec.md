@@ -189,6 +189,10 @@ Rooms SHALL contain hotspots (objects and characters) that show their name on ho
 - WHEN a hotspot on a part of the scene (its scene model's `hit_<node>`) stops being present, by its conditions
 - THEN that part is no longer drawn, unless another present hotspot is on the same part; and it is drawn again once one is present
 
+#### Scenario: A photo pinned to a board
+- WHEN the player clicks a part of the scene whose hotspot has nothing to do on it (no interactions), in front of another hotspot
+- THEN the click is for the hotspot behind it, and the part has no name or button of its own
+
 #### Scenario: The last pack of strings
 - WHEN the player first walks into the music shop and the dog buys the last guitar string
 - THEN the last pack of strings hanging on the rack is gone as he buys it, and stays gone

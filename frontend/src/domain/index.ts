@@ -369,6 +369,7 @@ export {
   VERBS,
   type World,
   type WorldId,
+  isScenery,
   worldMapOf,
 } from './content';
 export {

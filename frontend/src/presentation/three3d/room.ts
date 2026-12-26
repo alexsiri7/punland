@@ -762,6 +762,8 @@ export class Room {
   private mirrors: Mirror[] = [];
   /** The hotspots that are not in the room now: they are not drawn or picked. */
   private readonly hidden = new Set<string>();
+  /** The parts of the scene that are only drawn while present, never picked (a view's `scenery`). */
+  private readonly scenery = new Set<string>();
   /** The player's and each placed entity's clips, by 'player' or hotspot id; each starts idle. */
   private readonly actors = new Map<string, Actor>();
   /** The hotspots of the placed characters (not props): those a zoom turns to the camera. */
@@ -907,6 +909,7 @@ export class Room {
         if (hit) {
           room.hotspots.set(entity.hotspot, hit);
           room.nodes.set(entity.hotspot, hit);
+          if (entity.scenery) room.scenery.add(entity.hotspot);
         }
         // A door (schema 1.40): its leaf and the point behind it, if the scene has them.
         const leaf = scene?.getObjectByName(`leaf_${entity.node}`) ?? null;
@@ -4632,7 +4635,7 @@ export class Room {
     this.aim(screen, view);
     const hits: { hotspot: string; distance: number }[] = [];
     for (const [hotspot, object] of this.hotspots) {
-      if (this.hidden.has(hotspot)) continue;
+      if (this.hidden.has(hotspot) || this.scenery.has(hotspot)) continue;
       const hit = this.seenHit(hotspot, object);
       if (hit) hits.push({ hotspot, distance: hit.distance });
     }
@@ -4682,7 +4685,7 @@ export class Room {
     const moving = options?.moving;
     const exactIsStill = exact !== null && !moving?.has(exact);
     const small = [...this.hotspots].filter(([hotspot]) => {
-      if (this.hidden.has(hotspot)) return false;
+      if (this.hidden.has(hotspot) || this.scenery.has(hotspot)) return false;
       // Never let a small moving patroller off to the side steal a direct hit on a static target.
       if (exactIsStill && moving?.has(hotspot)) return false;
       const rect = this.hotspotBounds(hotspot, view);
