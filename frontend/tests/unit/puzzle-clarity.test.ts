@@ -352,6 +352,16 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(inSec.state.flags['security-room-entered']).toBe(true);
     expect(inSec.events.some((e) => e.type === 'said' && /not even locked/i.test(e.line))).toBe(true);
 
+    // He sees it's his own room first, then takes the monitor, and only then says why.
+    const taken = play(inSec.state, [{ type: 'activate', hotspot: 'paws-monitor' }]);
+    const beat = (find: (e: (typeof taken.events)[number]) => boolean) => taken.events.findIndex(find);
+    const saw = beat((e) => e.type === 'said' && /THAT'S MY ROOM/.test(e.line));
+    const took = beat((e) => e.type === 'itemAdded' && e.item === 'cctv-monitor');
+    const why = beat((e) => e.type === 'said' && /taking the monitor/.test(e.line));
+    expect(saw).toBeGreaterThanOrEqual(0);
+    expect(took).toBeGreaterThan(saw);
+    expect(why).toBeGreaterThan(took);
+
     // Steal Flat 4's CCTV monitor, return to paws-room, plug into corner CCTV camera, rehearse on video!
     const rehearsed = play(inSec.state, [
       { type: 'activate', hotspot: 'paws-monitor' },
