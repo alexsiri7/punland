@@ -7,6 +7,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from punland_api.evals import lines
 
 
@@ -89,3 +91,20 @@ def test_the_real_story_has_lines_to_review() -> None:
 def test_accepted_lines_are_real_lines() -> None:
     accepted = json.loads(lines.ACCEPTED.read_text(encoding="utf-8"))
     assert all(isinstance(why, str) and why for why in accepted.values())
+
+
+def test_since_leaves_out_the_lines_the_ref_already_held(capsys: Any) -> None:
+    lines.main(["--dry-run"])
+    everything = capsys.readouterr().out
+    assert lines.main(["--dry-run", "--since", "HEAD"]) == 0
+    assert capsys.readouterr().out != everything
+
+
+def test_since_refuses_a_git_option(monkeypatch: pytest.MonkeyPatch) -> None:
+    def no_git(*_: Any, **__: Any) -> None:
+        pytest.fail("git was run")
+
+    monkeypatch.setattr(lines.subprocess, "run", no_git)
+    with pytest.raises(SystemExit) as refused:
+        lines.main(["--dry-run", "--since=--output=stolen"])
+    assert refused.value.code == 2
