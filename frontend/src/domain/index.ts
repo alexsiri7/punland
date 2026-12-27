@@ -2,7 +2,6 @@ export { type ActGroup, actGroups, actsHolding, itemActs } from './acts';
 export {
   ARTICLE_HEADLINE,
   ARTICLE_STAT_TARGET,
-  ARTICLE_SUBTITLE,
   type ArticleChecklistItem,
   type ArticleCompletion,
   type ArticleItemId,
