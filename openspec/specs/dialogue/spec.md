@@ -184,7 +184,7 @@ A knowledge item that is not common MAY be `spread` (schema 1.58). From the game
 - THEN it can't give the item and is offered no referral
 
 ### Requirement: Asking about an objective
-Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it. A goal it can't help with SHALL be left out of its prompt, and the general rule against inventing ("The prompt from the NPC model") SHALL hold for it.
+Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it. The character's prompt SHALL leave out a goal it can't help with, unless it gives hints and the goal has them ("Hints"), and SHALL tell it never to invent a way.
 
 #### Scenario: A goal is a topic until it is reached
 - GIVEN a shown goal not reached, whose `ask` is not `false`
@@ -197,9 +197,13 @@ Every shown goal not reached SHALL be a topic the player can ask any character a
 - THEN the character says the item's line, the item is known and its effects run
 
 #### Scenario: Asking someone who can't help
-- GIVEN an open goal and a character with no knowledge or trigger for it
+- GIVEN an open goal and a character with no knowledge, trigger or hints for it
 - THEN no offer asks about it, and the character's prompt doesn't name it
 - AND asked about it all the same, the character says it doesn't know, or shrugs it off, and invents no way
+
+#### Scenario: Asking a hint-giver too early
+- GIVEN an open goal with hints, none unlocked yet, and a character that gives hints but can't otherwise help with it
+- THEN the character's prompt names the goal, and has it encourage the cat to keep looking without solving it
 
 #### Scenario: A goal kept out of chats
 - GIVEN a goal whose `ask` is `false`
@@ -301,19 +305,19 @@ The game SHALL play a suggested reply marked to leave by having the cat say it a
 - THEN the cat says it, the conversation ends, and the character gives no further turn
 
 ### Requirement: Which goodbyes leave
-A goodbye the model didn't mark SHALL leave too, but only when no other reply is marked to leave. In a `stay` chat, or while a goodnight trigger may still fire, no reply SHALL leave, marked or not.
+A goodbye the model didn't mark SHALL leave too, except one it gave the kind `talk`, its words kept as written, beside a reply of the kind `leave`. A mark written in a reply's text, such as "(leave)", SHALL NOT hold another goodbye back. In a `stay` chat no reply SHALL leave, marked or not; nor SHALL one the model suggests on a turn that answers the cat's words, while a goodnight trigger may still fire.
 
 #### Scenario: An unmarked goodbye
 - WHEN the model suggests "I'll be back." without marking it to leave, and marks no other reply to leave
 - THEN the reply is still offered as one that leaves
 
 #### Scenario: A goodbye beside one marked to leave
-- WHEN the model marks one reply to leave and suggests another goodbye without marking it
+- WHEN the model gives one reply the kind `leave` and another goodbye the kind `talk`
 - THEN only the marked one leaves, and the other is a plain reply the character answers
 
 #### Scenario: A goodnight the character answers
 - GIVEN a character with a goodnight trigger that may fire now
-- WHEN the model suggests a goodbye, marked to leave or not
+- WHEN the cat says something to it, and the model suggests a goodbye for his next reply, marked to leave or not
 - THEN it is a plain reply, so that saying it can set the trigger off
 
 ### Requirement: Options know what they set off
@@ -443,7 +447,7 @@ Each turn SHALL tell the character in words what it could have seen or heard: wh
 
 #### Scenario: The newest song is told by its lines
 - GIVEN the player has written a song in the dream
-- WHEN a dialogue turn builds the prompt for a member of his band, for the Song Master, or for a character the cat has brought his songs up with in the chat
+- WHEN a dialogue turn builds the prompt for a member of his band, for the Song Master, or for a character whose talk with the cat holds a word of his about songs or dreams, such as "song", "wrote" or "sing", even inside a longer word ("missing")
 - THEN the character is told the song's lines, the memories it is about and how good it is in words, never as a number
 
 #### Scenario: A song the character hasn't heard of
@@ -459,10 +463,20 @@ Each turn SHALL tell the character in words what it could have seen or heard: wh
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
 ### Requirement: What only the cat knows
-The character's line and the cat's suggested replies SHALL each have a prompt. The cat's goals and what he carries SHALL be in the replies'; the character's SHALL name, beyond its sheet and the talk so far, only a goal it can help with and an item an offered trigger needs. Where one prompt writes both, as for a model on the player's device, it SHALL hold them all, marked as private to the cat, and MAY name the questions and goals the character can't help with, marked so.
+The character's line and the cat's suggested replies SHALL each have a prompt. Of the cat's open goals and what he carries, the character's SHALL name only what its sheet, the talk so far, "Asking about an objective" or an offered trigger brings in; the replies' SHALL hold them where the turn has a use for them.
+
+#### Scenario: Turns with no use for them
+- WHEN the replies are written in a `stay` chat
+- THEN their prompt doesn't list what the cat carries
+- AND WHEN his business with the character is settled, or a scene directs his replies
+- THEN their prompt doesn't list his open goals
+
+#### Scenario: One prompt for both
+- WHEN one prompt writes both the line and the replies, as for a model on the player's device
+- THEN it holds the cat's goals and what he carries, marked as private to him, and may name the questions and goals the character can't help with, marked so
 
 #### Scenario: An item the cat hasn't shown
-- GIVEN a chat the cat may leave, and an item he carries that no trigger offered to the character needs
+- GIVEN a chat the cat may leave, and an item he carries that the character's sheet doesn't name and no trigger offered to it needs
 - WHEN the player says something to the character that isn't about it
 - THEN the prompt for its line doesn't name the item, and the prompt for the cat's replies does
 
