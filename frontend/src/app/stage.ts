@@ -1,6 +1,14 @@
-import { type GameEvent, stageClip } from '../domain';
+import { type GameEvent, type Hotspot, type Room, stageClip } from '../domain';
 import type { AnimationName, Renderer } from '../presentation/renderer';
 import type { GameSession } from './session';
+
+/**
+ * Whether the character of `hotspot` waits for a show before it plays: placed in the pose `play` in
+ * the real world. Online (the band's page, the photo booth) the band holds its playing pose always.
+ */
+export function waitsForShow(room: Pick<Room, 'world'>, hotspot: Pick<Hotspot, 'target'>): boolean {
+  return 'entity' in hotspot.target && hotspot.target.pose === 'play' && room.world !== 'online';
+}
 
 /**
  * The band on stage (scenes spec, "Playing on stage"): a character placed in the pose `play` plays
@@ -25,7 +33,7 @@ export function stageBand(session: Pick<GameSession, 'content' | 'state' | 'isPr
     const live = holding || singing || performing.size > 0;
     for (const h of room.hotspots) {
       const target = h.target;
-      if (!('entity' in target) || target.pose !== 'play' || performing.has(h.id)) continue;
+      if (!('entity' in target) || !waitsForShow(room, h) || performing.has(h.id)) continue;
       const clip = (live && session.isPresent(h) ? stageClip(content, state.band, target.entity) : undefined) ?? null;
       if (clip === (playing.get(h.id) ?? null)) continue;
       if (clip === null) playing.delete(h.id);
@@ -52,6 +60,11 @@ export function stageBand(session: Pick<GameSession, 'content' | 'state' | 'isPr
           performing.add(event.who);
           playing.delete(event.who);
         }
+      }
+      // Sent somewhere by a cutscene, the renderer stops its loop: told again, it plays on once there.
+      else if (event.type === 'entityMoved') {
+        performing.delete(event.hotspot);
+        playing.delete(event.hotspot);
       }
       sync();
     },

@@ -54,6 +54,7 @@ import { creeping } from './creep';
 import { doomScrollSpeed, inboxUnreadCount, onlineDay, studioFilterOf } from './setPieces';
 import { soundtrack } from './sound';
 import { lineLog } from './spokenLines';
+import { stageBand, waitsForShow } from './stage';
 
 export { doomScrollSpeed, inboxUnreadCount, studioFilterOf };
 
@@ -116,7 +117,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
           : Object.hasOwn(content.characters, target.entity));
       const glow = glowOf(session, h);
       const memoryPose = isMemoryCharacter ? state.composing?.poses?.[h.memory!] : undefined;
-      const pose = restClip(session, target.entity, target.pose ?? memoryPose);
+      // The band on a stage stands idle until a show is on (app/stage.ts).
+      const pose = waitsForShow(current, h) ? undefined : restClip(session, target.entity, target.pose ?? memoryPose);
       // Moved by a cutscene, it faces the way it walked there, not its `faces`.
       const moved = Object.hasOwn(state.placed, `${state.room}/${h.id}`);
       const faces = target.faces !== undefined && target.faces !== 'camera' && !moved ? target.faces : undefined;
@@ -621,6 +623,7 @@ export async function playGame(
         if (initial.get(h.id) !== now) renderer.setVisible(h.id, now);
       }
     }
+    band.shown();
     if (arriving) renderer.through?.('player', arriving.door, 'in', arriving.path, DOOR_MS);
     arriving = null;
     rounds.shown();
@@ -687,6 +690,10 @@ export async function playGame(
       renderer.setVisible('player', event.type === 'playerShown');
     }
   });
+
+  // The band plays only while a show is on; after the subscriptions above, whose `perform` and moves it goes by.
+  const band = stageBand(session, renderer);
+  session.subscribe((event) => band.event(event));
 
   const canvas = renderer.canvas();
   /** The hotspot currently hovered under the pointer on the canvas, preferred on ambiguous clicks. */
