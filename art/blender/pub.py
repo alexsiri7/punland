@@ -3044,18 +3044,27 @@ class Pub:
         add_lathe(body, px_pint, pz_pint, [(top + 0.005, 0.048), (top + 0.008, 0.048)], "poster-red", sides=12)
         # No pint on the mat: every glass in the pub is one somebody can pick up (Alex 2026-12-12).
 
-        # Classic gleaming brass pub service bell sitting to the right of the pint
+        # Classic gleaming brass pub last-call bell (`hit_bell`) sitting on the right bar counter
+        bell_body = self.room.body()
         bx_bell = lens.at(1214, 356, front).x
         bz_bell = front - 0.16
-        add_lathe(body, bx_bell, bz_bell, [(top, 0.056), (top + 0.014, 0.052)], "iron", sides=14, smooth=True)
+        add_lathe(bell_body, bx_bell, bz_bell, [(top, 0.088), (top + 0.022, 0.080)], "iron", sides=16, smooth=True)
         bell_prof = [
-            (top + 0.012, 0.048),
-            (top + 0.038, 0.046),
-            (top + 0.062, 0.034),
-            (top + 0.072, 0.016),
+            (top + 0.020, 0.076),
+            (top + 0.058, 0.072),
+            (top + 0.098, 0.052),
+            (top + 0.118, 0.024),
         ]
-        add_lathe(body, bx_bell, bz_bell, bell_prof, "brass", sides=14, smooth=True)
-        add_lathe(body, bx_bell, bz_bell, [(top + 0.070, 0.008), (top + 0.086, 0.008), (top + 0.088, 0.014), (top + 0.094, 0.014)], "brass-warm", sides=10)
+        add_lathe(bell_body, bx_bell, bz_bell, bell_prof, "brass", sides=16, smooth=True)
+        add_lathe(
+            bell_body,
+            bx_bell,
+            bz_bell,
+            [(top + 0.115, 0.013), (top + 0.142, 0.013), (top + 0.146, 0.024), (top + 0.158, 0.022)],
+            "brass-warm",
+            sides=12,
+        )
+        self.room.hotspot("bell", bell_body.finish("bell"), strict=False)
 
         # Small half-pint amber tumbler resting on a coaster near x=1112
         hx_gl = lens.at(1112, 356, front).x

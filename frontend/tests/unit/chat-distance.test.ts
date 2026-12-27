@@ -26,6 +26,7 @@ describe('keeping a talking distance', () => {
       'backstage': [
         'band-jimi-hendricks', 'band-bob-marrow', 'band-ozzy-owlsbourne', 'band-elvis-parsley',
         'band-kurt-cobbain', 'band-frank-sinatrout', 'band-mariah-carrot', 'band-hare-styles',
+        'backstage-shop-owner',
       ],
       'band-stage': [
         'elvis-parsley', 'frank-sinatrout', 'bob-marrow', 'hare-styles',
@@ -69,6 +70,10 @@ describe('keeping a talking distance', () => {
         'shoot-kurt-cobbain', 'shoot-ozzy-owlsbourne', 'shoot-hare-styles', 'shoot-frank-sinatrout',
         'starchy-booth', 'husk-booth',
       ],
+      'photo-booth-later': [
+        'photo-hare-styles', 'photo-jimi-hendricks', 'photo-bob-marrow', 'photo-ozzy-owlsbourne',
+        'photo-elvis-parsley', 'photo-kurt-cobbain', 'photo-frank-sinatrout', 'photo-mariah-carrot',
+      ],
       'pub': [
         'dobermann', 'ask-elvis-parsley', 'ask-frank-sinatrout', 'ozzy-owlsbourne', 'ask-ozzy-owlsbourne',
         'starchy-with-me', 'husk-with-me', 'kim-kar-dachshund',
@@ -81,6 +86,8 @@ describe('keeping a talking distance', () => {
       'stadium': [
         'stage-jimi-hendricks', 'stage-bob-marrow', 'stage-ozzy-owlsbourne', 'stage-elvis-parsley',
         'stage-kurt-cobbain', 'stage-frank-sinatrout', 'stage-mariah-carrot', 'stage-hare-styles',
+        'stage-shop-owner', 'vip-bartender', 'vip-song-master', 'vip-starchy', 'vip-husk', 'vip-cop',
+        'vip-sheryl-caw',
       ],
       'star-flat': ['pidge-hilton'],
       'trending': ['trend-bark', 'trend-song-master', 'trend-paws', 'kim-kar-dachshund'],

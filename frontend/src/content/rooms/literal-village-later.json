@@ -58,6 +58,73 @@
               "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
             },
             {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: Punland",
+              "ms": 1600
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": 0,
+                "z": -0.9
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "I got off the coach with five strings and a lot of nerve."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "pub-closed",
+              "at": {
+                "x": 2.2,
+                "z": -1.6
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "And found a town full of people who showed up when it counted."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "literal-village-later",
+              "at": {
+                "x": -2.2,
+                "z": -1.8
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -99,6 +166,73 @@
               "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
             },
             {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: Punland",
+              "ms": 1600
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": 0,
+                "z": -0.9
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "I got off the coach with five strings and a lot of nerve."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "pub-closed",
+              "at": {
+                "x": 2.2,
+                "z": -1.6
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "And found a town full of people who showed up when it counted."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "literal-village-later",
+              "at": {
+                "x": -2.2,
+                "z": -1.8
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
               "hold": "guitar"
             },
             {
@@ -134,6 +268,73 @@
           "effects": [
             {
               "say": "Same lumpy bed. Same ceiling stain shaped like a mouse."
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: Punland",
+              "ms": 1600
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": 0,
+                "z": -0.9
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "I got off the coach with five strings and a lot of nerve."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "pub-closed",
+              "at": {
+                "x": 2.2,
+                "z": -1.6
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "And found a town full of people who showed up when it counted."
+            },
+            {
+              "wait": 1000
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "literal-village-later",
+              "at": {
+                "x": -2.2,
+                "z": -1.8
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
             },
             {
               "hold": "guitar"
@@ -211,6 +412,166 @@
             {
               "say": "Stool's still yours. Come back when you've written something. Nina x",
               "by": "bartender"
+            },
+            {
+              "prompt": "Close my eyes and remember Punland?",
+              "options": [
+                {
+                  "text": "The Three Crows",
+                  "effects": [
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "caption": "Remembering: The Three Crows",
+                      "ms": 1600
+                    },
+                    {
+                      "goTo": "pub-closed",
+                      "at": {
+                        "x": 2.2,
+                        "z": -1.6
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "say": "Chairs up, lights low, and a glass of milk on the house."
+                    },
+                    {
+                      "wait": 1000
+                    },
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "goTo": "literal-village-later",
+                      "at": {
+                        "x": -1.2,
+                        "z": -1.9
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    }
+                  ]
+                },
+                {
+                  "text": "The High Street & Mr P. Ano",
+                  "effects": [
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "caption": "Remembering: The High Street",
+                      "ms": 1600
+                    },
+                    {
+                      "goTo": "high-street",
+                      "at": {
+                        "x": -2.0,
+                        "z": -0.9
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "say": "Every shop a pun, and a shopkeeper who knew what a missing string was worth."
+                    },
+                    {
+                      "wait": 1000
+                    },
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "goTo": "literal-village-later",
+                      "at": {
+                        "x": -1.2,
+                        "z": -1.9
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    }
+                  ]
+                },
+                {
+                  "text": "Starchy & Husk's office",
+                  "effects": [
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "caption": "Remembering: Gutter Lane",
+                      "ms": 1600
+                    },
+                    {
+                      "goTo": "detectives-office",
+                      "at": {
+                        "x": 0,
+                        "z": -1.1
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "say": "Two detectives, a corkboard full of red string, and my name cleared."
+                    },
+                    {
+                      "wait": 1000
+                    },
+                    {
+                      "fade": "out",
+                      "colour": "white",
+                      "ms": 500
+                    },
+                    {
+                      "goTo": "literal-village-later",
+                      "at": {
+                        "x": -1.2,
+                        "z": -1.9
+                      }
+                    },
+                    {
+                      "fade": "in",
+                      "colour": "white",
+                      "ms": 500
+                    }
+                  ]
+                },
+                {
+                  "text": "Not right now",
+                  "effects": [
+                    {
+                      "say": "I'll keep it in my pocket for when I need it."
+                    }
+                  ]
+                }
+              ]
             }
           ]
         },
