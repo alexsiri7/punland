@@ -2625,8 +2625,8 @@
       "target": {
         "entity": "egg-sheeran",
         "at": {
-          "x": 0.75,
-          "z": -2.45
+          "x": 0.55,
+          "z": -2.35
         },
         "faces": "camera",
         "pose": "play"
@@ -2671,8 +2671,8 @@
       "target": {
         "entity": "eggy-pop",
         "at": {
-          "x": -1.45,
-          "z": -3.4
+          "x": -1.8,
+          "z": -3.3
         },
         "faces": "camera",
         "pose": "play"

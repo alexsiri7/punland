@@ -683,7 +683,11 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "henny-lennox"
+              "say": "Ready?"
+            },
+            {
+              "say": "I've allowed one minute for the photo, and we've used half of it standing about.",
+              "by": "henny-lennox"
             }
           ]
         }
@@ -718,7 +722,11 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "cluck-berry"
+              "say": "Ready?"
+            },
+            {
+              "say": "Get my good side, Johnny B. It's whichever one's moving.",
+              "by": "cluck-berry"
             }
           ]
         }
@@ -753,7 +761,11 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "egg-sheeran"
+              "say": "Ready?"
+            },
+            {
+              "say": "I've never been in a photo without a shelf behind me.",
+              "by": "egg-sheeran"
             }
           ]
         }
@@ -788,7 +800,11 @@
           "verb": "talk",
           "effects": [
             {
-              "talk": "eggy-pop"
+              "say": "Ready?"
+            },
+            {
+              "say": "Nobody leaves the photo till I've checked everyone's pockets, kid.",
+              "by": "eggy-pop"
             }
           ]
         }

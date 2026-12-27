@@ -215,6 +215,32 @@ export function resolveStagePositions(
   return resolved;
 }
 
+/** Where the band past the six stage spots stands in `scene/band-stage`, in band order: the gaps between the spots. */
+const STAGE_OVERFLOW_COORDS: readonly FloorPoint[] = [
+  { x: 0.95, y: -2.4 },
+  { x: -0.95, y: -2.4 },
+  { x: 0.95, y: -1.4 },
+  { x: -0.95, y: -1.4 },
+  { x: 2.95, y: -1.75 },
+  { x: -2.95, y: -1.75 },
+  { x: 0.5, y: -1.85 },
+];
+
+/** Where every performer stands on the Band Stage: on their stage spot, or in a gap of their own once all six are taken. */
+export function stageCoords(
+  band: readonly BandMember[],
+  saved?: Readonly<Record<string, StageSlot>>,
+): Record<string, FloorPoint> {
+  const slots = resolveStagePositions(band, saved);
+  const coords: Record<string, FloorPoint> = {};
+  for (const [id, slot] of Object.entries(slots)) coords[id] = { ...STAGE_SPOT_COORDS[slot] };
+  const rest = band.map((m) => m.character).filter((id) => !Object.hasOwn(slots, id));
+  rest.slice(0, STAGE_OVERFLOW_COORDS.length).forEach((id, i) => {
+    coords[id] = { ...STAGE_OVERFLOW_COORDS[i]! };
+  });
+  return coords;
+}
+
 /**
  * Moves `member` (`'player'` or a recruited character) to `slot`. If another performer already
  * stands in `slot`, the two swap positions. Returns `null` if `member` is not on stage, `slot` is
