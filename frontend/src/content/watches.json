@@ -66,6 +66,22 @@
       ]
     },
     {
+      "id": "band-joined",
+      "when": [
+        {
+          "bandSize": {
+            "atLeast": 1
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set": "band-joined",
+          "to": true
+        }
+      ]
+    },
+    {
       "id": "act2-song-written",
       "when": [
         {

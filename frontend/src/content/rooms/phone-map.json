@@ -289,7 +289,14 @@
       ],
       "presentWhen": [
         {
-          "goal": "recruit-one"
+          "any": [
+            {
+              "flag": "band-joined"
+            },
+            {
+              "goal": "recruit-one"
+            }
+          ]
         },
         {
           "any": [
