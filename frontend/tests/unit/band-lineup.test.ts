@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { bandPage } from '../../src/app/game';
+import { bandPage, sceneView } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import {
+  BAND_STAGE_ROOM,
   bandHarmony,
   canPlayInstrument,
   type Content,
@@ -17,6 +18,7 @@ import {
   playableInstrumentsOfBand,
   PROTAGONIST_STAGE_ID,
   resolveStagePositions,
+  STAGE_SPOT_COORDS,
   toSave,
 } from '../../src/domain';
 import { createBandLineupView } from '../../src/presentation/ui/bandLineup';
@@ -28,6 +30,8 @@ type Json = Record<string, any>;
 
 function lineupContent(): Content {
   const json: Json = structuredClone(files);
+  const firstRoom = Object.keys(json).find((k) => k.startsWith('content/rooms/'))!;
+  json['content/rooms/band-stage.json'] = structuredClone(json[firstRoom]);
   json['content/instruments.json'] = {
     instruments: [
       { id: 'vocals', name: 'Vocals' },
@@ -320,77 +324,77 @@ describe('band lineup rules & save/restore compatibility', () => {
   });
 });
 
-describe('BandLineupView UI interactions (click/keyboard and pointer drag-and-drop)', () => {
-  it('shows trigger button on feed (after page-made or with band) and supports click/keyboard rearrange & assign', () => {
+describe('Band Stage physical in-room UI (click/keyboard and pointer drag-and-drop)', () => {
+  it('shows non-blocking stage UI only in band-stage, removes modal trigger buttons, and supports click/keyboard rearrange & assign', () => {
     const c = lineupContent();
     const start: GameState = { ...newGame(c), room: 'feed', bandName: 'The Alley Cats' };
     const session = new GameSession(c, start, { save: async () => {} });
     const view = createBandLineupView(document, session);
     const progress = createProgress(document, session);
-    document.body.replaceChildren(view.trigger, view.element, progress.goals);
+    document.body.replaceChildren(view.element, progress.goals);
 
-    // Hidden on feed before page-made and with no band members
-    expect(view.trigger.hidden).toBe(true);
-    expect(progress.goals.querySelector<HTMLButtonElement>('.goals-band-arrange')!.hidden).toBe(true);
+    // Hidden outside band-stage, and old progress "Arrange stage" modal button is gone.
+    expect(view.element.hidden).toBe(true);
+    expect(view.open()).toBe(false);
+    expect(progress.goals.querySelector('.goals-band-arrange')).toBeNull();
 
-    // Recruit two musicians -> trigger and progress button appear
+    // Recruit two musicians and enter the physical Band Stage room
     session.dispatch({ type: 'devBand', character: 'busker', instrument: 'rhythm-guitar' });
     session.dispatch({ type: 'devBand', character: 'bartender', instrument: 'drums' });
-    expect(view.trigger.hidden).toBe(false);
-    expect(view.trigger.textContent).toContain('3 on stage');
-    expect(progress.goals.querySelector<HTMLButtonElement>('.goals-band-arrange')!.hidden).toBe(false);
+    const stageSession = new GameSession(
+      c,
+      { ...session.state, room: BAND_STAGE_ROOM },
+      { save: async () => {} },
+    );
+    const stageView = createBandLineupView(document, stageSession);
+    document.body.replaceChildren(stageView.element);
 
-    // Click trigger to open overlay
-    view.trigger.click();
-    expect(view.open()).toBe(true);
-    expect(view.element.querySelector('.band-lineup-title')?.textContent).toBe('THE ALLEY CATS · STAGE LINEUP');
+    expect(stageView.element.hidden).toBe(false);
+    expect(stageView.open()).toBe(false); // Non-blocking!
+    expect(stageView.element.querySelector('.band-dock-title')?.textContent).toBe('THE ALLEY CATS · SOUNDCHECK');
 
     // Click busker, then click empty back-left slot -> moves busker
-    view.element.querySelector<HTMLButtonElement>('[data-member="busker"] .band-performer-main')!.click();
-    view.element.querySelector<HTMLButtonElement>('[data-empty-slot="back-left"]')!.click();
-    expect(session.state.bandPositions?.busker).toBe('back-left');
-    expect(view.element.querySelector('.band-lineup-callout')?.textContent).toContain('Moved Busker to Back Left');
+    stageView.element.querySelector<HTMLButtonElement>('[data-member="busker"] .band-performer-main')!.click();
+    stageView.element.querySelector<HTMLButtonElement>('[data-empty-slot="back-left"]')!.click();
+    expect(stageSession.state.bandPositions?.busker).toBe('back-left');
+    expect(stageView.element.querySelector('.band-lineup-callout')?.textContent).toContain('Moved Busker to Back Left');
 
     // Click bass in rack -> compatibility badges appear on bandmates
-    view.element.querySelector<HTMLButtonElement>('[data-instrument="bass"]')!.click();
-    expect(view.element.querySelector('[data-member="busker"]')?.getAttribute('data-fit')).toBe('clash');
-    expect(view.element.querySelector('[data-member="bartender"]')?.getAttribute('data-fit')).toBe('solid');
+    stageView.element.querySelector<HTMLButtonElement>('[data-instrument="bass"]')!.click();
+    expect(stageView.element.querySelector('[data-member="busker"]')?.getAttribute('data-fit')).toBe('clash');
+    expect(stageView.element.querySelector('[data-member="bartender"]')?.getAttribute('data-fit')).toBe('solid');
 
     // Click bartender to assign bass
-    view.element.querySelector<HTMLButtonElement>('[data-member="bartender"] .band-performer-main')!.click();
-    expect(session.state.band.find((m) => m.character === 'bartender')?.instrument).toBe('bass');
-    expect(view.element.querySelector('.band-lineup-callout')?.textContent).toContain('Bartender locks in on Bass');
+    stageView.element.querySelector<HTMLButtonElement>('[data-member="bartender"] .band-performer-main')!.click();
+    expect(stageSession.state.band.find((m) => m.character === 'bartender')?.instrument).toBe('bass');
+    expect(stageView.element.querySelector('.band-lineup-callout')?.textContent).toContain('Bartender locks in on Bass');
 
     // Selecting piano and clicking bartender (who can't play piano) shows bad rejection callout
-    view.element.querySelector<HTMLButtonElement>('[data-instrument="piano"]')!.click();
-    view.element.querySelector<HTMLButtonElement>('[data-member="bartender"] .band-performer-main')!.click();
-    const callout = view.element.querySelector<HTMLElement>('.band-lineup-callout')!;
+    stageView.element.querySelector<HTMLButtonElement>('[data-instrument="piano"]')!.click();
+    stageView.element.querySelector<HTMLButtonElement>('[data-member="bartender"] .band-performer-main')!.click();
+    const callout = stageView.element.querySelector<HTMLElement>('.band-lineup-callout')!;
     expect(callout.dataset.tone).toBe('bad');
     expect(callout.textContent).toContain("doesn't play piano");
 
     // Selecting instrument and clicking protagonist shows friendly warning
-    view.element.querySelector<HTMLButtonElement>('[data-instrument="drums"]')!.click();
-    view.element.querySelector<HTMLButtonElement>('[data-member="player"] .band-performer-main')!.click();
+    stageView.element.querySelector<HTMLButtonElement>('[data-instrument="drums"]')!.click();
+    stageView.element.querySelector<HTMLButtonElement>('[data-member="player"] .band-performer-main')!.click();
     expect(callout.dataset.tone).toBe('warn');
     expect(callout.textContent).toContain('guitar and lead vocals');
 
-    // Escape closes when nothing is selected
+    // Escape clears an active selection without hiding the stage UI
+    stageView.element.querySelector<HTMLButtonElement>('[data-instrument="drums"]')!.click();
+    expect(stageView.element.querySelector('[data-instrument="drums"]')?.classList.contains('is-selected')).toBe(true);
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    expect(view.open()).toBe(false);
-
-    // Reopen via progress panel's "Arrange stage" button
-    progress.goals.querySelector<HTMLButtonElement>('.goals-band-arrange')!.click();
-    expect(view.open()).toBe(true);
-    view.element.querySelector<HTMLButtonElement>('.band-lineup-close')!.click();
-    expect(view.open()).toBe(false);
+    expect(stageView.element.querySelector('[data-instrument="drums"]')?.classList.contains('is-selected')).toBe(false);
+    expect(stageView.element.hidden).toBe(false);
   });
 
-  it('supports pointer drag-and-drop for moving performers, assigning instruments, and swapping instruments', () => {
+  it('supports pointer drag-and-drop for moving performers, assigning instruments, and swapping instruments on stage', () => {
     const c = lineupContent();
-    const session = new GameSession(c, { ...newGame(c), room: 'feed' }, { save: async () => {} });
+    const session = new GameSession(c, { ...newGame(c), room: BAND_STAGE_ROOM }, { save: async () => {} });
     session.dispatch({ type: 'devBand', character: 'busker', instrument: 'rhythm-guitar' });
     session.dispatch({ type: 'devBand', character: 'bartender', instrument: 'drums' });
-    session.dispatch({ type: 'openBandLineup' });
 
     const view = createBandLineupView(document, session);
     document.body.replaceChildren(view.element);
@@ -428,5 +432,30 @@ describe('BandLineupView UI interactions (click/keyboard and pointer drag-and-dr
     document.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3, clientX: 450, clientY: 350, bubbles: true }));
     expect(session.state.band.find((m) => m.character === 'busker')?.instrument).toBe('drums');
     expect(session.state.band.find((m) => m.character === 'bartender')?.instrument).toBe('rhythm-guitar');
+  });
+
+  it('places recruited bandmates in sceneView at their resolved 3D stage spot coordinates with instrument clips', () => {
+    const real = loadContent();
+    const start: GameState = {
+      ...newGame(real),
+      room: BAND_STAGE_ROOM,
+      band: [
+        { character: 'elvis-parsley', instrument: 'rhythm-guitar' },
+        { character: 'bob-marrow', instrument: 'hand-drums' },
+      ],
+      bandPositions: {
+        player: 'front-center',
+        'elvis-parsley': 'back-right',
+        'bob-marrow': 'front-left',
+      },
+    };
+    const session = new GameSession(real, start, { save: async () => {} });
+    const view = sceneView(session);
+    const elvis = view.entities.find((e) => e.hotspot === 'elvis-parsley');
+    const bob = view.entities.find((e) => e.hotspot === 'bob-marrow');
+    expect(elvis && 'at' in elvis && elvis.at).toEqual(STAGE_SPOT_COORDS['back-right']);
+    expect(elvis && 'pose' in elvis && elvis.pose).toBe('strum');
+    expect(bob && 'at' in bob && bob.at).toEqual(STAGE_SPOT_COORDS['front-left']);
+    expect(bob && 'pose' in bob && bob.pose).toBe('bongos');
   });
 });

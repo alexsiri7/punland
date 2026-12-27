@@ -45,6 +45,8 @@ COLOURS = {
     "park-green": "#3E6B4C",     # lush Greenroom Park tile
     "foliage-dark": "#263B32",
     "foliage-lit": "#486B55",
+    "stage-amber": "#B5783E",    # warm Band Stage tile
+    "stage-curtain": "#7A3038",  # mini velvet stage backdrop
     "doom-red": "#C8483B",       # Feed / DOOM tile
     "studio-violet": "#8A7FA8",  # Photo Studio tile
 }
@@ -105,12 +107,7 @@ def build_phone_chassis(room: Room, body) -> None:
     for gz in (-2.95, -1.55, -0.15):
         body.plate([(-4.42, 0.002, gz - 0.04), (4.42, 0.002, gz - 0.04), (4.42, 0.002, gz + 0.04), (-4.42, 0.002, gz + 0.04)], "grid-line", UP)
 
-    # Undiscovered locked "?" placeholder tile (reserved for upcoming Band Stage space)
-    for lx, lz in ((2.60, -0.78),):
-        bevel_box(body, (lx - 0.60, 0.002, lz - 0.48), (lx + 0.60, 0.026, lz + 0.48), "slot-border", bevel=0.012)
-        bevel_box(body, (lx - 0.52, 0.012, lz - 0.40), (lx + 0.52, 0.032, lz + 0.40), "slot-empty", bevel=0.008)
-        q = room.sign(f"locked-{int(lx * 10)}", "?", "slot-border", 0.36, (lx, 0.05, lz))
-        q.rotation_euler = (0.0, 0.0, 0.0)
+    # All app slots on the phone screen are now live Online World spaces!
 
 
 def _app_plinth(body, cx: float, cz: float, col: str) -> float:
@@ -224,7 +221,33 @@ def build_app_dioramas(room: Room) -> None:
     gr_lbl = room.sign("lbl-greenroom", "GREENROOM", "cream", 0.135, (gx, gy + 0.02, gz + 0.56), spacing=1.08)
     room.hotspot("greenroom", gr.finish("greenroom"), gr_lbl, strict=False)
 
-    # 7. `hit_close` — Far right (3.35, -1.65): chunky tactile CLOSE signpost cleanly inside frame!
+    # 7. `hit_band-stage` — Bottom-right (2.60, -0.78): warm stage plinth + tiny amp stack, mic stand & overhead spotlights!
+    bs = room.body()
+    sx, sz = 2.60, -0.78
+    sy = _app_plinth(bs, sx, sz, "stage-amber")
+    # Mini dark stage deck & velvet curtain backdrop
+    bevel_box(bs, (sx - 0.50, sy, sz - 0.36), (sx + 0.50, sy + 0.08, sz + 0.32), "wood-dark", bevel=0.010)
+    bevel_box(bs, (sx - 0.46, sy + 0.06, sz - 0.34), (sx + 0.46, sy + 0.62, sz - 0.24), "stage-curtain", bevel=0.012)
+    # Mini overhead truss bar + 3 glowing spotlight bulbs
+    strut(bs, (sx - 0.44, sy + 0.06, sz - 0.26), (sx - 0.44, sy + 0.72, sz - 0.26), 0.024, 0.022, "chrome-dark", sides=6)
+    strut(bs, (sx + 0.44, sy + 0.06, sz - 0.26), (sx + 0.44, sy + 0.72, sz - 0.26), 0.024, 0.022, "chrome-dark", sides=6)
+    strut(bs, (sx - 0.48, sy + 0.72, sz - 0.26), (sx + 0.48, sy + 0.72, sz - 0.26), 0.026, 0.026, "chrome-dark", sides=6)
+    for lx in (-0.24, 0.0, 0.24):
+        ellipsoid(bs, (sx + lx, sy + 0.65, sz - 0.20), (0.055, 0.055, 0.045), "bulbs", segs=8, rings=4)
+    # Mini amp stack on left of stage
+    bevel_box(bs, (sx - 0.38, sy + 0.08, sz - 0.16), (sx - 0.10, sy + 0.42, sz + 0.06), "chrome-dark", bevel=0.012)
+    bevel_box(bs, (sx - 0.34, sy + 0.12, sz + 0.04), (sx - 0.14, sy + 0.36, sz + 0.08), "slot-border", bevel=0.004)
+    # Mini mic stand front-center
+    lathe(bs, sx + 0.12, sz + 0.10, [(sy + 0.08, 0.09), (sy + 0.11, 0.06)], "chrome-dark", sides=8, smooth=False)
+    strut(bs, (sx + 0.12, sy + 0.10, sz + 0.10), (sx + 0.12, sy + 0.56, sz + 0.10), 0.016, 0.014, "chrome-light", sides=6)
+    ellipsoid(bs, (sx + 0.12, sy + 0.60, sz + 0.12), (0.042, 0.052, 0.042), "gold", segs=8, rings=4)
+    # Mini leaning guitar on right of stage
+    ellipsoid(bs, (sx + 0.34, sy + 0.22, sz - 0.04), (0.08, 0.11, 0.04), "doom-red", segs=8, rings=4, smooth=False)
+    strut(bs, (sx + 0.34, sy + 0.30, sz - 0.05), (sx + 0.34, sy + 0.56, sz - 0.10), 0.015, 0.014, "wood", sides=6)
+    bs_lbl = room.sign("lbl-band-stage", "BAND STAGE", "cream", 0.135, (sx, sy + 0.02, sz + 0.56), spacing=1.08)
+    room.hotspot("band-stage", bs.finish("band-stage"), bs_lbl, strict=False)
+
+    # 8. `hit_close` — Far right (3.35, -1.65): chunky tactile CLOSE signpost cleanly inside frame!
     cl = room.body()
     cx, cz = 3.35, -1.65
     strut(cl, (cx, 0.0, cz), (cx, 0.85, cz), 0.06, 0.055, "wood-dark", sides=8)

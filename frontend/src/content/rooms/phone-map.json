@@ -249,6 +249,28 @@
       ]
     },
     {
+      "id": "band-stage",
+      "name": "Band Stage",
+      "verb": "Open",
+      "target": {
+        "node": "band-stage"
+      },
+      "walkTo": {
+        "x": 2.6,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "band-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "close",
       "name": "Put phone away",
       "verb": "Click",

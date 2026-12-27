@@ -1,0 +1,445 @@
+{
+  "music": "music/online-world",
+  "world": "online",
+  "model": "scene/band-stage",
+  "label": "ONLINE · BAND STAGE",
+  "place": {
+    "verb": "On",
+    "name": "The band stage"
+  },
+  "hint": "Soundcheck in the online world. Drag musicians between stage spots or hand them instruments from the rack.",
+  "start": {
+    "x": 0,
+    "z": -1.1
+  },
+  "walkable": [
+    {
+      "x": -3.75,
+      "z": -2.8
+    },
+    {
+      "x": 3.75,
+      "z": -2.8
+    },
+    {
+      "x": 3.45,
+      "z": -0.2
+    },
+    {
+      "x": -3.45,
+      "z": -0.2
+    }
+  ],
+  "hotspots": [
+    {
+      "id": "phone",
+      "name": "Phone Home Screen",
+      "verb": "Return to",
+      "target": {
+        "node": "phone"
+      },
+      "walkTo": {
+        "x": -2.85,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "phone-map"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-front-left",
+      "name": "Front Left spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-front-left"
+      },
+      "walkTo": {
+        "x": -1.85,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Front Left stage mark. Right by the footlights."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-front-center",
+      "name": "Front Center spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-front-center"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -1.1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Front Center. The spotlight spot."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-front-right",
+      "name": "Front Right spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-front-right"
+      },
+      "walkTo": {
+        "x": 1.85,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Front Right stage mark. Good monitor mix over here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-back-left",
+      "name": "Back Left spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-back-left"
+      },
+      "walkTo": {
+        "x": -2.05,
+        "z": -2.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Back Left stage mark, right in front of the amp stack."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-back-center",
+      "name": "Back Center spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-back-center"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -2.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Back Center. Anchor spot for the rhythm section."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "slot-back-right",
+      "name": "Back Right spot",
+      "verb": "Stand at",
+      "target": {
+        "node": "slot-back-right"
+      },
+      "walkTo": {
+        "x": 2.05,
+        "z": -2.35
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Back Right stage mark, beside the instrument rack."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Arrange",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": -1.85,
+          "z": -1.2
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -1.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "elvis-parsley"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Elvis Parsley is locked in on stage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Arrange",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": 1.85,
+          "z": -1.2
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 1.45,
+        "z": -1.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Frank Sinatrout is smoothing out his phrasing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Arrange",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -2.05,
+          "z": -2.35
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -1.65,
+        "z": -2.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "bob-marrow"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Bob Marrow is grooving easy at soundcheck."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Arrange",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 2.05,
+          "z": -2.35
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 1.65,
+        "z": -2.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "hare-styles"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Hare Styles is testing the stage lighting."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Arrange",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 0,
+          "z": -2.45
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -2.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "mariah-carrot"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mariah Carrot is running five-octave warmups."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Arrange",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": -1.85,
+          "z": -1.2
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -1.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Kurt Cobb-ain is checking the amp feedback."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Arrange",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 1.85,
+          "z": -1.2
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 1.45,
+        "z": -1.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Jimi Hen-dricks is tuning up right by the monitors."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Arrange",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 0,
+          "z": -2.45
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0,
+        "z": -2.0
+      },
+      "presentWhen": [
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ozzy Owlsbourne is howling into the monitor check."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -152,6 +152,7 @@ export {
   BAND_NAME_MAX,
   BAND_NAME_MIN,
   BAND_NAME_PATTERN,
+  BAND_STAGE_ROOM,
   type BandHarmony,
   type BandMember,
   type BandNameCheck,
@@ -175,8 +176,10 @@ export {
   resolveStagePositions,
   STAGE_SLOT_LABELS,
   STAGE_SLOTS,
+  STAGE_SPOT_COORDS,
   stageClip,
   type StageSlot,
+  stageSlotHotspotId,
   validateBandName,
   withBandName,
 } from './band';

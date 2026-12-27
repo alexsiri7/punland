@@ -1950,6 +1950,14 @@
         "file": "models/scenes/greenroom.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/band-stage",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/band-stage.glb",
+        "placeholder": false
+      }
     }
   ]
 }
