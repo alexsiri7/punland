@@ -23,7 +23,6 @@ export interface ArticleChecklistItem {
   readonly number: number;
   readonly text: string;
   readonly statId: StatId;
-  readonly statLabel: string;
   readonly flag: string;
   readonly checked: boolean;
   readonly completion: ArticleCompletion;
@@ -35,7 +34,6 @@ interface ArticleSpec {
   readonly number: number;
   readonly text: string;
   readonly statId: string;
-  readonly fallbackStatLabel: string;
   readonly flag: string;
   readonly punNote: string;
   readonly grindNote: string;
@@ -47,7 +45,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     number: 1,
     text: 'Find a warm and moving voice',
     statId: 'lyrics',
-    fallbackStatLabel: 'Lyrics',
     flag: 'verse-right',
     punNote: 'Turns out a rattling boiler counts as moving.',
     grindNote: 'Wrote my way up the hard way.',
@@ -57,7 +54,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     number: 2,
     text: 'Create a big image for yourself',
     statId: 'looks',
-    fallbackStatLabel: 'Star energy',
     flag: 'baanksy-mural',
     punNote: 'Nothing says big image like a six-foot alley mural.',
     grindNote: 'Built up the star aura show by show.',
@@ -67,7 +63,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     number: 3,
     text: 'Hatch a golden lineup',
     statId: 'music-quality',
-    fallbackStatLabel: 'Music quality',
     flag: 'golden-egg-band',
     punNote: "'Goose' is a parable, apparently.",
     grindNote: 'Rehearsed the band till it shone.',
@@ -77,16 +72,11 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     number: 4,
     text: "Sate the influencers' hunger",
     statId: 'online-presence',
-    fallbackStatLabel: 'Online presence',
     flag: 'influencers-fed',
     punNote: 'Turns out they just wanted lunch.',
     grindNote: 'Fed the algorithm post by post.',
   },
 ];
-
-function statLabelOf(content: Content, statId: string, fallback: string): string {
-  return content.stats.find((s) => s.id === statId)?.name ?? fallback;
-}
 
 /**
  * Evaluates the 4 double-meaning items on Billy Gruff's chewed magazine clipping.
@@ -104,7 +94,6 @@ export function evaluateArticleChecklist(content: Content, state: GameState): Ar
       number: spec.number,
       text: spec.text,
       statId: spec.statId as StatId,
-      statLabel: statLabelOf(content, spec.statId, spec.fallbackStatLabel),
       flag: spec.flag,
       checked: punDone || grindDone,
       completion,
