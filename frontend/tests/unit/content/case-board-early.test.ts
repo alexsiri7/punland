@@ -124,7 +124,7 @@ describe('the case board with photos still to find', () => {
 describe('the photos pinned to the case board in the room', () => {
   it('leave a click on them to the board behind', async () => {
     const office = content.rooms['detectives-office']!;
-    const glb = readFileSync(resolve(import.meta.dirname, '../../../../public/models/scenes/detectives-office.glb'));
+    const glb = readFileSync(resolve(import.meta.dirname, '../../../public/models/scenes/detectives-office.glb'));
     const models = {
       instance: async () => (await new GLTFLoader().parseAsync(new Uint8Array(glb).buffer, '')).scene,
     } as unknown as Models;

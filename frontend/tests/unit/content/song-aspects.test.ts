@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent, validateContent } from '../../src/content';
+import { loadContent, validateContent } from '../../../src/content';
 import {
   dreamSongReaction,
   FEELINGS,
@@ -13,14 +13,14 @@ import {
   SONG_QUALITY_FACTOR,
   songFit,
   songMasterCritique,
-} from '../../src/domain';
-import { sceneView, playGame } from '../../src/app/game';
-import { GameSession } from '../../src/app/session';
-import { feelingGlow } from '../../src/presentation/theme';
-import { createSongSheet } from '../../src/presentation/ui/song';
-import { apply } from '../../src/rules';
-import { FakeRenderer } from './fakes/renderer';
-import { files } from './fixtures/content';
+} from '../../../src/domain';
+import { sceneView, playGame } from '../../../src/app/game';
+import { GameSession } from '../../../src/app/session';
+import { feelingGlow } from '../../../src/presentation/theme';
+import { createSongSheet } from '../../../src/presentation/ui/song';
+import { apply } from '../../../src/rules';
+import { FakeRenderer } from '../fakes/renderer';
+import { files } from '../fixtures/content';
 
 // Worlds spec, "The three aspects of a song" (schema 1.109).
 
