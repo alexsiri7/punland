@@ -2095,6 +2095,12 @@
                   "sound": "sfx/camera-shutter"
                 },
                 {
+                  "give": "photo-cop"
+                },
+                {
+                  "wait": 3500
+                },
+                {
                   "move": "husk-with-me",
                   "to": {
                     "x": 1.4,

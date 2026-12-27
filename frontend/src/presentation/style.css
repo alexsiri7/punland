@@ -902,6 +902,8 @@ body {
  * every other click reaches the canvas.
  */
 .ui {
+  /* The conversation drawer's width (layout.ts DRAWER). */
+  --drawer-width: calc(430px * var(--s));
   position: absolute;
   pointer-events: none;
 }
@@ -1055,6 +1057,11 @@ body {
 
 .instant-print[hidden] {
   display: none;
+}
+
+/* In a conversation, in the middle of the scene left of the drawer, which would cover the print's edge. */
+.ui:has(.dialogue:not([hidden])) .instant-print {
+  padding-right: var(--drawer-width);
 }
 
 .game.busy .instant-print,
@@ -1998,7 +2005,7 @@ body {
   position: absolute;
   top: 0;
   right: 0;
-  width: calc(430px * var(--s));
+  width: var(--drawer-width);
   height: calc((var(--scene-height) + var(--ui-bar-height)) * var(--s));
   padding: calc(16px * var(--s)) calc(18px * var(--s));
   display: flex;
@@ -3233,6 +3240,7 @@ body {
  */
 .ui.phone {
   --phone-bar: 52px;
+  --drawer-width: 42vw;
 }
 
 .ui.phone .ui-bar {
@@ -3673,7 +3681,7 @@ body {
   bottom: var(--keyboard, 0px);
   right: 0;
   /* layout.ts PHONE_DRAWER: a close-up frames the two in the rest. */
-  width: 42vw;
+  width: var(--drawer-width);
   height: auto;
   /* On a short screen (a keyboard up) the drawer scrolls as a whole, keeping the reply box in reach. */
   overflow-y: auto;
