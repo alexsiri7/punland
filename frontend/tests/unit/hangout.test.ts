@@ -249,31 +249,45 @@ describe('UI Musicians Hangout', () => {
     return { container, session, ui };
   }
 
-  it('shows the Greenroom button only in the Online World and displays approaching badge', () => {
-    // Street world: button hidden
-    const street = setupUi(act2State({ room: 'opening' }));
-    const streetBtn = street.container.querySelector<HTMLButtonElement>('.hangout-toggle')!;
-    expect(streetBtn.hidden).toBe(true);
-
-    // Online world (Band Page) with approaching musicians: visible with approaching badge
-    const online = setupUi(
+  it('does not render a floating Greenroom HUD button and opens the compact card on recruitCard', () => {
+    // No floating .hangout-toggle HUD button anywhere in the Online World.
+    const { container, session, ui } = setupUi(
       act2State({
-        room: 'feed',
+        room: 'greenroom',
+        bandName: 'The Whiskers',
+        week: 0,
+        day: 0,
         stats: { ...newGame(content).stats, 'music-quality': 420 },
       }),
     );
-    const onlineBtn = online.container.querySelector<HTMLButtonElement>('.hangout-toggle')!;
-    expect(onlineBtn.hidden).toBe(false);
-    expect(onlineBtn.hasAttribute('data-approaching')).toBe(true);
-    const badge = onlineBtn.querySelector<HTMLElement>('.hangout-badge')!;
-    expect(badge.hidden).toBe(false);
-    expect(Number(badge.textContent)).toBeGreaterThan(0);
+
+    expect(container.querySelector('.hangout-toggle')).toBeNull();
+    const dialog = container.querySelector<HTMLElement>('.hangout-view')!;
+    expect(dialog.hidden).toBe(true);
+    expect(ui.locked?.()).toBe(false);
+
+    // Clicking a non-approaching musician (Hare Styles) opens their compact card with qualitative pills (zero digits).
+    session.dispatch({ type: 'activate', hotspot: 'hare-styles' });
+    session.dispatch({ type: 'tick', dtMs: 10_000 });
+    expect(dialog.hidden).toBe(false);
+    expect(ui.locked?.()).toBe(true);
+    const hareCard = dialog.querySelector<HTMLElement>('[data-musician="hare-styles"]')!;
+    expect(hareCard).not.toBeNull();
+    expect(hareCard.classList.contains('hangout-card-approaching')).toBe(false);
+    const pills = [...hareCard.querySelectorAll('.hangout-req-pill')].map((el) => el.textContent ?? '');
+    expect(pills.length).toBeGreaterThan(0);
+    for (const pill of pills) expect(pill).not.toMatch(/\d/);
+
+    // Escape closes the compact card and unlocks room input.
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(dialog.hidden).toBe(true);
+    expect(ui.locked?.()).toBe(false);
   });
 
-  it('opens the lounge, lets player pick an instrument, recruits cleanly, shows gives.line, and removes musician', () => {
+  it('recruits an approaching musician from their Greenroom Park card, speaks gives.line, and removes them from the park', () => {
     const { container, session, ui } = setupUi(
       act2State({
-        room: 'feed',
+        room: 'greenroom',
         bandName: 'The Whiskers',
         // Keep week inactive so endDay doesn't transition out of the online room during this UI test
         week: 0,
@@ -282,23 +296,18 @@ describe('UI Musicians Hangout', () => {
       }),
     );
 
-    const toggle = container.querySelector<HTMLButtonElement>('.hangout-toggle')!;
     const dialog = container.querySelector<HTMLElement>('.hangout-view')!;
-    expect(dialog.hidden).toBe(true);
-    expect(ui.locked?.()).toBe(false);
+    const elvisHotspot = content.rooms['greenroom']!.hotspots.find((h) => h.id === 'elvis-parsley')!;
+    expect(session.isPresent(elvisHotspot)).toBe(true);
 
-    toggle.click();
+    // Walk up to Elvis Parsley in Greenroom Park -> opens his compact approaching card
+    session.dispatch({ type: 'activate', hotspot: 'elvis-parsley' });
+    session.dispatch({ type: 'tick', dtMs: 10_000 });
     expect(dialog.hidden).toBe(false);
     expect(ui.locked?.()).toBe(true);
 
-    // Elvis should be in the Approaching section with instrument choices
     const elvisCard = dialog.querySelector<HTMLElement>('[data-musician="elvis-parsley"]')!;
     expect(elvisCard.classList.contains('hangout-card-approaching')).toBe(true);
-
-    // Non-approaching musicians should have qualitative pills with zero digits
-    const pills = [...dialog.querySelectorAll('.hangout-req-pill')].map((el) => el.textContent ?? '');
-    expect(pills.length).toBeGreaterThan(0);
-    for (const pill of pills) expect(pill).not.toMatch(/\d/);
 
     // Switch Elvis's instrument to Rhythm guitar and click Recruit
     const guitarChoice = elvisCard.querySelector<HTMLButtonElement>('[data-instrument="rhythm-guitar"]')!;
@@ -308,17 +317,12 @@ describe('UI Musicians Hangout', () => {
     expect(recruitBtn.textContent).toContain('Rhythm guitar');
     recruitBtn.click();
 
-    // Elvis is now in the band, removed from the hangout, and celebration shows his gives.line
+    // Elvis is now in the band, card closed, Elvis leaves the park, and his gives.line was spoken!
     expect(session.state.band).toContainEqual({ character: 'elvis-parsley', instrument: 'rhythm-guitar' });
-    expect(dialog.querySelector('[data-musician="elvis-parsley"]')).toBeNull();
-    const celebration = dialog.querySelector<HTMLElement>('.hangout-celebration')!;
-    expect(celebration.hidden).toBe(false);
-    expect(celebration.textContent).toContain('Elvis Parsley');
-    expect(celebration.textContent).toContain("The King's in your band");
-
-    // Closing via Escape hides the dialog and unlocks room input
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(dialog.hidden).toBe(true);
     expect(ui.locked?.()).toBe(false);
+    expect(session.isPresent(elvisHotspot)).toBe(false);
+    expect(session.state.saying?.by).toBe('elvis-parsley');
+    expect(session.state.saying?.line).toContain("The King's in your band");
   });
 });

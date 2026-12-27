@@ -1942,6 +1942,14 @@
         "file": "models/objects/gift-shop.glb",
         "placeholder": false
       }
+    },
+    {
+      "id": "scene/greenroom",
+      "kind": "scene",
+      "model3d": {
+        "file": "models/scenes/greenroom.glb",
+        "placeholder": false
+      }
     }
   ]
 }

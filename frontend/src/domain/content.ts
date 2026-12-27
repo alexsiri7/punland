@@ -1500,6 +1500,12 @@ export type Effect =
    */
   | { nameBand: true }
   /**
+   * Opens the compact in-world musician recruitment card in Greenroom Park for `recruitCard`,
+   * showing their 3D face portrait, instruments, qualitative requirement pills, and one-click
+   * Recruit button when their join deal is ready.
+   */
+  | { recruitCard: CharacterId }
+  /**
    * Begins day 1 (schema 1.51, #604): after the current reaction or conversation finishes (while
    * weeks are active and day is still 0), sets `day` to 1 without counting toward the week, and
    * plays the first sleep sequence (`weeks.day.startWith`, fade, sleep spot, morning).

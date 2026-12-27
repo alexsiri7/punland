@@ -227,6 +227,28 @@
       ]
     },
     {
+      "id": "greenroom",
+      "name": "Greenroom Park",
+      "verb": "Open",
+      "target": {
+        "node": "greenroom"
+      },
+      "walkTo": {
+        "x": -0.7,
+        "z": -0.2
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "greenroom"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "close",
       "name": "Put phone away",
       "verb": "Click",

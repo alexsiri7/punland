@@ -2933,6 +2933,10 @@ function run(
     events.push({ type: 'zoomed', hotspot: effect.zoom });
     return state;
   }
+  if ('recruitCard' in effect) {
+    events.push({ type: 'recruitCardOpened', character: effect.recruitCard });
+    return state;
+  }
   if ('dollyZoom' in effect) {
     events.push({ type: 'zoomed', hotspot: effect.dollyZoom, dolly: effect.ms ?? DOLLY_MS });
     return state;

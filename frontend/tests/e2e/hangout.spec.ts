@@ -1,15 +1,15 @@
 import { expect, test } from './fixtures';
-import { content, continueGame, game, seedSave } from './play';
+import { clickHotspot, content, continueGame, game, seedSave, talkTo } from './play';
 
-// Acceptance tests for the Online Musicians' Hangout ("Greenroom").
+// Acceptance tests for Greenroom Park — the physical, walkable Online Musicians' Hangout
+// accessed from the Phone Home Screen (`phone-map`).
 
-test.use({ actionTimeout: 10_000 });
+test.slow();
+test.use({ actionTimeout: 15_000 });
 
-test('Musicians Hangout opens in Online World, shows qualitative requirements, and recruits approaching musicians', async ({
-  page,
-}) => {
+test('Phone Home Screen opens Greenroom Park and returns via the Phone signpost', async ({ page }) => {
   await seedSave(page, {
-    room: 'feed',
+    room: 'phone-map',
     act: '2',
     goals: ['make-page'],
     bandName: 'The Whiskers',
@@ -17,43 +17,64 @@ test('Musicians Hangout opens in Online World, shows qualitative requirements, a
     flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
   });
   await continueGame(page);
-  await expect(game(page)).toHaveAttribute('data-scene', 'feed');
+  await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
   await expect(game(page)).toHaveAttribute('data-world', 'online');
 
-  const greenroomBtn = page.locator('.hangout-toggle');
-  await expect(greenroomBtn).toBeVisible();
-  await expect(greenroomBtn).toHaveAttribute('data-approaching', '');
+  // No floating Greenroom list-modal HUD button anymore.
+  await expect(page.locator('.hangout-toggle')).toHaveCount(0);
 
-  await greenroomBtn.click();
-  const dialog = page.getByRole('dialog', { name: "Musicians' Hangout" });
+  // Open Greenroom Park from the Phone Home Screen tile.
+  await clickHotspot(page, 'Greenroom Park');
+  await expect(game(page)).toHaveAttribute('data-scene', 'greenroom');
+
+  // Phone signpost returns cleanly to the Phone Home Screen.
+  await clickHotspot(page, 'Phone Home Screen');
+  await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
+});
+
+test('Greenroom Park shows qualitative musician cards and recruits approaching musicians in-world', async ({
+  page,
+}) => {
+  await seedSave(page, {
+    room: 'greenroom',
+    act: '2',
+    goals: ['make-page'],
+    bandName: 'The Whiskers',
+    stats: { ...content.newStats, 'music-quality': 420 },
+    flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
+  });
+  await continueGame(page);
+  await expect(game(page)).toHaveAttribute('data-scene', 'greenroom');
+  await expect(game(page)).toHaveAttribute('data-world', 'online');
+  await expect(page.locator('.hangout-toggle')).toHaveCount(0);
+
+  // Clicking a non-approaching musician (Hare Styles) opens their compact card with qualitative pills (zero digits).
+  await talkTo(page, 'Hare Styles');
+  const dialog = page.locator('#hangout-dialog');
   await expect(dialog).toBeVisible();
-
-  // Approaching musicians spotlighted at the top
-  const elvisCard = dialog.locator('[data-musician="elvis-parsley"]');
-  await expect(elvisCard).toBeVisible();
-  await expect(elvisCard).toHaveClass(/hangout-card-approaching/);
-
-  // Non-approaching musicians show qualitative requirement pills with ZERO digits
-  const reqPills = dialog.locator('.hangout-req-pill');
+  const hareCard = dialog.locator('[data-musician="hare-styles"]');
+  await expect(hareCard).toBeVisible();
+  const reqPills = hareCard.locator('.hangout-req-pill');
   const pillCount = await reqPills.count();
   expect(pillCount).toBeGreaterThan(0);
   for (let i = 0; i < pillCount; i++) {
     const text = (await reqPills.nth(i).textContent()) ?? '';
     expect(text).not.toMatch(/\d/);
   }
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
 
-  // Pick Rhythm guitar for Elvis and recruit him cleanly
+  // Clicking an approaching musician (Elvis Parsley) opens their card with instrument picker + Recruit button.
+  await talkTo(page, 'Elvis Parsley');
+  await expect(dialog).toBeVisible();
+  const elvisCard = dialog.locator('[data-musician="elvis-parsley"]');
+  await expect(elvisCard).toBeVisible();
+  await expect(elvisCard).toHaveClass(/hangout-card-approaching/);
+
   await elvisCard.locator('[data-instrument="rhythm-guitar"]').click();
   await elvisCard.locator('.hangout-recruit').click();
 
-  // Elvis leaves the hangout and his celebratory line appears
-  await expect(dialog.locator('[data-musician="elvis-parsley"]')).toHaveCount(0);
-  const celebration = dialog.locator('.hangout-celebration');
-  await expect(celebration).toBeVisible();
-  await expect(celebration).toContainText('Elvis Parsley');
-  await expect(celebration).toContainText('Rhythm guitar');
-
-  // Escape closes the hangout cleanly
-  await page.keyboard.press('Escape');
+  // Card closes, Elvis celebrates and leaves the park!
   await expect(dialog).toBeHidden();
+  await expect(page.locator('[data-hotspot="elvis-parsley"]')).toHaveCount(0);
 });

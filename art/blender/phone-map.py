@@ -42,6 +42,9 @@ COLOURS = {
     "slot-empty": "#D9CDB4",     # faint locked "?" tile fill
     "slot-border": "#9E97A8",    # dashed/bevelled locked slot outline
     "whatsapp-green": "#4A8B78", # cozy sage-green Inbox tile
+    "park-green": "#3E6B4C",     # lush Greenroom Park tile
+    "foliage-dark": "#263B32",
+    "foliage-lit": "#486B55",
     "doom-red": "#C8483B",       # Feed / DOOM tile
     "studio-violet": "#8A7FA8",  # Photo Studio tile
 }
@@ -102,8 +105,8 @@ def build_phone_chassis(room: Room, body) -> None:
     for gz in (-2.95, -1.55, -0.15):
         body.plate([(-4.42, 0.002, gz - 0.04), (4.42, 0.002, gz - 0.04), (4.42, 0.002, gz + 0.04), (-4.42, 0.002, gz + 0.04)], "grid-line", UP)
 
-    # Undiscovered locked "?" placeholder tiles (decorative background slots on grid)
-    for lx, lz in ((-0.70, -0.78), (2.60, -0.78)):
+    # Undiscovered locked "?" placeholder tile (reserved for upcoming Band Stage space)
+    for lx, lz in ((2.60, -0.78),):
         bevel_box(body, (lx - 0.60, 0.002, lz - 0.48), (lx + 0.60, 0.026, lz + 0.48), "slot-border", bevel=0.012)
         bevel_box(body, (lx - 0.52, 0.012, lz - 0.40), (lx + 0.52, 0.032, lz + 0.40), "slot-empty", bevel=0.008)
         q = room.sign(f"locked-{int(lx * 10)}", "?", "slot-border", 0.36, (lx, 0.05, lz))
@@ -199,7 +202,29 @@ def build_app_dioramas(room: Room) -> None:
     ib_lbl = room.sign("lbl-inbox", "INBOX", "cream", 0.145, (ix, iy + 0.02, iz + 0.56), spacing=1.12)
     room.hotspot("inbox", ib.finish("inbox"), badge_s, ib_lbl, strict=False)
 
-    # 6. `hit_close` — Far right (3.35, -1.65): chunky tactile CLOSE signpost cleanly inside frame!
+    # 6. `hit_greenroom` — Bottom-left-center (-0.70, -0.78): lush green park tile + tiny dusk tree, park bench & golden musical note!
+    gr = room.body()
+    gx, gz = -0.70, -0.78
+    gy = _app_plinth(gr, gx, gz, "park-green")
+    # Tiny stylized park tree on left of tile
+    strut(gr, (gx - 0.28, gy, gz - 0.14), (gx - 0.28, gy + 0.44, gz - 0.14), 0.048, 0.034, "wood-dark", sides=7)
+    ellipsoid(gr, (gx - 0.28, gy + 0.60, gz - 0.14), (0.24, 0.19, 0.21), "foliage-dark", segs=8, rings=4, smooth=False)
+    ellipsoid(gr, (gx - 0.34, gy + 0.72, gz - 0.10), (0.17, 0.14, 0.16), "foliage-lit", segs=7, rings=3, smooth=False)
+    # Tiny slatted park bench in front-center
+    bevel_box(gr, (gx - 0.06, gy + 0.06, gz + 0.04), (gx + 0.42, gy + 0.14, gz + 0.24), "wood-warm", bevel=0.008)
+    bevel_box(gr, (gx - 0.06, gy + 0.14, gz - 0.01), (gx + 0.42, gy + 0.32, gz + 0.06), "wood", bevel=0.008)
+    for lx in (gx - 0.01, gx + 0.37):
+        strut(gr, (lx, gy, gz + 0.16), (lx, gy + 0.12, gz + 0.16), 0.020, 0.020, "chrome-dark", sides=6)
+        strut(gr, (lx, gy, gz + 0.02), (lx, gy + 0.28, gz + 0.02), 0.020, 0.020, "chrome-dark", sides=6)
+    # Tiny golden eighth-note floating beside the bench
+    nx, nz = gx + 0.26, gz - 0.22
+    ellipsoid(gr, (nx - 0.06, gy + 0.34, nz), (0.085, 0.065, 0.045), "gold", segs=8, rings=4, smooth=False)
+    strut(gr, (nx, gy + 0.36, nz), (nx, gy + 0.80, nz), 0.022, 0.022, "gold", sides=6)
+    rot_box(gr, (nx + 0.10, gy + 0.75, nz), (0.22, 0.07, 0.045), (0, 0, -18), "gold", bevel=0.006)
+    gr_lbl = room.sign("lbl-greenroom", "GREENROOM", "cream", 0.135, (gx, gy + 0.02, gz + 0.56), spacing=1.08)
+    room.hotspot("greenroom", gr.finish("greenroom"), gr_lbl, strict=False)
+
+    # 7. `hit_close` — Far right (3.35, -1.65): chunky tactile CLOSE signpost cleanly inside frame!
     cl = room.body()
     cx, cz = 3.35, -1.65
     strut(cl, (cx, 0.0, cz), (cx, 0.85, cz), 0.06, 0.055, "wood-dark", sides=8)
