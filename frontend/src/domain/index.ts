@@ -11,6 +11,23 @@ export {
   evaluateArticleChecklist,
   hasBillyArticle,
 } from './article';
+export {
+  COMPLAINT_SLIPS,
+  type ComplaintRhymeGroup,
+  type ComplaintRhymeHighlight,
+  COMPLAINTS_LYRICS_REWARD,
+  COMPLAINTS_PUNCHLINE,
+  COMPLAINTS_SLOT_COUNT,
+  COMPLAINTS_SOLUTION,
+  COMPLAINTS_SOLVED_LINES,
+  type ComplaintSlip,
+  type ComplaintSlipId,
+  complaintSlipById,
+  type ComplaintTackColour,
+  type ComplaintVerseEvaluation,
+  type ComplaintVerseStatus,
+  evaluateComplaintVerse,
+} from './complaints';
 export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,

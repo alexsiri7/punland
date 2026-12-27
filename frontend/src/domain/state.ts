@@ -119,6 +119,11 @@ export interface GameState {
    */
   article?: { effects: Effect[]; hotspot: string | null };
   /**
+   * The Gutter Lane complaints corkboard lyric-arranger is open (`arrangeComplaints` effect or
+   * `openComplaintsBoard`): effects after it wait until the player closes or solves it. Not saved.
+   */
+  complaintsBoard?: { effects: Effect[]; hotspot: string | null };
+  /**
    * The interactive Band Lineup / Stage Rearrangement overlay is open (dragging performers to stage
    * positions and dragging/assigning instruments). Not saved.
    */

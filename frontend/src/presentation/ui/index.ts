@@ -22,6 +22,7 @@ import { createArticleView } from './article';
 import { createBandLineupView } from './bandLineup';
 import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
+import { createComplaintsBoardView } from './complaintsBoard';
 import { createCreditsView } from './credits';
 import { createDevTools, type DevStore, type PlayLog } from './dev';
 import type { CharacterAiStore } from './characterAi';
@@ -292,6 +293,7 @@ export function mountUi(
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
   const article = createArticleView(doc, session, { click: uiClick });
+  const complaintsBoard = createComplaintsBoardView(doc, session, { click: uiClick });
   const prompt = createPromptView(doc, session);
   const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
@@ -333,6 +335,7 @@ export function mountUi(
     picture.element,
     board.element,
     article.element,
+    complaintsBoard.element,
     prompt.element,
     strings.element,
     weekResults.element,
@@ -431,6 +434,7 @@ export function mountUi(
     instant.open() ||
     board.open() ||
     article.open() ||
+    complaintsBoard.open() ||
     prompt.open() ||
     strings.open() ||
     weekResults.open() ||
