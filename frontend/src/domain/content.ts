@@ -1500,7 +1500,7 @@ export type Effect =
    */
   | { nameBand: true }
   /**
-   * Opens the compact in-world musician recruitment card in Greenroom Park for `recruitCard`,
+   * Opens the compact in-world musician recruitment card (schema 1.110) in Greenroom Park for `recruitCard`,
    * showing their 3D face portrait, instruments, qualitative requirement pills, and one-click
    * Recruit button when their join deal is ready.
    */

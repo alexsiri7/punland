@@ -168,8 +168,10 @@ export interface Manifest {
  * with that one, over and over, while its `when` holds.
  * And 109 a memory's `topic`, `feeling` and `listener`, which a song is scored by, and a knowledge
  * item's `aspect`: knowing it, the player sees that aspect of each memory in the dream.
+ * And 110 the `recruitCard` effect: a musician's card, with what they play, what they want and a
+ * Recruit button.
  */
-export const SUPPORTED_SCHEMA = { major: 1, minor: 109 } as const;
+export const SUPPORTED_SCHEMA = { major: 1, minor: 110 } as const;
 
 export const MANIFEST_FILE = 'manifest.json';
 
