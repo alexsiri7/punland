@@ -1057,6 +1057,15 @@ body {
   display: none;
 }
 
+/* In a conversation, in the middle of the scene left of the drawer, which would cover the print's edge. */
+.ui:has(.dialogue:not([hidden])) .instant-print {
+  padding-right: calc(430px * var(--s));
+}
+
+.ui.phone:has(.dialogue:not([hidden])) .instant-print {
+  padding-right: 42vw;
+}
+
 .game.busy .instant-print,
 .game.busy .instant-print * {
   cursor: pointer !important;
