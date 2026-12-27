@@ -1071,11 +1071,12 @@ export class Room {
 
   /**
    * Walkers held where they are while they stand up (`stand_up`), by object: how long still, and
-   * the height their feet come down to from the seat meanwhile.
+   * the height their feet come down to from the seat meanwhile; up from lying back from a seat's
+   * edge (lieBack), also the way `from` there to its `edge`, so they come up in front of it.
    */
   private readonly holds = new Map<
     Object3D,
-    { ms: number; total: number; fromY: number }
+    { ms: number; total: number; fromY: number; slide?: { from: Vector3; edge: Vector3 } }
   >();
 
   /**
@@ -1145,7 +1146,12 @@ export class Room {
         goal: edge ? floor.clone() : object.position.clone().setY(floor.y),
         turning: false,
       });
-    this.holds.set(object, { ms, total: ms, fromY: object.position.y });
+    this.holds.set(object, {
+      ms,
+      total: ms,
+      fromY: object.position.y,
+      ...(edge && { slide: { from: object.position.clone(), edge } }),
+    });
   }
 
   /**
@@ -1222,7 +1228,14 @@ export class Room {
       hold.ms -= dtMs;
       const floor = this.lags.get(object)?.goal.y ?? hold.fromY;
       const t = hold.total > 0 ? Math.min(1, 1 - hold.ms / hold.total) : 1;
-      object.position.y = MathUtils.lerp(hold.fromY, floor, t);
+      if (hold.slide) {
+        // To the edge over the first half, and only then down, so the legs don't go through the seat.
+        const { from, edge } = hold.slide;
+        const out = Math.min(1, t * 2);
+        object.position.x = MathUtils.lerp(from.x, edge.x, out);
+        object.position.z = MathUtils.lerp(from.z, edge.z, out);
+        object.position.y = MathUtils.lerp(hold.fromY, floor, Math.max(0, t * 2 - 1));
+      } else object.position.y = MathUtils.lerp(hold.fromY, floor, t);
       if (hold.ms <= 0) this.holds.delete(object);
     }
   }

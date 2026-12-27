@@ -356,6 +356,15 @@ describe('the 3D renderer, sitting down at the end of a walk (schema 1.76)', () 
     expect(Math.abs(cat.rotation.y)).toBeGreaterThan(1);
   });
 
+  it.each([['a desktop', 1], ['a phone', 0.4]])("the player lying on the sofa stays as he lies in %s's close-up", async (_, band) => {
+    const { r, cat } = await sofaRoom();
+    r.sit('player', 'sofa', true);
+    r.setBand(band);
+    r.setCloseUp('guest');
+    for (let i = 0; i < 40; i++) r.animate(50);
+    expect(cat.rotation.y).toBeCloseTo(0, 2);
+  });
+
   it('lies on the sofa, back from its edge, and gets up at the edge', async () => {
     const cat = await new GLTFLoader().parseAsync(modelFiles['models/characters/protagonist.glb']!.slice().buffer, '');
     cat.scene.animations = cat.animations;
@@ -379,9 +388,17 @@ describe('the 3D renderer, sitting down at the end of a walk (schema 1.76)', () 
     r.sit('player', 'sofa', true);
     expect(cat.scene.position.z).toBeLessThan(0.15);
     expect(cat.scene.position.y).toBeCloseTo(0.45, 2);
+    // Out over the edge before his feet come down, never down through the cushion.
     r.sit('player', null);
-    for (let i = 0; i < 80; i++) r.animate(50);
-    expect(cat.scene.position.z).toBeCloseTo(0.3, 2);
+    let down = 0;
+    for (let i = 0; i < 160; i++) {
+      r.animate(25);
+      if (cat.scene.position.y > 0.44) continue;
+      down++;
+      expect(cat.scene.position.z).toBeCloseTo(0.3, 2);
+    }
+    expect(down).toBeGreaterThan(100);
+    expect(cat.scene.position.y).toBeCloseTo(0, 2);
   });
 
   it('the player who walks to the sofa from behind and sits faces out from it', async () => {
