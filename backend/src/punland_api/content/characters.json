@@ -2705,6 +2705,9 @@
             {
               "effects": [
                 {
+                  "say": "All mine. Every note."
+                },
+                {
                   "reachGoal": "own-song"
                 }
               ]
