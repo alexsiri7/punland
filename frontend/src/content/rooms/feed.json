@@ -663,6 +663,11 @@
       "presentWhen": [
         {
           "inBand": "elvis-parsley"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -694,6 +699,11 @@
       "presentWhen": [
         {
           "inBand": "frank-sinatrout"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -729,6 +739,11 @@
       "presentWhen": [
         {
           "inBand": "bob-marrow"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -760,6 +775,11 @@
       "presentWhen": [
         {
           "inBand": "hare-styles"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -791,6 +811,11 @@
       "presentWhen": [
         {
           "inBand": "mariah-carrot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -822,6 +847,11 @@
       "presentWhen": [
         {
           "inBand": "kurt-cobbain"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -853,6 +883,11 @@
       "presentWhen": [
         {
           "inBand": "jimi-hendricks"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -884,6 +919,11 @@
       "presentWhen": [
         {
           "inBand": "ozzy-owlsbourne"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -915,6 +955,11 @@
       "presentWhen": [
         {
           "inBand": "henny-lennox"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -946,6 +991,11 @@
       "presentWhen": [
         {
           "inBand": "cluck-berry"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -977,6 +1027,11 @@
       "presentWhen": [
         {
           "inBand": "egg-sheeran"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },
@@ -1008,6 +1063,11 @@
       "presentWhen": [
         {
           "inBand": "eggy-pop"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     },

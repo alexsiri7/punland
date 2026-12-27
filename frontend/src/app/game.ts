@@ -7,6 +7,7 @@ import { sounds } from '../assets/sounds';
 import {
   allHold,
   BAND_STAGE_ROOM,
+  bandPageEmptied,
   type CharacterId,
   type Content,
   DOOR_MS,
@@ -52,7 +53,7 @@ import { undoable } from './chatUndo';
 import { createRewind, rewindButtons } from './rewind';
 import type { GameSession } from './session';
 import { creeping } from './creep';
-import { bandPageEmptied, doomScrollSpeed, inboxUnreadCount, onlineDay, studioFilterOf } from './setPieces';
+import { doomScrollSpeed, inboxUnreadCount, onlineDay, studioFilterOf } from './setPieces';
 import { soundtrack } from './sound';
 import { lineLog } from './spokenLines';
 import { stageBand, waitsForShow } from './stage';
