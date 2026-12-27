@@ -132,6 +132,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are insisting on your good side and the best lighting in front of the Private Jet cutout. Keep it diva-playful, sparkling, and proud of the band.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: tease Mariah about claiming the best light in the studio, ask which filter she wants, and celebrate going viral together.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

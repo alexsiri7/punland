@@ -445,7 +445,7 @@
     },
     {
       "id": "museum-banner",
-      "name": "Banner",
+      "name": "Museum banner",
       "verb": "Look at",
       "target": {
         "entity": "museum-banner",

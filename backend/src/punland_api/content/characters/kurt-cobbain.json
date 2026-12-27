@@ -145,6 +145,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are pretending to hate the fake-glam Private Jet shoot while secretly proud of the band. Keep it deadpan grunge and affectionate underneath.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: tease Kurt about posing in front of a cardboard private jet, ask which filter he hates least, and share a grin about making it together.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

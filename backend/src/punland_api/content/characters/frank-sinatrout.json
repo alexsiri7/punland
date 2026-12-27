@@ -84,6 +84,22 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing in front of the Private Jet cutout like an old-school crooner. Keep it smooth, witty, and genuinely proud of the kid.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: banter with Frank Sinatrout about doing the photo shoot their way, check his angle, and celebrate the band's viral run.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

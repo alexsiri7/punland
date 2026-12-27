@@ -51,6 +51,22 @@ describe('packaged character sheets', () => {
     }
   });
 
+  it("have the briefs of characters.json, which are what the AI is told", () => {
+    // Raw data, not loadContent: the sheet writes a brief's `text` as `line`, and an empty `when` for none.
+    const { characters } = contentFiles['content/characters.json'] as {
+      characters: { id: string; briefs?: { when?: unknown[]; text: string }[] }[];
+    };
+    for (const [path, raw] of Object.entries(packagedSheets)) {
+      const id = path.replace(/^characters\/(.+)\.json$/, '$1');
+      const briefs = characters.find((c) => c.id === id)?.briefs ?? [];
+      const sheet = raw as { brief?: { when?: unknown[]; line: string }[] };
+      expect(
+        (sheet.brief ?? []).map(({ line, when }) => ({ line, when: when ?? [] })),
+        `${id} briefs`,
+      ).toEqual(briefs.map(({ text, when }) => ({ line: text, when: when ?? [] })));
+    }
+  });
+
   it("have trigger ids, conditions and whens equal to characters.json's", () => {
     const content = loadContent(contentFiles);
     for (const [path, raw] of Object.entries(packagedSheets)) {
@@ -159,7 +175,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(validateContent(badBrief)).toEqual([
       {
         file: 'characters/cop.json',
-        field: 'brief[0].when[3]',
+        field: 'brief[0].when[4]',
         message: expect.stringMatching(/must have exactly one of/),
       },
     ]);
@@ -210,7 +226,7 @@ describe('sheet ↔ characters.json consistency and broken fixtures', () => {
     expect(validateContent(bad)).toEqual([
       {
         file: 'characters/cop.json',
-        field: 'brief[0].when[3].world',
+        field: 'brief[0].when[4].world',
         message: '"mars" is not a known world',
       },
     ]);
