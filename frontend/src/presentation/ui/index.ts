@@ -18,6 +18,7 @@ import type { SoundPlayer } from '../audio';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { SCENE_HEIGHT, SCENE_WIDTH, UI_BAR_HEIGHT } from '../theme';
+import { createArticleView } from './article';
 import { createBandLineupView } from './bandLineup';
 import { createBandNamePrompt } from './bandName';
 import { type Callouts, createCallouts } from './callout';
@@ -290,6 +291,7 @@ export function mountUi(
   });
   const picture = createPictureView(doc, session, picturesOf, on);
   const board = createBoardView(doc, session);
+  const article = createArticleView(doc, session, { click: uiClick });
   const prompt = createPromptView(doc, session);
   const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
@@ -330,6 +332,7 @@ export function mountUi(
     // Over everything else: while it is open, nothing behind it takes a click.
     picture.element,
     board.element,
+    article.element,
     prompt.element,
     strings.element,
     weekResults.element,
@@ -427,6 +430,7 @@ export function mountUi(
     picture.open() ||
     instant.open() ||
     board.open() ||
+    article.open() ||
     prompt.open() ||
     strings.open() ||
     weekResults.open() ||

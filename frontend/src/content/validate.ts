@@ -4701,6 +4701,7 @@ const EFFECTS = kindsOf<Effect>()([
   "sound",
   "music",
   "showRanking",
+  "showArticle",
   "gesture",
   "perform",
   "sit",
@@ -5636,6 +5637,11 @@ function readEffect(effect: Field, known: Known): Effect {
         showRanking: effect.get("showRanking").id("ranking", known.ranking),
         ...(size !== undefined && { size }),
       };
+    }
+    case "showArticle": {
+      const showArticle = effect.get("showArticle");
+      if (showArticle.value !== true) showArticle.problem("must be true");
+      return { showArticle: true };
     }
     case "sound":
       return { sound: soundId(effect.get("sound")) };

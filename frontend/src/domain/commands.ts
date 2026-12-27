@@ -205,6 +205,10 @@ export type Command =
   | { type: 'openBandLineup' }
   /** Closes the interactive Band Lineup / Stage Rearrangement overlay. */
   | { type: 'closeBandLineup' }
+  /** Opens Billy Gruff's chewed magazine clipping checklist overlay. */
+  | { type: 'openArticle' }
+  /** Closes Billy Gruff's chewed magazine clipping checklist overlay; any waiting effects continue. */
+  | { type: 'closeArticle' }
   /** Moves `'player'` or a recruited band member to a stage slot, swapping if occupied. */
   | { type: 'moveBandMember'; member: string; slot: StageSlot }
   /** Assigns an instrument to a recruited band member, updating stats and emitting feedback if invalid. */
@@ -415,6 +419,9 @@ export type GameEvent =
   /** A ranking's chart opened (`state.board`), or closed. */
   | { type: 'boardShown'; ranking: string }
   | { type: 'boardClosed'; ranking: string }
+  /** Billy Gruff's chewed magazine clipping checklist opened (`state.article`), or closed. */
+  | { type: 'articleShown' }
+  | { type: 'articleClosed' }
   /** An `ask` opened a question. */
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */

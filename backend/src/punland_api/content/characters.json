@@ -9180,6 +9180,11 @@
             },
             {
               "not": {
+                "flag": "billy-article-given"
+              }
+            },
+            {
+              "not": {
                 "shown": "top-charts"
               }
             },
@@ -9210,6 +9215,13 @@
           "onFire": [
             {
               "effects": [
+                {
+                  "set": "billy-article-given",
+                  "to": true
+                },
+                {
+                  "give": "billy-article"
+                },
                 {
                   "addGoal": "recruit-one"
                 },

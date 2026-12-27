@@ -114,6 +114,11 @@ export interface GameState {
    */
   namingBand?: { effects: Effect[]; hotspot: string | null };
   /**
+   * Billy Gruff's chewed magazine clipping checklist is open (`showArticle` effect or `openArticle`):
+   * effects after it wait until the player closes it. Not saved.
+   */
+  article?: { effects: Effect[]; hotspot: string | null };
+  /**
    * The interactive Band Lineup / Stage Rearrangement overlay is open (dragging performers to stage
    * positions and dragging/assigning instruments). Not saved.
    */

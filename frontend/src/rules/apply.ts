@@ -426,6 +426,7 @@ function playing(state: GameState): boolean {
     state.chat !== undefined ||
     state.composing !== undefined ||
     state.board !== undefined ||
+    state.article !== undefined ||
     state.namingBand !== undefined ||
     state.arrangingBand !== undefined ||
     state.weekClosing !== undefined ||
@@ -633,7 +634,7 @@ function syncWeeks(content: Content, before: GameState, next: GameState, events:
 }
 
 /** What the player does, which waits while a cutscene's `wait` counts down. */
-const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName', 'openBandLineup']);
+const INPUT = new Set<Command['type']>(['walk', 'walkToward', 'activate', 'select', 'combine', 'useItem', 'enterWorld', 'openWorldMap', 'begin', 'openBandName', 'openBandLineup', 'openArticle']);
 
 /** The hotspot of the player's room with a stored id; null for none. */
 function hotspotHere(content: Content, state: GameState, id: string | null): Hotspot | null {
@@ -653,6 +654,8 @@ function step(content: Content, state: GameState, command: Command, events: Game
   }
   // While a ranking's chart is open, only closing it does anything.
   if (state.board && INPUT.has(command.type)) return state;
+  // While Billy's chewed clipping is open, only closing it does anything.
+  if (state.article && INPUT.has(command.type)) return state;
   // While the band-name prompt is open, only saving or cancelling it does anything.
   if (state.namingBand && INPUT.has(command.type)) return state;
   // While the Band Lineup rearrangement overlay is open, only lineup commands and closing it do anything.
@@ -894,6 +897,17 @@ function step(content: Content, state: GameState, command: Command, events: Game
       const { arrangingBand: _, ...rest } = state;
       events.push({ type: 'bandLineupClosed' });
       return rest;
+    }
+    case 'openArticle': {
+      events.push({ type: 'articleShown' });
+      return { ...state, walk: null, article: { effects: [], hotspot: null } };
+    }
+    case 'closeArticle': {
+      if (!state.article) return state;
+      const { article, ...rest } = state;
+      events.push({ type: 'articleClosed' });
+      const on = hotspotHere(content, state, article.hotspot);
+      return article.effects.length > 0 ? runEffects(content, rest, article.effects, on, events) : rest;
     }
     case 'moveBandMember': {
       const moved = moveStageMember(state.band, state.bandPositions, command.member, command.slot);
@@ -2905,6 +2919,11 @@ function runEffects(
       events.push({ type: 'bandNamePrompted' });
       return settle(content, before, { ...next, namingBand }, events, room);
     }
+    if ('showArticle' in effect) {
+      const article = { effects: effects.slice(i + 1), hotspot: hotspot?.id ?? null };
+      events.push({ type: 'articleShown' });
+      return settle(content, before, { ...next, walk: null, article }, events, room);
+    }
     next = run(content, next, effect, hotspot, events);
   }
   // The chat ends with the cutscene, and a view it left faded fades back in.
@@ -2936,7 +2955,7 @@ function run(
   state: GameState,
   effect: Exclude<
     Effect,
-    { wait: number } | { caption: string } | { snap: string } | { fade: string } | { smoke: string[] } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { connect: unknown } | { prompt: string }
+    { wait: number } | { caption: string } | { snap: string } | { fade: string } | { smoke: string[] } | { move: string } | { compose: number } | { sing: string } | { converse: string } | { learn: string } | { enter: string } | { exit: string } | { closeWeek: true } | { nameBand: true } | { showArticle: true } | { connect: unknown } | { prompt: string }
   >,
   hotspot: Hotspot | null,
   events: GameEvent[],
@@ -4610,6 +4629,7 @@ function occupied(state: GameState): boolean {
     state.improv !== undefined ||
     state.choosing !== undefined ||
     state.board !== undefined ||
+    state.article !== undefined ||
     state.namingBand !== undefined ||
     state.arrangingBand !== undefined ||
     state.prompting !== undefined ||

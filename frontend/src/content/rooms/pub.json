@@ -2395,6 +2395,59 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "goal": "help-close"
+            },
+            {
+              "not": {
+                "flag": "billy-article-given"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Here — read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
+              "by": "pub-regular-goat"
+            },
+            {
+              "wait": 2000
+            },
+            {
+              "set": "billy-article-given",
+              "to": true
+            },
+            {
+              "give": "billy-article"
+            },
+            {
+              "addGoal": "make-page"
+            },
+            {
+              "addGoal": "recruit-one"
+            },
+            {
+              "addGoal": "name-band"
+            },
+            {
+              "addGoal": "write-song"
+            },
+            {
+              "addGoal": "record-rehearsal"
+            },
+            {
+              "addGoal": "top-charts"
+            },
+            {
+              "showArticle": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "pub-regular-goat"
