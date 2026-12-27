@@ -695,7 +695,7 @@ export async function playGame(
   });
 
   // The band plays only while a show is on; after the subscriptions above, whose `perform` and moves it goes by.
-  const band = stageBand(session, renderer);
+  const band = stageBand(session, renderer, () => reducedMotion?.matches ?? false);
   session.subscribe((event) => band.event(event));
 
   const canvas = renderer.canvas();
@@ -884,6 +884,7 @@ export async function playGame(
       rounds.frame(dtMs);
       creeps.frame(dtMs);
       noticing.frame(dtMs);
+      band.frame(dtMs);
       // First, so that neither a thought nor a call comes in between two of its lines.
       chatter.frame(dtMs);
       thoughts.frame(dtMs);

@@ -794,11 +794,15 @@ A character placed with a dance as its pose (`dance`, `disco` or `twist`, schema
 - THEN they all dance, on the same beat, until the player's `perform` of null
 
 ### Requirement: Playing on stage
-A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip.
+A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip. In somebody else's show (a character performs, not the player), one who is not in the player's band SHALL play the first instrument it can play.
 
 #### Scenario: A band member plays on stage
 - WHEN a room places a character with `pose: play`, the character is in the band on an instrument whose `clip` is `trumpet`, and a show is on
 - THEN the character plays the `trumpet` loop where it would stand idle; out of the band, or on an instrument without a clip, it stands idle
+
+#### Scenario: Bark's band
+- WHEN Bark Anthony plays the Holding Pen in Act 3, with the player's old band poached
+- THEN every musician who was in the player's band is on the stage behind him, the Co-op's hens too, and plays along
 
 ### Requirement: The band waits for a show
 In a room of the real world, a character in the pose `play` SHALL play only while a show is on, and stand idle before and after it. A show is on while the player holds something (their guitar), once they have walked up to where they play, and while the player or a character in the room performs. In a room of the online world it SHALL play all the time.
@@ -806,6 +810,13 @@ In a room of the real world, a character in the pose `play` SHALL play only whil
 #### Scenario: The band waits for the player
 - WHEN the player comes into the stadium with their band on its stage
 - THEN the band stands idle, and plays from the moment the player stands on the stage with their guitar until they put it away
+
+### Requirement: Playing to the whole crowd
+On a stage with a band's places, a character who performs SHALL look over the crowd from one end to the other and back, rather than keep facing one corner of it; with reduced motion it SHALL face the middle. The player, standing by as they start, SHALL turn to watch them.
+
+#### Scenario: Bark works the crowd
+- WHEN Bark Anthony performs at the Holding Pen
+- THEN he turns to one end of the crowd, its middle, the other end and back, and the player faces the stage
 
 ### Requirement: Gestures
 A `gesture` effect (schema 1.38) SHALL play a gesture (`nod`, `headshake`, `shrug`, `point`, `wave`, `clap`, `look`, `bored`, `curious`, `smug`, `panicked`, `give` or `take`) once with the upper body of the player, or of the character `by` in the room, over whatever its legs do (standing, walking or seated), and then go back to what it played. A model without the clip SHALL ignore it.
