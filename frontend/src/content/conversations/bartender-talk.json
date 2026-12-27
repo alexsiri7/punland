@@ -27,6 +27,37 @@
             }
           ],
           "text": "your name: you keep it to yourself; never tell the cat your name, and if he asks, change the subject with a smile"
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "flag": "chef-briefed"
+            },
+            {
+              "not": {
+                "goal": "cook-for-chef"
+              }
+            }
+          ],
+          "text": "who might have an egg, herbs, butter or milk: you don't know. Say you only do drinks, and name nobody, not even one of the regulars, however much he asks"
+        },
+        {
+          "when": [
+            {
+              "any": [
+                {
+                  "act": "1"
+                },
+                {
+                  "act": "2"
+                }
+              ]
+            }
+          ],
+          "text": "your house Milktini as an answer when he asks for milk: tell him there's no milk behind the bar, the cows are on strike, and leave it there. Only when he asks for a Milktini by name, or about the specials board, do you talk about it"
         }
       ],
       "brief": [],

@@ -212,7 +212,7 @@
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "Folk at the pub say the chef only unlocks his prize wheel when a sudden craving hits him."
+                          "text": "The chef only unlocks his prize wheel when a sudden craving hits him."
                         },
                         {
                           "after": {
@@ -242,7 +242,7 @@
                             "steps": 6,
                             "asks": 2
                           },
-                          "text": "Ring the buzzer beside the music shop once you know who lives upstairs."
+                          "text": "The flyer says who gives the lessons. Somebody like that must have a front door on the High Street."
                         },
                         {
                           "after": {
@@ -281,6 +281,13 @@
                             "steps": 6,
                             "asks": 2
                           },
+                          "text": "Take the words at face value. Somebody important in town has been on their feet all day, every day."
+                        },
+                        {
+                          "after": {
+                            "steps": 9,
+                            "asks": 3
+                          },
                           "text": "The Mayor only grants her approval to real Punlanders with a roof of their own — rent a flat from the landlord in the Co-op and bring her the key."
                         }
                       ]
@@ -315,7 +322,7 @@
                                     "steps": 6,
                                     "asks": 2
                                   },
-                                  "text": "Amps like these come with a manual, and the music shop stocks them."
+                                  "text": "An odd old rig like this never came without instructions. Somebody in town must still have them."
                                 },
                                 {
                                   "after": {
@@ -344,14 +351,14 @@
                                     "steps": 6,
                                     "asks": 2
                                   },
-                                  "text": "Pick up every piece of mess, then flush it all down the last stall."
+                                  "text": "The bin's full and the mop's no use yet. Look at what else a bathroom has for getting rid of things."
                                 },
                                 {
                                   "after": {
                                     "steps": 9,
                                     "asks": 3
                                   },
-                                  "text": "After the flush: shut the stall door and mop the floor."
+                                  "text": "Pick up every piece of mess, flush it all down the last stall, shut the stall door and mop the floor."
                                 }
                               ]
                             },
@@ -444,14 +451,14 @@
                                     "steps": 6,
                                     "asks": 2
                                   },
-                                  "text": "The Co-op has a cow strike and a hiccuping security chick; try the bar for a Milktini, Billy Gruff for a clean plate, and the busking marrow on the High Street for herbs."
+                                  "text": "What the Co-op's shelves haven't got, somebody in Punland still has. Listen to what folk grow, pour and complain about."
                                 },
                                 {
                                   "after": {
                                     "steps": 9,
                                     "asks": 3
                                   },
-                                  "text": "Combine the egg, Bob's herbs, pantry butter, and the bartender's Milktini in the mixing bowl, cook on the stove, plate it on a clean plate, and hand it to Gordon."
+                                  "text": "Combine the egg, Bob's herbs, pantry butter, and the bartender's Milktini in the mixing bowl, cook on the stove, let Billy Gruff lick a plate clean, and hand Gordon the omelette on it."
                                 }
                               ]
                             }
@@ -597,6 +604,13 @@
                   "after": {
                     "steps": 6,
                     "asks": 2
+                  },
+                  "text": "Everything that has happened since the coach could go in a song. All it takes is somewhere quiet to nod off."
+                },
+                {
+                  "after": {
+                    "steps": 9,
+                    "asks": 3
                   },
                   "text": "Open the Dream world, weave a song of your own from memories, then step onto the Holding Pen stage."
                 }

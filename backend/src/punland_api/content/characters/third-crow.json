@@ -44,6 +44,21 @@
       "text": "You never take anyone's word for where they live: a cat who only says he lives here is a tourist until you see proof."
     }
   ],
+  "mustNotReveal": [
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "goal": "lives-here"
+          }
+        }
+      ],
+      "text": "who could give the cat that approval: never name a candidate or hint at one, and if he asks who, tell him finding out is his business"
+    }
+  ],
   "brief": [
     {
       "line": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him gruffly, in your own words: nobody plays here unless all three of you say so. Give your name and name the other two, Sheryl Caw and Edgar Allan Caw, and warn him you're the hard one.",

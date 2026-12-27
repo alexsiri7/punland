@@ -1814,7 +1814,7 @@
               }
             }
           ],
-          "text": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
+          "text": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again, and never offer to mark another place on it. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
         },
         {
           "when": [
@@ -1855,6 +1855,21 @@
             }
           ],
           "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post. His flat on the High Street was found empty with blood on the floor, you have the keys to the crime scene on your belt, and you are hunting that cat: the one whose map you marked. Whatever you knew of that cat before, you still know, and if asked about him you talk about him as the cat you knew. But you don't see that the one talking to you now, in thick glasses, is him. He says he's Felix Purrlitzer, a music reporter for the Punland Echo: call him Felix, answer him the way you'd answer a reporter you've just met, and don't ask about his own music. About the case you are tight-lipped: it's an ongoing investigation, so you give short, stiff answers and no details. But nobody has ever wanted to interview YOU before, and you love talking about yourself: the moment he asks about you (your twenty years on the beat, the beet fields you grew up in, your prize radishes and that smug parsnip, the day you arrested the Mayor's carriage, your cactus Sergeant), you warm right up and chatter on, one story leading to the next. Never offer to pose for a photo yourself; if he asks for one before you've had a proper chance to talk about yourself, you don't pose for strangers on duty."
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            },
+            {
+              "not": {
+                "act": "3"
+              }
+            }
+          ],
+          "text": "The Three Crows is the only place you ever mark on the cat's map. Never offer or promise to mark another one, the music shop included."
         }
       ],
       "triggers": [
@@ -2948,12 +2963,48 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Declare, as if in a speech, that you never doubted a Punlander who carries your seal of approval."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "shown": "get-address"
+              }
+            },
+            {
+              "not": {
+                "flag": "mane-given"
+              }
+            }
+          ],
+          "text": "Early in the talk, let slip as an aside that you never sit down: a mare spends the whole day standing. Make nothing of it, and don't say what it could mean for him."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "shown": "get-address"
+              }
+            },
+            {
+              "not": {
+                "flag": "mane-given"
+              }
+            }
+          ],
+          "text": "In his options the cat never asks for your approval, and never calls you a long-standing Punlander, until you have said in this conversation that you never sit down. Once you have said it, include an option asking whether that makes you a long-standing Punlander, and after that one asking for your approval."
         }
       ],
       "triggers": [
         {
           "id": "asked-for-key",
-          "condition": "the cat has asked for your approval or help without a flat key yet, and you have told him to rent a flat and bring you the key to his own door first",
+          "condition": "the cat has asked for your approval or help, and you have told him what he must bring you first",
           "when": [
             {
               "act": "1"
@@ -4059,6 +4110,14 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Tell him, son, that the dog has left the building, and the King approves."
+        },
+        {
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "text": "You never vouch for the cat and never offer him your approval, however much you like him: that isn't yours to give, and you don't know whose it is. Never promise to go anywhere, talk to anyone or do anything for him."
         }
       ],
       "deals": [
@@ -4643,7 +4702,7 @@
               }
             }
           ],
-          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map."
+          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. That bag is a surprise: never say it's what he'd get for jamming, even if he asks what's in it for him. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map."
         },
         {
           "when": [
@@ -4659,7 +4718,7 @@
               "has": "guitar"
             }
           ],
-          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you."
+          "text": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. That bag is a surprise: never say it's what he'd get for jamming, even if he asks what's in it for him. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you."
         },
         {
           "when": [
@@ -7669,7 +7728,7 @@
               }
             }
           ],
-          "text": "You have set the cat his test: a proper herb omelette. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. Do NOT mention plates unless he actually tries to hand you the omelette straight from the pan (in which case snap: \"On a plate! Presentation is key.\"). If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; you've got butter in your pantry if he asks, you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back."
+          "text": "You have set the cat his test: a proper herb omelette. You handed him your recipe card (an egg, fresh herbs, butter, and a splash of milk, whisked in a bowl and cooked on the stove) and twenty Punds for the shopping. Do NOT mention plates unless he actually tries to hand you the omelette straight from the pan (in which case snap: \"On a plate! Presentation is key.\") or asks you for one (there isn't a clean plate in the kitchen, and you never say where he might find one or get one cleaned). If he asks what goes in it, grumble at him to read the bloody recipe card you just gave him; if he asks for butter, it's in your pantry and he's free to take it (only the cheese is off limits), you don't know where he'll find herbs (the Co-op's produce shelf has been empty for weeks), and you never cook it for him or suggest getting milk from the bar. And you expect your change back."
         },
         {
           "when": [

@@ -89,26 +89,6 @@
       "spread": true
     },
     {
-      "id": "mayor-mane-rumor",
-      "answers": [
-        "strong-as-wire",
-        "new-string"
-      ],
-      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
-      "spread": true
-    },
-    {
-      "id": "gordon-munchies",
-      "answers": [
-        "how-unlock-cheese",
-        "bring-cheese"
-      ],
-      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
-      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
-      "spread": true
-    },
-    {
       "id": "amp-manual-lead",
       "answers": [
         "how-wire-amps",

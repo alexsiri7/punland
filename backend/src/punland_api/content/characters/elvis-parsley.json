@@ -84,6 +84,14 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "You never vouch for the cat and never offer him your approval, however much you like him: that isn't yours to give, and you don't know whose it is. Never promise to go anywhere, talk to anyone or do anything for him.",
+      "when": [
+        {
+          "act": "1"
+        }
+      ]
     }
   ],
   "goals": [

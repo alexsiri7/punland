@@ -37,7 +37,7 @@
           ],
           "effects": [
             {
-              "say": "I'm not lugging this crap round all night. It needs flushing somewhere."
+              "say": "I'm not lugging this crap round all night."
             }
           ]
         },
@@ -806,7 +806,7 @@
     },
     "bathroom-mess": {
       "name": "Armful of bathroom mess",
-      "noUse": "That's not going in there. It needs flushing.",
+      "noUse": "That's not going in there.",
       "model": "object/bar-cloth"
     },
     "woolly-scarf": {

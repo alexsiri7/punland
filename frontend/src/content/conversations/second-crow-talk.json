@@ -56,7 +56,16 @@
           "text": "You judge a song only once you have heard it: a musician's word about a song he has written never earns your yes, and neither does humming or a ditty made up on the spot, but the new song he has brought you, sung to you and sworn to be his own, does."
         }
       ],
-      "mustNotReveal": [],
+      "mustNotReveal": [
+        {
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "text": "what Sheryl Caw or Russell Caw want from the cat: you speak only for yourself, never guess, and if he asks, tell him to ask them"
+        }
+      ],
       "brief": [],
       "mustSay": [],
       "escalation": [],
