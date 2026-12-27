@@ -184,7 +184,7 @@ A knowledge item that is not common MAY be `spread` (schema 1.58). From the game
 - THEN it can't give the item and is offered no referral
 
 ### Requirement: Asking about an objective
-Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it. The character's prompt SHALL leave out a goal it can't help with, unless it gives hints and the goal has them ("Hints"), and SHALL tell it never to invent a way.
+Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal or point him to who can, or a trigger of its reaches or adds the goal or one under it. Of these goals, its prompt SHALL list only those it can help with or gives hints for ("Hints"), and SHALL tell it never to invent a way.
 
 #### Scenario: A goal is a topic until it is reached
 - GIVEN a shown goal not reached, whose `ask` is not `false`
@@ -197,12 +197,12 @@ Every shown goal not reached SHALL be a topic the player can ask any character a
 - THEN the character says the item's line, the item is known and its effects run
 
 #### Scenario: Asking someone who can't help
-- GIVEN an open goal and a character with no knowledge, trigger or hints for it
-- THEN no offer asks about it, and the character's prompt doesn't name it
+- GIVEN an open goal and a character with no knowledge, trigger or hints for it, and no one to point the cat to ("Knowledge spread around town")
+- THEN no offer asks about it, and the character's prompt doesn't list it
 - AND asked about it all the same, the character says it doesn't know, or shrugs it off, and invents no way
 
 #### Scenario: Asking a hint-giver too early
-- GIVEN an open goal with hints, none unlocked yet, and a character that gives hints but can't otherwise help with it
+- GIVEN an open goal whose `ask` is not `false`, with hints, none unlocked yet, and a character that gives hints but can't otherwise help with it
 - THEN the character's prompt names the goal, and has it encourage the cat to keep looking without solving it
 
 #### Scenario: A goal kept out of chats
@@ -305,19 +305,19 @@ The game SHALL play a suggested reply marked to leave by having the cat say it a
 - THEN the cat says it, the conversation ends, and the character gives no further turn
 
 ### Requirement: Which goodbyes leave
-A goodbye the model didn't mark SHALL leave too, except one it gave the kind `talk`, its words kept as written, beside a reply of the kind `leave`. A mark written in a reply's text, such as "(leave)", SHALL NOT hold another goodbye back. In a `stay` chat no reply SHALL leave, marked or not; nor SHALL one the model suggests on a turn that answers the cat's words, while a goodnight trigger may still fire.
+An unmarked goodbye that isn't a question SHALL leave too, unless it is marked to show an item, or is a reply of the kind `talk`, or an object with no kind, item or trigger, its words kept as written, beside one of the kind `leave`. A mark written in a reply's text, such as "(leave)", SHALL NOT hold another goodbye back. In a `stay` chat no reply SHALL leave, marked or not; nor, while a goodnight trigger may still fire, SHALL one suggested on a turn that only answers the cat's words.
 
 #### Scenario: An unmarked goodbye
 - WHEN the model suggests "I'll be back." without marking it to leave, and marks no other reply to leave
 - THEN the reply is still offered as one that leaves
 
 #### Scenario: A goodbye beside one marked to leave
-- WHEN the model gives one reply the kind `leave` and another goodbye the kind `talk`
+- WHEN the model gives one reply the kind `leave` and another goodbye the kind `talk`, or only its text in an object
 - THEN only the marked one leaves, and the other is a plain reply the character answers
 
 #### Scenario: A goodnight the character answers
 - GIVEN a character with a goodnight trigger that may fire now
-- WHEN the cat says something to it, and the model suggests a goodbye for his next reply, marked to leave or not
+- WHEN the cat says something to it, showing it nothing, and the model suggests a goodbye for his next reply, marked to leave or not
 - THEN it is a plain reply, so that saying it can set the trigger off
 
 ### Requirement: Options know what they set off
@@ -447,13 +447,13 @@ Each turn SHALL tell the character in words what it could have seen or heard: wh
 
 #### Scenario: The newest song is told by its lines
 - GIVEN the player has written a song in the dream
-- WHEN a dialogue turn builds the prompt for a member of his band, for the Song Master, or for a character whose talk with the cat holds a word of his about songs or dreams, such as "song", "wrote" or "sing", even inside a longer word ("missing")
+- WHEN a dialogue turn builds the prompt for a member of his band, for the Song Master, or for a character whose talk with the cat holds a word of his about songs or dreams, such as "song", "wrote" or "sing", even inside a longer word ("missing"); what he says while showing an item counts only on that turn
 - THEN the character is told the song's lines, the memories it is about and how good it is in words, never as a number
 
 #### Scenario: A song the character hasn't heard of
 - GIVEN the player has written a song in the dream
 - WHEN a dialogue turn builds the prompt for any other character
-- THEN the prompt holds nothing of the song's lines or how good it is
+- THEN the prompt doesn't tell it the song's lines or how good it is
 
 #### Scenario: Game-wide `says` lines
 - GIVEN a game-wide `says` line in `content/says.json` gated on a stat
@@ -463,7 +463,7 @@ Each turn SHALL tell the character in words what it could have seen or heard: wh
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
 
 ### Requirement: What only the cat knows
-The character's line and the cat's suggested replies SHALL each have a prompt. Of the cat's open goals and what he carries, the character's SHALL name only what its sheet, the talk so far, "Asking about an objective" or an offered trigger brings in; the replies' SHALL hold them where the turn has a use for them.
+The character's line and the cat's suggested replies SHALL each have a prompt. The character's SHALL NOT list the cat's open goals, beyond "Asking about an objective", or what he carries, beyond what he wears; other parts, such as its sheet, the talk so far, a hint, a game-wide line or an offered trigger, MAY still name one. The replies' SHALL list them, as far as its length allows, where the turn has a use for them.
 
 #### Scenario: Turns with no use for them
 - WHEN the replies are written in a `stay` chat
@@ -476,9 +476,9 @@ The character's line and the cat's suggested replies SHALL each have a prompt. O
 - THEN it holds the cat's goals and what he carries, marked as private to him, and may name the questions and goals the character can't help with, marked so
 
 #### Scenario: An item the cat hasn't shown
-- GIVEN a chat the cat may leave, and an item he carries that the character's sheet doesn't name and no trigger offered to it needs
+- GIVEN a chat the cat may leave, and an item he carries but doesn't wear, that the character's sheet, hints and game-wide lines don't name and no trigger offered to it needs
 - WHEN the player says something to the character that isn't about it
-- THEN the prompt for its line doesn't name the item, and the prompt for the cat's replies does
+- THEN the prompt for its line doesn't name the item, and the prompt for the cat's replies lists it, as far as its length allows
 
 ### Requirement: Room for the game-wide lines
 The `says` lines that hold SHALL count towards the limit on how much of the game's state a prompt holds. The rest of the state SHALL be shortened to make room for them, down to half its own limit, and a `says` line SHALL NOT be shortened or left out for length. A malformed `says` line SHALL be left out alone and logged, and the others still told.
