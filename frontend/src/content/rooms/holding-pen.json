@@ -2534,7 +2534,7 @@
         "entity": "henny-lennox",
         "at": {
           "x": 0.45,
-          "z": -3.0
+          "z": -3
         },
         "faces": "camera",
         "pose": "play"
@@ -3162,13 +3162,13 @@
                     },
                     {
                       "move": "kim-basement",
-                      "from": {
-                        "x": -3.6,
-                        "z": -1.75
-                      },
                       "to": {
                         "x": -1.5,
                         "z": -1.2
+                      },
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
                       }
                     },
                     {
@@ -3486,13 +3486,13 @@
                     },
                     {
                       "move": "kim-basement",
-                      "from": {
-                        "x": -3.6,
-                        "z": -1.75
-                      },
                       "to": {
                         "x": -1.5,
                         "z": -1.2
+                      },
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
                       }
                     },
                     {
@@ -3883,13 +3883,13 @@
                     },
                     {
                       "move": "kim-basement",
-                      "from": {
-                        "x": -3.6,
-                        "z": -1.75
-                      },
                       "to": {
                         "x": -1.5,
                         "z": -1.2
+                      },
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
                       }
                     },
                     {
@@ -4207,13 +4207,13 @@
                     },
                     {
                       "move": "kim-basement",
-                      "from": {
-                        "x": -3.6,
-                        "z": -1.75
-                      },
                       "to": {
                         "x": -1.5,
                         "z": -1.2
+                      },
+                      "from": {
+                        "x": -3.6,
+                        "z": -1.75
                       }
                     },
                     {
@@ -6615,7 +6615,7 @@
           "by": "starchy"
         },
         {
-          "say": "Never mind the dog. That stage is empty, and the prime slot was always yours. Go and play the one you dreamed.",
+          "say": "Never mind the dog. That stage is empty, and the prime slot was always yours. I say go and get on stage, and play something.",
           "by": "song-master"
         },
         {
