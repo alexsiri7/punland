@@ -776,8 +776,7 @@
           "sound": "sfx/door"
         },
         {
-          "say": "Ouch!",
-          "by": "rival"
+          "say": "Ouch!"
         },
         {
           "wait": 600
