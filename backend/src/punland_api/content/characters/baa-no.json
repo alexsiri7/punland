@@ -30,6 +30,32 @@
           "flag": "act3-cleared"
         }
       ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: thank Baa-no for putting him on the Holding Pen stage and standing by him tonight, and celebrate the crowd downstairs.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
     }
   ],
   "goals": [

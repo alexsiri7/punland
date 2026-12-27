@@ -688,7 +688,7 @@
     },
     {
       "id": "vip-bartender",
-      "name": "Nina (VIP)",
+      "name": "Nina",
       "verb": "Look at",
       "target": {
         "entity": "bartender",
@@ -727,7 +727,7 @@
     },
     {
       "id": "vip-song-master",
-      "name": "Song Master (VIP)",
+      "name": "Song Master",
       "verb": "Look at",
       "target": {
         "entity": "song-master",
@@ -766,7 +766,7 @@
     },
     {
       "id": "vip-starchy",
-      "name": "Starchy (VIP)",
+      "name": "Starchy",
       "verb": "Look at",
       "target": {
         "entity": "starchy",
@@ -805,7 +805,7 @@
     },
     {
       "id": "vip-husk",
-      "name": "Husk (VIP)",
+      "name": "Husk",
       "verb": "Look at",
       "target": {
         "entity": "husk",
@@ -844,7 +844,7 @@
     },
     {
       "id": "vip-cop",
-      "name": "Beet cop (VIP)",
+      "name": "Beet cop",
       "verb": "Look at",
       "target": {
         "entity": "cop",
@@ -883,7 +883,7 @@
     },
     {
       "id": "vip-sheryl-caw",
-      "name": "Sheryl Caw (VIP)",
+      "name": "Sheryl Caw",
       "verb": "Look at",
       "target": {
         "entity": "sheryl-caw",

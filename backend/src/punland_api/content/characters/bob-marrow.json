@@ -192,6 +192,22 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing together in front of the Private Jet cutout for one last shoot. Keep it warm, chilled, and happy to be playing with good friends.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: share a relaxed laugh with Bob Marrow about viral fame, ask how he wants to pose, and celebrate the band.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "triggers": [

@@ -132,6 +132,48 @@
           }
         }
       ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland, and you are all squashed in front of the cardboard Private Jet cutout for one last photo shoot. Banter warmly about angles, lighting, and being the cat's very first follower who always knew this day would come.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: banter with Hare Styles about going viral, pick a pose for the Private Jet photo, and reminisce about him being follower number one.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

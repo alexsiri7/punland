@@ -3951,7 +3951,7 @@
     },
     {
       "id": "glasses-on-bar",
-      "name": "Empty glasses",
+      "name": "Tray of empty glasses",
       "verb": "Look at",
       "target": {
         "entity": "glass-tray",

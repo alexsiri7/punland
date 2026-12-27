@@ -172,6 +172,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are squinting under the bright studio lights in front of the Private Jet cutout. Grumble fondly about the bright lights and cardboard jet while clearly loving the band.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: tease Ozzy about the bright studio lights, plan his brooding pose for the camera, and celebrate the band's viral hit.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

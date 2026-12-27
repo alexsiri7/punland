@@ -189,6 +189,32 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down in the prime slot. You are dancing to Murder on the Dance Floor, thrilled for him, and reminiscing about making him fix his five-string guitar back in Act 1. Be glamorous, warm, and playfully proud that you spotted his talent first (well, after the guitar was strung). Never ask about his guitar or the three-crow rule as unfinished business — that is ancient history.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: celebrate with Sheryl at his victory party, tease her about her Act 1 standards or Edgar dancing, and thank her for giving him his first yes. Never ask for a gig, a string, or a vote.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
     }
   ],
   "player_objective": "make it as a musician in Punland, starting on your stage at The Three Crows",
