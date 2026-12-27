@@ -1901,6 +1901,78 @@
         }
       ],
       "repeat": true
+    },
+    {
+      "id": "act4-party-cleared",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        },
+        {
+          "flag": "party-left-sheryl-caw"
+        },
+        {
+          "flag": "party-left-second-crow"
+        },
+        {
+          "flag": "party-left-third-crow"
+        },
+        {
+          "flag": "party-left-song-master"
+        },
+        {
+          "flag": "party-left-shop-owner"
+        },
+        {
+          "flag": "party-left-cop"
+        },
+        {
+          "flag": "party-left-starchy"
+        },
+        {
+          "flag": "party-left-husk"
+        },
+        {
+          "flag": "party-left-hare-styles"
+        },
+        {
+          "flag": "party-left-baa-no"
+        }
+      ],
+      "effects": [
+        {
+          "set": "party-over",
+          "to": true
+        },
+        {
+          "say": "That's the last of them, kid.",
+          "by": "bartender"
+        },
+        {
+          "fade": "out",
+          "ms": 900
+        },
+        {
+          "music": null,
+          "ms": 900
+        },
+        {
+          "goTo": "pub-closed",
+          "at": {
+            "x": 2.2,
+            "z": -1.6
+          }
+        },
+        {
+          "fade": "in",
+          "ms": 900
+        }
+      ]
     }
   ]
 }

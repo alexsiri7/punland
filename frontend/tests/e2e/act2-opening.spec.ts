@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import {
+  clickHotspot,
   continueGame,
   conversation,
   game,
@@ -78,15 +79,18 @@ test("Online opens the morning after the phone, and the cat can't leave the pub 
   await expect(game(page)).toHaveAttribute('data-scene', 'pub');
 });
 
-test('The party carries on upstairs after the first show, and then the pub is closed', async ({ page }) => {
-  // Requirement: Dancing, "Everyone dancing"; a room lit for a party (Alex 2026-12-21).
+test('The victory party plays in Act 4 and ringing the last-call bell transitions to pub-closed', async ({ page }) => {
+  // Requirement: Victory party moved to end of Act 3 / start of Act 4; last-call bell clears the pub.
   test.slow();
-  const flags = { 'pub-closed': false, 'closing-started': false, 'took-scarf': false, 'lost-box-out': false };
-  await seedSave(page, { ...closingUp({ flags }), room: 'pub-party' } as never);
+  await seedSave(page, {
+    ...closingUp({ flags: { 'party-intro-played': true, 'party-over': false } }),
+    act: '4',
+    room: 'pub-party',
+  } as never);
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'pub-party');
-  await expect(game(page)).toHaveAttribute('data-say', /Murder on the Dance Floor/, { timeout: 60_000 });
-  await expect(game(page)).toHaveAttribute('data-player-animation', /dance/, { timeout: 90_000 });
   await page.screenshot({ path: '/tmp/punland-party.png' });
-  await expect(game(page)).toHaveAttribute('data-scene', 'pub', { timeout: 60_000 });
+  await clickHotspot(page, /last-call bell/i);
+  await expect(game(page)).toHaveAttribute('data-say', /Byee!/, { timeout: 30_000 });
+  await expect(game(page)).toHaveAttribute('data-scene', 'pub-closed', { timeout: 120_000 });
 });

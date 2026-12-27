@@ -1,26 +1,83 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
+import { presetState, presetsOf } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
+import type { GameState } from '../../src/domain';
+import { apply, type Command, type GameEvent } from '../../src/rules';
 
-// The party after the first show (Alex 2026-12-21): once Hare Styles has had a word, it carries on
-// upstairs, everyone dancing, the three crows too, to "Murder on the Dance Floor"; then closing up.
+// The victory party moved from the end of Act 1 to the end of Act 3 (start of Act 4):
+// chat with everyone who helped along the way (each leaves through the door after talking),
+// or ring the last-call bell on the bar to send everyone out saying "Byee!" and leave Nina & Paws alone.
 const content = loadContent();
 const party = content.rooms['pub-party']!;
 
-describe('the party upstairs', () => {
-  it('is announced after Hare Styles, and everyone goes up to it', () => {
-    const effects = content.acts.find((a) => a.id === '2')!.onStart!;
-    const hare = effects.map((e) => 'say' in e && e.by === 'hare-styles').lastIndexOf(true);
-    const announced = effects.findIndex((e) => 'say' in e && e.by === 'baa-no' && /party carries on upstairs/.test(e.say));
-    expect(hare).toBeGreaterThan(-1);
-    expect(announced).toBeGreaterThan(hare);
-    expect(effects.at(-1)).toEqual({ goTo: 'pub-party' });
+function play(state: GameState, ...commands: Command[]): { state: GameState; events: GameEvent[] } {
+  const events: GameEvent[] = [];
+  for (const command of commands) {
+    const out = apply(content, state, command);
+    state = out.state;
+    events.push(...out.events);
+    for (let i = 0; i < 4000 && (state.walk !== null || state.cue !== null || state.saying !== null); i++) {
+      const tick = apply(content, state, { type: 'tick', dtMs: 200 });
+      state = tick.state;
+      events.push(...tick.events);
+    }
+  }
+  return { state, events };
+}
+
+function startAct4Party(): GameState {
+  const preset = presetsOf(content).find((p) => p.id === 'act4-band')!;
+  const result = presetState(content, preset);
+  if ('problem' in result) throw new Error(result.problem);
+  return play(result.state, { type: 'begin', ...result.begin }).state;
+}
+
+describe('the victory party at the start of Act 4', () => {
+  it('moved out of Act 2 start (which goes straight to closing up in the pub)', () => {
+    const act2Effects = content.acts.find((a) => a.id === '2')!.onStart!;
+    expect(act2Effects.at(-1)).toEqual({ goTo: 'pub' });
+    const act4 = content.acts.find((a) => a.id === '4')!;
+    expect(act4.start?.room).toBe('pub-party');
   });
 
-  it('has everyone dancing, all three crows among them, to its own song', () => {
+  it('has the helping cast dancing to Murder on the Dance Floor with a last-call bell', () => {
     expect(party.music).toBe('music/murder-on-the-dance-floor');
-    const dancing = party.hotspots.flatMap((h) => ('entity' in h.target && ['dance', 'disco', 'twist'].includes(h.target.pose ?? '') ? [h.target.entity] : []));
-    expect(dancing).toHaveLength(party.hotspots.length);
-    expect(dancing).toEqual(expect.arrayContaining(['sheryl-caw', 'second-crow', 'third-crow', 'hare-styles', 'bartender']));
+    const entities = party.hotspots.flatMap((h) => ('entity' in h.target ? [h.target.entity] : []));
+    expect(entities).toEqual(
+      expect.arrayContaining([
+        'sheryl-caw',
+        'second-crow',
+        'third-crow',
+        'song-master',
+        'shop-owner',
+        'cop',
+        'starchy',
+        'husk',
+        'hare-styles',
+        'baa-no',
+        'bartender',
+      ]),
+    );
+    expect(party.hotspots.some((h) => h.id === 'bell' && 'node' in h.target && h.target.node === 'bell')).toBe(true);
+  });
+
+  it('lets Paws chat with guests who then leave one by one through the door', () => {
+    const atParty = startAct4Party();
+    expect(atParty.room).toBe('pub-party');
+    const talked = play(atParty, { type: 'activate', hotspot: 'starchy' });
+    expect(talked.state.talking).toBe('starchy');
+    const afterLeave = play(talked.state, { type: 'leave' });
+    expect(afterLeave.state.flags['party-left-starchy']).toBe(true);
+    expect(afterLeave.events.some((e) => e.type === 'wentThrough' && e.who === 'starchy' && e.way === 'out')).toBe(true);
+  });
+
+  it('rings the last-call bell so everyone says Byee! and leaves Nina and Paws in pub-closed', () => {
+    const atParty = startAct4Party();
+    const rung = play(atParty, { type: 'activate', hotspot: 'bell' });
+    expect(rung.events.some((e) => e.type === 'said' && e.line === 'Byee!')).toBe(true);
+    expect(rung.events.some((e) => e.type === 'wentThrough' && e.way === 'out')).toBe(true);
+    expect(rung.state.room).toBe('pub-closed');
+    expect(rung.state.flags['party-over']).toBe(true);
   });
 });

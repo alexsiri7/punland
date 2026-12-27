@@ -384,6 +384,283 @@
           ]
         }
       ]
+    },
+    {
+      "id": "photo-hare-styles",
+      "name": "Hare Styles",
+      "verb": "Talk to",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": -1.45,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -1.45,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "hare-styles"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "id": "photo-jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Talk to",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": -0.85,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.85,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "jimi-hendricks"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "jimi-hendricks"
+        }
+      ]
+    },
+    {
+      "id": "photo-bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -0.3,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.3,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "bob-marrow"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "bob-marrow"
+        }
+      ]
+    },
+    {
+      "id": "photo-ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Talk to",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 0.25,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 0.25,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "ozzy-owlsbourne"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "ozzy-owlsbourne"
+        }
+      ]
+    },
+    {
+      "id": "photo-elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Talk to",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": 0.8,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 0.8,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "elvis-parsley"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "elvis-parsley"
+        }
+      ]
+    },
+    {
+      "id": "photo-kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": 1.35,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 1.35,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "kurt-cobbain"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "kurt-cobbain"
+        }
+      ]
+    },
+    {
+      "id": "photo-frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Talk to",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": 1.85,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 1.85,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "frank-sinatrout"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "frank-sinatrout"
+        }
+      ]
+    },
+    {
+      "id": "photo-mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Talk to",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 2.35,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 2.35,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "mariah-carrot"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "mariah-carrot"
+        }
+      ]
     }
   ],
   "onStart": [

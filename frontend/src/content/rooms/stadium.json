@@ -649,6 +649,258 @@
           "inBand": "hare-styles"
         }
       ]
+    },
+    {
+      "id": "stage-shop-owner",
+      "name": "Mr P. Ano",
+      "verb": "Look at",
+      "target": {
+        "entity": "shop-owner",
+        "at": {
+          "x": 1.55,
+          "z": -2.45
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 0.55,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mr P. Ano, right at the edge of the stage with spare strings in his pocket."
+            },
+            {
+              "say": "In tune and ready, lad. Make the whole bowl sing!",
+              "by": "shop-owner"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-bartender",
+      "name": "Nina (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": 2.28,
+          "z": -1.6
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 2.28,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Nina, front and centre in the VIP box."
+            },
+            {
+              "say": "Best seat in the house, kid. Knock 'em dead.",
+              "by": "bartender"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-song-master",
+      "name": "Song Master (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "song-master",
+        "at": {
+          "x": 2.76,
+          "z": -1.6
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 2.76,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The Song Master, out in the bright lights of the VIP deck."
+            },
+            {
+              "say": "A whole stadium waiting for the song you dreamed, partner.",
+              "by": "song-master"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-starchy",
+      "name": "Starchy (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": 3.24,
+          "z": -1.62
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 3.24,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Starchy, flashing his VIP pass like a detective badge."
+            },
+            {
+              "say": "Cleared your name just in time for the encore, kid!",
+              "by": "starchy"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-husk",
+      "name": "Husk (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 3.74,
+          "z": -1.62
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 3.24,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Husk, grinning from ear to ear in the VIP section."
+            },
+            {
+              "say": "Best gig we ever guarded, kid. Play it loud!",
+              "by": "husk"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-cop",
+      "name": "Beet cop (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "cop",
+        "at": {
+          "x": 2.52,
+          "z": -2.02
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 2.52,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The beet cop, off duty in the VIP box — he was the very first person I spoke to in Punland."
+            },
+            {
+              "say": "From the coach station to the Bowl, citizen. Carry on!",
+              "by": "cop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
+    },
+    {
+      "id": "vip-sheryl-caw",
+      "name": "Sheryl Caw (VIP)",
+      "verb": "Look at",
+      "target": {
+        "entity": "sheryl-caw",
+        "at": {
+          "x": 3.48,
+          "z": -2.02
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 3.24,
+        "z": -0.75
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Sheryl Caw, perched in the VIP section like she discovered us herself."
+            },
+            {
+              "say": "I always knew you had it in you, darling. Well, after the third string.",
+              "by": "sheryl-caw"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
     }
   ],
   "onStart": [

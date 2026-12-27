@@ -252,6 +252,8 @@ export interface GameState {
   showing?: string;
   /** The improv node a conversation's `talk` came from, whose outcomes are the character's triggers meanwhile. Not saved. */
   improv?: { conversation: string; node: string; after: Effect[]; fellBack?: true; stay?: true };
+  /** Effects waiting for a plain `talk` conversation to end when the player leaves it. Not saved. */
+  afterTalk?: Effect[];
   /**
    * A conversation's choice the player is to pick from: its conversation and node, and the
    * effects that wait for the conversation to end. Meanwhile the player's other input is

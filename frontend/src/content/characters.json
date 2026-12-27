@@ -2053,7 +2053,22 @@
           "ask": "Could my photographer take your picture for the piece?"
         }
       ],
-      "pronouns": "he"
+      "pronouns": "he",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are off-duty and genuinely pleased for the citizen you first pointed toward The Three Crows at the coach station."
+        }
+      ]
     },
     {
       "id": "sheryl-caw",
@@ -2300,7 +2315,22 @@
         }
       ],
       "pronouns": "she",
-      "stranger": "Glamorous crow"
+      "stranger": "Glamorous crow",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and played the prime slot. You are dancing, thrilled for him, and reminiscing warmly about how he won your vote back in Act 1. Keep it warm, funny, and ready to head home once you have said goodbye."
+        }
+      ]
     },
     {
       "id": "second-crow",
@@ -2586,7 +2616,22 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Gloomy crow in a scarf"
+      "stranger": "Gloomy crow in a scarf",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are reluctantly dancing to Murder on the Dance Floor and grudgingly proud of him. Keep it deadpan, poetic, and warm underneath."
+        }
+      ]
     },
     {
       "id": "third-crow",
@@ -2827,7 +2872,22 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Gruff young crow"
+      "stranger": "Gruff young crow",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly and proud you backed him from the first show. Keep it boisterous and warm."
+        }
+      ]
     },
     {
       "id": "rival",
@@ -2868,7 +2928,22 @@
           "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and say what the song lacks (one topic, feelings that change, somebody it is sung to) as your notes have it, never which memory to use instead. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece—even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
         }
       ],
-      "pronouns": "he"
+      "pronouns": "he",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat freed you from the stall, cleared his name, and played the prime slot. You are out in the open, proud of your apprentice, and celebrating like an old mentor."
+        }
+      ]
     },
     {
       "id": "mayor",
@@ -3943,7 +4018,22 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Pea behind the counter"
+      "stranger": "Pea behind the counter",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who came into your shop with five strings just brought the house down."
+        }
+      ]
     },
     {
       "id": "crowd",
@@ -4257,7 +4347,17 @@
           "Son, a band needs a little sparkle. We look like we got dressed in the dark. Thank you very munch.",
           "The King is wilting, son. Nobody's asked about the night the stage collapsed in ages."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are striking your best pose in front of the Private Jet cutout. Keep it charming and proud."
+        }
+      ]
     },
     {
       "id": "dolly-partridge",
@@ -4576,7 +4676,17 @@
           "Kid, that set was choppier than the summer stream. We need to play it smooth.",
           "Fly me to the moon, kid, or at least to a rehearsal."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing in front of the Private Jet cutout like an old pro. Keep it smooth and affectionate."
+        }
+      ]
     },
     {
       "id": "melonia",
@@ -5099,7 +5209,17 @@
           "Brother, we been singing the same old words. Write us something with a little soul in it.",
           "Easy, brother... but a marrow likes to be asked how he's doing, now and then."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing together for one last photo shoot in front of the Private Jet cutout. Keep it warm, chilled, and celebratory."
+        }
+      ]
     },
     {
       "id": "baa-no",
@@ -5139,7 +5259,22 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Sheep in shades"
+      "stranger": "Sheep in shades",
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down downstairs. You are in full celebratory host mode, proud to have given him the stage."
+        }
+      ]
     },
     {
       "id": "starchy",
@@ -5304,7 +5439,22 @@
       "closeUp": false,
       "pronouns": "he",
       "stranger": "Potato in a trench coat",
-      "givesHints": true
+      "givesHints": true,
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name. You are celebrating a closed case with dry noir pride."
+        }
+      ]
     },
     {
       "id": "husk",
@@ -5438,7 +5588,22 @@
       "closeUp": false,
       "pronouns": "he",
       "stranger": "Husky with a notebook",
-      "givesHints": true
+      "givesHints": true,
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after you and Starchy helped clear the cat's name. You are pumped up from chasing Bark Anthony and thrilled to celebrate."
+        }
+      ]
     },
     {
       "id": "snoop-hog",
@@ -5966,7 +6131,30 @@
           "Love, the fans haven't heard from us in ages. Shall we post something?",
           "Treat people with kindness, love. Including your hare."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. As his very first follower, you are ecstatic and teasing him that you called it from night one."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. Your band went viral across all of Punland, and you are all squashed in front of the cardboard Private Jet cutout for one last photo shoot. Banter warmly about angles, filters, and being his first follower."
+        }
+      ]
     },
     {
       "id": "mariah-carrot",
@@ -6275,7 +6463,17 @@
           "Darling, nobody online is talking about my whistle note. I don't know them either.",
           "A diva needs an audience, darling, and a band that answers her calls."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are insisting on your good side in front of the Private Jet cutout. Keep it diva-playful and proud."
+        }
+      ]
     },
     {
       "id": "kurt-cobbain",
@@ -6641,7 +6839,17 @@
           "Our songs are, like, about nothing. Whatever. Never mind.",
           "That herb keeps calling me son. I'm not his son."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing for one last photo shoot. Pretend you hate the glam while secretly loving the band."
+        }
+      ]
     },
     {
       "id": "jimi-hendricks",
@@ -7247,7 +7455,17 @@
           "Kid, we haven't jammed in ages. My feathers are itching, and not for air guitar.",
           "Excuse me while I peck the sky... on my own, apparently."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland and you are posing in front of the cardboard Private Jet cutout for one last photo shoot. Keep it laid-back, funny, and proud of the band."
+        }
+      ]
     },
     {
       "id": "ozzy-owlsbourne",
@@ -7611,7 +7829,17 @@
           "Too quiet, mate. I nodded off in the middle of my own drum fill.",
           "That dog's barking louder than us. I don't like it."
         ]
-      }
+      },
+      "brief": [
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing for one last photo shoot under bright studio lights. Grumble fondly about the brightness while celebrating the band."
+        }
+      ]
     },
     {
       "id": "gordon-ram-sey",

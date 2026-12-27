@@ -89,7 +89,7 @@ describe('playtest presets', () => {
   it("the Act 4 presets set the bartender's bond full or empty", () => {
     expect(statValue(content, started('act4-bond'), 'bond')).toBe(5);
     expect(statValue(content, started('act4-friends'), 'bond')).toBe(0);
-    expect(started('act4-bond').room).toBe('pub-closed');
+    expect(started('act4-bond').room).toBe('pub-party');
   });
 
   it.each([

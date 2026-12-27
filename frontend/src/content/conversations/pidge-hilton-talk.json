@@ -33,7 +33,332 @@
       "brief": [],
       "mustSay": [],
       "escalation": [],
-      "outcomes": [],
+      "outcomes": [
+        {
+          "id": "flashback-arrival",
+          "when": "the star just talked about arriving in Punland from Literal Village, the coach station, his broken guitar, or where it all began",
+          "requires": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "interview-started"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            },
+            {
+              "not": {
+                "flag": "star-flashback-arrival"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "star-flashback-arrival",
+              "to": true
+            },
+            {
+              "closeChat": true
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: The Coach Station",
+              "ms": 1800
+            },
+            {
+              "goTo": "coach-station",
+              "at": {
+                "x": 0.0,
+                "z": -0.9
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "Five strings, a cardboard suitcase, and a beet cop drawing a pin on my map."
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "star-flat",
+              "at": {
+                "x": -1.4,
+                "z": -2.15
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "converse": "pidge-hilton-talk",
+              "stay": true
+            }
+          ],
+          "next": null,
+          "useItem": "leather-jacket"
+        },
+        {
+          "id": "flashback-cleared",
+          "when": "the star just talked about being framed, the Song Master affair, Starchy and Husk, Bark Anthony, or clearing his name",
+          "requires": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "interview-started"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            },
+            {
+              "not": {
+                "flag": "star-flashback-cleared"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "star-flashback-cleared",
+              "to": true
+            },
+            {
+              "closeChat": true
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: Gutter Lane",
+              "ms": 1800
+            },
+            {
+              "goTo": "detectives-office",
+              "at": {
+                "x": 0.0,
+                "z": -1.1
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "Red string on a corkboard, two detectives in my corner, and the truth finally out."
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "star-flat",
+              "at": {
+                "x": -1.4,
+                "z": -2.15
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "converse": "pidge-hilton-talk",
+              "stay": true
+            }
+          ],
+          "next": null,
+          "useItem": "star-shades"
+        },
+        {
+          "id": "flashback-dream",
+          "when": "the star just talked about writing songs, his lyrics, dreaming, or the Song Master teaching him",
+          "requires": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "interview-started"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            },
+            {
+              "not": {
+                "flag": "star-flashback-dream"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "star-flashback-dream",
+              "to": true
+            },
+            {
+              "closeChat": true
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: The Dream",
+              "ms": 1800
+            },
+            {
+              "goTo": "dream",
+              "at": {
+                "x": 0.0,
+                "z": -1.0
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "A piano over a bottomless sky. Every song I ever meant started right here."
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "star-flat",
+              "at": {
+                "x": -1.4,
+                "z": -2.15
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "converse": "pidge-hilton-talk",
+              "stay": true
+            }
+          ],
+          "next": null,
+          "useItem": "sequin-scarf"
+        },
+        {
+          "id": "flashback-crows",
+          "when": "the star just talked about The Three Crows, the bartender, Nina, milk on the house, or someone special in his life",
+          "requires": [
+            {
+              "act": "4-star"
+            },
+            {
+              "flag": "interview-started"
+            },
+            {
+              "not": {
+                "goal": "star-headline"
+              }
+            },
+            {
+              "not": {
+                "flag": "star-flashback-crows"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "set": "star-flashback-crows",
+              "to": true
+            },
+            {
+              "closeChat": true
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "caption": "Remembering: The Three Crows",
+              "ms": 1800
+            },
+            {
+              "goTo": "pub-closed",
+              "at": {
+                "x": 2.2,
+                "z": -1.6
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "say": "Chairs up, lights low, and a glass of milk on the house before anyone knew my name."
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "fade": "out",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "goTo": "star-flat",
+              "at": {
+                "x": -1.4,
+                "z": -2.15
+              }
+            },
+            {
+              "fade": "in",
+              "colour": "white",
+              "ms": 500
+            },
+            {
+              "converse": "pidge-hilton-talk",
+              "stay": true
+            }
+          ],
+          "next": null,
+          "useItem": "sequin-scarf"
+        }
+      ],
       "canned": "Pidge Hilton lowers her sunglasses: busy, babe. That's coo, though.",
       "turnLimit": 100
     }

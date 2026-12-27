@@ -818,7 +818,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'leave': {
       // What waited for the conversation's improvisation runs once the player leaves it. A
       // cutscene still running (its goal's, say) fades the view back in itself as it ends.
-      const after = state.improv?.after ?? [];
+      const after = state.improv?.after ?? state.afterTalk ?? [];
       const ended = endTalk(state);
       const goodbye = command.line?.trim();
       if (goodbye) events.push({ type: 'said', line: goodbye, by: 'player' });
@@ -2790,10 +2790,16 @@ function runEffects(
     if ('closeChat' in effect) {
       // The chat closes mid-cutscene (schema 1.91): the drawer goes and the rest plays in the room,
       // what waited for the conversation after it.
-      const tail = next.improv?.after ?? [];
+      const tail = next.improv?.after ?? next.afterTalk ?? [];
       next = closeChat(next, events);
       if (tail.length === 0) continue;
       return runEffects(content, settle(content, before, next, events, room), [...effects.slice(i + 1), ...tail], hotspot, events, entered, walked);
+    }
+    if ('talk' in effect && effects.slice(i + 1).some((e) => 'exit' in e)) {
+      // Plain `talk` followed by a character exit (e.g. Act 4 party farewells): wait until the player leaves.
+      const afterTalk = effects.slice(i + 1);
+      next = run(content, { ...next, afterTalk }, effect, hotspot, events);
+      return settle(content, before, next, events, room);
     }
     if ('converse' in effect) {
       // A conversation's node: what it does goes before the rest of these effects, until a choice
@@ -3378,8 +3384,8 @@ function sceneSinger(content: Content, state: GameState, by: CharacterId | undef
 
 /** The conversation is over: the player's input goes to the room again. */
 function endTalk(state: GameState): GameState {
-  if (state.talking === undefined && state.improv === undefined) return state;
-  const { talking, improv: __, ...rest } = state;
+  if (state.talking === undefined && state.improv === undefined && state.afterTalk === undefined) return state;
+  const { talking, improv: __, afterTalk: ___, ...rest } = state;
   return parted(rest, talking);
 }
 
