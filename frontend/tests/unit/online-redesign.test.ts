@@ -49,6 +49,55 @@ describe('Online World Redesign', () => {
     expect(isPresent(content, act2Online('phone-map', { act: '3' }), inboxHotspot)).toBe(true);
   });
 
+  // Alex's dev-site report, 2026-12-27: nothing but The Bird Place until the other apps make sense.
+  it('shows Greenroom Park once a band is wanted and Band Stage once someone has joined it', () => {
+    const tiles = (state: GameState) =>
+      content.rooms['phone-map']!.hotspots.filter((h) => isPresent(content, state, h)).map((h) => h.id);
+    const wanted = ['prime-slot', 'make-page', 'recruit-one'];
+    const firstMorning = act2Online('phone-map', {
+      flags: { 'online-open': true },
+      goals: ['help-close'],
+      addedGoals: ['prime-slot', 'make-page'],
+    });
+    expect(tiles(firstMorning)).toEqual(['bird-place', 'close']);
+
+    // Billy hands his clipping, and its goals, over in the pub too, and the golden egg brings a whole
+    // band: until The Bird Place has been entered, still nothing else.
+    const early = {
+      ...firstMorning,
+      addedGoals: wanted,
+      goals: ['help-close', 'recruit-one'],
+      band: [{ character: 'elvis-parsley', instrument: 'vocals' }],
+    };
+    expect(tiles(early)).toEqual(['bird-place', 'close']);
+    expect(tiles({ ...early, visited: [...early.visited, 'feed'] })).toEqual([
+      'bird-place',
+      'greenroom',
+      'band-stage',
+      'close',
+    ]);
+
+    const pageMade = act2Online('phone-map', { goals: ['help-close', 'make-page'], addedGoals: ['prime-slot'] });
+    expect(tiles(pageMade)).not.toContain('greenroom');
+    const bandWanted = { ...pageMade, addedGoals: wanted };
+    expect(tiles(bandWanted)).toContain('greenroom');
+    expect(tiles(bandWanted)).not.toContain('band-stage');
+
+    // Elvis joins: the goal is reached, and both apps stay, also if he leaves again and in Act 3.
+    const park = {
+      ...bandWanted,
+      room: 'greenroom',
+      bandName: 'The Whiskers',
+      stats: { ...newGame(content).stats, 'music-quality': 420 },
+    };
+    const joined = play(park, { type: 'recruit', character: 'elvis-parsley', deal: 'join', choice: 'vocals' }).state;
+    expect(joined.goals).toContain('recruit-one');
+    expect(tiles(joined)).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
+    expect(tiles({ ...joined, band: [] })).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
+    const act3 = { ...joined, act: '3', goals: [], pastGoals: joined.goals, addedGoals: [], band: [] };
+    expect(tiles(act3)).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
+  });
+
   it('toggles phone-map via openWorldMap from online rooms', () => {
     const start = act2Online('trending');
     const opened = play(start, { type: 'openWorldMap' }).state;
