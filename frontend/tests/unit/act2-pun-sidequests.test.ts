@@ -140,24 +140,33 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
   });
 
   describe('3. Music Quality (+250) — "Hatch a golden lineup" (golden-egg-band)', () => {
-    it('updates spray-can to gold paint and combines with egg or pumpkin in either order while keeping spray-can', () => {
+    it('updates spray-can to gold paint, combines with pumpkin in either order while keeping spray-can, and does not spray the Act 1 fresh egg', () => {
       expect(content.items['spray-can']!.name).toBe('Gold spray can');
       expect(content.items['golden-egg']!.name).toBe('Golden egg');
 
-      for (const roundItem of ['egg', 'pumpkin'] as const) {
-        const start = act2('co-op', {
-          inventory: { carried: ['spray-can', roundItem], pickedUp: [] },
-        });
-        const fwd = play(start, [{ type: 'combine', item: 'spray-can', on: roundItem }]).state;
-        expect(fwd.inventory.carried).toContain('golden-egg');
-        expect(fwd.inventory.carried).toContain('spray-can');
-        expect(fwd.inventory.carried).not.toContain(roundItem);
+      const withPumpkin = act2('co-op', {
+        inventory: { carried: ['spray-can', 'pumpkin'], pickedUp: [] },
+      });
+      const fwd = play(withPumpkin, [{ type: 'combine', item: 'spray-can', on: 'pumpkin' }]).state;
+      expect(fwd.inventory.carried).toContain('golden-egg');
+      expect(fwd.inventory.carried).toContain('spray-can');
+      expect(fwd.inventory.carried).not.toContain('pumpkin');
 
-        const rev = play(start, [{ type: 'combine', item: roundItem, on: 'spray-can' }]).state;
-        expect(rev.inventory.carried).toContain('golden-egg');
-        expect(rev.inventory.carried).toContain('spray-can');
-        expect(rev.inventory.carried).not.toContain(roundItem);
-      }
+      const rev = play(withPumpkin, [{ type: 'combine', item: 'pumpkin', on: 'spray-can' }]).state;
+      expect(rev.inventory.carried).toContain('golden-egg');
+      expect(rev.inventory.carried).toContain('spray-can');
+      expect(rev.inventory.carried).not.toContain('pumpkin');
+
+      // Fresh egg is for Act 1's omelette and cannot be spray-painted into a golden egg.
+      const withEgg = act2('co-op', {
+        inventory: { carried: ['spray-can', 'egg'], pickedUp: [] },
+      });
+      const eggFwd = play(withEgg, [{ type: 'combine', item: 'spray-can', on: 'egg' }]).state;
+      expect(eggFwd.inventory.carried).not.toContain('golden-egg');
+      expect(eggFwd.inventory.carried).toContain('egg');
+      const eggRev = play(withEgg, [{ type: 'combine', item: 'egg', on: 'spray-can' }]).state;
+      expect(eggRev.inventory.carried).not.toContain('golden-egg');
+      expect(eggRev.inventory.carried).toContain('egg');
     });
 
     it('allows picking up a pumpkin in Act 2 and giving golden-egg to any Co-op chicken to recruit the poultry band', () => {
@@ -265,6 +274,10 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       // All 4 items on Billy's article are checked off via the pun path!
       const checklist = evaluateArticleChecklist(content, state);
       expect(checklist.every((item) => item.checked && item.completion === 'pun')).toBe(true);
+      // And all 4 Act 2 Billy objectives are reached in sync!
+      for (const goalId of ['write-song', 'big-image', 'recruit-one', 'sate-influencers']) {
+        expect(state.goals, goalId).toContain(goalId);
+      }
 
       // Total score exceeds #1 (Hare Styles at 950) and Bark Anthony (925) -> Rank #1!
       expect(statValue(content, state, 'score')).toBeGreaterThan(950);

@@ -12,7 +12,9 @@ import {
   evaluateArticleChecklist,
   type GameEvent,
   type GameState,
+  goalTree,
   hasBillyArticle,
+  INFLUENCER_REPOST_FLAG,
   isTownClockPaused,
   newGame,
 } from '../../src/domain';
@@ -85,35 +87,55 @@ describe('domain/article', () => {
     }
   });
 
-  it('checks off items via the grind path at stat >= 250 with grind margin notes', () => {
+  it('checks off items 1-3 via grind at stat >= 250, while item 4 requires an influencer repost', () => {
     const almost = act2State({
       stats: {
         ...newGame(content).stats,
         lyrics: ARTICLE_STAT_TARGET - 1,
         looks: ARTICLE_STAT_TARGET - 1,
         'music-quality': ARTICLE_STAT_TARGET - 1,
-        'online-presence': ARTICLE_STAT_TARGET - 1,
+        'online-presence': ARTICLE_STAT_TARGET + 100,
       },
     });
     expect(evaluateArticleChecklist(content, almost).every((i) => !i.checked)).toBe(true);
 
-    const grinded = act2State({
+    const grindedNoRepost = act2State({
       stats: {
         ...newGame(content).stats,
         lyrics: ARTICLE_STAT_TARGET,
         looks: ARTICLE_STAT_TARGET,
         'music-quality': ARTICLE_STAT_TARGET,
-        'online-presence': ARTICLE_STAT_TARGET,
+        'online-presence': ARTICLE_STAT_TARGET + 100,
       },
     });
-    const items = evaluateArticleChecklist(content, grinded);
+    const partial = evaluateArticleChecklist(content, grindedNoRepost);
+    expect(partial.slice(0, 3).every((i) => i.checked && i.completion === 'grind')).toBe(true);
+    expect(partial[3]).toMatchObject({ id: 'influencers', checked: false, completion: 'open', note: null });
+
+    // Firing an influencer repost deal (or setting influencer-reposted) checks off item 4.
+    const repostedByDeal = act2State({
+      ...grindedNoRepost,
+      fired: ['pidge-hilton/repost'],
+    });
+    const items = evaluateArticleChecklist(content, repostedByDeal);
     expect(items.every((i) => i.checked && i.completion === 'grind')).toBe(true);
     expect(items.map((i) => i.note)).toEqual([
       'Wrote my way up the hard way.',
       'Built up the star aura show by show.',
       'Rehearsed the band till it shone.',
-      'Fed the algorithm post by post.',
+      'Got an influencer to repost us.',
     ]);
+
+    // Also works via the influencer-reposted flag directly.
+    const repostedByFlag = act2State({
+      flags: { ...newGame(content).flags, [INFLUENCER_REPOST_FLAG]: true },
+    });
+    expect(evaluateArticleChecklist(content, repostedByFlag)[3]).toMatchObject({
+      id: 'influencers',
+      checked: true,
+      completion: 'grind',
+      note: 'Got an influencer to repost us.',
+    });
   });
 
   it('checks off items via the pun path with pun margin notes and prefers pun over grind', () => {
@@ -190,7 +212,7 @@ describe('rules/apply article commands & Billy Gruff handoff', () => {
     expect(state.inventory.carried).toContain(BILLY_ARTICLE_ITEM);
     expect(state.article).toBeDefined();
 
-    for (const goal of ['make-page', 'recruit-one', 'name-band', 'write-song', 'record-rehearsal', 'top-charts']) {
+    for (const goal of ['write-song', 'big-image', 'recruit-one', 'sate-influencers', 'make-page', 'name-band', 'record-rehearsal', 'top-charts']) {
       expect(allHold(content, state, [{ shown: goal } as unknown as Condition]), goal).toBe(true);
     }
 
@@ -198,6 +220,71 @@ describe('rules/apply article commands & Billy Gruff handoff', () => {
     const afterClose = play(state, { type: 'closeArticle' }).state;
     const secondTalk = play(afterClose, { type: 'activate', hotspot: 'regular-goat' });
     expect(secondTalk.state.talking).toBe('pub-regular-goat');
+  });
+
+  it('authors Act 2 prime-slot objectives as Billy 4 items with Paws handwritten ? notes and syncs completion', () => {
+    const act2 = content.acts.find((a) => a.id === '2')!;
+    const goalsById = new Map(goalTree(act2).map(({ goal }) => [goal.id as string, goal]));
+
+    expect(goalsById.get('write-song')).toMatchObject({
+      name: 'Find a warm and moving voice',
+      note: 'write a new song?',
+      icon: 'music',
+    });
+    expect(goalsById.get('big-image')).toMatchObject({
+      name: 'Create a big image for yourself',
+      note: 'build up star energy?',
+      icon: 'star',
+    });
+    expect(goalsById.get('recruit-one')).toMatchObject({
+      name: 'Hatch a golden lineup',
+      note: 'get someone into the band?',
+      icon: 'band',
+    });
+    expect(goalsById.get('sate-influencers')).toMatchObject({
+      name: "Sate the influencers' hunger",
+      note: 'get an influencer to repost us?',
+      icon: 'online',
+    });
+
+    // Grind path completes items 1-3 at >= 250, while sate-influencers stays open even at online-presence >= 250.
+    const grindStart = act2State({
+      goals: ['help-close', 'make-page'],
+      addedGoals: ['prime-slot', 'write-song', 'big-image', 'recruit-one', 'sate-influencers'],
+    });
+    const afterGrind = play(
+      grindStart,
+      { type: 'devStat', stat: 'lyrics', value: 250 },
+      { type: 'devStat', stat: 'looks', value: 250 },
+      { type: 'devStat', stat: 'music-quality', value: 250 },
+      { type: 'devStat', stat: 'online-presence', value: 300 },
+    ).state;
+    expect(afterGrind.goals).toContain('write-song');
+    expect(afterGrind.goals).toContain('big-image');
+    expect(afterGrind.goals).toContain('recruit-one');
+    expect(afterGrind.goals).not.toContain('sate-influencers');
+
+    // Firing an influencer repost deal sets influencer-reposted and completes sate-influencers.
+    const withPhotos = act2State({
+      room: 'trending',
+      at: { ...content.rooms.trending!.start },
+      goals: ['help-close', 'make-page'],
+      addedGoals: ['prime-slot', 'sate-influencers'],
+      flags: { ...newGame(content).flags, 'band-photos': true },
+      talking: 'pidge-hilton' as never,
+    });
+    const afterRepost = play(withPhotos, {
+      type: 'trigger',
+      character: 'pidge-hilton' as never,
+      trigger: 'give:repost',
+    }).state;
+    expect(afterRepost.flags[INFLUENCER_REPOST_FLAG]).toBe(true);
+    expect(afterRepost.goals).toContain('sate-influencers');
+    expect(evaluateArticleChecklist(content, afterRepost)[3]).toMatchObject({
+      id: 'influencers',
+      checked: true,
+      completion: 'grind',
+    });
   });
 });
 
