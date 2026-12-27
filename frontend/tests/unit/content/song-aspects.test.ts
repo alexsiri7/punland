@@ -95,8 +95,8 @@ describe('the three aspects of a song', () => {
   });
 
   it('Every topic, feeling and listener has a picture of its own', () => {
-    const files = import.meta.glob('../../public/pictures/song/*.svg', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
-    const drawn = (picture: string) => files[`../../public/pictures/song/${picture}.svg`];
+    const files = import.meta.glob('../../../public/pictures/song/*.svg', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+    const drawn = (picture: string) => files[`../../../public/pictures/song/${picture}.svg`];
     const used = memories.flatMap((k) => memoryAspects(content, ALL, k.id).map((r) => r.picture!));
     const every = new Set([...used, ...FEELINGS.map((f) => `feeling-${f}`), ...LISTENERS.map((l) => `listener-${l}`)]);
     for (const picture of every) expect(drawn(picture), picture).toContain('<svg');
