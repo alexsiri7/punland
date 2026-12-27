@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameSession } from '../../src/app/session';
-import { loadContent } from '../../src/content';
+import { GameSession } from '../../../src/app/session';
+import { loadContent } from '../../../src/content';
 import {
   ARTICLE_HEADLINE,
   BILLY_ARTICLE_FLAG,
@@ -14,10 +14,10 @@ import {
   isTownClockPaused,
   newGame,
   nextHintOf,
-} from '../../src/domain';
-import { createArticleView } from '../../src/presentation/ui/article';
-import { createProgress } from '../../src/presentation/ui/progress';
-import { allHold, apply } from '../../src/rules';
+} from '../../../src/domain';
+import { createArticleView } from '../../../src/presentation/ui/article';
+import { createProgress } from '../../../src/presentation/ui/progress';
+import { allHold, apply } from '../../../src/rules';
 
 const content = loadContent();
 
