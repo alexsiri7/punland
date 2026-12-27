@@ -1264,7 +1264,7 @@
                   "reachGoal": "make-page"
                 },
                 {
-                  "reachGoal": "name-band"
+                  "reachGoal": "sate-influencers"
                 },
                 {
                   "reachGoal": "write-song"
@@ -8748,6 +8748,10 @@
               {
                 "changeStat": "online-presence",
                 "by": 10
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
               }
             ],
             "line": "Okay, you've earned it. Shared to everyone. You're welcome, babe."
@@ -8838,6 +8842,10 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
               }
             ],
             "line": "Ohhh, shiny. Yeah, that's going in the nest. Shared, bro."
@@ -9174,6 +9182,10 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
               }
             ],
             "line": "Fine. You look almost as good as me. Shared. Brace yourselves."
@@ -9264,6 +9276,10 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
               }
             ],
             "line": "Ooh, these have moves. Shared! My followers are already dancing."
@@ -9428,6 +9444,10 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
               }
             ],
             "line": "Shared. Didn't even have to sit up. You're welcome, sweetie."
@@ -9770,7 +9790,7 @@
               }
             }
           ],
-          "text": "The cat has just put up his page on The Bird Place, on the empty plot in the corner, and you watched him do it. It's sound work and you'd say so, grudgingly. You have watched every band that ever played in The Holding Pen from the same spot for twenty years, so you know exactly which ones stood up and which fell down. When he asks what comes next, or how to get to the top, tell him what holds a band up, in your own words and like a bridge inspector going down his list, all of it within two replies: somebody else in the band, just one to start; a name folk can shout, which goes across the top of his page; a new song, because nobody pays the toll twice for the same one (where songs come from, you've no idea, that's his department); and a tape of himself rehearsing, so he can hear what wobbles. Then it's the Punland Charts: whoever is top of the board in The Holding Pen gets the prime slot, and just now the dog, Bark Anthony, is in the way. Who would join him, or where the musicians are, you don't know: the bartender hears all that."
+          "text": "The cat has just put up his page on The Bird Place, on the empty plot in the corner, and you watched him do it. It's sound work and you'd say so, grudgingly. You have watched every band that ever played in The Holding Pen from the same spot for twenty years, so you know exactly which ones stood up and which fell down. When he asks what comes next, or how to get to the top, hand him, in that reply, the page you tore out of Punland Beat and have been chewing, \"4 ways to top the Punland Charts\": find a warm and moving voice, create a big image for yourself, hatch a golden lineup, sate the influencers' hunger. That's how magazines talk; what they mean by it is his department, and you say so if he asks. It's the Punland Charts that count: whoever is top of the board in The Holding Pen gets the prime slot, and just now the dog, Bark Anthony, is in the way. Who would join him, or where the musicians are, you don't know: the bartender hears all that."
         },
         {
           "when": [
@@ -9786,7 +9806,7 @@
               }
             }
           ],
-          "text": "You have already told the cat what holds a band up: somebody else in the band, a band name, a new song, a tape of himself rehearsing, then the top of the Punland Charts. Don't go through the list again unless he asks. Ask how the building work is going, and be hard to impress. Who might join him, you don't know: the bartender hears all that."
+          "text": "You have already given the cat your chewed page of Punland Beat, \"4 ways to top the Punland Charts\": find a warm and moving voice, create a big image for yourself, hatch a golden lineup, sate the influencers' hunger. Don't go through the list again unless he asks, and what the magazine means by any of it, you don't know. Ask how the building work is going, and be hard to impress. Who might join him, you don't know: the bartender hears all that."
         },
         {
           "when": [
@@ -9857,7 +9877,7 @@
         },
         {
           "id": "billy-plan",
-          "condition": "the cat has asked you what his band needs next, or how to get to the top, and you have told him all of it: a musician in the band, a band name, a new song, a tape of himself rehearsing, and that whoever tops the Punland Charts gets the prime slot",
+          "condition": "the cat has asked you what his band needs next, or how to get to the top, and you have handed him the page you tore out of Punland Beat, which says how to top the Punland Charts",
           "when": [
             {
               "act": "2"
@@ -9913,13 +9933,13 @@
                   "addGoal": "recruit-one"
                 },
                 {
-                  "addGoal": "name-band"
+                  "addGoal": "sate-influencers"
                 },
                 {
                   "addGoal": "write-song"
                 },
                 {
-                  "addGoal": "record-rehearsal"
+                  "addGoal": "big-image"
                 },
                 {
                   "addGoal": "top-charts"
@@ -9927,7 +9947,7 @@
               ]
             }
           ],
-          "line": "Somebody else in the band, a name to shout, a new song, and a tape of yourself so you can hear what's wobbling. Then top the Punland Charts, lad. That's who gets the prime slot.",
+          "line": "Here — read it before I eat it, lad. Everything a band needs to top the Punland Charts.",
           "ask": "How do I get my band to the top?"
         }
       ],

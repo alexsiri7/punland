@@ -494,9 +494,6 @@
         },
         {
           "flag": "rehearsal-video-recorded"
-        },
-        {
-          "goal": "record-rehearsal"
         }
       ]
     },

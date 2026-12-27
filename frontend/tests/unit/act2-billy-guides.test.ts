@@ -9,7 +9,7 @@ import { allHold, apply, type Command, type GameEvent, offers, triggerOf } from 
 // Billy Gruff is at The Bird Place: he admires the phone (he lost one just like it), says how to make
 // the page, and once it is made gives the rest of the Act 2 goals.
 const content = loadContent();
-const REST = ['recruit-one', 'name-band', 'write-song', 'record-rehearsal', 'top-charts'];
+const REST = ['write-song', 'big-image', 'recruit-one', 'sate-influencers', 'top-charts'];
 const BILLY = 'pub-regular-goat';
 
 function play(state: GameState, ...commands: Command[]): { state: GameState; events: GameEvent[] } {
@@ -105,10 +105,10 @@ describe('Billy Gruff guides Act 2', () => {
     expect(says(visit.state, 'bartender')).not.toContain('answer-climb-lead');
   });
 
-  it('gives the prime slot at Number One even with no rehearsal tape made, and lets the Song Master hear of it', () => {
-    // A blind playthrough (2026-12-24) was sent to tell him, with his door locked and the days stopped.
+  it("gives the prime slot at Number One even with nothing else on Billy's list done, and lets the Song Master hear of it", () => {
+    // A blind playthrough (2026-12-24), its rehearsal tape not made, was sent to tell him, with his door locked and the days stopped.
     const start = preset('act2');
-    const goals = [...start.goals, 'help-close', ...REST.filter((id) => id !== 'record-rehearsal'), 'make-page'];
+    const goals = [...start.goals, 'help-close', 'top-charts', 'make-page'];
     const booked: GameState = {
       ...start,
       room: 'pub',

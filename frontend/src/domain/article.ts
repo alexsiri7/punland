@@ -1,6 +1,5 @@
-import type { Content, StatId } from './content';
+import { type Content, goalTree } from './content';
 import type { GameState } from './state';
-import { statValue } from './stats';
 
 /** Inventory item id for Billy Gruff's chewed magazine clipping. */
 export const BILLY_ARTICLE_ITEM = 'billy-article';
@@ -8,11 +7,7 @@ export const BILLY_ARTICLE_ITEM = 'billy-article';
 /** Flag set once Billy Gruff has handed over his chewed magazine clipping. */
 export const BILLY_ARTICLE_FLAG = 'billy-article-given';
 
-/** Stat threshold that completes an Act 2 article item via the grind path. */
-export const ARTICLE_STAT_TARGET = 250;
-
 export const ARTICLE_HEADLINE = '4 WAYS TO TOP THE PUNLAND CHARTS';
-export const ARTICLE_SUBTITLE = 'Torn from Punland Beat (slightly chewed)';
 
 export type ArticleItemId = 'voice' | 'image' | 'lineup' | 'influencers';
 
@@ -21,84 +16,45 @@ export type ArticleCompletion = 'open' | 'pun' | 'grind';
 export interface ArticleChecklistItem {
   readonly id: ArticleItemId;
   readonly number: number;
+  /** The goal's name: the clipping and the goals panel read the same. */
   readonly text: string;
-  readonly statId: StatId;
-  readonly flag: string;
+  readonly goal: string;
   readonly checked: boolean;
   readonly completion: ArticleCompletion;
+  /** A margin note on an item ground out by its stat; a pun has had its joke in the room, so it gets none. */
   readonly note: string | null;
 }
 
 interface ArticleSpec {
   readonly id: ArticleItemId;
-  readonly number: number;
-  readonly text: string;
-  readonly statId: string;
+  /** The Act 2 goal this item is: its name and whether it is reached come from there. */
+  readonly goal: string;
+  /** Set when the item was done in one go, by its pun, rather than bit by bit. */
   readonly flag: string;
-  readonly punNote: string;
   readonly grindNote: string;
 }
 
 const ARTICLE_SPECS: readonly ArticleSpec[] = [
-  {
-    id: 'voice',
-    number: 1,
-    text: 'Find a warm and moving voice',
-    statId: 'lyrics',
-    flag: 'verse-right',
-    punNote: 'Turns out a rattling boiler counts as moving.',
-    grindNote: 'Wrote my way up the hard way.',
-  },
-  {
-    id: 'image',
-    number: 2,
-    text: 'Create a big image for yourself',
-    statId: 'looks',
-    flag: 'baanksy-mural',
-    punNote: 'Nothing says big image like a six-foot alley mural.',
-    grindNote: 'Built up the star aura show by show.',
-  },
-  {
-    id: 'lineup',
-    number: 3,
-    text: 'Hatch a golden lineup',
-    statId: 'music-quality',
-    flag: 'golden-egg-band',
-    punNote: "'Goose' is a parable, apparently.",
-    grindNote: 'Rehearsed the band till it shone.',
-  },
-  {
-    id: 'influencers',
-    number: 4,
-    text: "Sate the influencers' hunger",
-    statId: 'online-presence',
-    flag: 'influencers-fed',
-    punNote: 'Turns out they just wanted lunch.',
-    grindNote: 'Fed the algorithm post by post.',
-  },
+  { id: 'voice', goal: 'write-song', flag: 'complaints-sung', grindNote: 'Wrote my way up the hard way.' },
+  { id: 'image', goal: 'big-image', flag: 'baanksy-mural', grindNote: 'Built up the star aura show by show.' },
+  { id: 'lineup', goal: 'recruit-one', flag: 'golden-egg-band', grindNote: 'Rehearsed the band till it shone.' },
+  { id: 'influencers', goal: 'sate-influencers', flag: 'influencers-fed', grindNote: 'Got an influencer to repost us.' },
 ];
 
 /**
- * Evaluates the 4 double-meaning items on Billy Gruff's chewed magazine clipping.
- * Each item can be checked off either by its Act 2 pun flag (takes precedence for the margin note)
- * or by grinding its paired stat to at least `ARTICLE_STAT_TARGET` (250).
+ * The items on Billy Gruff's chewed magazine clipping: four Act 2 goals (acts.json), by the names
+ * the goals panel shows, each ticked once its goal is reached. When that is, by its pun in one go or
+ * by raising its stat bit by bit, is up to the `act2-list-*` watches (watches.json).
  */
 export function evaluateArticleChecklist(content: Content, state: GameState): ArticleChecklistItem[] {
-  return ARTICLE_SPECS.map((spec) => {
-    const punDone = state.flags[spec.flag] === true;
-    const grindDone = statValue(content, state, spec.statId) >= ARTICLE_STAT_TARGET;
-    const completion: ArticleCompletion = punDone ? 'pun' : grindDone ? 'grind' : 'open';
-    const note = punDone ? spec.punNote : grindDone ? spec.grindNote : null;
-    return {
-      id: spec.id,
-      number: spec.number,
-      text: spec.text,
-      statId: spec.statId as StatId,
-      flag: spec.flag,
-      checked: punDone || grindDone,
-      completion,
-      note,
-    };
+  const goals = new Map(content.acts.flatMap((act) => goalTree(act).map(({ goal }) => [goal.id as string, goal] as const)));
+  return ARTICLE_SPECS.flatMap(({ id, goal, flag, grindNote }) => {
+    const found = goals.get(goal);
+    return found ? [{ id, goal, flag, grindNote, text: found.name }] : [];
+  }).map(({ id, goal, flag, grindNote, text }, i) => {
+    const checked = state.goals.some((reached) => reached === goal);
+    const completion: ArticleCompletion = !checked ? 'open' : state.flags[flag] === true ? 'pun' : 'grind';
+    return { id, number: i + 1, text, goal, checked, completion, note: completion === 'grind' ? grindNote : null };
   });
 }
 

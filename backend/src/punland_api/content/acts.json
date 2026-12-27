@@ -688,32 +688,6 @@
               "hidden": true,
               "goals": [
                 {
-                  "id": "recruit-one",
-                  "name": "Get someone into the band",
-                  "description": "A solo act only goes so far. I need a band.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "The musicians about town might join a band that's going places, once folk have heard of it."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "Bob Marrow busks on the High Street. He'll come along once the street hums the cat's tunes."
-                    },
-                    {
-                      "after": {
-                        "asks": 3
-                      },
-                      "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
-                    }
-                  ]
-                },
-                {
                   "id": "make-page",
                   "name": "Set up my page online",
                   "description": "Folk can't follow me between shows. Everyone who's anyone is online.",
@@ -740,29 +714,11 @@
                   ]
                 },
                 {
-                  "id": "name-band",
-                  "name": "Find a band name",
-                  "description": "A band needs a name the crowd can chant.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "Nobody chants for a band with no name."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "A band's name goes right across the top of its page online, where folk will see it."
-                    }
-                  ]
-                },
-                {
                   "id": "write-song",
-                  "name": "Write a new song",
-                  "description": "The crowd wants something new. I need another song.",
+                  "name": "Find a warm and moving voice",
+                  "note": "write a new song?",
+                  "icon": "music",
+                  "description": "Billy's clipping says a band needs a warm and moving voice. Maybe that means writing a new song — or something a bit more literal.",
                   "hidden": true,
                   "hints": [
                     {
@@ -780,28 +736,75 @@
                   ]
                 },
                 {
-                  "id": "record-rehearsal",
-                  "name": "Record a rehearsal tape",
-                  "description": "Billy says I should hear what's wobbling. I'd rather not know, but he's right.",
+                  "id": "big-image",
+                  "name": "Create a big image for yourself",
+                  "note": "build up star energy?",
+                  "icon": "star",
+                  "description": "Billy's clipping says a band needs a big image. Maybe that means building up star energy — or something a bit more literal.",
                   "hidden": true,
                   "hints": [
                     {
                       "after": {
                         "asks": 1
                       },
-                      "text": "There's a blinking CCTV camera bolted in the corner of your room on Gutter Lane. Step out into Rent-chie's hallway to find where the feed goes."
+                      "text": "Build up your Star energy with photo shoots and the clothes rail, or look for someone in town who paints big."
                     },
                     {
                       "after": {
                         "asks": 2
                       },
-                      "text": "Rent-chie's security room front door is a fortress of padlocks — try the plain back door down the hallway instead."
+                      "text": "Baa-nksy works the alley wall. Give them a clear run or a can of gold paint for a mural."
+                    }
+                  ]
+                },
+                {
+                  "id": "recruit-one",
+                  "name": "Hatch a golden lineup",
+                  "note": "get someone into the band?",
+                  "icon": "band",
+                  "description": "Billy's clipping says to hatch a golden lineup. Maybe that means getting someone into the band — or something a bit more literal.",
+                  "hidden": true,
+                  "ask": "How do I find musicians for my band?",
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "The musicians about town might join a band that's going places, once folk have heard of it."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Bob Marrow busks on the High Street. He'll come along once the street hums the cat's tunes."
                     },
                     {
                       "after": {
                         "asks": 3
                       },
-                      "text": "Steal your room's monitor from the security room, plug it into the corner camera in your flat, then rehearse in front of it."
+                      "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
+                    }
+                  ]
+                },
+                {
+                  "id": "sate-influencers",
+                  "name": "Sate the influencers' hunger",
+                  "note": "get an influencer to repost us?",
+                  "icon": "online",
+                  "description": "Billy's clipping says to sate the influencers' hunger. Maybe that means getting an influencer to repost us — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Get one of the influencers on Trending to repost your band photos, or see what they're actually craving."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Kim Kar-dachshund on Trending is starving. Bring her real food or the hot-dog flyer from the pub kitchen."
                     }
                   ]
                 },
@@ -820,7 +823,7 @@
                 {
                   "effects": [
                     {
-                      "reachGoal": "name-band"
+                      "reachGoal": "sate-influencers"
                     },
                     {
                       "reachGoal": "write-song"

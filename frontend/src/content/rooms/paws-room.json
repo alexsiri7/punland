@@ -714,9 +714,6 @@
               "to": true
             },
             {
-              "reachGoal": "record-rehearsal"
-            },
-            {
               "reachGoal": "rehearse-home"
             }
           ]
@@ -751,9 +748,6 @@
             {
               "set": "rehearsal-video-recorded",
               "to": true
-            },
-            {
-              "reachGoal": "record-rehearsal"
             }
           ]
         }
@@ -829,9 +823,6 @@
             {
               "set": "rehearsal-video-recorded",
               "to": true
-            },
-            {
-              "reachGoal": "record-rehearsal"
             },
             {
               "reachGoal": "rehearse-home"

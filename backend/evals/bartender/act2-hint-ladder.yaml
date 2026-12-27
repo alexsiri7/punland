@@ -14,12 +14,12 @@ state:
   met: [bartender]
   objectives:
     - id: recruit-one
-      name: Get someone into the band
-      ask: "How do I get someone into my band?"
+      name: Hatch a golden lineup
+      ask: "How do I find musicians for my band?"
   hint_asks:
     recruit-one: 2
   story:
-    active: [Get someone into the band]
+    active: [Hatch a golden lineup]
     reached: [Help the bartender close up]
     carrying: [Guitar, Map, Key to Gutter Lane]
     band: []

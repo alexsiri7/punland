@@ -55,18 +55,30 @@
       ],
       "effects": [
         {
-          "reachGoal": "recruit-one"
+          "set": "band-started",
+          "to": true
         }
       ]
     },
     {
-      "id": "act2-song-written",
+      "id": "act2-list-voice",
       "when": [
         {
           "act": "2"
         },
         {
-          "flag": "wrote-act2-song"
+          "shown": "write-song"
+        },
+        {
+          "any": [
+            {
+              "flag": "complaints-sung"
+            },
+            {
+              "stat": "lyrics",
+              "atLeast": 250
+            }
+          ]
         }
       ],
       "effects": [
@@ -76,18 +88,28 @@
       ]
     },
     {
-      "id": "act2-band-named",
+      "id": "act2-list-influencers",
       "when": [
         {
           "act": "2"
         },
         {
-          "bandNamed": true
+          "shown": "sate-influencers"
+        },
+        {
+          "any": [
+            {
+              "flag": "influencers-fed"
+            },
+            {
+              "flag": "influencer-reposted"
+            }
+          ]
         }
       ],
       "effects": [
         {
-          "reachGoal": "name-band"
+          "reachGoal": "sate-influencers"
         }
       ]
     },
@@ -1468,13 +1490,13 @@
         },
         {
           "not": {
-            "goal": "record-rehearsal"
+            "goal": "big-image"
           }
         }
       ],
       "effects": [
         {
-          "reachGoal": "record-rehearsal"
+          "reachGoal": "big-image"
         }
       ]
     },
@@ -1971,6 +1993,60 @@
         {
           "fade": "in",
           "ms": 900
+        }
+      ]
+    },
+    {
+      "id": "act2-list-image",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "shown": "big-image"
+        },
+        {
+          "any": [
+            {
+              "flag": "baanksy-mural"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "big-image"
+        }
+      ]
+    },
+    {
+      "id": "act2-list-lineup",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "shown": "recruit-one"
+        },
+        {
+          "any": [
+            {
+              "flag": "golden-egg-band"
+            },
+            {
+              "stat": "music-quality",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "recruit-one"
         }
       ]
     }

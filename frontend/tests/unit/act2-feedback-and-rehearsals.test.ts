@@ -51,7 +51,7 @@ function act2State(overrides: Partial<GameState> = {}): GameState {
     weekStartDay: 1,
     steps: 25,
     goals: ['help-close', 'make-page'],
-    addedGoals: ['help-close', 'prime-slot', 'recruit-one', 'make-page', 'name-band', 'write-song', 'top-charts'],
+    addedGoals: ['help-close', 'prime-slot', 'recruit-one', 'make-page', 'write-song', 'top-charts'],
     flags: {
       ...base.flags,
       'band-name-asked': true,

@@ -246,6 +246,24 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "shown": "recruit-one"
+        },
+        {
+          "any": [
+            {
+              "visited": "feed"
+            },
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            }
+          ]
+        }
       ]
     },
     {
@@ -265,6 +283,33 @@
           "effects": [
             {
               "goTo": "band-stage"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "any": [
+            {
+              "flag": "band-started"
+            },
+            {
+              "bandSize": {
+                "atLeast": 1
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "visited": "feed"
+            },
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
             }
           ]
         }

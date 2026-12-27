@@ -621,6 +621,11 @@ export interface Goal {
   /** Shown in the act's goal list. */
   name: string;
   /**
+   * Optional short handwritten-style sub-note from Paws shown underneath the goal title in the
+   * Objectives panel (e.g. "get someone into the band?").
+   */
+  note?: string;
+  /**
    * Optional visual icon category shown beside the goal in the objectives panel; when left out,
    * the UI picks one from the goal's id and name.
    */

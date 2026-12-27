@@ -1,6 +1,5 @@
 import {
   ARTICLE_HEADLINE,
-  ARTICLE_SUBTITLE,
   evaluateArticleChecklist,
 } from '../../domain';
 import type { Session } from '../session';
@@ -16,7 +15,7 @@ export interface ArticleView {
 /**
  * Billy Gruff's chewed magazine clipping overlay ("4 WAYS TO TOP THE PUNLAND CHARTS").
  * Renders the 4 double-meaning Act 2 checklist items evaluated by `evaluateArticleChecklist`,
- * with hand-drawn checkboxes and pun/grind margin notes.
+ * with hand-drawn checkboxes and a margin note on the items ground out by stat.
  * Closes via Close button, backdrop click, or Escape.
  */
 export function createArticleView(
@@ -36,17 +35,13 @@ export function createArticleView(
   const masthead = doc.createElement('header');
   masthead.className = 'article-header';
 
-  const kicker = doc.createElement('p');
-  kicker.className = 'article-subtitle';
-  kicker.textContent = ARTICLE_SUBTITLE;
-
   const title = doc.createElement('h2');
   title.className = 'article-title';
   title.id = 'article-title';
   title.textContent = ARTICLE_HEADLINE;
   element.setAttribute('aria-labelledby', title.id);
 
-  masthead.append(kicker, title);
+  masthead.append(title);
 
   const list = doc.createElement('ol');
   list.className = 'article-list';
@@ -123,7 +118,6 @@ export function createArticleView(
         if (item.note !== null) {
           const note = doc.createElement('p');
           note.className = 'article-item-note';
-          note.dataset.kind = item.completion;
           note.textContent = item.note;
           body.append(note);
         }
