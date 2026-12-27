@@ -1265,8 +1265,8 @@
         "node": "stairs"
       },
       "walkTo": {
-        "x": 6.28,
-        "z": -3.1
+        "x": 6.12,
+        "z": -1.85
       },
       "interactions": [
         {
@@ -1458,6 +1458,20 @@
               "by": "dobermann"
             },
             {
+              "move": "dobermann",
+              "to": {
+                "x": 7.1,
+                "z": -1.95
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
+            },
+            {
               "goTo": "holding-pen",
               "at": {
                 "x": -2.9,
@@ -1525,6 +1539,13 @@
           ],
           "effects": [
             {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
+            },
+            {
               "goTo": "holding-pen",
               "at": {
                 "x": -2.9,
@@ -1548,6 +1569,13 @@
           ],
           "effects": [
             {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
+            },
+            {
               "goTo": "holding-pen",
               "at": {
                 "x": -2.9,
@@ -1566,6 +1594,13 @@
           "effects": [
             {
               "say": "Staff only. And tonight, that's me."
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
             },
             {
               "goTo": "holding-pen",
@@ -1593,16 +1628,253 @@
       "target": {
         "entity": "dobermann",
         "at": {
-          "x": 7.1,
-          "z": -1.95
+          "x": 6.12,
+          "z": -2.85
         },
         "faces": "camera"
       },
       "walkTo": {
-        "x": 6.7,
-        "z": -1.55
+        "x": 6.12,
+        "z": -1.85
       },
       "interactions": [
+        {
+          "verb": "use",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "flag": "pass-photo"
+            },
+            {
+              "not": {
+                "flag": "bark-show-seen"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Badge.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Three badges. Felix and crew. Go on down.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "nod",
+              "by": "dobermann"
+            },
+            {
+              "move": "dobermann",
+              "to": {
+                "x": 7.1,
+                "z": -1.95
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
+            }
+          ],
+          "item": "backstage-pass"
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "flag": "pass-photo"
+            },
+            {
+              "not": {
+                "flag": "bark-show-seen"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Badge.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "Three badges. Felix and crew. Go on down.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "nod",
+              "by": "dobermann"
+            },
+            {
+              "move": "dobermann",
+              "to": {
+                "x": 7.1,
+                "z": -1.95
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": 6.28,
+                "z": -3.1
+              }
+            },
+            {
+              "goTo": "holding-pen",
+              "at": {
+                "x": -2.9,
+                "z": -1.25
+              }
+            }
+          ]
+        },
+        {
+          "verb": "use",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Badge.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "This is a pea.",
+              "by": "dobermann"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "You're a cat.",
+              "by": "dobermann",
+              "gesture": "headshake"
+            },
+            {
+              "set": "pass-checked",
+              "to": true
+            }
+          ],
+          "item": "backstage-pass"
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "bark-on-stage"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-checked"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "dobermann"
+            },
+            {
+              "say": "Badge.",
+              "by": "dobermann"
+            },
+            {
+              "gesture": "give"
+            },
+            {
+              "wait": 1200
+            },
+            {
+              "say": "This is a pea.",
+              "by": "dobermann"
+            },
+            {
+              "wait": 600
+            },
+            {
+              "say": "You're a cat.",
+              "by": "dobermann",
+              "gesture": "headshake"
+            },
+            {
+              "set": "pass-checked",
+              "to": true
+            }
+          ]
+        },
         {
           "verb": "talk",
           "effects": [

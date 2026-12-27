@@ -3767,7 +3767,14 @@
           },
           {
             "ask": "Do you know anything about Bark Anthony?",
-            "reply": "Can't say I do, Felix, I'm more a \"Roll Over Beethoven\" bird, and that's about the bakery, you know."
+            "reply": "Can't say I do, Felix, I'm more a \"Roll Over Beethoven\" bird, and that's about the bakery, you know.",
+            "when": [
+              {
+                "not": {
+                  "flag": "bark-took-cluck-berry"
+                }
+              }
+            ]
           }
         ]
       },
@@ -3819,6 +3826,37 @@
           {
             "ask": "Do I look familiar to you?",
             "reply": "You've a touch of the cardboard fella by the door, Johnny B. He smiles more, but then he doesn't queue."
+          }
+        ]
+      },
+      {
+        "id": "act3-in-barks-band",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "bark-took-cluck-berry"
+          }
+        ],
+        "note": "Plays in Bark's band now, and still works at the Co-op.",
+        "opening": "Welcome in, Johnny B.! You're being served by the bass player of Bark Anthony's band.",
+        "topics": [
+          {
+            "ask": "Aren't you a bit old for a band?",
+            "reply": "My knees gave up on stages years ago, Johnny B., so I haven't told them."
+          },
+          {
+            "ask": "Why did you leave the cat's band?",
+            "reply": "He left town, Johnny B., and a bass line on its own is just a hum."
           }
         ]
       }
@@ -4976,6 +5014,37 @@
             "reply": "It's catchy. I just think whoever sang it had better songs in him. Do you ever get that feeling?"
           }
         ]
+      },
+      {
+        "id": "act3-in-barks-band",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "bark-took-egg-sheeran"
+          }
+        ],
+        "note": "Plays in Bark's band now, and still works at the Co-op.",
+        "opening": "Oh, hello! I'm in Bark Anthony's band now. I still do the shelves, or the beans would worry.",
+        "topics": [
+          {
+            "ask": "Does Bark ever play one of your songs?",
+            "reply": "I gave him the cereal one, on paper. He ate it."
+          },
+          {
+            "ask": "What was it like playing with the cat off the posters?",
+            "reply": "He was nice. He listened to a whole song once. Then he was on a lamp post."
+          }
+        ]
       }
     ],
     "eggy-pop": [
@@ -5288,6 +5357,37 @@
           {
             "ask": "No hard feelings, Eggy?",
             "reply": "Next time I'm checking everyone's prescription. Move along."
+          }
+        ]
+      },
+      {
+        "id": "act3-in-barks-band",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "bark-took-eggy-pop"
+          }
+        ],
+        "note": "Plays in Bark's band now, and still works at the Co-op.",
+        "opening": "Press? I drum for Bark Anthony now. Bag open anyway.",
+        "topics": [
+          {
+            "ask": "How did you end up in Bark's band?",
+            "reply": "The cat I drummed for turned out to be wanted. And I'd been carrying his amp."
+          },
+          {
+            "ask": "Have you ever searched Bark?",
+            "reply": "Twice. Eleven tennis balls, and he growled when I counted them."
           }
         ]
       }
@@ -7319,6 +7419,37 @@
           {
             "ask": "Who's the singer?",
             "reply": "Some young star the Colonel sent us. It came with the cardboard. You've a look of it, actually, around the ears."
+          }
+        ]
+      },
+      {
+        "id": "act3-in-barks-band",
+        "when": [
+          {
+            "act": "3"
+          },
+          {
+            "not": {
+              "goal": "clear-name"
+            }
+          },
+          {
+            "has": "incognito-glasses"
+          },
+          {
+            "flag": "bark-took-henny-lennox"
+          }
+        ],
+        "note": "Plays in Bark's band now, and still works at the Co-op.",
+        "opening": "Welcome to the Co-op. I play piano for Bark Anthony now, so I can give you four minutes.",
+        "topics": [
+          {
+            "ask": "How do you fit a band in around the shop?",
+            "reply": "It's on the rota, between deliveries and mopping."
+          },
+          {
+            "ask": "Didn't you play with the cat off the posters?",
+            "reply": "I did. He left without handing in his notice, so I took the next shift."
           }
         ]
       }

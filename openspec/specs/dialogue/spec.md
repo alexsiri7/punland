@@ -374,7 +374,12 @@ While the player is in a conversation, and while lines go between the player and
 #### Scenario: A companion keeps the room's view
 - GIVEN a character whose sheet says `closeUp: false`, such as a companion who goes everywhere with the player
 - WHEN lines go between the two in passing or in a cutscene, or a cutscene starts a chat with it
-- THEN the room stays in its own view and the two turn to face each other
+- THEN the room stays in its own view and the two turn to face each other, unless the player is lying, who stays as they lie
+
+#### Scenario: Close up while lying
+- GIVEN the player lies on a bed or a sofa
+- WHEN a character talks with them, close up or in the room's own view
+- THEN the player stays as they lie, and only the character turns
 
 #### Scenario: Chatting with a companion
 - GIVEN a character whose sheet says `closeUp: false`

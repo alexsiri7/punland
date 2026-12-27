@@ -610,7 +610,10 @@ def build_sofas_and_table(room: Room, body, wall: float) -> None:
         for fz in (sz - 0.34, sz + 0.34):
             lathe(body, fx, fz, [(0.0, 0.024), (0.045, 0.028)], "brass", sides=8, smooth=False)
             lathe(body, fx, fz, [(0.042, 0.028), (0.12, 0.044)], "wainscot", sides=8, smooth=False)
-    room.seat("sofa_left", (lx + 0.18, 0.48, sz + 0.05), facing=65, kind="banquette")
+    # Seats are at the cushions' front edges, turned only part of the way to each other, so the
+    # sitters' legs hang down in front of the sofas instead of through the cushions; whoever talks
+    # twists the rest of the way.
+    room.seat("sofa_left", (lx + 0.10, 0.48, sz + 0.42), facing=28, kind="banquette")
 
     # --- Right plush tufted two-seater Chesterfield velvet sofa (Starchy & Husk face left!) ---
     rx = 1.48
@@ -639,8 +642,8 @@ def build_sofas_and_table(room: Room, body, wall: float) -> None:
         for fz in (sz - 0.36, sz + 0.36):
             lathe(body, fx, fz, [(0.0, 0.024), (0.045, 0.028)], "brass", sides=8, smooth=False)
             lathe(body, fx, fz, [(0.042, 0.028), (0.12, 0.044)], "wainscot", sides=8, smooth=False)
-    room.seat("sofa_right_1", (rx - 0.24, 0.48, sz + 0.04), facing=-60, kind="banquette")
-    room.seat("sofa_right_2", (rx + 0.26, 0.48, sz + 0.10), facing=-68, kind="banquette")
+    room.seat("sofa_right_1", (rx - 0.27, 0.48, sz + 0.42), facing=-28, kind="banquette")
+    room.seat("sofa_right_2", (rx + 0.22, 0.48, sz + 0.42), facing=-32, kind="banquette")
 
     # --- Low ornate mahogany coffee table with coasters, ceramic coffee mugs & steam wisps ---
     tx, tz = 0.0, sz + 0.10
@@ -787,7 +790,7 @@ def build_inbox_hotspots(room: Room, wall: float) -> None:
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
-    fallback = online_content(entities=[("starchy", 1.24, -1.25), ("husk", 1.74, -1.20)], walkable_z=(-0.82, 0.0))
+    fallback = online_content(entities=[("starchy", 1.21, -3.28), ("husk", 1.70, -3.28)], walkable_z=(-2.95, 0.0))
     room = Room("inbox", COLOURS, content=fallback)
     body = room.body()
     wall = build_whatsapp_lounge(room, body)

@@ -1823,6 +1823,126 @@
       }
     },
     {
+      "id": "band-talk-henny-lennox",
+      "answers": [
+        "interview-henny-lennox"
+      ],
+      "fact": "Henny Lennox plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark? Bins and lamp posts for years, then feelings, better every week, like a delivery. Tonight's the Holding Pen, with a new song nobody in the band has heard. There's a rehearsal room in his flat, too. We've never been let in. It's terrible management.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-henny-lennox"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
+        }
+      ],
+      "spread": {
+        "among": [
+          "henny-lennox"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-cluck-berry",
+      "answers": [
+        "interview-cluck-berry"
+      ],
+      "fact": "Cluck Berry plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Used to sing about bins, Johnny B. Now it's feelings, and every one's a hit. New one tonight at the Holding Pen, and he won't play it to the band. Got a rehearsal room in his flat, they say. I've chicken-walked as far as the doormat.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-cluck-berry"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
+        }
+      ],
+      "spread": {
+        "among": [
+          "cluck-berry"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-egg-sheeran",
+      "answers": [
+        "interview-egg-sheeran"
+      ],
+      "fact": "Egg Sheeran plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "His songs were all bins and lamp posts. Now they're about feelings, and better every week. There's a new one tonight at the Holding Pen, and he won't sing it to us. He's got a rehearsal room in his flat, too, but we're not allowed in. I practise with the beans.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-egg-sheeran"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
+        }
+      ],
+      "spread": {
+        "among": [
+          "egg-sheeran"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
+      "id": "band-talk-eggy-pop",
+      "answers": [
+        "interview-eggy-pop"
+      ],
+      "fact": "Eggy Pop plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Dog used to sing about bins. Now it's feelings, better every week. New one tonight at the Holding Pen, and he won't let the band hear it. There's a rehearsal room in his flat, too, and none of us get past the door. I do doors for a living.",
+      "effects": [
+        {
+          "learn": "bark-songs-changed"
+        },
+        {
+          "learn": "bark-flat-rehearsal-room"
+        },
+        {
+          "reachGoal": "interview-eggy-pop"
+        },
+        {
+          "changeStat": "band-interviews",
+          "by": 1
+        }
+      ],
+      "spread": {
+        "among": [
+          "eggy-pop"
+        ],
+        "holders": 1,
+        "pointers": 0
+      }
+    },
+    {
       "id": "gordon-has-cheese",
       "fact": "The pub chef keeps the only cheese in town: a prize wheel under a glass bell on the top shelf of his kitchen pantry, chained and padlocked."
     },

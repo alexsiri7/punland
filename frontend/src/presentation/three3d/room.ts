@@ -487,6 +487,10 @@ const TWIST_MAX = (70 * Math.PI) / 180;
 const SEAT_LIFT_MAX = 0.3;
 const SEAT_LOWER_MAX = 0.06;
 const SEAT_LOWER_LIMIT = 0.26;
+/** Lying on a seat (lieBack): how far back from its front edge at most, by what steps, and how level it must be (m). */
+const LIE_BACK_MAX = 0.24;
+const LIE_BACK_STEP = 0.04;
+const LIE_LEVEL = 0.07;
 /** The least and the most a memory's light reaches from its middle, in metres. */
 const GLOW_MIN_M = 0.35;
 const GLOW_MAX_M = 0.75;
@@ -1096,12 +1100,34 @@ export class Room {
 
   /**
    * Walkers held where they are while they stand up (`stand_up`), by object: how long still, and
-   * the height their feet come down to from the seat meanwhile.
+   * the height their feet come down to from the seat meanwhile; up from lying back from a seat's
+   * edge (lieBack), also the way `from` there to its `edge`, so they come up in front of it.
    */
   private readonly holds = new Map<
     Object3D,
-    { ms: number; total: number; fromY: number }
+    { ms: number; total: number; fromY: number; slide?: { from: Vector3; edge: Vector3 } }
   >();
+
+  /**
+   * How far back from a seat's front edge to lie on it (m), so the body rests on it instead of half
+   * over the edge: up to LIE_BACK_MAX, as far as the surface goes on level (a backrest, a cushion or
+   * a bed's rim ends it).
+   */
+  private lieBack(place: { at: Vector3; yaw: number }): number {
+    if (!this.model) return 0;
+    const back = new Vector3(-Math.sin(place.yaw), 0, -Math.cos(place.yaw));
+    const down = new Vector3(0, -1, 0);
+    let far = 0;
+    for (let d = LIE_BACK_STEP; d <= LIE_BACK_MAX + 1e-6; d += LIE_BACK_STEP) {
+      const from = place.at.clone().addScaledVector(back, d);
+      from.y += 0.5;
+      this.raycaster.set(from, down);
+      const hit = this.raycaster.intersectObject(this.model, true)[0];
+      if (!hit || Math.abs(hit.point.y - place.at.y) > LIE_LEVEL) break;
+      far = d;
+    }
+    return far;
+  }
 
   /** The seat `seat_<id>` of the scene: its front edge on the seat, and the way a sitter on it faces. */
   private seatOf(seat: string): { at: Vector3; yaw: number } | null {
@@ -1128,7 +1154,10 @@ export class Room {
       return;
     }
     this.pendingSeats.delete(who);
-    if (!this.sitting.has(who)) return;
+    const seatId = this.sitting.get(who);
+    if (seatId === undefined) return;
+    // Getting up from lying, back from the edge, it comes up at the edge.
+    const edge = actor.lies ? this.seatOf(seatId)?.at : undefined;
     this.sitting.delete(who);
     this.seated.delete(who);
     const twist = this.twists.get(who);
@@ -1137,15 +1166,21 @@ export class Room {
     const floor =
       this.groundBelow({ x: object.position.x, y: object.position.z }) ??
       object.position.clone().setY(0);
+    if (edge) floor.set(edge.x, floor.y, edge.z);
     // Up off the seat before it goes anywhere: its feet come down to the floor as it stands.
     const lag = this.lags.get(object);
-    if (lag) lag.goal.setY(floor.y);
+    if (lag && !edge) lag.goal.setY(floor.y);
     else
       this.lags.set(object, {
-        goal: object.position.clone().setY(floor.y),
+        goal: edge ? floor.clone() : object.position.clone().setY(floor.y),
         turning: false,
       });
-    this.holds.set(object, { ms, total: ms, fromY: object.position.y });
+    this.holds.set(object, {
+      ms,
+      total: ms,
+      fromY: object.position.y,
+      ...(edge && { slide: { from: object.position.clone(), edge } }),
+    });
   }
 
   /**
@@ -1194,6 +1229,11 @@ export class Room {
             SEAT_LIFT_MAX,
           );
     const goal = new Vector3(place.at.x, floor + lift, place.at.z);
+    if (lying) {
+      const back = this.lieBack(place);
+      goal.x -= Math.sin(place.yaw) * back;
+      goal.z -= Math.cos(place.yaw) * back;
+    }
     this.sitting.set(who, seat);
     this.seated.set(who, place.yaw);
     this.holds.delete(object);
@@ -1217,7 +1257,14 @@ export class Room {
       hold.ms -= dtMs;
       const floor = this.lags.get(object)?.goal.y ?? hold.fromY;
       const t = hold.total > 0 ? Math.min(1, 1 - hold.ms / hold.total) : 1;
-      object.position.y = MathUtils.lerp(hold.fromY, floor, t);
+      if (hold.slide) {
+        // To the edge over the first half, and only then down, so the legs don't go through the seat.
+        const { from, edge } = hold.slide;
+        const out = Math.min(1, t * 2);
+        object.position.x = MathUtils.lerp(from.x, edge.x, out);
+        object.position.z = MathUtils.lerp(from.z, edge.z, out);
+        object.position.y = MathUtils.lerp(hold.fromY, floor, Math.max(0, t * 2 - 1));
+      } else object.position.y = MathUtils.lerp(hold.fromY, floor, t);
       if (hold.ms <= 0) this.holds.delete(object);
     }
   }
@@ -1253,9 +1300,11 @@ export class Room {
 
   /**
    * Turns the character of `hotspot` to face `yaw`; a seated one twists its chest and head that
-   * way instead, as far as TWIST_MAX, and stays in its seat (#496).
+   * way instead, as far as TWIST_MAX, and stays in its seat (#496). One lying on a bed or a sofa
+   * stays as it lies: turned, it would lie across it.
    */
   private turnCharacter(hotspot: string, object: Object3D, yaw: number): void {
+    if (this.actors.get(hotspot)?.lies) return;
     if (!this.actors.get(hotspot)?.sits) {
       this.turn(object, yaw);
       return;
@@ -4279,7 +4328,7 @@ export class Room {
         apart,
         tall,
       );
-    this.turn(player, Math.atan2(toward.x, toward.z));
+    if (!this.actors.get("player")?.lies) this.turn(player, Math.atan2(toward.x, toward.z));
     if (!this.lookingRound.has(hotspot))
       this.turnCharacter(hotspot, other, Math.atan2(-toward.x, -toward.z));
     // The usual shot, unless something in the room is in its way: a wall behind the player, which
@@ -4491,7 +4540,7 @@ export class Room {
         .addScaledVector(side, Math.sin(cheat));
     const mine = facing(toward);
     const theirs = facing(toward.clone().negate());
-    this.turn(player, Math.atan2(mine.x, mine.z));
+    if (!this.actors.get("player")?.lies) this.turn(player, Math.atan2(mine.x, mine.z));
     if (!this.lookingRound.has(hotspot))
       this.turnCharacter(hotspot, other, Math.atan2(theirs.x, theirs.z));
     const band = this.band;

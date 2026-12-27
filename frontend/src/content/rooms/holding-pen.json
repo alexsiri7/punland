@@ -2555,18 +2555,69 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "henny-lennox"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "henny-lennox"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-took-henny-lennox"
+                        },
+                        {
+                          "inBand": "henny-lennox"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2601,18 +2652,69 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "cluck-berry"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "cluck-berry"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-took-cluck-berry"
+                        },
+                        {
+                          "inBand": "cluck-berry"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2647,18 +2749,69 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "egg-sheeran"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "egg-sheeran"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-took-egg-sheeran"
+                        },
+                        {
+                          "inBand": "egg-sheeran"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }
@@ -2693,18 +2846,69 @@
       ],
       "presentWhen": [
         {
-          "act": "2"
-        },
-        {
-          "inBand": "eggy-pop"
-        },
-        {
           "any": [
             {
-              "showNight": true
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "2"
+                    }
+                  },
+                  {
+                    "not": {
+                      "inBand": "eggy-pop"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "showNight": true
+                        },
+                        {
+                          "flag": "band-on-stage"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             },
             {
-              "flag": "band-on-stage"
+              "not": {
+                "any": [
+                  {
+                    "not": {
+                      "act": "3"
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-took-eggy-pop"
+                        },
+                        {
+                          "inBand": "eggy-pop"
+                        }
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "any": [
+                        {
+                          "flag": "bark-on-stage"
+                        },
+                        {
+                          "flag": "bark-show-seen"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
             }
           ]
         }

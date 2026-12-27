@@ -285,7 +285,8 @@ export interface Renderer {
   freeze?(frozen: boolean): void;
   /**
    * Draws the player and the character of `hotspot` close up, from behind the player's head and
-   * turned to face each other, or with null the room's own view (dialogue spec, "Close-up").
+   * turned to face each other (a lying player stays as it lies), or with null the room's own view
+   * (dialogue spec, "Close-up").
    * The setting carries over into the next room drawn.
    */
   setCloseUp(hotspot: string | null): void;
@@ -293,7 +294,7 @@ export interface Renderer {
    * Turns the character of `hotspot` to face the character of `toward`, when two characters talk,
    * or the player ("player"), when the player comes to deal with a character on its rounds. With
    * `hotspot` "player", the player turns to face the hotspot `toward` (a character, an object or a
-   * part of the scene), arrived to deal with it.
+   * part of the scene), arrived to deal with it. Lying (`sit`), it is not turned.
    */
   face(hotspot: string, toward: 'player' | string): void;
   /**

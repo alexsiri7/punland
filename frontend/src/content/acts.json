@@ -1650,6 +1650,34 @@
                   "description": "The owl plays in Bark's band. He might have noticed something.",
                   "hidden": true,
                   "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-henny-lennox",
+                  "name": "Ask the hen at the till about Bark",
+                  "description": "The hen at the till plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-cluck-berry",
+                  "name": "Ask the old rooster about Bark",
+                  "description": "The old rooster plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-egg-sheeran",
+                  "name": "Ask the ginger chick about Bark",
+                  "description": "The ginger chick plays in Bark's band. He might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
+                },
+                {
+                  "id": "interview-eggy-pop",
+                  "name": "Ask the chick in the security cap about Bark",
+                  "description": "The chick in the security cap plays in Bark's band. She might have noticed something.",
+                  "hidden": true,
+                  "ask": "What's Bark Anthony like these days?"
                 }
               ],
               "opens": [

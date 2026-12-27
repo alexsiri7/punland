@@ -2095,6 +2095,12 @@
                   "sound": "sfx/camera-shutter"
                 },
                 {
+                  "give": "photo-cop"
+                },
+                {
+                  "wait": 3500
+                },
+                {
                   "move": "husk-with-me",
                   "to": {
                     "x": 1.4,
@@ -8391,6 +8397,22 @@
               "act": "3"
             },
             {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "bark-took-henny-lennox"
+            }
+          ],
+          "text": "You play in Bark Anthony's band now, on the piano, and you still run the Co-op between shows; you've put the band on the staff rota. You're flattered the paper wants your side. Bark's songs used to be about smells; now they're about feelings, and better every week, though nobody ever sees him write. Tonight he plays the prime slot at the Holding Pen with a brand-new song that nobody has heard: he won't even play it to the band. It's crew and band only on the door tonight."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
               "goal": "clear-name"
             }
           ],
@@ -8453,6 +8475,22 @@
               "act": "3"
             },
             {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "bark-took-cluck-berry"
+            }
+          ],
+          "text": "You play in Bark Anthony's band now, on the bass, and you still do your shifts on the checkout; you can't believe you're back on a real stage at your age. You're flattered the paper wants your side. Bark's songs used to be about smells; now they're about feelings, and better every week, though nobody ever sees him write. Tonight he plays the prime slot at the Holding Pen with a brand-new song that nobody has heard: he won't even play it to the band. It's crew and band only on the door tonight."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
               "goal": "clear-name"
             }
           ],
@@ -8508,6 +8546,22 @@
             }
           ],
           "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from the Co-op or the news, you still know, and you talk about him as that cat if asked. But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met (a real reporter, who might hear one of your songs!), and don't ask about his own music."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "bark-took-egg-sheeran"
+            }
+          ],
+          "text": "You play in Bark Anthony's band now, on rhythm guitar, and you still stack shelves at the Co-op; Bark has never once asked to hear a song of yours. You're flattered the paper wants your side. Bark's songs used to be about smells; now they're about feelings, and better every week, though nobody ever sees him write. Tonight he plays the prime slot at the Holding Pen with a brand-new song that nobody has heard: he won't even play it to the band. It's crew and band only on the door tonight."
         },
         {
           "when": [
@@ -8604,6 +8658,22 @@
             }
           ],
           "text": "It's three months since the Song Master vanished, and the whole town thinks the young musician cat from Literal Village did it: his face is on every lamp post, and whatever you knew of that cat before, from the Co-op or the news, you still know, and you talk about him as that cat if asked (you're watching every door for him). But you don't see that the one in thick glasses talking to you now is him: he says he's Felix Purrlitzer, a music reporter for the Punland Echo writing a piece on Bark Anthony, so call him Felix, answer him like a reporter you've just met, and don't ask about his own music."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "flag": "bark-took-eggy-pop"
+            }
+          ],
+          "text": "You play in Bark Anthony's band now, on the drums, and you still guard the Co-op's door; you search the band's instrument cases before every show. You're flattered the paper wants your side. Bark's songs used to be about smells; now they're about feelings, and better every week, though nobody ever sees him write. Tonight he plays the prime slot at the Holding Pen with a brand-new song that nobody has heard: he won't even play it to the band. It's crew and band only on the door tonight."
         },
         {
           "when": [

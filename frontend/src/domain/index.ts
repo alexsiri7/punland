@@ -685,7 +685,7 @@ export {
   steerStep,
 } from './giveway';
 export { hotspotName, isNamed, nameOf, namesIn, saysName, strangers } from './names';
-export { bandChatters, namedIn, postMessage, postSubject, type PostSubject } from './post';
+export { bandChatters, bandPageEmptied, namedIn, postMessage, postSubject, type PostSubject } from './post';
 export {
   type MeetingPairInput,
   type MeetingPairResult,

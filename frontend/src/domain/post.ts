@@ -146,6 +146,11 @@ export function bandChatters(content: Pick<Content, 'watches'>, state: Pick<Game
   return [...new Set(gone)];
 }
 
+/** Whether the band's page shows nobody, in its photo frames or its posts: in Act 3 the band has left and the player is wanted. */
+export function bandPageEmptied(state: Pick<GameState, 'act'>): boolean {
+  return state.act === '3';
+}
+
 /** The act a look's conditions hold it to, if they name one at the top. */
 function actOf(interaction: Partial<Pick<Interaction, 'when'>>): string | undefined {
   for (const condition of interaction.when ?? []) if ('act' in condition) return String(condition.act);

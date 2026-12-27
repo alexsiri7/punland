@@ -1,4 +1,4 @@
-import { bandChatters, namedIn, speechMs, type ModelId, type PostSubject, type Speaker } from '../../domain';
+import { bandChatters, bandPageEmptied, namedIn, speechMs, type ModelId, type PostSubject, type Speaker } from '../../domain';
 import type { Renderer } from '../renderer';
 import type { Session } from '../session';
 import { createLineQueue } from './speech';
@@ -229,7 +229,9 @@ export function createPostView(
       const src = sceneShot(hotspot);
       if (src) put(src, false);
     };
-    if (subject === null || 'node' in subject) {
+    // Nobody is on the band's page in Act 3: a post about the band there shows the thing looked at.
+    const nobody = subject !== null && 'band' in subject && session.state.room === 'feed' && bandPageEmptied(session.state);
+    if (subject === null || 'node' in subject || nobody) {
       const src = sceneShot(hotspot);
       if (src) put(src, false);
       return;
