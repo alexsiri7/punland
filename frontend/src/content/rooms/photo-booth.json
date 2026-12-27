@@ -762,6 +762,22 @@
                       "by": "frank-sinatrout"
                     },
                     {
+                      "gesture": "point",
+                      "by": "henny-lennox"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "cluck-berry"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "egg-sheeran"
+                    },
+                    {
+                      "gesture": "point",
+                      "by": "eggy-pop"
+                    },
+                    {
                       "gesture": "point"
                     },
                     {
@@ -807,6 +823,22 @@
                       "by": "frank-sinatrout"
                     },
                     {
+                      "gesture": "smug",
+                      "by": "henny-lennox"
+                    },
+                    {
+                      "gesture": "smug",
+                      "by": "cluck-berry"
+                    },
+                    {
+                      "gesture": "smug",
+                      "by": "egg-sheeran"
+                    },
+                    {
+                      "gesture": "smug",
+                      "by": "eggy-pop"
+                    },
+                    {
                       "gesture": "smug"
                     },
                     {
@@ -850,6 +882,22 @@
                     {
                       "gesture": "wave",
                       "by": "frank-sinatrout"
+                    },
+                    {
+                      "gesture": "wave",
+                      "by": "henny-lennox"
+                    },
+                    {
+                      "gesture": "wave",
+                      "by": "cluck-berry"
+                    },
+                    {
+                      "gesture": "wave",
+                      "by": "egg-sheeran"
+                    },
+                    {
+                      "gesture": "wave",
+                      "by": "eggy-pop"
                     },
                     {
                       "gesture": "wave"
