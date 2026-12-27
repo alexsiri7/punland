@@ -389,7 +389,7 @@ describe('playing on stage', () => {
     expect(alone.loops).toEqual({});
   });
 
-  // Requirement: Playing on stage. Scenario: The band waits for the player
+  // Requirement: The band waits for a show. Scenario: The band waits for the player
   it('the band stands idle until the player takes up the guitar, and again once it is put away', () => {
     const session = pub(guitarAndDrums);
     const posed = sceneView(session).entities.filter((e) => 'pose' in e && e.pose !== undefined);
