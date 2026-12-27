@@ -501,6 +501,162 @@
       ]
     },
     {
+      "id": "band-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Talk to",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": -1.1,
+          "z": -2.0
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Ready?"
+            },
+            {
+              "say": "You're on in four minutes. I've told the crowd to be punctual.",
+              "by": "henny-lennox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "band-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 1.85,
+          "z": -2.05
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Ready?"
+            },
+            {
+              "say": "Every barn dance in the land, Johnny B., and not one of them had a roof this big. Or a roof.",
+              "by": "cluck-berry"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "band-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Talk to",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.95,
+          "z": -1.95
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Ready?"
+            },
+            {
+              "say": "It's a lot of people. I'm going to pretend they're beans.",
+              "by": "egg-sheeran"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "band-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Talk to",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": 0.55,
+          "z": -2.5
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Ready?"
+            },
+            {
+              "say": "I've checked the whole stadium for shoplifters, kid. Ninety thousand suspects.",
+              "by": "eggy-pop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "eggy-pop"
+        }
+      ]
+    },
+    {
       "id": "backstage-shop-owner",
       "name": "Mr P. Ano",
       "verb": "Talk to",
