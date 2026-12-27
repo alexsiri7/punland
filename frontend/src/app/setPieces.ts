@@ -34,3 +34,8 @@ export function studioFilterOf(state: GameState): string {
 export function onlineDay(state: GameState): boolean {
   return (state.room === 'feed' || state.room === 'feed-later') && Boolean(state.flags['bird-day-mode']);
 }
+
+/** Whether the band's page shows nobody: in Act 3 the band has left and the player is wanted, so its photo frames are empty. */
+export function bandPageEmptied(state: Pick<GameState, 'act'>): boolean {
+  return state.act === '3';
+}

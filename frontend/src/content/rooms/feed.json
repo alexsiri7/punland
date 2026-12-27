@@ -289,6 +289,19 @@
           "verb": "look",
           "when": [
             {
+              "act": "3"
+            }
+          ],
+          "effects": [
+            {
+              "say": "Four frames, and nobody in them. They've all gone."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
               "not": {
                 "bandNamed": true
               }
