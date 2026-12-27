@@ -3,7 +3,7 @@ import { deleteData, downloadData } from '../../src/services/accountData';
 
 // Accounts spec, "Your data": nothing but the server's own yes counts as done.
 const answering = (answer: () => Response): typeof globalThis.fetch => async () => answer();
-const options = (answer: () => Response) => ({ base: 'https://api', headers: {}, fetch: answering(answer) });
+const options = (answer: () => Response) => ({ base: 'https://api', fetch: answering(answer) });
 
 describe('your data', () => {
   it.each([
@@ -11,8 +11,8 @@ describe('your data', () => {
     ['the server refuses', () => new Response(null, { status: 503 }), 'failed'],
     ['the server is out of reach', () => { throw new TypeError('network'); }, 'failed'],
   ])('is neither deleted nor downloaded when %s', async (_, answer, outcome) => {
-    expect(await deleteData(null, options(answer))).toBe(outcome);
-    expect(await downloadData(null, options(answer))).toBe(outcome);
+    expect(await deleteData('token', null, options(answer))).toBe(outcome);
+    expect(await downloadData('token', null, options(answer))).toBe(outcome);
   });
 
   it('is not downloaded when the file breaks off part-way', async () => {
@@ -25,6 +25,6 @@ describe('your data', () => {
           },
         }),
       );
-    expect(await downloadData(null, options(broken))).toBe('failed');
+    expect(await downloadData('token', null, options(broken))).toBe('failed');
   });
 });

@@ -132,7 +132,7 @@ A signed-in player SHALL be able to download a copy of everything the backend ke
 - THEN that game is included only if the player ticked it, and stays in the browser otherwise
 
 ### Requirement: Deleting your data
-Deleting SHALL ask for confirmation first, and SHALL then sign this browser out and remove its copy of the save. The day's usage counts SHALL stay until the UTC day ends, so deleting doesn't reset the limits per account.
+Deleting SHALL ask for confirmation first, and SHALL then sign the deleted account out of this browser and remove its copy of the save; someone else signed in since stays signed in. A game left open in this browser from before the deletion SHALL NOT save again, even after the player signs back in. The day's usage counts SHALL stay until the UTC day ends, so deleting doesn't reset the limits per account.
 
 #### Scenario: Deleting my data
 - WHEN a signed-in player deletes their data and confirms it
@@ -141,6 +141,18 @@ Deleting SHALL ask for confirmation first, and SHALL then sign this browser out 
 #### Scenario: Changing my mind
 - WHEN the player is asked to confirm the deletion and keeps their data
 - THEN nothing is deleted, and they stay signed in
+
+#### Scenario: Someone else signed in from another tab
+- WHEN "Your data" is open for one account, another tab signs in as someone else, and the player then downloads or deletes the data
+- THEN it is the data of the account it was opened for, and the other account's data, session and save in this browser are untouched
+
+#### Scenario: A game still open in another tab
+- WHEN a player deletes their data while a game of theirs is still open in another tab of the browser, and that game saves after they are signed out or someone else is signed in
+- THEN the save is kept neither in the browser nor behind the backend, under either account, and nothing that game sends carries the new session
+
+#### Scenario: Signing back in after deleting
+- WHEN a player deletes their data while a game of theirs is still open in another tab, signs in again, and plays on in that tab
+- THEN that game brings the deleted save back neither to the browser nor to the backend
 
 #### Scenario: Deleting during a chat turn
 - WHEN a player's data is deleted while a character is still answering them, or they start talking to a character while the deletion runs

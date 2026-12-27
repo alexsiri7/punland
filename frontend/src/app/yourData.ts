@@ -1,5 +1,5 @@
 import { type DataProblem, deleteData, downloadData, forgetLegacy, YOUR_DATA } from '../services/accountData';
-import { clearNativeSignIn, type Session, signOut } from '../services/auth';
+import { clearNativeSignIn, currentSession, forgetAccount, type Session } from '../services/auth';
 import { legacyGame } from '../services/player';
 
 const LIVE_SITE = 'https://punland.interstellarai.net';
@@ -10,7 +10,7 @@ export interface YourData {
 
 /**
  * "Your data" over the title screen (accounts spec): download a copy of everything the backend
- * keeps under the account, or delete it. It lives on the title screen because no game runs there:
+ * keeps under `session`'s account, or delete it, whoever another tab has signed in as since. It lives on the title screen because no game runs there:
  * nothing autosaves, chats or sends play events that would bring deleted data back.
  */
 export function createYourData(doc: Document, session: Session): YourData {
@@ -77,7 +77,7 @@ export function createYourData(doc: Document, session: Session): YourData {
   };
 
   const download = async () => {
-    const got = await whileBusy('Getting your data…', () => downloadData(oldPlayer()));
+    const got = await whileBusy('Getting your data…', () => downloadData(session.token, oldPlayer()));
     if (typeof got === 'string') return say(got, "Couldn't get your data just now. Please try again in a minute.");
     const url = URL.createObjectURL(got);
     const link = el('a');
@@ -89,19 +89,22 @@ export function createYourData(doc: Document, session: Session): YourData {
   };
 
   const erase = async () => {
-    const result = await whileBusy('Deleting…', () => deleteData(oldPlayer()));
+    const result = await whileBusy('Deleting…', () => deleteData(session.token, oldPlayer()));
     if (result !== 'deleted') {
       return say(result, "The server didn't confirm it, so your data may still be there. Please try again in a minute.");
     }
     deleted = true;
-    signOut();
+    forgetAccount(session.account);
     if (includeOld.checked) forgetLegacy();
     void clearNativeSignIn();
     const done = button('Close', close);
     const actions = el('div', '', 'your-data-actions');
     actions.append(done);
     show(done, status, actions);
-    status.textContent = "Your data has been deleted, and you're signed out.";
+    const other = currentSession();
+    status.textContent = other
+      ? `The data of ${session.name} has been deleted. This browser is now signed in as ${other.name}, whose data is untouched.`
+      : "Your data has been deleted, and you're signed out.";
   };
 
   const confirm = () => {
