@@ -772,11 +772,8 @@ class Stadium:
         (-2.30, -1.66, 5), (-1.86, -1.68, 3), (-1.42, -1.64, 0), (-0.98, -1.67, 1),
         (-2.50, -1.36, 2), (-2.08, -1.38, 4), (-1.64, -1.35, 5),
         (-2.95, -1.85, 3), (-3.35, -1.80, 0), (-3.75, -1.78, 4), (-3.15, -1.48, 2), (-3.60, -1.45, 5),
-        # Right of stage steps (clear of steps at x 0.36..0.76 and walkable aisle).
-        (1.06, -2.02, 5), (1.44, -2.00, 2), (1.84, -1.98, 1), (2.22, -1.97, 2), (2.62, -1.95, 0),
-        (3.04, -1.92, 4), (3.46, -1.88, 3), (3.86, -1.84, 5),
-        (2.40, -1.66, 3), (2.80, -1.62, 1), (3.22, -1.60, 0), (3.64, -1.56, 2),
-        (2.24, -1.40, 4), (2.68, -1.36, 5), (3.12, -1.34, 1),
+        # Right of stage steps (clear of steps at x 0.36..0.76, walkable aisle, and VIP deck x 2.0..4.15).
+        (1.06, -2.02, 5), (1.44, -2.00, 2), (1.76, -1.98, 1),
     ) + _pit_fans()
 
     FRONT_ROW = (
@@ -931,6 +928,60 @@ class Stadium:
             y = height - under
             level.plate([(sx0, y, z0), (sx1, y, z0), (sx1, y, z1), (sx0, y, z1)], "stage-deck", UP)
         level.finish("floor_steps")
+
+    def vip_area(self) -> None:
+        """Raised velvet-roped VIP terrace on the right wing (`floor_vip`, `hit_vip`) where
+        Punland's returning friends watch the show from `cam_main`."""
+        vx0, vx1 = 2.02, 4.12
+        vz0, vz1 = -2.28, -1.36
+        vh = self.deck * 0.62
+        body = self.body
+
+        # Steel riser + crimson carpet deck + brass edging
+        add_box(body, (vx0, 0.0, vz0), (vx1, vh - 0.036, vz1), "stage-steel", bevel=0.008)
+        add_box(body, (vx0 - 0.02, vh - 0.036, vz0 - 0.02), (vx1 + 0.02, vh, vz1 + 0.02), "red-accent", bevel=0.006)
+        add_box(body, (vx0 - 0.024, vh - 0.022, vz1 + 0.008), (vx1 + 0.024, vh + 0.004, vz1 + 0.028), "stage-edge")
+
+        # Brass stanchions & draped crimson velvet ropes along the front lip
+        post_xs = [vx0 + 0.12 + (vx1 - vx0 - 0.24) * i / 3 for i in range(4)]
+        post_z = vz1 - 0.04
+        post_h = 0.64
+        for px in post_xs:
+            add_lathe(body, px, post_z, [(vh, 0.055), (vh + 0.018, 0.048), (vh + 0.030, 0.020)], "brass-warm", sides=10)
+            add_tube(body, [(px, vh + 0.025, post_z), (px, vh + post_h, post_z)], 0.016, "brass", sides=8)
+            add_ellipsoid(body, (px, vh + post_h + 0.028, post_z), (0.032, 0.032, 0.032), "brass-warm", segs=8, rings=4)
+        for i in range(len(post_xs) - 1):
+            p0, p1 = post_xs[i], post_xs[i + 1]
+            rope = [
+                (p0 + (p1 - p0) * t, vh + post_h - 0.04 - 0.11 * math.sin(math.pi * t), post_z)
+                for t in (k / 6 for k in range(7))
+            ]
+            add_tube(body, rope, 0.018, "red-accent", sides=6)
+
+        # Crisp front fascia plaque with illuminated "VIP" lettering
+        sx0, sx1 = 0.5 * (vx0 + vx1) - 0.44, 0.5 * (vx0 + vx1) + 0.44
+        sy0, sy1 = 0.06, vh - 0.06
+        add_box(body, (sx0, sy0, vz1 - 0.01), (sx1, sy1, vz1 + 0.036), "fascia", bevel=0.006)
+        add_box(body, (sx0 + 0.02, sy1 - 0.018, vz1 + 0.030), (sx1 - 0.02, sy1 - 0.004, vz1 + 0.042), "brass")
+        add_box(body, (sx0 + 0.02, sy0 + 0.004, vz1 + 0.030), (sx1 - 0.02, sy0 + 0.018, vz1 + 0.042), "brass")
+        self.room.sign(
+            "vip-sign",
+            "VIP",
+            "lamp-amber.sign",
+            0.19,
+            (0.5 * (vx0 + vx1), 0.5 * (sy0 + sy1), vz1 + 0.046),
+            spacing=1.28,
+        )
+
+        # Walkable/standable floor mesh atop the VIP deck (`floor_vip`)
+        under = 0.003
+        vip_floor = self.room.body()
+        vip_floor.plate(
+            [(vx0, vh - under, vz0), (vx1, vh - under, vz0), (vx1, vh - under, vz1), (vx0, vh - under, vz1)],
+            "red-accent",
+            UP,
+        )
+        vip_floor.finish("floor_vip")
 
     # -----------------------------------------------------------------------
     # 3. Concert Stage (`hit_stage`) & Twin-Stack Amp (`hit_amps`)
@@ -2156,6 +2207,7 @@ def main() -> None:
     bowl.ground()
     bowl.stage()
     bowl.stage_steps()
+    bowl.vip_area()
     bowl.stage_set()
     bowl.bowl()
     bowl.body.finish("stadium")
@@ -2178,6 +2230,8 @@ def main() -> None:
             pt = room.ground(at)
             if bowl.stage_x0 <= pt.x <= bowl.stage_x1 and pt.z <= bowl.stage_front + 0.05:
                 root.location.z = bowl.deck
+            elif 2.02 <= pt.x <= 4.12 and -2.28 <= pt.z <= -1.36:
+                root.location.z = bowl.deck * 0.62
             return root
 
         room.place = place_on_stage  # type: ignore[method-assign]

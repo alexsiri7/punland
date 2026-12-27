@@ -302,10 +302,10 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     state = play(state, [...picks, { type: 'songComposed', lines: null }]).state;
     expect(state.room).toBe('holding-pen');
     const cat = play(state, use('own-song', 'stage'));
-    // His song, then the gloomy crow dancing at the party upstairs.
-    expect(zooms(cat.events)).toEqual(['player', null, 'second-crow', null]);
-    // Up from the basement to the party, and on to the pub once it is over, closed for the night.
-    expect(cat.events.flatMap((e) => (e.type === 'roomChanged' ? [e.room] : []))).toEqual(['pub-party', 'pub']);
+    // His song on stage.
+    expect(zooms(cat.events)).toEqual(['player', null]);
+    // Up from the basement to the pub, closed for the night.
+    expect(cat.events.flatMap((e) => (e.type === 'roomChanged' ? [e.room] : []))).toEqual(['pub']);
     expect(cat.state.flags['pub-closed']).toBe(true);
   });
 

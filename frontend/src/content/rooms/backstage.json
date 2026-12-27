@@ -499,6 +499,42 @@
           "inBand": "hare-styles"
         }
       ]
+    },
+    {
+      "id": "backstage-shop-owner",
+      "name": "Mr P. Ano",
+      "verb": "Talk to",
+      "target": {
+        "entity": "shop-owner",
+        "at": {
+          "x": -1.85,
+          "z": -2.45
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -1.65,
+        "z": -1.6
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Mr P. Ano? You're on the crew?"
+            },
+            {
+              "say": "Somebody had to check the strings before ninety thousand people hear them. Not a single buzz on that neck, lad — go and tear the roof off.",
+              "by": "shop-owner"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        }
+      ]
     }
   ],
   "onStart": [

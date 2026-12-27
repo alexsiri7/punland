@@ -225,6 +225,186 @@
           ]
         }
       ]
+    },
+    {
+      "id": "reminisce-shop-owner",
+      "name": "Mr P. Ano",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "shop-owner",
+        "at": {
+          "x": -2.6,
+          "z": -1.5
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -2.6,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mr P. Ano, sweeping outside his shop. I walked in with five strings and a lot of nerve."
+            },
+            {
+              "say": "\"One missing string, and a shopkeeper who knew what a song was worth.\" Keep that line."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reminisce-cop",
+      "name": "Beet cop",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "cop",
+        "at": {
+          "x": -5.4,
+          "z": -1.48
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -5.4,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "The beet cop, still on his beat. The very first soul who drew a pin on my map."
+            },
+            {
+              "say": "\"He pointed to the Crows and didn't laugh once.\" That's a bridge if I ever heard one."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reminisce-sheryl-caw",
+      "name": "Sheryl Caw",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "sheryl-caw",
+        "at": {
+          "x": 3.6,
+          "z": -1.48
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 3.6,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Sheryl Caw, taking the sun. Three crows on three stools — and I had to earn every single yes."
+            },
+            {
+              "say": "\"Three black feathers in a row, and a cat who wouldn't take no.\" That rhymes without even trying."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reminisce-starchy",
+      "name": "Starchy",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "starchy",
+        "at": {
+          "x": 5.5,
+          "z": -1.48
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 5.5,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Starchy, leaning on the lamppost with a notebook. Two detectives who took a framed cat at his word."
+            },
+            {
+              "say": "\"Red string on a corkboard, and a truth nobody wanted to hear.\" Good verse."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reminisce-husk",
+      "name": "Husk",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": 6.5,
+          "z": -1.48
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 6.5,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Husk, sniffing the bakery air. He chased Bark Anthony all the way through the alley bins for me."
+            },
+            {
+              "say": "\"Every dog has his day, and one of them spent his clearing a cat's name.\" I like that."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reminisce-bartender",
+      "name": "Nina",
+      "verb": "Reminisce about",
+      "target": {
+        "entity": "bartender",
+        "at": {
+          "x": -7.5,
+          "z": -1.48
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -7.5,
+        "z": -0.95
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Nina, carrying crates back to The Three Crows. A glass of milk on the house before I'd sung a single note."
+            },
+            {
+              "say": "\"A light left on behind the bar, and a stool that waited all year.\" That one's the chorus."
+            }
+          ]
+        }
+      ]
     }
   ],
   "onStart": [

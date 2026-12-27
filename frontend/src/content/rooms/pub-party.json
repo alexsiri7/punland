@@ -8,10 +8,10 @@
     "verb": "Inside",
     "name": "The Three Crows"
   },
-  "hint": "The party after my first show.",
+  "hint": "The victory party at The Three Crows. Chat with everyone who helped along the way, or ring the bell on the bar for last calls.",
   "start": {
-    "x": 6.28,
-    "z": -3.1
+    "x": 5.3,
+    "z": -0.5
   },
   "walkable": [
     {
@@ -143,22 +143,15 @@
     {
       "when": [
         {
-          "act": "2"
+          "act": "4"
         },
         {
           "not": {
-            "flag": "pub-closed"
+            "flag": "party-intro-played"
           }
         }
       ],
       "effects": [
-        {
-          "move": "player",
-          "to": {
-            "x": 5.3,
-            "z": -0.5
-          }
-        },
         {
           "move": "player",
           "to": {
@@ -167,112 +160,30 @@
           }
         },
         {
-          "wait": 1500
+          "wait": 600
         },
         {
-          "perform": "disco",
-          "by": "sheryl-caw"
-        },
-        {
-          "perform": "disco",
-          "by": "second-crow"
-        },
-        {
-          "perform": "disco",
-          "by": "third-crow"
-        },
-        {
-          "perform": "dance",
-          "by": "baa-no"
-        },
-        {
-          "say": "Make room for the crows, everybody! This is \"Murder on the Dance Floor\"!",
+          "say": "Punland! Name cleared, song played, and nobody's going home yet! This is \"Murder on the Dance Floor\"!",
           "by": "baa-no"
         },
         {
           "sound": "sfx/crowd-cheer"
         },
         {
-          "zoom": "second-crow"
-        },
-        {
-          "wait": 2500
-        },
-        {
           "say": "I am not enjoying this.",
           "by": "second-crow"
-        },
-        {
-          "wait": 1500
         },
         {
           "say": "He's been practising all week, darling.",
           "by": "sheryl-caw"
         },
         {
-          "zoomOut": true
-        },
-        {
-          "say": "Well, kid? Your party. Dance! And stay after, I'll want a hand closing up.",
+          "say": "Your night, kid. Have a word with everyone — and ring the bell on the bar whenever you're ready for last calls.",
           "by": "bartender"
         },
         {
-          "face": "camera",
-          "by": "sheryl-caw"
-        },
-        {
-          "face": "camera",
-          "by": "second-crow"
-        },
-        {
-          "face": "camera",
-          "by": "third-crow"
-        },
-        {
-          "face": "camera",
-          "by": "baa-no"
-        },
-        {
-          "face": "camera",
-          "by": "bartender"
-        },
-        {
-          "move": "player",
-          "to": {
-            "x": 3.8,
-            "z": -0.1
-          }
-        },
-        {
-          "perform": "dance"
-        },
-        {
-          "wait": 8000
-        },
-        {
-          "fade": "out",
-          "ms": 1500
-        },
-        {
-          "music": null,
-          "ms": 1500
-        },
-        {
-          "perform": null
-        },
-        {
-          "caption": "Much, much later."
-        },
-        {
-          "set": "pub-closed",
+          "set": "party-intro-played",
           "to": true
-        },
-        {
-          "goTo": "pub"
-        },
-        {
-          "fade": "in",
-          "ms": 1200
         }
       ]
     }
@@ -286,9 +197,178 @@
   },
   "hotspots": [
     {
+      "id": "door",
+      "name": "Door",
+      "verb": "Go out",
+      "target": {
+        "node": "door"
+      },
+      "walkTo": {
+        "x": -3.23,
+        "z": -1.39
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "say": "Not while my own party's still going. Ring the bell on the bar when it's time for last calls."
+            }
+          ]
+        }
+      ],
+      "door": true
+    },
+    {
+      "id": "bell",
+      "name": "Last-call bell",
+      "verb": "Ring",
+      "target": {
+        "node": "bell"
+      },
+      "walkTo": {
+        "x": 4.15,
+        "z": -1.85
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "when": [
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
+              "wait": 350
+            },
+            {
+              "sound": "sfx/shop-bell"
+            },
+            {
+              "say": "Last orders, everybody!",
+              "by": "bartender"
+            },
+            {
+              "say": "Byee!",
+              "by": "crowd"
+            },
+            {
+              "exit": "sheryl-caw",
+              "via": "door"
+            },
+            {
+              "set": "party-left-sheryl-caw",
+              "to": true
+            },
+            {
+              "exit": "second-crow",
+              "via": "door"
+            },
+            {
+              "set": "party-left-second-crow",
+              "to": true
+            },
+            {
+              "exit": "third-crow",
+              "via": "door"
+            },
+            {
+              "set": "party-left-third-crow",
+              "to": true
+            },
+            {
+              "exit": "song-master",
+              "via": "door"
+            },
+            {
+              "set": "party-left-song-master",
+              "to": true
+            },
+            {
+              "exit": "shop-owner",
+              "via": "door"
+            },
+            {
+              "set": "party-left-shop-owner",
+              "to": true
+            },
+            {
+              "exit": "cop",
+              "via": "door"
+            },
+            {
+              "set": "party-left-cop",
+              "to": true
+            },
+            {
+              "exit": "starchy",
+              "via": "door"
+            },
+            {
+              "set": "party-left-starchy",
+              "to": true
+            },
+            {
+              "exit": "husk",
+              "via": "door"
+            },
+            {
+              "set": "party-left-husk",
+              "to": true
+            },
+            {
+              "exit": "hare-styles",
+              "via": "door"
+            },
+            {
+              "set": "party-left-hare-styles",
+              "to": true
+            },
+            {
+              "exit": "baa-no",
+              "via": "door"
+            },
+            {
+              "set": "party-left-baa-no",
+              "to": true
+            },
+            {
+              "set": "party-over",
+              "to": true
+            },
+            {
+              "fade": "out",
+              "ms": 900
+            },
+            {
+              "music": null,
+              "ms": 900
+            },
+            {
+              "goTo": "pub-closed",
+              "at": {
+                "x": 2.2,
+                "z": -1.6
+              }
+            },
+            {
+              "fade": "in",
+              "ms": 900
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "sheryl-caw",
       "name": "Sheryl Caw",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "sheryl-caw",
         "at": {
@@ -302,126 +382,416 @@
         "x": 1.3,
         "z": -0.55
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-sheryl-caw"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "sheryl-caw"
+            },
+            {
+              "say": "All I wanna do is have some fun — and you gave us a night to remember, darling. Night!",
+              "by": "sheryl-caw"
+            },
+            {
+              "exit": "sheryl-caw",
+              "via": "door"
+            },
+            {
+              "set": "party-left-sheryl-caw",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "second-crow",
       "name": "Edgar Allan Caw",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "second-crow",
         "at": {
-          "x": 2.25,
-          "z": -0.8
+          "x": 2.15,
+          "z": -1.0
         },
         "faces": "camera",
         "pose": "disco"
       },
       "walkTo": {
-        "x": 2.25,
+        "x": 2.15,
         "z": -0.55
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-second-crow"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "second-crow"
+            },
+            {
+              "say": "Nevermore shall I admit I danced. Goodnight, cat.",
+              "by": "second-crow"
+            },
+            {
+              "exit": "second-crow",
+              "via": "door"
+            },
+            {
+              "set": "party-left-second-crow",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "third-crow",
       "name": "Russell Caw",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "third-crow",
         "at": {
-          "x": 3.2,
+          "x": 3.1,
           "z": -0.95
         },
         "faces": "camera",
         "pose": "disco"
       },
       "walkTo": {
-        "x": 3.2,
+        "x": 3.1,
         "z": -0.55
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-third-crow"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "third-crow"
+            },
+            {
+              "say": "Are you not entertained? Because I was. See you on the billboards, mate!",
+              "by": "third-crow"
+            },
+            {
+              "exit": "third-crow",
+              "via": "door"
+            },
+            {
+              "set": "party-left-third-crow",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
-      "id": "hare-styles",
-      "name": "Hare Styles",
-      "verb": "Look at",
+      "id": "song-master",
+      "name": "Song Master",
+      "verb": "Talk to",
       "target": {
-        "entity": "hare-styles",
+        "entity": "song-master",
         "at": {
-          "x": 0.35,
-          "z": -1.35
+          "x": 0.45,
+          "z": -1.55
         },
         "faces": "camera",
         "pose": "dance"
       },
       "walkTo": {
-        "x": 0.35,
-        "z": -0.55
+        "x": 0.45,
+        "z": -1.1
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-song-master"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "song-master"
+            },
+            {
+              "say": "Keep dreaming, partner. I'll see you in the next chorus.",
+              "by": "song-master"
+            },
+            {
+              "exit": "song-master",
+              "via": "door"
+            },
+            {
+              "set": "party-left-song-master",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
-      "id": "mariah-carrot",
-      "name": "Mariah Carrot",
-      "verb": "Look at",
+      "id": "shop-owner",
+      "name": "Mr P. Ano",
+      "verb": "Talk to",
       "target": {
-        "entity": "mariah-carrot",
+        "entity": "shop-owner",
         "at": {
-          "x": 1.75,
-          "z": -1.8
+          "x": -0.55,
+          "z": -1.55
         },
         "faces": "camera",
         "pose": "twist"
       },
       "walkTo": {
-        "x": 1.75,
-        "z": -0.55
+        "x": -0.55,
+        "z": -1.1
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-shop-owner"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "shop-owner"
+            },
+            {
+              "say": "Best string I ever sold — and you didn't even break it. Night, lad!",
+              "by": "shop-owner"
+            },
+            {
+              "exit": "shop-owner",
+              "via": "door"
+            },
+            {
+              "set": "party-left-shop-owner",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
-      "id": "elvis-parsley",
-      "name": "Elvis Parsley",
-      "verb": "Look at",
+      "id": "cop",
+      "name": "Beet cop",
+      "verb": "Talk to",
       "target": {
-        "entity": "elvis-parsley",
+        "entity": "cop",
         "at": {
-          "x": 2.75,
-          "z": -1.8
+          "x": -1.6,
+          "z": -1.55
         },
         "faces": "camera",
         "pose": "twist"
       },
       "walkTo": {
-        "x": 2.75,
-        "z": -0.55
+        "x": -1.6,
+        "z": -1.1
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-cop"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "cop"
+            },
+            {
+              "say": "Back on the beat, citizen. Keep out of trouble — and keep playing.",
+              "by": "cop"
+            },
+            {
+              "exit": "cop",
+              "via": "door"
+            },
+            {
+              "set": "party-left-cop",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
-      "id": "jimi-hendricks",
-      "name": "Jimi Hen-dricks",
-      "verb": "Look at",
+      "id": "starchy",
+      "name": "Starchy",
+      "verb": "Talk to",
       "target": {
-        "entity": "jimi-hendricks",
+        "entity": "starchy",
         "at": {
-          "x": 3.75,
+          "x": -2.55,
+          "z": -1.5
+        },
+        "faces": "camera",
+        "pose": "dance"
+      },
+      "walkTo": {
+        "x": -2.55,
+        "z": -1.05
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-starchy"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "starchy"
+            },
+            {
+              "say": "Case closed, kid. Don't get framed again without calling us first!",
+              "by": "starchy"
+            },
+            {
+              "exit": "starchy",
+              "via": "door"
+            },
+            {
+              "set": "party-left-starchy",
+              "to": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "husk",
+      "name": "Husk",
+      "verb": "Talk to",
+      "target": {
+        "entity": "husk",
+        "at": {
+          "x": -3.55,
+          "z": -1.35
+        },
+        "faces": "camera",
+        "pose": "disco"
+      },
+      "walkTo": {
+        "x": -3.55,
+        "z": -0.95
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-husk"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "husk"
+            },
+            {
+              "say": "Next round's on us if you ever need a tail shaken. Catch you later, kid!",
+              "by": "husk"
+            },
+            {
+              "exit": "husk",
+              "via": "door"
+            },
+            {
+              "set": "party-left-husk",
+              "to": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Talk to",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 1.85,
           "z": -1.75
         },
         "faces": "camera",
         "pose": "dance"
       },
       "walkTo": {
-        "x": 3.75,
-        "z": -0.55
+        "x": 1.85,
+        "z": -1.25
       },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-hare-styles"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "hare-styles"
+            },
+            {
+              "say": "First follower, forever fan. See you at the top, love!",
+              "by": "hare-styles"
+            },
+            {
+              "exit": "hare-styles",
+              "via": "door"
+            },
+            {
+              "set": "party-left-hare-styles",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "baa-no",
       "name": "Baa-no",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "baa-no",
         "at": {
@@ -435,183 +805,40 @@
         "x": 4.35,
         "z": -0.55
       },
-      "interactions": []
-    },
-    {
-      "id": "kurt-cobbain",
-      "name": "Kurt Cobb-ain",
-      "verb": "Look at",
-      "target": {
-        "entity": "kurt-cobbain",
-        "at": {
-          "x": 4.85,
-          "z": -1.7
-        },
-        "faces": "camera",
-        "pose": "dance"
-      },
-      "walkTo": {
-        "x": 4.85,
-        "z": -0.55
-      },
-      "interactions": []
-    },
-    {
-      "id": "melonia",
-      "name": "Melonia",
-      "verb": "Look at",
-      "target": {
-        "entity": "melonia",
-        "at": {
-          "x": 0.75,
-          "z": -1.85
-        },
-        "faces": "camera",
-        "pose": "dance"
-      },
-      "walkTo": {
-        "x": 0.75,
-        "z": -0.55
-      },
-      "interactions": []
-    },
-    {
-      "id": "dolly-partridge",
-      "name": "Dolly Partridge",
-      "verb": "Look at",
-      "target": {
-        "entity": "dolly-partridge",
-        "at": {
-          "x": -0.35,
-          "z": -1.75
-        },
-        "faces": "camera",
-        "pose": "twist"
-      },
-      "walkTo": {
-        "x": -0.35,
-        "z": -1.0
-      },
-      "interactions": []
-    },
-    {
-      "id": "frank-sinatrout",
-      "name": "Frank Sinatrout",
-      "verb": "Look at",
-      "target": {
-        "entity": "frank-sinatrout",
-        "at": {
-          "x": -1.35,
-          "z": -1.3
-        },
-        "faces": "camera",
-        "pose": "disco"
-      },
-      "walkTo": {
-        "x": -1.35,
-        "z": -1.0
-      },
-      "interactions": []
-    },
-    {
-      "id": "pub-regular-goat",
-      "name": "Billy Gruff",
-      "verb": "Look at",
-      "target": {
-        "entity": "pub-regular-goat",
-        "at": {
-          "x": 5.6,
-          "z": -1.0
-        },
-        "faces": "camera",
-        "pose": "twist"
-      },
-      "walkTo": {
-        "x": 5.6,
-        "z": -0.55
-      },
-      "interactions": []
-    },
-    {
-      "id": "pub-regular-leek",
-      "name": "Len Leek",
-      "verb": "Look at",
-      "target": {
-        "entity": "pub-regular-leek",
-        "at": {
-          "x": 6.3,
-          "z": -1.7
-        },
-        "faces": "camera",
-        "pose": "disco"
-      },
-      "walkTo": {
-        "x": 6.3,
-        "z": -0.55
-      },
-      "interactions": []
-    },
-    {
-      "id": "pub-regular-badger",
-      "name": "Stew Brock",
-      "verb": "Look at",
-      "target": {
-        "entity": "pub-regular-badger",
-        "at": {
-          "x": -2.3,
-          "z": -1.6
-        },
-        "faces": "camera",
-        "pose": "dance"
-      },
-      "walkTo": {
-        "x": -2.3,
-        "z": -1.0
-      },
-      "interactions": []
-    },
-    {
-      "id": "pub-regular-fox",
-      "name": "Foxy Chipps",
-      "verb": "Look at",
-      "target": {
-        "entity": "pub-regular-fox",
-        "at": {
-          "x": -3.0,
-          "z": -0.8
-        },
-        "faces": "camera",
-        "pose": "twist"
-      },
-      "walkTo": {
-        "x": -3.0,
-        "z": -1.0
-      },
-      "interactions": []
-    },
-    {
-      "id": "ozzy-owlsbourne",
-      "name": "Ozzy Owlsbourne",
-      "verb": "Look at",
-      "target": {
-        "entity": "ozzy-owlsbourne",
-        "at": {
-          "x": -3.9,
-          "z": -1.4
-        },
-        "faces": "camera",
-        "pose": "dance"
-      },
-      "walkTo": {
-        "x": -3.9,
-        "z": -1.0
-      },
-      "interactions": []
+      "presentWhen": [
+        {
+          "not": {
+            "flag": "party-left-baa-no"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "baa-no"
+            },
+            {
+              "say": "Punland won't forget tonight, kid. Goodnight!",
+              "by": "baa-no"
+            },
+            {
+              "exit": "baa-no",
+              "via": "door"
+            },
+            {
+              "set": "party-left-baa-no",
+              "to": true
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "bartender",
       "name": "Nina",
-      "verb": "Look at",
+      "verb": "Talk to",
       "target": {
         "entity": "bartender",
         "at": {
@@ -625,7 +852,17 @@
         "x": 2.9,
         "z": -1.8
       },
-      "interactions": []
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "say": "Enjoy your night, kid. Chat with whoever you like — and ring that bell on the bar whenever you're ready for last calls.",
+              "by": "bartender"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

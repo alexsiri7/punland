@@ -1299,18 +1299,7 @@
           }
         },
         {
-          "say": "Punland! The show's over, but nobody's going home. The party carries on upstairs!",
-          "by": "baa-no"
-        },
-        {
-          "sound": "sfx/crowd-cheer"
-        },
-        {
-          "say": "UPSTAIRS! UPSTAIRS!",
-          "by": "crowd"
-        },
-        {
-          "say": "You heard the sheep, kid. Up you come.",
+          "say": "That's us shut for the night, kid. Come upstairs and give us a hand clearing up.",
           "by": "bartender"
         },
         {
@@ -1332,7 +1321,11 @@
           "to": true
         },
         {
-          "goTo": "pub-party"
+          "set": "pub-closed",
+          "to": true
+        },
+        {
+          "goTo": "pub"
         }
       ]
     },
@@ -2062,7 +2055,7 @@
               "after": {
                 "asks": 1
               },
-              "text": "The bartender has kept a stool at the bar. Sit with her a while, then say goodnight."
+              "text": "Chat with everyone at the party — or ring the last-call bell on the bar — then sit with the bartender and say goodnight."
             }
           ]
         }
@@ -2105,7 +2098,7 @@
         }
       ],
       "start": {
-        "room": "pub"
+        "room": "pub-party"
       },
       "onStart": [
         {
@@ -2119,15 +2112,15 @@
           "ms": 600
         },
         {
-          "fade": "in",
-          "ms": 600
+          "goTo": "pub-party",
+          "at": {
+            "x": 5.3,
+            "z": -0.5
+          }
         },
         {
-          "goTo": "pub-closed",
-          "at": {
-            "x": 2.2,
-            "z": -1.6
-          }
+          "fade": "in",
+          "ms": 600
         }
       ]
     },
