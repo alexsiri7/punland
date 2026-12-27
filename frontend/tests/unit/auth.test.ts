@@ -116,6 +116,22 @@ describe('sign-in', () => {
     expect(localStorage.getItem(SESSION_KEY)).toBeNull();
   });
 
+  const DIDNT_WORK = "Signing in didn't work. Please try again.";
+  const UNREACHABLE = "Couldn't reach the game's server. Please try again.";
+
+  it.each([
+    ['answers no session', backend(200, { token: 'x' }).fetch, DIDNT_WORK],
+    ['refuses the site', backend(403, { detail: 'sign-in is not open to this site' }).fetch, DIDNT_WORK],
+    ["can't be reached", (() => Promise.reject(new TypeError('offline'))) as typeof globalThis.fetch, UNREACHABLE],
+  ])('stores nothing when the backend %s', async (_case, fetch, failed) => {
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ state: 's1', nonce: 'n1', back: '/' }));
+    const p = page('https://punland.interstellarai.net/#state=s1&code=google-code');
+    const got = await completeSignIn(p.location, p.history, { base: '', fetch, storage: localStorage, pending: sessionStorage });
+    expect(got).toEqual({ failed });
+    expect(localStorage.getItem(SESSION_KEY)).toBeNull();
+    expect(sessionStorage.getItem(PENDING_KEY)).toBeNull();
+  });
+
   it('is nothing on a page that is not an answer', async () => {
     const p = page('https://punland.interstellarai.net/#annie=p1&room=pub');
     expect(await completeSignIn(p.location, p.history)).toBeNull();

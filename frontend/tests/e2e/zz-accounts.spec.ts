@@ -253,3 +253,16 @@ test('A deletion the server refuses: says so, and the player stays signed in', a
   expect(refused).toBeGreaterThanOrEqual(0);
   problems.splice(refused, 1);
 });
+
+// Requirement: Privacy policy.
+
+test('Reading the privacy page: it says how to have data deleted and links to Your data', async ({ page }) => {
+  await signInIsSetUp(page);
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { name: 'Privacy policy' })).toBeVisible();
+  await expect(page.getByText('contact us at the email address shown')).toBeVisible();
+  const link = page.getByRole('link', { name: 'Your data', exact: true });
+  await expect(link).toHaveAttribute('href', '/?your-data');
+  await link.click();
+  await expect(page.getByRole('button', { name: 'Sign in with Google' })).toBeVisible();
+});
