@@ -721,6 +721,10 @@ The effect `{sit: <seat>}` SHALL sit the player on that seat of the room's scene
 - WHEN the player sits on the coach station's bench
 - THEN they walk to it, sit down on it, and `data-player-animation` reads `sit`
 
+#### Scenario: Sitting down to talk
+- WHEN the player activates a character whose interaction starts by sitting the player on a seat
+- THEN they walk to the hotspot's walk-to point, by that seat, from wherever they stood, and sit down there
+
 #### Scenario: Walking off a seat
 - WHEN the seated player clicks the floor
 - THEN they stand up, then walk there

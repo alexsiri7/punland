@@ -5,7 +5,7 @@ import { patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import { type FloorPoint, insidePolygon, newGame, walkSpace } from '../../src/domain';
-import { isPresent } from '../../src/rules';
+import { apply, isPresent } from '../../src/rules';
 
 // Automated multi-minute NPC walkability, stuck-detection, server lifecycle, and ghost-visitor
 // regression tests across real room content and GLB place/seat anchors.
@@ -282,5 +282,65 @@ describe('NPC walkability and stuck-detection across rooms', () => {
         expect(stall, `${roomId}/${id} stalled ${stall}ms`).toBeLessThan(1500);
       }
     }
+  });
+});
+
+describe('sitting down', () => {
+  // Scenes spec, "The player sits", scenario "Sitting down to talk".
+  it('an interaction that sits the player first brings them right up to the seat, wherever they come from', () => {
+    const content = loadContent();
+    const far: string[] = [];
+    const checked = new Set<string>();
+    for (const [id, room] of Object.entries(content.rooms)) {
+      const { seats } = readGlbAnchors(room.model.replace(/^scene\//, ''));
+      const starts = [room.start, ...room.hotspots.map((h) => h.walkTo)];
+      for (const hotspot of room.hotspots) {
+        for (const interaction of hotspot.interactions) {
+          const first = interaction.effects[0];
+          if (!first || !('sit' in first) || first.by !== undefined || interaction.item !== undefined) continue;
+          const seat = seats[first.sit];
+          expect(seat, `${id}: seat ${first.sit}`).toBeDefined();
+          // This interaction alone, whatever the story asks for it.
+          const { when: _, ...open } = interaction;
+          const { presentWhen: __, ...present } = hotspot;
+          const staged = {
+            ...content,
+            rooms: { ...content.rooms, [id]: { ...room, hotspots: room.hotspots.map((h) => (h === hotspot ? { ...present, interactions: [open] } : h)) } },
+          };
+          // A chat also opens, sitting them first, for an item the character has no use for.
+          const chats = interaction.effects.some((e) => 'talk' in e || 'converse' in e);
+          const hands = chats && 'entity' in hotspot.target ? [null, 'broken-guitar'] : [null];
+          for (const [at, selected] of starts.flatMap((at) => hands.map((item) => [at, item] as const))) {
+            const start = { ...newGame(staged), room: id, at, selected, ...(selected && { inventory: { carried: [selected], pickedUp: [selected] } }) };
+            let step = apply(staged, start, { type: 'activate', hotspot: hotspot.id });
+            for (let i = 0; i < 400 && !step.events.some((e) => e.type === 'sat'); i++) step = apply(staged, step.state, { type: 'tick', dtMs: 50 });
+            expect(step.events.some((e) => e.type === 'sat'), `${id}/${hotspot.id} sits`).toBe(true);
+            checked.add(`${id}/${hotspot.id}`);
+            const metres = Math.hypot(seat!.x - step.state.at.x, seat!.y - step.state.at.y);
+            if (metres > 0.6) far.push(`${id}/${hotspot.id} from (${at.x}, ${at.y})${selected ? ` with ${selected}` : ''}: ${metres.toFixed(2)} m`);
+          }
+        }
+      }
+    }
+    expect([...checked]).toEqual(expect.arrayContaining(['inbox/starchy', 'inbox/husk']));
+    expect(far).toEqual([]);
+  });
+
+  it("a seated character's floor point is at its seat, so the floor it blocks is where it is drawn", () => {
+    const apart: string[] = [];
+    let checked = 0;
+    for (const [id, room] of Object.entries(loadContent().rooms)) {
+      const { seats } = readGlbAnchors(room.model.replace(/^scene\//, ''));
+      for (const { id: hotspot, target } of room.hotspots) {
+        if (!('entity' in target) || target.seat === undefined) continue;
+        const seat = seats[target.seat];
+        expect(seat, `${id}: seat ${target.seat}`).toBeDefined();
+        checked++;
+        const metres = Math.hypot(seat!.x - target.at.x, seat!.y - target.at.y);
+        if (metres > 0.5) apart.push(`${id}/${hotspot}: ${metres.toFixed(2)} m`);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(apart).toEqual([]);
   });
 });
