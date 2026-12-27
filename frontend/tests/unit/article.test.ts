@@ -4,7 +4,6 @@ import { loadContent } from '../../src/content';
 import {
   ARTICLE_HEADLINE,
   ARTICLE_STAT_TARGET,
-  ARTICLE_SUBTITLE,
   BILLY_ARTICLE_FLAG,
   BILLY_ARTICLE_ITEM,
   type Command,
@@ -116,7 +115,7 @@ describe('domain/article', () => {
     ]);
   });
 
-  it('checks off items via the pun path with pun margin notes and prefers pun over grind', () => {
+  it('checks off items via the pun path without a margin note (the joke is not told twice) and prefers pun over grind', () => {
     const punned = act2State({
       flags: {
         'verse-right': true,
@@ -132,12 +131,7 @@ describe('domain/article', () => {
     });
     const items = evaluateArticleChecklist(content, punned);
     expect(items.every((i) => i.checked && i.completion === 'pun')).toBe(true);
-    expect(items.map((i) => i.note)).toEqual([
-      'Turns out a rattling boiler counts as moving.',
-      'Nothing says big image like a six-foot alley mural.',
-      "'Goose' is a parable, apparently.",
-      'Turns out they just wanted lunch.',
-    ]);
+    expect(items.every((i) => i.note === null)).toBe(true);
   });
 
   it('hasBillyArticle is true only in Act 2 when carrying billy-article or flag is set', () => {
@@ -218,15 +212,12 @@ describe('UI: article.ts & progress.ts quick-open button', () => {
     session.dispatch({ type: 'openArticle' });
     expect(view.open()).toBe(true);
     expect(view.element.querySelector('.article-title')?.textContent).toBe(ARTICLE_HEADLINE);
-    expect(view.element.querySelector('.article-subtitle')?.textContent).toBe(ARTICLE_SUBTITLE);
     expect(view.element.querySelector('.article-tally')?.textContent).toBe('2 of 4 checked');
 
     const voiceRow = view.element.querySelector('[data-item-id="voice"]')!;
     expect(voiceRow.getAttribute('data-checked')).toBe('true');
     expect(voiceRow.getAttribute('data-completion')).toBe('pun');
-    expect(voiceRow.querySelector('.article-item-note')?.textContent).toBe(
-      'Turns out a rattling boiler counts as moving.',
-    );
+    expect(voiceRow.querySelector('.article-item-note')).toBeNull();
 
     const imageRow = view.element.querySelector('[data-item-id="image"]')!;
     expect(imageRow.getAttribute('data-checked')).toBe('true');
