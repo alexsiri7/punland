@@ -284,3 +284,34 @@ describe('NPC walkability and stuck-detection across rooms', () => {
     }
   });
 });
+
+describe('sitting down', () => {
+  it('the player walks right up to the seat a hotspot sits them on, not gliding across the room onto it', () => {
+    const content = loadContent();
+    /** The seats the player sits on in `effects`, nested ones too (one with `by` seats somebody else). */
+    const sitsOn = (value: unknown): string[] => {
+      if (Array.isArray(value)) return value.flatMap(sitsOn);
+      if (typeof value !== 'object' || value === null) return [];
+      const own = 'sit' in value && typeof value.sit === 'string' && !('by' in value) ? [value.sit] : [];
+      return [...own, ...Object.values(value).flatMap(sitsOn)];
+    };
+    const far: string[] = [];
+    let checked = 0;
+    for (const [id, room] of Object.entries(content.rooms)) {
+      const { seats } = readGlbAnchors(id);
+      for (const hotspot of room.hotspots) {
+        // Answering a door is a scene of its own, which moves the player to the seat first.
+        if (!hotspot.walkTo || hotspot.door) continue;
+        for (const seat of new Set(sitsOn(hotspot.interactions))) {
+          const at = seats[seat];
+          if (!at) continue;
+          checked++;
+          const metres = Math.hypot(at.x - hotspot.walkTo.x, at.y - hotspot.walkTo.y);
+          if (metres > 0.6) far.push(`${id}/${hotspot.id} -> ${seat}: ${metres.toFixed(2)} m`);
+        }
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(far).toEqual([]);
+  });
+});
