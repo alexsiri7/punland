@@ -45,7 +45,7 @@ function act2(room: string, more: Partial<GameState> = {}): GameState {
     addedGoals: ['prime-slot', 'make-page', 'write-song', 'big-image', 'recruit-one', 'sate-influencers', 'top-charts'],
     visited: [...new Set([...base.visited, room])],
     ...more,
-    flags: { ...base.flags, 'online-open': true, 'page-made': true, ...more.flags },
+    flags: { ...base.flags, 'online-open': true, 'page-made': true, 'billy-list': true, ...more.flags },
   };
 }
 

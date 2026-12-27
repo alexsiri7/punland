@@ -732,6 +732,12 @@
                         "asks": 2
                       },
                       "text": "Lie down on the bed in the room on Gutter Lane and dream a song up."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "One song doesn't make a voice. Every new one makes it warmer, and the complaints on the wall in Rent-chie's lobby nearly sing themselves."
                     }
                   ]
                 },
@@ -783,6 +789,12 @@
                         "asks": 3
                       },
                       "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
+                    },
+                    {
+                      "after": {
+                        "asks": 4
+                      },
+                      "text": "One more musician isn't golden yet. Rehearse the band in Mr P. Ano's back room until it shines."
                     }
                   ]
                 },

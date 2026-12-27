@@ -1,5 +1,6 @@
 import { type Content, goalTree } from './content';
 import type { GameState } from './state';
+import { statValue } from './stats';
 
 /** Inventory item id for Billy Gruff's chewed magazine clipping. */
 export const BILLY_ARTICLE_ITEM = 'billy-article';
@@ -21,7 +22,7 @@ export interface ArticleChecklistItem {
   readonly goal: string;
   readonly checked: boolean;
   readonly completion: ArticleCompletion;
-  /** A margin note on an item ground out by its stat; a pun has had its joke in the room, so it gets none. */
+  /** A margin note on an item really done bit by bit; a pun has had its joke in the room, so it gets none. */
   readonly note: string | null;
 }
 
@@ -31,14 +32,19 @@ interface ArticleSpec {
   readonly goal: string;
   /** Set when the item was done in one go, by its pun, rather than bit by bit. */
   readonly flag: string;
+  /** What bit by bit looks like: this condition holding is what earns the note. */
+  readonly ground: { readonly stat: string } | { readonly flag: string };
   readonly grindNote: string;
 }
 
+/** The stat at which an item done bit by bit is done, as the `act2-list-*` watches have it. */
+const GROUND_AT = 250;
+
 const ARTICLE_SPECS: readonly ArticleSpec[] = [
-  { id: 'voice', goal: 'write-song', flag: 'complaints-sung', grindNote: 'Wrote my way up the hard way.' },
-  { id: 'image', goal: 'big-image', flag: 'baanksy-mural', grindNote: 'Built up the star aura show by show.' },
-  { id: 'lineup', goal: 'recruit-one', flag: 'golden-egg-band', grindNote: 'Rehearsed the band till it shone.' },
-  { id: 'influencers', goal: 'sate-influencers', flag: 'influencers-fed', grindNote: 'Got an influencer to repost us.' },
+  { id: 'voice', goal: 'write-song', flag: 'complaints-sung', ground: { stat: 'lyrics' }, grindNote: 'Wrote my way up the hard way.' },
+  { id: 'image', goal: 'big-image', flag: 'baanksy-mural', ground: { stat: 'looks' }, grindNote: 'Built up the star aura show by show.' },
+  { id: 'lineup', goal: 'recruit-one', flag: 'golden-egg-band', ground: { stat: 'music-quality' }, grindNote: 'Rehearsed the band till it shone.' },
+  { id: 'influencers', goal: 'sate-influencers', flag: 'influencers-fed', ground: { flag: 'influencer-reposted' }, grindNote: 'Got an influencer to repost us.' },
 ];
 
 /**
@@ -48,13 +54,15 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
  */
 export function evaluateArticleChecklist(content: Content, state: GameState): ArticleChecklistItem[] {
   const goals = new Map(content.acts.flatMap((act) => goalTree(act).map(({ goal }) => [goal.id as string, goal] as const)));
-  return ARTICLE_SPECS.flatMap(({ id, goal, flag, grindNote }) => {
+  return ARTICLE_SPECS.flatMap(({ goal, ...spec }) => {
     const found = goals.get(goal);
-    return found ? [{ id, goal, flag, grindNote, text: found.name }] : [];
-  }).map(({ id, goal, flag, grindNote, text }, i) => {
+    return found ? [{ ...spec, goal, text: found.name }] : [];
+  }).map(({ id, goal, flag, ground, grindNote, text }, i) => {
     const checked = state.goals.some((reached) => reached === goal);
     const completion: ArticleCompletion = !checked ? 'open' : state.flags[flag] === true ? 'pun' : 'grind';
-    return { id, number: i + 1, text, goal, checked, completion, note: completion === 'grind' ? grindNote : null };
+    // A goal can also be reached another way, such as by booking the prime slot: then there is nothing to boast of.
+    const earned = 'stat' in ground ? statValue(content, state, ground.stat) >= GROUND_AT : state.flags[ground.flag] === true;
+    return { id, number: i + 1, text, goal, checked, completion, note: completion === 'grind' && earned ? grindNote : null };
   });
 }
 

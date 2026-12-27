@@ -1312,6 +1312,50 @@
       "model": "object/flyer",
       "onUse": [
         {
+          "when": [
+            {
+              "not": {
+                "flag": "billy-list"
+              }
+            },
+            {
+              "goal": "recruit-one"
+            }
+          ],
+          "effects": [
+            {
+              "set": "band-started",
+              "to": true
+            },
+            {
+              "addGoal": "write-song"
+            },
+            {
+              "addGoal": "big-image"
+            },
+            {
+              "addGoal": "recruit-one"
+            },
+            {
+              "addGoal": "sate-influencers"
+            },
+            {
+              "set": "billy-list",
+              "to": true
+            },
+            {
+              "showArticle": true
+            }
+          ]
+        },
+        {
+          "when": [
+            {
+              "not": {
+                "flag": "billy-list"
+              }
+            }
+          ],
           "effects": [
             {
               "addGoal": "write-song"
@@ -1325,6 +1369,17 @@
             {
               "addGoal": "sate-influencers"
             },
+            {
+              "set": "billy-list",
+              "to": true
+            },
+            {
+              "showArticle": true
+            }
+          ]
+        },
+        {
+          "effects": [
             {
               "showArticle": true
             }

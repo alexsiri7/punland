@@ -13,6 +13,7 @@ import {
   hasBillyArticle,
   isTownClockPaused,
   newGame,
+  nextHintOf,
 } from '../../src/domain';
 import { createArticleView } from '../../src/presentation/ui/article';
 import { createProgress } from '../../src/presentation/ui/progress';
@@ -134,6 +135,34 @@ describe('domain/article', () => {
     expect(state.addedGoals).toEqual(expect.arrayContaining([...LIST]));
   });
 
+  it("ticks what a game from before had already done, once Billy's list is opened from the goals panel", () => {
+    const old = act2State({
+      addedGoals: ['prime-slot', 'write-song', 'top-charts'],
+      goals: ['help-close', 'make-page', 'recruit-one'],
+      flags: { 'complaints-sung': true, 'baanksy-mural': true, [BILLY_ARTICLE_FLAG]: true },
+      inventory: { carried: [BILLY_ARTICLE_ITEM], pickedUp: [] },
+    });
+    const session = new GameSession(content, old, { save: async () => {} });
+    const progress = createProgress(document, session);
+    progress.goals.querySelector<HTMLButtonElement>('.goals-article-btn')!.click();
+    const { state } = play(session.state, { type: 'closeArticle' });
+    expect(state.goals).toEqual(expect.arrayContaining(['write-song', 'big-image']));
+    // Someone had joined that band, so its Band Stage stays on the phone.
+    expect(state.flags['band-started']).toBe(true);
+  });
+
+  it('writes a margin note only for what was really done bit by bit', () => {
+    const booked = act2State({ goals: ['help-close', ...LIST] });
+    for (const item of evaluateArticleChecklist(content, booked)) {
+      expect(item).toMatchObject({ checked: true, note: null });
+    }
+  });
+
+  it('never hints at reading the clipping once its goals are there', () => {
+    const state = handedOver({});
+    expect(nextHintOf(content, state)).not.toMatchObject({ item: BILLY_ARTICLE_ITEM });
+  });
+
   it('hasBillyArticle is true only in Act 2 when carrying billy-article or flag is set', () => {
     expect(hasBillyArticle(act2State())).toBe(false);
     expect(hasBillyArticle(act2State({ inventory: { carried: [BILLY_ARTICLE_ITEM], pickedUp: [] } }))).toBe(true);
@@ -200,6 +229,7 @@ describe('UI: article.ts & progress.ts quick-open button', () => {
     const state = act2State({
       flags: { 'complaints-sung': true },
       goals: ['help-close', 'write-song', 'big-image'],
+      stats: { ...newGame(content).stats, looks: 250 },
     });
     const session = new GameSession(content, state, { save: async () => {} });
     const click = vi.fn();
