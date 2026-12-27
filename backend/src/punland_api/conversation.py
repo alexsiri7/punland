@@ -297,9 +297,10 @@ ASKS_NAME = re.compile(
 
 
 # A goodbye the model left unmarked (play-test 2026-12-10: "I'll be back" that didn't leave): the
-# cat taking his leave, saying he'll come back, or going off to do something. A question isn't one.
+# cat taking his leave, saying he'll come back, or going off to do something. A question isn't one,
+# nor are "good to see you again" and "I see you have big hair" (play-test 2026-12-27).
 FAREWELL = re.compile(
-    r"\b(?:good\s*bye|bye|good\s*night|see\s+(?:you|ya)|catch\s+you|take\s+care|cheerio"
+    r"\b(?:good\s*bye|bye|good\s*night|(?<!\bto\s)(?<!\bi\s)see\s+(?:you|ya)|catch\s+you|take\s+care|cheerio"
     r"|talk\s+(?:to\s+you\s+)?(?:later|soon)|until\s+next\s+time|be\s+right\s+back"
     r"|i(?:'|’)?ll\s+(?:be|come)\s+back|i(?:'|’)?ll\s+(?:go|head\s+off|get\s+going|leave|be\s+off)"
     r"|i(?:'|’)?m\s+(?:off|leaving|heading\s+off|going\s+to\s+go)|i(?:'|’)?d\s+better\s+(?:go|get)"

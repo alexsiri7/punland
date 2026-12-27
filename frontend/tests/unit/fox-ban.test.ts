@@ -29,7 +29,7 @@ describe('Talking to the fox while the NO FOXES sign is up', () => {
     };
     const session = { content, state, offers: () => offers(content, state, 'pub-regular-fox') };
     const turn = await writtenChats(session, online, () => true, async () => shipped as WrittenChats).turn('pub-regular-fox', null, []);
-    expect(turn!.options.filter((o) => o.gossip).length).toBeGreaterThanOrEqual(3);
+    expect(turn!.options.filter((o) => o.gossip).length).toBeGreaterThanOrEqual(2);
     const replies = turn!.options.map((o) => [o.text, () => undefined, o.leave ? 'Leave' : undefined, o.aside ? 'aside' : o.gossip ? 'gossip' : undefined] as const);
     const shown = suggested(replies, []).map(([text]) => text);
     expect(shown).toHaveLength(MAX_SUGGESTIONS);

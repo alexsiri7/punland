@@ -535,7 +535,13 @@ export async function playGame(
   /** When the room last asked for is drawn. */
   let drawn: Promise<void> = Promise.resolve();
   // Dev mode: go back through what just played, and hold it there (app/rewind.ts), from the list of it.
-  const rewind = devStore ? createRewind(session, () => drawn, undo?.chats) : null;
+  const rewind = devStore ? createRewind(session, () => drawn, undo ? {
+    asked: undo.chats.asked,
+    undo: (asked) => {
+      undo.chats.undo(asked);
+      chats.forget();
+    },
+  } : undefined) : null;
   // The dev column logs the lines said and the chats had, each one there to go to and, playing from Annie, to fix.
   const lines = rewind ? lineLog(container.ownerDocument, session, rewind, annie, editChat) : undefined;
   const ui = mountUi(

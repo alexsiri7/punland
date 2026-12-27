@@ -356,6 +356,7 @@
               "shuffle": true,
               "onWrong": "Ouch! That wasn't it. I'll try again.",
               "onRight": "That's it!",
+              "chart": true,
               "links": [
                 [
                   "lead-bass",

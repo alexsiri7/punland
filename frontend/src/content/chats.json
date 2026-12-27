@@ -4684,6 +4684,11 @@
               },
               {
                 "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
                   "goal": "get-approval"
                 }
               }
@@ -6305,7 +6310,24 @@
         "topics": [
           {
             "ask": "Have you got any butter back here?",
-            "reply": "Pantry. Top shelf — and don't touch my reserved cheese or I'll roast your ears."
+            "reply": "Pantry. Top shelf — and don't touch my reserved cheese or I'll roast your ears.",
+            "when": [
+              {
+                "not": {
+                  "has": "butter"
+                }
+              },
+              {
+                "not": {
+                  "flag": "bowl-butter"
+                }
+              },
+              {
+                "not": {
+                  "has": "herb-omelette"
+                }
+              }
+            ]
           },
           {
             "ask": "Where do I get fresh herbs around here?",
@@ -10471,6 +10493,11 @@
               },
               {
                 "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
                   "goal": "get-approval"
                 }
               }
@@ -12211,6 +12238,11 @@
               },
               {
                 "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
                   "goal": "get-approval"
                 }
               }
@@ -12543,6 +12575,11 @@
               },
               {
                 "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
                   "goal": "get-approval"
                 }
               }
@@ -12577,6 +12614,11 @@
               },
               {
                 "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "shown": "get-address"
+                }
               },
               {
                 "not": {
@@ -13035,7 +13077,25 @@
           },
           {
             "ask": "Are you a long-standing citizen?",
-            "reply": "I've been propping up this bar stool for twelve years. Does leaning count?"
+            "reply": "I've been propping up this bar stool for twelve years. Does leaning count?",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
           }
         ]
       },
@@ -13057,7 +13117,25 @@
           },
           {
             "ask": "Are you a long-standing citizen?",
-            "reply": "I've been propping up this bar stool for twelve years. Does leaning count?"
+            "reply": "I've been propping up this bar stool for twelve years. Does leaning count?",
+            "when": [
+              {
+                "act": "1"
+              },
+              {
+                "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "shown": "get-address"
+                }
+              },
+              {
+                "not": {
+                  "goal": "get-approval"
+                }
+              }
+            ]
           }
         ]
       },
@@ -13263,6 +13341,11 @@
               },
               {
                 "shown": "get-approval"
+              },
+              {
+                "not": {
+                  "shown": "get-address"
+                }
               },
               {
                 "not": {
