@@ -250,6 +250,19 @@
       "presentWhen": [
         {
           "shown": "recruit-one"
+        },
+        {
+          "any": [
+            {
+              "visited": "feed"
+            },
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            }
+          ]
         }
       ]
     },
@@ -277,6 +290,19 @@
       "presentWhen": [
         {
           "goal": "recruit-one"
+        },
+        {
+          "any": [
+            {
+              "visited": "feed"
+            },
+            {
+              "flag": "page-made"
+            },
+            {
+              "act": "3"
+            }
+          ]
         }
       ]
     },

@@ -61,6 +61,22 @@ describe('Online World Redesign', () => {
     });
     expect(tiles(firstMorning)).toEqual(['bird-place', 'close']);
 
+    // Billy hands his clipping, and its goals, over in the pub too, and the golden egg brings a whole
+    // band: until The Bird Place has been entered, still nothing else.
+    const early = {
+      ...firstMorning,
+      addedGoals: wanted,
+      goals: ['help-close', 'recruit-one'],
+      band: [{ character: 'elvis-parsley', instrument: 'vocals' }],
+    };
+    expect(tiles(early)).toEqual(['bird-place', 'close']);
+    expect(tiles({ ...early, visited: [...early.visited, 'feed'] })).toEqual([
+      'bird-place',
+      'greenroom',
+      'band-stage',
+      'close',
+    ]);
+
     const pageMade = act2Online('phone-map', { goals: ['help-close', 'make-page'], addedGoals: ['prime-slot'] });
     expect(tiles(pageMade)).not.toContain('greenroom');
     const bandWanted = { ...pageMade, addedGoals: wanted };
