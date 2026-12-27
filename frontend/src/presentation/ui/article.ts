@@ -54,15 +54,12 @@ export function createArticleView(
   const footer = doc.createElement('footer');
   footer.className = 'article-footer';
 
-  const tally = doc.createElement('p');
-  tally.className = 'article-tally';
-
   const close = doc.createElement('button');
   close.type = 'button';
   close.className = 'article-close';
   close.textContent = 'Close';
 
-  footer.append(tally, close);
+  footer.append(close);
   sheet.append(masthead, list, footer);
   element.append(sheet);
 
@@ -99,7 +96,6 @@ export function createArticleView(
     }
 
     const items = evaluateArticleChecklist(session.content, session.state);
-    const doneCount = items.filter((item) => item.checked).length;
 
     list.replaceChildren(
       ...items.map((item) => {
@@ -118,19 +114,11 @@ export function createArticleView(
         const body = doc.createElement('div');
         body.className = 'article-item-body';
 
-        const heading = doc.createElement('div');
-        heading.className = 'article-item-heading';
-
-        const text = doc.createElement('span');
+        const text = doc.createElement('div');
         text.className = 'article-item-text';
         text.textContent = `${item.number}. ${item.text}`;
 
-        const tag = doc.createElement('span');
-        tag.className = 'article-item-stat';
-        tag.textContent = item.statLabel;
-
-        heading.append(text, tag);
-        body.append(heading);
+        body.append(text);
 
         if (item.note !== null) {
           const note = doc.createElement('p');
@@ -145,8 +133,6 @@ export function createArticleView(
         return li;
       }),
     );
-
-    tally.textContent = `${doneCount} of ${items.length} checked`;
 
     const opening = element.hidden;
     element.hidden = false;
