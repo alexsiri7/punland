@@ -197,6 +197,9 @@
           "verb": "look",
           "effects": [
             {
+              "closeChat": true
+            },
+            {
               "nameBand": true
             },
             {
