@@ -12,7 +12,6 @@ export const BILLY_ARTICLE_FLAG = 'billy-article-given';
 export const ARTICLE_STAT_TARGET = 250;
 
 export const ARTICLE_HEADLINE = '4 WAYS TO TOP THE PUNLAND CHARTS';
-export const ARTICLE_SUBTITLE = 'Torn from Punland Beat (slightly chewed)';
 
 export type ArticleItemId = 'voice' | 'image' | 'lineup' | 'influencers';
 
@@ -26,6 +25,7 @@ export interface ArticleChecklistItem {
   readonly flag: string;
   readonly checked: boolean;
   readonly completion: ArticleCompletion;
+  /** A margin note on an item ground out by its stat; a pun has had its joke in the room, so it gets none. */
   readonly note: string | null;
 }
 
@@ -35,7 +35,6 @@ interface ArticleSpec {
   readonly text: string;
   readonly statId: string;
   readonly flag: string;
-  readonly punNote: string;
   readonly grindNote: string;
 }
 
@@ -46,7 +45,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     text: 'Find a warm and moving voice',
     statId: 'lyrics',
     flag: 'verse-right',
-    punNote: 'Turns out a rattling boiler counts as moving.',
     grindNote: 'Wrote my way up the hard way.',
   },
   {
@@ -55,7 +53,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     text: 'Create a big image for yourself',
     statId: 'looks',
     flag: 'baanksy-mural',
-    punNote: 'Nothing says big image like a six-foot alley mural.',
     grindNote: 'Built up the star aura show by show.',
   },
   {
@@ -64,7 +61,6 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     text: 'Hatch a golden lineup',
     statId: 'music-quality',
     flag: 'golden-egg-band',
-    punNote: "'Goose' is a parable, apparently.",
     grindNote: 'Rehearsed the band till it shone.',
   },
   {
@@ -73,14 +69,13 @@ const ARTICLE_SPECS: readonly ArticleSpec[] = [
     text: "Sate the influencers' hunger",
     statId: 'online-presence',
     flag: 'influencers-fed',
-    punNote: 'Turns out they just wanted lunch.',
     grindNote: 'Fed the algorithm post by post.',
   },
 ];
 
 /**
  * Evaluates the 4 double-meaning items on Billy Gruff's chewed magazine clipping.
- * Each item can be checked off either by its Act 2 pun flag (takes precedence for the margin note)
+ * Each item can be checked off either by its Act 2 pun flag (which takes precedence, and leaves no margin note)
  * or by grinding its paired stat to at least `ARTICLE_STAT_TARGET` (250).
  */
 export function evaluateArticleChecklist(content: Content, state: GameState): ArticleChecklistItem[] {
@@ -88,7 +83,7 @@ export function evaluateArticleChecklist(content: Content, state: GameState): Ar
     const punDone = state.flags[spec.flag] === true;
     const grindDone = statValue(content, state, spec.statId) >= ARTICLE_STAT_TARGET;
     const completion: ArticleCompletion = punDone ? 'pun' : grindDone ? 'grind' : 'open';
-    const note = punDone ? spec.punNote : grindDone ? spec.grindNote : null;
+    const note = completion === 'grind' ? spec.grindNote : null;
     return {
       id: spec.id,
       number: spec.number,
