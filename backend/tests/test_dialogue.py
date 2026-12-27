@@ -764,6 +764,19 @@ def test_a_question_marked_leave_does_not_end_the_chat() -> None:
     ]
 
 
+class GladToSeeYouModel:
+    async def __call__(self, messages: list[dict[str, str]]) -> str:
+        options = ["Hi. Good to see you again.", "I see you have big hair.", "See you around."]
+        return json.dumps({"line": "Hm.", "options": options})
+
+
+def test_glad_to_see_you_does_not_end_the_chat() -> None:
+    # Requirement: Options that leave or show. Play-test 2026-12-27: "Good to see you again" and
+    # "I see you have big hair" were taken for goodbyes.
+    answer = turn(dialogue_client(GladToSeeYouModel()), "sheryl-caw", "Hi.")
+    assert [o["leave"] for o in answer["options"]] == [False, False, True]
+
+
 class GoodbyeModel:
     def __init__(self) -> None:
         self.calls: list[list[dict[str, str]]] = []

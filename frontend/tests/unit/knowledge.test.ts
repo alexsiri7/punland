@@ -306,6 +306,23 @@ describe('asking about an open goal', () => {
     expect(helpsWith(c, fired.state, 'bartender')).toEqual([]);
   });
 
+  it('waits for one of its own questions to be open, when it has any: never too soon, nor once it is stale', () => {
+    // Play-test 2026-12-27: "How do I get a job?" offered around town with the trial already under way.
+    const c = asking(undefined, (copy) => {
+      const own = structuredClone(copy['content/knowledge.json']);
+      own.questions.push({ id: 'who-hires', text: 'Who is hiring?', opensWhen: [{ flag: 'broke' }], closesWhen: [{ flag: 'on-trial' }] });
+      own.knowledge.find((k: { id: string }) => k.id === 'work').answers.push('who-hires');
+      copy['content/knowledge.json'] = own;
+    });
+    const asked = (flags: Record<string, boolean>) => {
+      const state = { ...talking(c), flags: { ...talking(c).flags, ...flags } };
+      return { offered: offers(c, state, 'bartender').some((o) => 'trigger' in o && o.trigger === 'answer-work'), helps: helpsWith(c, state, 'bartender').includes('job' as never) };
+    };
+    expect(asked({})).toEqual({ offered: false, helps: false });
+    expect(asked({ broke: true })).toEqual({ offered: true, helps: true });
+    expect(asked({ broke: true, 'on-trial': true })).toEqual({ offered: false, helps: false });
+  });
+
   it('offers it without the AI as "How do I <goal>?", saying the item\'s line and running its effects', () => {
     const c = asking();
     const state = talking(c);

@@ -2282,6 +2282,18 @@ function openTopics(content: Content, state: GameState): { id: string; asked: st
   ];
 }
 
+/**
+ * The topics of `open` that ask for the knowledge item. One with questions of its own waits for one
+ * of them to be open: a goal it answers too never brings it up before the player can ask for it, nor
+ * once they are all closed (play-test 2026-12-27: Bob's herbs told to a cat who hadn't met Gordon,
+ * and "How do I get a job?" asked around town with a trial already under way).
+ */
+function askedFor<T extends { id: string }>(content: Content, open: readonly T[], k: Knowledge): T[] {
+  const asked = open.filter((topic) => (k.answers as readonly string[]).includes(topic.id));
+  const own = content.questions.filter((q) => k.answers.includes(q.id));
+  return own.length === 0 || own.some((q) => asked.some((topic) => topic.id === q.id)) ? asked : [];
+}
+
 /** `{act}` or `{not: {act}}`: a condition on which act is being played. */
 function isActCondition(condition: Condition): boolean {
   const keys = Object.keys(condition);
@@ -2402,7 +2414,7 @@ export function answers(content: Content, state: GameState, character: string): 
   const known = state.known ?? [];
   return Object.values(content.knowledge).flatMap((k): Trigger[] => {
     if (known.includes(k.id) || !canGive(content, character, k, state.act, state)) return [];
-    const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
+    const asked = askedFor(content, open, k);
     if (asked.length === 0) return [];
     const questions = asked.map((topic) => topic.asked).join(' or ');
     // Only a character who holds the item in its own `knows` takes it by an item: common knowledge
@@ -2456,7 +2468,7 @@ export function referrals(content: Content, state: GameState, character: string)
     if (known.includes(k.id)) return [];
     const holder = pointsTo(content, state, character, k);
     if (holder === undefined) return [];
-    const asked = open.filter((topic) => k.answers.includes(topic.id as GoalId));
+    const asked = askedFor(content, open, k);
     if (asked.length === 0) return [];
     const questions = asked.map((topic) => topic.asked).join(' or ');
     const line = referLine(content, state, k, holder);

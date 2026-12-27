@@ -196,6 +196,11 @@ Every shown goal not reached SHALL be a topic the player can ask any character a
 - WHEN the character judges it asked in a conversation, or the player asks about the goal (its `ask` words, or its name as a question: "How do I <goal>?") without the AI
 - THEN the character says the item's line, the item is known and its effects run
 
+#### Scenario: A clue with a question of its own
+- GIVEN a knowledge item that answers both a goal and one or more questions
+- WHEN none of those questions is open, not yet or no longer
+- THEN no character offers the item for the goal either
+
 #### Scenario: Asking someone who can't help
 - GIVEN an open goal and a character with no knowledge, trigger or hints for it, and no one to point the cat to ("Knowledge spread around town")
 - THEN no offer asks about it, and the character's prompt doesn't list it
@@ -943,6 +948,7 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - GIVEN the player selects "Offline" under "Character AI" in the Settings menu
 - WHEN the player talks to a character
 - THEN no AI is asked: the character opens with its written line for where the story is (the stage whose conditions hold, most particular first), the cat's replies are the written questions, each answered by its written reply and not offered again in that conversation, and a goodbye
+- AND on a later visit a question already answered is offered again only once nothing new is left to ask, or when its reply has changed or gives something
 - AND what moves the story on is offered as the game's own buttons (Show, Ask for, deals, answers, hints), as when the AI can't answer, without saying anything went wrong
 - AND songs, the week's news and a board's story are the game's own, as when the AI can't answer
 - AND a question still on a button is answered with its own reply, even once the reply before it moved the story to another stage of the chat

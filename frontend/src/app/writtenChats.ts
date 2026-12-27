@@ -74,11 +74,14 @@ export interface WrittenChatsBackend extends DialogueBackend {
   current(): Promise<WrittenChats>;
   /** A stage edited in dev mode and saved to Annie (app/chatEdits.ts) plays from now on, without a reload. */
   rewrite(character: string, stage: ChatStage): void;
+  /** Dev mode stepped back in the game: what was heard in earlier conversations is forgotten, so an undone chat plays again. */
+  forget(): void;
 }
 
 /**
  * `asked` holds what was asked in each character's conversation (the story's own questions by trigger,
- * with their words under `<character>/story`), and `offered` the questions on its
+ * with their words under `<character>/story`, and what was heard in all of them under
+ * `<character>/heard`), and `offered` the questions on its
  * buttons since its last turn; the playtest harness keeps both between its commands.
  */
 export function writtenChats(
@@ -97,6 +100,13 @@ export function writtenChats(
   };
   /** The words of the story's own questions among them, kept beside them in `asked`. */
   const storyDone = (character: string) => done(`${character}/story`);
+  /**
+   * The questions answered so far in any conversation with the character, each with its reply: not
+   * offered again on a later visit while there is something new to ask, or the reply has changed
+   * (play-test 2026-12-27: the same questions came back at every visit).
+   */
+  const heard = (character: string) => done(`${character}/heard`);
+  const heardKey = (topic: ChatTopic) => `${topic.ask}\n${topic.reply}`;
   /**
    * What the cat can say that sets one of the character's triggers off (an answer, or a trigger
    * with `ask`) and the line it says for it: asked in the chat, like the AI's triggers, so the
@@ -131,7 +141,9 @@ export function writtenChats(
       const again = [...asks, ...left.map((t) => t.ask)].some((ask) => alike(ask, topic.ask));
       if (topic.gives || !(story || again)) left.push(topic);
     }
-    const shown = new Set(left.slice(0, CHAT_TOPICS_SHOWN));
+    const fresh = left.filter((t) => t.gives || !heard(character).has(heardKey(t)));
+    // With nothing new to ask, a clue can be asked for again.
+    const shown = new Set((fresh.length > 0 || open.length > 0 ? fresh : left).slice(0, CHAT_TOPICS_SHOWN));
     offered.set(character, [...shown]);
     return [
       ...open.map((s) => ({ text: s.text, ...(s.gossip && { gossip: true }) })),
@@ -172,6 +184,9 @@ export function writtenChats(
         return { chats: { ...chats, [character]: next } };
       });
     },
+    forget() {
+      for (const [key, questions] of asked) if (key.endsWith('/heard')) questions.clear();
+    },
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);
       loaded ??= load();
@@ -191,7 +206,10 @@ export function writtenChats(
         const written = writtenAnswer(chats, character, saying.text, saying.trigger);
         done(character).add(saying.trigger);
         storyDone(character).add(saying.text);
-        if (written) done(character).add(written.ask);
+        if (written) {
+          done(character).add(written.ask);
+          heard(character).add(heardKey(written));
+        }
         return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       // The reply before may have moved the story to another stage: a question still on a button is answered all the same.
@@ -199,6 +217,7 @@ export function writtenChats(
       // The line the cat walked up with starts the chat: the opening answers it.
       if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
       done(character).add(topic.ask);
+      heard(character).add(heardKey(topic));
       return { ...answer(topic.reply, character, now.topics, stay === true, topic.ends), ...(topic.gives && { gives: topic.gives }) };
     },
   };

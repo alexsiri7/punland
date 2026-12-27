@@ -63,8 +63,27 @@ describe('Written chats', () => {
     expect(second?.options).toEqual([{ text: 'See you around.', leave: true }]);
     expect(backend.turn).not.toHaveBeenCalled();
     expect(await offline.compose!([], {} as never)).toBeNull();
-    // A new conversation offers the questions again.
+    // With nothing new to ask, a new conversation offers the questions again.
     expect((await offline.turn('cop', null, []))?.options).toHaveLength(2);
+  });
+
+  it('leaves out on a later visit what was already answered, while there is something new to ask', async () => {
+    const own = (topics: WrittenChats['chats'][string][number]['topics']): WrittenChats => ({ chats: { cop: [{ id: 'base', opening: 'Evening.', topics }] } });
+    const beat = { ask: 'How is the beat?', reply: 'Beet as ever.' };
+    const who = { ask: 'Who are you?', reply: 'The law, son.' };
+    const offline = writtenChats({ content, state: newGame(content), offers: () => [] }, online(), () => true, async () => own([who, beat]));
+    const visit = async () => (await offline.turn('cop', null, []))!.options.filter((o) => !o.leave).map((o) => o.text);
+    await visit();
+    await offline.turn('cop', who.ask, []);
+    expect(await visit()).toEqual([beat.ask]);
+    await offline.turn('cop', beat.ask, []);
+    expect(await visit()).toEqual([who.ask, beat.ask]);
+    // A reply that has changed is worth asking for again.
+    offline.rewrite('cop', { id: 'base', opening: 'Evening.', topics: [who, { ...beat, reply: 'Quiet, now.' }] });
+    expect(await visit()).toEqual([beat.ask]);
+    // Dev mode stepped back: nothing was heard.
+    offline.forget();
+    expect(await visit()).toEqual([who.ask, beat.ask]);
   });
 
   it('says nothing until the player picks one of the chat\'s own questions (dialogue spec, "Starting a written chat")', async () => {
