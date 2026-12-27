@@ -52,6 +52,16 @@
       "text": "You judge a song only once you have heard it: a musician's word about a song he has written never earns your yes, and neither does humming or a ditty made up on the spot, but the new song he has brought you, sung to you and sworn to be his own, does."
     }
   ],
+  "mustNotReveal": [
+    {
+      "when": [
+        {
+          "act": "1"
+        }
+      ],
+      "text": "what Sheryl Caw or Russell Caw want from the cat: you speak only for yourself, never guess, and if he asks, tell him to ask them"
+    }
+  ],
   "brief": [
     {
       "line": "No crow has told this new cat how it works here yet. As soon as he talks about playing, the stage or the crows, and before you set your own condition, tell him gloomily, in your own words: all three of you must agree before anyone plays. Introduce yourself and name the other two, Sheryl Caw and Russell Caw, and warn him that convincing all three has never been done quickly.",

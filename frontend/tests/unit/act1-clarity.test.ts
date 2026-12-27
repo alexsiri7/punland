@@ -183,7 +183,7 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(butterLines.some((l) => /got my butter/i.test(l))).toBe(false);
   });
 
-  it('renames bathroom.last-stall-open to prompt shutting the door and mentions it after flushing', () => {
+  it('renames bathroom.last-stall-open after flushing, and leaves shutting it to the player', () => {
     const base = newGame(content);
     const stall = content.rooms.bathroom!.hotspots.find((h) => h.id === 'last-stall-open')!;
     const preFlush: GameState = {
@@ -210,7 +210,8 @@ describe('Act 1 clarity and hinting upgrades', () => {
     ]);
     const said = events.flatMap((e) => (e.type === 'said' ? [e.line] : []));
     expect(state.flags['stall-broken']).toBe(true);
-    expect(said.some((l) => /shut the stall door/i.test(l))).toBe(true);
+    // The room shows the open stall: Paws doesn't announce the next step (Alex 2026-12-27).
+    expect(said.some((l) => /shut|mop/i.test(l))).toBe(false);
     expect(hotspotName(content, state, stall)).toBe('Open stall door');
   });
 
@@ -330,20 +331,18 @@ describe('Act 1 clarity and hinting upgrades', () => {
     expect(qIds(eggHiccups)).not.toContain('where-egg');
     expect(qIds(eggHiccups)).toContain('cure-hiccups');
 
-    // 3. Cheese chain: where-cheese -> coop-out-of-cheese -> who-has-cheese -> gordon-has-cheese -> how-unlock-cheese.
+    // 3. Cheese chain: where-cheese -> coop-out-of-cheese -> who-has-cheese, and nobody is asked how the chef's cheese comes unlocked (Alex 2026-12-27).
     const cheeseStart: GameState = { ...base, act: '1', addedGoals: [...parents, 'bring-cheese'] };
     expect(qIds(cheeseStart)).toContain('where-cheese');
     expect(qIds(cheeseStart)).not.toContain('who-has-cheese');
     const coopOut: GameState = { ...cheeseStart, known: ['coop-out-of-cheese'] };
     expect(qIds(coopOut)).toContain('who-has-cheese');
-    expect(qIds(coopOut)).not.toContain('how-unlock-cheese');
     const gordonHas: GameState = { ...coopOut, known: ['coop-out-of-cheese', 'gordon-has-cheese'] };
-    expect(qIds(gordonHas)).toContain('how-unlock-cheese');
+    expect(qIds(gordonHas).filter((id) => id.includes('cheese'))).toEqual([]);
 
-    // 4. Guitar string chain: strings-sold-out -> strong-as-wire -> mayor-mane-rumor.
+    // 4. Nobody in town talks of the Mayor's mane as a string: finding out is the puzzle (Alex 2026-12-27).
     const soldOut: GameState = { ...base, act: '1', addedGoals: [...parents, 'new-string'], known: ['strings-sold-out'] };
-    expect(qIds(soldOut)).toContain('strong-as-wire');
-    const maneRumor: GameState = { ...soldOut, known: ['strings-sold-out', 'mayor-mane-rumor'] };
-    expect(qIds(maneRumor)).not.toContain('strong-as-wire');
+    expect(openQuestions(content, soldOut).filter((q) => /wire/i.test(q.text))).toEqual([]);
+    expect(Object.values(content.knowledge).filter((k) => k.answers.length > 0 && /\bmane\b/i.test(`${k.fact} ${k.line ?? ''}`)).map((k) => k.id)).toEqual([]);
   });
 });

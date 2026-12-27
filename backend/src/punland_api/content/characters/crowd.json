@@ -25,6 +25,24 @@
       "acts": [
         "star"
       ]
+    },
+    {
+      "id": "mayor-mane-rumor",
+      "answers": [
+        "strong-as-wire"
+      ],
+      "fact": "Cut: nobody in Punland talks about this.",
+      "line": "Couldn't say.",
+      "spread": true
+    },
+    {
+      "id": "gordon-munchies",
+      "answers": [
+        "how-unlock-cheese"
+      ],
+      "fact": "Cut: nobody in Punland talks about this.",
+      "line": "Couldn't say.",
+      "spread": true
     }
   ],
   "questions": [

@@ -537,10 +537,6 @@
         "opening": "Amps humming, bathroom gleaming, and Gordon says the omelette passed, which he never does. Something you want to ask me?",
         "topics": [
           {
-            "ask": "Does Gordon really never say that to anyone?",
-            "reply": "Never. Last lad got a long stare and a sprout, so you've either charmed him or frightened him, and I'll take either."
-          },
-          {
             "ask": "Why do you keep polishing glasses that are already clean?",
             "reply": "It gives my paws something to do while I hear everyone's story twice, and a clean glass is just one waiting for a worse night."
           },
@@ -1834,10 +1830,6 @@
         "opening": "Evening. You've the look of a cat who's after something cold from the fridge.",
         "topics": [
           {
-            "ask": "Could I get a Milktini for Gordon's omelette?",
-            "reply": "Gladly, here's a full one for the kitchen. It's the only real dairy left in town."
-          },
-          {
             "ask": "What's Gordon like to work with in the kitchen?",
             "reply": "He shouts at the eggs mostly, and honestly the eggs take it better than the staff do."
           },
@@ -3061,7 +3053,7 @@
         "topics": [
           {
             "ask": "What's growing on your rind?",
-            "reply": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me — a bag's yours, brother."
+            "reply": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me, brother."
           }
         ]
       },
@@ -4236,11 +4228,6 @@
           {
             "ask": "Hi, I'm Paws Anka, and I want to be a star!",
             "reply": "Are you sure, kid? You don't look too bright."
-          },
-          {
-            "ask": "Where do bands play in this town?",
-            "reply": "Musicians? The music lot all go to The Three Crows. Pub up the road. You turn left... no, right... oh drat. Here, hand me a map.",
-            "ends": true
           },
           {
             "ask": "Excuse me, are you a beetroot?",
@@ -6062,7 +6049,7 @@
         "topics": [
           {
             "ask": "What exactly goes in this omelette?",
-            "reply": "An egg, fresh herbs, real milk, and a clean plate, you daft cat; the butter's in my pantry, so hands off the rest.",
+            "reply": "An egg, fresh herbs and real milk, you daft cat; the butter's in my pantry, so hands off the rest.",
             "when": [
               {
                 "not": {
@@ -6328,10 +6315,6 @@
                 }
               }
             ]
-          },
-          {
-            "ask": "Where do I get fresh herbs around here?",
-            "reply": "Go to the Co-op - they should have everything you can't find in the pantry."
           }
         ]
       },
@@ -6981,7 +6964,12 @@
           },
           {
             "ask": "You seem really bothered about the egg shelf.",
-            "reply": "Sweet dreams are made of these, and today the shelf is empty, which I call a scandal."
+            "reply": "Sweet dreams are made of these, and today the shelf is empty, which I call a scandal.",
+            "when": [
+              {
+                "known": "eggy-hiccups"
+              }
+            ]
           },
           {
             "ask": "Is that a drip I can hear somewhere?",
@@ -9366,7 +9354,19 @@
         "topics": [
           {
             "ask": "Can I rent the room on credit?",
-            "reply": "My heart says yes, my ledger says come back when someone's paying you."
+            "reply": "My heart says yes, my ledger says come back when someone's paying you.",
+            "when": [
+              {
+                "any": [
+                  {
+                    "known": "landlord-own"
+                  },
+                  {
+                    "known": "landlord-coop"
+                  }
+                ]
+              }
+            ]
           },
           {
             "ask": "What's Gutter Lane like?",
@@ -10086,6 +10086,9 @@
             "when": [
               {
                 "shown": "get-approval"
+              },
+              {
+                "shown": "get-address"
               }
             ]
           },
@@ -12331,7 +12334,7 @@
         "opening": "Afternoon, friend. Dry chips again — I'd pop into the Co-op for vinegar, only they banned foxes now.",
         "topics": [
           {
-            "ask": "Will you come into the Co-op with me?",
+            "ask": "Do you miss the Co-op?",
             "reply": "They banned foxes now! There's a big NO FOXES sign right outside the Co-op door. Not risking it for a sachet of vinegar."
           },
           {
@@ -12584,10 +12587,6 @@
                 }
               }
             ]
-          },
-          {
-            "ask": "Why did they ban foxes from the Co-op?",
-            "reply": "One misunderstanding near the poultry aisle and suddenly we're all barred. I only wanted malt vinegar!"
           }
         ]
       },
@@ -13421,10 +13420,6 @@
             "reply": "Raven. It was a raven, and I will thank you never to confuse the two, with a sigh like this one."
           },
           {
-            "ask": "You look like you're writing something. What is it?",
-            "reply": "A poem about this pub, and no, you may not read a line of it, nevermore."
-          },
-          {
             "ask": "What's the story with you and your sister?",
             "reply": "Sheryl and I bicker like an old married couple, except nobody ever promised me cake."
           },
@@ -13795,7 +13790,14 @@
           },
           {
             "ask": "Why is there a mirror with lightbulbs behind the bar?",
-            "reply": "That's my dressing-room mirror, darling, because a girl should never be caught in bad light."
+            "reply": "That's my dressing-room mirror, darling, because a girl should never be caught in bad light.",
+            "when": [
+              {
+                "not": {
+                  "act": "1"
+                }
+              }
+            ]
           },
           {
             "ask": "Did you ever perform yourself?",
@@ -13829,10 +13831,6 @@
           {
             "ask": "Do you work here?",
             "reply": "Work? Darling, I run the place from behind this bar, and I do it with far better plumage than anyone else in Punland."
-          },
-          {
-            "ask": "What's the big mirror with the lightbulbs for?",
-            "reply": "That's my dressing-room mirror, sweetheart, and it reminds me every evening that someone in this pub has to sparkle."
           },
           {
             "ask": "Were you ever a singer yourself?",
@@ -14001,10 +13999,6 @@
           {
             "ask": "Do you ever turn those mirror bulbs off?",
             "reply": "Only when the pub closes. Even then I leave two on, just in case."
-          },
-          {
-            "ask": "What was the famous swan like?",
-            "reply": "Loud. Terrible posture. Still, great acoustics."
           },
           {
             "ask": "What's the stage downstairs like?",
@@ -14642,10 +14636,6 @@
           {
             "ask": "How does she sound?",
             "reply": "Better than she ever has, love, and I tuned her by ear, same as I was taught. Strung with the Mayor's hair and singing like a dream."
-          },
-          {
-            "ask": "Does it matter what kind of money I pay with?",
-            "reply": "Money's money, love, and I never ask where a note's been. Twenty Punds and no questions from me."
           }
         ]
       },
@@ -17003,10 +16993,6 @@
           {
             "ask": "What's your story? You seem like a performer.",
             "reply": "I grew up in a turnip field by the motorway, singing at the lorries, and I've sung my way through more jobs than anyone in Punland."
-          },
-          {
-            "ask": "Why did you start selling tea here?",
-            "reply": "I left a rotten swede of a husband, took one teapot and one kiosk, and I've been rolling on the river of tea ever since."
           }
         ]
       },

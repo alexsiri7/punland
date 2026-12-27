@@ -22,6 +22,37 @@
         }
       ],
       "text": "your name: you keep it to yourself; never tell the cat your name, and if he asks, change the subject with a smile"
+    },
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "flag": "chef-briefed"
+        },
+        {
+          "not": {
+            "goal": "cook-for-chef"
+          }
+        }
+      ],
+      "text": "who might have an egg, herbs, butter or milk: you don't know. Say you only do drinks, and name nobody, not even one of the regulars, however much he asks"
+    },
+    {
+      "when": [
+        {
+          "any": [
+            {
+              "act": "1"
+            },
+            {
+              "act": "2"
+            }
+          ]
+        }
+      ],
+      "text": "your house Milktini as an answer when he asks for milk: tell him there's no milk behind the bar, the cows are on strike, and leave it there. Only when he asks for a Milktini by name, or about the specials board, do you talk about it"
     }
   ],
   "brief": [
@@ -1604,16 +1635,6 @@
       ],
       "fact": "Punland's musicians hang around the pub, the High Street, the music shop, the Co-op, and the coach station. Don't give a step-by-step shopping list or tell the cat who to recruit first.",
       "line": "Musicians? Half of 'em drink right here. The rest drift between the High Street, the music shop, the Co-op, and the coach station.",
-      "spread": true
-    },
-    {
-      "id": "gordon-munchies",
-      "answers": [
-        "how-unlock-cheese",
-        "bring-cheese"
-      ],
-      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
-      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
       "spread": true
     },
     {

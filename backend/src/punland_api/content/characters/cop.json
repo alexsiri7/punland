@@ -81,7 +81,7 @@
       ]
     },
     {
-      "line": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along.",
+      "line": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again, and never offer to mark another place on it. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along.",
       "when": [
         {
           "flag": "crows-marked"
@@ -135,6 +135,21 @@
         },
         {
           "has": "incognito-glasses"
+        }
+      ]
+    },
+    {
+      "line": "The Three Crows is the only place you ever mark on the cat's map. Never offer or promise to mark another one, the music shop included.",
+      "when": [
+        {
+          "not": {
+            "flag": "crows-marked"
+          }
+        },
+        {
+          "not": {
+            "act": "3"
+          }
         }
       ]
     }

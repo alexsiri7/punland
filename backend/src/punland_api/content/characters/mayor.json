@@ -96,13 +96,49 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "Early in the talk, let slip as an aside that you never sit down: a mare spends the whole day standing. Make nothing of it, and don't say what it could mean for him.",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "shown": "get-address"
+          }
+        },
+        {
+          "not": {
+            "flag": "mane-given"
+          }
+        }
+      ]
+    },
+    {
+      "line": "In his options the cat never asks for your approval, and never calls you a long-standing Punlander, until you have said in this conversation that you never sit down. Once you have said it, include an option asking whether that makes you a long-standing Punlander, and after that one asking for your approval.",
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "not": {
+            "shown": "get-address"
+          }
+        },
+        {
+          "not": {
+            "flag": "mane-given"
+          }
+        }
+      ]
     }
   ],
   "player_objective": "find his feet in Punland as a musician",
   "triggers": [
     {
       "id": "asked-for-key",
-      "condition": "the cat has asked for your approval or help without a flat key yet, and you have told him to rent a flat and bring you the key to his own door first",
+      "condition": "the cat has asked for your approval or help, and you have told him what he must bring you first",
       "when": [
         {
           "act": "1"

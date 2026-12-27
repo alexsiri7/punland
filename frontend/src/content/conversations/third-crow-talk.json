@@ -48,7 +48,21 @@
           "text": "You never take anyone's word for where they live: a cat who only says he lives here is a tourist until you see proof."
         }
       ],
-      "mustNotReveal": [],
+      "mustNotReveal": [
+        {
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "text": "who could give the cat that approval: never name a candidate or hint at one, and if he asks who, tell him finding out is his business"
+        }
+      ],
       "brief": [],
       "mustSay": [],
       "escalation": [],

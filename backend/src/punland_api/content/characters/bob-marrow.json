@@ -25,7 +25,7 @@
   ],
   "brief": [
     {
-      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map.",
+      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you on the High Street — provided they've got a working guitar AND a Punland busking permit from City Hall. That bag is a surprise: never say it's what he'd get for jamming, even if he asks what's in it for him. If the cat wants to busk or jam and hasn't been to City Hall yet, tell him he needs a busking permit from City Hall and mark City Hall on his map.",
       "when": [
         {
           "act": "1"
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you.",
+      "line": "Fresh herbs grow all over your rind: basil, thyme, a bit of mint. You give a bag of them to anyone who jams a song with you. That bag is a surprise: never say it's what he'd get for jamming, even if he asks what's in it for him. The cat has a working guitar. If he doesn't have a busking permit yet, tell him he needs a busking permit from City Hall and mark City Hall on his map. Once he has his busking permit, invite him to jam at the pitch right beside you.",
       "when": [
         {
           "act": "1"
@@ -287,8 +287,8 @@
         "ask-bob-herbs",
         "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow right on Bob Marrow. If the cat has a Punland busking permit from City Hall and a working guitar, and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
-      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch — a bag's yours.",
+      "fact": "Fresh herbs grow right on Bob Marrow. Asked for some, he tells the cat to get a Punland busking permit from City Hall, bring a guitar that plays, and jam a tune with him at the High Street busking pitch. He never says the herbs are what the cat gets for it: asked what's in it for him, he says the music is.",
+      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch.",
       "spread": true
     },
     {
@@ -317,16 +317,6 @@
       ],
       "fact": "Bob Marrow plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
       "line": "Bark? Changed dog, man. Used to sing about bins and lamp posts. Now it's all heart, and better every week. Tonight we play the Holding Pen, a brand-new song, and none of us have heard a note. And he's got a sweet rehearsal room in his flat, they say. Never once let us near it.",
-      "spread": true
-    },
-    {
-      "id": "mayor-mane-rumor",
-      "answers": [
-        "strong-as-wire",
-        "new-string"
-      ],
-      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
       "spread": true
     },
     {

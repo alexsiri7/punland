@@ -289,40 +289,17 @@
           "act": "1"
         },
         {
-          "shown": "new-string"
-        },
-        {
-          "known": "strings-sold-out"
+          "flag": "mayor-lead"
         },
         {
           "not": {
-            "flag": "mane-plucked"
-          }
-        },
-        {
-          "not": {
-            "goal": "new-string"
-          }
-        },
-        {
-          "not": {
-            "known": "mayor-mane-rumor"
+            "flag": "mayor-lead"
           }
         }
       ],
       "closesWhen": [
         {
-          "any": [
-            {
-              "flag": "mane-plucked"
-            },
-            {
-              "goal": "new-string"
-            },
-            {
-              "known": "mayor-mane-rumor"
-            }
-          ]
+          "act": "1"
         }
       ]
     },
@@ -421,48 +398,17 @@
           "act": "1"
         },
         {
-          "shown": "bring-cheese"
-        },
-        {
-          "known": "gordon-has-cheese"
+          "flag": "mayor-lead"
         },
         {
           "not": {
-            "flag": "cheese-unchained"
-          }
-        },
-        {
-          "not": {
-            "has": "cheese"
-          }
-        },
-        {
-          "not": {
-            "goal": "bring-cheese"
-          }
-        },
-        {
-          "not": {
-            "known": "gordon-munchies"
+            "flag": "mayor-lead"
           }
         }
       ],
       "closesWhen": [
         {
-          "any": [
-            {
-              "flag": "cheese-unchained"
-            },
-            {
-              "has": "cheese"
-            },
-            {
-              "goal": "bring-cheese"
-            },
-            {
-              "known": "gordon-munchies"
-            }
-          ]
+          "act": "1"
         }
       ]
     },
@@ -1298,7 +1244,7 @@
     {
       "id": "bob-grows-herbs",
       "answers": [],
-      "fact": "Herbs grow on Bob Marrow, and he gives them to anyone who jams with him.",
+      "fact": "Herbs grow on Bob Marrow.",
       "mentions": [
         "grown on me",
         "grow on him",
@@ -1429,8 +1375,8 @@
         "ask-bob-herbs",
         "cook-for-chef"
       ],
-      "fact": "Fresh herbs grow right on Bob Marrow. If the cat has a Punland busking permit from City Hall and a working guitar, and jams a song with him at the High Street busking pitch, he'll give him a bag of fresh herbs.",
-      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch — a bag's yours.",
+      "fact": "Fresh herbs grow right on Bob Marrow. Asked for some, he tells the cat to get a Punland busking permit from City Hall, bring a guitar that plays, and jam a tune with him at the High Street busking pitch. He never says the herbs are what the cat gets for it: asked what's in it for him, he says the music is.",
+      "line": "Herbs? They grow right on me, brother. Get a busking permit from City Hall, bring a guitar that plays, and jam a tune with me at the pitch.",
       "effects": [
         {
           "learn": "bob-grows-herbs"
@@ -2116,51 +2062,31 @@
     {
       "id": "mayor-mane-rumor",
       "answers": [
-        "strong-as-wire",
-        "new-string"
+        "strong-as-wire"
       ],
-      "fact": "Local gossip says a single hair from the Mayor's famous golden mane is strong enough to tow a bus.",
-      "line": "Strong as wire? Folks say a single hair from the Mayor's golden mane could tow a bus. Won't let anyone near it, mind.",
+      "fact": "Cut: nobody in Punland talks about this.",
+      "line": "Couldn't say.",
       "spread": {
         "among": [
-          "snoop-hog",
-          "tina-turnip",
-          "bruce-sproutsteen",
-          "bob-marrow",
-          "baa-no",
-          "bug-walker",
-          "pub-regular-badger",
-          "pub-regular-fox",
-          "pub-regular-leek",
-          "dolly-partridge",
-          "melonia",
-          "coop-shopper-onion"
+          "crowd"
         ],
-        "holders": 6,
-        "pointers": 6,
-        "refer": "Something strong as wire? Couldn't say, love. Ask {name} — they know all the town gossip. Try {where}."
+        "holders": 1,
+        "pointers": 0
       }
     },
     {
       "id": "gordon-munchies",
       "answers": [
-        "how-unlock-cheese",
-        "bring-cheese"
+        "how-unlock-cheese"
       ],
-      "fact": "Chef Gordon never hands over his pantry padlock key — the only time regulars have ever seen him touch that cheese bell is when he gets a sudden late-night craving and forgets to lock it back up. NEVER tell the cat to feed him herbs or cook an omelette to unlock it.",
-      "line": "Nobody gets that padlock key off Gordon. Only time he ever touches that cheese is when a sudden craving hits him — and he's hopeless at locking up after.",
+      "fact": "Cut: nobody in Punland talks about this.",
+      "line": "Couldn't say.",
       "spread": {
         "among": [
-          "pub-regular-badger",
-          "pub-regular-fox",
-          "pub-regular-leek",
-          "dolly-partridge",
-          "melonia",
-          "bartender"
+          "crowd"
         ],
-        "holders": 3,
-        "pointers": 2,
-        "refer": "Gordon's cheese? Ask {name}, they've seen him guard that pantry. Try {where}."
+        "holders": 1,
+        "pointers": 0
       }
     },
     {
