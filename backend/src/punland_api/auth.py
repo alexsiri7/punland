@@ -291,7 +291,10 @@ class GoogleCode:
         if res.status_code != 200:
             # invalid_grant and the like: a used, expired or forged code.
             raise InvalidToken(f"code refused ({res.status_code})")
-        token = res.json().get("id_token")
+        try:
+            token = res.json().get("id_token")
+        except (ValueError, AttributeError) as error:
+            raise Unavailable("google token endpoint answered no JSON object") from error
         if not isinstance(token, str):
             raise InvalidToken("no id_token")
         return token
