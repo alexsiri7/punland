@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { bandPage } from '../../src/app/game';
-import { loadContent } from '../../src/content';
-import { type Command, type GameState, newGame } from '../../src/domain';
-import { apply, isPresent } from '../../src/rules';
+import { bandPage } from '../../../src/app/game';
+import { loadContent } from '../../../src/content';
+import { type Command, type GameState, newGame } from '../../../src/domain';
+import { apply, isPresent } from '../../../src/rules';
 
 const content = loadContent();
 

@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { GameSession } from '../../src/app/session';
-import { CROWD_LOOK_MS, stageBand } from '../../src/app/stage';
-import { loadContent } from '../../src/content';
-import { type FloorPoint, type GameState, newGame } from '../../src/domain';
-import { isPresent } from '../../src/rules';
+import { GameSession } from '../../../src/app/session';
+import { CROWD_LOOK_MS, stageBand } from '../../../src/app/stage';
+import { loadContent } from '../../../src/content';
+import { type FloorPoint, type GameState, newGame } from '../../../src/domain';
+import { isPresent } from '../../../src/rules';
 
 const content = loadContent();
 const HENS = ['henny-lennox', 'cluck-berry', 'egg-sheeran', 'eggy-pop'];

@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { type GameState, newGame } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import { type GameState, newGame } from '../../../src/domain';
+import { apply } from '../../../src/rules';
 
 // Dev-site report, 2026-12-27: Mr Badger stands right in front of the Holding Pen's stairs on Bark's night.
 

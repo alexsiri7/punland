@@ -1,9 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import shipped from '../../src/content/chats.json';
-import { chatNow, type Command, type GameState, newGame, type WrittenChats } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import shipped from '../../../src/content/chats.json';
+import { chatNow, type Command, type GameState, newGame, type WrittenChats } from '../../../src/domain';
+import { apply } from '../../../src/rules';
 
 const content = loadContent();
 const WRITTEN_CHATS = shipped as WrittenChats;
