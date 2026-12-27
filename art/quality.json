@@ -1170,6 +1170,11 @@
       "status": "passed",
       "date": "2026-12-27",
       "previews": "docs/screenshots/blender/greenroom"
+    },
+    "scene/band-stage": {
+      "status": "passed",
+      "date": "2026-12-27",
+      "previews": "docs/screenshots/blender/band-stage"
     }
   }
 }

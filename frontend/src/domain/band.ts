@@ -1,4 +1,5 @@
 import type { Condition, Content, Plays, StageClip } from './content';
+import type { FloorPoint } from './geometry';
 
 /** Minimum and maximum length of a band name after trimming (schema 1.50, #602). */
 export const BAND_NAME_MIN = 1;
@@ -146,6 +147,24 @@ export const STAGE_SLOT_LABELS: Readonly<Record<StageSlot, string>> = {
   'back-center': 'Back Center',
   'back-right': 'Back Right',
 };
+
+/** Room id of the physical 3D Band Stage in the Online World. */
+export const BAND_STAGE_ROOM = 'band-stage' as const;
+
+/** Exact floor coordinates (metres, `y` = scene `z`) of each physical stage spot in `scene/band-stage`. */
+export const STAGE_SPOT_COORDS: Readonly<Record<StageSlot, FloorPoint>> = {
+  'front-left': { x: -1.85, y: -1.2 },
+  'front-center': { x: 0, y: -1.1 },
+  'front-right': { x: 1.85, y: -1.2 },
+  'back-left': { x: -2.05, y: -2.35 },
+  'back-center': { x: 0, y: -2.45 },
+  'back-right': { x: 2.05, y: -2.35 },
+};
+
+/** Hotspot / scene-node id (`hit_slot-*`) for a physical stage spot in `scene/band-stage`. */
+export function stageSlotHotspotId(slot: StageSlot): string {
+  return `slot-${slot}`;
+}
 
 /** Default fill priority when assigning stage positions to performers without a saved slot. */
 const STAGE_SLOT_PRIORITY: readonly StageSlot[] = [

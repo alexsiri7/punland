@@ -6,6 +6,7 @@ import { OFFLINE_CHATS } from './characterAi';
 import { sounds } from '../assets/sounds';
 import {
   allHold,
+  BAND_STAGE_ROOM,
   type CharacterId,
   type Content,
   DOOR_MS,
@@ -22,6 +23,8 @@ import {
   type Pose,
   placedAt,
   PROTAGONIST_STAGE_ID,
+  resolveStagePositions,
+  STAGE_SPOT_COORDS,
   stageClip,
   statValue,
   isScenery,
@@ -88,6 +91,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
   const { content, state } = session;
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
+  const stagePositions =
+    state.room === BAND_STAGE_ROOM ? resolveStagePositions(state.band, state.bandPositions) : null;
   return {
     room: state.room,
     model: current.model,
@@ -102,7 +107,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible, ...(isScenery(h) && { scenery: true as const }) };
       const model = h.memoryModel ?? (content.characters[target.entity] ?? content.objects[target.entity])?.model;
       if (!model) throw new Error(`entity "${target.entity}" is not in the content`);
-      const at = placedAt(state, state.room, h.id, target.at);
+      const stageSlot = stagePositions && Object.hasOwn(stagePositions, target.entity) ? stagePositions[target.entity] : undefined;
+      const at = stageSlot ? { ...STAGE_SPOT_COORDS[stageSlot] } : placedAt(state, state.room, h.id, target.at);
       const isMemoryCharacter =
         h.memory !== undefined &&
         (h.memoryModel !== undefined
@@ -436,13 +442,54 @@ export async function playGame(
     else if (event.type === 'wore' || event.type === 'tookOff') {
       renderer.setWorn(event.worn);
     }
-    // The feed scene's `band-name` banner shows the player's band name (schema 1.50).
+  // The feed scene's `band-name` banner shows the player's band name (schema 1.50).
     else if (event.type === 'bandNamed') {
       renderer.setBandName?.(event.name);
+    }
+    // Physical 3D Band Stage: bandmates walk between spots and switch live instrument animations!
+    if (session.state.room === BAND_STAGE_ROOM) {
+      if (event.type === 'bandPositionChanged') {
+        const nextPositions = resolveStagePositions(session.state.band, session.state.bandPositions);
+        const moveActor = (id: string) => {
+          const toSlot = nextPositions[id];
+          if (!toSlot) return;
+          const to = STAGE_SPOT_COORDS[toSlot];
+          if (id === PROTAGONIST_STAGE_ID) {
+            queueMicrotask(() => {
+              if (session.state.room === BAND_STAGE_ROOM) session.dispatch({ type: 'walk', to });
+            });
+            return;
+          }
+          const fromSlot = lastStagePositions[id];
+          const from = fromSlot ? STAGE_SPOT_COORDS[fromSlot] : to;
+          const ms = Math.max(320, easedMs(groundLength(from, [to]), NPC_PACE));
+          renderer.moveEntity(id, from, to, ms);
+          renderer.setFacing(id, 'camera');
+        };
+        moveActor(event.member);
+        if (event.swapped) moveActor(event.swapped);
+        lastStagePositions = nextPositions;
+      } else if (event.type === 'joinedBand') {
+        const clip = stageClip(session.content, session.state.band, event.character);
+        renderer.perform?.(event.character, clip ?? null);
+        renderer.play(event.character, clip ?? 'idle');
+        renderer.setExpression(event.character, 'neutral');
+        renderer.gesture?.(event.character, 'nod');
+        lastStagePositions = resolveStagePositions(session.state.band, session.state.bandPositions);
+      } else if (event.type === 'bandInstrumentRejected') {
+        renderer.setExpression(event.character, 'surprised');
+        renderer.gesture?.(event.character, 'headshake');
+      } else if (event.type === 'leftBand') {
+        lastStagePositions = resolveStagePositions(session.state.band, session.state.bandPositions);
+      }
+    }
+    if (event.type === 'roomChanged') {
+      lastStagePositions = resolveStagePositions(session.state.band, session.state.bandPositions);
     }
     // What the room's characters have on follows the story (schema 1.97): the key gone from round his neck.
     if (event.type !== 'roomChanged') updateWorn();
   });
+  let lastStagePositions = resolveStagePositions(session.state.band, session.state.bandPositions);
   /** What each character with `wears` had on when last told to the renderer, by hotspot. */
   let worn = new Map<string, string>();
   const updateWorn = () => {

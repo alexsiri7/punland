@@ -27,6 +27,10 @@ describe('keeping a talking distance', () => {
         'band-jimi-hendricks', 'band-bob-marrow', 'band-ozzy-owlsbourne', 'band-elvis-parsley',
         'band-kurt-cobbain', 'band-frank-sinatrout', 'band-mariah-carrot', 'band-hare-styles',
       ],
+      'band-stage': [
+        'elvis-parsley', 'frank-sinatrout', 'bob-marrow', 'hare-styles',
+        'mariah-carrot', 'kurt-cobbain', 'jimi-hendricks', 'ozzy-owlsbourne',
+      ],
       'bathroom': ['starchy', 'husk', 'song-master'],
       'co-op': [
         'bark-checkout', 'fox-in-coop', 'song-master', 'hare-styles', 'ask-hare-styles', 'starchy-with-me',

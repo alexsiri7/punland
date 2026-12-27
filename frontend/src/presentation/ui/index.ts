@@ -294,7 +294,7 @@ export function mountUi(
   const strings = createStringsView(doc, session, undefined, dialogue);
   const weekResults = createWeekResultsView(doc, session, dialogue);
   const bandName = createBandNamePrompt(doc, session);
-  const bandLineup = createBandLineupView(doc, session, { click: uiClick });
+  const bandLineup = createBandLineupView(doc, session, renderer, { click: uiClick });
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
@@ -315,7 +315,7 @@ export function mountUi(
     fullscreen.element,
     ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
-    bandLineup.trigger,
+    bandLineup.element,
     createFade(doc, session),
     // Over the fade, under the lines said.
     createCaption(doc, session, () => post.labels()),
@@ -334,7 +334,6 @@ export function mountUi(
     strings.element,
     weekResults.element,
     bandName.element,
-    bandLineup.element,
     hangout.element,
     ...(report ? [report.element] : []),
     inspector.element,
@@ -443,7 +442,7 @@ export function mountUi(
     const locked = isLocked();
     conversation.element.toggleAttribute('inert', naming);
     inventory.element.toggleAttribute('inert', locked);
-    bandLineup.trigger.toggleAttribute('inert', locked);
+    bandLineup.element.toggleAttribute('inert', locked);
     if (locked) inventory.close();
     controls?.lock(locked);
     reveal.lock(locked);
