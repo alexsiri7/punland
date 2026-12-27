@@ -43,13 +43,13 @@ describe('the offer of the old game at the title screen', () => {
     const first = signInGate();
     await vi.waitFor(() => expect(element('#import-offer').hidden).toBe(false));
     element('#import-no').click();
-    expect(await first).toEqual(SESSION);
+    expect((await first)?.session).toEqual(SESSION);
     expect(localStorage.getItem(PLAYER_KEY)).toBe(OLD);
     expect(localStorage.getItem(SAVE_KEY)).toBe(JSON.stringify(SAVE));
     expect(calls).not.toContain('/saves/import');
 
     showTitleScreen();
-    expect(await signInGate()).toEqual(SESSION);
+    expect((await signInGate())?.session).toEqual(SESSION);
     expect(element('#import-offer').hidden).toBe(true);
   });
 });

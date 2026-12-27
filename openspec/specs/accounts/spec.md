@@ -78,6 +78,13 @@ On a player's first sign-in in a browser that holds a game played before sign-in
 - WHEN a player signs in for the first time in a browser whose copy of the old game is unreadable, and accepts the offer
 - THEN the backend's copy of that game is brought into the account
 
+### Requirement: The offer is for the account it was made to
+Once the account has left this browser, or its data is deleted, answering an offer of the old game made before then SHALL bring nothing in, and SHALL load the title screen afresh.
+
+#### Scenario: The account leaves while the offer waits
+- WHEN the old game is offered, another tab signs the player out, signs in as someone else or deletes the player's data, and the player then answers the offer
+- THEN nothing is sent or saved for any account, the old game stays in the browser, and the title screen loads afresh for whoever is signed in now
+
 ### Requirement: Dev site for collaborators
 The dev site SHALL let only the Google accounts on Annie's list of collaborators (its ALLOWED_EMAILS, asked of Annie, not copied) sign in. Anyone else SHALL see a polite page saying dev access is for collaborators. The dev site's sessions and saves SHALL be its own, apart from the production site's.
 
@@ -132,7 +139,7 @@ A signed-in player SHALL be able to download a copy of everything the backend ke
 - THEN that game is included only if the player ticked it, and stays in the browser otherwise
 
 ### Requirement: Deleting your data
-Deleting SHALL ask for confirmation first, and SHALL then sign the deleted account out of this browser and remove its copy of the save; someone else signed in since stays signed in. A game left open in this browser from before the deletion SHALL NOT save again, even after the player signs back in. The day's usage counts SHALL stay until the UTC day ends, so deleting doesn't reset the limits per account.
+Deleting SHALL ask for confirmation first, and SHALL then sign the deleted account out of this browser and remove its copy of the save; someone else signed in since stays signed in. A game left open in this browser from before the deletion SHALL NOT save again, even after the player signs back in, and once the data is deleted the player SHALL be told to reload it. The day's usage counts SHALL stay until the UTC day ends, so deleting doesn't reset the limits per account.
 
 #### Scenario: Deleting my data
 - WHEN a signed-in player deletes their data and confirms it

@@ -4,7 +4,7 @@ import '../presentation/style.css';
 import type { AnnieRef } from './chatEdits';
 import { type CharacterId, fromSave, newGame } from '../domain';
 import { BackendDialogue } from '../services/dialogue';
-import { accountHold, authHeaders, type Session } from '../services/auth';
+import { authHeaders } from '../services/auth';
 import { AiLabApi } from '../services/aiLabApi';
 import { accountSaves, type SaveStore, savesFor } from '../services/save';
 import { type AnnieLink, connectUrl, readAnnieGame, rememberedAnnieLink, takeAnnieLink, TOKEN_KEY } from './annie';
@@ -14,7 +14,7 @@ import { fullscreenOnFirstTap } from '../presentation/fullscreen';
 import { type Begin, playGame } from './game';
 import { createRenderer, preloadRenderer } from './renderers';
 import { GameSession } from './session';
-import { signInGate } from './signin';
+import { type Player, signInGate } from './signin';
 import { initTitleScreen, refuseGame } from './title';
 import { playUpdate } from '../services/appUpdate';
 import { offerUpdate } from './update';
@@ -26,11 +26,9 @@ import { Telemetry } from '../services/telemetry';
 import type { DialogueBackend } from '../presentation/ui';
 
 /** Who is playing: set by boot once the player has signed in, before anything is offered. */
-let player: Session | null = null;
-/** Whether this page may still act as them (auth accountHold); set with `player`. */
-let stillPlayer: () => boolean = () => false;
+let player: Player | null = null;
 /** What a game's saves, chats and play events are sent with: nothing once the account has left. */
-const playerHeaders = () => (stillPlayer() ? authHeaders() : {});
+const playerHeaders = () => (player?.held() ? authHeaders() : {});
 
 /** Which model answers the characters: the Settings menu's Character AI choice. */
 const characterAi = createCharacterAi(undefined, { api: new AiLabApi({ headers: playerHeaders }) });
@@ -127,10 +125,9 @@ async function playFrom(game: Game, start: DraftStart, container: HTMLElement, d
 async function offer(game: Game, container: HTMLElement, dialogue: DialogueBackend, annie?: AnnieRef): Promise<void> {
   const { content, registry } = game;
   if (!player) throw new Error('offered a game before sign-in');
+  const { session: signedIn, held, left } = player;
   // This browser's copy is the account's own, so a shared browser never shows one player's game to another.
-  const store = savesFor(game.id, accountSaves(player.account, { held: stillPlayer }));
-  // False where the browser's storage is blocked, which keeps no session to lose.
-  const sessionKept = stillPlayer();
+  const store = savesFor(game.id, accountSaves(signedIn.account, { held }));
   preloadRenderer(window);
   showTitleBackdrop(registry);
   await initTitleScreen(document, {
@@ -140,7 +137,7 @@ async function offer(game: Game, container: HTMLElement, dialogue: DialogueBacke
     start: async (save) => {
       // The account left this browser, or was deleted, since the page loaded: a game started now
       // would keep nothing, so load the title screen afresh.
-      if (sessionKept && !stillPlayer()) return location.reload();
+      if (left()) return location.reload();
       destroyTitleBackdrop();
       container.hidden = false;
       const session = new GameSession(content, save ? fromSave(save, content) : newGame(content), store);
@@ -277,7 +274,6 @@ async function boot(container: HTMLElement, newGameButton: HTMLButtonElement): P
     newGameButton.hidden = true;
     return;
   }
-  stillPlayer = accountHold(player.account);
   if (aiLabRequested) {
     destroyTitleBackdrop();
     newGameButton.hidden = true;

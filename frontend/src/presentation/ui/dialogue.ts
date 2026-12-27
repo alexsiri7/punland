@@ -120,7 +120,7 @@ export const FALLBACK_NOTES: Record<FallbackReason, string> = {
   unavailable: "The improvised chat isn't answering just now. Talk again in a little while.",
   offline: "The game can't reach the improvised chat just now. Talk again in a little while.",
   busy: 'Lots of chatter at once. Wait a moment, then talk again.',
-  signedOut: 'You have been signed out. Sign in again to chat.',
+  signedOut: 'This game has been signed out. Sign in again from the title screen to chat.',
   turns: "That's all your improvised chat for today: characters say only their set lines until tomorrow.",
   budget: 'The improvised chat is resting for today: characters say only their set lines until tomorrow.',
   // Written chats, chosen in Settings: nothing went wrong, so nothing to say.
