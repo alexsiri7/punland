@@ -140,7 +140,7 @@ In the online world, a message in a look (a `caption`: an ad, headline or commen
 - THEN the post shows the bartender with her message written in the picture, and nobody says it aloud
 
 ### Requirement: A song from the dream
-A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, learned memory knowledge items) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and memories MAY be reused freely. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
+A `compose` effect SHALL show met characters and objects (or, with `memories: true` in schema 1.48, the newest learned memory knowledge items, as many as it has spots) at its spots. With memories, clicking one SHALL make the player reminisce and a separate "Add to the song" action SHALL add or remove it; the song is composed once three are added, and a memory used before MAY be used again while it stands there. A `write` verb MAY open the dream to write a new song; `sing` sings the latest song.
 
 #### Scenario: The song is composed from the picks
 - GIVEN the player is in a room whose cutscene composes a song
@@ -165,7 +165,7 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 #### Scenario: Writing a song from memories
 - GIVEN the player has learned three or more memory knowledge items
 - WHEN a `compose` effect with `memories: true` runs in the dream
-- THEN each known memory stands at a spot in the dream
+- THEN the newest of the known memories stand in the dream, one at each spot
 - AND WHEN the player clicks a memory
 - THEN the player says its reminisce line without adding it to the song
 - AND WHEN the player uses "Add to the song" on three memories
@@ -179,7 +179,7 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 #### Scenario: Reusing memories in a later song
 - GIVEN the player composed a song from three memories
 - WHEN the player opens the dream again (such as via a `write` action at their place to stay)
-- THEN every known memory is available to add again, and `sing` sings the latest song
+- THEN the memories standing in the dream, the newest known ones, can be added whether or not an earlier song used them, and `sing` sings the latest song
 
 ### Requirement: The three aspects of a song
 A memory MAY say its `topic`, its `feeling` and its `listener` (the crowd, one person, or the player himself), all three or none (schema 1.109). A knowledge item MAY teach one of them with `aspect`: the dream SHALL show an aspect of a memory only once the player knows an item that teaches it, and always when no item does. On a memory's card each aspect SHALL be a picture, one of its own for every topic, feeling and listener, whose name shows under the pointer or on a tap.

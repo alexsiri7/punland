@@ -56,10 +56,10 @@ Choosing New game SHALL remove the account's save in this browser, and SHALL hav
 - THEN the backend deletes both, and the character talks to them as someone new
 
 ### Requirement: Career stats
-The game SHALL track career stats, at least followers, musicians, practice and instruments, and show them to the player. A `changeStat` MAY add an amount worked out from another stat (times a factor, plus an offset, up to a cap), so rewards grow with the band, the slot or a post's gain.
+The game SHALL track career stats, at least followers, musicians, practice and instruments, and show the player those that are not hidden ("Hidden stats"). A `changeStat` MAY add an amount worked out from another stat (times a factor, plus an offset, up to a cap), so rewards grow with the band, the slot or a post's gain.
 
 #### Scenario: A stat changes
-- WHEN a story event changes a stat
+- WHEN a story event changes a stat that is not hidden
 - THEN the new value is shown and saved
 
 #### Scenario: A stat changes by a computed amount
@@ -318,12 +318,17 @@ The game SHALL show the current act's shown goals still to reach as an indented 
 - AND then the next act's goals take its place
 
 ### Requirement: Folding the goals panel
-The goals panel SHALL fold into its header, which shows a flag, the goal to work on now (the first shown goal still to reach with none still to reach under it) and how many are still to reach, and which opens and folds the panel. The player's choice SHALL be kept in the browser; with none kept the panel SHALL start folded on a touch screen and open with a mouse.
+The goals panel SHALL fold into its header, which shows the goal to work on now with its icon and how many are still to reach, and which opens and folds the panel. The goal to work on now is, of the shown goals still to reach with none still to reach under them, the nearest that isn't blocked (something can be done for it now), or the first when all are. The player's choice SHALL be kept in the browser; with none kept the panel SHALL start folded on a touch screen and open with a mouse.
 
 #### Scenario: Folding and keeping it folded
 - GIVEN a game played with a mouse and no choice kept
 - WHEN the player presses the goals panel's header
 - THEN the panel folds to its header, and it is still folded after reloading the page
+
+#### Scenario: The first goal is blocked
+- GIVEN two goals still to reach, the first of which nothing can be done for yet
+- WHEN something in the room can be done for the second
+- THEN the header shows the second
 
 ### Requirement: The goals panel folds by itself
 An open goals panel SHALL fold to its header by itself once about 8 seconds pass with nothing in it changing and neither the pointer nor the keyboard's focus on it, without changing the choice kept. A goal added or reached while it is open SHALL start that wait over.

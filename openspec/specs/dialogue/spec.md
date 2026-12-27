@@ -49,7 +49,7 @@ A `closeChat` effect (schema 1.91) SHALL end the conversation the player is in a
 - THEN no drawer opens as it starts: the lines show over the speakers and the walk is seen in the room, and the drawer opens when the talk comes
 
 ### Requirement: The prompt from the NPC model
-An improvising character SHALL be told its holding goals, open questions it can or can't answer, and what the cat knows (docs/CONVERSATIONS.md). The browser SHALL name questions and knowledge only by id; their words come from the sheet. A character's situation, what it knows and what it must not reveal MAY each carry conditions; only the parts whose conditions hold SHALL be in its prompt. Common knowledge MAY be limited to acts.
+An improvising character SHALL be told its holding goals, the open questions it can answer or point him on with, and what he already knows of what it can tell (docs/CONVERSATIONS.md). His other open questions SHALL be left out, covered by one rule: never invent, admit not knowing. The browser SHALL name questions and knowledge only by id; their words come from the sheet. Only the parts of a sheet whose conditions hold SHALL be in the prompt, and common knowledge MAY be limited to acts.
 
 #### Scenario: An open question the character can answer
 - GIVEN the cat has an open question that the character's knowledge answers
@@ -57,8 +57,8 @@ An improvising character SHALL be told its holding goals, open questions it can 
 - AND the character's objective is not done while it can still answer one
 
 #### Scenario: An open question the character can't answer
-- GIVEN the cat has an open question that none of the character's knowledge answers
-- THEN the character is told it doesn't know the answer and must not invent one
+- GIVEN the cat has an open question that none of the character's knowledge answers, and the character has no one to point him to for it ("Knowledge spread around town")
+- THEN its prompt doesn't list the question, and the general rule has it say it doesn't know rather than invent an answer
 
 #### Scenario: Already told
 - GIVEN the cat knows an item of the character's knowledge
@@ -184,11 +184,11 @@ A knowledge item that is not common MAY be `spread` (schema 1.58). From the game
 - THEN it can't give the item and is offered no referral
 
 ### Requirement: Asking about an objective
-Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal, or a trigger of its reaches or adds the goal or one under it; a character that can't SHALL be told so, and SHALL NOT invent a way.
+Every shown goal not reached SHALL be a topic the player can ask any character about, unless its `ask` is `false`, until it is reached. A character SHALL be able to help with it when it can give a knowledge item that `answers` the goal or point him to who can, or a trigger of its reaches or adds the goal or one under it. Of these goals, its prompt SHALL list only those it can help with or gives hints for ("Hints"), and SHALL tell it never to invent a way.
 
 #### Scenario: A goal is a topic until it is reached
 - GIVEN a shown goal not reached, whose `ask` is not `false`
-- THEN it is a topic with every character, and the improv prompt lists it
+- THEN it is a topic with every character, and the prompt of one who can help with it names it
 - AND once it is reached it is no longer one
 
 #### Scenario: Asking someone who can help
@@ -197,8 +197,13 @@ Every shown goal not reached SHALL be a topic the player can ask any character a
 - THEN the character says the item's line, the item is known and its effects run
 
 #### Scenario: Asking someone who can't help
-- GIVEN an open goal and a character with no knowledge or trigger for it
-- THEN no offer asks about it, and the improv prompt marks it as one the character can't help with
+- GIVEN an open goal and a character with no knowledge, trigger or hints for it, and no one to point the cat to ("Knowledge spread around town")
+- THEN no offer asks about it, and the character's prompt doesn't list it
+- AND asked about it all the same, the character says it doesn't know, or shrugs it off, and invents no way
+
+#### Scenario: Asking a hint-giver too early
+- GIVEN an open goal whose `ask` is not `false`, with hints, none unlocked yet, and a character that gives hints but can't otherwise help with it
+- THEN the character's prompt names the goal, and has it encourage the cat to keep looking without solving it
 
 #### Scenario: A goal kept out of chats
 - GIVEN a goal whose `ask` is `false`
@@ -279,7 +284,8 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 
 #### Scenario: One option asks what the cat needs most
 - GIVEN an open question or objective the cat has not asked the character about in this chat
-- THEN one suggested reply asks, in order, an open question or objective the character can answer or point him on with, an objective it helps with (deepest first), an objective something in the room the chat is in helps with (deepest only, whoever the chat is with, e.g. the egg in the Co-op), or else his first open question
+- THEN one suggested reply asks the first there is of: an open question or objective the character's own knowledge answers or points him on with, an objective it helps with (deepest first), an open question or objective that common knowledge answers, an objective something in the room the chat is in helps with (deepest only, e.g. the egg in the Co-op), or his first open question
+- AND what the room helps with is asked only of a character with nothing of its own to answer or help with, so that its own story comes first
 - AND when the model's replies leave it out, the game puts it in place of the first that neither leaves nor shows an item, except on a turn that answered a question
 
 #### Scenario: A character's own answer is in the first person
@@ -288,19 +294,31 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - THEN it says it as itself, never in the third person and never where to find itself, and the cat's next options don't ask it again
 
 ### Requirement: Options that leave or show
-The game SHALL play a suggested reply marked to leave by having the cat say it as he goes and ending the conversation with no further turn, and one marked to show an item he carries by holding that item up as he says it, played as Show with that line. The mark SHALL show on the reply's button. A show of an item the cat does not carry SHALL be a plain reply. The model SHALL be asked for a goodbye once the chat has run its course. An unmarked goodbye SHALL leave too.
+The game SHALL play a suggested reply marked to leave by having the cat say it as he goes and ending the conversation with no further turn, and one marked to show an item he carries by holding that item up as he says it, played as Show with that line. The mark SHALL show on the reply's button. A show of an item the cat does not carry SHALL be a plain reply. The model SHALL be asked for a goodbye once the chat has run its course.
 
 #### Scenario: Picking an option that shows an item
 - WHEN the player picks "Here's my broken guitar (Show: Broken guitar)"
 - THEN the cat says it as he holds up the broken guitar, and the character answers to seeing it
 
-#### Scenario: An unmarked goodbye
-- WHEN the model suggests "I'll be back." without marking it to leave
-- THEN the reply is still offered as one that leaves
-
 #### Scenario: Picking an option that leaves
 - WHEN the player picks "OK, I'm going to go write my own song (Leave)"
 - THEN the cat says it, the conversation ends, and the character gives no further turn
+
+### Requirement: Which goodbyes leave
+An unmarked goodbye that isn't a question SHALL leave too, unless it is marked to show an item, or is a reply of the kind `talk`, or an object with no kind, item or trigger, its words kept as written, beside one of the kind `leave`. A mark written in a reply's text, such as "(leave)", SHALL NOT hold another goodbye back. In a `stay` chat no reply SHALL leave, marked or not; nor, while a goodnight trigger may still fire, SHALL one suggested on a turn that only answers the cat's words.
+
+#### Scenario: An unmarked goodbye
+- WHEN the model suggests "I'll be back." without marking it to leave, and marks no other reply to leave
+- THEN the reply is still offered as one that leaves
+
+#### Scenario: A goodbye beside one marked to leave
+- WHEN the model gives one reply the kind `leave` and another goodbye the kind `talk`, or only its text in an object
+- THEN only the marked one leaves, and the other is a plain reply the character answers
+
+#### Scenario: A goodnight the character answers
+- GIVEN a character with a goodnight trigger that may fire now
+- WHEN the cat says something to it, showing it nothing, and the model suggests a goodbye for his next reply, marked to leave or not
+- THEN it is a plain reply, so that saying it can set the trigger off
 
 ### Requirement: Options know what they set off
 What picking a suggested reply sets off SHALL be worked out when the reply is made: the model SHALL mark a reply with the trigger or deal the character sets off on hearing it, and a reply asking a stranger's name SHALL be known to bring the name back. A marked reply picked word for word SHALL fire its trigger on that turn, if it may still fire, voiced by the character with or without the AI; a typed reply SHALL set nothing off by a mark.
@@ -331,14 +349,14 @@ In a turn the server's AI writes, the cat's suggested replies SHALL be written i
 - THEN the line still shows, with stock replies
 
 ### Requirement: Speaker colours
-Each character's lines SHALL show in a colour of its own, the same in every room, over the speaker and in the conversation panel with its name; the player's lines SHALL keep the UI's own white, so it is clear who is speaking.
+Each character's lines SHALL show in one fixed colour, the same in every room, over the speaker and in the conversation panel with its name. Characters MAY share a colour, but those who talk together SHOULD have different ones. The player's lines SHALL keep the UI's own white, so it is clear who is speaking.
 
 #### Scenario: The dog and the shop owner
 - WHEN the dog and the shop owner say lines one after another
-- THEN each line shows in its speaker's own colour, and the two colours differ
+- THEN each line shows in its speaker's colour, and the two colours differ
 
 ### Requirement: Close-up
-While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. A line of the player's alone SHALL stay in the room's own view. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. The room SHALL keep its own view for a line of the player's alone, while both sit on seats, and for a character a cutscene has turned away. Floor points SHALL still go by the room's camera.
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation
@@ -357,6 +375,16 @@ While the player is in a conversation, and while lines go between the player and
 - GIVEN a character whose sheet says `closeUp: false`
 - WHEN the player opens a chat with it, by clicking it or showing it something
 - THEN the view moves in behind the player's head, facing the character, as for any conversation
+
+#### Scenario: Side by side on a sofa
+- GIVEN the player sits on a seat and the character on another
+- WHEN the two talk
+- THEN the room stays in its own view and the two turn to face each other
+
+#### Scenario: Muttering with its back turned
+- GIVEN a cutscene has turned a character away from the player
+- WHEN the character says a line
+- THEN the room stays in its own view, until the character is turned back to the player, moves, or the cutscene is over
 
 #### Scenario: A cutscene exchange
 - WHEN a cutscene has the player say a line that a character answers
@@ -405,7 +433,7 @@ A character's sheet MAY gate brief, must-say, goal and trigger lines on the engi
 - THEN loading fails with a clear error naming the condition
 
 ### Requirement: The game in words
-Each turn SHALL tell the character the game in words: active and reached goals, carried and worn items, and fired triggers. The model SHALL NOT be told flag names or values. Each game-wide `says` line whose conditions hold SHALL be told to every character as the world's truth, in its own words; stats and hidden scores reach the model only through such lines, never as numbers.
+Each turn SHALL tell the character in words what it could have seen or heard: where the cat is, what he wears, his band, the charts and what has happened between the two. The model SHALL NOT be told flag names or values. Each game-wide `says` line whose conditions hold SHALL be told to every character as the world's truth, in its own words; stats and hidden scores reach the model only through such lines, never as numbers.
 
 #### Scenario: Coming back after being turned down
 - GIVEN Sheryl Caw has turned the broken guitar down
@@ -419,8 +447,14 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 
 #### Scenario: The newest song is told by its lines
 - GIVEN the player has written a song in the dream
-- WHEN a dialogue turn builds the prompt for a character
-- THEN the character is told the song's lines, the memories it is about and how good it is in words, never as a number, and that only the band has heard it
+- WHEN a dialogue turn builds the prompt for a member of his band, for the Song Master, or for a character whose talk with the cat holds a word of his about songs or dreams, such as "song", "wrote" or "sing", even inside a longer word ("missing"); what he says while showing an item counts only on that turn
+- THEN the character is told the song's lines, the memories it is about and how good it is in words, never as a number
+
+#### Scenario: A song the character hasn't heard of
+- GIVEN the player has written a song in the dream
+- WHEN a dialogue turn builds the prompt for any other character
+- THEN the prompt doesn't give it the song's lines, the memories it is about or the dream's verdict on it
+- AND a game-wide `says` line that holds is still told to it, even one that says there is a new song and how good it is
 
 #### Scenario: Game-wide `says` lines
 - GIVEN a game-wide `says` line in `content/says.json` gated on a stat
@@ -428,6 +462,24 @@ Each turn SHALL tell the character the game in words: active and reached goals, 
 - THEN the line does not appear in a character's prompt
 - AND WHEN the stat reaches the threshold
 - THEN the line appears in every character's prompt as the world's truth, without the stat's number
+
+### Requirement: What only the cat knows
+The character's line and the cat's suggested replies SHALL each have a prompt. The character's SHALL NOT list the cat's open goals, beyond "Asking about an objective", or what he carries, beyond what he wears; other parts, such as its sheet, the talk so far, a hint, a game-wide line or an offered trigger, MAY still name one. The replies' SHALL list them, as far as its length allows, where the turn has a use for them.
+
+#### Scenario: Turns with no use for them
+- WHEN the replies are written in a `stay` chat
+- THEN their prompt doesn't list what the cat carries
+- AND WHEN his business with the character is settled, or a scene directs his replies
+- THEN their prompt doesn't list his open goals
+
+#### Scenario: One prompt for both
+- WHEN one prompt writes both the line and the replies, as for a model on the player's device
+- THEN it holds the cat's goals and what he carries, marked as private to him, and may name the questions and goals the character can't help with, marked so
+
+#### Scenario: An item the cat hasn't shown
+- GIVEN a chat the cat may leave, and an item he carries but doesn't wear, that the character's sheet, hints and game-wide lines don't name and no trigger offered to it needs
+- WHEN the player says something to the character that isn't about it
+- THEN the prompt for its line doesn't name the item, and the prompt for the cat's replies lists it, as far as its length allows
 
 ### Requirement: Room for the game-wide lines
 The `says` lines that hold SHALL count towards the limit on how much of the game's state a prompt holds. The rest of the state SHALL be shortened to make room for them, down to half its own limit, and a `says` line SHALL NOT be shortened or left out for length. A malformed `says` line SHALL be left out alone and logged, and the others still told.
@@ -640,13 +692,17 @@ The backend SHALL keep the live site's AI calls of the day, for everyone togethe
 - THEN they are still used up until the UTC day ends
 
 ### Requirement: Never silent while a character holds what you need
-When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
+When the AI does not answer a turn, the character SHALL still say something and the panel SHALL say why. While the character still holds something for the player, the conversation SHALL stay open offering it: "Show: <item>" for a carried item it reacts to with more than words, "Ask for: <item>" for an item a trigger of its may give, or the trigger's own words for asking (`ask`) where it has them. Picking one SHALL play as using the item on the character, or fire the trigger with its line.
 
 #### Scenario: The cop when the AI is out for the day
 - GIVEN the day's AI budget is spent and the cat carries an unmarked map
 - WHEN the player talks to the beetroot cop
 - THEN he says his canned line, the panel says the improvised chat is resting for today, and it offers "Show: Map"
 - AND WHEN the player picks it, he marks The Three Crows on the map, and the way out opens the map
+
+#### Scenario: A trigger with its own words for asking
+- GIVEN the AI can't answer, and a trigger of the character's that may fire now gives an item and has an `ask`
+- THEN the panel offers the words of the `ask`, and no "Ask for: <item>" for that trigger
 
 #### Scenario: Showing an item from the Show tray
 - GIVEN a carried item that no line of the character's answers, but that does something used on them

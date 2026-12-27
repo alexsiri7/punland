@@ -732,7 +732,7 @@ class UnmarkedGoodbyeModel:
 
 
 def test_an_unmarked_goodbye_still_leaves() -> None:
-    # Requirement: Options that leave or show. A goodbye the model didn't mark "(leave)" (play-test
+    # Requirement: Which goodbyes leave. A goodbye the model didn't mark "(leave)" (play-test
     # 2026-12-10: "I'll be back") leaves all the same; a question about later doesn't.
     answer = turn(dialogue_client(UnmarkedGoodbyeModel()), "sheryl-caw", "Hi.")
     assert [o["leave"] for o in answer["options"]] == [True, True, False]

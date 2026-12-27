@@ -48,7 +48,7 @@ An item with a use of its own (the map) SHALL be used on its own when clicked or
 - THEN the map is held, and tapping the beetroot cop hands it to him
 
 ### Requirement: The map within reach
-While the cat carries the map, a Map button SHALL sit on the UI bar beside the bag, and pressing it or the M key SHALL use the map on its own, as picking it in the inventory panel does, whatever is held. The map SHALL stay in the inventory too.
+While the cat carries the map, a Map button SHALL sit on the UI bar beside the bag, and pressing it or the M key SHALL use the map on its own, as picking it in the inventory panel does, whatever is held. The map SHALL stay in the inventory too. Where a world names its own map room, the button and the key SHALL instead open that room, and close it when already there, whether or not the cat carries the map, unless the story holds the player where they are.
 
 #### Scenario: Opening the map from the bar
 - GIVEN the cat carries the map, with The Three Crows marked on it
@@ -63,8 +63,20 @@ While the cat carries the map, a Map button SHALL sit on the UI bar beside the b
 - WHEN the player opens the bag while the cat carries the map
 - THEN the map is in it, with "Use on…" to hand it over
 
+#### Scenario: A world with its own map room
+- GIVEN the player is in a world that names its own map room, such as online, with or without the map
+- WHEN the player presses the button, which reads "Phone" there, or M
+- THEN that world's map room opens
+- AND WHEN the player presses it again
+- THEN it closes, back where it was opened
+
+#### Scenario: Held by the story
+- GIVEN the story holds the player in a room of such a world until they have done something there
+- WHEN the player presses the button or M
+- THEN they stay in the room, and a line says why
+
 #### Scenario: No map yet
-- WHEN the cat carries no map
+- WHEN the cat carries no map, in a world with no map room of its own
 - THEN there is no Map button on the UI bar, and M does nothing
 
 #### Scenario: The Map button on a phone
@@ -89,13 +101,20 @@ The inventory SHALL be a bag button on the UI bar, showing how many items are ca
 - THEN it closes, and a click outside does not walk
 
 ### Requirement: Holding an item
-Picking an item in the inventory panel SHALL use it as before and close the panel. An item held, waiting to be used on a hotspot or a character, SHALL show by the bag with a button that puts it away.
+Picking an item in the inventory panel SHALL use it as before and close the panel, unless the item is now held and can combine with another in the bag: then the panel SHALL stay open to pick the other. An item held, waiting to be used on a hotspot or a character, SHALL show by the bag with a button that puts it away.
 
 #### Scenario: Holding an item
-- WHEN the player picks an item in the panel that waits to be used
+- WHEN the player picks an item in the panel that waits to be used and combines with nothing else in the bag
 - THEN the panel closes and the item shows by the bag, held
 - AND WHEN the player puts it away there
 - THEN nothing is held
+
+#### Scenario: Holding an item that combines with another
+- GIVEN two items in the bag that can combine
+- WHEN the player picks one of them in the panel
+- THEN it is held and the panel stays open
+- AND WHEN the player picks the other
+- THEN the two are combined and the panel closes
 
 ### Requirement: Wearing an item
 A `wear` effect SHALL put on an item the player carries (schema 1.36), and do nothing for one they don't carry; a `takeOff` effect SHALL take it off. An item that leaves the inventory, dropped or given away, SHALL come off with it. While it is worn, a `wearing` condition on it SHALL hold, each conversation turn's facts SHALL list it, and a save SHALL keep it.
