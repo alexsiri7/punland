@@ -307,18 +307,40 @@ describe('sitting down', () => {
             ...content,
             rooms: { ...content.rooms, [id]: { ...room, hotspots: room.hotspots.map((h) => (h === hotspot ? { ...present, interactions: [open] } : h)) } },
           };
-          for (const at of starts) {
-            let step = apply(staged, { ...newGame(staged), room: id, at }, { type: 'activate', hotspot: hotspot.id });
+          // A chat also opens, sitting them first, for an item the character has no use for.
+          const chats = interaction.effects.some((e) => 'talk' in e || 'converse' in e);
+          const hands = chats && 'entity' in hotspot.target ? [null, 'broken-guitar'] : [null];
+          for (const [at, selected] of starts.flatMap((at) => hands.map((item) => [at, item] as const))) {
+            const start = { ...newGame(staged), room: id, at, selected, ...(selected && { inventory: { carried: [selected], pickedUp: [selected] } }) };
+            let step = apply(staged, start, { type: 'activate', hotspot: hotspot.id });
             for (let i = 0; i < 400 && !step.events.some((e) => e.type === 'sat'); i++) step = apply(staged, step.state, { type: 'tick', dtMs: 50 });
             expect(step.events.some((e) => e.type === 'sat'), `${id}/${hotspot.id} sits`).toBe(true);
             checked.add(`${id}/${hotspot.id}`);
             const metres = Math.hypot(seat!.x - step.state.at.x, seat!.y - step.state.at.y);
-            if (metres > 0.6) far.push(`${id}/${hotspot.id} from (${at.x}, ${at.y}): ${metres.toFixed(2)} m`);
+            if (metres > 0.6) far.push(`${id}/${hotspot.id} from (${at.x}, ${at.y})${selected ? ` with ${selected}` : ''}: ${metres.toFixed(2)} m`);
           }
         }
       }
     }
     expect([...checked]).toEqual(expect.arrayContaining(['inbox/starchy', 'inbox/husk']));
     expect(far).toEqual([]);
+  });
+
+  it("a seated character's floor point is at its seat, so the floor it blocks is where it is drawn", () => {
+    const apart: string[] = [];
+    let checked = 0;
+    for (const [id, room] of Object.entries(loadContent().rooms)) {
+      const { seats } = readGlbAnchors(room.model.replace(/^scene\//, ''));
+      for (const { id: hotspot, target } of room.hotspots) {
+        if (!('entity' in target) || target.seat === undefined) continue;
+        const seat = seats[target.seat];
+        expect(seat, `${id}: seat ${target.seat}`).toBeDefined();
+        checked++;
+        const metres = Math.hypot(seat!.x - target.at.x, seat!.y - target.at.y);
+        if (metres > 0.5) apart.push(`${id}/${hotspot}: ${metres.toFixed(2)} m`);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(apart).toEqual([]);
   });
 });

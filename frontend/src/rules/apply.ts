@@ -704,7 +704,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
           isVisitingHotspot(roomOf(content, state.room), hotspot));
       const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
       let to: FloorPoint;
-      if (isCharacter && !(item === null && sitsPlayerFirst(content, state, hotspot))) {
+      if (isCharacter && !sitsPlayerFirst(content, state, hotspot, item)) {
         to = talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders);
       } else if (command.near !== undefined) {
         const { floor, space } = walkingIn(content, state.room);
@@ -1805,12 +1805,41 @@ function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boole
   return interaction?.verb === 'go' && interaction.effects.some((e) => 'goTo' in e || 'goBack' in e);
 }
 
+/** The hotspot's own interaction that activating it runs, with `item` in hand or none. */
+function interactionFor(content: Content, state: GameState, hotspot: Hotspot, item: string | null): Interaction | undefined {
+  return hotspot.interactions.find(
+    (interaction) =>
+      (item === null ? interaction.item === undefined : interaction.verb === 'use' && interaction.item === item) &&
+      interactionAvailable(content, state, interaction),
+  );
+}
+
+/** The trigger that `item` fires on the hotspot's character without the AI, if any. */
+function itemTrigger(content: Content, state: GameState, character: string, item: string) {
+  return triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
+}
+
+/**
+ * The `talk` a character's chat opens with when shown an item nothing else takes: one with a
+ * `talk`, or a conversation (`converse`) that comes to one.
+ */
+function talkShownTo(content: Content, state: GameState, hotspot: Hotspot, item: string): Interaction | undefined {
+  if (!('entity' in hotspot.target)) return undefined;
+  const character = hotspot.target.entity;
+  if (itemTrigger(content, state, character, item) || readyShowDeal(content, state, character, item)) return undefined;
+  const talk = hotspot.interactions.find(
+    (i) => i.verb === 'talk' && i.item === undefined && interactionAvailable(content, state, i),
+  );
+  return talk?.effects.some((e) => 'talk' in e || 'converse' in e) ? talk : undefined;
+}
+
 /**
  * Whether activating the hotspot sits the player down before anything else: a chat across a table.
  * They walk to its `walkTo`, by their seat, not to a talking distance from whom they talk to.
  */
-function sitsPlayerFirst(content: Content, state: GameState, hotspot: Hotspot): boolean {
-  const first = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i))?.effects[0];
+function sitsPlayerFirst(content: Content, state: GameState, hotspot: Hotspot, item: string | null): boolean {
+  const runs = interactionFor(content, state, hotspot, item) ?? (item === null ? undefined : talkShownTo(content, state, hotspot, item));
+  const first = runs?.effects[0];
   return first !== undefined && 'sit' in first && first.by === undefined;
 }
 
@@ -1832,14 +1861,11 @@ function interact(
   item: string | null,
   events: GameEvent[],
 ): GameState {
-  const matches = (interaction: Interaction) =>
-    (item === null ? interaction.item === undefined : interaction.verb === 'use' && interaction.item === item) &&
-    interactionAvailable(content, state, interaction);
-  const interaction = hotspot.interactions.find(matches);
+  const interaction = interactionFor(content, state, hotspot, item);
   if (!interaction && item !== null && 'entity' in hotspot.target) {
     // Without the AI, the item a character's trigger or ready engine-judged deal names fires it.
     const character = hotspot.target.entity;
-    const trigger = triggersOf(content, state, character).find((t) => t.useItem === item && triggerOf(content, state, character, t.id));
+    const trigger = itemTrigger(content, state, character, item);
     if (trigger) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return fire(content, advanceStep(state), character, trigger, true, events, [], state);
@@ -1850,14 +1876,11 @@ function interact(
       return giveDeal(content, state, character, deal, true, events);
     }
   }
-  if (!interaction && item !== null && 'entity' in hotspot.target) {
+  if (!interaction && item !== null) {
     // Nothing else takes the item: the character's chat opens with it shown (docs/CONVERSATIONS.md,
-    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one:
-    // a `talk`, or a conversation (`converse`) that comes to one.
-    const talk = hotspot.interactions.find(
-      (i) => i.verb === 'talk' && i.item === undefined && interactionAvailable(content, state, i),
-    );
-    if (talk?.effects.some((e) => 'talk' in e || 'converse' in e)) {
+    // dialogue spec "Showing a character an item"), as talking to it would, if talking opens one.
+    const talk = talkShownTo(content, state, hotspot, item);
+    if (talk) {
       events.push({ type: 'used', item, hotspot: hotspot.id });
       return runEffects(content, advanceStep({ ...state, showing: item }), exchange(talk.effects), hotspot, events, 0, 0, state);
     }
