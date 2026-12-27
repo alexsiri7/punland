@@ -119,6 +119,11 @@
             "not": {
               "flag": "first-show-played"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "The host, about to introduce the cat's first show.",
@@ -219,6 +224,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "opening": "Take a leaflet, friend. The world can't wait, but ewe can.",
@@ -271,6 +281,39 @@
           {
             "ask": "Ready to introduce me, Baa-no?",
             "reply": "Born ready. Go grab your guitar!"
+          }
+        ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "What a night, kid! From your very first nervous chord in my basement to tearing the roof off the prime slot!",
+        "topics": [
+          {
+            "ask": "Thanks for letting me take the prime slot back from Bark tonight.",
+            "reply": "That slot was yours the moment you topped the charts, kid. Seeing Bark's face when the Song Master walked out was worth a decade of pub gigs."
+          },
+          {
+            "ask": "Has the Holding Pen ever been louder than tonight?",
+            "reply": "Not once! Even the pipes in the ceiling were rattling in harmony. You've earned your place on that Wall of Fame."
+          },
+          {
+            "ask": "You certainly know how to throw a victory party, Baa-no.",
+            "reply": "When a cat clears his name and brings Punland to its feet, you don't turn the lights out early — well, not till you ring that bell!"
+          },
+          {
+            "ask": "I'll never forget my first gig downstairs.",
+            "reply": "Neither will we, kid. Go on and say your goodbyes — and save a quiet minute for Nina at the end of the bar."
           }
         ]
       }
@@ -3162,6 +3205,34 @@
             "reply": "One love, little cat. Every little thing's alright."
           }
         ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "One love, little cat. Everybody in Punland's smiling at their screens today.",
+        "topics": [
+          {
+            "ask": "Never thought our busking groove would take over the whole feed.",
+            "reply": "Good music travels fast, friend. Doesn't matter if it's on the High Street cobbles or a million little phones."
+          },
+          {
+            "ask": "Do you like the cardboard Private Jet backdrop?",
+            "reply": "No turbulence, no baggage fees, and the whole band fits on board. Best flight I ever took."
+          },
+          {
+            "ask": "Which filter fits the mood, Bob?",
+            "reply": "Warm Sepia, or no filter at all. Keep it honest and the vibe does the rest."
+          },
+          {
+            "ask": "Glad you're in the frame with us for this one.",
+            "reply": "Wouldn't miss it, little cat. Say the word and I'll flash my biggest smile."
+          }
+        ]
       }
     ],
     "broody-mars": [
@@ -4220,6 +4291,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "opening": "Welcome to Punland. Keep your paws off the yellow line and keep moving.",
@@ -4262,6 +4338,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -4308,6 +4389,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "The cat has a free map now, not marked yet. Ask him to hand it over so you can show him on it where The Three Crows is: you're bad with directions, so a map is the way. Only once he has actually handed you the map (not just said he has one) do you take it and mark the pub on it, drawing three little",
@@ -4341,6 +4427,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -4392,6 +4483,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -4549,6 +4645,39 @@
           {
             "ask": "Can you tell me anything about the case?",
             "reply": "Not a word, Felix. I'm a vault. A round, red vault, and that's Beet with two Es."
+          }
+        ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "Evening, citizen. Off duty, out of uniform — well, mostly — and pleased to report all WANTED posters have been officially recycled.",
+        "topics": [
+          {
+            "ask": "Remember when I stepped off the coach and didn't even know where musicians played?",
+            "reply": "I remember drawing three little birds on your map and thinking you'd be back on the night coach by Friday. Glad to be wrong, citizen."
+          },
+          {
+            "ask": "Any sign of Bark Anthony on your beat?",
+            "reply": "Last spotted sprinting past the Co-op smelling strongly of pickled onions. The force is taking its time catching up."
+          },
+          {
+            "ask": "I didn't know a beet cop could twist like that.",
+            "reply": "It's all in the rootwork, citizen. Strictly regulated footwork, authorised for celebratory occasions only."
+          },
+          {
+            "ask": "Thanks for pointing me to The Three Crows on day one.",
+            "reply": "All part of the service. Keep out of trouble, keep playing, and don't forget the little map pin that started it."
           }
         ]
       }
@@ -5464,6 +5593,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Evening, son. The King is resting the pipes. Thank you, thank you very munch.",
@@ -5516,6 +5650,34 @@
           {
             "ask": "Thank you, Elvis.",
             "reply": "Thank you very munch, little cat. Give 'em a show."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "Thank ya, thank ya very much — now somebody angle that light toward the foliage, son!",
+        "topics": [
+          {
+            "ask": "The whole feed is copying your dance moves, Elvis.",
+            "reply": "Can't blame 'em, son. A good hip-swivel and a killer chorus are undefeated in any century."
+          },
+          {
+            "ask": "What do you make of our cardboard Private Jet?",
+            "reply": "She's a beauty, kid. Almost as classy as the real thing, and twice as easy to park in the alley."
+          },
+          {
+            "ask": "Any favourite filter for the final shot?",
+            "reply": "Warm Sepia makes us look like legends already, son. Instant history."
+          },
+          {
+            "ask": "Ready to give the fans one last pose?",
+            "reply": "Elvis has entered the building, kid. Hit that shutter whenever you're ready."
           }
         ]
       }
@@ -5838,6 +6000,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Pull up a stool, kid. Just nursing a glass of water and remembering the old rooms.",
@@ -5890,6 +6057,34 @@
           {
             "ask": "See you downstairs, Frank?",
             "reply": "Wouldn't miss it. Give 'em a smooth set."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "Look at us, kid — from a corner booth at The Three Crows to the toast of the whole feed.",
+        "topics": [
+          {
+            "ask": "Did you ever think you'd be viral on social media, Frank?",
+            "reply": "I'm an old-school crooner, kid, I barely know what a hashtag is. But a crowd's a crowd, and this one loves us."
+          },
+          {
+            "ask": "How's the lighting from your angle?",
+            "reply": "Catches the scales just right. Just keep the cardboard jet behind us so nobody sees the sandbags."
+          },
+          {
+            "ask": "Which filter has the most class?",
+            "reply": "Warm Sepia, kid. Makes every photo look like it belongs on a gold record sleeve."
+          },
+          {
+            "ask": "We really did it our way, didn't we?",
+            "reply": "Every single note of it, pal. Now get behind that camera and make it one for the ages."
           }
         ]
       }
@@ -6842,6 +7037,16 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Alright, love? Keep it quiet — I'm pretending to pick out lettuce so nobody spots the feather boa.",
@@ -6894,6 +7099,67 @@
           {
             "ask": "Thanks, Hare. See you out front?",
             "reply": "Right by the stage, love. Boa fluffed and ready."
+          }
+        ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "Told you, love! Follower number one, and look at this room now — everybody in Punland's fighting to say they knew you first!",
+        "topics": [
+          {
+            "ask": "You really were my very first follower, way back after the first show.",
+            "reply": "And I'm never letting anyone forget it! While the rest of town was still squinting at the flyers, I was already in the front row."
+          },
+          {
+            "ask": "How's the feed looking after tonight?",
+            "reply": "Absolute meltdown, darling. Half of Punland is posting videos of your chorus, and the other half is posting Bark tripping over the bins."
+          },
+          {
+            "ask": "Remember when I didn't even know what a follower was?",
+            "reply": "Bless you, you looked like I'd offered to trail you down the High Street! Look at you now, total natural."
+          },
+          {
+            "ask": "Thanks for believing in me from night one, Hare.",
+            "reply": "Always, love. Wherever this takes you next, save a spot near the front for your first fan."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio with the viral band.",
+        "opening": "Chin up, love — half of Punland is refreshing our page waiting for this final shoot!",
+        "topics": [
+          {
+            "ask": "Can you believe we actually went this viral?",
+            "reply": "I literally called it on night one! Though even I didn't predict a cow lip-syncing our chorus to ten million views."
+          },
+          {
+            "ask": "Which filter are you voting for?",
+            "reply": "Violet Glam, obviously — pure star power. Though No Filter is weirdly iconic when we're standing in front of a cardboard jet."
+          },
+          {
+            "ask": "Think anyone can tell the Private Jet is held up by sandbags?",
+            "reply": "Darling, that's the whole charm of the feed! Nobody wants a real jet when ours has the band name painted right down the wing."
+          },
+          {
+            "ask": "Ready to squeeze in for the last shot?",
+            "reply": "Born ready, love. Just make sure you get my good ear in the frame!"
           }
         ]
       }
@@ -7562,6 +7828,39 @@
             "reply": "Red string's already out! Head back to Starchy & Husk and let's put it together!"
           }
         ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after Starchy & Husk cleared Paws's name.",
+        "opening": "There's the star of the hour! My paws are still buzzing from that chase and my ears are ringing from your set!",
+        "topics": [
+          {
+            "ask": "Did you get the onion smell out of your coat yet?",
+            "reply": "Not even close, kid. Three people asked if I'd been working in the kitchen, but it's the smell of justice."
+          },
+          {
+            "ask": "I thought Bark had us cornered until you burst into the Holding Pen.",
+            "reply": "Nobody frames a client of Starchy & Husk and gets away with it! Watching him vault that yard wall was pure poetry."
+          },
+          {
+            "ask": "You've been tearing up the dance floor all night, Husk.",
+            "reply": "Hey, we spend half the year staking out damp alleys — when a case ends with a rock show, I'm dancing till last orders!"
+          },
+          {
+            "ask": "Thanks for having my back all through Act 3, Husk.",
+            "reply": "Anytime, kid. If anyone ever tries to steal another song of yours, you know which gutter to knock on."
+          }
+        ]
       }
     ],
     "jimi-hendricks": [
@@ -8110,6 +8409,11 @@
             "not": {
               "flag": "jimi-plays-lead"
             }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Groovy day, kid. Just eyeing my red beauty in the pawn window and counting coins.",
@@ -8180,6 +8484,34 @@
           {
             "ask": "Glad you're here, Jimi.",
             "reply": "Always, kid. Plug in!"
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "Groovy studio, man. Cardboard jet, real band, whole town humming our tune.",
+        "topics": [
+          {
+            "ask": "How are you feeling about being an internet legend, Jimi?",
+            "reply": "Wild, man. Yesterday a chicken stopped me in the Co-op and hummed my solo note for note."
+          },
+          {
+            "ask": "Should we go serious or silly for the photo?",
+            "reply": "Start cool, end ridiculous. That's the whole history of rock and roll right there."
+          },
+          {
+            "ask": "Remember when your guitar was still sitting in Mr P. Ano's shop?",
+            "reply": "Seems a lifetime ago, little cat. Best trade I ever made was joining this outfit."
+          },
+          {
+            "ask": "Any filter preference before I hit the shutter?",
+            "reply": "Teal gel gives it that late-night vibe, man. Whatever feels right to you."
           }
         ]
       }
@@ -8872,6 +9204,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Whatever. Never mind. Unless you actually mean it.",
@@ -8924,6 +9261,34 @@
           {
             "ask": "Glad you're here, Kurt.",
             "reply": "I'm just standing near the stage. Not that I care."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "A cardboard private jet. We've officially peaked as indie icons, huh?",
+        "topics": [
+          {
+            "ask": "Admit it, Kurt — going viral is at least a little bit fun.",
+            "reply": "Okay, fine. Watching the comment troll lose his mind because he can't stop humming our chorus? Pretty great."
+          },
+          {
+            "ask": "Which filter do you hate the least?",
+            "reply": "Literal Pour-Over Coffee Filter. Smells like a late-night rehearsal and zero corporate polish."
+          },
+          {
+            "ask": "Are you going to smile for the camera this time?",
+            "reply": "I'll give you a half-smirk on the silly one. Don't post it, though."
+          },
+          {
+            "ask": "Glad we didn't sell out to get here.",
+            "reply": "Same, man. Our song, our band, two sandbags holding up a jet. Wouldn't trade it."
           }
         ]
       }
@@ -9971,6 +10336,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4-online"
+            }
           }
         ],
         "opening": "Darling, if you're going to stand near me, do it from my good side. Which is both, obviously.",
@@ -10023,6 +10393,34 @@
           {
             "ask": "Thanks, Mariah.",
             "reply": "Don't thank me, darling — just stay in key."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "Darling, I hope you've checked the lighting — four million followers are about to zoom in on this!",
+        "topics": [
+          {
+            "ask": "Everyone online is trying to hit your high note from the Holding Pen.",
+            "reply": "Bless their little hearts for trying! Three windows on the High Street are still vibrating from that chorus."
+          },
+          {
+            "ask": "Which filter is worthy of the final shoot?",
+            "reply": "Violet Glam, obviously! Though honestly, with this band, we barely need a filter at all."
+          },
+          {
+            "ask": "Think we should upgrade from the cardboard jet soon?",
+            "reply": "Never! That cardboard jet has more charm than half the real ones. Just don't let Ozzy lean on the wing."
+          },
+          {
+            "ask": "Ready for the last photo, Mariah?",
+            "reply": "Always camera-ready, sweetie. Take one for the fans and one just for us."
           }
         ]
       }
@@ -11127,6 +11525,34 @@
           {
             "ask": "Glad to have you in the room, Ozzy.",
             "reply": "Turn the amps up to eleven and I won't even blink."
+          }
+        ]
+      },
+      {
+        "id": "act4-online",
+        "when": [
+          {
+            "act": "4-online"
+          }
+        ],
+        "note": "Act 4 online ending in the Photo Studio.",
+        "opening": "It's blindingly bright in here. Tell me we're only taking one photo.",
+        "topics": [
+          {
+            "ask": "Come on Ozzy, we're trending across all of Punland!",
+            "reply": "I'm a creature of the night, kid, not a morning trend. Still... seeing that green troll hum our chorus made my week."
+          },
+          {
+            "ask": "What pose are you going for in front of the jet?",
+            "reply": "Brooding. Wings out. Staring straight into the lens like it owes me money."
+          },
+          {
+            "ask": "Which filter should we slap on this shoot?",
+            "reply": "Teal Gel. Anything that turns down these cursed studio lamps."
+          },
+          {
+            "ask": "You secretly love being in this band, don't you?",
+            "reply": "Don't print that on the feed, kid. Just click the camera before I blink."
           }
         ]
       }
@@ -13434,6 +13860,11 @@
         "when": [
           {
             "flag": "song-lesson"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "You have never taken a lesson from the Song Master and have never heard the song he gives his pupils, so you cannot tell where a song came from.",
@@ -13462,6 +13893,11 @@
         "when": [
           {
             "flag": "crows-agreed"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "All three crows have said yes to the cat: he plays the Holding Pen, settled for good. Never ask him for anything to earn it again.",
@@ -13768,6 +14204,39 @@
             "reply": "Only by reputation. A rare soul who actually wrote his own melodies. Which makes this whole mess twice as bleak."
           }
         ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "I am only moving my feet because the floorboards are vibrating. That is not dancing.",
+        "topics": [
+          {
+            "ask": "Sheryl says you've been practising that move all week.",
+            "reply": "Calumny. Pure slander. Though if you happen to notice the rhythm in my shoulders, that is merely sorrow keeping time."
+          },
+          {
+            "ask": "Did the song tonight pass the Edgar Allan Caw test?",
+            "reply": "You sang something true, cat — about milk, and a bad night, and coming back anyway. Even a raven's cold heart cracked a little."
+          },
+          {
+            "ask": "Remember when I tried to pass off the Song Master's sheet as mine?",
+            "reply": "A dark hour. Yet you learned to dream your own lines in the end, and tonight the whole basement sang them back at you."
+          },
+          {
+            "ask": "Thanks for pushing me to write something real, Edgar.",
+            "reply": "Think nothing of it, cat. Write the next one with the same honesty, and I shall grudgingly buy a ticket."
+          }
+        ]
       }
     ],
     "sheryl-caw": [
@@ -13852,6 +14321,11 @@
         "when": [
           {
             "flag": "crows-agreed"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "All three crows have said yes to the cat: he plays the Holding Pen, settled for good. Never ask him for anything to earn it again.",
@@ -14215,6 +14689,39 @@
             "reply": "Good lighting, decent guitar, and you didn't trip on the cables. I've seen worse."
           }
         ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "Look at you, darling — name cleared, crowd roaring, and not a single snapped string in sight!",
+        "topics": [
+          {
+            "ask": "Remember when you wouldn't let me near the stage with five strings?",
+            "reply": "And look how well my standards worked! If I'd let you up there with a broken guitar, you'd never have met Mr P. Ano or stolen the Mayor's hair."
+          },
+          {
+            "ask": "Is Edgar actually enjoying himself out there?",
+            "reply": "He's been practising that little side-step in the mirror since Tuesday, darling. Don't tell him I told you — he'll brood for a month."
+          },
+          {
+            "ask": "What did you think of Bark finally getting caught?",
+            "reply": "I always knew that dog had a dodgy vibrato. Watching him bolt out of the Holding Pen was the best encore Punland's had in years."
+          },
+          {
+            "ask": "Thanks for being my first real test in Punland, Sheryl.",
+            "reply": "Every star needs a tough first crowd, sweetie. Now go enjoy your night — my feathers are calling it after this track."
+          }
+        ]
       }
     ],
     "shop-owner": [
@@ -14423,6 +14930,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when ",
@@ -14467,6 +14979,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -14514,6 +15031,11 @@
             "not": {
               "act": "3"
             }
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Tell him plainly: you need a string, or something strong as wire, before she'll play. If he actually asks for his guitar back (to show someone, say), ",
@@ -14545,6 +15067,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -14584,6 +15111,11 @@
           {
             "not": {
               "act": "3"
+            }
+          },
+          {
+            "not": {
+              "act": "4"
             }
           }
         ],
@@ -14657,6 +15189,11 @@
           },
           {
             "known": "mem-mayor"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. He has paid. It needs nothing more: never offer to mend it again, and never talk of strings, tickets or money. Ask how it sounds and whether he has a gig yet.",
@@ -14696,6 +15233,11 @@
           },
           {
             "known": "mem-mayor"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "You mended the cat's guitar with a hair from the Mayor's mane long ago, and he has played his first show with it. It needs nothing more: never offer to mend it, and never talk of tickets. Ask how she held up on stage, love, and whether he or his band need anything from the shop.",
@@ -15619,6 +16161,39 @@
             "reply": "Forty years I've listened to songs through that wall, love, and I know when somebody's singing somebody else's."
           }
         ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "Look at you, lad! From five snapped strings on my counter to bringing the whole town to its feet!",
+        "topics": [
+          {
+            "ask": "The Mayor's mane string held up all the way through Act 3.",
+            "reply": "Course it did! Finest bit of luthier work I've done in forty years — though I still won't tell the Mayor where his fringe went."
+          },
+          {
+            "ask": "Did you hear the guitar downstairs tonight?",
+            "reply": "Clear as a bell, every chord of it! Made this old shopkeeper's eyes water a bit, if I'm honest."
+          },
+          {
+            "ask": "Thanks for never giving up on me, even when my face was on WANTED posters.",
+            "reply": "You don't mend a lad's guitar and then believe a load of gossip about him. My door's always open to you, Paws."
+          },
+          {
+            "ask": "Are you closing the shop tomorrow to recover?",
+            "reply": "Not a chance — half of Punland's going to be in at nine sharp asking for whatever strings you play!"
+          }
+        ]
       }
     ],
     "snoop-hog": [
@@ -15931,6 +16506,39 @@
           {
             "ask": "Is it at least good enough for the show?",
             "reply": "Good enough for the crowd? Sure. Good enough for you? Come back when you've dreamed one that hurts a little."
+          }
+        ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after Paws freed him and cleared his name.",
+        "opening": "Out of the stall, out of the dark, and listening to my apprentice bring the house down. Not a bad night, partner.",
+        "topics": [
+          {
+            "ask": "How does it feel to be out in the open again?",
+            "reply": "Strange, loud, and worth every minute. Even better: I walked past a plate of cheddar earlier and didn't twitch a whisker."
+          },
+          {
+            "ask": "That song downstairs — I couldn't have written it without your dream lessons.",
+            "reply": "I only showed you the door, partner. You're the one who walked through it with your own memories and built a house out of them."
+          },
+          {
+            "ask": "Bark really thought he could lock you up and steal your work forever.",
+            "reply": "A thief only ever steals the notes, never the reason they were written. The moment you sang yours, he didn't have a leg to stand on."
+          },
+          {
+            "ask": "What's next for the Song Master now?",
+            "reply": "A good night's sleep in my own flat, a cup of tea, and waiting to hear whatever you write next. I'm proud of you, kid."
           }
         ]
       }
@@ -16567,6 +17175,39 @@
             "reply": "Pin everything up on the board back at the office. Let the red string do the talking."
           }
         ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after Starchy & Husk cleared Paws's name.",
+        "opening": "Case closed, suspect bolted, and the client's buying the music. Best wrap party Starchy & Husk ever had, kid.",
+        "topics": [
+          {
+            "ask": "I still can't believe those old school glasses fooled half of Punland.",
+            "reply": "People see what they expect to see, kid. Put spectacles on a wanted cat and suddenly you're just a polite stranger named Felix."
+          },
+          {
+            "ask": "That red-string board in your office really saved me.",
+            "reply": "Every lie leaves a loose thread. You just had the nerve to pull it in front of a packed basement."
+          },
+          {
+            "ask": "Are you and Husk getting more business after tonight?",
+            "reply": "Three people already asked for my card on the dance floor. Mostly about missing pints, but it pays the rent on Gutter Lane."
+          },
+          {
+            "ask": "Thank you for believing me when nobody else did, Starchy.",
+            "reply": "Good detectives know an innocent cat when he walks through the door. Don't be a stranger, kid."
+          }
+        ]
       }
     ],
     "third-crow": [
@@ -16643,6 +17284,11 @@
         "when": [
           {
             "flag": "crows-agreed"
+          },
+          {
+            "not": {
+              "act": "4"
+            }
           }
         ],
         "note": "All three crows have said yes to the cat: he plays the Holding Pen, settled for good. Never ask him for anything to earn it again.",
@@ -16915,6 +17561,39 @@
           {
             "ask": "Didn't you vouch for that cat on the posters?",
             "reply": "I vouched for a local musician with the Mayor's seal. Whatever happened after that is police business, not newspaper gossip."
+          }
+        ]
+      },
+      {
+        "id": "act4-party",
+        "when": [
+          {
+            "act": "4"
+          },
+          {
+            "not": {
+              "flag": "party-over"
+            }
+          }
+        ],
+        "note": "Act 4 victory party at The Three Crows after clearing Paws's name.",
+        "opening": "There's the champion! Name cleared, dog routed, and the whole pub shaking to the rafters!",
+        "topics": [
+          {
+            "ask": "Are you entertained tonight, Russell?",
+            "reply": "Mate, I haven't been this entertained since you talked the Mayor out of his own rosette! That prime slot was thunder."
+          },
+          {
+            "ask": "Did you ever doubt I'd clear my name?",
+            "reply": "Not for a second! A cat who can charm three crows in one afternoon isn't going down for a dog's frame-up."
+          },
+          {
+            "ask": "You've got some moves on that dance floor.",
+            "reply": "Pure gladiator footwork, lad! Edgar's pretending he hates it, but he's secretly loving every beat."
+          },
+          {
+            "ask": "Thanks for backing me back in Act 1, Russell.",
+            "reply": "Best vote I ever cast, mate. Next time I see you, your name'll be up in lights bigger than the Bowl."
           }
         ]
       }

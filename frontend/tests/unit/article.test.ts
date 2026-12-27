@@ -71,12 +71,6 @@ describe('domain/article', () => {
       'Hatch a golden lineup',
       "Sate the influencers' hunger",
     ]);
-    expect(items.map((i) => i.statLabel)).toEqual([
-      'Lyrics',
-      'Star energy',
-      'Music quality',
-      'Online presence',
-    ]);
     for (const item of items) {
       expect(item.checked).toBe(false);
       expect(item.completion).toBe('open');
@@ -212,7 +206,8 @@ describe('UI: article.ts & progress.ts quick-open button', () => {
     session.dispatch({ type: 'openArticle' });
     expect(view.open()).toBe(true);
     expect(view.element.querySelector('.article-title')?.textContent).toBe(ARTICLE_HEADLINE);
-    expect(view.element.querySelector('.article-tally')?.textContent).toBe('2 of 4 checked');
+    // The clipping gives away neither the stat behind each line nor a count (Alex's report, 2026-12-27).
+    expect(view.element.textContent).not.toMatch(/Lyrics|Star energy|Music quality|Online presence|checked/i);
 
     const voiceRow = view.element.querySelector('[data-item-id="voice"]')!;
     expect(voiceRow.getAttribute('data-checked')).toBe('true');
@@ -222,7 +217,6 @@ describe('UI: article.ts & progress.ts quick-open button', () => {
     const imageRow = view.element.querySelector('[data-item-id="image"]')!;
     expect(imageRow.getAttribute('data-checked')).toBe('true');
     expect(imageRow.getAttribute('data-completion')).toBe('grind');
-    expect(imageRow.querySelector('.article-item-stat')?.textContent).toBe('Star energy');
     expect(imageRow.querySelector('.article-item-note')?.textContent).toBe(
       'Built up the star aura show by show.',
     );
