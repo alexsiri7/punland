@@ -187,6 +187,7 @@ describe('the Baa-nksy portrait', () => {
       'I live here. I know the way.',
       'Hold still.',
       "That's me. He even got my whiskers right.",
+      "Six feet tall on a brick wall — now that's a big image.",
     ]);
     // The sheep on the wall is Paws, and Baa-nksy gone, only once the smoke hides them both.
     expect(events.find((e) => e.type === 'smoked')).toEqual({ type: 'smoked', hotspots: ['mural', 'baa-nksy-act2'], ms: 2400 });
@@ -302,10 +303,17 @@ describe('the complaints wall', () => {
   it('is a verse once each note complains about the one before', () => {
     const before = act2('gutter-lobby');
     const { state, said } = pin(['Flat 2:', 'Flat 3:', 'Flat 5:']);
-    expect(said).toEqual(["My ceiling's dripping in my tea,", 'Flat 2 keeps shouting up at me,', 'will both of you please let me be,', "and nobody's fixed the ceiling."]);
-    expect(state.stats.lyrics! - before.stats.lyrics!).toBe(120);
+    expect(said).toEqual([
+      "My ceiling's dripping in my tea,",
+      'Flat 2 keeps shouting up at me,',
+      'will both of you please let me be,',
+      "and nobody's fixed the ceiling.",
+      "Cold tea, cold pipes, and the boiler's rattling the whole landing — guess that's a warm and moving voice.",
+    ]);
+    expect(state.stats.lyrics! - before.stats.lyrics!).toBe(250);
+    expect(state.flags['verse-right']).toBe(true);
     expect(here(state, 'complaints')).toBe(false);
-    expect(play(state, [go('complaints-verse')]).said).toEqual(said);
+    expect(play(state, [go('complaints-verse')]).said).toEqual(said.slice(0, 4));
   });
 
   it.each([

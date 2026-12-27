@@ -653,6 +653,10 @@
                   ],
                   "effects": [
                     {
+                      "set": "verse-right",
+                      "to": false
+                    },
+                    {
                       "perform": null
                     }
                   ]
@@ -682,6 +686,10 @@
                       "wait": 3000
                     },
                     {
+                      "set": "verse-right",
+                      "to": false
+                    },
+                    {
                       "perform": null
                     },
                     {
@@ -707,6 +715,10 @@
                     },
                     {
                       "wait": 3000
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
                     },
                     {
                       "perform": null
@@ -739,6 +751,9 @@
                       "say": "and nobody's fixed the ceiling."
                     },
                     {
+                      "say": "Cold tea, cold pipes, and the boiler's rattling the whole landing — guess that's a warm and moving voice."
+                    },
+                    {
                       "perform": null
                     },
                     {
@@ -746,7 +761,7 @@
                     },
                     {
                       "changeStat": "lyrics",
-                      "by": 120
+                      "by": 250
                     },
                     {
                       "set": "complaints-sung",
@@ -806,6 +821,10 @@
                       "wait": 3000
                     },
                     {
+                      "set": "verse-right",
+                      "to": false
+                    },
+                    {
                       "perform": null
                     },
                     {
@@ -831,6 +850,10 @@
                     },
                     {
                       "wait": 3000
+                    },
+                    {
+                      "set": "verse-right",
+                      "to": false
                     },
                     {
                       "perform": null
@@ -860,6 +883,10 @@
                       "wait": 3000
                     },
                     {
+                      "set": "verse-right",
+                      "to": false
+                    },
+                    {
                       "perform": null
                     },
                     {
@@ -875,6 +902,10 @@
                     }
                   ],
                   "effects": [
+                    {
+                      "set": "verse-right",
+                      "to": false
+                    },
                     {
                       "perform": null
                     }
