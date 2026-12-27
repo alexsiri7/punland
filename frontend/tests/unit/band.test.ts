@@ -402,6 +402,26 @@ describe('playing on stage', () => {
     expect(loops).toEqual({ busker: null });
   });
 
+  it('the band waits for the player to walk up with the guitar in hand, in two goes, before it plays', async () => {
+    const at = { x: 300, y: 550 };
+    const show = playing((json) => {
+      json['content/rooms/pub.json'].onStart = [
+        { effects: [{ hold: 'flyer' }, { move: 'player', to: { x: at.x + 60, y: at.y } }, { move: 'player', to: at }, { zoom: 'player' }, { wait: 1000 }, { zoomOut: true }] },
+      ];
+    });
+    const session = pub(guitarAndDrums, show);
+    const renderer = new FakeRenderer();
+    await playGame(document.createElement('div'), session, renderer, { turn: async () => null });
+    expect(renderer.calls.some((c) => c.method === 'hold')).toBe(true);
+    expect(renderer.calls.some((c) => c.method === 'perform')).toBe(false);
+    for (let t = 0; t < 5000; t += 50) {
+      renderer.step(50);
+      if (renderer.calls.some((c) => c.method === 'perform')) break;
+    }
+    expect(renderer.calls).toContainEqual({ method: 'perform', hotspot: 'busker', clip: 'trumpet' });
+    expect(session.state.at).toEqual(at);
+  });
+
   it('playGame drives the band: nothing until the show, the loop during it', async () => {
     const show = playing((json) => {
       json['content/rooms/pub.json'].onStart = [{ effects: [{ wait: 1000 }, { perform: 'sing' }, { wait: 1000 }, { perform: null }] }];

@@ -794,7 +794,7 @@ A character placed with a dance as its pose (`dance`, `disco` or `twist`, schema
 - THEN they all dance, on the same beat, until the player's `perform` of null
 
 ### Requirement: Playing on stage
-A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip. In a room of the real world it SHALL do so only while a show is on, that is while the player holds something (their guitar) or performs, or a character in the room performs; before and after, it stands idle. In a room of the online world it plays all the time.
+A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip. In a room of the real world it SHALL do so only while a show is on, that is while the player holds something (their guitar), once they have walked up to where they play, or performs, or a character in the room performs; before and after, it stands idle. In a room of the online world it plays all the time.
 
 #### Scenario: A band member plays on stage
 - WHEN a room places a character with `pose: play`, the character is in the band on an instrument whose `clip` is `trumpet`, and a show is on
@@ -802,7 +802,7 @@ A character placed with the pose `play` (schema 1.37) SHALL play, wherever it wo
 
 #### Scenario: The band waits for the player
 - WHEN the player comes into the stadium with their band on its stage
-- THEN the band stands idle, and plays from the moment the player takes up their guitar on the stage until they put it away
+- THEN the band stands idle, and plays from the moment the player stands on the stage with their guitar until they put it away
 
 ### Requirement: Gestures
 A `gesture` effect (schema 1.38) SHALL play a gesture (`nod`, `headshake`, `shrug`, `point`, `wave`, `clap`, `look`, `bored`, `curious`, `smug`, `panicked`, `give` or `take`) once with the upper body of the player, or of the character `by` in the room, over whatever its legs do (standing, walking or seated), and then go back to what it played. A model without the clip SHALL ignore it.
