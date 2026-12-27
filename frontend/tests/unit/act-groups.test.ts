@@ -19,7 +19,7 @@ describe('acts', () => {
     const game = loadContent();
     const every = game.acts.length;
     const items = itemActs(game);
-    expect([...items.get('pumpkin')!]).toEqual(['3']);
+    expect([...items.get('pumpkin')!]).toEqual(['2', '3']);
     // Picked up whatever the act.
     expect(items.get('map')!.size).toBe(every);
     expect(actsHolding(game, []).size).toBe(every);

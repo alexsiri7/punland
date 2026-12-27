@@ -84,7 +84,7 @@
     },
     {
       "id": "spray-can",
-      "name": "Spray can",
+      "name": "Gold spray can",
       "verb": "Pick up",
       "target": {
         "entity": "spray-can",
@@ -108,7 +108,7 @@
               "sound": "sfx/pickup"
             },
             {
-              "say": "A can of teal spray paint. Still half full — give it a shake and it rattles like a maraca."
+              "say": "A can of gold spray paint. Still half full — give it a shake and it rattles like a maraca."
             }
           ],
           "clip": "pickup"
@@ -117,24 +117,38 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A teal spray-paint can someone ditched beside the bins."
+              "say": "A gold spray-paint can someone ditched beside the bins."
             }
           ]
         }
       ],
       "presentWhen": [
         {
-          "flag": "baanksy-fled"
-        },
-        {
           "not": {
             "has": "spray-can"
           }
         },
         {
-          "not": {
-            "flag": "egg-laid"
-          }
+          "any": [
+            {
+              "flag": "baanksy-fled"
+            },
+            {
+              "act": "2"
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "flag": "egg-laid"
+              }
+            },
+            {
+              "act": "2"
+            }
+          ]
         }
       ]
     },
@@ -247,6 +261,86 @@
         "z": -1.35
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "spray-can",
+          "when": [
+            {
+              "not": {
+                "flag": "portrait-painted"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "face": "player",
+              "by": "baa-nksy"
+            },
+            {
+              "say": "Need a hand with your gold paint?"
+            },
+            {
+              "say": "My gold can! You actually kept it. Now that's dedication to the craft. Hold still.",
+              "by": "baa-nksy"
+            },
+            {
+              "zoom": "mural"
+            },
+            {
+              "move": "baa-nksy-act2",
+              "to": {
+                "x": 1.15,
+                "z": -2.5
+              }
+            },
+            {
+              "hold": "spray-can",
+              "by": "baa-nksy"
+            },
+            {
+              "sound": "sfx/spray"
+            },
+            {
+              "gesture": "point",
+              "by": "baa-nksy"
+            },
+            {
+              "smoke": [
+                "mural",
+                "baa-nksy-act2"
+              ],
+              "ms": 2400
+            },
+            {
+              "set": "portrait-painted",
+              "to": true
+            },
+            {
+              "set": "baanksy-mural",
+              "to": true
+            },
+            {
+              "changeStat": "looks",
+              "by": 250
+            },
+            {
+              "wait": 1800
+            },
+            {
+              "zoom": "mural-paws"
+            },
+            {
+              "say": "That's me. He even got my whiskers right."
+            },
+            {
+              "say": "Six feet tall on a brick wall — now that's a big image. And he left me the rest of the gold can."
+            },
+            {
+              "zoomOut": true
+            }
+          ],
+          "clip": "give"
+        },
         {
           "verb": "talk",
           "effects": [
@@ -473,6 +567,14 @@
                       "to": true
                     },
                     {
+                      "set": "baanksy-mural",
+                      "to": true
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 250
+                    },
+                    {
                       "wait": 1800
                     },
                     {
@@ -480,6 +582,9 @@
                     },
                     {
                       "say": "That's me. He even got my whiskers right."
+                    },
+                    {
+                      "say": "Six feet tall on a brick wall — now that's a big image."
                     },
                     {
                       "zoomOut": true
@@ -560,7 +665,7 @@
           "act": "2"
         },
         {
-          "goal": "make-page"
+          "goal": "help-close"
         },
         {
           "not": {
@@ -659,7 +764,7 @@
               "say": "Wait — aren't you the sheep who bolted when I walked down here months ago?"
             },
             {
-              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my teal paint.",
+              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my gold paint.",
               "by": "baa-nksy",
               "gesture": "smug"
             },
@@ -727,7 +832,7 @@
               "say": "Wait — aren't you the sheep who bolted when I walked down here months ago?"
             },
             {
-              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my teal paint.",
+              "say": "Never met a cat in my life, Felix. Especially not one who borrowed my gold paint.",
               "by": "baa-nksy",
               "gesture": "smug"
             },
@@ -855,7 +960,7 @@
           ],
           "effects": [
             {
-              "say": "A razor-sharp stencil on the brick: a hooded sheep hurling a bouquet of flowers. The teal spray paint is still wet."
+              "say": "A razor-sharp stencil on the brick: a hooded sheep hurling a bouquet of flowers. The gold spray paint is still wet."
             }
           ]
         },

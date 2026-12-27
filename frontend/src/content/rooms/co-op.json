@@ -274,6 +274,100 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            }
+          ],
+          "clip": "give"
+        },
+        {
           "verb": "talk",
           "effects": [
             {
@@ -333,6 +427,100 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            }
+          ],
+          "clip": "give"
+        },
+        {
           "verb": "talk",
           "effects": [
             {
@@ -389,6 +577,100 @@
         "z": -1.8
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            }
+          ],
+          "clip": "give"
+        },
         {
           "verb": "use",
           "item": "glass-of-milk",
@@ -632,6 +914,100 @@
       },
       "interactions": [
         {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "cluck-berry"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            }
+          ],
+          "clip": "give"
+        },
+        {
           "verb": "talk",
           "effects": [
             {
@@ -691,6 +1067,100 @@
         "z": -1.3
       },
       "interactions": [
+        {
+          "verb": "use",
+          "item": "golden-egg",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "golden-egg"
+            },
+            {
+              "face": "player",
+              "by": "broody-mars"
+            },
+            {
+              "expression": "surprised",
+              "by": "henny-lennox"
+            },
+            {
+              "expression": "surprised",
+              "by": "egg-sheeran"
+            },
+            {
+              "expression": "surprised",
+              "by": "eggy-pop"
+            },
+            {
+              "expression": "surprised",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Hold everything! A golden egg! The prophesied Golden-Egg Goose has arrived!",
+              "by": "henny-lennox"
+            },
+            {
+              "say": "Wait a minute — isn't that a cat?",
+              "by": "eggy-pop"
+            },
+            {
+              "say": "Well, 'goose' is clearly a parable! A metaphor! It's fine that he's a cat — though I'll admit I was expecting some kind of bird.",
+              "by": "egg-sheeran"
+            },
+            {
+              "say": "Prophecy's a prophecy. Put down the price gun, crew — we're joining {band}!",
+              "by": "cluck-berry"
+            },
+            {
+              "say": "Wait, all four of you? Right now?"
+            },
+            {
+              "say": "Guitar, drums, bass, keys — consider your golden lineup hatched.",
+              "by": "henny-lennox",
+              "gesture": "nod"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "join": "egg-sheeran",
+              "as": "rhythm-guitar"
+            },
+            {
+              "join": "eggy-pop",
+              "as": "drums"
+            },
+            {
+              "join": "cluck-berry",
+              "as": "bass"
+            },
+            {
+              "join": "henny-lennox",
+              "as": "piano"
+            },
+            {
+              "set": "golden-egg-band",
+              "to": true
+            },
+            {
+              "changeStat": "music-quality",
+              "by": 250
+            },
+            {
+              "reachGoal": "recruit-one"
+            }
+          ],
+          "clip": "give"
+        },
         {
           "verb": "talk",
           "effects": [
@@ -1084,6 +1554,41 @@
           "verb": "pickup",
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "not": {
+                "has": "pumpkin"
+              }
+            },
+            {
+              "not": {
+                "has": "golden-egg"
+              }
+            },
+            {
+              "not": {
+                "flag": "golden-egg-band"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "pumpkin"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "One round pumpkin off the shelf. Doesn't say a word — which in Punland is suspicious, and honestly a relief."
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -1355,6 +1860,33 @@
           "verb": "pickup",
           "when": [
             {
+              "act": "2"
+            },
+            {
+              "not": {
+                "has": "milk-bottle"
+              }
+            },
+            {
+              "not": {
+                "flag": "influencers-fed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "milk-bottle"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
+        {
+          "verb": "pickup",
+          "when": [
+            {
               "act": "3"
             },
             {
@@ -1490,6 +2022,33 @@
         "z": -1.7
       },
       "interactions": [
+        {
+          "verb": "pickup",
+          "when": [
+            {
+              "act": "2"
+            },
+            {
+              "not": {
+                "has": "sardine-tin"
+              }
+            },
+            {
+              "not": {
+                "flag": "influencers-fed"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "give": "sardine-tin"
+            },
+            {
+              "sound": "sfx/pickup"
+            }
+          ],
+          "clip": "pickup"
+        },
         {
           "verb": "pickup",
           "when": [

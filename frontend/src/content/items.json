@@ -412,7 +412,41 @@
     },
     "egg": {
       "name": "Fresh egg",
-      "noUse": "It's still warm. I'd rather not think about why."
+      "noUse": "It's still warm. I'd rather not think about why.",
+      "uses": [
+        {
+          "item": "spray-can",
+          "when": [
+            {
+              "not": {
+                "has": "golden-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "egg"
+            },
+            {
+              "give": "golden-egg"
+            },
+            {
+              "sound": "sfx/spray"
+            },
+            {
+              "say": "Pssht! One coat of gold paint and this fresh egg looks straight out of a fable. Still plenty of gold left in the can."
+            }
+          ]
+        },
+        {
+          "item": "spray-can",
+          "effects": [
+            {
+              "say": "One golden egg is plenty."
+            }
+          ]
+        }
+      ]
     },
     "herbs": {
       "name": "Bag of herbs",
@@ -851,7 +885,41 @@
     "pumpkin": {
       "name": "Pumpkin",
       "noUse": "Four kilos of pumpkin. It hasn't said a word, which in this town is suspicious.",
-      "model": "object/pumpkin"
+      "model": "object/pumpkin",
+      "uses": [
+        {
+          "item": "spray-can",
+          "when": [
+            {
+              "not": {
+                "has": "golden-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "pumpkin"
+            },
+            {
+              "give": "golden-egg"
+            },
+            {
+              "sound": "sfx/spray"
+            },
+            {
+              "say": "Pssht! A thick coat of gold paint and nobody's going to ask why this egg weighs four kilos. Still plenty of gold left in the can."
+            }
+          ]
+        },
+        {
+          "item": "spray-can",
+          "effects": [
+            {
+              "say": "One golden egg is plenty."
+            }
+          ]
+        }
+      ]
     },
     "sugar-doughnut": {
       "name": "Sugar doughnut",
@@ -924,9 +992,80 @@
       "photo": "pictures/detectives-office/bark-print.webp"
     },
     "spray-can": {
-      "name": "Spray can",
-      "noUse": "Teal spray paint. Better save it for something worth defacing.",
-      "model": "object/spray-can"
+      "name": "Gold spray can",
+      "noUse": "Gold spray paint. Better save it for something worth gilding — or defacing.",
+      "model": "object/spray-can",
+      "uses": [
+        {
+          "item": "egg",
+          "when": [
+            {
+              "not": {
+                "has": "golden-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "egg"
+            },
+            {
+              "give": "golden-egg"
+            },
+            {
+              "sound": "sfx/spray"
+            },
+            {
+              "say": "Pssht! One coat of gold paint and this fresh egg looks straight out of a fable. Still plenty of gold left in the can."
+            }
+          ]
+        },
+        {
+          "item": "egg",
+          "effects": [
+            {
+              "say": "One golden egg is plenty."
+            }
+          ]
+        },
+        {
+          "item": "pumpkin",
+          "when": [
+            {
+              "not": {
+                "has": "golden-egg"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "take": "pumpkin"
+            },
+            {
+              "give": "golden-egg"
+            },
+            {
+              "sound": "sfx/spray"
+            },
+            {
+              "say": "Pssht! A thick coat of gold paint and nobody's going to ask why this egg weighs four kilos. Still plenty of gold left in the can."
+            }
+          ]
+        },
+        {
+          "item": "pumpkin",
+          "effects": [
+            {
+              "say": "One golden egg is plenty."
+            }
+          ]
+        }
+      ]
+    },
+    "golden-egg": {
+      "name": "Golden egg",
+      "noUse": "A gleaming golden egg — well, freshly gold-sprayed, anyway. Heavy, shiny, and slightly tacky to the touch.",
+      "model": "object/egg"
     },
     "cctv-monitor": {
       "name": "CCTV monitor",

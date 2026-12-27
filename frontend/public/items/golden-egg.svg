@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <radialGradient id="goldEgg" cx="38%" cy="32%" r="65%">
+      <stop offset="0%" stop-color="#FFF5B8"/>
+      <stop offset="45%" stop-color="#F2C138"/>
+      <stop offset="100%" stop-color="#B97B12"/>
+    </radialGradient>
+  </defs>
+  <path d="M32 8 C19 8 14 29 14 38 C14 49 22 56 32 56 C42 56 50 49 50 38 C50 29 45 8 32 8 Z" fill="url(#goldEgg)" stroke="#2A1C1A" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M22 36 Q24 25 29 18" stroke="#FFF9D6" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+  <path d="M46 14 L48 19 L53 21 L48 23 L46 28 L44 23 L39 21 L44 19 Z" fill="#FFF5B8" stroke="#2A1C1A" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

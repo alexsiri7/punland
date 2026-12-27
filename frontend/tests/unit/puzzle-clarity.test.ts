@@ -184,7 +184,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     document.body.append(bar.element);
     bar.bag.click();
     const useOnLabels = [...bar.element.querySelectorAll('.inventory-use-on')].map((el) => el.getAttribute('aria-label'));
-    expect(useOnLabels).toEqual(expect.arrayContaining(['Use Glasses on…', 'Use Spray can on…', 'Use Map on…']));
+    expect(useOnLabels).toEqual(expect.arrayContaining(['Use Glasses on…', 'Use Gold spray can on…', 'Use Map on…']));
     bar.element.remove();
   });
 
