@@ -562,6 +562,18 @@
             },
             {
               "flag": "bark-took-ozzy-owlsbourne"
+            },
+            {
+              "flag": "bark-took-henny-lennox"
+            },
+            {
+              "flag": "bark-took-cluck-berry"
+            },
+            {
+              "flag": "bark-took-egg-sheeran"
+            },
+            {
+              "flag": "bark-took-eggy-pop"
             }
           ]
         }
@@ -2076,6 +2088,186 @@
       "effects": [
         {
           "reachGoal": "recruit-one"
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-henny-lennox",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "inBand": "henny-lennox"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "henny-lennox"
+        },
+        {
+          "set": "bark-took-henny-lennox",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-cluck-berry",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "inBand": "cluck-berry"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "cluck-berry"
+        },
+        {
+          "set": "bark-took-cluck-berry",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-egg-sheeran",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "inBand": "egg-sheeran"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "egg-sheeran"
+        },
+        {
+          "set": "bark-took-egg-sheeran",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-bark-takes-eggy-pop",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "lv-days"
+        },
+        {
+          "inBand": "eggy-pop"
+        }
+      ],
+      "effects": [
+        {
+          "leave": "eggy-pop"
+        },
+        {
+          "set": "bark-took-eggy-pop",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-henny-lennox",
+      "when": [
+        {
+          "flag": "bark-took-henny-lennox"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "henny-lennox",
+          "as": "piano"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-cluck-berry",
+      "when": [
+        {
+          "flag": "bark-took-cluck-berry"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "cluck-berry",
+          "as": "bass"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-egg-sheeran",
+      "when": [
+        {
+          "flag": "bark-took-egg-sheeran"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "egg-sheeran",
+          "as": "rhythm-guitar"
+        }
+      ]
+    },
+    {
+      "id": "act3-rejoins-eggy-pop",
+      "when": [
+        {
+          "flag": "bark-took-eggy-pop"
+        },
+        {
+          "goal": "play-prime-slot"
+        },
+        {
+          "not": {
+            "act": "3"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "join": "eggy-pop",
+          "as": "drums"
         }
       ]
     }

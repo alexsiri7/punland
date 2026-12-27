@@ -7,6 +7,7 @@ import { sounds } from '../assets/sounds';
 import {
   allHold,
   BAND_STAGE_ROOM,
+  bandPageEmptied,
   type CharacterId,
   type Content,
   DOOR_MS,
@@ -185,7 +186,7 @@ export const PAGE_FACES = 4;
 /**
  * The band's page as the feed scene shows it (#608): the followers, its posts (the songs written,
  * plus the content's `posts` stat where it has one: a band photo shoot is a post), and the faces of the band, the player's first and then each member's, as many as fit,
- * the player's in the outfit they wear now.
+ * the player's in the outfit they wear now. Nobody is on it in Act 3 (`bandPageEmptied`).
  */
 export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandPage {
   const { content, state } = session;
@@ -213,7 +214,7 @@ export function bandPage(session: Pick<GameSession, 'content' | 'state'>): BandP
     followers,
     posts,
     likes: pageLikes(followers, posts),
-    faces,
+    faces: bandPageEmptied(state) ? [] : faces,
     wears: [...(state.worn ?? [])],
   };
 }

@@ -94,14 +94,17 @@ describe('bandChatters', () => {
 });
 
 describe('the post view', () => {
-  function online() {
+  function online(state: object = { room: 'timeline' }) {
     const listeners: ((event: GameEvent) => void)[] = [];
     const session = {
       content: {
         ...content,
-        rooms: { timeline: { world: 'online', model: 'scene/timeline', hotspots: [{ id: 'stories', name: 'Stories', target: { node: 'stories' } }] } },
+        rooms: {
+          timeline: { world: 'online', model: 'scene/timeline', hotspots: [{ id: 'stories', name: 'Stories', target: { node: 'stories' } }] },
+          feed: { world: 'online', model: 'scene/feed', hotspots: [{ id: 'likes', name: 'Likes', target: { node: 'likes' } }] },
+        },
       },
-      state: { room: 'timeline' } as unknown as GameState,
+      state: state as unknown as GameState,
       dispatch: () => [],
       subscribe: (l: (event: GameEvent) => void) => {
         listeners.push(l);
@@ -120,7 +123,7 @@ describe('the post view', () => {
       },
     });
     document.body.append(view.element);
-    return { view, send };
+    return { view, send, photos };
   }
 
   it('opens on its subject, then whoever a later line names, kept while later lines name nobody', async () => {
@@ -152,6 +155,19 @@ describe('the post view', () => {
     send({ type: 'interacted', hotspot: 'stories', verb: 'look', post: { node: 'stories' } });
     send({ type: 'said', line: 'A rack of stories, spinning round.', by: 'player' });
     expect(view.element.querySelector('img')!.getAttribute('src')).toBe('data:prop/stories');
+  });
+
+  it("shows the band's faces in a post on its page, and in Act 3 the thing looked at instead: nobody is left on it", async () => {
+    const band = [{ character: 'bob', instrument: 'ukulele' }];
+    const look = async (act: string) => {
+      const { send, photos } = online({ room: 'feed', act, band });
+      send({ type: 'interacted', hotspot: 'likes', verb: 'look', post: { band: true } });
+      send({ type: 'said', line: 'A few people sharing us around.', by: 'player' });
+      await new Promise((r) => setTimeout(r, 0));
+      return photos;
+    };
+    expect(await look('2')).toEqual(['character/protagonist', 'character/bob']);
+    expect(await look('3')).toEqual([]);
   });
 });
 
