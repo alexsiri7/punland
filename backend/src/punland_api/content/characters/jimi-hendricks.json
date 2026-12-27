@@ -145,6 +145,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland and you are posing in front of the cardboard Private Jet cutout for one last shoot. Keep it laid-back, groovy, and proud of how far the band came from the music shop.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: joke with Jimi about the cardboard jet, check his pose for the final band photo, and celebrate going viral together.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

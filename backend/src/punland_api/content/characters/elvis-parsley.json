@@ -92,6 +92,22 @@
           "act": "1"
         }
       ]
+    },
+    {
+      "line": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are striking a classic star pose in front of the Private Jet cutout. Keep it charming, rock-and-roll, and proud of the band.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: banter with Elvis Parsley about stealing the spotlight in the photo, admire his pose, and celebrate going viral.",
+      "when": [
+        {
+          "act": "4-online"
+        }
+      ]
     }
   ],
   "goals": [

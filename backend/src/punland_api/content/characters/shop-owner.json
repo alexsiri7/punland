@@ -76,6 +76,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -97,6 +102,11 @@
         {
           "not": {
             "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
           }
         }
       ]
@@ -121,6 +131,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -137,6 +152,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -152,6 +172,11 @@
         {
           "not": {
             "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
           }
         }
       ]
@@ -190,6 +215,11 @@
         },
         {
           "known": "mem-mayor"
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -206,6 +236,11 @@
         },
         {
           "known": "mem-mayor"
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -577,6 +612,32 @@
         },
         {
           "goal": "clear-name"
+        }
+      ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: thank Mr P. Ano for fixing his guitar and always having his back, reminisce about the Mayor's mane string, and toast to the music shop.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
         }
       ]
     }

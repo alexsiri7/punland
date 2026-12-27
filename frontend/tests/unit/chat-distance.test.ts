@@ -26,11 +26,13 @@ describe('keeping a talking distance', () => {
       'backstage': [
         'band-jimi-hendricks', 'band-bob-marrow', 'band-ozzy-owlsbourne', 'band-elvis-parsley',
         'band-kurt-cobbain', 'band-frank-sinatrout', 'band-mariah-carrot', 'band-hare-styles',
+        'band-henny-lennox', 'band-cluck-berry', 'band-egg-sheeran', 'band-eggy-pop',
         'backstage-shop-owner',
       ],
       'band-stage': [
         'elvis-parsley', 'frank-sinatrout', 'bob-marrow', 'hare-styles',
         'mariah-carrot', 'kurt-cobbain', 'jimi-hendricks', 'ozzy-owlsbourne',
+        'henny-lennox', 'cluck-berry', 'egg-sheeran', 'eggy-pop',
       ],
       'bathroom': ['starchy', 'husk', 'song-master'],
       'co-op': [
@@ -44,6 +46,7 @@ describe('keeping a talking distance', () => {
       'feed': [
         'member-elvis-parsley', 'member-frank-sinatrout', 'member-bob-marrow', 'member-hare-styles',
         'member-mariah-carrot', 'member-kurt-cobbain', 'member-jimi-hendricks', 'member-ozzy-owlsbourne',
+        'member-henny-lennox', 'member-cluck-berry', 'member-egg-sheeran', 'member-eggy-pop',
         'superfan',
       ],
       'flat': ['starchy', 'husk'],
@@ -54,6 +57,7 @@ describe('keeping a talking distance', () => {
       'holding-pen': [
         'rival', 'stage-jimi-hendricks', 'stage-bob-marrow', 'stage-ozzy-owlsbourne', 'stage-elvis-parsley',
         'stage-kurt-cobbain', 'stage-frank-sinatrout', 'stage-mariah-carrot', 'stage-hare-styles', 'baa-no',
+        'stage-henny-lennox', 'stage-cluck-berry', 'stage-egg-sheeran', 'stage-eggy-pop',
         'sheryl-caw', 'second-crow', 'third-crow', 'bartender', 'hare-styles', 'ozzy-owlsbourne',
         'mariah-carrot', 'jimi-hendricks', 'kurt-cobbain', 'starchy', 'husk', 'cop', 'song-master',
         'fan-badger', 'fan-fox', 'fan-goat', 'fan-leek', 'fan-radish', 'fan-onion', 'fan-tina', 'fan-snoop',
@@ -68,11 +72,13 @@ describe('keeping a talking distance', () => {
       'photo-booth': [
         'collab-foxy', 'shoot-elvis-parsley', 'shoot-bob-marrow', 'shoot-jimi-hendricks', 'shoot-mariah-carrot',
         'shoot-kurt-cobbain', 'shoot-ozzy-owlsbourne', 'shoot-hare-styles', 'shoot-frank-sinatrout',
+        'shoot-henny-lennox', 'shoot-cluck-berry', 'shoot-egg-sheeran', 'shoot-eggy-pop',
         'starchy-booth', 'husk-booth',
       ],
       'photo-booth-later': [
         'photo-hare-styles', 'photo-jimi-hendricks', 'photo-bob-marrow', 'photo-ozzy-owlsbourne',
         'photo-elvis-parsley', 'photo-kurt-cobbain', 'photo-frank-sinatrout', 'photo-mariah-carrot',
+        'photo-henny-lennox', 'photo-cluck-berry', 'photo-egg-sheeran', 'photo-eggy-pop',
       ],
       'pub': [
         'dobermann', 'ask-elvis-parsley', 'ask-frank-sinatrout', 'ozzy-owlsbourne', 'ask-ozzy-owlsbourne',
@@ -81,11 +87,13 @@ describe('keeping a talking distance', () => {
       'rehearsal-room': [
         'rehearse-jimi-hendricks', 'rehearse-bob-marrow', 'rehearse-ozzy-owlsbourne', 'rehearse-elvis-parsley',
         'rehearse-kurt-cobbain', 'rehearse-frank-sinatrout', 'rehearse-mariah-carrot', 'rehearse-hare-styles',
+        'rehearse-henny-lennox', 'rehearse-cluck-berry', 'rehearse-egg-sheeran', 'rehearse-eggy-pop',
         'bartender',
       ],
       'stadium': [
         'stage-jimi-hendricks', 'stage-bob-marrow', 'stage-ozzy-owlsbourne', 'stage-elvis-parsley',
         'stage-kurt-cobbain', 'stage-frank-sinatrout', 'stage-mariah-carrot', 'stage-hare-styles',
+        'stage-henny-lennox', 'stage-cluck-berry', 'stage-egg-sheeran', 'stage-eggy-pop',
         'stage-shop-owner', 'vip-bartender', 'vip-song-master', 'vip-starchy', 'vip-husk', 'vip-cop',
         'vip-sheryl-caw',
       ],

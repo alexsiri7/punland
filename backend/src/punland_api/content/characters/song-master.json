@@ -22,6 +22,32 @@
           "flag": "wrote-act2-song"
         }
       ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat rescued you from the stall, cleared his name from Bark Anthony's frame-up, and sang his own song to a packed house. You are finally out in the open celebrating with your apprentice, off cheese for good, and bursting with quiet mentor pride. Reminisce about the dream lessons, the stolen song, and how far he has come.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: thank the Song Master for teaching him to write from his own life, laugh about rescuing him from the stall and Bark's downfall, and share a warm mentor-apprentice moment.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
     }
   ],
   "player_objective": "learn why his latest dreamed song worked or clashed, and what to weigh when he picks three memories next time",

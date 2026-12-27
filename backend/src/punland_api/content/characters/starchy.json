@@ -141,6 +141,32 @@
           "goal": "clear-name"
         }
       ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: thank Starchy for taking his case when nobody else would, laugh about the incognito glasses and the red-string board, and toast to Starchy & Husk.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
     }
   ],
   "triggers": [

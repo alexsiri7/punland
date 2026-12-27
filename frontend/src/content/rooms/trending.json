@@ -33,7 +33,7 @@
   "hotspots": [
     {
       "id": "trend-bark",
-      "name": "#1 trending: Bark Anthony",
+      "name": "Bark Anthony",
       "verb": "Look at",
       "target": {
         "entity": "rival",
@@ -143,7 +143,7 @@
     },
     {
       "id": "trend-song-master",
-      "name": "#2 trending: The Song Master",
+      "name": "Song Master",
       "verb": "Look at",
       "target": {
         "entity": "song-master",
@@ -178,7 +178,7 @@
     },
     {
       "id": "trend-paws",
-      "name": "#3 trending: Me",
+      "name": "The wanted cat",
       "verb": "Look at",
       "target": {
         "entity": "paws-trending",
@@ -221,7 +221,7 @@
     },
     {
       "id": "trend-wanted",
-      "name": "#3 trending: Me",
+      "name": "Wanted poster",
       "verb": "Look at",
       "target": {
         "entity": "wanted-poster",

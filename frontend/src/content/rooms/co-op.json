@@ -92,7 +92,7 @@
     },
     {
       "id": "supermeow",
-      "name": "SuperMeow comic",
+      "name": "Comic rack",
       "verb": "Read",
       "target": {
         "entity": "comic-rack",
@@ -2805,7 +2805,7 @@
     },
     {
       "id": "launch-flyer",
-      "name": "Flyer",
+      "name": "Launch flyer",
       "verb": "Pick up",
       "target": {
         "entity": "launch-flyer",

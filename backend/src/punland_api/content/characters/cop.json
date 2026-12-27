@@ -33,6 +33,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -56,6 +61,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -77,6 +87,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -95,6 +110,11 @@
           "not": {
             "act": "3"
           }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
         }
       ]
     },
@@ -107,6 +127,11 @@
         {
           "not": {
             "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
           }
         }
       ]
@@ -149,6 +174,37 @@
         {
           "not": {
             "act": "3"
+          }
+        },
+        {
+          "not": {
+            "act": "4"
+          }
+        }
+      ]
+    },
+    {
+      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
+          }
+        }
+      ]
+    },
+    {
+      "line": "What the cat is trying to do right now, in his options: reminisce with the beet cop about arriving at the coach station, thank him for marking The Three Crows on his map and believing in him, and joke about being off the WANTED posters.",
+      "when": [
+        {
+          "act": "4"
+        },
+        {
+          "not": {
+            "flag": "party-over"
           }
         }
       ]
