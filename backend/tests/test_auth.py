@@ -224,6 +224,22 @@ def test_sign_in_not_set_up() -> None:
         assert client.get("/saves", headers=signed_in()).status_code == 401
 
 
+def test_a_short_session_secret_stops_the_start(monkeypatch: pytest.MonkeyPatch) -> None:
+    short = "x" * 31
+    monkeypatch.setenv("PUNLAND_SESSION_SECRET", short)
+    with pytest.raises(ValueError, match="PUNLAND_SESSION_SECRET") as refused:
+        create_app()
+    assert short not in str(refused.value)
+
+    # Bytes count, not characters.
+    for long_enough in ("x" * 32, "é" * 16):
+        monkeypatch.setenv("PUNLAND_SESSION_SECRET", long_enough)
+        assert Settings.from_env().session_secret == long_enough
+
+    monkeypatch.setenv("PUNLAND_SESSION_SECRET", "")
+    assert Settings.from_env().session_secret is None
+
+
 def test_the_config_names_the_client_id() -> None:
     with app_client() as client:
         config = client.get("/auth/config").json()

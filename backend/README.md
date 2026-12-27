@@ -32,7 +32,8 @@ Every save and chat turn is a signed-in Google account's (`auth.py`; openspec `a
   saves.
 - `GOOGLE_CLIENT_ID` (public), `GOOGLE_CLIENT_SECRET` (Annie's client's, copied from Annie's
   Railway service) and `PUNLAND_SESSION_SECRET` (32+ random bytes) turn it on; with any unset
-  nobody can sign in, and `/saves` and `/dialogue/turn` answer 401.
+  nobody can sign in, and `/saves` and `/dialogue/turn` answer 401. A session secret that is set but
+  shorter than 32 bytes stops the API from starting (`openssl rand -hex 32` makes one).
   `PUNLAND_SESSION_HOURS` (168) is how long a session lasts. For local development,
   `PUNLAND_TEST_LOGIN=1` opens `POST /auth/test` `{"sub"}` (a session with no Google), which the
   Vite dev server offers as "Test sign-in"; it is off on Railway and with `PUNLAND_ENV=production`

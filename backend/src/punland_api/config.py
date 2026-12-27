@@ -43,6 +43,9 @@ ACCOUNT_SAVES_PER_MINUTE = 20
 MAX_SAVE_KB = 512
 SAVE_SLOTS = 1
 SESSION_HOURS = 168
+# HS256 signs sessions with this secret (auth.py): RFC 7518 wants a key at least as long as the
+# hash, and a shorter one could be guessed offline from a single session.
+SESSION_SECRET_MIN_BYTES = 32
 LOCAL_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4173")
 
 
@@ -165,6 +168,13 @@ class Settings:
     account_saves_per_minute: int = ACCOUNT_SAVES_PER_MINUTE
     max_save_bytes: int = MAX_SAVE_KB * 1024
     save_slots: int = SAVE_SLOTS
+
+    def __post_init__(self) -> None:
+        secret = self.session_secret
+        if secret is not None and len(secret.encode()) < SESSION_SECRET_MIN_BYTES:
+            raise ValueError(
+                f"PUNLAND_SESSION_SECRET must be at least {SESSION_SECRET_MIN_BYTES} bytes"
+            )
 
     @classmethod
     def from_env(cls) -> "Settings":
