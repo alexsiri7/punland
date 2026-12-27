@@ -669,3 +669,204 @@ def test_id_token_sign_in_unavailable_when_unset_or_google_down() -> None:
     app = create_app(settings(), keys=auth.GoogleKeys(fetch=google_down), exchange=fake_exchange)
     with TestClient(app) as client:
         assert sign_in_idtoken(client, google_token()).status_code == 503
+
+
+def test_google_key_rotation_and_expiry() -> None:
+    now = [0.0]
+    fetched: list[int] = []
+    served = {"kid": KID, "down": False}
+
+    async def fetch() -> dict:
+        fetched.append(1)
+        if served["down"]:
+            raise httpx.ConnectError("down")
+        return {"keys": [{**jwks()["keys"][0], "kid": served["kid"]}]}
+
+    keys = auth.GoogleKeys(fetch=fetch, clock=lambda: now[0])
+
+    def key(kid: str):
+        return asyncio.run(keys.key(kid))
+
+    assert key(KID) is not None and len(fetched) == 1
+    # Google rotates: an unknown kid refetches, but no sooner than a minute after the last read.
+    served["kid"] = "new-key"
+    now[0] = 59
+    assert key("new-key") is None and len(fetched) == 1
+    now[0] = 60
+    assert key("new-key") is not None and len(fetched) == 2
+    assert key(KID) is None
+    now[0] = 60 + 3599
+    assert key("new-key") is not None and len(fetched) == 2
+    # Expired keys are not trusted when they can't be refetched.
+    served["down"] = True
+    now[0] = 60 + 3600
+    with pytest.raises(auth.Unavailable):
+        key("new-key")
+    served["down"] = False
+    assert key("new-key") is not None
+
+
+@pytest.mark.parametrize(
+    ("algorithm", "key"),
+    [("none", None), ("HS256", "not-googles-key-0123456789abcdefgh")],
+)
+def test_an_id_token_not_signed_with_rs256_is_refused(algorithm: str, key: str | None) -> None:
+    claims = jwt.decode(google_token(), options={"verify_signature": False})
+    token = jwt.encode(claims, key, algorithm=algorithm, headers={"kid": KID})
+    with app_client() as client:
+        assert sign_in(client, token).status_code == 401
+
+
+def test_sessions_with_wrong_claims_or_scheme_are_refused(tmp_path: Path) -> None:
+    now = int(time.time())
+    claims = {
+        "iss": auth.SESSION_ISSUER,
+        "aud": auth.SESSION_AUDIENCE,
+        "sub": "1234567890",
+        "site": "prod",
+        "iat": now,
+        "exp": now + 3600,
+    }
+
+    def signed(payload: dict) -> str:
+        return jwt.encode(payload, SECRET, algorithm="HS256")
+
+    def without(name: str) -> dict:
+        return {k: v for k, v in claims.items() if k != name}
+
+    valid = signed(claims)
+    refused = {
+        "wrong iss": f"Bearer {signed({**claims, 'iss': 'someone-else'})}",
+        "wrong aud": f"Bearer {signed({**claims, 'aud': 'someone-else'})}",
+        "other site": f"Bearer {signed({**claims, 'site': 'other'})}",
+        "no site": f"Bearer {signed(without('site'))}",
+        "no sub": f"Bearer {signed(without('sub'))}",
+        "no exp": f"Bearer {signed(without('exp'))}",
+        "basic scheme": f"Basic {valid}",
+        "no scheme": valid,
+        "no token": "Bearer ",
+    }
+    with app_client(tmp_path) as client:
+
+        def get(authorization: str) -> int:
+            headers = {"Authorization": authorization, "Origin": PROD}
+            return client.get("/saves", headers=headers).status_code
+
+        assert get(f"Bearer {valid}") == 204
+        assert get(f"bearer {valid}") == 204
+        for why, authorization in refused.items():
+            assert get(authorization) == 401, why
+
+
+def test_only_a_plain_yes_from_annie_admits_to_the_dev_site() -> None:
+    def dev_sign_in(handler):
+        collaborators = Collaborators(transport=httpx.MockTransport(handler))
+        with app_client(collaborators=collaborators) as client:
+            return sign_in(client, google_token(), origin=DEV)
+
+    def answering(body: object):
+        return lambda request: httpx.Response(200, json=body)
+
+    assert dev_sign_in(answering({"allowed": True})).status_code == 200
+    for body in ({"allowed": "true"}, {"allowed": 1}, [{"allowed": True}], {}):
+        res = dev_sign_in(answering(body))
+        assert res.status_code == 403, body
+        assert res.json()["detail"] == auth.DEV_ONLY
+
+    paths: list[str] = []
+
+    def redirecting(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        if request.url.path == CHECK_PATH:
+            return httpx.Response(302, headers={"Location": "/yes"})
+        return httpx.Response(200, json={"allowed": True})
+
+    res = dev_sign_in(redirecting)
+    assert res.status_code == 403 and res.json()["detail"] == auth.DEV_ONLY
+    assert paths == [CHECK_PATH]
+
+
+def unreachable(request: httpx.Request) -> httpx.Response:
+    raise httpx.ConnectError("down")
+
+
+@pytest.mark.parametrize(
+    ("google", "error"),
+    [
+        pytest.param(unreachable, auth.Unavailable, id="unreachable"),
+        pytest.param(
+            lambda r: httpx.Response(200, html="<p>oops</p>"), auth.Unavailable, id="html"
+        ),
+        pytest.param(lambda r: httpx.Response(200, json=["x"]), auth.Unavailable, id="list"),
+        pytest.param(lambda r: httpx.Response(200, json={}), auth.InvalidToken, id="empty"),
+        pytest.param(
+            lambda r: httpx.Response(200, json={"id_token": 1}), auth.InvalidToken, id="number"
+        ),
+    ],
+)
+def test_an_odd_answer_from_google_is_not_a_crash(google, error: type[Exception]) -> None:
+    code = auth.GoogleCode("cid", "csecret", transport=httpx.MockTransport(google))
+    with pytest.raises(error):
+        asyncio.run(code("good", f"{PROD}/auth/callback"))
+
+
+def conversation_states(engine, player: uuid.UUID) -> dict[str, dict]:
+    with engine.connect() as connection:
+        rows = connection.execute(
+            saves.conversations.select().where(saves.conversations.c.player_id == player)
+        ).all()
+    return {row.character: row.state for row in rows}
+
+
+def store_conversation(engine, player: uuid.UUID, character: str, state: dict) -> None:
+    saves.upsert(
+        engine, saves.conversations, {"player_id": player, "character": character, "state": state}
+    )
+
+
+def test_importing_keeps_the_accounts_own_conversations(tmp_path: Path) -> None:
+    old = uuid.uuid4()
+    account = auth.Account("1234567890", "prod").player()
+    with app_client(tmp_path) as client:
+        engine = client.app.state.saves_engine
+        saves.store(engine, old, {"version": 1, "room": "opening"})
+        store_conversation(engine, account, "cop", {"from": "account"})
+        store_conversation(engine, old, "cop", {"from": "old"})
+        store_conversation(engine, old, "bartender", {"from": "old"})
+        session = sign_in(client, google_token()).json()
+        res = client.post(
+            "/saves/import", headers=bearer(session), json={"player": str(old), "game": SAVE}
+        )
+        assert res.status_code == 204
+        assert conversation_states(engine, account) == {
+            "cop": {"from": "account"},
+            "bartender": {"from": "old"},
+        }
+        assert conversation_states(engine, old) == {}
+
+
+@pytest.mark.parametrize(
+    ("game", "status"),
+    [
+        pytest.param("text", 422, id="text"),
+        pytest.param([1], 422, id="list"),
+        pytest.param({"x": "y" * 2000}, 413, id="too-big"),
+    ],
+)
+def test_a_refused_import_changes_nothing(tmp_path: Path, game: object, status: int) -> None:
+    old = uuid.uuid4()
+    account = auth.Account("1234567890", "prod").player()
+    old_save = {"version": 1, "room": "opening"}
+    with app_client(tmp_path, max_save_bytes=1024) as client:
+        engine = client.app.state.saves_engine
+        saves.store(engine, old, old_save)
+        store_conversation(engine, old, "cop", {"from": "old"})
+        saves.store(engine, account, SAVE)
+        session = sign_in(client, google_token()).json()
+        res = client.post(
+            "/saves/import", headers=bearer(session), json={"player": str(old), "game": game}
+        )
+        assert res.status_code == status
+        assert saves.load(engine, account) == SAVE
+        assert saves.load(engine, old) == old_save
+        assert conversation_states(engine, old) == {"cop": {"from": "old"}}
