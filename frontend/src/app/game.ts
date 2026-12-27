@@ -25,6 +25,7 @@ import {
   PROTAGONIST_STAGE_ID,
   resolveStagePositions,
   STAGE_SPOT_COORDS,
+  stageCoords,
   stageClip,
   statValue,
   isScenery,
@@ -92,8 +93,8 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
   const { content, state } = session;
   const current = content.rooms[state.room];
   if (!current) throw new Error(`room "${state.room}" is not in the content`);
-  const stagePositions =
-    state.room === BAND_STAGE_ROOM ? resolveStagePositions(state.band, state.bandPositions) : null;
+  const onStage =
+    state.room === BAND_STAGE_ROOM ? stageCoords(state.band, state.bandPositions) : null;
   return {
     room: state.room,
     model: current.model,
@@ -108,8 +109,10 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
       if (!('entity' in target)) return { hotspot: h.id, node: target.node, visible, ...(isScenery(h) && { scenery: true as const }) };
       const model = h.memoryModel ?? (content.characters[target.entity] ?? content.objects[target.entity])?.model;
       if (!model) throw new Error(`entity "${target.entity}" is not in the content`);
-      const stageSlot = stagePositions && Object.hasOwn(stagePositions, target.entity) ? stagePositions[target.entity] : undefined;
-      const at = stageSlot ? { ...STAGE_SPOT_COORDS[stageSlot] } : placedAt(state, state.room, h.id, target.at);
+      const at =
+        onStage && Object.hasOwn(onStage, target.entity)
+          ? onStage[target.entity]!
+          : placedAt(state, state.room, h.id, target.at);
       const isMemoryCharacter =
         h.memory !== undefined &&
         (h.memoryModel !== undefined

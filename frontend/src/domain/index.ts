@@ -205,6 +205,7 @@ export {
   STAGE_SLOT_LABELS,
   STAGE_SLOTS,
   STAGE_SPOT_COORDS,
+  stageCoords,
   stageClip,
   type StageSlot,
   stageSlotHotspotId,
