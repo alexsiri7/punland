@@ -78,6 +78,58 @@ describe('goal.icon content validation', () => {
   });
 });
 
+describe('goal.note content validation and rendering', () => {
+  it('accepts non-empty note strings, allows omitting note, and rejects empty or non-string notes', () => {
+    const valid = structuredClone(fixtureFiles);
+    valid['content/acts.json'].acts[0].goals[0].note = 'get someone into the band?';
+    expect(validateContent(valid)).toEqual([]);
+    const loaded = loadContent(valid);
+    expect(loaded.acts[0]!.goals[0]!.note).toBe('get someone into the band?');
+    expect(loaded.acts[0]!.goals[1]!.note).toBeUndefined();
+
+    const empty = structuredClone(fixtureFiles);
+    empty['content/acts.json'].acts[0].goals[0].note = '   ';
+    expect(validateContent(empty)).toEqual([
+      expect.objectContaining({
+        file: 'content/acts.json',
+        field: 'acts[0].goals[0].note',
+      }),
+    ]);
+
+    const nonString = structuredClone(fixtureFiles);
+    nonString['content/acts.json'].acts[0].goals[0].note = 42;
+    expect(validateContent(nonString)).toEqual([
+      expect.objectContaining({
+        file: 'content/acts.json',
+        field: 'acts[0].goals[0].note',
+      }),
+    ]);
+  });
+
+  it('renders Paws handwritten note underneath the goal label while keeping the header crisp', () => {
+    const copy = structuredClone(fixtureFiles);
+    copy['content/acts.json'].acts[0].goals[0].note = 'get someone into the band?';
+    copy['content/acts.json'].acts[0].goals[0].description = 'Maybe it means recruiting a musician.';
+    const content = loadContent(copy);
+    const game = new GameSession(content, newGame(content), { save: async () => {} });
+    const progress = createProgress(document, game);
+
+    // Collapsed header stays crisp (title only, no note crammed in).
+    expect(progress.goals.querySelector('.goals-now')!.textContent).toBe('Fix the guitar');
+
+    const rows = [...progress.goals.querySelectorAll('[aria-label="Goals"] > li')];
+    expect(rows[0]!.querySelector('label')!.textContent).toBe(' Fix the guitar');
+    const noteEl = rows[0]!.querySelector<HTMLElement>('.goal-note');
+    expect(noteEl).not.toBeNull();
+    expect(noteEl!.tagName).toBe('SPAN');
+    expect(noteEl!.textContent).toBe('get someone into the band?');
+    // Goals without a note do not render a .goal-note element.
+    expect(rows[1]!.querySelector('.goal-note')).toBeNull();
+    // Description still renders alongside the note.
+    expect(rows[0]!.querySelector('.goals-about')!.textContent).toBe('Maybe it means recruiting a musician.');
+  });
+});
+
 describe('goals panel icon rendering', () => {
   it('renders accessible SVG icons for goals, the collapsed header, reached goals, and Ask around questions', () => {
     const copy = structuredClone(fixtureFiles);

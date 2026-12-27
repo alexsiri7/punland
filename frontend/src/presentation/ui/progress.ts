@@ -233,6 +233,12 @@ export function createProgress(doc: Document, session: Session): Progress {
       // Its fade goes on where it was: the panel is drawn afresh as things change.
       if (at !== undefined) entry.style.animationDelay = `-${Date.now() - at}ms`;
       entry.append(label);
+      if (goal.note) {
+        const subNote = doc.createElement('span');
+        subNote.className = 'goal-note';
+        subNote.textContent = withBandName(goal.note, session.state.bandName);
+        entry.append(subNote);
+      }
       // What the goal is about (progress spec, "What a goal is about"): shown on hover, or a click or tap on it.
       if (goal.description && !reached) {
         const text = doc.createElement('p');

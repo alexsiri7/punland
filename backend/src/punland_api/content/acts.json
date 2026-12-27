@@ -688,9 +688,55 @@
               "hidden": true,
               "goals": [
                 {
+                  "id": "write-song",
+                  "name": "Find a warm and moving voice",
+                  "note": "write a new song?",
+                  "icon": "music",
+                  "description": "Billy's clipping says a band needs a warm and moving voice. Maybe that means writing a new song — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "The best songs come in your sleep."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Lie down on the bed in the room on Gutter Lane and dream a song up."
+                    }
+                  ]
+                },
+                {
+                  "id": "big-image",
+                  "name": "Create a big image for yourself",
+                  "note": "build up star energy?",
+                  "icon": "star",
+                  "description": "Billy's clipping says a band needs a big image. Maybe that means building up star energy — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Build up your Star energy with photo shoots and the clothes rail, or look for someone in town who paints big."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Baa-nksy works the alley wall. Give them a clear run or a can of gold paint for a mural."
+                    }
+                  ]
+                },
+                {
                   "id": "recruit-one",
-                  "name": "Get someone into the band",
-                  "description": "A solo act only goes so far. I need a band.",
+                  "name": "Hatch a golden lineup",
+                  "note": "get someone into the band?",
+                  "icon": "band",
+                  "description": "Billy's clipping says to hatch a golden lineup. Maybe that means getting someone into the band — or something a bit more literal.",
                   "hidden": true,
                   "hints": [
                     {
@@ -710,6 +756,28 @@
                         "asks": 3
                       },
                       "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
+                    }
+                  ]
+                },
+                {
+                  "id": "sate-influencers",
+                  "name": "Sate the influencers' hunger",
+                  "note": "get an influencer to repost us?",
+                  "icon": "online",
+                  "description": "Billy's clipping says to sate the influencers' hunger. Maybe that means getting an influencer to repost us — or something a bit more literal.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Get one of the influencers on Trending to repost your band photos, or see what they're actually craving."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Kim Kar-dachshund on Trending is starving. Bring her real food or the hot-dog flyer from the pub kitchen."
                     }
                   ]
                 },
@@ -756,26 +824,6 @@
                         "asks": 2
                       },
                       "text": "A band's name goes right across the top of its page online, where folk will see it."
-                    }
-                  ]
-                },
-                {
-                  "id": "write-song",
-                  "name": "Write a new song",
-                  "description": "The crowd wants something new. I need another song.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "The best songs come in your sleep."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "Lie down on the bed in the room on Gutter Lane and dream a song up."
                     }
                   ]
                 },
