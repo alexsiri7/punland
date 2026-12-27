@@ -287,6 +287,12 @@ describe('asking about an open goal', () => {
     expect(offers(c, { ...talking(c), goals: ['job'] }, 'bartender')).not.toContainEqual(expect.objectContaining({ trigger: 'answer-work' }));
   });
 
+  it('is sent with the open goal it is under, so that the one above it is not asked about too', () => {
+    const c = asking((job) => (job.goals = [{ id: 'apply', name: 'Apply for it' } as never]));
+    const start = newGame(c);
+    expect(gameFacts(c, start, [], [], { open: openGoals(c, start) }).objectives).toContainEqual({ id: 'apply', name: 'Apply for it', under: 'job' });
+  });
+
   it('is not a topic while the goal is hidden', () => {
     const c = asking((job) => (job.hidden = true));
     expect(topics(c, newGame(c))).toEqual(['guitar']);

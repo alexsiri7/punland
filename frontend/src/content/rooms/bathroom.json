@@ -302,6 +302,9 @@
             {
               "set": "floor-mopped",
               "to": true
+            },
+            {
+              "say": "Now there's just that stall. Hanging open. Gurgling at me."
             }
           ],
           "clip": "use"

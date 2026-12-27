@@ -49,8 +49,13 @@ export function highestUnlockedHint(
   return best;
 }
 
-/** Offline button label for asking a hint-giver about a goal or deal (#553). */
+/**
+ * Offline button label for asking a hint-giver about a goal, by its name ("Get the guitar mended"
+ * -> "Any idea how to get the guitar mended?"), or a deal, by what it asks for.
+ */
 export function hintAskPrompt(label: string): string {
+  const name = label.trim().replace(/[.!]+$/, '');
+  if (/^[A-Z][a-z]/.test(name) && !name.endsWith('?')) return `Any idea how to ${name[0]!.toLowerCase()}${name.slice(1)}?`;
   const question = label.endsWith('?') ? label : `${label}?`;
   return `Any ideas about ${question}`;
 }

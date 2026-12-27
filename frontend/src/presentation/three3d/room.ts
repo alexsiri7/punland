@@ -136,6 +136,8 @@ const TWO_SHOT_SPOTS: readonly { back: number; aside: number; up?: number }[] = 
 ];
 /** The most of a close-up's clear part that things nearer than the player's head may cover. */
 const COVERED = 0.05;
+/** How much of it someone who stops there later may cover before the close-up is chosen again (watchFace). */
+const VIEW_LOST = 0.12;
 /**
  * Where a zoom's camera may stand when the player or a character is in the way of what it is on
  * (Room.wayRound): how far round it from the room's camera, to either side, and how high over it
@@ -4188,17 +4190,22 @@ export class Room {
         if (id === on || !model.visible || !this.characters.has(id)) return false;
         const feet = model.getWorldPosition(new Vector3());
         const closest = line.closestPointToPoint(feet.clone().setY(face.y), true, at);
-        return Math.hypot(closest.x - feet.x, closest.z - feet.z) < 0.6;
+        return Math.hypot(closest.x - feet.x, closest.z - feet.z) < 0.9;
       })
       .flatMap(([, model]) => this.solids([], model));
-    const hidden =
+    // Before the face, or beside it and so near the lens as to fill a good part of the frame.
+    const { player } = this;
+    const beside = near.length > 0 ? this.nearby(near, eye, 1.5) : [];
+    const lost =
       near.length > 0 &&
-      this.faceHidden(
+      (this.faceHidden(
         eye,
         face,
         this.nearby(near, eye.clone().lerp(face, 0.5), eye.distanceTo(face) / 2),
-      ) >= FACE_HIDDEN;
-    way.ms = hidden ? way.ms + FACE_LOOK_MS : 0;
+      ) >= FACE_HIDDEN ||
+        (player !== null &&
+          this.covered(this.view, 0.9 * eye.distanceTo(this.head(player)), beside, VIEW_LOST) >= VIEW_LOST));
+    way.ms = lost ? way.ms + FACE_LOOK_MS : 0;
     if (way.ms < FACE_LOST_MS) return;
     way.ms = 0;
     this.cameraAt = null;

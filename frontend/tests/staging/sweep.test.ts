@@ -39,9 +39,10 @@ interface Case {
   index: number;
 }
 
-const actsOf = (when: readonly Condition[]): string[] => {
+/** The acts a case is tried in: those its conditions name, else the ones that begin in its room, then any. */
+const actsOf = (room: string, when: readonly Condition[]): string[] => {
   const named = when.flatMap((c) => ('act' in c ? [c.act] : 'any' in c ? c.any.flatMap((x) => ('act' in x ? [x.act] : [])) : []));
-  return named.length > 0 ? named : content.acts.map((a) => a.id);
+  return named.length > 0 ? named : [...content.acts.filter((a) => a.start?.room === room), ...content.acts].map((a) => a.id);
 };
 
 const cases: Case[] = [];
@@ -55,7 +56,7 @@ const mine = cases.filter((c) => !ONLY || ONLY.test(c.name)).filter((_, n) => n 
 
 /** A state in which the case plays, or null: tried in each act it can be in, the first that holds. */
 function stateFor(c: Case): { act: string; state: GameState } | null {
-  for (const act of new Set(actsOf(c.when))) {
+  for (const act of new Set(actsOf(c.room, c.when))) {
     const start = startState(content, { act, room: c.room, ...(c.hotspot === undefined && { cutscene: c.index }) });
     if ('problem' in start) continue;
     const state = c.hotspot === undefined ? start.state : meeting(content, start.state, c.when);

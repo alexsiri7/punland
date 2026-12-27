@@ -458,3 +458,26 @@ def test_bundle_and_annie_load_hints_and_serve_dialogue_turn() -> None:
         frozenset({"bartender"}),
     )
     assert attached["bartender"].gives_hints is True
+
+
+def test_story_steps_alone_never_skip_a_step_of_the_ladder() -> None:
+    # Requirement: Hints, "The first ask gets the vaguest hint". Blind run 2026-12-27: the
+    # bartender recited the whole omelette the first time she was asked, its last step unlocked
+    # by story steps alone.
+    ladder = HintLadder(
+        id="cook",
+        name="Pass the cooking test",
+        act="1",
+        steps=(
+            HintStep(after_steps=3, after_asks=1, text="Vague."),
+            HintStep(after_steps=6, after_asks=2, text="Clearer."),
+            HintStep(after_steps=9, after_asks=3, text="The lot."),
+        ),
+    )
+
+    def told(asks: int, steps: int = 40) -> list[str]:
+        facts = GameFacts(act="1", shown=["cook"], steps=steps, hint_asks={"cook": asks})
+        return [step.text for _, _, step in unlocked_hints(BARTENDER, facts, (ladder,))]
+
+    assert told(asks=0, steps=2) == []
+    assert [told(asks) for asks in range(4)] == [["Vague."], ["Vague."], ["Clearer."], ["The lot."]]

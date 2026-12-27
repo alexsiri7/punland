@@ -24,7 +24,7 @@ import { edited, files } from './fixtures/content';
 // - Character.givesHints?: true
 // - steps counts story steps since the goal/deal appeared; asks counts asks to any hint-giver
 // - Prompt plan tells hint-givers "If he seems stuck on <goal>, you may say: <text>"
-// - Offline face offers "Any ideas about <goal>?" giving the highest unlocked step
+// - Offline face offers "Any idea how to <goal>?" giving the highest unlocked step
 // - Non-hint-givers never get hints
 
 function hintsContent() {
@@ -296,7 +296,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
     expect(unlockedHints(content, oldState, 'bartender')).toEqual([]);
   });
 
-  it('offers "Any ideas about <goal>?" offline and advances asks when picked', () => {
+  it('offers "Any idea how to <goal>?" offline and advances asks when picked', () => {
     const content = hintsContent();
     const lockedState: GameState = { ...newGame(content), room: 'pub', steps: 2, talking: 'bartender' };
     expect(offers(content, lockedState, 'bartender').some((o) => o.kind === 'hint')).toBe(false);
@@ -309,7 +309,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
       target: 'guitar',
       text: hintAskPrompt('Fix the guitar'),
     });
-    expect(hintAskPrompt('Fix the guitar')).toBe('Any ideas about Fix the guitar?');
+    expect(hintAskPrompt('Fix the guitar')).toBe('Any idea how to fix the guitar?');
     expect(offers(content, { ...unlockedState, talking: 'busker' }, 'busker').some((o) => o.kind === 'hint')).toBe(
       false,
     );
@@ -408,7 +408,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
       expect(sessionAtSpot.state.hintAsks).toEqual({ guitar: 2 });
       expect(sentFacts.at(-1)?.hint_asks).toEqual({ guitar: 2 });
 
-      // Now simulate AI unavailable on that reply: panel offers "Any ideas about Fix the guitar?".
+      // Now simulate AI unavailable on that reply: panel offers "Any idea how to fix the guitar?".
       resolvers.shift()!({
         line: 'Busy night.',
         options: [],
@@ -419,7 +419,7 @@ describe('hint ladders (schema 1.55, #553)', () => {
       await Promise.resolve();
 
       const hintBtn = [...panel3.element.querySelectorAll<HTMLButtonElement>('.dialogue-options button')].find((b) =>
-        b.textContent?.includes('Any ideas about Fix the guitar?'),
+        b.textContent?.includes('Any idea how to fix the guitar?'),
       );
       expect(hintBtn).toBeDefined();
       hintBtn!.click();

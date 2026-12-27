@@ -274,7 +274,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "Ask around town for a long-standing Punlander — and keep an eye out for anyone who never sits down."
+                          "text": "Nobody in Punland gets called long-standing for nothing. Ask around who's earned it."
                         },
                         {
                           "after": {
@@ -444,7 +444,7 @@
                                     "steps": 3,
                                     "asks": 1
                                   },
-                                  "text": "Follow Gordon's recipe card: grab the mixing bowl on the counter, and add an egg, fresh herbs, butter from the pantry, and real milk (not oat milk)."
+                                  "text": "Gordon cooks by the card. Whatever it says, he means it. Word for word."
                                 },
                                 {
                                   "after": {

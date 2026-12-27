@@ -291,6 +291,8 @@ Each turn SHALL offer three suggested replies and a box of several lines to type
 - GIVEN an open question or objective the cat has not asked the character about in this chat
 - THEN one suggested reply asks the first there is of: an open question or objective the character's own knowledge answers or points him on with, an objective it helps with (deepest first), an open question or objective that common knowledge answers, an objective something in the room the chat is in helps with (deepest only, e.g. the egg in the Co-op), or his first open question
 - AND what the room helps with is asked only of a character with nothing of its own to answer or help with, so that its own story comes first
+- AND of a goal and one under it, only the one under it is asked
+- AND a question he has passed over twice in the chat makes way for the next one the character can help with, and what it has nothing to say on isn't put again
 - AND when the model's replies leave it out, the game puts it in place of the first that neither leaves nor shows an item, except on a turn that answered a question
 
 #### Scenario: A character's own answer is in the first person
@@ -407,6 +409,19 @@ A close-up's camera SHALL stay inside the room. Where its usual place is in or p
 - GIVEN the player stands with a wall close behind them, such as at the kitchen's stove
 - WHEN they talk to a character
 - THEN the camera is on the room's side of the wall, and both of them are in view with nothing over them
+
+#### Scenario: Someone stops before the camera
+- GIVEN a close-up is held on a character
+- WHEN somebody else stops in front of the character's face, or right before the camera, for more than a moment
+- THEN the view cuts to a place where the face shows again
+
+### Requirement: Facing each other
+While the player and a character have lines together, in a chat, an exchange or a passing line, each SHALL face the other until they are over: a character on its rounds stays turned to the player, and one with company at its table looks at the player, not at its company or at whoever speaks nearby. A character lying down or facing a wall for the story is left as placed.
+
+#### Scenario: Talking to someone with company
+- GIVEN a character sits at a table with a companion they chat with
+- WHEN the player talks to them
+- THEN they look at the player until the lines are over
 
 ### Requirement: Close-up movement
 The view SHALL cut into and out of a close-up, with no camera move between the room's view and the shot, and while held SHALL sway only a little with the characters' idle movement.
@@ -858,7 +873,7 @@ A goal or deal MAY have hints in steps, each unlocked after a number of story st
 
 #### Scenario: Hint without the AI
 - GIVEN the AI is unavailable, a hint step is unlocked for an open goal or deal, and the player talks to a hint-giver
-- THEN the conversation offers "Any ideas about <goal>?"
+- THEN the conversation offers "Any idea how to <goal>?"
 - AND picking it has the hint-giver say the highest unlocked hint step as a canned line
 - AND the conversation goes on, with the same replies to pick from
 - AND hints never take the place of a reply that moves the story on: with more to offer than fits, one hint comes before the replies that only add colour, and no more

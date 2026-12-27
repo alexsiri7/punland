@@ -149,7 +149,7 @@ export type Offer =
    * answered with its holding `notYet` (#608).
    */
   | { kind: 'deal'; deal: string; action: 'reveal' | 'give' | 'ask'; text: string; choice?: string; joins?: true; endsDay?: true }
-  /** A hint ladder's offline face (schema 1.55, #553): "Any ideas about <goal>?". */
+  /** A hint ladder's offline face (schema 1.55, #553): "Any idea how to <goal>?". */
   | { kind: 'hint'; target: string; text: string };
 
 /**
@@ -211,10 +211,10 @@ export interface GameFacts {
   closed?: string[];
   /**
    * The goals the player can ask about (rules `openGoals`, schema 1.31), in the act's order: by id,
-   * with the name the goals panel shows and the goal's own `ask` words, if it has any. A
-   * character's knowledge that answers one names it by id.
+   * with the name the goals panel shows, the goal's own `ask` words, if it has any, and the open
+   * goal it is under, if any. A character's knowledge that answers one names it by id.
    */
-  objectives?: { id: string; name: string; ask?: string }[];
+  objectives?: { id: string; name: string; ask?: string; under?: string }[];
   /** Of those, the ones the character talked to can help with by its triggers (rules `helpsWith`). */
   helps?: string[];
   /** Of those, the ones something in the room the chat is in can help with, deepest only (rules `helpsHere`). */
@@ -297,6 +297,12 @@ export function gameFacts(
 ): GameFacts {
   const act = content.acts.find((a) => a.id === state.act);
   const shown = act ? goalTree(act).filter((placed) => isGoalShown(state, placed)) : [];
+  const openIds = new Set((objectives.open ?? []).map((goal) => goal.id));
+  const underOpen = (goal: Goal) => {
+    const above = shown.find((placed) => placed.goal.id === goal.id)?.above ?? [];
+    const up = above.filter((g) => openIds.has(g.id)).at(-1);
+    return up && { under: up.id };
+  };
   const itemName = (id: string) => (Object.hasOwn(content.items, id) ? content.items[id]!.name : id);
   const deals = dealFacts(content, state);
   const hintAsks = Object.fromEntries(
@@ -355,6 +361,7 @@ export function gameFacts(
       id: goal.id,
       name: goal.name,
       ...(typeof goal.ask === 'string' && { ask: goal.ask }),
+      ...underOpen(goal),
     })),
     helps: [...(objectives.helps ?? [])],
     ...((objectives.here ?? []).length > 0 && { here: [...objectives.here!] }),
