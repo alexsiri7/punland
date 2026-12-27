@@ -5,7 +5,7 @@ import { patrols } from '../../src/app/patrol';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import { type FloorPoint, insidePolygon, newGame, walkSpace } from '../../src/domain';
-import { isPresent } from '../../src/rules';
+import { apply, isPresent } from '../../src/rules';
 
 // Automated multi-minute NPC walkability, stuck-detection, server lifecycle, and ghost-visitor
 // regression tests across real room content and GLB place/seat anchors.
@@ -286,32 +286,39 @@ describe('NPC walkability and stuck-detection across rooms', () => {
 });
 
 describe('sitting down', () => {
-  it('the player walks right up to the seat a hotspot sits them on, not gliding across the room onto it', () => {
+  // Scenes spec, "The player sits", scenario "Sitting down to talk".
+  it('an interaction that sits the player first brings them right up to the seat, wherever they come from', () => {
     const content = loadContent();
-    /** The seats the player sits on in `effects`, nested ones too (one with `by` seats somebody else). */
-    const sitsOn = (value: unknown): string[] => {
-      if (Array.isArray(value)) return value.flatMap(sitsOn);
-      if (typeof value !== 'object' || value === null) return [];
-      const own = 'sit' in value && typeof value.sit === 'string' && !('by' in value) ? [value.sit] : [];
-      return [...own, ...Object.values(value).flatMap(sitsOn)];
-    };
     const far: string[] = [];
-    let checked = 0;
+    const checked = new Set<string>();
     for (const [id, room] of Object.entries(content.rooms)) {
-      const { seats } = readGlbAnchors(id);
+      const { seats } = readGlbAnchors(room.model.replace(/^scene\//, ''));
+      const starts = [room.start, ...room.hotspots.map((h) => h.walkTo)];
       for (const hotspot of room.hotspots) {
-        // Answering a door is a scene of its own, which moves the player to the seat first.
-        if (!hotspot.walkTo || hotspot.door) continue;
-        for (const seat of new Set(sitsOn(hotspot.interactions))) {
-          const at = seats[seat];
-          if (!at) continue;
-          checked++;
-          const metres = Math.hypot(at.x - hotspot.walkTo.x, at.y - hotspot.walkTo.y);
-          if (metres > 0.6) far.push(`${id}/${hotspot.id} -> ${seat}: ${metres.toFixed(2)} m`);
+        for (const interaction of hotspot.interactions) {
+          const first = interaction.effects[0];
+          if (!first || !('sit' in first) || first.by !== undefined || interaction.item !== undefined) continue;
+          const seat = seats[first.sit];
+          expect(seat, `${id}: seat ${first.sit}`).toBeDefined();
+          // This interaction alone, whatever the story asks for it.
+          const { when: _, ...open } = interaction;
+          const { presentWhen: __, ...present } = hotspot;
+          const staged = {
+            ...content,
+            rooms: { ...content.rooms, [id]: { ...room, hotspots: room.hotspots.map((h) => (h === hotspot ? { ...present, interactions: [open] } : h)) } },
+          };
+          for (const at of starts) {
+            let step = apply(staged, { ...newGame(staged), room: id, at }, { type: 'activate', hotspot: hotspot.id });
+            for (let i = 0; i < 400 && !step.events.some((e) => e.type === 'sat'); i++) step = apply(staged, step.state, { type: 'tick', dtMs: 50 });
+            expect(step.events.some((e) => e.type === 'sat'), `${id}/${hotspot.id} sits`).toBe(true);
+            checked.add(`${id}/${hotspot.id}`);
+            const metres = Math.hypot(seat!.x - step.state.at.x, seat!.y - step.state.at.y);
+            if (metres > 0.6) far.push(`${id}/${hotspot.id} from (${at.x}, ${at.y}): ${metres.toFixed(2)} m`);
+          }
         }
       }
     }
-    expect(checked).toBeGreaterThan(0);
+    expect([...checked]).toEqual(expect.arrayContaining(['inbox/starchy', 'inbox/husk']));
     expect(far).toEqual([]);
   });
 });

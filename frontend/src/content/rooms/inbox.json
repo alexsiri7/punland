@@ -38,8 +38,8 @@
       "target": {
         "entity": "starchy",
         "at": {
-          "x": 1.24,
-          "z": -1.25
+          "x": 1.21,
+          "z": -3.28
         },
         "seat": "sofa_right_1"
       },
@@ -149,8 +149,8 @@
       "target": {
         "entity": "husk",
         "at": {
-          "x": 1.74,
-          "z": -1.2
+          "x": 1.7,
+          "z": -3.28
         },
         "seat": "sofa_right_2"
       },

@@ -790,7 +790,7 @@ def build_inbox_hotspots(room: Room, wall: float) -> None:
 def main() -> None:
     args = arguments(__doc__.splitlines()[0])
     empty_scene()
-    fallback = online_content(entities=[("starchy", 1.24, -1.25), ("husk", 1.74, -1.20)], walkable_z=(-0.82, 0.0))
+    fallback = online_content(entities=[("starchy", 1.21, -3.28), ("husk", 1.70, -3.28)], walkable_z=(-2.95, 0.0))
     room = Room("inbox", COLOURS, content=fallback)
     body = room.body()
     wall = build_whatsapp_lounge(room, body)

@@ -704,7 +704,7 @@ function step(content: Content, state: GameState, command: Command, events: Game
           isVisitingHotspot(roomOf(content, state.room), hotspot));
       const isCharacter = 'entity' in hotspot.target && Boolean(content.characters[hotspot.target.entity]);
       let to: FloorPoint;
-      if (isCharacter) {
+      if (isCharacter && !(item === null && sitsPlayerFirst(content, state, hotspot))) {
         to = talkingSpot(content, state, hotspot, moving ? command.near : undefined, command.bystanders);
       } else if (command.near !== undefined) {
         const { floor, space } = walkingIn(content, state.room);
@@ -1803,6 +1803,15 @@ export function stealsFrom(content: Content, state: GameState, hotspot: string):
 function isFastExit(content: Content, state: GameState, hotspot: Hotspot): boolean {
   const interaction = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i));
   return interaction?.verb === 'go' && interaction.effects.some((e) => 'goTo' in e || 'goBack' in e);
+}
+
+/**
+ * Whether activating the hotspot sits the player down before anything else: a chat across a table.
+ * They walk to its `walkTo`, by their seat, not to a talking distance from whom they talk to.
+ */
+function sitsPlayerFirst(content: Content, state: GameState, hotspot: Hotspot): boolean {
+  const first = hotspot.interactions.find((i) => i.item === undefined && interactionAvailable(content, state, i))?.effects[0];
+  return first !== undefined && 'sit' in first && first.by === undefined;
 }
 
 /**
