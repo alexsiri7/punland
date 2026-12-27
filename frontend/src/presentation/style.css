@@ -7902,6 +7902,11 @@ body {
   overflow: hidden;
 }
 
+.hangout-sheet-compact {
+  width: calc(460px * var(--s));
+  padding: calc(18px * var(--s)) calc(22px * var(--s));
+}
+
 .hangout-header {
   display: flex;
   align-items: flex-start;

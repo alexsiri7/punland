@@ -1,0 +1,740 @@
+{
+  "music": "music/online-world",
+  "world": "online",
+  "model": "scene/greenroom",
+  "label": "ONLINE · GREENROOM PARK",
+  "place": {
+    "verb": "In",
+    "name": "Greenroom Park"
+  },
+  "hint": "Free musicians kicking back between sets. Walk up to anyone to see what they're looking for.",
+  "start": {
+    "x": 0,
+    "z": -0.55
+  },
+  "walkable": [
+    {
+      "x": -4.1,
+      "z": -2.9
+    },
+    {
+      "x": 4.1,
+      "z": -2.9
+    },
+    {
+      "x": 3.45,
+      "z": -0.15
+    },
+    {
+      "x": -3.45,
+      "z": -0.15
+    }
+  ],
+  "seatGroups": [
+    [
+      "bench_1",
+      "bench_2"
+    ],
+    [
+      "bench_3",
+      "bench_4"
+    ]
+  ],
+  "hotspots": [
+    {
+      "id": "phone",
+      "name": "Phone Home Screen",
+      "verb": "Return to",
+      "target": {
+        "node": "phone"
+      },
+      "walkTo": {
+        "x": -2.85,
+        "z": -0.55
+      },
+      "interactions": [
+        {
+          "verb": "go",
+          "effects": [
+            {
+              "goTo": "phone-map"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "elvis-parsley",
+      "name": "Elvis Parsley",
+      "verb": "Talk to",
+      "target": {
+        "entity": "elvis-parsley",
+        "at": {
+          "x": -2.76,
+          "z": -2.26
+        },
+        "pose": "sit",
+        "seat": "bench_1"
+      },
+      "walkTo": {
+        "x": -2.35,
+        "z": -1.5
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "elvis-parsley"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "elvis-parsley"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "frank-sinatrout",
+      "name": "Frank Sinatrout",
+      "verb": "Talk to",
+      "target": {
+        "entity": "frank-sinatrout",
+        "at": {
+          "x": -2.04,
+          "z": -2.49
+        },
+        "pose": "sit",
+        "seat": "bench_2"
+      },
+      "walkTo": {
+        "x": -1.85,
+        "z": -1.75
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "frank-sinatrout"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "frank-sinatrout"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mariah-carrot",
+      "name": "Mariah Carrot",
+      "verb": "Talk to",
+      "target": {
+        "entity": "mariah-carrot",
+        "at": {
+          "x": 2.04,
+          "z": -2.49
+        },
+        "pose": "sit",
+        "seat": "bench_3"
+      },
+      "walkTo": {
+        "x": 1.85,
+        "z": -1.75
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "mariah-carrot"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "mariah-carrot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "hare-styles",
+      "name": "Hare Styles",
+      "verb": "Talk to",
+      "target": {
+        "entity": "hare-styles",
+        "at": {
+          "x": 2.76,
+          "z": -2.26
+        },
+        "pose": "sit",
+        "seat": "bench_4"
+      },
+      "walkTo": {
+        "x": 2.55,
+        "z": -1.55
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "hare-styles"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "hare-styles"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ozzy-owlsbourne",
+      "name": "Ozzy Owlsbourne",
+      "verb": "Talk to",
+      "target": {
+        "entity": "ozzy-owlsbourne",
+        "at": {
+          "x": 3.22,
+          "z": -0.73
+        },
+        "pose": "sit",
+        "seat": "bench_5"
+      },
+      "walkTo": {
+        "x": 2.45,
+        "z": -0.65
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "ozzy-owlsbourne"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "ozzy-owlsbourne"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bob-marrow",
+      "name": "Bob Marrow",
+      "verb": "Talk to",
+      "target": {
+        "entity": "bob-marrow",
+        "at": {
+          "x": -1.45,
+          "z": -1.25
+        },
+        "patrol": {
+          "pauseMs": 4200,
+          "clip": "nod",
+          "path": [
+            {
+              "at": {
+                "x": -0.65,
+                "z": -1.45
+              },
+              "faces": "camera"
+            },
+            {
+              "at": {
+                "x": -1.15,
+                "z": -2
+              },
+              "faces": {
+                "x": 0,
+                "z": -1.5
+              }
+            },
+            {
+              "at": {
+                "x": -2,
+                "z": -1.55
+              },
+              "faces": {
+                "x": -2.4,
+                "z": -2.4
+              }
+            }
+          ]
+        }
+      },
+      "walkTo": {
+        "x": -1.1,
+        "z": -1.1
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "bob-marrow"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "bob-marrow"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "jimi-hendricks",
+      "name": "Jimi Hen-dricks",
+      "verb": "Talk to",
+      "target": {
+        "entity": "jimi-hendricks",
+        "at": {
+          "x": 1.35,
+          "z": -1.3
+        },
+        "patrol": {
+          "pauseMs": 4600,
+          "clip": "look",
+          "path": [
+            {
+              "at": {
+                "x": 0.65,
+                "z": -1.55
+              },
+              "faces": "camera"
+            },
+            {
+              "at": {
+                "x": 1.25,
+                "z": -2.05
+              },
+              "faces": {
+                "x": 2.4,
+                "z": -2.4
+              }
+            },
+            {
+              "at": {
+                "x": 1.85,
+                "z": -1.45
+              },
+              "faces": {
+                "x": 0,
+                "z": -1.2
+              }
+            }
+          ]
+        }
+      },
+      "walkTo": {
+        "x": 1.05,
+        "z": -1.1
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "jimi-hendricks"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "jimi-hendricks"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kurt-cobbain",
+      "name": "Kurt Cobb-ain",
+      "verb": "Talk to",
+      "target": {
+        "entity": "kurt-cobbain",
+        "at": {
+          "x": -0.35,
+          "z": -2.55
+        },
+        "patrol": {
+          "pauseMs": 5200,
+          "clip": "shrug",
+          "path": [
+            {
+              "at": {
+                "x": 0.45,
+                "z": -2.6
+              },
+              "faces": "camera"
+            },
+            {
+              "at": {
+                "x": 0.05,
+                "z": -2.15
+              },
+              "faces": {
+                "x": 0,
+                "z": -0.6
+              }
+            }
+          ]
+        }
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.95
+      },
+      "presentWhen": [
+        {
+          "not": {
+            "inBand": "kurt-cobbain"
+          }
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "recruitCard": "kurt-cobbain"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "by": "elvis-parsley",
+      "from": "elvis-parsley",
+      "every": 14,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 400
+        },
+        {
+          "not": {
+            "inBand": "elvis-parsley"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Hey! Got a slot in {band}? The King's ready to roll.",
+        "Word's out about {band}, baby — come talk to me."
+      ]
+    },
+    {
+      "by": "bob-marrow",
+      "from": "bob-marrow",
+      "every": 16,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "stat": "street-buzz",
+              "atLeast": 3
+            },
+            {
+              "stat": "score",
+              "atLeast": 200
+            }
+          ]
+        },
+        {
+          "not": {
+            "inBand": "bob-marrow"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Yo! {band}'s sounding sweet — save me a spot, man.",
+        "Got my uke tuned up for {band} whenever you're ready."
+      ]
+    },
+    {
+      "by": "jimi-hendricks",
+      "from": "jimi-hendricks",
+      "every": 18,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 150
+        },
+        {
+          "not": {
+            "inBand": "jimi-hendricks"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Hey cat — {band} got room for some strings?",
+        "Heard your set's cooking. Pull up if {band} needs me."
+      ]
+    },
+    {
+      "by": "ozzy-owlsbourne",
+      "from": "ozzy-owlsbourne",
+      "every": 19,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "ozzy-fed"
+        },
+        {
+          "not": {
+            "inBand": "ozzy-owlsbourne"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Hoo! Still got that gig going in {band}?",
+        "That cookie hit the spot. Ready to howl for {band}."
+      ]
+    },
+    {
+      "by": "kurt-cobbain",
+      "from": "kurt-cobbain",
+      "every": 21,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 450
+        },
+        {
+          "not": {
+            "flag": "sold-out"
+          }
+        },
+        {
+          "not": {
+            "inBand": "kurt-cobbain"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Hey. {band} doesn't sound totally fake. I'm in if you want.",
+        "Whatever. If {band} needs real chords, I'm right here."
+      ]
+    },
+    {
+      "by": "frank-sinatrout",
+      "from": "frank-sinatrout",
+      "every": 23,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 500
+        },
+        {
+          "not": {
+            "inBand": "frank-sinatrout"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Kid, {band} has got class. Come make me an offer.",
+        "Fly me to the Holding Pen, pal — I'm free tonight."
+      ]
+    },
+    {
+      "by": "mariah-carrot",
+      "from": "mariah-carrot",
+      "every": 25,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 600
+        },
+        {
+          "not": {
+            "inBand": "mariah-carrot"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Darling, {band} finally caught my ear. Come say hello."
+      ]
+    },
+    {
+      "by": "hare-styles",
+      "from": "hare-styles",
+      "every": 27,
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "stat": "score",
+          "atLeast": 650
+        },
+        {
+          "not": {
+            "inBand": "hare-styles"
+          }
+        },
+        {
+          "not": {
+            "showNight": true
+          }
+        }
+      ],
+      "say": [
+        "Loving the buzz around {band}, mate — fancy a jam?"
+      ]
+    },
+    {
+      "by": "bob-marrow",
+      "from": "bob-marrow",
+      "every": 29,
+      "when": [
+        {
+          "not": {
+            "inBand": "bob-marrow"
+          }
+        }
+      ],
+      "say": [
+        "Good acoustics under these trees, man.",
+        "Nothing beats a dusk breeze in Greenroom Park."
+      ]
+    },
+    {
+      "by": "ozzy-owlsbourne",
+      "from": "ozzy-owlsbourne",
+      "every": 34,
+      "when": [
+        {
+          "not": {
+            "inBand": "ozzy-owlsbourne"
+          }
+        },
+        {
+          "not": {
+            "flag": "ozzy-fed"
+          }
+        }
+      ],
+      "say": [
+        "Hoo... anyone got a biscuit? Starving out here."
+      ]
+    }
+  ],
+  "chatter": [
+    {
+      "id": "bench-crooners",
+      "between": [
+        "elvis-parsley",
+        "frank-sinatrout"
+      ],
+      "everyMs": 32000,
+      "lines": [
+        {
+          "by": "elvis-parsley",
+          "say": "Tell you what, Frank, this park bench beats every dressing room in Punland."
+        },
+        {
+          "by": "frank-sinatrout",
+          "say": "Easy for you to say, kid. My scales are freezing out here."
+        }
+      ]
+    },
+    {
+      "id": "bench-divas",
+      "between": [
+        "mariah-carrot",
+        "hare-styles"
+      ],
+      "everyMs": 36000,
+      "lines": [
+        {
+          "by": "mariah-carrot",
+          "say": "Five octaves and I'm still waiting for a band with decent lighting."
+        },
+        {
+          "by": "hare-styles",
+          "say": "At least the fairy lights on the bandstand flatter our ears, yeah?"
+        }
+      ]
+    }
+  ]
+}

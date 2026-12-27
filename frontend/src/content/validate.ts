@@ -4709,6 +4709,7 @@ const EFFECTS = kindsOf<Effect>()([
   "propState",
   "closeWeek",
   "nameBand",
+  "recruitCard",
   "connect",
   "prompt",
   "startDay",
@@ -5762,6 +5763,8 @@ function readEffect(effect: Field, known: Known): Effect {
       if (nameBand.value !== true) nameBand.problem("must be true");
       return { nameBand: true };
     }
+    case "recruitCard":
+      return { recruitCard: effect.get("recruitCard").id("character", known.character) };
     case "startDay": {
       const startDay = effect.get("startDay");
       if (startDay.value !== true) startDay.problem("must be true");

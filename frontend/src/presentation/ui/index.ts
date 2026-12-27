@@ -316,7 +316,6 @@ export function mountUi(
     ...(mute ? [mute.element, mute.settings] : []),
     reveal.button,
     bandLineup.trigger,
-    hangout.button,
     createFade(doc, session),
     // Over the fade, under the lines said.
     createCaption(doc, session, () => post.labels()),
@@ -448,7 +447,6 @@ export function mountUi(
     if (locked) inventory.close();
     controls?.lock(locked);
     reveal.lock(locked);
-    hangout.lock(locked);
     reveal.frame();
     scrollHints.lock(locked);
     scrollHints.blink(reveal.offscreenHintSide());

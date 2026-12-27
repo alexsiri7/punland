@@ -443,6 +443,8 @@ export type GameEvent =
   | { type: 'bandNamed'; name: string }
   /** The player closed the band-name prompt without saving (schema 1.50). */
   | { type: 'bandNameCancelled' }
+  /** The compact in-world musician recruitment card opened for `character` in Greenroom Park. */
+  | { type: 'recruitCardOpened'; character: string }
   /** The interactive Band Lineup / Stage Rearrangement overlay opened. */
   | { type: 'bandLineupOpened' }
   /** The interactive Band Lineup / Stage Rearrangement overlay closed. */

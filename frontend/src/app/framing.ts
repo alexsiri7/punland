@@ -162,8 +162,8 @@ export function frameShots(
   session.subscribe((event) => {
     switch (event.type) {
       case "said":
-        // Characters overheard talk to each other: app/chatter.ts turns them, in the room's own view.
-        if (event.overheard) return;
+        // Characters overheard or calling out across the room stay in the room's own view.
+        if (event.overheard || event.call) return;
         // His first words to someone (a `say` with `to`): he turns to them as he says it.
         if (event.to !== undefined) facePlayerTo(hotspotOf(event.to));
         lines.say(event.line, event.by);
