@@ -105,6 +105,11 @@ export function createYourData(doc: Document, session: Session): YourData {
     status.textContent = other
       ? `The data of ${session.name} has been deleted. This browser is now signed in as ${other.name}, whose data is untouched.`
       : "Your data has been deleted, and you're signed out.";
+    // The app has no tabs. A game open in one runs on, but accountHold keeps it from saving.
+    if (!__APP__) {
+      const whose = other ? `If ${session.name}'s game` : 'If your game';
+      status.textContent += ` ${whose} is still open in another tab, it no longer saves: reload that tab.`;
+    }
   };
 
   const confirm = () => {

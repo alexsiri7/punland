@@ -2,6 +2,7 @@ import { isSaveGame } from '../domain/save';
 import { YOUR_DATA } from '../services/accountData';
 import { apiBase } from '../services/api';
 import {
+  accountHold,
   authConfig,
   authHeaders,
   clearNativeSignIn,
@@ -17,12 +18,31 @@ import { decline, declined, importLegacy, legacyGame } from '../services/player'
 import { localAccountSaves } from '../services/save';
 import { createYourData } from './yourData';
 
+/** Who this page is running as, watched from the moment their sign-in is known. */
+export interface Player {
+  session: Session;
+  /** Whether the page may still act as them (auth accountHold). */
+  held: () => boolean;
+  /**
+   * Whether their account has left this browser, or been deleted, since. Never where the browser's
+   * storage is blocked, which keeps no session to lose.
+   */
+  left: () => boolean;
+}
+
+function playerOf(session: Session): Player {
+  const held = accountHold(session.account);
+  const kept = held();
+  return { session, held, left: () => kept && !held() };
+}
+
 /**
- * The title screen's sign-in (accounts spec): nothing is played before it. Answers the session
- * once the player is signed in; null when the page stays on the title screen (not signed in,
- * sign-in not set up, or refused on the dev site), saying why.
+ * The title screen's sign-in (accounts spec): nothing is played before it. Answers the player
+ * once they are signed in; null when the page stays on the title screen (not signed in, sign-in
+ * not set up, or refused on the dev site), saying why, or loads afresh because their account left
+ * while the old game was offered.
  */
-export async function signInGate(doc: Document = document): Promise<Session | null> {
+export async function signInGate(doc: Document = document): Promise<Player | null> {
   const ui = elements(doc);
   const view = doc.defaultView;
   if (!view) return null;
@@ -33,9 +53,14 @@ export async function signInGate(doc: Document = document): Promise<Session | nu
   }
   const session = answer && 'session' in answer ? answer.session : currentSession();
   if (session) {
+    const player = playerOf(session);
     signedIn(ui, session, view);
-    await offerImport(ui, session);
-    return session;
+    await offerImport(ui, player);
+    if (player.left()) {
+      view.location.reload();
+      return null;
+    }
+    return player;
   }
   let clientId: string | null;
   let testLogin = false;
@@ -170,13 +195,11 @@ async function checkAccountSave(headers: Record<string, string>): Promise<'saved
  * The game this browser played before sign-in: offered to the account, once (accounts spec,
  * "Bringing a game from before sign-in"), saying when it would, or might, replace the account's own game.
  */
-async function offerImport(ui: Ui, session: Session): Promise<void> {
+async function offerImport(ui: Ui, player: Player): Promise<void> {
+  const { session } = player;
   const legacy = legacyGame();
   if (!legacy || declined(session.account)) return;
-  // Held from before the waits below, so a deletion in another tab meanwhile isn't undone here.
-  const local = localAccountSaves(session.account);
-  const headers = authHeaders();
-  const accountSave = await checkAccountSave(headers);
+  const accountSave = await checkAccountSave(authHeaders());
   ui.offerNote.hidden = accountSave === 'none';
   if (accountSave === 'unknown') {
     ui.offerNote.textContent = "We couldn't check your account: if a game is saved there, this replaces it.";
@@ -188,15 +211,17 @@ async function offerImport(ui: Ui, session: Session): Promise<void> {
     ui.offerYes.focus();
   });
   ui.offer.hidden = true;
+  // An offer left open across a deletion must not bring the old game into the deleted account.
+  if (player.left()) return;
   if (!yes) {
     decline(session.account);
     return;
   }
   ui.offerYes.disabled = true;
-  const save = await importLegacy(legacy, headers);
+  const save = await importLegacy(legacy, authHeaders());
   if (save === null) {
     say(ui, "Couldn't bring the old game in just now.", "It is still in this browser: you'll be asked again next time.");
     return;
   }
-  if (isSaveGame(save)) await local.save(save);
+  if (isSaveGame(save)) await localAccountSaves(session.account, player.held).save(save);
 }
