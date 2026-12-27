@@ -2,7 +2,8 @@
 import { describe, expect, it } from 'vitest';
 import { presetState, presetsOf } from '../../src/app/presets';
 import { loadContent } from '../../src/content';
-import type { GameState } from '../../src/domain';
+import chatsData from '../../src/content/chats.json';
+import { chatStages, type GameState, type WrittenChats } from '../../src/domain';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 
 // The victory party moved from the end of Act 1 to the end of Act 3 (start of Act 4):
@@ -79,5 +80,27 @@ describe('the victory party at the start of Act 4', () => {
     expect(rung.events.some((e) => e.type === 'wentThrough' && e.way === 'out')).toBe(true);
     expect(rung.state.room).toBe('pub-closed');
     expect(rung.state.flags['party-over']).toBe(true);
+  });
+
+  it('serves bespoke Act 4 written chats and AI briefs (not Act 1/2 chats) for every party guest', () => {
+    const atParty = startAct4Party();
+    const written = chatsData as unknown as WrittenChats;
+    const guests = [
+      'sheryl-caw',
+      'second-crow',
+      'third-crow',
+      'song-master',
+      'shop-owner',
+      'cop',
+      'starchy',
+      'husk',
+      'hare-styles',
+      'baa-no',
+    ] as const;
+    for (const cid of guests) {
+      const stages = chatStages(written, content, atParty, cid);
+      expect(stages[0]?.id, `${cid} top written chat stage in Act 4 party`).toBe('act4-party');
+      expect(stages[0]?.topics.length, `${cid} act4-party topics`).toBeGreaterThanOrEqual(4);
+    }
   });
 });
