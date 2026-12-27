@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { type GameState, newGame, type RoomId, stageCoords } from '../../src/domain';
-import { isPresent } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import { type GameState, newGame, type RoomId, stageCoords } from '../../../src/domain';
+import { isPresent } from '../../../src/rules';
 
 // The band is drawn by one hotspot per member in each room that shows it, so a character who can
 // join but has no hotspot there is in the band and nowhere to be seen (the Co-op's hens, dev-site
