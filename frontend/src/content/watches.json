@@ -773,11 +773,37 @@
               "goal": "interview-ozzy-owlsbourne"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "not": {
+                "any": [
+                  {
+                    "flag": "bark-took-henny-lennox"
+                  },
+                  {
+                    "flag": "bark-took-cluck-berry"
+                  },
+                  {
+                    "flag": "bark-took-egg-sheeran"
+                  },
+                  {
+                    "flag": "bark-took-eggy-pop"
+                  }
+                ]
+              }
+            },
+            {
+              "stat": "band-interviews",
+              "atLeast": 1
+            }
+          ]
         }
       ],
       "effects": [
         {
-          "say": "Everyone in the band has had their say. Whether it was worth hearing is another matter."
+          "say": "That'll do for Bark's band. Whether any of it was worth hearing is another matter."
         },
         {
           "reachGoal": "question-band"
@@ -977,6 +1003,102 @@
       ]
     },
     {
+      "id": "act3-ask-henny-lennox",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "flag": "bark-took-henny-lennox"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-cluck-berry",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "flag": "bark-took-cluck-berry"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-egg-sheeran",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "flag": "bark-took-egg-sheeran"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "act3-ask-eggy-pop",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-motive"
+        },
+        {
+          "not": {
+            "goal": "question-band"
+          }
+        },
+        {
+          "flag": "bark-took-eggy-pop"
+        }
+      ],
+      "effects": [
+        {
+          "addGoal": "interview-eggy-pop"
+        }
+      ]
+    },
+    {
       "id": "act3-suspect",
       "when": [
         {
@@ -1047,6 +1169,18 @@
             },
             {
               "goal": "interview-ozzy-owlsbourne"
+            },
+            {
+              "goal": "interview-henny-lennox"
+            },
+            {
+              "goal": "interview-cluck-berry"
+            },
+            {
+              "goal": "interview-egg-sheeran"
+            },
+            {
+              "goal": "interview-eggy-pop"
             },
             {
               "goal": "question-band"
