@@ -513,6 +513,11 @@ export class Actor {
     return this.top !== null && base !== undefined && SEATED.has(base) && this.find(base) !== null;
   }
 
+  /** Whether it lies on a bed or a sofa (a `lie` effect, schema 1.63). */
+  get lies(): boolean {
+    return this.rest === 'lie';
+  }
+
   /** The clip its upper half plays now, by name (the base's own unless something plays over it); null for a model played whole. */
   get upper(): string | null {
     return this.top ? (this.upperClip?.name ?? null) : null;

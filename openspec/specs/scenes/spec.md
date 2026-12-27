@@ -743,6 +743,10 @@ The effect `{lie: <seat>, stay?, allow?}` (schema 1.63) SHALL put the player on 
 - WHEN a room's cutscene lies the player on its bed's seat
 - THEN they are drawn on the bed at once, curled up, and `data-player-animation` reads `lie`
 
+#### Scenario: Spoken to while lying
+- WHEN somebody in the room speaks to the player while they lie on a sofa
+- THEN they stay lying along it, not turned to who speaks
+
 ### Requirement: Clicks while lying
 While the player lies, a click on the floor, an arrow key or a click on a hotspot not in the `lie`'s `allow` SHALL leave them lying and say its `stay` line (nothing without one), and a click on a hotspot in `allow` SHALL run its interaction where they lie, without walking to it.
 
