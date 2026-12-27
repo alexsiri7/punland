@@ -2442,10 +2442,6 @@
               "addGoal": "top-charts"
             },
             {
-              "set": "billy-list",
-              "to": true
-            },
-            {
               "showArticle": true
             }
           ]

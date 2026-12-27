@@ -9943,10 +9943,6 @@
                 },
                 {
                   "addGoal": "top-charts"
-                },
-                {
-                  "set": "billy-list",
-                  "to": true
                 }
               ]
             }

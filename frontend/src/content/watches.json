@@ -61,6 +61,23 @@
       ]
     },
     {
+      "id": "billy-list-given",
+      "when": [
+        {
+          "flag": "billy-article-given"
+        },
+        {
+          "shown": "write-song"
+        }
+      ],
+      "effects": [
+        {
+          "set": "billy-list",
+          "to": true
+        }
+      ]
+    },
+    {
       "id": "act2-list-voice",
       "when": [
         {
