@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { loadContent, validateContent } from '../../src/content';
 import {
   dreamSongReaction,
+  FEELINGS,
   type GameState,
   learnedAspects,
+  LISTENERS,
   memoryAspects,
   memoryGlow,
   memorySongPicks,
@@ -37,7 +39,7 @@ function threes(ids: readonly string[]): string[][] {
 describe('the three aspects of a song', () => {
   it('The dream shows only what the player has learned to weigh', () => {
     expect(memoryAspects(content, [], 'mem-coach')).toEqual([{ aspect: 'topic' }, { aspect: 'feeling' }, { aspect: 'listener' }]);
-    expect(memoryAspects(content, ['song-topic'], 'mem-coach')[0]).toEqual({ aspect: 'topic', value: 'The guitar' });
+    expect(memoryAspects(content, ['song-topic'], 'mem-coach')[0]).toEqual({ aspect: 'topic', value: 'The guitar', picture: 'topic-the-guitar' });
     expect(memoryAspects(content, ALL, 'mem-coach').map((r) => r.value)).toEqual(['The guitar', 'Hopeful', 'The crowd']);
     expect(memoryGlow(content, ['song-topic'], 'mem-coach')).toBeUndefined();
     expect(memoryGlow(content, ['song-feeling'], 'mem-coach')).toBe('hopeful');
@@ -92,7 +94,16 @@ describe('the three aspects of a song', () => {
     expect(sung.song!.lines.length).toBeGreaterThan(0);
   });
 
-  it('The card shows what is learned and a "?" for the rest', () => {
+  it('Every topic, feeling and listener has a picture of its own', () => {
+    const files = import.meta.glob('../../public/pictures/song/*.svg', { eager: true, query: '?raw', import: 'default' }) as Record<string, string>;
+    const drawn = (picture: string) => files[`../../public/pictures/song/${picture}.svg`];
+    const used = memories.flatMap((k) => memoryAspects(content, ALL, k.id).map((r) => r.picture!));
+    const every = new Set([...used, ...FEELINGS.map((f) => `feeling-${f}`), ...LISTENERS.map((l) => `listener-${l}`)]);
+    for (const picture of every) expect(drawn(picture), picture).toContain('<svg');
+    expect(new Set([...every].map(drawn)).size).toBe(every.size);
+  });
+
+  it('The card shows a picture of what is learned and a "?" for the rest', () => {
     const rows = (known: string[]) => {
       const state: GameState = {
         ...newGame(content),
@@ -102,11 +113,11 @@ describe('the three aspects of a song', () => {
       };
       const session = new GameSession(content, state, { save: async () => {} });
       const { element } = createSongSheet(document, session, { turn: async () => null });
-      return [...element.querySelectorAll('[data-aspect]')].map((e) => e.textContent);
+      return [...element.querySelectorAll('[data-aspect]')].map((e) => e.querySelector('img')?.getAttribute('src') ?? e.textContent);
     };
     expect(rows([])).toEqual(['?', '?', '?']);
-    expect(rows(['song-topic'])).toEqual(['The guitar', '?', '?']);
-    expect(rows(ALL)).toEqual(['The guitar', 'Hopeful', 'The crowd']);
+    expect(rows(['song-topic'])).toEqual(['pictures/song/topic-the-guitar.svg', '?', '?']);
+    expect(rows(ALL)).toEqual(['topic-the-guitar', 'feeling-hopeful', 'listener-crowd'].map((p) => `pictures/song/${p}.svg`));
   });
 
   it('A memory glows in how it felt, also when that is learned with the dream already in view', async () => {
