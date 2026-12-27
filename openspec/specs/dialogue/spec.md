@@ -57,8 +57,8 @@ An improvising character SHALL be told its holding goals, the open questions it 
 - AND the character's objective is not done while it can still answer one
 
 #### Scenario: An open question the character can't answer
-- GIVEN the cat has an open question that none of the character's knowledge answers
-- THEN its prompt doesn't name the question, and the general rule has it say it doesn't know rather than invent an answer
+- GIVEN the cat has an open question that none of the character's knowledge answers, and the character has no one to point him to for it ("Knowledge spread around town")
+- THEN its prompt doesn't list the question, and the general rule has it say it doesn't know rather than invent an answer
 
 #### Scenario: Already told
 - GIVEN the cat knows an item of the character's knowledge
@@ -453,7 +453,8 @@ Each turn SHALL tell the character in words what it could have seen or heard: wh
 #### Scenario: A song the character hasn't heard of
 - GIVEN the player has written a song in the dream
 - WHEN a dialogue turn builds the prompt for any other character
-- THEN the prompt doesn't tell it the song's lines or how good it is
+- THEN the prompt doesn't give it the song's lines, the memories it is about or the dream's verdict on it
+- AND a game-wide `says` line that holds is still told to it, even one that says there is a new song and how good it is
 
 #### Scenario: Game-wide `says` lines
 - GIVEN a game-wide `says` line in `content/says.json` gated on a stat
