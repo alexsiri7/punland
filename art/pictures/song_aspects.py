@@ -102,7 +102,7 @@ lis('someone',BLUE,[P('M32 -4 L10 58 H54Z',BULB,'opacity=".45"'),E(32,57,22,5,GL
 # The cat alone with his headphones on, from behind: not another face.
 lis('me',BLUE,[C(32,31,24,VIO),P('M8 64 C8 50 19 46 32 46 C45 46 56 50 56 64Z','#4A6E96'),P('M32 46 C45 46 56 50 56 64 H32Z','#3A5878'),
   P('M17 36 L16 11 L27 20 H32 V50 C24 50 17 45 17 36Z',CAT),P('M47 36 L48 11 L37 20 H32 V50 C40 50 47 45 47 36Z',CAT2),
-  S('M32 25 V33 M26 27 V32 M38 27 V32 M27 38 Q32 41 37 38',BRICK,2.200),P('M20 47 Q32 57 44 47 L42 45 Q32 51 22 45Z',BLUE),
+  S('M32 21 V30 M27.500 21.500 V27 M36.500 21.500 V27 M20 38 H25 M44 38 H39 M22 43 H26 M42 43 H38',BRICK,2.200),P('M20 47 Q32 57 44 47 L42 45 Q32 51 22 45Z',BLUE),
   S('M14 34 C12 9 52 9 50 34',INK,3.500),R(9,29,9,15,RED,4),R(46,29,9,15,'#A23A33',4)])
 for n in os.listdir(OUT):
     t=open(OUT+n).read(); t=re.sub(r'(\.\d*?[1-9])0+(?=\D)',r'\1',t); open(OUT+n,'w').write(t)
