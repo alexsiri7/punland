@@ -1,5 +1,4 @@
-import { gameFacts, memoryAspects, memoryFeelings, memoryGlow, memoryName, memoryResonance, nameOf as nameOfCharacter, type SongAspect } from '../../domain';
-import { feelingGlow } from '../theme';
+import { gameFacts, memoryAspects, memoryFeelings, memoryName, memoryResonance, nameOf as nameOfCharacter, type SongAspect } from '../../domain';
 import type { Session } from '../session';
 import type { DialogueBackend } from './dialogue';
 
@@ -38,7 +37,7 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
   const focusMotif = doc.createElement('p');
   focusMotif.className = 'song-focus-motif';
   focusMotif.hidden = true;
-  const aspects = doc.createElement('dl');
+  const aspects = doc.createElement('ul');
   aspects.className = 'song-aspects';
   const action = doc.createElement('button');
   action.type = 'button';
@@ -115,28 +114,31 @@ export function createSongSheet(doc: Document, session: Session, backend: Dialog
     if (focused !== undefined) {
       const picked = composing.picks.includes(focused);
       focusName.textContent = nameOf(focused, true);
-      // What the player has learned to weigh in a memory (schema 1.109), a "?" for the rest.
+      // What the player has learned to weigh in a memory (schema 1.109), a picture each, and a "?" for the rest.
       const rows = memoryAspects(session.content, session.state.known, focused);
-      const glow = memoryGlow(session.content, session.state.known, focused);
       aspects.hidden = rows.length === 0;
       aspects.replaceChildren(
-        ...rows.flatMap(({ aspect, value }) => {
-          const term = doc.createElement('dt');
-          term.textContent = ASPECT_LABELS[aspect];
-          const words = doc.createElement('dd');
-          words.dataset.aspect = aspect;
-          words.textContent = value ?? '?';
-          if (value === undefined) {
-            words.classList.add('song-aspect-unknown');
-            words.setAttribute('aria-label', 'Not sure yet');
+        ...rows.map(({ aspect, value, picture }) => {
+          const tile = doc.createElement('li');
+          tile.className = 'song-aspect';
+          tile.dataset.aspect = aspect;
+          // Its name comes up under the pointer, or on a tap, which focuses it.
+          tile.tabIndex = 0;
+          tile.dataset.name = `${ASPECT_LABELS[aspect]}: ${value ?? '?'}`;
+          if (value === undefined || picture === undefined) {
+            tile.classList.add('song-aspect-unknown');
+            tile.textContent = '?';
+            tile.setAttribute('aria-label', `${ASPECT_LABELS[aspect]}: not sure yet`);
+            return tile;
           }
-          if (aspect === 'feeling' && glow !== undefined) {
-            const dot = doc.createElement('span');
-            dot.className = 'song-feeling-dot';
-            dot.style.backgroundColor = feelingGlow[glow];
-            words.prepend(dot);
-          }
-          return [term, words];
+          const img = doc.createElement('img');
+          img.src = `pictures/song/${picture}.svg`;
+          img.alt = `${ASPECT_LABELS[aspect]}: ${value}`;
+          img.draggable = false;
+          // A topic new in the story and not drawn yet: its words stand in for the picture.
+          img.addEventListener('error', () => tile.replaceChildren(value), { once: true });
+          tile.append(img);
+          return tile;
         }),
       );
       const feelings = memoryFeelings(session.content, focused);

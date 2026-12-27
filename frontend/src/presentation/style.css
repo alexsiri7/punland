@@ -3951,37 +3951,74 @@ body {
   color: var(--sign-gold);
 }
 
-/* A memory's aspects (schema 1.109): what it is about, how it feels and who it is for. */
+/* A memory's aspects (schema 1.109), a picture each: a square card for what it is about, a round face
+   for how it feels, an arch for who it is for. One not learned yet is its empty shape with a "?". */
 .song-aspects {
   margin: 0;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: calc(2px * var(--s)) calc(10px * var(--s));
-  font-size: calc(13px * var(--s));
+  padding: 0;
+  display: flex;
+  gap: calc(8px * var(--s));
+  list-style: none;
 }
 
 .song-aspects[hidden] {
   display: none;
 }
 
-.song-aspects dt {
-  color: var(--muted-text);
+.song-aspect {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(56px * var(--s));
+  height: calc(56px * var(--s));
+  display: grid;
+  place-items: center;
+  font-size: calc(11px * var(--s));
+  line-height: 1.2;
+  text-align: center;
+  cursor: help;
 }
 
-.song-aspects dd {
-  margin: 0;
+.song-aspect img {
+  width: 100%;
+  height: 100%;
 }
 
-.song-aspects .song-aspect-unknown {
+.song-aspect:focus-visible {
+  outline: calc(2px * var(--s)) solid var(--sign-gold);
+  outline-offset: calc(2px * var(--s));
+}
+
+.song-aspect-unknown {
+  border: calc(2px * var(--s)) dashed var(--label-text);
+  border-radius: calc(7px * var(--s));
+  font-size: calc(22px * var(--s));
   color: var(--label-text);
 }
 
-.song-feeling-dot {
-  display: inline-block;
-  width: calc(9px * var(--s));
-  height: calc(9px * var(--s));
-  margin-right: calc(6px * var(--s));
+.song-aspect-unknown[data-aspect='feeling'] {
   border-radius: 50%;
+}
+
+.song-aspect-unknown[data-aspect='listener'] {
+  border-radius: 50% 50% 0 0;
+}
+
+.song-aspect:hover::after,
+.song-aspect:focus::after {
+  content: attr(data-name);
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 4px * var(--s));
+  left: 50%;
+  transform: translateX(-50%);
+  padding: calc(3px * var(--s)) calc(8px * var(--s));
+  border: 1px solid var(--slot-edge);
+  border-radius: calc(4px * var(--s));
+  background: var(--slot);
+  color: var(--ui-text);
+  font-size: calc(12px * var(--s));
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .song-action {

@@ -521,11 +521,18 @@ export function learnedAspects(content: Content, known: readonly string[] | unde
 
 const LISTENER_NAMES: Readonly<Record<Listener, string>> = { crowd: 'The crowd', someone: 'One person', me: 'Me' };
 
-/** One row of a memory's card in the dream: an aspect in words, `value` left out while it is not learned. */
+/**
+ * One aspect of a memory's card in the dream, in words and as its picture, `public/pictures/song/<picture>.svg`
+ * (`topic-the-guitar`); both left out while it is not learned.
+ */
 export interface AspectRow {
   aspect: SongAspect;
   value?: string;
+  picture?: string;
 }
+
+const pictureName = (aspect: SongAspect, value: string): string =>
+  `${aspect}-${value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
 
 /** The three aspects of a memory as the dream shows them; none for a memory without them. */
 export function memoryAspects(content: Content, known: readonly string[] | undefined, id: string): AspectRow[] {
@@ -537,7 +544,10 @@ export function memoryAspects(content: Content, known: readonly string[] | undef
     feeling: memory.feeling[0]!.toUpperCase() + memory.feeling.slice(1),
     listener: LISTENER_NAMES[memory.listener],
   };
-  return SONG_ASPECTS.map((aspect) => ({ aspect, ...(learned.has(aspect) && { value: words[aspect] }) }));
+  return SONG_ASPECTS.map((aspect) => ({
+    aspect,
+    ...(learned.has(aspect) && { value: words[aspect], picture: pictureName(aspect, memory[aspect]) }),
+  }));
 }
 
 /** The feeling a memory glows with in the dream, once the player has learned to notice feelings. */

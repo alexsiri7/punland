@@ -182,17 +182,17 @@ A `compose` effect SHALL show met characters and objects (or, with `memories: tr
 - THEN every known memory is available to add again, and `sing` sings the latest song
 
 ### Requirement: The three aspects of a song
-A memory MAY say its `topic`, its `feeling` and its `listener` (the crowd, one person, or the player himself), all three or none (schema 1.109). A knowledge item MAY teach one of them with `aspect`: the dream SHALL show an aspect of a memory only once the player knows an item that teaches it, and always when no item does.
+A memory MAY say its `topic`, its `feeling` and its `listener` (the crowd, one person, or the player himself), all three or none (schema 1.109). A knowledge item MAY teach one of them with `aspect`: the dream SHALL show an aspect of a memory only once the player knows an item that teaches it, and always when no item does. On a memory's card each aspect SHALL be a picture, one of its own for every topic, feeling and listener, whose name shows under the pointer or on a tap.
 
 #### Scenario: The dream shows only what the player has learned
 - GIVEN the player knows a song sticks to one topic, and nothing of feelings or listeners
 - WHEN the player clicks a memory in the dream
-- THEN its card says what it is about, and "?" for how it feels and who it is for
+- THEN its card shows a picture of what it is about, and "?" for how it feels and who it is for
 
 #### Scenario: Memories glow with their feelings
 - GIVEN the player has learned that feelings matter in a song
 - WHEN the memories stand in the dream
-- THEN each has a light round it in the colour of its feeling, and its card shows the same colour by the feeling's name
+- THEN each has a light round it in the colour of its feeling, and its card shows that feeling's face on the same colour
 
 ### Requirement: Townsfolk teach what to weigh in a song
 In Tune Story the Song Master SHALL teach the topic in his Act 1 lesson and the feeling the first time Paws meets him in the Co-op, and the bartender SHALL teach the listener when asked. From the row with the Song Master at the end of Act 2 on, Paws SHALL know all three.
