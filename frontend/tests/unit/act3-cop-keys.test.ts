@@ -55,7 +55,10 @@ describe('Act 3: getting the keys from the beet cop', () => {
     let { state } = play(atStation(), [{ type: 'activate', hotspot: 'cop' }]);
     ({ state } = play(state, [{ type: 'trigger', character: 'cop', trigger: 'cop-opened-up' }]));
     expect(state.flags['cop-chatty']).toBe(true);
-    ({ state } = play(state, [{ type: 'trigger', character: 'cop', trigger: 'cop-photo' }]));
+    const shot = play(state, [{ type: 'trigger', character: 'cop', trigger: 'cop-photo' }]);
+    ({ state } = shot);
+    // Starchy's snap comes out first, Husk caught in it with the keys, and then they are the player's.
+    expect(shot.events.filter((e) => e.type === 'itemAdded').map((e) => e.item)).toEqual(['photo-cop', 'cop-keys']);
     expect(state.inventory.carried).toContain('cop-keys');
     expect(state.goals).toContain('get-keys');
   });
