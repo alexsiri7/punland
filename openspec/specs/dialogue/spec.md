@@ -361,7 +361,7 @@ Each character's lines SHALL show in one fixed colour, the same in every room, o
 - THEN each line shows in its speaker's colour, and the two colours differ
 
 ### Requirement: Close-up
-While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other; a player lying on a bed or a sofa SHALL stay as they lie. The room SHALL keep its own view for a line of the player's alone, while both sit on seats, and for a character a cutscene has turned away. Floor points SHALL still go by the room's camera.
+While the player is in a conversation, and while lines go between the player and another character, in a cutscene or on a click, the room SHALL be drawn close up from behind the player's head, at the other character's face, the two turned to face each other. The room SHALL keep its own view for a line of the player's alone, while both sit on seats, and for a character a cutscene has turned away. Floor points SHALL still go by the room's camera.
 
 #### Scenario: Talking to a character
 - WHEN the player starts a conversation
@@ -375,6 +375,11 @@ While the player is in a conversation, and while lines go between the player and
 - GIVEN a character whose sheet says `closeUp: false`, such as a companion who goes everywhere with the player
 - WHEN lines go between the two in passing or in a cutscene, or a cutscene starts a chat with it
 - THEN the room stays in its own view and the two turn to face each other, unless the player is lying, who stays as they lie
+
+#### Scenario: Close up while lying
+- GIVEN the player lies on a bed or a sofa
+- WHEN a character talks with them, close up or in the room's own view
+- THEN the player stays as they lie, and only the character turns
 
 #### Scenario: Chatting with a companion
 - GIVEN a character whose sheet says `closeUp: false`
