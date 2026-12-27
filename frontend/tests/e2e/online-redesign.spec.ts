@@ -101,13 +101,21 @@ test('Online World redesign: Doomscroll, Studio Filters, Act 3 Inbox, Trending &
   await page.mouse.click(station.x + station.width / 2, station.y + station.height / 2);
   await expect(page.getByText(/Suggested for you/i).first()).toBeVisible({ timeout: 15_000 });
   // Nor does it stop while Paws reads it (playtest 2026-12-26): every station scrolls on under the line.
-  const beside = page.getByRole('button', { name: 'Hashtag', exact: true });
-  const before = await beside.boundingBox();
-  await page.waitForTimeout(600);
-  await expect(page.getByText(/Suggested for you/i).first()).toBeVisible();
+  // Read in the page, the line and the station in the same frame: round trips to a slow-drawing page
+  // can outlast the line.
+  await page.waitForFunction(
+    () => {
+      if (!document.querySelector('#game')?.getAttribute('data-say')) return false;
+      const box = document.querySelector('#game button[data-hotspot][aria-label="Hashtag"]')?.getBoundingClientRect();
+      if (!box?.width) return false;
+      const seen = window as unknown as { beltFrom?: number };
+      seen.beltFrom ??= box.x;
+      return Math.abs(box.x - seen.beltFrom) > 10;
+    },
+    undefined,
+    { timeout: 15_000 },
+  );
   await page.screenshot({ path: 'test-results/online-doomscroll-inspect.png' });
-  const after = await beside.boundingBox();
-  expect(before && after && Math.abs(after.x - before.x)).toBeGreaterThan(10);
   await skipLines(page);
 
   // 4. Photo Studio live filter

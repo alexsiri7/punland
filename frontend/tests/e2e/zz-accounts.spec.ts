@@ -139,7 +139,7 @@ test('Importing the old game: Continue resumes the game played before sign-in', 
   await expect(page.getByText('Bring the game you played here before into your Google account?')).toBeVisible();
   await page.screenshot({ path: test.info().outputPath('import-offer.png') });
   await page.getByRole('button', { name: 'Bring it in' }).click();
-  expect(imported).toEqual([{ player: old, game: JSON.parse(save) }]);
+  await expect.poll(() => imported).toEqual([{ player: old, game: JSON.parse(save) }]);
   const cont = page.getByRole('button', { name: 'Continue' });
   await expect(cont).toBeVisible();
   await cont.click();

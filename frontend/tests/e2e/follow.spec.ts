@@ -89,8 +89,10 @@ test('Walking along a room bigger than the view', async ({ page }) => {
   for (let i = 0; i < 4; i++) await walkTo(page, { x: 1240, y: 600 });
   const far = (await playerPosition(page))!;
   expect(far.x).toBeGreaterThan(8);
+  await expect(intercom).toBeAttached();
   const panned = await intercom.boundingBox();
   if (panned) expect(panned.x).toBeLessThan(before.x - 300);
+  else await expect(intercom).toBeHidden();
   await page.screenshot({ path: test.info().outputPath('long-street-far.png') });
 
   // The view stops at the room's bounds (6 m): the cat walks on to the floor's end, near the frame's edge.
