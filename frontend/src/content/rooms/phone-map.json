@@ -291,10 +291,12 @@
         {
           "any": [
             {
-              "flag": "band-joined"
+              "flag": "band-started"
             },
             {
-              "goal": "recruit-one"
+              "bandSize": {
+                "atLeast": 1
+              }
             }
           ]
         },

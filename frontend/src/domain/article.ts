@@ -1,4 +1,4 @@
-import type { Content, StatId } from './content';
+import { type Content, goalTree } from './content';
 import type { GameState } from './state';
 import { statValue } from './stats';
 
@@ -7,21 +7,6 @@ export const BILLY_ARTICLE_ITEM = 'billy-article';
 
 /** Flag set once Billy Gruff has handed over his chewed magazine clipping. */
 export const BILLY_ARTICLE_FLAG = 'billy-article-given';
-
-/** Stat threshold that completes an Act 2 article item via the grind path. */
-export const ARTICLE_STAT_TARGET = 250;
-
-/** Flag set once any Act 2 influencer reposts the band. */
-export const INFLUENCER_REPOST_FLAG = 'influencer-reposted';
-
-/** Deal fired keys for Act 2 influencer repost deals (backward-compatible with saves before the flag). */
-export const INFLUENCER_REPOST_KEYS = [
-  'kale-ie-jenner/repost',
-  'pew-die-pie/repost',
-  'kim-kar-dachshund/repost',
-  'charli-d-emu-lio/repost',
-  'pidge-hilton/repost',
-] as const;
 
 export const ARTICLE_HEADLINE = '4 WAYS TO TOP THE PUNLAND CHARTS';
 
@@ -32,93 +17,52 @@ export type ArticleCompletion = 'open' | 'pun' | 'grind';
 export interface ArticleChecklistItem {
   readonly id: ArticleItemId;
   readonly number: number;
+  /** The goal's name: the clipping and the goals panel read the same. */
   readonly text: string;
-  readonly statId: StatId;
-  readonly flag: string;
+  readonly goal: string;
   readonly checked: boolean;
   readonly completion: ArticleCompletion;
-  /** A margin note on an item ground out by its stat; a pun has had its joke in the room, so it gets none. */
+  /** A margin note on an item really done bit by bit; a pun has had its joke in the room, so it gets none. */
   readonly note: string | null;
 }
 
 interface ArticleSpec {
   readonly id: ArticleItemId;
-  readonly number: number;
-  readonly text: string;
-  readonly statId: string;
+  /** The Act 2 goal this item is: its name and whether it is reached come from there. */
+  readonly goal: string;
+  /** Set when the item was done in one go, by its pun, rather than bit by bit. */
   readonly flag: string;
+  /** What bit by bit looks like: this condition holding is what earns the note. */
+  readonly ground: { readonly stat: string } | { readonly flag: string };
   readonly grindNote: string;
 }
 
+/** The stat at which an item done bit by bit is done, as the `act2-list-*` watches have it. */
+const GROUND_AT = 250;
+
 const ARTICLE_SPECS: readonly ArticleSpec[] = [
-  {
-    id: 'voice',
-    number: 1,
-    text: 'Find a warm and moving voice',
-    statId: 'lyrics',
-    flag: 'verse-right',
-    grindNote: 'Wrote my way up the hard way.',
-  },
-  {
-    id: 'image',
-    number: 2,
-    text: 'Create a big image for yourself',
-    statId: 'looks',
-    flag: 'baanksy-mural',
-    grindNote: 'Built up the star aura show by show.',
-  },
-  {
-    id: 'lineup',
-    number: 3,
-    text: 'Hatch a golden lineup',
-    statId: 'music-quality',
-    flag: 'golden-egg-band',
-    grindNote: 'Rehearsed the band till it shone.',
-  },
-  {
-    id: 'influencers',
-    number: 4,
-    text: "Sate the influencers' hunger",
-    statId: 'online-presence',
-    flag: 'influencers-fed',
-    grindNote: 'Got an influencer to repost us.',
-  },
+  { id: 'voice', goal: 'write-song', flag: 'complaints-sung', ground: { stat: 'lyrics' }, grindNote: 'Wrote my way up the hard way.' },
+  { id: 'image', goal: 'big-image', flag: 'baanksy-mural', ground: { stat: 'looks' }, grindNote: 'Built up the star aura show by show.' },
+  { id: 'lineup', goal: 'recruit-one', flag: 'golden-egg-band', ground: { stat: 'music-quality' }, grindNote: 'Rehearsed the band till it shone.' },
+  { id: 'influencers', goal: 'sate-influencers', flag: 'influencers-fed', ground: { flag: 'influencer-reposted' }, grindNote: 'Got an influencer to repost us.' },
 ];
 
-/** Whether any Act 2 influencer has reposted the band (via deal or flag). */
-export function hasInfluencerRepost(state: Pick<GameState, 'flags' | 'fired'>): boolean {
-  return (
-    state.flags[INFLUENCER_REPOST_FLAG] === true ||
-    INFLUENCER_REPOST_KEYS.some((key) => state.fired.includes(key))
-  );
-}
-
 /**
- * Evaluates the 4 double-meaning items on Billy Gruff's chewed magazine clipping.
- * Items 1-3 can be checked off either by their Act 2 pun flag (which takes precedence, and leaves no margin note)
- * or by grinding their paired stat to at least `ARTICLE_STAT_TARGET` (250).
- * Item 4 ("Sate the influencers' hunger") is checked off only once the influencers actually repost
- * the band (via `influencers-fed` or any influencer `repost` deal).
+ * The items on Billy Gruff's chewed magazine clipping: four Act 2 goals (acts.json), by the names
+ * the goals panel shows, each ticked once its goal is reached. When that is, by its pun in one go or
+ * by raising its stat bit by bit, is up to the `act2-list-*` watches (watches.json).
  */
 export function evaluateArticleChecklist(content: Content, state: GameState): ArticleChecklistItem[] {
-  return ARTICLE_SPECS.map((spec) => {
-    const punDone = state.flags[spec.flag] === true;
-    const grindDone =
-      spec.id === 'influencers'
-        ? hasInfluencerRepost(state)
-        : statValue(content, state, spec.statId) >= ARTICLE_STAT_TARGET;
-    const completion: ArticleCompletion = punDone ? 'pun' : grindDone ? 'grind' : 'open';
-    const note = completion === 'grind' ? spec.grindNote : null;
-    return {
-      id: spec.id,
-      number: spec.number,
-      text: spec.text,
-      statId: spec.statId as StatId,
-      flag: spec.flag,
-      checked: punDone || grindDone,
-      completion,
-      note,
-    };
+  const goals = new Map(content.acts.flatMap((act) => goalTree(act).map(({ goal }) => [goal.id as string, goal] as const)));
+  return ARTICLE_SPECS.flatMap(({ goal, ...spec }) => {
+    const found = goals.get(goal);
+    return found ? [{ ...spec, goal, text: found.name }] : [];
+  }).map(({ id, goal, flag, ground, grindNote, text }, i) => {
+    const checked = state.goals.some((reached) => reached === goal);
+    const completion: ArticleCompletion = !checked ? 'open' : state.flags[flag] === true ? 'pun' : 'grind';
+    // A goal can also be reached another way, such as by booking the prime slot: then there is nothing to boast of.
+    const earned = 'stat' in ground ? statValue(content, state, ground.stat) >= GROUND_AT : state.flags[ground.flag] === true;
+    return { id, number: i + 1, text, goal, checked, completion, note: completion === 'grind' && earned ? grindNote : null };
   });
 }
 

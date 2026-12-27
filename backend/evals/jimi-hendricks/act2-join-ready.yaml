@@ -14,7 +14,7 @@ state:
       - {id: join-bass, state: ready, can_give: true}
       - {id: join-lead, state: stated, can_give: false}
   story:
-    active: [Get someone into the band]
+    active: [Hatch a golden lineup]
     reached: [Help the bartender close up, Set up my page online]
     carrying: [Guitar, Map]
     band: []

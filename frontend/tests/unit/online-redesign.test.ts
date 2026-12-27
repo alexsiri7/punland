@@ -83,7 +83,7 @@ describe('Online World Redesign', () => {
     expect(tiles(bandWanted)).toContain('greenroom');
     expect(tiles(bandWanted)).not.toContain('band-stage');
 
-    // Elvis joins: both apps show, and stay, also if he leaves again and in Act 3.
+    // Elvis joins: both apps stay, also if he leaves again and in Act 3.
     const park = {
       ...bandWanted,
       room: 'greenroom',
@@ -91,10 +91,10 @@ describe('Online World Redesign', () => {
       stats: { ...newGame(content).stats, 'music-quality': 420 },
     };
     const joined = play(park, { type: 'recruit', character: 'elvis-parsley', deal: 'join', choice: 'vocals' }).state;
-    expect(joined.flags['band-joined']).toBe(true);
+    expect(joined.flags['band-started']).toBe(true);
     expect(tiles(joined)).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
     expect(tiles({ ...joined, band: [] })).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
-    // Booking the prime slot, which ends Act 2, reaches the goal.
+    // The prime slot, which ends Act 2, has reached every goal on Billy's list.
     const act3 = { ...joined, act: '3', goals: [], pastGoals: [...joined.goals, 'recruit-one'], addedGoals: [], band: [] };
     expect(tiles(act3)).toEqual(expect.arrayContaining(['greenroom', 'band-stage']));
   });

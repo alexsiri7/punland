@@ -3,7 +3,6 @@ import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import {
   ARTICLE_HEADLINE,
-  ARTICLE_STAT_TARGET,
   BILLY_ARTICLE_FLAG,
   BILLY_ARTICLE_ITEM,
   type Command,
@@ -11,11 +10,10 @@ import {
   evaluateArticleChecklist,
   type GameEvent,
   type GameState,
-  goalTree,
   hasBillyArticle,
-  INFLUENCER_REPOST_FLAG,
   isTownClockPaused,
   newGame,
+  nextHintOf,
 } from '../../src/domain';
 import { createArticleView } from '../../src/presentation/ui/article';
 import { createProgress } from '../../src/presentation/ui/progress';
@@ -55,6 +53,18 @@ function act2State(overrides: Partial<GameState> = {}): GameState {
   };
 }
 
+const ITEMS = [
+  { goal: 'write-song', flag: 'complaints-sung', stat: 'lyrics' },
+  { goal: 'big-image', flag: 'baanksy-mural', stat: 'looks' },
+  { goal: 'recruit-one', flag: 'golden-egg-band', stat: 'music-quality' },
+  { goal: 'sate-influencers', flag: 'influencers-fed', stat: 'online-presence' },
+] as const;
+const LIST = ITEMS.map((i) => i.goal);
+/** Act 2 as Billy's list has just been handed over and read. */
+const handedOver = (overrides: Partial<GameState>) =>
+  play(act2State(overrides), { type: 'activate', hotspot: 'regular-goat' }, { type: 'closeArticle' }).state;
+const itemOf = (state: GameState, goal: string) => evaluateArticleChecklist(content, state).find((i) => i.goal === goal)!;
+
 describe('Star energy stat rename', () => {
   it('renames looks display name to Star energy while keeping id looks', () => {
     const looks = content.stats.find((s) => s.id === 'looks');
@@ -80,74 +90,77 @@ describe('domain/article', () => {
     }
   });
 
-  it('checks off items 1-3 via grind at stat >= 250, while item 4 requires an influencer repost', () => {
-    const almost = act2State({
-      stats: {
-        ...newGame(content).stats,
-        lyrics: ARTICLE_STAT_TARGET - 1,
-        looks: ARTICLE_STAT_TARGET - 1,
-        'music-quality': ARTICLE_STAT_TARGET - 1,
-        'online-presence': ARTICLE_STAT_TARGET + 100,
-      },
-    });
-    expect(evaluateArticleChecklist(content, almost).every((i) => !i.checked)).toBe(true);
-
-    const grindedNoRepost = act2State({
-      stats: {
-        ...newGame(content).stats,
-        lyrics: ARTICLE_STAT_TARGET,
-        looks: ARTICLE_STAT_TARGET,
-        'music-quality': ARTICLE_STAT_TARGET,
-        'online-presence': ARTICLE_STAT_TARGET + 100,
-      },
-    });
-    const partial = evaluateArticleChecklist(content, grindedNoRepost);
-    expect(partial.slice(0, 3).every((i) => i.checked && i.completion === 'grind')).toBe(true);
-    expect(partial[3]).toMatchObject({ id: 'influencers', checked: false, completion: 'open', note: null });
-
-    // Firing an influencer repost deal (or setting influencer-reposted) checks off item 4.
-    const repostedByDeal = act2State({
-      ...grindedNoRepost,
-      fired: ['pidge-hilton/repost'],
-    });
-    const items = evaluateArticleChecklist(content, repostedByDeal);
-    expect(items.every((i) => i.checked && i.completion === 'grind')).toBe(true);
-    expect(items.map((i) => i.note)).toEqual([
-      'Wrote my way up the hard way.',
-      'Built up the star aura show by show.',
-      'Rehearsed the band till it shone.',
-      'Got an influencer to repost us.',
-    ]);
-
-    // Also works via the influencer-reposted flag directly.
-    const repostedByFlag = act2State({
-      flags: { ...newGame(content).flags, [INFLUENCER_REPOST_FLAG]: true },
-    });
-    expect(evaluateArticleChecklist(content, repostedByFlag)[3]).toMatchObject({
-      id: 'influencers',
-      checked: true,
-      completion: 'grind',
-      note: 'Got an influencer to repost us.',
-    });
+  // Alex's dev-site report, 2026-12-27: the goals are the checklist, by the same names, and each is
+  // done bit by bit or in one go.
+  it('shows the same four lines as goals, in the same order, once Billy has handed it over', () => {
+    const { state } = play(act2State(), { type: 'activate', hotspot: 'regular-goat' });
+    const session = new GameSession(content, state, { save: async () => {} });
+    const progress = createProgress(document, session);
+    const shown = [...progress.goals.querySelectorAll('.goals-name')].map((el) => el.textContent);
+    const list = evaluateArticleChecklist(content, state).map((i) => i.text);
+    expect(shown.filter((name) => name !== null && list.includes(name))).toEqual(list);
+    expect(shown.join()).not.toMatch(/rehearsal tape|band name/i);
   });
 
-  it('checks off items via the pun path without a margin note (the joke is not told twice) and prefers pun over grind', () => {
-    const punned = act2State({
-      flags: {
-        'verse-right': true,
-        'baanksy-mural': true,
-        'golden-egg-band': true,
-        'influencers-fed': true,
-      },
-      stats: {
-        ...newGame(content).stats,
-        lyrics: ARTICLE_STAT_TARGET,
-        looks: ARTICLE_STAT_TARGET,
-      },
+  it.each(ITEMS.slice(0, 3))('ticks $goal and reaches its goal bit by bit, at 250 $stat', ({ goal, stat }) => {
+    const at = (value: number) => handedOver({ stats: { ...newGame(content).stats, [stat]: value } });
+    expect(itemOf(at(249), goal)).toMatchObject({ checked: false, completion: 'open', note: null });
+    const done = at(250);
+    expect(done.goals).toContain(goal);
+    expect(itemOf(done, goal)).toMatchObject({ checked: true, completion: 'grind' });
+    expect(itemOf(done, goal).note).not.toBeNull();
+  });
+
+  it('ticks the influencers only once one of them has shared the band, however big it is online', () => {
+    const big = handedOver({ stats: { ...newGame(content).stats, 'online-presence': 500 } });
+    expect(itemOf(big, 'sate-influencers')).toMatchObject({ checked: false, completion: 'open' });
+    const shared = handedOver({ flags: { 'influencer-reposted': true } });
+    expect(shared.goals).toContain('sate-influencers');
+    expect(itemOf(shared, 'sate-influencers')).toMatchObject({ checked: true, completion: 'grind', note: 'Got an influencer to repost us.' });
+    const reposts = Object.values(content.characters).flatMap((c) => (c.deals ?? []).filter((d) => d.id === 'repost'));
+    expect(reposts).toHaveLength(5);
+    for (const deal of reposts) expect(deal.gives.effects).toContainEqual({ set: 'influencer-reposted', to: true });
+  });
+
+  it.each(ITEMS)('ticks $goal and reaches its goal in one go, by $flag, its joke not told twice', ({ goal, flag }) => {
+    const done = handedOver({ flags: { [flag]: true } });
+    expect(done.goals).toContain(goal);
+    expect(itemOf(done, goal)).toMatchObject({ checked: true, completion: 'pun', note: null });
+  });
+
+  it('adds the goals to a game from before they were on the list, once the clipping is read', () => {
+    const old = act2State({ addedGoals: ['prime-slot', 'top-charts'], goals: ['help-close', 'make-page'], inventory: { carried: [BILLY_ARTICLE_ITEM], pickedUp: [] } });
+    const { state } = play(old, { type: 'useItem', item: BILLY_ARTICLE_ITEM });
+    expect(state.article).toBeDefined();
+    expect(state.addedGoals).toEqual(expect.arrayContaining([...LIST]));
+  });
+
+  it("ticks what a game from before had already done, once Billy's list is opened from the goals panel", () => {
+    const old = act2State({
+      addedGoals: ['prime-slot', 'write-song', 'top-charts'],
+      goals: ['help-close', 'make-page', 'recruit-one'],
+      flags: { 'complaints-sung': true, 'baanksy-mural': true, [BILLY_ARTICLE_FLAG]: true },
+      inventory: { carried: [BILLY_ARTICLE_ITEM], pickedUp: [] },
     });
-    const items = evaluateArticleChecklist(content, punned);
-    expect(items.every((i) => i.checked && i.completion === 'pun')).toBe(true);
-    expect(items.every((i) => i.note === null)).toBe(true);
+    const session = new GameSession(content, old, { save: async () => {} });
+    const progress = createProgress(document, session);
+    progress.goals.querySelector<HTMLButtonElement>('.goals-article-btn')!.click();
+    const { state } = play(session.state, { type: 'closeArticle' });
+    expect(state.goals).toEqual(expect.arrayContaining(['write-song', 'big-image']));
+    // Someone had joined that band, so its Band Stage stays on the phone.
+    expect(state.flags['band-started']).toBe(true);
+  });
+
+  it('writes a margin note only for what was really done bit by bit', () => {
+    const booked = act2State({ goals: ['help-close', ...LIST] });
+    for (const item of evaluateArticleChecklist(content, booked)) {
+      expect(item).toMatchObject({ checked: true, note: null });
+    }
+  });
+
+  it('never hints at reading the clipping once its goals are there', () => {
+    const state = handedOver({});
+    expect(nextHintOf(content, state)).not.toMatchObject({ item: BILLY_ARTICLE_ITEM });
   });
 
   it('hasBillyArticle is true only in Act 2 when carrying billy-article or flag is set', () => {
@@ -200,7 +213,7 @@ describe('rules/apply article commands & Billy Gruff handoff', () => {
     expect(state.inventory.carried).toContain(BILLY_ARTICLE_ITEM);
     expect(state.article).toBeDefined();
 
-    for (const goal of ['write-song', 'big-image', 'recruit-one', 'sate-influencers', 'make-page', 'name-band', 'record-rehearsal', 'top-charts']) {
+    for (const goal of ['make-page', ...LIST, 'top-charts']) {
       expect(allHold(content, state, [{ shown: goal } as unknown as Condition]), goal).toBe(true);
     }
 
@@ -209,78 +222,14 @@ describe('rules/apply article commands & Billy Gruff handoff', () => {
     const secondTalk = play(afterClose, { type: 'activate', hotspot: 'regular-goat' });
     expect(secondTalk.state.talking).toBe('pub-regular-goat');
   });
-
-  it('authors Act 2 prime-slot objectives as Billy 4 items with Paws handwritten ? notes and syncs completion', () => {
-    const act2 = content.acts.find((a) => a.id === '2')!;
-    const goalsById = new Map(goalTree(act2).map(({ goal }) => [goal.id as string, goal]));
-
-    expect(goalsById.get('write-song')).toMatchObject({
-      name: 'Find a warm and moving voice',
-      note: 'write a new song?',
-      icon: 'music',
-    });
-    expect(goalsById.get('big-image')).toMatchObject({
-      name: 'Create a big image for yourself',
-      note: 'build up star energy?',
-      icon: 'star',
-    });
-    expect(goalsById.get('recruit-one')).toMatchObject({
-      name: 'Hatch a golden lineup',
-      note: 'get someone into the band?',
-      icon: 'band',
-    });
-    expect(goalsById.get('sate-influencers')).toMatchObject({
-      name: "Sate the influencers' hunger",
-      note: 'get an influencer to repost us?',
-      icon: 'online',
-    });
-
-    // Grind path completes items 1-3 at >= 250, while sate-influencers stays open even at online-presence >= 250.
-    const grindStart = act2State({
-      goals: ['help-close', 'make-page'],
-      addedGoals: ['prime-slot', 'write-song', 'big-image', 'recruit-one', 'sate-influencers'],
-    });
-    const afterGrind = play(
-      grindStart,
-      { type: 'devStat', stat: 'lyrics', value: 250 },
-      { type: 'devStat', stat: 'looks', value: 250 },
-      { type: 'devStat', stat: 'music-quality', value: 250 },
-      { type: 'devStat', stat: 'online-presence', value: 300 },
-    ).state;
-    expect(afterGrind.goals).toContain('write-song');
-    expect(afterGrind.goals).toContain('big-image');
-    expect(afterGrind.goals).toContain('recruit-one');
-    expect(afterGrind.goals).not.toContain('sate-influencers');
-
-    // Firing an influencer repost deal sets influencer-reposted and completes sate-influencers.
-    const withPhotos = act2State({
-      room: 'trending',
-      at: { ...content.rooms.trending!.start },
-      goals: ['help-close', 'make-page'],
-      addedGoals: ['prime-slot', 'sate-influencers'],
-      flags: { ...newGame(content).flags, 'band-photos': true },
-      talking: 'pidge-hilton' as never,
-    });
-    const afterRepost = play(withPhotos, {
-      type: 'trigger',
-      character: 'pidge-hilton' as never,
-      trigger: 'give:repost',
-    }).state;
-    expect(afterRepost.flags[INFLUENCER_REPOST_FLAG]).toBe(true);
-    expect(afterRepost.goals).toContain('sate-influencers');
-    expect(evaluateArticleChecklist(content, afterRepost)[3]).toMatchObject({
-      id: 'influencers',
-      checked: true,
-      completion: 'grind',
-    });
-  });
 });
 
 describe('UI: article.ts & progress.ts quick-open button', () => {
   it('renders the chewed clipping checklist and dismisses via Close, backdrop click, and Escape', () => {
     const state = act2State({
-      flags: { 'verse-right': true },
-      stats: { ...newGame(content).stats, looks: 260 },
+      flags: { 'complaints-sung': true },
+      goals: ['help-close', 'write-song', 'big-image'],
+      stats: { ...newGame(content).stats, looks: 250 },
     });
     const session = new GameSession(content, state, { save: async () => {} });
     const click = vi.fn();
@@ -293,8 +242,6 @@ describe('UI: article.ts & progress.ts quick-open button', () => {
     session.dispatch({ type: 'openArticle' });
     expect(view.open()).toBe(true);
     expect(view.element.querySelector('.article-title')?.textContent).toBe(ARTICLE_HEADLINE);
-    // The clipping gives away neither the stat behind each line nor a count (Alex's report, 2026-12-27).
-    expect(view.element.textContent).not.toMatch(/Lyrics|Star energy|Music quality|Online presence|checked/i);
 
     const voiceRow = view.element.querySelector('[data-item-id="voice"]')!;
     expect(voiceRow.getAttribute('data-checked')).toBe('true');

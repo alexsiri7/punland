@@ -1,4 +1,4 @@
-import { asksOneQuestion, type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, hasBillyArticle, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { asksOneQuestion, BILLY_ARTICLE_ITEM, type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, hasBillyArticle, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -113,7 +113,9 @@ export function createProgress(doc: Document, session: Session): Progress {
   articleBtn.append(icon(doc, CLIPPING, 'goals-article-icon'), articleLabel);
   articleBtn.addEventListener('click', (event) => {
     event.stopPropagation();
-    session.dispatch({ type: 'openArticle' });
+    // Reading it from the bag, when it is there, adds its lines to the goals of a game from before they were goals.
+    const carried = session.state.inventory.carried.includes(BILLY_ARTICLE_ITEM);
+    session.dispatch(carried ? { type: 'useItem', item: BILLY_ARTICLE_ITEM } : { type: 'openArticle' });
   });
   const list = goalList(doc);
   list.setAttribute('aria-label', 'Goals');

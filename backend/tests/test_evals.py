@@ -1369,7 +1369,7 @@ state:
   hint_asks:
     recruit-one: 2
   objectives:
-    - {id: recruit-one, name: Get someone into the band}
+    - {id: recruit-one, name: Hatch a golden lineup}
 lines:
   - say: "I'm stuck — any advice?"
 runs: 1
@@ -1385,7 +1385,7 @@ pass: 1.0
     custom_hints = (
         HintLadder(
             id="recruit-one",
-            name="Get someone into the band",
+            name="Hatch a golden lineup",
             act="2",
             steps=(
                 HintStep(text="Try chatting with Bob Marrow on the High Street.", after_asks=1),

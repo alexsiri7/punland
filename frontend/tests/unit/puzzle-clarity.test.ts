@@ -357,7 +357,7 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
       ...newGame(content),
       act: '2',
       room: 'paws-room',
-      addedGoals: ['star-act2', 'prime-slot', 'record-rehearsal'],
+      addedGoals: ['star-act2', 'prime-slot', 'big-image'],
       flags: { 'room-rented': true },
     };
     const looks0 = start.stats.looks ?? 0;
@@ -396,7 +396,6 @@ describe('Puzzle clarity & UX improvements (Acts 1-4)', () => {
     expect(rehearsed.state.room).toBe('paws-room');
     expect(rehearsed.state.flags['cctv-installed']).toBe(true);
     expect(rehearsed.state.flags['rehearsal-video-recorded']).toBe(true);
-    expect(rehearsed.state.goals).toContain('record-rehearsal');
     expect((rehearsed.state.stats.looks ?? 0)).toBeGreaterThan(looks0);
 
     // Act 3: once Rent-chie lets Felix past the rope, watching the looping CCTV monitor yields alibi-tape!
