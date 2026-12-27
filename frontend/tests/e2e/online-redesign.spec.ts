@@ -53,6 +53,8 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await naming.getByLabel('Band name').fill('The Alley Cats');
   await naming.getByRole('button', { name: 'Save' }).click();
   await expect(page.locator('[data-hotspot="page"]')).toBeAttached({ timeout: 20_000 });
+  // Billy's chat opens only when he speaks to the cat: until then no empty drawer covers the new page.
+  await expect(chat).toBeHidden();
   await page.waitForTimeout(350);
   await page.screenshot({ path: 'test-results/online-bird-place-taz.png' });
   await leaveBilly();
