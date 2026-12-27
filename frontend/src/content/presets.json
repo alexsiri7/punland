@@ -907,6 +907,9 @@
           "goal": "make-page"
         },
         {
+          "shown": "recruit-one"
+        },
+        {
           "has": "found-phone"
         },
         {

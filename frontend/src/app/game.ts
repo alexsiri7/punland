@@ -718,6 +718,7 @@ export async function playGame(
     session.state.namingBand !== undefined ||
     session.state.arrangingBand !== undefined ||
     session.state.article !== undefined ||
+    session.state.complaintsBoard !== undefined ||
     session.state.prompting !== undefined;
   /** The last tap on a touch screen that walked or activated, for a double tap to run. */
   let lastTap: { time: number; x: number; y: number } | null = null;

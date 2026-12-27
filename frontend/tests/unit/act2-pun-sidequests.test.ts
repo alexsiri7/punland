@@ -69,14 +69,9 @@ const answer = (state: GameState, text: string): Command => {
 describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
   describe('1. Lyrics (+250) — "Find a warm and moving voice" (verse-right)', () => {
     const completeVerse = (start: GameState) => {
-      let { state } = play(start, [go('complaints')]);
-      const said: string[] = [];
-      for (const pick of ['Flat 2:', 'Flat 3:', 'Flat 5:']) {
-        const step = play(state, [answer(state, pick)]);
-        said.push(...step.said);
-        state = step.state;
-      }
-      return { state, said };
+      const opened = play(start, [go('complaints')]);
+      expect(opened.state.complaintsBoard).toBeDefined();
+      return play(opened.state, [{ type: 'solveComplaintsBoard', slots: ['flat-2', 'flat-3', 'flat-5'] }]);
     };
 
     it('awards +250 lyrics, sets verse-right, references the boiler pun, and ticks off item 1', () => {
@@ -84,6 +79,9 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       const { state, said } = completeVerse(start);
       expect(state.flags['verse-right']).toBe(true);
       expect(state.flags['complaints-sung']).toBe(true);
+      expect(state.flags['pinned-flat-2']).toBe(true);
+      expect(state.flags['pinned-flat-3']).toBe(true);
+      expect(state.flags['pinned-flat-5']).toBe(true);
       expect(statValue(content, state, 'lyrics') - statValue(content, start, 'lyrics')).toBe(250);
       expect(said.join(' ')).toMatch(/boiler.*warm and moving voice/i);
 
@@ -91,13 +89,12 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
       expect(checklist[0]).toMatchObject({ id: 'voice', checked: true, completion: 'pun' });
     });
 
-    it('clears verse-right if the third complaint is wrong so the checklist does not falsely check off', () => {
-      let { state } = play(act2('gutter-lobby'), [go('complaints')]);
-      state = play(state, [answer(state, 'Flat 2:')]).state;
-      state = play(state, [answer(state, 'Flat 3:')]).state;
-      state = play(state, [answer(state, 'Flat 6:')]).state;
-      expect(state.flags['verse-right']).toBe(false);
-      expect(evaluateArticleChecklist(content, state)[0]!.checked).toBe(false);
+    it('does not set verse-right or check off the article if an unsolved arrangement is submitted', () => {
+      const opened = play(act2('gutter-lobby'), [go('complaints')]).state;
+      const tried = play(opened, [{ type: 'solveComplaintsBoard', slots: ['flat-2', 'flat-3', 'flat-6'] }]).state;
+      expect(tried.complaintsBoard).toBeDefined();
+      expect(tried.flags['verse-right']).toBeUndefined();
+      expect(evaluateArticleChecklist(content, tried)[0]!.checked).toBe(false);
     });
   });
 
@@ -245,11 +242,9 @@ describe('Act 2 Tier-3 single-shot (+250) pun side quests', () => {
         inventory: { carried: ['spray-can'], pickedUp: [] },
       });
 
-      // 1. Lyrics (+250): Complaints wall verse
+      // 1. Lyrics (+250): Complaints wall corkboard verse
       state = play(state, [go('complaints')]).state;
-      state = play(state, [answer(state, 'Flat 2:')]).state;
-      state = play(state, [answer(state, 'Flat 3:')]).state;
-      state = play(state, [answer(state, 'Flat 5:')]).state;
+      state = play(state, [{ type: 'solveComplaintsBoard', slots: ['flat-2', 'flat-3', 'flat-5'] }]).state;
 
       // 2. Star Energy (+250): Baa-nksy mural with gold spray-can (spray-can kept!)
       state = moveRoom(state, 'alley');

@@ -1270,6 +1270,8 @@ export type Effect =
   | { showRanking: RankingId; size?: number }
   /** Opens Billy Gruff's chewed magazine clipping checklist; effects after it wait until it closes. */
   | { showArticle: true }
+  /** Opens the Gutter Lane complaints corkboard lyric-arranger; effects after it wait until it closes or is solved. */
+  | { arrangeComplaints: true }
   /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.54) to the stat; may be negative. */
   | { changeStat: StatId; by: number | ComputedStatAmount }
   /**
