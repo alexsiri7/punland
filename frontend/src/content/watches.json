@@ -48,27 +48,6 @@
           "act": "2"
         },
         {
-          "any": [
-            {
-              "flag": "golden-egg-band"
-            },
-            {
-              "stat": "music-quality",
-              "atLeast": 250
-            }
-          ]
-        }
-      ],
-      "effects": [
-        {
-          "reachGoal": "recruit-one"
-        }
-      ]
-    },
-    {
-      "id": "band-joined",
-      "when": [
-        {
           "bandSize": {
             "atLeast": 1
           }
@@ -76,21 +55,44 @@
       ],
       "effects": [
         {
-          "set": "band-joined",
+          "set": "band-started",
           "to": true
         }
       ]
     },
     {
-      "id": "act2-song-written",
+      "id": "billy-list-given",
+      "when": [
+        {
+          "flag": "billy-article-given"
+        },
+        {
+          "shown": "write-song"
+        }
+      ],
+      "effects": [
+        {
+          "set": "billy-list",
+          "to": true
+        }
+      ]
+    },
+    {
+      "id": "act2-list-voice",
       "when": [
         {
           "act": "2"
         },
         {
+          "shown": "write-song"
+        },
+        {
+          "flag": "billy-list"
+        },
+        {
           "any": [
             {
-              "flag": "verse-right"
+              "flag": "complaints-sung"
             },
             {
               "stat": "lyrics",
@@ -106,34 +108,16 @@
       ]
     },
     {
-      "id": "act2-big-image",
+      "id": "act2-list-influencers",
       "when": [
         {
           "act": "2"
         },
         {
-          "any": [
-            {
-              "flag": "baanksy-mural"
-            },
-            {
-              "stat": "looks",
-              "atLeast": 250
-            }
-          ]
-        }
-      ],
-      "effects": [
+          "shown": "sate-influencers"
+        },
         {
-          "reachGoal": "big-image"
-        }
-      ]
-    },
-    {
-      "id": "act2-sate-influencers",
-      "when": [
-        {
-          "act": "2"
+          "flag": "billy-list"
         },
         {
           "any": [
@@ -149,22 +133,6 @@
       "effects": [
         {
           "reachGoal": "sate-influencers"
-        }
-      ]
-    },
-    {
-      "id": "act2-band-named",
-      "when": [
-        {
-          "act": "2"
-        },
-        {
-          "bandNamed": true
-        }
-      ],
-      "effects": [
-        {
-          "reachGoal": "name-band"
         }
       ]
     },
@@ -1545,19 +1513,13 @@
         },
         {
           "not": {
-            "goal": "prime-slot"
+            "goal": "big-image"
           }
         }
       ],
       "effects": [
         {
           "reachGoal": "big-image"
-        },
-        {
-          "reachGoal": "sate-influencers"
-        },
-        {
-          "reachGoal": "record-rehearsal"
         }
       ]
     },
@@ -2054,6 +2016,66 @@
         {
           "fade": "in",
           "ms": 900
+        }
+      ]
+    },
+    {
+      "id": "act2-list-image",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "shown": "big-image"
+        },
+        {
+          "flag": "billy-list"
+        },
+        {
+          "any": [
+            {
+              "flag": "baanksy-mural"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "big-image"
+        }
+      ]
+    },
+    {
+      "id": "act2-list-lineup",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "shown": "recruit-one"
+        },
+        {
+          "flag": "billy-list"
+        },
+        {
+          "any": [
+            {
+              "flag": "golden-egg-band"
+            },
+            {
+              "stat": "music-quality",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "recruit-one"
         }
       ]
     }

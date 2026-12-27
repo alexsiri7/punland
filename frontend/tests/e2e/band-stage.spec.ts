@@ -12,7 +12,7 @@ test('Phone Home Screen opens Band Stage and returns via the Phone signpost', as
     room: 'phone-map',
     act: '2',
     // Band Stage is on the phone once someone has joined the band.
-    goals: ['make-page', 'recruit-one'],
+    goals: ['make-page'],
     bandName: 'The Whiskers',
     band: [
       { character: 'elvis-parsley', instrument: 'vocals' },

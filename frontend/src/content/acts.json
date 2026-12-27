@@ -688,6 +688,32 @@
               "hidden": true,
               "goals": [
                 {
+                  "id": "make-page",
+                  "name": "Set up my page online",
+                  "description": "Folk can't follow me between shows. Everyone who's anyone is online.",
+                  "hidden": true,
+                  "hints": [
+                    {
+                      "after": {
+                        "asks": 1
+                      },
+                      "text": "Folk can't follow the cat between shows yet."
+                    },
+                    {
+                      "after": {
+                        "asks": 2
+                      },
+                      "text": "Musicians make themselves a page online, and folk follow them there."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "There's an empty plot in the corner of The Bird Place, past the cookie bridge. That's where the page goes."
+                    }
+                  ]
+                },
+                {
                   "id": "write-song",
                   "name": "Find a warm and moving voice",
                   "note": "write a new song?",
@@ -706,6 +732,12 @@
                         "asks": 2
                       },
                       "text": "Lie down on the bed in the room on Gutter Lane and dream a song up."
+                    },
+                    {
+                      "after": {
+                        "asks": 3
+                      },
+                      "text": "One song doesn't make a voice. Every new one makes it warmer, and the complaints on the wall in Rent-chie's lobby nearly sing themselves."
                     }
                   ]
                 },
@@ -738,6 +770,7 @@
                   "icon": "band",
                   "description": "Billy's clipping says to hatch a golden lineup. Maybe that means getting someone into the band — or something a bit more literal.",
                   "hidden": true,
+                  "ask": "How do I find musicians for my band?",
                   "hints": [
                     {
                       "after": {
@@ -756,6 +789,12 @@
                         "asks": 3
                       },
                       "text": "Busk beside Bob Marrow on the High Street a few days running, then ask him to join the band."
+                    },
+                    {
+                      "after": {
+                        "asks": 4
+                      },
+                      "text": "One more musician isn't golden yet. Rehearse the band in Mr P. Ano's back room until it shines."
                     }
                   ]
                 },
@@ -782,78 +821,6 @@
                   ]
                 },
                 {
-                  "id": "make-page",
-                  "name": "Set up my page online",
-                  "description": "Folk can't follow me between shows. Everyone who's anyone is online.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "Folk can't follow the cat between shows yet."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "Musicians make themselves a page online, and folk follow them there."
-                    },
-                    {
-                      "after": {
-                        "asks": 3
-                      },
-                      "text": "There's an empty plot in the corner of The Bird Place, past the cookie bridge. That's where the page goes."
-                    }
-                  ]
-                },
-                {
-                  "id": "name-band",
-                  "name": "Find a band name",
-                  "description": "A band needs a name the crowd can chant.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "Nobody chants for a band with no name."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "A band's name goes right across the top of its page online, where folk will see it."
-                    }
-                  ]
-                },
-                {
-                  "id": "record-rehearsal",
-                  "name": "Record a rehearsal tape",
-                  "description": "Billy says I should hear what's wobbling. I'd rather not know, but he's right.",
-                  "hidden": true,
-                  "hints": [
-                    {
-                      "after": {
-                        "asks": 1
-                      },
-                      "text": "There's a blinking CCTV camera bolted in the corner of your room on Gutter Lane. Step out into Rent-chie's hallway to find where the feed goes."
-                    },
-                    {
-                      "after": {
-                        "asks": 2
-                      },
-                      "text": "Rent-chie's security room front door is a fortress of padlocks — try the plain back door down the hallway instead."
-                    },
-                    {
-                      "after": {
-                        "asks": 3
-                      },
-                      "text": "Steal your room's monitor from the security room, plug it into the corner camera in your flat, then rehearse in front of it."
-                    }
-                  ]
-                },
-                {
                   "id": "top-charts",
                   "name": "Top the Punland Charts",
                   "description": "The Punland Charts rank every act in town. Top of the charts gets the prime slot.",
@@ -868,7 +835,7 @@
                 {
                   "effects": [
                     {
-                      "reachGoal": "name-band"
+                      "reachGoal": "sate-influencers"
                     },
                     {
                       "reachGoal": "write-song"

@@ -2424,10 +2424,7 @@
               "give": "billy-article"
             },
             {
-              "addGoal": "write-song"
-            },
-            {
-              "addGoal": "big-image"
+              "addGoal": "make-page"
             },
             {
               "addGoal": "recruit-one"
@@ -2436,13 +2433,10 @@
               "addGoal": "sate-influencers"
             },
             {
-              "addGoal": "make-page"
+              "addGoal": "write-song"
             },
             {
-              "addGoal": "name-band"
-            },
-            {
-              "addGoal": "record-rehearsal"
+              "addGoal": "big-image"
             },
             {
               "addGoal": "top-charts"

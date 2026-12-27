@@ -1,7 +1,6 @@
 export { type ActGroup, actGroups, actsHolding, itemActs } from './acts';
 export {
   ARTICLE_HEADLINE,
-  ARTICLE_STAT_TARGET,
   type ArticleChecklistItem,
   type ArticleCompletion,
   type ArticleItemId,
@@ -9,9 +8,6 @@ export {
   BILLY_ARTICLE_ITEM,
   evaluateArticleChecklist,
   hasBillyArticle,
-  hasInfluencerRepost,
-  INFLUENCER_REPOST_FLAG,
-  INFLUENCER_REPOST_KEYS,
 } from './article';
 export {
   COMPLAINT_SLIPS,

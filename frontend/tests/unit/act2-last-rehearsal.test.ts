@@ -31,7 +31,7 @@ const booked: GameState = {
   ...fresh,
   act: '2',
   cue: null,
-  goals: ['help-close', 'recruit-one', 'make-page', 'name-band', 'write-song', 'record-rehearsal', 'top-charts', 'prime-slot'],
+  goals: ['help-close', 'recruit-one', 'make-page', 'write-song', 'big-image', 'sate-influencers', 'top-charts', 'prime-slot'],
   addedGoals: ['star-act2', 'prime-slot', 'see-song-master'],
   flags: { 'room-rented': true, 'dog-sang-first': true, 'song-lesson': true, 'prime-slot-booked': true, 'band-name-asked': true },
 };
