@@ -16,6 +16,10 @@ test('Online World redesign: Phone Map, Cookie-Bridge escalation & Bird Place', 
   await continueGame(page);
   await expect(game(page)).toHaveAttribute('data-scene', 'phone-map');
   await expect(page.getByRole('button', { name: 'Phone', exact: true })).toBeVisible();
+  // Nothing but The Bird Place yet: the other apps come once they make sense.
+  await expect(page.locator('[data-hotspot="bird-place"]')).toBeAttached();
+  await expect(page.locator('[data-hotspot="greenroom"]')).toHaveCount(0);
+  await expect(page.locator('[data-hotspot="band-stage"]')).toHaveCount(0);
   await page.waitForTimeout(400);
   await page.screenshot({ path: 'test-results/online-phone-map.png' });
 

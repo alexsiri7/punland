@@ -246,6 +246,11 @@
             }
           ]
         }
+      ],
+      "presentWhen": [
+        {
+          "shown": "recruit-one"
+        }
       ]
     },
     {
@@ -267,6 +272,11 @@
               "goTo": "band-stage"
             }
           ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "goal": "recruit-one"
         }
       ]
     },

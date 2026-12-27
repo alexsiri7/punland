@@ -12,6 +12,8 @@ test('Phone Home Screen opens Greenroom Park and returns via the Phone signpost'
     room: 'phone-map',
     act: '2',
     goals: ['make-page'],
+    // Greenroom Park is on the phone once a band is wanted.
+    addedGoals: ['prime-slot', 'recruit-one'],
     bandName: 'The Whiskers',
     stats: { ...content.newStats, 'music-quality': 420 },
     flags: { 'online-open': true, 'cookies-accepted': true, 'page-made': true },
