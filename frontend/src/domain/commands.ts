@@ -209,6 +209,16 @@ export type Command =
   | { type: 'openArticle' }
   /** Closes Billy Gruff's chewed magazine clipping checklist overlay; any waiting effects continue. */
   | { type: 'closeArticle' }
+  /** Opens the Gutter Lane complaints corkboard lyric-arranger overlay. */
+  | { type: 'openComplaintsBoard' }
+  /** Closes the Gutter Lane complaints corkboard without solving; any waiting effects continue. */
+  | { type: 'closeComplaintsBoard' }
+  /**
+   * Submits a 3-slip arrangement on the Gutter Lane complaints corkboard. When solved
+   * (`['flat-2', 'flat-3', 'flat-5']`), closes the board, sets verse flags, awards +250 lyrics,
+   * and plays Paws' singing celebration + rattling-boiler payoff.
+   */
+  | { type: 'solveComplaintsBoard'; slots: readonly (string | null)[] }
   /** Moves `'player'` or a recruited band member to a stage slot, swapping if occupied. */
   | { type: 'moveBandMember'; member: string; slot: StageSlot }
   /** Assigns an instrument to a recruited band member, updating stats and emitting feedback if invalid. */
@@ -422,6 +432,10 @@ export type GameEvent =
   /** Billy Gruff's chewed magazine clipping checklist opened (`state.article`), or closed. */
   | { type: 'articleShown' }
   | { type: 'articleClosed' }
+  /** The Gutter Lane complaints corkboard opened (`state.complaintsBoard`), closed, or was solved. */
+  | { type: 'complaintsBoardShown' }
+  | { type: 'complaintsBoardClosed'; solved: boolean }
+  | { type: 'complaintsBoardSolved' }
   /** An `ask` opened a question. */
   | { type: 'questionAsked'; question: string }
   /** The current act ended and this one started, with none of its goals reached or added. */

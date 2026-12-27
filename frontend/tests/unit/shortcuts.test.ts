@@ -288,21 +288,17 @@ describe('the Long Lunch', () => {
 });
 
 describe('the complaints wall', () => {
-  const pin = (texts: string[]) => {
-    let { state } = play(act2('gutter-lobby'), [go('complaints')]);
-    const lines: { line: string; at: number }[] = [];
-    for (const text of texts) {
-      const step = play(state, [answer(state, text)]);
-      lines.push(...step.lines);
-      paced(step.lines);
-      state = step.state;
-    }
-    return { state, said: lines.map((l) => l.line) };
+  const arrange = (slots: readonly (string | null)[]) => {
+    const opened = play(act2('gutter-lobby'), [go('complaints')]);
+    expect(opened.state.complaintsBoard).toBeDefined();
+    const step = play(opened.state, [{ type: 'solveComplaintsBoard', slots }]);
+    paced(step.lines);
+    return { state: step.state, said: step.lines.map((l) => l.line) };
   };
 
   it('is a verse once each note complains about the one before', () => {
     const before = act2('gutter-lobby');
-    const { state, said } = pin(['Flat 2:', 'Flat 3:', 'Flat 5:']);
+    const { state, said } = arrange(['flat-2', 'flat-3', 'flat-5']);
     expect(said).toEqual([
       "My ceiling's dripping in my tea,",
       'Flat 2 keeps shouting up at me,',
@@ -317,22 +313,24 @@ describe('the complaints wall', () => {
   });
 
   it.each([
-    [['Flat 3:', 'Flat 2:', 'Flat 5:']],
-    [['Flat 2:', 'Flat 1:', 'Flat 5:']],
-    [['Flat 2:', 'Flat 3:', 'Flat 6:']],
-  ])('is nothing in any other order, and can be tried again: %s', (order) => {
-    const { state } = pin(order);
+    [['flat-3', 'flat-2', 'flat-5']],
+    [['flat-2', 'flat-1', 'flat-5']],
+    [['flat-2', 'flat-3', 'flat-6']],
+  ])('keeps the corkboard open in any other order, and can be tried again: %s', (order) => {
+    const { state } = arrange(order);
     expect(state.stats.lyrics).toBe(act2('gutter-lobby').stats.lyrics);
-    expect(state.prompting).toBeUndefined();
-    const again = play(state, [go('complaints')]).state;
-    expect(again.prompting?.options).toHaveLength(7);
+    expect(state.complaintsBoard).toBeDefined();
+    const closed = play(state, [{ type: 'closeComplaintsBoard' }]).state;
+    expect(closed.complaintsBoard).toBeUndefined();
+    const again = play(closed, [go('complaints')]).state;
+    expect(again.complaintsBoard).toBeDefined();
   });
 
-  it('can be left at any step', () => {
+  it('can be left without solving', () => {
     const { state } = play(act2('gutter-lobby'), [go('complaints')]);
-    expect(play(state, [answer(state, 'Not now')]).state.prompting).toBeUndefined();
-    const one = play(state, [answer(state, 'Flat 2:')]).state;
-    expect(one.prompting?.options.map((o) => o.text).join()).not.toContain('Flat 2:');
-    expect(play(one, [answer(one, 'Not now')]).state.prompting).toBeUndefined();
+    expect(state.complaintsBoard).toBeDefined();
+    const closed = play(state, [{ type: 'closeComplaintsBoard' }]).state;
+    expect(closed.complaintsBoard).toBeUndefined();
+    expect(here(closed, 'complaints')).toBe(true);
   });
 });
