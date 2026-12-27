@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { startState } from '../../src/app/draft';
-import { bandPage, PAGE_FACES, sceneView } from '../../src/app/game';
+import { bandPage, PAGE_FACES, playGame, sceneView } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
+import { stageBand } from '../../src/app/stage';
 import { loadContent, validateContent } from '../../src/content';
-import { type Content, fromSave, gameFacts, type GameState, isSaveGame, newGame, toSave } from '../../src/domain';
+import { type Content, fromSave, gameFacts, type GameState, isSaveGame, type ModelId, newGame, toSave } from '../../src/domain';
 import { createProgress, GOALS_OPEN_KEY } from '../../src/presentation/ui/progress';
 import { allHold, apply, type Command, type GameEvent } from '../../src/rules';
+import { FakeRenderer } from './fakes/renderer';
 import { files } from './fixtures/content';
 
 // The band roster (progress spec, "The band"): who joins, on what, and what they raise while in it.
@@ -346,19 +348,29 @@ describe('band content', () => {
 // stage loop of the instrument they play in the band, and stands idle otherwise.
 describe('playing on stage', () => {
   /** The band game, its instruments played with stage loops, the pub's busker and bartender placed playing. */
-  const onStage = loadContent(
+  const playing = (edit?: (json: Json) => void) => loadContent(
     bandFiles((json) => {
       json['content/instruments.json'].instruments = [
         { id: 'guitar', name: 'Guitar', clip: 'trumpet' },
         { id: 'drums', name: 'Drums' },
       ];
       for (const h of json['content/rooms/pub.json'].hotspots) if (h.target.entity) h.target.pose = 'play';
+      edit?.(json);
     }),
   );
-  const poses = (band: GameState['band']) => {
-    const state = { ...newGame(onStage), room: 'pub', at: { x: 300, y: 550 }, band };
-    const entities = sceneView(new GameSession(onStage, state, { save: async () => {} })).entities as { hotspot: string; pose?: string }[];
-    return Object.fromEntries(entities.filter((e) => e.hotspot === 'busker' || e.hotspot === 'bartender').map((e) => [e.hotspot, e.pose]));
+  const onStage = playing();
+  const guitarAndDrums: GameState['band'] = [
+    { character: 'busker', instrument: 'guitar' },
+    { character: 'bartender', instrument: 'drums' },
+  ];
+  const pub = (band: GameState['band'], content = onStage) =>
+    new GameSession(content, { ...newGame(content), room: 'pub', at: { x: 300, y: 550 }, band }, { save: async () => {} });
+  /** The loop each character placed playing was last told to play, as the events of a show come. */
+  const stage = (session: GameSession) => {
+    const loops: Record<string, string | null> = {};
+    const band = stageBand(session, { perform: (hotspot, clip) => void (loops[hotspot] = clip) });
+    band.shown();
+    return { loops, band };
   };
 
   it("loads an instrument's stage loop", () => {
@@ -367,14 +379,61 @@ describe('playing on stage', () => {
   });
 
   // Requirement: Playing on stage. Scenario: A band member plays on stage
-  it("a band member placed playing plays their instrument's loop; out of the band, or on one without a loop, they stand idle", () => {
-    expect(poses([])).toEqual({ busker: undefined, bartender: undefined });
-    expect(
-      poses([
-        { character: 'busker', instrument: 'guitar' },
-        { character: 'bartender', instrument: 'drums' },
-      ]),
-    ).toEqual({ busker: 'trumpet', bartender: undefined });
+  it("a band member placed playing plays their instrument's loop while a show is on; out of the band, or on one without a loop, they stand idle", () => {
+    const { loops, band } = stage(pub(guitarAndDrums));
+    band.event({ type: 'held', who: 'player', model: 'object/guitar' as ModelId });
+    expect(loops).toEqual({ busker: 'trumpet' });
+
+    const alone = stage(pub([]));
+    alone.band.event({ type: 'held', who: 'player', model: 'object/guitar' as ModelId });
+    expect(alone.loops).toEqual({});
+  });
+
+  // Requirement: The band waits for a show. Scenario: The band waits for the player
+  it('the band stands idle until the player takes up the guitar, and again once it is put away', () => {
+    const session = pub(guitarAndDrums);
+    const posed = sceneView(session).entities.filter((e) => 'pose' in e && e.pose !== undefined);
+    expect(posed).toEqual([]);
+    const { loops, band } = stage(session);
+    expect(loops).toEqual({});
+    band.event({ type: 'held', who: 'player', model: 'object/guitar' as ModelId });
+    expect(loops).toEqual({ busker: 'trumpet' });
+    band.event({ type: 'held', who: 'player', model: null });
+    expect(loops).toEqual({ busker: null });
+  });
+
+  it('the band waits for the player to walk up with the guitar in hand, in two goes, before it plays', async () => {
+    const at = { x: 300, y: 550 };
+    const show = playing((json) => {
+      json['content/rooms/pub.json'].onStart = [
+        { effects: [{ hold: 'flyer' }, { move: 'player', to: { x: at.x + 60, y: at.y } }, { move: 'player', to: at }, { zoom: 'player' }, { wait: 1000 }, { zoomOut: true }] },
+      ];
+    });
+    const session = pub(guitarAndDrums, show);
+    const renderer = new FakeRenderer();
+    await playGame(document.createElement('div'), session, renderer, { turn: async () => null });
+    expect(renderer.calls.some((c) => c.method === 'hold')).toBe(true);
+    expect(renderer.calls.some((c) => c.method === 'perform')).toBe(false);
+    for (let t = 0; t < 5000; t += 50) {
+      renderer.step(50);
+      if (renderer.calls.some((c) => c.method === 'perform')) break;
+    }
+    expect(renderer.calls).toContainEqual({ method: 'perform', hotspot: 'busker', clip: 'trumpet' });
+    expect(session.state.at).toEqual(at);
+  });
+
+  it('playGame drives the band: nothing until the show, the loop during it', async () => {
+    const show = playing((json) => {
+      json['content/rooms/pub.json'].onStart = [{ effects: [{ wait: 1000 }, { perform: 'sing' }, { wait: 1000 }, { perform: null }] }];
+    });
+    const renderer = new FakeRenderer();
+    await playGame(document.createElement('div'), pub(guitarAndDrums, show), renderer, { turn: async () => null });
+    const told = () => renderer.calls.flatMap((c) => (c.method === 'perform' && c.hotspot === 'busker' ? [c.clip] : []));
+    expect(told()).toEqual([]);
+    for (let t = 0; t < 1500; t += 50) renderer.step(50);
+    expect(told()).toEqual(['trumpet']);
+    for (let t = 0; t < 1500; t += 50) renderer.step(50);
+    expect(told()).toEqual(['trumpet', null]);
   });
 });
 

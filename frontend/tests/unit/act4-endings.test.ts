@@ -87,6 +87,18 @@ describe('The endings of Act 4', () => {
     expect(vipIds).toEqual(expect.arrayContaining(['bartender', 'song-master', 'starchy', 'husk', 'cop', 'sheryl-caw']));
   });
 
+  it('has the VIP guests turned to the stage, and the band start once the cat is up there', () => {
+    const stadium = content.rooms['stadium']!;
+    for (const h of stadium.hotspots.filter((h) => h.id.startsWith('vip-'))) {
+      const { target } = h;
+      if (!('entity' in target) || !target.faces || target.faces === 'camera') throw new Error(`${h.id} looks at the camera`);
+      expect(target.faces, h.id).toEqual({ x: 0, y: -2.8 });
+    }
+    const shows = stadium.hotspots.find((h) => h.id === 'stage')!.interactions.filter((i) => i.effects.some((e) => 'hold' in e));
+    expect(shows).toHaveLength(3);
+    for (const { effects } of shows) expect(effects.findIndex((e) => 'move' in e)).toBeLessThan(effects.findIndex((e) => 'hold' in e));
+  });
+
   it('lets Paws chat with the band in photo-booth-later in 4-online', () => {
     const booth = content.rooms['photo-booth-later']!;
     const talkable = booth.hotspots
