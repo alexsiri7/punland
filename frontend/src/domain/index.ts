@@ -1,4 +1,16 @@
 export { type ActGroup, actGroups, actsHolding, itemActs } from './acts';
+export {
+  ARTICLE_HEADLINE,
+  ARTICLE_STAT_TARGET,
+  ARTICLE_SUBTITLE,
+  type ArticleChecklistItem,
+  type ArticleCompletion,
+  type ArticleItemId,
+  BILLY_ARTICLE_FLAG,
+  BILLY_ARTICLE_ITEM,
+  evaluateArticleChecklist,
+  hasBillyArticle,
+} from './article';
 export type { Command, GameEvent, ShowMatch, ShowMatchKind, StoryAsk } from './commands';
 export {
   advanceTownClock,

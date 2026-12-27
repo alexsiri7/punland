@@ -1263,6 +1263,8 @@ export type Effect =
    * Content writes only `showRanking`; a board hotspot's look gives its `size`.
    */
   | { showRanking: RankingId; size?: number }
+  /** Opens Billy Gruff's chewed magazine clipping checklist; effects after it wait until it closes. */
+  | { showArticle: true }
   /** Adds `by` (a fixed number, or a computed amount from another stat, schema 1.54) to the stat; may be negative. */
   | { changeStat: StatId; by: number | ComputedStatAmount }
   /**

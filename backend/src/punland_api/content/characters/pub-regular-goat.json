@@ -168,6 +168,11 @@
         },
         {
           "not": {
+            "flag": "billy-article-given"
+          }
+        },
+        {
+          "not": {
             "shown": "top-charts"
           }
         },

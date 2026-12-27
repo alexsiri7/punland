@@ -89,8 +89,12 @@ describe('Billy Gruff guides Act 2', () => {
   it('can still ask Billy after walking away from him, there or at the pub', () => {
     const away = play(met().state, { type: 'leave' }, activate('create-page'), { type: 'setBandName', name: 'The Strays' }, { type: 'leave' }).state;
     expect(play(away, activate('superfan')).state.talking).toBe(BILLY);
-    const pub = play({ ...away, room: 'pub', at: { ...content.rooms.pub!.start } }, activate('regular-goat')).state;
-    expect(says(pub, BILLY)).toContain('billy-plan');
+    // At the pub, Billy hands over his chewed clipping directly (no chat needed), revealing the Act 2 goals.
+    const pub = play({ ...away, room: 'pub', at: { ...content.rooms.pub!.start } }, activate('regular-goat'));
+    expect(pub.state.flags['billy-article-given']).toBe(true);
+    expect(pub.state.inventory.carried).toContain('billy-article');
+    expect(pub.state.article).toBeDefined();
+    for (const goal of REST) expect(shown(pub.state, goal), goal).toBe(true);
   });
 
   it('hears nothing about the rest from the bartender before Billy has told him', () => {

@@ -1232,6 +1232,20 @@
       "name": "Hot dog flyer",
       "noUse": "THE hot dog.",
       "model": "object/hot-dog-flyer"
+    },
+    "billy-article": {
+      "name": "Billy's clipping",
+      "noUse": "Torn from Punland Beat, with a neat goat-sized bite out of the corner. Best read, not fed to things.",
+      "model": "object/flyer",
+      "onUse": [
+        {
+          "effects": [
+            {
+              "showArticle": true
+            }
+          ]
+        }
+      ]
     }
   }
 }

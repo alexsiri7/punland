@@ -1,4 +1,4 @@
-import { asksOneQuestion, type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
+import { asksOneQuestion, type GameEvent, type Goal, type GameState, goalToWorkOn, goalTree, hasBillyArticle, isGoalOpen, isGoalShown, nextHintOf, playsOf, SKILL_MAX, statValue, weekActionsLeft, weekDayInWeek, withBandName } from '../../domain';
 import { holds, TOUCH_FIRST } from '../layout';
 import type { Session } from '../session';
 import { remember, remembered } from './remember';
@@ -53,6 +53,8 @@ export const HOLD_MAX_MS = 20_000;
 const SVG = 'http://www.w3.org/2000/svg';
 /** A chevron on a 24 unit grid. */
 const CHEVRON = 'M7 10l5 5 5-5';
+/** A folded newspaper/clipping icon on a 24 unit grid. */
+const CLIPPING = 'M5 4h11l3 3v13H5V4zm3 5h8M8 13h8M8 17h5';
 
 /** What the panel draws: an act, its reached goals and its added hidden goals. */
 type Shown = Pick<GameState, 'act' | 'goals' | 'addedGoals'>;
@@ -101,6 +103,18 @@ export function createProgress(doc: Document, session: Session): Progress {
   const weekLine = doc.createElement('p');
   weekLine.className = 'goals-week';
   weekLine.hidden = true;
+  const articleBtn = doc.createElement('button');
+  articleBtn.type = 'button';
+  articleBtn.className = 'goals-article-btn';
+  articleBtn.hidden = true;
+  articleBtn.setAttribute('aria-label', "Open Billy's clipping");
+  const articleLabel = doc.createElement('span');
+  articleLabel.textContent = "Billy's list";
+  articleBtn.append(icon(doc, CLIPPING, 'goals-article-icon'), articleLabel);
+  articleBtn.addEventListener('click', (event) => {
+    event.stopPropagation();
+    session.dispatch({ type: 'openArticle' });
+  });
   const list = goalList(doc);
   list.setAttribute('aria-label', 'Goals');
   const notes = goalList(doc);
@@ -114,7 +128,7 @@ export function createProgress(doc: Document, session: Session): Progress {
   const band = goalList(doc);
   band.classList.add('goals-band');
   band.setAttribute('aria-label', 'Band');
-  body.append(actName, weekLine, list, asks, band, notes);
+  body.append(actName, weekLine, articleBtn, list, asks, band, notes);
   goals.append(toggle, body);
 
   const kept = remembered(doc, GOALS_OPEN_KEY);
@@ -309,6 +323,7 @@ export function createProgress(doc: Document, session: Session): Progress {
     const shown = ended ?? state;
     const act = content.acts.find((a) => a.id === shown.act);
     actName.textContent = act?.name ?? '';
+    articleBtn.hidden = !hasBillyArticle(state);
     list.replaceChildren(...goalEntries(shown, act?.goals ?? [], []));
     const toGo = act
       ? goalTree(act).filter((placed) => isGoalOpen(shown, placed) && !placed.above.some(asksOneQuestion))

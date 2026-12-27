@@ -14,6 +14,8 @@
   --poster-red: #c8483b;
   --poster-violet: #8a7fa8;
   --lamp-amber: #c99a54;
+  --flyer-paper: #d9cdb4;
+  --ink-dark: #2a1c1a;
   --cast-shadow: #141218;
   --font-ui: 'Inter', system-ui, sans-serif;
   --font-sign: 'Bebas Neue', Impact, sans-serif;
@@ -2908,6 +2910,44 @@ body {
   border-color: var(--sign-gold);
 }
 
+.goals-article-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6px * var(--s));
+  margin: calc(4px * var(--s)) 0 calc(6px * var(--s));
+  padding: calc(4px * var(--s)) calc(10px * var(--s));
+  border: 1px solid var(--sign-gold);
+  border-radius: calc(6px * var(--s));
+  background: var(--slot);
+  color: var(--sign-gold);
+  font: 600 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.goals-article-btn:hover,
+.goals-article-btn:focus-visible {
+  background: var(--sign-gold);
+  color: var(--ui-ground);
+}
+
+.goals-article-btn:focus-visible {
+  outline: 2px dashed var(--sign-gold);
+  outline-offset: 2px;
+}
+
+.goals-article-icon {
+  flex: none;
+  width: calc(14px * var(--s));
+  height: calc(14px * var(--s));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .goals-act {
   margin: 0 0 calc(6px * var(--s));
   font-size: calc(12px * var(--s));
@@ -4509,6 +4549,210 @@ body {
   margin: 0;
   font: 500 calc(13px * var(--s)) / 1.3 var(--font-ui);
   color: var(--muted-text);
+}
+
+/*
+ * Billy Gruff's chewed magazine clipping (ui/article.ts):
+ * indie-dusk cream paper zine clipping with a playful goat-bitten top-right corner,
+ * Bebas Neue headline, hand-drawn checkboxes, and margin notes.
+ */
+.article-view {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgb(20 18 24 / 0.74);
+}
+
+.article-view[hidden] {
+  display: none;
+}
+
+.game.busy .article-view,
+.game.busy .article-view * {
+  cursor: default !important;
+}
+
+.article-clipping {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: calc(14px * var(--s));
+  width: calc(560px * var(--s));
+  max-width: 92%;
+  max-height: 90%;
+  padding: calc(24px * var(--s)) calc(30px * var(--s)) calc(20px * var(--s));
+  background: var(--flyer-paper);
+  color: var(--ink-dark);
+  border: calc(2px * var(--s)) solid var(--ink-dark);
+  border-radius: calc(4px * var(--s));
+  /* Playful goat-chewed top-right corner. */
+  clip-path: polygon(
+    0% 0%,
+    84% 0%,
+    85.5% 4.5%,
+    89% 3.5%,
+    90.5% 8.5%,
+    94.5% 8%,
+    95.5% 13.5%,
+    100% 15.5%,
+    100% 100%,
+    0% 100%
+  );
+  filter: drop-shadow(calc(10px * var(--s)) calc(10px * var(--s)) 0 var(--cast-shadow));
+  transform: rotate(-0.6deg);
+}
+
+.article-header {
+  padding-right: calc(48px * var(--s));
+  padding-bottom: calc(10px * var(--s));
+  border-bottom: calc(2px * var(--s)) dashed var(--ink-dark);
+}
+
+.article-subtitle {
+  margin: 0 0 calc(4px * var(--s));
+  font: 600 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--poster-red);
+}
+
+.article-title {
+  margin: 0;
+  font: 400 calc(38px * var(--s)) / 0.98 var(--font-sign);
+  letter-spacing: 0.04em;
+  color: var(--ink-dark);
+}
+
+.article-list {
+  display: flex;
+  flex-direction: column;
+  gap: calc(10px * var(--s));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.article-item {
+  padding: calc(8px * var(--s)) calc(10px * var(--s));
+  border-bottom: 1px solid rgb(42 28 26 / 0.22);
+}
+
+.article-item:last-child {
+  border-bottom: 0;
+}
+
+.article-item-row {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(12px * var(--s));
+}
+
+.article-checkbox {
+  flex: none;
+  width: calc(24px * var(--s));
+  height: calc(24px * var(--s));
+  margin-top: calc(1px * var(--s));
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.article-checkbox-box {
+  stroke: var(--ink-dark);
+  stroke-width: 2.2;
+}
+
+.article-checkbox-tick {
+  stroke: var(--poster-red);
+  stroke-width: 3.1;
+}
+
+.article-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3px * var(--s));
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.article-item-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(8px * var(--s));
+}
+
+.article-item-text {
+  font: 600 calc(16px * var(--s)) / 1.25 var(--font-ui);
+  color: var(--ink-dark);
+}
+
+.article-item.is-checked .article-item-text {
+  text-decoration: line-through;
+  text-decoration-color: var(--poster-red);
+  text-decoration-thickness: calc(2px * var(--s));
+}
+
+.article-item-stat {
+  font: 600 calc(11px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: calc(2px * var(--s)) calc(6px * var(--s));
+  border: 1px solid rgb(42 28 26 / 0.35);
+  border-radius: calc(4px * var(--s));
+  color: rgb(42 28 26 / 0.78);
+}
+
+.article-item-note {
+  margin: calc(2px * var(--s)) 0 0;
+  font: italic 500 calc(13px * var(--s)) / 1.3 var(--font-ui);
+  color: var(--poster-red);
+}
+
+.article-item-note[data-kind='grind'] {
+  color: rgb(42 28 26 / 0.78);
+}
+
+.article-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(12px * var(--s));
+  padding-top: calc(8px * var(--s));
+  border-top: 1px solid rgb(42 28 26 / 0.28);
+}
+
+.article-tally {
+  margin: 0;
+  font: 600 calc(12px * var(--s)) / 1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(42 28 26 / 0.72);
+}
+
+.article-close {
+  padding: calc(7px * var(--s)) calc(18px * var(--s));
+  border: calc(1.5px * var(--s)) solid var(--ink-dark);
+  border-radius: calc(6px * var(--s));
+  background: var(--ui-ground);
+  color: var(--sign-gold);
+  font: 600 calc(13px * var(--s)) / 1.2 var(--font-ui);
+  cursor: pointer;
+}
+
+.article-close:hover,
+.article-close:focus-visible {
+  background: var(--ink-dark);
+  color: var(--flyer-paper);
+}
+
+.article-close:focus-visible {
+  outline: 2px dashed var(--poster-red);
+  outline-offset: 2px;
 }
 
 .board-at {
