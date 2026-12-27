@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
+import { loadContent } from '../../../src/content';
 import {
   type Command,
   evaluateArticleChecklist,
@@ -10,8 +10,8 @@ import {
   placeOf,
   type RoomId,
   statValue,
-} from '../../src/domain';
-import { apply } from '../../src/rules';
+} from '../../../src/domain';
+import { apply } from '../../../src/rules';
 
 const content = loadContent();
 
