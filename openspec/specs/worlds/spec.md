@@ -215,17 +215,24 @@ A song of three memories with aspects SHALL be scored from 1 to 5 by the game fr
 - THEN the song has the highest score, whatever the model makes of it
 
 ### Requirement: Song quality from memory coherence
-A song of memories without the three aspects SHALL be scored 1 to 5 for how well its three memories hang together by the model on a fixed rubric, or, when the model fails or answers out of shape, deterministically from their affinity tags with lyrics from their authored lines. The score times a tunable factor SHALL be added to `compose.quality` and never shown as a number; repeating the same three memories SHALL add nothing.
+A song of memories without the three aspects SHALL be scored 1 to 5 for how well its three memories hang together by the model on a fixed rubric, or, when the model fails or answers out of shape, deterministically from their affinity tags.
 
-#### Scenario: The AI scores memory coherence into a stat
+#### Scenario: The model rates how the memories hang together
+- WHEN the model returns valid lyrics and an integer score from 1 to 5 for memories without the three aspects
+- THEN the song keeps that score
+
+### Requirement: What a song of memories is worth
+Every song of memories, with the three aspects or without, SHALL add its score times a tunable factor to `compose.quality`, never shown as a number; repeating the same three memories SHALL add nothing. When the model fails or answers out of shape, its lyrics SHALL come from the memories' authored lines.
+
+#### Scenario: The score goes into a stat
 - GIVEN a `compose` with `memories: true` and `quality` naming a stat
-- WHEN the model returns valid lyrics and an integer score from 1 to 5
+- WHEN the song is written
 - THEN the score times the quality factor is added to the quality stat, and the song keeps its score, memories and source
 
 #### Scenario: Offline coherence score and authored lines
 - GIVEN the AI is unavailable, fails, or returns an out-of-range or malformed score
 - WHEN three memories are added to the song
-- THEN the game builds the lyrics from the three memories' authored lines, scores them from 1 to 5 by their affinity tags, adds the score times the quality factor to the quality stat, and carries on
+- THEN the game builds the lyrics from the three memories' authored lines, scores them from 1 to 5 by their aspects, or by their affinity tags without them, adds the score times the quality factor to the quality stat, and carries on
 
 #### Scenario: Repeat memories add nothing
 - GIVEN the player already composed a song from a set of three memories

@@ -25,6 +25,7 @@ export type RendererCall =
   | { method: 'sit'; who: string; seat: string | null }
   | { method: 'through'; who: string; door: string; way: 'in' | 'out'; path: readonly FloorPoint[]; doorMs: number }
   | { method: 'setFacing'; hotspot: string; toward: FloorPoint | 'camera' | null }
+  | { method: 'setGlow'; hotspot: string; color: string }
   | { method: 'setZoom'; hotspot: string | null; dolly?: number }
   | { method: 'setPullBack'; shot: string; ms: number }
   | { method: 'smoke'; hotspots: readonly string[]; ms: number }
@@ -205,6 +206,10 @@ export class FakeRenderer implements Renderer {
 
   setPage(page: { followers: number; posts: number; faces: readonly string[] }): void {
     this.calls.push({ method: 'setPage', page });
+  }
+
+  setGlow(hotspot: string, color: string): void {
+    this.calls.push({ method: 'setGlow', hotspot, color });
   }
 
   setFacing(hotspot: string, toward: FloorPoint | 'camera' | null): void {

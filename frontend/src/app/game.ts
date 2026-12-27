@@ -77,6 +77,12 @@ function restClip(session: GameSession, character: string, pose: Pose | undefine
   return pose === 'play' ? stageClip(session.content, session.state.band, character) : pose;
 }
 
+/** The colour of the light round a memory in the dream: how it felt, once the player notices feelings (schema 1.109). */
+function glowOf(session: GameSession, h: Hotspot): string | undefined {
+  const feeling = h.memoryModel !== undefined ? memoryGlow(session.content, session.state.known, h.memory!) : undefined;
+  return feeling && feelingGlow[feeling];
+}
+
 /** What the renderer draws for the session's state: its room, the room's hotspots and the player. */
 export function sceneView(session: GameSession, beforeBegin = false, begin: Begin = {}): SceneView {
   const { content, state } = session;
@@ -102,7 +108,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         (h.memoryModel !== undefined
           ? h.memoryModel.startsWith('character/')
           : Object.hasOwn(content.characters, target.entity));
-      const glow = h.memoryModel !== undefined ? memoryGlow(content, state.known, h.memory!) : undefined;
+      const glow = glowOf(session, h);
       const memoryPose = isMemoryCharacter ? state.composing?.poses?.[h.memory!] : undefined;
       const pose = restClip(session, target.entity, target.pose ?? memoryPose);
       // Moved by a cutscene, it faces the way it walked there, not its `faces`.
@@ -126,7 +132,7 @@ export function sceneView(session: GameSession, beforeBegin = false, begin: Begi
         at,
         visible,
         ...(h.memory !== undefined && { fit: true as const }),
-        ...(glow !== undefined && { glow: feelingGlow[glow] }),
+        ...(glow !== undefined && { glow }),
         ...(restPose !== undefined && { pose: restPose }),
         ...(seat !== undefined && { seat }),
         ...(faces && seat === undefined && { faces }),
@@ -578,6 +584,12 @@ export async function playGame(
       last = session.state.at;
       arriving = null;
       drawn = show();
+    } else if (event.type === 'learned' && session.content.knowledge[event.knowledge]?.aspect === 'feeling') {
+      // Taught to notice feelings with the memories already in view: each lights up now.
+      for (const h of session.content.rooms[session.state.room]?.hotspots ?? []) {
+        const glow = glowOf(session, h);
+        if (glow !== undefined) renderer.setGlow(h.id, glow);
+      }
     } else if (event.type === 'wentThrough') {
       if (event.who === 'player' && event.way === 'in') arriving = { door: event.door, path: [event.front, session.state.at] };
       else renderer.through?.(event.who, event.door, event.way, event.way === 'in' ? [event.front] : [], DOOR_MS);
