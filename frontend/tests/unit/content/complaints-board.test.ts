@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { GameSession } from '../../src/app/session';
-import { loadContent } from '../../src/content';
+import { GameSession } from '../../../src/app/session';
+import { loadContent } from '../../../src/content';
 import {
   COMPLAINT_SLIPS,
   COMPLAINTS_LYRICS_REWARD,
@@ -14,9 +14,9 @@ import {
   newGame,
   type RoomId,
   statValue,
-} from '../../src/domain';
-import { createComplaintsBoardView } from '../../src/presentation/ui/complaintsBoard';
-import { apply } from '../../src/rules';
+} from '../../../src/domain';
+import { createComplaintsBoardView } from '../../../src/presentation/ui/complaintsBoard';
+import { apply } from '../../../src/rules';
 
 const content = loadContent();
 
