@@ -143,7 +143,8 @@ async function capture(browser, site, game, save) {
   }
 }
 
-async function post({ url, token, project, build }, room, slug, png, things) {
+/** Posts a room's snapshot to Annie; a room Annie has no location for yet is only a warning. */
+export async function post({ url, token, project, build }, room, slug, png, things) {
   const form = new FormData();
   form.append('file', new Blob([png], { type: 'image/png' }), `${room}.png`);
   form.append('build', build);
@@ -157,8 +158,11 @@ async function post({ url, token, project, build }, room, slug, png, things) {
   if (response.status === 201) return console.log(`${room} -> ${slug}: new snapshot`);
   if (response.status === 200) return console.log(`${room} -> ${slug}: unchanged`);
   if (response.status === 404) {
-    const known = JSON.parse(body).knownSlugs ?? [];
-    throw new Error(`Annie has no location "${slug}" (known: ${known.join(', ')})`);
+    const { knownSlugs } = JSON.parse(body);
+    // Only an unknown location lists them: a 404 for the project is still an error.
+    if (knownSlugs) {
+      return console.log(`::warning::Room "${room}": Annie has no location "${slug}" (known: ${knownSlugs.join(', ')}): not sent`);
+    }
   }
   throw new Error(`Annie answered ${response.status}: ${body}`);
 }

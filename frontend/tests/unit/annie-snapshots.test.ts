@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { loadContent } from '../../src/content';
 import { fromSave, type GameState } from '../../src/domain';
 import { allHold } from '../../src/rules';
@@ -69,5 +69,34 @@ describe('model ids', () => {
     const ids: string[] = modelIds('.');
     expect(ids).toContain('character/rival');
     expect(ids.every((id) => /^(character|object|scene)\/[a-z0-9-]+$/.test(id))).toBe(true);
+  });
+});
+
+describe('posting a room', () => {
+  const annie = { url: 'https://annie.test', token: 't', project: 'p', build: 'b' };
+  const answer = (status: number, body: object) =>
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })));
+  const postGreenroom = async () => {
+    const { post } = await import(/* @vite-ignore */ SCRIPT);
+    await post(annie, 'greenroom', 'greenroom', new Uint8Array(), []);
+  };
+
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it('only warns about a room Annie has no location for yet', async () => {
+    answer(404, { error: 'Unknown location', knownSlugs: ['pub'] });
+    await postGreenroom();
+    expect(console.log).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^::warning::.*greenroom/));
+  });
+
+  it('fails when Annie does not know the project', async () => {
+    answer(404, { error: 'Project not found' });
+    await expect(postGreenroom()).rejects.toThrow();
   });
 });
