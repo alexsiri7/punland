@@ -2605,6 +2605,9 @@ function readActs(file: Field, known: Known): Act[] {
   const readGoal = (goal: Field): Goal => {
     const id = unique(goal.get("id"), goalIds, "goal") as GoalId;
     const name = goal.get("name").text();
+    const note = goal
+      .get("note")
+      .optional((field) => named(field.text(), known));
     const icon = goal.get("icon").optional((field): GoalIcon => {
       const value = field.text();
       if (
@@ -2648,6 +2651,7 @@ function readActs(file: Field, known: Known): Act[] {
     return {
       id,
       name,
+      ...(note !== undefined && { note }),
       ...(icon !== undefined && { icon }),
       ...(description !== undefined && { description }),
       ...(goals !== undefined && { goals }),

@@ -8748,6 +8748,13 @@
               {
                 "changeStat": "online-presence",
                 "by": 10
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
+              },
+              {
+                "reachGoal": "sate-influencers"
               }
             ],
             "line": "Okay, you've earned it. Shared to everyone. You're welcome, babe."
@@ -8838,6 +8845,13 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
+              },
+              {
+                "reachGoal": "sate-influencers"
               }
             ],
             "line": "Ohhh, shiny. Yeah, that's going in the nest. Shared, bro."
@@ -9174,6 +9188,13 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
+              },
+              {
+                "reachGoal": "sate-influencers"
               }
             ],
             "line": "Fine. You look almost as good as me. Shared. Brace yourselves."
@@ -9264,6 +9285,13 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
+              },
+              {
+                "reachGoal": "sate-influencers"
               }
             ],
             "line": "Ooh, these have moves. Shared! My followers are already dancing."
@@ -9428,6 +9456,13 @@
               {
                 "changeStat": "online-presence",
                 "by": 8
+              },
+              {
+                "set": "influencer-reposted",
+                "to": true
+              },
+              {
+                "reachGoal": "sate-influencers"
               }
             ],
             "line": "Shared. Didn't even have to sit up. You're welcome, sweetie."
@@ -9910,13 +9945,19 @@
                   "give": "billy-article"
                 },
                 {
+                  "addGoal": "write-song"
+                },
+                {
+                  "addGoal": "big-image"
+                },
+                {
                   "addGoal": "recruit-one"
                 },
                 {
-                  "addGoal": "name-band"
+                  "addGoal": "sate-influencers"
                 },
                 {
-                  "addGoal": "write-song"
+                  "addGoal": "name-band"
                 },
                 {
                   "addGoal": "record-rehearsal"

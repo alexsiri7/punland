@@ -2424,16 +2424,22 @@
               "give": "billy-article"
             },
             {
-              "addGoal": "make-page"
+              "addGoal": "write-song"
+            },
+            {
+              "addGoal": "big-image"
             },
             {
               "addGoal": "recruit-one"
             },
             {
-              "addGoal": "name-band"
+              "addGoal": "sate-influencers"
             },
             {
-              "addGoal": "write-song"
+              "addGoal": "make-page"
+            },
+            {
+              "addGoal": "name-band"
             },
             {
               "addGoal": "record-rehearsal"

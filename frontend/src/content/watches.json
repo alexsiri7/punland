@@ -48,6 +48,27 @@
           "act": "2"
         },
         {
+          "any": [
+            {
+              "flag": "golden-egg-band"
+            },
+            {
+              "stat": "music-quality",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "recruit-one"
+        }
+      ]
+    },
+    {
+      "id": "band-joined",
+      "when": [
+        {
           "bandSize": {
             "atLeast": 1
           }
@@ -55,7 +76,8 @@
       ],
       "effects": [
         {
-          "reachGoal": "recruit-one"
+          "set": "band-joined",
+          "to": true
         }
       ]
     },
@@ -66,12 +88,67 @@
           "act": "2"
         },
         {
-          "flag": "wrote-act2-song"
+          "any": [
+            {
+              "flag": "verse-right"
+            },
+            {
+              "stat": "lyrics",
+              "atLeast": 250
+            }
+          ]
         }
       ],
       "effects": [
         {
           "reachGoal": "write-song"
+        }
+      ]
+    },
+    {
+      "id": "act2-big-image",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "flag": "baanksy-mural"
+            },
+            {
+              "stat": "looks",
+              "atLeast": 250
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "big-image"
+        }
+      ]
+    },
+    {
+      "id": "act2-sate-influencers",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "any": [
+            {
+              "flag": "influencers-fed"
+            },
+            {
+              "flag": "influencer-reposted"
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "reachGoal": "sate-influencers"
         }
       ]
     },
@@ -1468,11 +1545,17 @@
         },
         {
           "not": {
-            "goal": "record-rehearsal"
+            "goal": "prime-slot"
           }
         }
       ],
       "effects": [
+        {
+          "reachGoal": "big-image"
+        },
+        {
+          "reachGoal": "sate-influencers"
+        },
         {
           "reachGoal": "record-rehearsal"
         }
