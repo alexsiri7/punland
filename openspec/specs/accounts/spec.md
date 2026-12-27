@@ -7,7 +7,7 @@ Who is playing: every player signs in with Google before playing, so saves follo
 ## Requirements
 
 ### Requirement: Sign-in to play
-The game SHALL ask the player to sign in with Google before anything can be played, on the production site, in the Android app, and on the dev site alike. The game SHALL key the player's save and conversations to the Google account's stable id (`sub`), never to its email, and SHALL store neither the email nor the name. While sign-in is not set up, the game SHALL say so instead of offering anything to play.
+The game SHALL ask the player to sign in with Google before anything can be played, on the production site, in the Android app, and on the dev site alike. The backend SHALL key the player's save and conversations to the Google account's stable id (`sub`), never to its email, and SHALL store neither the email nor the name; the browser MAY keep both with its own session, to show who is signed in. While sign-in is not set up, the game SHALL say so instead of offering anything to play.
 
 #### Scenario: Signing in
 - WHEN a player opens the game and signs in with Google

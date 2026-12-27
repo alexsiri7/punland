@@ -36,7 +36,7 @@ While a room whose camera follows the player goes on past the view's left or rig
 - THEN the player walks right, and once the view reaches the room's end the arrow goes
 
 ### Requirement: Click to walk
-The player character MUST walk to the point the player clicks on the floor of the room, or to the nearest reachable floor spot when the player clicks elsewhere in the room (such as a wall, shopfront, kerb, furniture, or sky) off any hotspot. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide.
+The player character MUST walk to the point the player clicks on the floor of the room, or to the nearest reachable floor spot when they click elsewhere off any hotspot. In a room in metres the player SHALL walk at a real ground pace, measured on the floor whichever way they go (1.5 m/s; the room's characters 1.1 m/s), and a walker's walk clip SHALL play at the rate its feet keep to that pace, so the feet don't slide. A double click on a way out SHALL take the player out at once.
 
 #### Scenario: Walking
 - WHEN the player clicks a walkable spot
@@ -59,12 +59,17 @@ The player character MUST walk to the point the player clicks on the floor of th
 - THEN it walks a curve round the corner, never through what it goes round, easing up to pace as it sets off and slowing to a stop as it arrives
 
 #### Scenario: Running
-- WHEN the player double-clicks a walkable spot or a hotspot
+- WHEN the player double-clicks a walkable spot or a hotspot that is not a way out open to them
 - THEN the character runs there, twice as fast as walking, its run clip keeping pace
+
+#### Scenario: Straight out by an exit
+- GIVEN the player holds no item
+- WHEN they double-click a way out open to them, from across the room
+- THEN the room changes at once, without the character walking or running there first
 
 #### Scenario: Running on a touch screen
 - WHEN the player taps the same walkable spot or hotspot twice within 300 ms
-- THEN the character runs there, as on a double click
+- THEN the character runs there, or goes straight out by a way out, as on a double click
 
 ### Requirement: Walking with the arrow keys
 While the player holds arrow keys, the cat SHALL walk that way on screen (two keys at once: a diagonal), as far as the floor is clear in a straight line, running if Shift was down when an arrow key last went down or up. Letting go of them all SHALL stop him, unless he is on his way to a hotspot. An arrow key pressed while the player types, or in a conversation, a cutscene or a view that holds the room's input ("Arrows at the edges of a wide room"), SHALL NOT walk him.
@@ -632,7 +637,7 @@ A character's placement MAY have a `visit`: a point on the room's 3D floor it co
 - THEN it walks out to its visit's point and is gone from the room
 
 ### Requirement: Doors
-A hotspot of a part of the scene MAY be a `door` (schema 1.40), its scene having a `leaf_<node>` and a `spawn_<node>` behind it. Whenever the player or a character goes through it, its leaf SHALL swing open (0.35 s) and shut a second after (0.5 s); the #game mirror's `data-doors` lists the doors open.
+A hotspot of a part of the scene MAY be a `door` (schema 1.40), its scene having a `leaf_<node>` and a `spawn_<node>` behind it. Whenever the player or a character goes through it, its leaf SHALL swing open (0.35 s) and shut a second after (0.5 s), except when a double click from elsewhere in the room takes the player out at once ("Click to walk"); the #game mirror's `data-doors` lists the doors open.
 
 #### Scenario: Leaving by a door
 - WHEN the player goes out by a door hotspot's own `goTo`, having walked to it
@@ -692,7 +697,7 @@ A character's placement MAY have a `pose` (`sit`, `play`, `lean`, a stage loop, 
 - THEN its legs walk and its arms keep still, not swinging through what it holds
 
 #### Scenario: A pose that isn't known
-- WHEN a room's content gives a character a pose other than `sit`, `play`, `lean` or a stage loop, or gives an object a pose
+- WHEN a room's content gives a character a pose other than `sit`, `play`, `lean`, a stage loop or a seated clip, or gives an object a pose
 - THEN the content check names the file and the field
 
 ### Requirement: Seated talk
@@ -703,7 +708,7 @@ A seated character the player talks to SHALL stay in its seat, its hips at the s
 - THEN it stays seated and talks with its upper body, its chest and head turned to the player, and once the player leaves it turns them back as it was placed
 
 ### Requirement: Seats
-A scene's seats are its `seat_<id>` nodes, facing their +Z (schema 1.39). A character's placement MAY name a `seat` (only with the pose `sit` or none): the character SHALL be drawn sitting on that node, its hips at the seat's height (lifted at most 0.3 m onto a high stool), turned the way the seat faces, and stand up with `stand_up` before a `move` takes it anywhere.
+A scene's seats are its `seat_<id>` nodes, facing their +Z (schema 1.39). A character's placement MAY name a `seat` (only with a seated pose, `sit` or a seated clip such as `eat`, or none): the character SHALL be drawn sitting on that node, its hips at the seat's height (lifted at most 0.3 m onto a high stool), turned the way the seat faces, and stand up with `stand_up` before a `move` takes it anywhere.
 
 #### Scenario: A crow on its seat
 - WHEN the pub is shown with a crow placed with `seat: banquette-2`
@@ -768,7 +773,7 @@ A patrol stop MAY name a `seat` (with no `clip`, or with a seated clip `eat`, `d
 - THEN arriving there the character sits and loops the clip over `sit` (falling back to `sit`/`idle` if the model lacks it) until the stop ends
 
 ### Requirement: Seats the scene has
-The content check SHALL name the file and field of a `seat` (a placement's, a stop's or a `sit` effect's) that the room's scene has no `seat_<id>` node for, and of a placement `seat` on an object or with a pose other than `sit`.
+The content check SHALL name the file and field of a `seat` (a placement's, a stop's or a `sit` effect's) that the room's scene has no `seat_<id>` node for, and of a placement `seat` on an object or with a pose that isn't a seated one.
 
 #### Scenario: A seat that isn't there
 - WHEN a room's content sits someone on `seat: throne` and its scene has no `seat_throne`
@@ -1237,11 +1242,16 @@ A scene MAY have raised floors over its `floor`: `floor_<name>` nodes, such as a
 - THEN they step up onto each step and stand on the stage's boards, not sunk into it
 
 ### Requirement: A voice from off-screen
-A line of a character that no present hotspot of the room places SHALL show low in the middle of the scene, as a voice from the camera's side, such as the crowd's, in that character's own colour. So SHALL a line of a speaker who is out of the shot while the camera is zoomed in on something else.
+A line of a character that no present hotspot of the room places SHALL show low in the middle of the scene, as a voice from the camera's side, in that character's colour. So SHALL a line of a speaker who is out of the shot while the camera is zoomed in on something else.
+
+#### Scenario: Someone who isn't in the room
+- WHEN a cutscene has a line of a character no present hotspot of the room places
+- THEN the line shows low in the middle of the scene in that character's colour, not over the cat
 
 #### Scenario: The crowd cheers
-- WHEN the crowd cheers before and after a song in the Holding Pen
-- THEN its lines show low in the middle of the scene in the crowd's colour, not over the cat
+- GIVEN a room whose crowd is a part of the scene with a hotspot of its own, as in the Holding Pen
+- WHEN the crowd cheers
+- THEN its lines show over the crowd
 
 #### Scenario: Looking closely at a thing
 - WHEN the cat speaks while the camera is zoomed in on the cheese in the kitchen's pantry, with the cat out of the shot
@@ -1485,7 +1495,7 @@ On the dev site, and in local builds, the game SHALL have a Dev button at the sc
 - THEN there is no Dev button, and a conversation's turns carry no internal state
 
 ### Requirement: Dev mode's tabs
-The dev column SHALL show one part at a time, picked by tabs: the items, the places on the map, the objectives, the band, the character being talked to and, playing from Annie, the lines said. Its tools (Report, Back, Pause and Next among them) SHALL stay above the tabs whichever is open. The tab picked SHALL be remembered in the browser.
+The dev column SHALL show one part at a time, picked by tabs: the items, the places on the map, the objectives, the band, the character being talked to and, playing from Annie, the lines said. Its tools (Pause among them, and Report when playing from Annie) SHALL stay above the tabs whichever is open; going a step back and on is by keys ("Stepping back on the dev site", "Holding the scene on the dev site"). The tab picked SHALL be remembered in the browser.
 
 #### Scenario: Going from one tab to another
 - WHEN dev mode is on and the player picks the band's tab
