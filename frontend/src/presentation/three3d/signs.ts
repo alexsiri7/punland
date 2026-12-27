@@ -86,12 +86,16 @@ function drawText(text: string, { canvas: { width, height }, fontPx, color, drop
 class CanvasPlane {
   private mesh: Mesh<PlaneGeometry, MeshBasicMaterial> | null = null;
   private disposed = false;
+  /** Where it stands in its parent, taken as the scene loads: the page's build scales the parent down to nothing, and a sign drawn meanwhile still belongs in the same place. */
+  private readonly position: Vector3;
 
   constructor(
     private readonly name: string,
     private readonly parent: Object3D,
     private readonly at: Placement,
-  ) {}
+  ) {
+    this.position = parent.worldToLocal(at.center.clone());
+  }
 
   /** Shows `canvas` in place of the last one; does nothing once disposed. */
   show(canvas: HTMLCanvasElement): void {
@@ -106,7 +110,7 @@ class CanvasPlane {
       new MeshBasicMaterial({ map, transparent: true, toneMapped: false }),
     );
     this.mesh.name = this.name;
-    this.mesh.position.copy(this.parent.worldToLocal(this.at.center.clone()));
+    this.mesh.position.copy(this.position);
     this.parent.add(this.mesh);
   }
 
