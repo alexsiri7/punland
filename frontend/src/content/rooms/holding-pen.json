@@ -2527,6 +2527,190 @@
       ]
     },
     {
+      "id": "stage-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 0.45,
+          "z": -3.0
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Henny, on stage with the band. She's put the set list on a rota."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "henny-lennox"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Look at",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 1.55,
+          "z": -2.6
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Cluck, on stage with the band. He's chicken-walking. It's just how he walks."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "cluck-berry"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.75,
+          "z": -2.45
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Egg, on stage with the band. He's used to singing to tins, and tins don't clap."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "egg-sheeran"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stage-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Look at",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -1.45,
+          "z": -3.4
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Eggy, on the drums. He's searched everyone's instrument case. Twice."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "eggy-pop"
+        },
+        {
+          "any": [
+            {
+              "showNight": true
+            },
+            {
+              "flag": "band-on-stage"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "stage-dark",
       "name": "Stage",
       "verb": "Look at",
@@ -5808,6 +5992,11 @@
         {
           "stat": "score",
           "atLeast": 700
+        },
+        {
+          "not": {
+            "inBand": "egg-sheeran"
+          }
         }
       ]
     },
@@ -5857,6 +6046,11 @@
         {
           "stat": "score",
           "atLeast": 700
+        },
+        {
+          "not": {
+            "inBand": "henny-lennox"
+          }
         }
       ]
     },

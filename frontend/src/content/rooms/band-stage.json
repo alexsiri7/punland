@@ -440,6 +440,134 @@
           ]
         }
       ]
+    },
+    {
+      "id": "henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Arrange",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": -0.95,
+          "z": -2.4
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.66,
+        "z": -2.05
+      },
+      "presentWhen": [
+        {
+          "inBand": "henny-lennox"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Henny Lennox is timing the soundcheck."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Arrange",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 0.95,
+          "z": -2.4
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.66,
+        "z": -2.05
+      },
+      "presentWhen": [
+        {
+          "inBand": "cluck-berry"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Cluck Berry is chicken-walking the length of the stage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Arrange",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.9,
+          "z": -1.3
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.63,
+        "z": -0.95
+      },
+      "presentWhen": [
+        {
+          "inBand": "egg-sheeran"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Egg Sheeran is singing to the monitors. They haven't walked out."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Arrange",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -0.95,
+          "z": -2.75
+        },
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.66,
+        "z": -2.4
+      },
+      "presentWhen": [
+        {
+          "inBand": "eggy-pop"
+        }
+      ],
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Eggy Pop is searching the drum kit for contraband."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

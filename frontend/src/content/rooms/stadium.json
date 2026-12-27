@@ -651,6 +651,150 @@
       ]
     },
     {
+      "id": "stage-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 0.45,
+          "z": -3.0
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "stage-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Look at",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 1.2,
+          "z": -2.7
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "stage-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.75,
+          "z": -2.45
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "stage-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Look at",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -1.45,
+          "z": -3.4
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": 0.2,
+        "z": -1
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Ready when I am."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-band"
+        },
+        {
+          "inBand": "eggy-pop"
+        }
+      ]
+    },
+    {
       "id": "stage-shop-owner",
       "name": "Mr P. Ano",
       "verb": "Look at",

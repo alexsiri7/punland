@@ -661,6 +661,146 @@
           "inBand": "mariah-carrot"
         }
       ]
+    },
+    {
+      "id": "photo-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Talk to",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": -2.0,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -2.0,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "henny-lennox"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "photo-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Talk to",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": -2.5,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -2.5,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "cluck-berry"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "photo-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Talk to",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 2.8,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": 2.8,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "egg-sheeran"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "photo-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Talk to",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -2.95,
+          "z": -0.78
+        },
+        "faces": "camera"
+      },
+      "walkTo": {
+        "x": -2.95,
+        "z": -0.35
+      },
+      "interactions": [
+        {
+          "verb": "talk",
+          "effects": [
+            {
+              "talk": "eggy-pop"
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "4-online"
+        },
+        {
+          "inBand": "eggy-pop"
+        }
+      ]
     }
   ],
   "onStart": [

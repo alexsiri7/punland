@@ -872,6 +872,130 @@
       ]
     },
     {
+      "id": "member-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 1.05,
+          "z": -1.35
+        }
+      },
+      "walkTo": {
+        "x": 1.05,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Henny Lennox. She arrived early for the photo and left on time."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "member-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Look at",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 1.95,
+          "z": -1.35
+        }
+      },
+      "walkTo": {
+        "x": 1.95,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Cluck Berry. He signed the photo with his pricing gun. We're forty-nine pence."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "member-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 1.5,
+          "z": -1.3
+        }
+      },
+      "walkTo": {
+        "x": 1.5,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Egg Sheeran. He asked if the beans could be in it too."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "member-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Look at",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": 2.4,
+          "z": -1.35
+        }
+      },
+      "walkTo": {
+        "x": 2.4,
+        "z": -0.45
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Eggy Pop. He's shining his torch at the camera, so mostly he's a light."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "inBand": "eggy-pop"
+        }
+      ]
+    },
+    {
       "id": "superfan",
       "name": "Billy Gruff",
       "verb": "Talk to",

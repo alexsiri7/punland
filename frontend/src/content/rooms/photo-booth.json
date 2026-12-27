@@ -1473,6 +1473,162 @@
       ]
     },
     {
+      "id": "shoot-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": 1.8,
+          "z": -0.6
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Holding the pose."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "henny-lennox"
+        },
+        {
+          "flag": "photo-shoot"
+        }
+      ]
+    },
+    {
+      "id": "shoot-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Look at",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 2.2,
+          "z": -0.8
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Holding the pose."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "cluck-berry"
+        },
+        {
+          "flag": "photo-shoot"
+        }
+      ]
+    },
+    {
+      "id": "shoot-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.4,
+          "z": -0.55
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Holding the pose."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "egg-sheeran"
+        },
+        {
+          "flag": "photo-shoot"
+        }
+      ]
+    },
+    {
+      "id": "shoot-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Look at",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": -1.3,
+          "z": -0.82
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -0.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Holding the pose."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "eggy-pop"
+        },
+        {
+          "flag": "photo-shoot"
+        }
+      ]
+    },
+    {
       "id": "starchy-booth",
       "name": "Starchy",
       "verb": "Talk to",

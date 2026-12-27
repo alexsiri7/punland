@@ -1187,6 +1187,150 @@
       ]
     },
     {
+      "id": "rehearse-henny-lennox",
+      "name": "Henny Lennox",
+      "verb": "Look at",
+      "target": {
+        "entity": "henny-lennox",
+        "at": {
+          "x": -1.1,
+          "z": -2.0
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "henny-lennox"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-cluck-berry",
+      "name": "Cluck Berry",
+      "verb": "Look at",
+      "target": {
+        "entity": "cluck-berry",
+        "at": {
+          "x": 1.85,
+          "z": -2.05
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "cluck-berry"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-egg-sheeran",
+      "name": "Egg Sheeran",
+      "verb": "Look at",
+      "target": {
+        "entity": "egg-sheeran",
+        "at": {
+          "x": 0.95,
+          "z": -1.95
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "egg-sheeran"
+        }
+      ]
+    },
+    {
+      "id": "rehearse-eggy-pop",
+      "name": "Eggy Pop",
+      "verb": "Look at",
+      "target": {
+        "entity": "eggy-pop",
+        "at": {
+          "x": 0.55,
+          "z": -2.5
+        },
+        "faces": "camera",
+        "pose": "play"
+      },
+      "walkTo": {
+        "x": -0.1,
+        "z": -1.3
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "Mid-rehearsal. Best not to break the groove."
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "2"
+        },
+        {
+          "inBand": "eggy-pop"
+        }
+      ]
+    },
+    {
       "id": "bartender",
       "name": "Nina",
       "verb": "Look at",
