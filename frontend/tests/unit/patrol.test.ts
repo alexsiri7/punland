@@ -283,12 +283,38 @@ describe('a patrol (app)', () => {
     expect(moves().length).toBe(before);
     expect(clips().at(-1)).toBe('listen');
     // Once the player leaves, it lingers a moment, then walks on.
-    game.dispatch({ type: 'leave' });
+    container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
     await frames(LINGER_MS - 200);
     expect(moves().length).toBe(before);
     await frames(400);
     expect(moves().length).toBeGreaterThan(before);
     expect(clips().at(-1)).toBe('walk');
+  });
+
+  it('having said a line to the player, stays turned to him until his answer is over (playtest, 2026-12-27)', async () => {
+    await start(
+      editedRoom('pub', (room) => {
+        const busker = room.hotspots.find((h: { id: string }) => h.id === 'busker');
+        busker.target.patrol = { path: [{ x: 800, y: 520 }], pauseMs: 1000 };
+        busker.interactions = [
+          { verb: 'look', effects: [{ say: 'Spare a coin for a song?', by: 'busker' }, { say: 'I only have songs myself, I am afraid.' }] },
+        ];
+      }),
+    );
+    await frames(2000);
+    game.dispatch({ type: 'activate', hotspot: 'busker' });
+    while (game.state.walk) await frames(100);
+    const before = moves().length;
+    let answered = false;
+    for (let t = 0; t < 20_000 && (!answered || container.dataset.say); t += 100) {
+      if (container.dataset.say?.startsWith('I only have')) answered = true;
+      expect(moves().length).toBe(before);
+      await frames(100);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(answered).toBe(true);
+    await frames(LINGER_MS + 1000);
+    expect(moves().length).toBeGreaterThan(before);
   });
 
   it('busies itself at each point with its patrol\'s clip, idle in between, and stops it when gone to', async () => {

@@ -241,7 +241,7 @@ describe('noticing in the pub (app)', () => {
   const goatAt = (goat.target as { at: { x: number; y: number } }).at;
 
   function start(
-    over: { at?: { x: number; y: number }; talked?: string[]; still?: boolean; followers?: number; act?: string; worn?: string[] } = {},
+    over: { at?: { x: number; y: number }; talked?: string[]; still?: boolean; followers?: number; act?: string; worn?: string[]; partner?: string } = {},
   ) {
     const game = newGame(content);
     const state = {
@@ -259,7 +259,7 @@ describe('noticing in the pub (app)', () => {
     const session = new GameSession(content, state, { save: async () => {} });
     const renderer = new FakeRenderer();
     const rounds = patrols(session, renderer);
-    const noticing = notice(session, renderer, rounds, () => over.still ?? false);
+    const noticing = notice(session, renderer, rounds, () => over.still ?? false, () => over.partner ?? null);
     rounds.shown();
     noticing.shown();
     const frames = (ms: number, each = 100) => {
@@ -323,6 +323,17 @@ describe('noticing in the pub (app)', () => {
     noticing.hovered('regular-goat');
     frames(200);
     expect(glances(renderer, 'regular-goat').at(-1)).toBe('player');
+  });
+
+  it('one the player has lines with looks at him, not at its companion or at who speaks nearby', () => {
+    // Playtest (2026-12-27): "characters not looking at each other in chats".
+    const crows = content.rooms.pub!.hotspots.filter((h) => /-crow$/.test(h.id)).map((h) => h.id);
+    expect(crows.length).toBeGreaterThan(1);
+    for (const partner of crows) {
+      const { renderer, frames } = start({ followers: 0, partner });
+      frames(5000);
+      expect(new Set(glances(renderer, partner).filter((toward) => toward !== null))).toEqual(new Set(['player']));
+    }
   });
 
   it('a character he has talked to greets him once, with a nod or a wave, as he comes up', () => {

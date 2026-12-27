@@ -29,6 +29,7 @@ import {
   Scene,
   SkinnedMesh,
   Sphere,
+  Triangle,
   TorusGeometry,
   Vector2,
   Vector3,
@@ -115,9 +116,10 @@ const TWO_SHOT = {
 /**
  * Where else a desktop close-up's camera may stand (Room.twoShot), as shares of TWO_SHOT's distance
  * behind the player's head and to its side, each tried over both shoulders, first to last: the
- * usual shot, then nearer, then round towards the player's side, for a room too tight for it.
+ * usual shot, then nearer, then round towards the player's side, for a room too tight for it, then
+ * `up` over them (in the player's heights), for someone or something that stands or sits between.
  */
-const TWO_SHOT_SPOTS = [
+const TWO_SHOT_SPOTS: readonly { back: number; aside: number; up?: number }[] = [
   { back: 1, aside: 1 },
   { back: 0.8, aside: 0.9 },
   { back: 1, aside: 0.6 },
@@ -127,7 +129,11 @@ const TWO_SHOT_SPOTS = [
   { back: 0.35, aside: 1.5 },
   { back: 0, aside: 1.3 },
   { back: -0.3, aside: 1.7 },
-] as const;
+  { back: 1, aside: 0.8, up: 0.4 },
+  { back: 0.6, aside: 1.2, up: 0.4 },
+  { back: 1, aside: 0.4, up: 0.7 },
+  { back: 0, aside: 1.5, up: 0.5 },
+];
 /** The most of a close-up's clear part that things nearer than the player's head may cover. */
 const COVERED = 0.05;
 /**
@@ -153,6 +159,29 @@ const HIDDEN = 0.15;
 const CROWDED = 0.4;
 /** How far, in metres, a close-up's camera stays off a wall behind it. */
 const OFF_WALL = 0.15;
+/**
+ * How far, in metres, a close-up's camera is best off everything round it: it sways as the two
+ * breathe and gesture, and its lens cuts into what it comes up against.
+ */
+const OFF_SIDE = 0.25;
+/** How near, in metres, a fan of the scene's crowd may stand to a character: closer, they are in each other. */
+const FAN_ROOM = 0.32;
+/** How often, in ms, the crowd makes room for the characters among it. */
+const CROWD_LOOK_MS = 500;
+/** The points of a face, across and up from between its eyes in metres, that a close-up looks for. */
+const FACE_POINTS = [
+  [0, 0],
+  [0.08, 0],
+  [-0.08, 0],
+  [0, 0.07],
+  [0, -0.07],
+] as const;
+/** How many of FACE_POINTS hidden hide the face: a cell's bar across it doesn't. */
+const FACE_HIDDEN = 3;
+/** How often, in ms, a close-up looks whether someone has come between (Room.watchFace). */
+const FACE_LOOK_MS = 250;
+/** How long, in ms, the face may be hidden before the close-up cuts to another spot: longer than someone walking past. */
+const FACE_LOST_MS = 1000;
 /** The rays across and down a close-up's clear part that `Room.covered` casts. */
 const COVER_RAYS = { across: 10, down: 8 };
 /** How far, in metres, either of the two moves before a close-up nothing was clear for is chosen again. */
@@ -1903,6 +1932,8 @@ export class Room {
     this.animateTazBuild(dtMs);
     this.animateProps(dtMs);
     this.followPlayer(dtMs);
+    this.partCrowd(dtMs);
+    this.watchFace(dtMs);
     this.aimView(dtMs);
     this.updateParticles(dtMs);
     if (this.party && !stillness()) partyLights(this.ambientTimeS, this.view.position.x);
@@ -4026,6 +4057,127 @@ export class Room {
     return false;
   }
 
+  /** How many of FACE_POINTS of a `face` something in `triangles` hides from `eye`. */
+  private faceHidden(eye: Vector3, face: Vector3, triangles: number[]): number {
+    const along = face.clone().sub(eye).setY(0).normalize();
+    const across = new Vector3(-along.z, 0, along.x);
+    return FACE_POINTS.filter(([x, y]) =>
+      this.blocked(
+        eye,
+        face.clone().addScaledVector(across, x).setY(face.y + y),
+        triangles,
+      ),
+    ).length;
+  }
+
+  /**
+   * Nobody stands inside a fan: the scene's crowd is drawn without the fans where a character
+   * stands (one of the band waiting in the front row, the VIP rail's cop), and with them again once
+   * it has gone. A crowd's fans are the instances of its `fan-` parts (models.ts instanced).
+   */
+  private partCrowd(dtMs: number): void {
+    this.crowdLook -= dtMs;
+    if (this.crowdLook > 0) return;
+    this.crowdLook = CROWD_LOOK_MS;
+    if (this.fans === null) {
+      this.fans = [];
+      this.model?.traverse((object) => {
+        if (!(object instanceof InstancedMesh) || !object.name.startsWith("fan-")) return;
+        const places = Array.from({ length: object.count }, (_, n) => {
+          const place = new Matrix4();
+          object.getMatrixAt(n, place);
+          return { place, at: new Vector3(), out: false };
+        });
+        this.fans!.push({ mesh: object, places });
+      });
+      for (const { mesh, places } of this.fans)
+        for (const fan of places) fan.at.setFromMatrixPosition(fan.place).applyMatrix4(mesh.matrixWorld);
+    }
+    if (this.fans.length === 0) return;
+    const standing = [...this.entities]
+      .filter(([id, model]) => this.characters.has(id) && model.visible && !this.trips.has(id))
+      .map(([, model]) => model.getWorldPosition(new Vector3()));
+    for (const { mesh, places } of this.fans)
+      places.forEach((fan, n) => {
+        const out = standing.some((at) => Math.hypot(at.x - fan.at.x, at.z - fan.at.z) < FAN_ROOM);
+        if (out === fan.out) return;
+        fan.out = out;
+        mesh.setMatrixAt(n, out ? fan.place.clone().scale(new Vector3(0, 0, 0)) : fan.place);
+        mesh.instanceMatrix.needsUpdate = true;
+      });
+  }
+
+  /** The scene's crowd, each fan's place and whether it is out of the way now (partCrowd); null until looked for. */
+  private fans: { mesh: InstancedMesh; places: { place: Matrix4; at: Vector3; out: boolean }[] }[] | null = null;
+  /** When the crowd is next looked at (partCrowd), in ms. */
+  private crowdLook = 0;
+
+  /**
+   * A close-up's camera is where the character's face showed when it was chosen (twoShot). Someone
+   * who then leans or stops in between, for more than a moment, has it chosen again: a cut to
+   * where the face shows. Looked at a few times a second, and only at characters near the way.
+   */
+  private watchFace(dtMs: number): void {
+    const stand = this.cameraAt;
+    const on = this.closeUpOn;
+    if (!stand?.clear || on === null || on !== stand.hotspot || this.zoomOn !== null || this.band < 1) {
+      this.inTheWay = { ms: 0, next: FACE_LOOK_MS };
+      return;
+    }
+    const way = this.inTheWay;
+    way.next -= dtMs;
+    if (way.next > 0) return;
+    way.next = FACE_LOOK_MS;
+    const other = this.entities.get(on);
+    if (!other) return;
+    const eye = this.view.position;
+    const face = this.eyesOf(other, this.turnedHead(other));
+    const line = new Line3(eye, face);
+    const at = new Vector3();
+    const near = [...this.entities]
+      .filter(([id, model]) => {
+        if (id === on || !model.visible || !this.characters.has(id)) return false;
+        const feet = model.getWorldPosition(new Vector3());
+        const closest = line.closestPointToPoint(feet.clone().setY(face.y), true, at);
+        return Math.hypot(closest.x - feet.x, closest.z - feet.z) < 0.6;
+      })
+      .flatMap(([, model]) => this.solids([], model));
+    const hidden =
+      near.length > 0 &&
+      this.faceHidden(
+        eye,
+        face,
+        this.nearby(near, eye.clone().lerp(face, 0.5), eye.distanceTo(face) / 2),
+      ) >= FACE_HIDDEN;
+    way.ms = hidden ? way.ms + FACE_LOOK_MS : 0;
+    if (way.ms < FACE_LOST_MS) return;
+    way.ms = 0;
+    this.cameraAt = null;
+    this.held = null;
+    this.drift = null;
+  }
+
+  /** How long the face a close-up is on has been hidden (watchFace), and when that is next looked at, in ms. */
+  private inTheWay = { ms: 0, next: FACE_LOOK_MS };
+
+  /** Whether any of `triangles` comes within `gap` of `point`. */
+  private touches(point: Vector3, gap: number, triangles: number[]): boolean {
+    const about = new Sphere(point, gap);
+    const triangle = new Triangle();
+    const at = new Vector3();
+    for (const [run, box] of this.boundsOf(triangles).entries()) {
+      if (!about.intersectsBox(box)) continue;
+      const start = run * 9 * RUN;
+      for (let i = start; i < Math.min(start + 9 * RUN, triangles.length); i += 9) {
+        triangle.a.fromArray(triangles, i);
+        triangle.b.fromArray(triangles, i + 3);
+        triangle.c.fromArray(triangles, i + 6);
+        if (triangle.closestPointToPoint(point, at).distanceTo(point) < gap) return true;
+      }
+    }
+    return false;
+  }
+
   /**
    * How much of the frame `camera` draws clear of the conversation drawer is covered by
    * `triangles` within `reach` of it: the share of COVER_RAYS that meet one, counted up to `most`.
@@ -4168,22 +4320,25 @@ export class Room {
       for (const flip of [false, true]) {
         const stand = { hotspot, flip, spot, clear: false, near, far };
         const pose = this.overShoulder(player, other, near, far, toward, side, stand);
-        // How bad it is: in or beyond a wall, then the face hidden, then how much is covered.
+        // How bad it is: in or beyond a wall, then the face hidden, then up against something, then how much is covered.
         // Both ways, as a wall is drawn (and met by a ray) from one side only.
         const reach = pose.position.distanceTo(near);
         const behind = pose.position
           .clone()
           .addScaledVector(pose.position.clone().sub(near).normalize(), OFF_WALL + 0.05);
         const walled =
-          this.blocked(near, behind, around) || this.blocked(pose.position, near, around);
+          this.blocked(near, behind, around) ||
+          this.blocked(pose.position, near, around);
         if (walled && best && best.worth < 4) continue;
-        const hidden = this.blocked(pose.position, face, around);
+        const behindIt = this.faceHidden(pose.position, face, around);
+        const hidden = behindIt >= FACE_HIDDEN;
         if (hidden && best && best.worth < (walled ? 6 : 2)) continue;
         const camera = new PerspectiveCamera(pose.fov, this.camera.aspect);
         camera.position.copy(pose.position);
         camera.quaternion.copy(pose.quaternion);
         camera.updateMatrixWorld(true);
-        const so = (walled ? 4 : 0) + (hidden ? 2 : 0);
+        const tight = this.touches(pose.position, OFF_SIDE, around);
+        const so = (walled ? 4 : 0) + (hidden ? 2 : 0.2 * behindIt) + (tight ? 1 : 0);
         const worth: number =
           so + this.covered(camera, 0.9 * reach, around, best ? best.worth - so : Infinity);
         // Clear, or only a little covered: nothing that the two moving on would put right.
@@ -4218,7 +4373,7 @@ export class Room {
       .clone()
       .addScaledVector(toward, -(0.35 * apart + TWO_SHOT.back * tall) * stand.spot.back)
       .addScaledVector(side, TWO_SHOT.aside * tall * stand.spot.aside)
-      .add(new Vector3(0, 0.02 * tall, 0));
+      .add(new Vector3(0, (0.02 + (stand.spot.up ?? 0)) * tall, 0));
     // The rule of thirds: the character's eyes where the upper third line of the part of the frame
     // over the conversation panel crosses the third line away from the player, and the player's
     // head towards the other third line. The lens is as long as puts the two heads a third of the

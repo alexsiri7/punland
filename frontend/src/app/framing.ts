@@ -31,7 +31,7 @@ export function frameShots(
   session: GameSession,
   closeUp: (hotspot: string | null) => void,
   face?: (hotspot: string, toward: string) => void,
-): { conversationLeft(): void; frame(): void } {
+): { conversationLeft(): void; frame(): void; with(): string | null } {
   /** The hotspot of the character the player is in a conversation with. */
   let talker: string | null = null;
   /** Whether the player opened that conversation (a click or a show), not a cutscene. */
@@ -231,6 +231,8 @@ export function frameShots(
   });
 
   return {
+    /** The hotspot of the character the player talks or has lines with now, drawn close up or not, if any. */
+    with: () => talker ?? partner,
     conversationLeft() {
       talker = null;
       update();

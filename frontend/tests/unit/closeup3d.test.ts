@@ -1,7 +1,9 @@
 import {
   BoxGeometry,
   Group,
+  InstancedMesh,
   MathUtils,
+  Matrix4,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -661,5 +663,96 @@ describe("the 3D renderer, close-up in a tight room", () => {
     const { r, camera } = await among(box([0.4, 3, 0.3], [-0.7, 1, side * 0.05]));
     expect(camera.distanceTo(open.camera)).toBeGreaterThan(0.1);
     inFrame(r);
+  });
+
+  it("keeps the camera off what is beside it, as it sways with the two", async () => {
+    // Playtest (2026-12-27): "sometimes the camera goes through characters or walls".
+    const open = await among();
+    const side = Math.sign(open.camera.z);
+    // A post just past the usual spot, out of the frame.
+    const post = open.camera.z + side * 0.25;
+    const { r, camera } = await among(box([0.2, 4, 0.2], [open.camera.x, 1, post]));
+    expect(Math.hypot(Math.abs(camera.x - open.camera.x), Math.abs(camera.z - post))).toBeGreaterThan(0.3);
+    inFrame(r);
+  });
+
+  it("looks over what stands between the two everywhere at eye height", async () => {
+    // Something wide just before the character's face, no higher than the eyes need.
+    const { r, camera } = await among(box([0.1, 1.1, 6], [0.5, 0.55, 0]));
+    expect(camera.y).toBeGreaterThan(1.2);
+    inFrame(r);
+  });
+
+  it("cuts to where the face shows once somebody has stopped in front of it, not as they pass", async () => {
+    const r = await Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "metres",
+        entities: [
+          { hotspot: "cop", model: "character/cop", at: { x: 1, y: 0 }, visible: true },
+          { hotspot: "goat", model: "character/goat", at: { x: 5, y: 5 }, visible: true },
+        ],
+        player: { model: "character/protagonist", at: { x: 0, y: 0 }, visible: true },
+      } as SceneView,
+      fakeModels({
+        "scene/street": sceneModel,
+        "character/protagonist": character,
+        "character/cop": eyed,
+        "character/goat": character,
+      }),
+    );
+    r.setCloseUp("cop");
+    r.animate(100);
+    const eye = r.view.getWorldPosition(new Vector3());
+    const goat = (r as unknown as { entities: Map<string, Object3D> }).entities.get("goat")!;
+    const between = new Vector3(1, 0, 0).lerp(eye.clone().setY(0), 0.35);
+    goat.position.copy(between);
+    for (let t = 0; t < 600; t += 100) r.animate(100);
+    expect(r.view.getWorldPosition(new Vector3()).distanceTo(eye)).toBeLessThan(0.05);
+    for (let t = 0; t < 2000; t += 100) r.animate(100);
+    expect(r.view.getWorldPosition(new Vector3()).distanceTo(eye)).toBeGreaterThan(0.2);
+  });
+});
+
+describe("the 3D renderer, a crowd", () => {
+  it("draws no fan where a character stands", async () => {
+    const r = await Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "metres",
+        entities: [{ hotspot: "cop", model: "character/cop", at: { x: 1, y: 0 }, visible: true }],
+        player: { model: "character/protagonist", at: { x: 0, y: 0 }, visible: true },
+      } as SceneView,
+      fakeModels({
+        "scene/street": () => {
+          const scene = sceneModel();
+          const fans = new InstancedMesh(new BoxGeometry(0.3, 1, 0.3), new MeshBasicMaterial(), 2);
+          fans.name = "fan-kind-0";
+          fans.setMatrixAt(0, new Matrix4().makeTranslation(1.1, 0.5, 0));
+          fans.setMatrixAt(1, new Matrix4().makeTranslation(2.5, 0.5, 0));
+          scene.add(fans);
+          return scene;
+        },
+        "character/protagonist": character,
+        "character/cop": eyed,
+      }),
+    );
+    const size = (n: number) => {
+      let fans: InstancedMesh | null = null;
+      r.scene.traverse((o) => {
+        if (o instanceof InstancedMesh && o.name === "fan-kind-0") fans = o;
+      });
+      const place = new Matrix4();
+      fans!.getMatrixAt(n, place);
+      return new Vector3().setFromMatrixScale(place).x;
+    };
+    r.animate(100);
+    expect(size(0)).toBe(0);
+    expect(size(1)).toBe(1);
+    r.setVisible("cop", false);
+    r.animate(1000);
+    expect(size(0)).toBe(1);
   });
 });
