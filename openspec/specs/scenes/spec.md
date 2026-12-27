@@ -797,8 +797,15 @@ A character placed with a dance as its pose (`dance`, `disco` or `twist`, schema
 A character placed with the pose `play` (schema 1.37) SHALL play, wherever it would stand idle, the stage loop (`clip`) of the instrument it plays in the band, and stand idle while it is not in the band or its instrument has no clip.
 
 #### Scenario: A band member plays on stage
-- WHEN a room places a character with `pose: play`, and the character is in the band on an instrument whose `clip` is `trumpet`
+- WHEN a room places a character with `pose: play`, the character is in the band on an instrument whose `clip` is `trumpet`, and a show is on
 - THEN the character plays the `trumpet` loop where it would stand idle; out of the band, or on an instrument without a clip, it stands idle
+
+### Requirement: The band waits for a show
+In a room of the real world, a character in the pose `play` SHALL play only while a show is on, and stand idle before and after it. A show is on while the player holds something (their guitar), once they have walked up to where they play, and while the player or a character in the room performs. In a room of the online world it SHALL play all the time.
+
+#### Scenario: The band waits for the player
+- WHEN the player comes into the stadium with their band on its stage
+- THEN the band stands idle, and plays from the moment the player stands on the stage with their guitar until they put it away
 
 ### Requirement: Gestures
 A `gesture` effect (schema 1.38) SHALL play a gesture (`nod`, `headshake`, `shrug`, `point`, `wave`, `clap`, `look`, `bored`, `curious`, `smug`, `panicked`, `give` or `take`) once with the upper body of the player, or of the character `by` in the room, over whatever its legs do (standing, walking or seated), and then go back to what it played. A model without the clip SHALL ignore it.

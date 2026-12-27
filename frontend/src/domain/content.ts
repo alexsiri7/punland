@@ -2191,7 +2191,8 @@ export function isSeatedClip(clip: string | undefined): clip is SeatedClip {
  * clip of its model: `sit`, on a seat about as high as its hips' bottom, its front edge at the
  * character's `at`; a seated clip (`eat`, `drink`, `chat`, `laugh`, schema 1.56) played over `sit`;
  * `play` (schema 1.37), on stage, the `clip` of the instrument it plays in the
- * band, standing idle while it is not in the band or its instrument has none; `lean` (schema
+ * band, standing idle while it is not in the band or its instrument has none, and, in the real
+ * world, until a show is on (app/stage.ts); `lean` (schema
  * 1.38), its forearms on a counter about 1 m high in front of it (the bar); or one of the stage
  * loops (PERFORMANCES, schema 1.38), playing whether or not it is in the band. Seated, it talks
  * in its seat (`talk` over its upper body, #496); otherwise it stands to talk. It goes back to its

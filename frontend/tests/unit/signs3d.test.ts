@@ -86,6 +86,24 @@ describe('the live signs of a scene', () => {
     for (const name of names) expect(drawnOn(model, name)).toHaveLength(1);
   });
 
+  it('stands a sign in its place when it is drawn while the page is still being built, scaled down', async () => {
+    const page = sceneWith('band-name');
+    page.position.set(1.66, 0, -1.25);
+    const model = new Group().add(page);
+    const signs = new SceneSigns(model);
+    signs.setBandName(null);
+    const place = drawnOn(page, 'band-name-text')[0]!.position.clone();
+
+    page.scale.setScalar(0.001);
+    signs.setBandName('Bandy');
+    expect(drawnOn(page, 'band-name-text')[0]!.position.distanceTo(place)).toBeLessThan(1e-6);
+
+    // And when it is drawn again as the page's fonts load.
+    fontsLoaded();
+    await document.fonts.ready;
+    expect(drawnOn(page, 'band-name-text')[0]!.position.distanceTo(place)).toBeLessThan(1e-6);
+  });
+
   it("shows the inbox's unread count on the phone's Inbox badge", () => {
     const model = sceneWith('inbox-badge-42');
     const signs = new SceneSigns(model);
