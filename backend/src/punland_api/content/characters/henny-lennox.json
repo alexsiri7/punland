@@ -39,6 +39,22 @@
       ]
     },
     {
+      "line": "You play in Bark Anthony's band now, on the piano, and you still run the Co-op between shows; you've put the band on the staff rota. You're flattered the paper wants your side. Bark's songs used to be about smells; now they're about feelings, and better every week, though nobody ever sees him write. Tonight he plays the prime slot at the Holding Pen with a brand-new song that nobody has heard: he won't even play it to the band. It's crew and band only on the door tonight.",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "flag": "bark-took-henny-lennox"
+        }
+      ]
+    },
+    {
       "line": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran: the young cat from Literal Village is cleared, he was that reporter in glasses all along, and tonight he plays the prime slot. Tell him, primly, that it's the first thing in Punland that's run perfectly all year.",
       "when": [
         {
@@ -112,6 +128,15 @@
       ],
       "fact": "The Co-op is out of eggs because the security chick guarding them has the hiccups — water and holding your breath never shift a chick's hiccups, only a sudden fright, though she swears she can't even think of anything that would scare her.",
       "line": "A chick's hiccups? Water won't touch 'em. Only a proper sudden fright shifts hiccups like that — though Eggy swears nothing scares her.",
+      "spread": true
+    },
+    {
+      "id": "band-talk-henny-lennox",
+      "answers": [
+        "interview-henny-lennox"
+      ],
+      "fact": "Henny Lennox plays in Bark Anthony's band now. Bark's songs used to be about smells (bins, lamp posts); over the last three months they turned into songs about feelings, better every week, though nobody in the band ever sees him write. Tonight the band plays the Holding Pen, and Bark has a brand-new song that none of them has heard, not even in rehearsal. The band have heard Bark has a great rehearsal space in his flat, but none of them has ever been let in to use it: he won't have them there.",
+      "line": "Bark? Bins and lamp posts for years, then feelings, better every week, like a delivery. Tonight's the Holding Pen, with a new song nobody in the band has heard. There's a rehearsal room in his flat, too. We've never been let in. It's terrible management.",
       "spread": true
     }
   ],
