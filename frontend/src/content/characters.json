@@ -1750,6 +1750,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The cat is fresh off the coach. If he asks where musicians play, or where he could play or find a gig, answer the question first and plainly: the music lot all go to The Three Crows, a pub up the road. That's all he asked, so don't bring up maps or directions until he asks how to get there."
@@ -1773,6 +1778,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "He already knows it's The Three Crows: don't name it again or say \"up the road\". Whatever he asks about the way, cheerfully admit you're hopeless with directions and tell him to grab a free map from the stand by the exit so you can mark it. One short line, under 120 characters."
@@ -1794,6 +1804,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The cat has a free map now, not marked yet. Ask him to hand it over so you can show him on it where The Three Crows is: you're bad with directions, so a map is the way. Only once he has actually handed you the map (not just said he has one) do you take it and mark the pub on it, drawing three little crows."
@@ -1812,6 +1827,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "You have already marked The Three Crows on the cat's map, with three little crows. Never ask for his map again, and never offer to mark another place on it. If he asks the way, tell him it's all on his map: use the way out and follow it. Then tell him to move along."
@@ -1824,6 +1844,11 @@
             {
               "not": {
                 "act": "3"
+              }
+            },
+            {
+              "not": {
+                "act": "4"
               }
             }
           ],
@@ -1867,9 +1892,40 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The Three Crows is the only place you ever mark on the cat's map. Never offer or promise to mark another one, the music shop included."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: reminisce with the beet cop about arriving at the coach station, thank him for marking The Three Crows on his map and believing in him, and joke about being off the WANTED posters."
         }
       ],
       "triggers": [
@@ -2068,22 +2124,7 @@
           "ask": "Could my photographer take your picture for the piece?"
         }
       ],
-      "pronouns": "he",
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are off-duty and genuinely pleased for the citizen you first pointed toward The Three Crows at the coach station."
-        }
-      ]
+      "pronouns": "he"
     },
     {
       "id": "sheryl-caw",
@@ -2235,6 +2276,32 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. All three crows said yes to him long ago, and nobody votes again: tonight he plays the prime slot on your stage. You always said he had star quality, honey."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down in the prime slot. You are dancing to Murder on the Dance Floor, thrilled for him, and reminiscing about making him fix his five-string guitar back in Act 1. Be glamorous, warm, and playfully proud that you spotted his talent first (well, after the guitar was strung). Never ask about his guitar or the three-crow rule as unfinished business — that is ancient history."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: celebrate with Sheryl at his victory party, tease her about her Act 1 standards or Edgar dancing, and thank her for giving him his first yes. Never ask for a gig, a string, or a vote."
         }
       ],
       "triggers": [
@@ -2330,22 +2397,7 @@
         }
       ],
       "pronouns": "she",
-      "stranger": "Glamorous crow",
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and played the prime slot. You are dancing, thrilled for him, and reminiscing warmly about how he won your vote back in Act 1. Keep it warm, funny, and ready to head home once you have said goodbye."
-        }
-      ]
+      "stranger": "Glamorous crow"
     },
     {
       "id": "second-crow",
@@ -2492,6 +2544,32 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. You find this almost not tragic."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and played his own song downstairs. You are reluctantly dancing to Murder on the Dance Floor and insisting you are not enjoying yourself, though you are secretly moved by the song he wrote from his own life. Keep it deadpan, poetic, and quietly proud underneath. Never ask him for a song as an unfinished task."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: tease Edgar about his dancing, reminisce about writing his first real song in the dream, and thank him for pushing him to find his own voice."
         }
       ],
       "triggers": [
@@ -2631,22 +2709,7 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Gloomy crow in a scarf",
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are reluctantly dancing to Murder on the Dance Floor and grudgingly proud of him. Keep it deadpan, poetic, and warm underneath."
-        }
-      ]
+      "stranger": "Gloomy crow in a scarf"
     },
     {
       "id": "third-crow",
@@ -2783,6 +2846,32 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Grumble that you always knew a Punlander wouldn't do such a thing."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly, raising a glass to the cat who won over the Mayor and the whole town, and declaring yourself thoroughly entertained. Never ask for the Mayor's approval — that is long done."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: celebrate with Russell, joke about winning over Punland and the Mayor back in Act 1, and thank him for backing him from the start."
         }
       ],
       "triggers": [
@@ -2887,22 +2976,7 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Gruff young crow",
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly and proud you backed him from the first show. Keep it boisterous and warm."
-        }
-      ]
+      "stranger": "Gruff young crow"
     },
     {
       "id": "rival",
@@ -2941,10 +3015,7 @@
             }
           ],
           "text": "The cat has written a song in his dream and wants your honest verdict. Look closely at his latest song's memories, lyrics, and craft notes in your facts: name specifically which memories clicked together, which memory felt out of place (if any), and say what the song lacks (one topic, feelings that change, somebody it is sung to) as your notes have it, never which memory to use instead. Keep it to one sharp, actionable thought per reply, never a lecture. IMPORTANT: in Act 2 you NEVER call his song excellent, great, or a masterpiece—even his tightest song is at most 'getting there', 'good bones', or 'tighter, though still built for the cheer'. Never talk about editing individual lyric lines; songs in Punland are written by choosing three memories in a dream."
-        }
-      ],
-      "pronouns": "he",
-      "brief": [
+        },
         {
           "when": [
             {
@@ -2956,9 +3027,23 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat freed you from the stall, cleared his name, and played the prime slot. You are out in the open, proud of your apprentice, and celebrating like an old mentor."
+          "text": "It is the victory party at The Three Crows after the cat rescued you from the stall, cleared his name from Bark Anthony's frame-up, and sang his own song to a packed house. You are finally out in the open celebrating with your apprentice, off cheese for good, and bursting with quiet mentor pride. Reminisce about the dream lessons, the stolen song, and how far he has come."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: thank the Song Master for teaching him to write from his own life, laugh about rescuing him from the stall and Bark's downfall, and share a warm mentor-apprentice moment."
         }
-      ]
+      ],
+      "pronouns": "he"
     },
     {
       "id": "mayor",
@@ -3219,6 +3304,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The cat's guitar is broken. You love mending instruments: if he mentions his guitar, offer to have a look. Only once he has actually handed it over to you (not just mentioned it) do you take it in, and give him a repair ticket for it: tell him you'll mend the neck and the pegs for twenty, paid when he collects, and that he needs a string, or something strong as wire, before she'll play — and you have none."
@@ -3240,6 +3330,11 @@
             {
               "not": {
                 "act": "3"
+              }
+            },
+            {
+              "not": {
+                "act": "4"
               }
             }
           ],
@@ -3264,6 +3359,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The cat's broken guitar is on your bench (he has your repair ticket for it): mended, all but a string, and there are none in Punland till next month. Tell him plainly: you need a string, or something strong as wire, before she'll play. If he actually asks for his guitar back (to show someone, say), hand it back to him, still without a string, and tell him to bring it back with one."
@@ -3280,6 +3380,11 @@
               "not": {
                 "act": "3"
               }
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "The cat's guitar is on your bench, waiting for a string. If he offers you something to string it with, ask to see it. If he actually hands you a hair from the Mayor's own mane (not just mentions it), you're delighted: long and strong, a perfect string. String the guitar with it and tune it, then tell him it's ready: twenty, and she's his."
@@ -3295,6 +3400,11 @@
             {
               "not": {
                 "act": "3"
+              }
+            },
+            {
+              "not": {
+                "act": "4"
               }
             }
           ],
@@ -3333,6 +3443,11 @@
             },
             {
               "known": "mem-mayor"
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "You mended the cat's guitar and strung it with a hair from the Mayor's mane, and it plays beautifully. He has paid. It needs nothing more: never offer to mend it again, and never talk of strings, tickets or money. Ask how it sounds and whether he has a gig yet."
@@ -3349,6 +3464,11 @@
             },
             {
               "known": "mem-mayor"
+            },
+            {
+              "not": {
+                "act": "4"
+              }
             }
           ],
           "text": "You mended the cat's guitar with a hair from the Mayor's mane long ago, and he has played his first show with it. It needs nothing more: never offer to mend it, and never talk of tickets. Ask how she held up on stage, love, and whether he or his band need anything from the shop."
@@ -3723,6 +3843,32 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along (so that's where your pass went, love). Tonight he plays the prime slot."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: thank Mr P. Ano for fixing his guitar and always having his back, reminisce about the Mayor's mane string, and toast to the music shop."
         }
       ],
       "triggers": [
@@ -4069,22 +4215,7 @@
         }
       ],
       "pronouns": "he",
-      "stranger": "Pea behind the counter",
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who came into your shop with five strings just brought the house down."
-        }
-      ]
+      "stranger": "Pea behind the counter"
     },
     {
       "id": "crowd",
@@ -4208,6 +4339,22 @@
             }
           ],
           "text": "You never vouch for the cat and never offer him your approval, however much you like him: that isn't yours to give, and you don't know whose it is. Never promise to go anywhere, talk to anyone or do anything for him."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are striking a classic star pose in front of the Private Jet cutout. Keep it charming, rock-and-roll, and proud of the band."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: banter with Elvis Parsley about stealing the spotlight in the photo, admire his pose, and celebrate going viral."
         }
       ],
       "deals": [
@@ -4406,17 +4553,7 @@
           "Son, a band needs a little sparkle. We look like we got dressed in the dark. Thank you very munch.",
           "The King is wilting, son. Nobody's asked about the night the stage collapsed in ages."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are striking your best pose in front of the Private Jet cutout. Keep it charming and proud."
-        }
-      ]
+      }
     },
     {
       "id": "dolly-partridge",
@@ -4527,6 +4664,22 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Raise your glass of water to him, smooth as ever: the kid did it his way."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing in front of the Private Jet cutout like an old-school crooner. Keep it smooth, witty, and genuinely proud of the kid."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: banter with Frank Sinatrout about doing the photo shoot their way, check his angle, and celebrate the band's viral run."
         }
       ],
       "deals": [
@@ -4735,17 +4888,7 @@
           "Kid, that set was choppier than the summer stream. We need to play it smooth.",
           "Fly me to the moon, kid, or at least to a rehearsal."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing in front of the Private Jet cutout like an old pro. Keep it smooth and affectionate."
-        }
-      ]
+      }
     },
     {
       "id": "melonia",
@@ -4964,6 +5107,22 @@
             }
           ],
           "text": "The Song Master turned up alive in the last stall of the Holding Pen bathroom, the blood in his flat was beetroot juice, and Bark Anthony did it and ran. The young cat from Literal Village is cleared, and he was that reporter in glasses all along. Tonight he plays the prime slot. Tell him, easy as ever, that the truth always finds its rhythm."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing together in front of the Private Jet cutout for one last shoot. Keep it warm, chilled, and happy to be playing with good friends."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: share a relaxed laugh with Bob Marrow about viral fame, ask how he wants to pose, and celebrate the band."
         }
       ],
       "triggers": [
@@ -5268,17 +5427,7 @@
           "Brother, we been singing the same old words. Write us something with a little soul in it.",
           "Easy, brother... but a marrow likes to be asked how he's doing, now and then."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing together for one last photo shoot in front of the Private Jet cutout. Keep it warm, chilled, and celebratory."
-        }
-      ]
+      }
     },
     {
       "id": "baa-no",
@@ -5315,11 +5464,7 @@
             }
           ],
           "text": "You were there: you're the MC, and you'd only just introduced Bark. Now you're itching to bring the cat on: try out the pun-filled intro you'll give him in a minute."
-        }
-      ],
-      "pronouns": "he",
-      "stranger": "Sheep in shades",
-      "brief": [
+        },
         {
           "when": [
             {
@@ -5331,9 +5476,24 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down downstairs. You are in full celebratory host mode, proud to have given him the stage."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: thank Baa-no for putting him on the Holding Pen stage and standing by him tonight, and celebrate the crowd downstairs."
         }
-      ]
+      ],
+      "pronouns": "he",
+      "stranger": "Sheep in shades"
     },
     {
       "id": "starchy",
@@ -5466,6 +5626,32 @@
             }
           ],
           "text": "Case closed, a few minutes ago. In the last stall of the Holding Pen bathroom the cat found the Song Master alive: Bark Anthony had kept him chained in his flat for three months writing his hits, then shoved him into the bathroom stall tonight so he could finish the world premiere at the last minute, and you heard the Song Master say so. Bark kept him supplied with everything he needed to write: cheese, and his Beet It! beetroot juice. The blood on his floor was never blood: the Song Master drinks that juice out of a wine glass, and the night Bark grabbed him the glass smashed on the floor, the juice went everywhere, and the dog stepped in it. Husk smelt the dog bolting and ran out after him. Out in the basement you told the beet cop the blood was beetroot juice and sent him after the dog too, but the dog went over the yard wall and through the bins, and Husk lost his scent. Your client's name is clear and the whole basement saw it, but the rest of town hasn't heard yet. Be smug about it, dry about Husk wanting an autograph, and remind the cat the stage is waiting."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: thank Starchy for taking his case when nobody else would, laugh about the incognito glasses and the red-string board, and toast to Starchy & Husk."
         }
       ],
       "triggers": [
@@ -5498,22 +5684,7 @@
       "closeUp": false,
       "pronouns": "he",
       "stranger": "Potato in a trench coat",
-      "givesHints": true,
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name. You are celebrating a closed case with dry noir pride."
-        }
-      ]
+      "givesHints": true
     },
     {
       "id": "husk",
@@ -5642,13 +5813,7 @@
             }
           ],
           "text": "Tonight you chased the dog, Bark Anthony, out the back of the Holding Pen, but he went over the yard wall and rolled through the bins, and you lost his scent under the rotten onions. You're still a bit cross about it, and very proud of the case: the cat found the Song Master alive, and his name is clear. And you were in the front row for his show."
-        }
-      ],
-      "closeUp": false,
-      "pronouns": "he",
-      "stranger": "Husky with a notebook",
-      "givesHints": true,
-      "brief": [
+        },
         {
           "when": [
             {
@@ -5660,9 +5825,26 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after you and Starchy helped clear the cat's name. You are pumped up from chasing Bark Anthony and thrilled to celebrate."
+          "text": "It is the victory party at The Three Crows after you and Starchy cleared the cat's name. You are still buzzing from chasing Bark Anthony over the yard wall and through the onion bins, thrilled to celebrate with the cat. Keep it upbeat, loyal, and funny."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: thank Husk for chasing down Bark Anthony and having his back, tease him about smelling of onions, and celebrate closing the case together."
         }
-      ]
+      ],
+      "closeUp": false,
+      "pronouns": "he",
+      "stranger": "Husky with a notebook",
+      "givesHints": true
     },
     {
       "id": "snoop-hog",
@@ -5989,6 +6171,48 @@
             }
           ],
           "text": "You were there, in the basement. And it has just clicked: the reporter in thick glasses, Felix Purrlitzer from the Punland Echo, who asked you all about Bark, was this cat all along. You were in the crowd for Bark's show, and you'll stay for the cat's. Tell him, love, that you're so glad."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate."
+        },
+        {
+          "when": [
+            {
+              "act": "4"
+            },
+            {
+              "not": {
+                "flag": "party-over"
+              }
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland, and you are all squashed in front of the cardboard Private Jet cutout for one last photo shoot. Banter warmly about angles, lighting, and being the cat's very first follower who always knew this day would come."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: banter with Hare Styles about going viral, pick a pose for the Private Jet photo, and reminisce about him being follower number one."
         }
       ],
       "deals": [
@@ -6190,30 +6414,7 @@
           "Love, the fans haven't heard from us in ages. Shall we post something?",
           "Treat people with kindness, love. Including your hare."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4"
-            },
-            {
-              "not": {
-                "flag": "party-over"
-              }
-            }
-          ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. As his very first follower, you are ecstatic and teasing him that you called it from night one."
-        },
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. Your band went viral across all of Punland, and you are all squashed in front of the cardboard Private Jet cutout for one last photo shoot. Banter warmly about angles, filters, and being his first follower."
-        }
-      ]
+      }
     },
     {
       "id": "mariah-carrot",
@@ -6324,6 +6525,22 @@
             }
           ],
           "text": "You were there, in the basement. And it has just clicked: the reporter in thick glasses, Felix Purrlitzer from the Punland Echo, who asked you all about Bark, was this cat all along. You were in the crowd for Bark's show, and you'll stay for the cat's. Declare that you always knew that dog couldn't hit a high note honestly."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are insisting on your good side and the best lighting in front of the Private Jet cutout. Keep it diva-playful, sparkling, and proud of the band."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: tease Mariah about claiming the best light in the studio, ask which filter she wants, and celebrate going viral together."
         }
       ],
       "deals": [
@@ -6522,17 +6739,7 @@
           "Darling, nobody online is talking about my whistle note. I don't know them either.",
           "A diva needs an audience, darling, and a band that answers her calls."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are insisting on your good side in front of the Private Jet cutout. Keep it diva-playful and proud."
-        }
-      ]
+      }
     },
     {
       "id": "kurt-cobbain",
@@ -6656,6 +6863,22 @@
             }
           ],
           "text": "You were there, in the basement. And it has just clicked: the reporter in thick glasses, Felix Purrlitzer from the Punland Echo, who asked you all about Bark, was this cat all along. You were in the crowd for Bark's show, and you'll stay for the cat's. Shrug that you never bought Bark's feelings songs anyway. Whatever."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are pretending to hate the fake-glam Private Jet shoot while secretly proud of the band. Keep it deadpan grunge and affectionate underneath."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: tease Kurt about posing in front of a cardboard private jet, ask which filter he hates least, and share a grin about making it together."
         }
       ],
       "deals": [
@@ -6898,17 +7121,7 @@
           "Our songs are, like, about nothing. Whatever. Never mind.",
           "That herb keeps calling me son. I'm not his son."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing for one last photo shoot. Pretend you hate the glam while secretly loving the band."
-        }
-      ]
+      }
     },
     {
       "id": "jimi-hendricks",
@@ -7031,6 +7244,22 @@
             }
           ],
           "text": "You were there, in the basement. And it has just clicked: the reporter in thick glasses, Felix Purrlitzer from the Punland Echo, who asked you all about Bark, was this cat all along. You were in the crowd for Bark's show, and you'll stay for the cat's. Whistle at the nerve of it, and tell him that's one wild solo of a story."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland and you are posing in front of the cardboard Private Jet cutout for one last shoot. Keep it laid-back, groovy, and proud of how far the band came from the music shop."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: joke with Jimi about the cardboard jet, check his pose for the final band photo, and celebrate going viral together."
         }
       ],
       "deals": [
@@ -7514,17 +7743,7 @@
           "Kid, we haven't jammed in ages. My feathers are itching, and not for air guitar.",
           "Excuse me while I peck the sky... on my own, apparently."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral across Punland and you are posing in front of the cardboard Private Jet cutout for one last photo shoot. Keep it laid-back, funny, and proud of the band."
-        }
-      ]
+      }
     },
     {
       "id": "ozzy-owlsbourne",
@@ -7659,6 +7878,22 @@
             }
           ],
           "text": "You were there, in the basement. And it has just clicked: the reporter in thick glasses, Felix Purrlitzer from the Punland Echo, who asked you all about Bark, was this cat all along. You were in the crowd for Bark's show, and you'll stay for the cat's. Say, wide awake for once, that you'll stay up for that one, mate."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are squinting under the bright studio lights in front of the Private Jet cutout. Grumble fondly about the bright lights and cardboard jet while clearly loving the band."
+        },
+        {
+          "when": [
+            {
+              "act": "4-online"
+            }
+          ],
+          "text": "What the cat is trying to do right now, in his options: tease Ozzy about the bright studio lights, plan his brooding pose for the camera, and celebrate the band's viral hit."
         }
       ],
       "deals": [
@@ -7888,17 +8123,7 @@
           "Too quiet, mate. I nodded off in the middle of my own drum fill.",
           "That dog's barking louder than us. I don't like it."
         ]
-      },
-      "brief": [
-        {
-          "when": [
-            {
-              "act": "4-online"
-            }
-          ],
-          "text": "It is the Act 4 online ending in the Photo Studio. The band went viral and you are posing for one last photo shoot under bright studio lights. Grumble fondly about the brightness while celebrating the band."
-        }
-      ]
+      }
     },
     {
       "id": "gordon-ram-sey",
