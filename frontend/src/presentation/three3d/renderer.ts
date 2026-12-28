@@ -569,7 +569,9 @@ export class Three3dRenderer implements Renderer {
   }
 
   thumbnail(model: ModelId, size: number, framing: 'whole' | 'face' = 'whole'): Promise<string | null> {
-    return this.thumbnails.render(model, size, framing);
+    // The player as they are dressed now, not in every outfit there is.
+    const dress = model === this.view?.player.model ? { wears: this.wears } : undefined;
+    return this.thumbnails.render(model, size, framing, dress);
   }
 
   inspect(container: HTMLElement, model: ModelId): { destroy(): void } {

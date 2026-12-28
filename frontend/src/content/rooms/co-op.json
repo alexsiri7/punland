@@ -1616,6 +1616,9 @@
             },
             {
               "sound": "sfx/pickup"
+            },
+            {
+              "say": "One pumpkin. The strong, silent type. The Echo's paying."
             }
           ],
           "clip": "pickup"
@@ -1914,6 +1917,9 @@
             },
             {
               "sound": "sfx/pickup"
+            },
+            {
+              "say": "One big bottle of milk. The Echo's paying."
             }
           ],
           "clip": "pickup"
@@ -2080,6 +2086,9 @@
             },
             {
               "sound": "sfx/pickup"
+            },
+            {
+              "say": "One tin of sardines. Expenses."
             }
           ],
           "clip": "pickup"
@@ -2461,6 +2470,66 @@
       ]
     },
     {
+      "id": "cheese-sack-tag",
+      "name": "Cheese sack",
+      "verb": "Look at",
+      "target": {
+        "entity": "cheese-sack",
+        "at": {
+          "x": 5.6,
+          "z": -1.9
+        }
+      },
+      "walkTo": {
+        "x": 5.2,
+        "z": -1.2
+      },
+      "interactions": [
+        {
+          "verb": "look",
+          "effects": [
+            {
+              "say": "A sack of cheese. The tag says: PRIVATE CLIENT. 20 KILOS EXACTLY. DELIVER TO FLAT."
+            },
+            {
+              "learn": "bark-cheese-sack"
+            },
+            {
+              "set": "sack-seen",
+              "to": true
+            },
+            {
+              "changeStat": "sack-weight",
+              "by": 8
+            }
+          ]
+        }
+      ],
+      "presentWhen": [
+        {
+          "act": "3"
+        },
+        {
+          "goal": "find-suspect"
+        },
+        {
+          "not": {
+            "goal": "clear-name"
+          }
+        },
+        {
+          "not": {
+            "flag": "sack-delivered"
+          }
+        },
+        {
+          "not": {
+            "flag": "sack-seen"
+          }
+        }
+      ]
+    },
+    {
       "id": "cheese-sack",
       "name": "Cheese sack",
       "verb": "Climb into",
@@ -2476,41 +2545,6 @@
         "z": -1.2
       },
       "interactions": [
-        {
-          "verb": "look",
-          "when": [
-            {
-              "not": {
-                "flag": "sack-seen"
-              }
-            }
-          ],
-          "effects": [
-            {
-              "zoom": "cheese-sack"
-            },
-            {
-              "say": "A sack of cheese. The tag says: PRIVATE CLIENT. 20 KILOS EXACTLY. DELIVER TO FLAT."
-            },
-            {
-              "wait": 2000
-            },
-            {
-              "zoomOut": true
-            },
-            {
-              "learn": "bark-cheese-sack"
-            },
-            {
-              "set": "sack-seen",
-              "to": true
-            },
-            {
-              "changeStat": "sack-weight",
-              "by": 8
-            }
-          ]
-        },
         {
           "verb": "go",
           "when": [
@@ -2702,6 +2736,9 @@
           "not": {
             "flag": "sack-delivered"
           }
+        },
+        {
+          "flag": "sack-seen"
         }
       ]
     },

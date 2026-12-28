@@ -8,7 +8,7 @@
     "verb": "Scrolling",
     "name": "The bird place"
   },
-  "hint": "A conservatory full of loud opinions, and one fenced corner that's yours.",
+  "hint": "A whole street of loud opinions, and one fenced corner that's yours.",
   "start": {
     "x": -0.55,
     "z": -0.42
@@ -216,11 +216,11 @@
               "say": "{band}. From Literal Village. Not much yet, but it's ours."
             },
             {
-              "say": "Ping! A follower already. Hare Styles, like he promised."
-            },
-            {
               "changeStat": "followers",
               "by": 1
+            },
+            {
+              "say": "Ping! A follower already. Hare Styles, like he promised."
             },
             {
               "learn": "mem-first-follower"
@@ -433,7 +433,7 @@
           ],
           "effects": [
             {
-              "say": "A handful of likes. Mostly from people who were at the show. It's a start."
+              "say": "The likes are ticking up. Mostly from people who were at the show. It's a start."
             }
           ]
         },
@@ -501,7 +501,7 @@
               "ms": 3000
             },
             {
-              "say": "We've only existed for a week. That's how you know we're making it."
+              "say": "What old stuff? The paint's still wet on that fence."
             }
           ]
         },
@@ -1115,10 +1115,10 @@
           ],
           "effects": [
             {
-              "say": "Online he's @OldBridgeBilly, and he's liked every post we've ever made. Even the blurry one."
+              "say": "Online he's @OldBridgeBilly, and he likes a post the second it goes up. Even the blurry ones."
             },
             {
-              "say": "I tag him in today's post. Ninety seconds later he's reposted it."
+              "say": "I tag him. Ninety seconds later he's told everyone he knows."
             },
             {
               "say": "BEST BAND IN PUNLAND. Built sturdier than most bridges.",
@@ -1137,7 +1137,7 @@
               "by": 5
             },
             {
-              "say": "Five of his bridge-inspector mates follow us. One of them is a troll. He seems nice."
+              "say": "Five of his bridge-inspector mates follow us. One's a troll. A proper one, with a bridge. He seems nice."
             }
           ],
           "clip": "point"
@@ -1180,7 +1180,7 @@
           "wait": 400
         },
         {
-          "say": "So this is The Bird Place. Half of Punland's shouting from that crate."
+          "say": "So this is The Bird Place. One crate, one megaphone, and everybody's got an opinion."
         },
         {
           "set": "billy-nice-phone",

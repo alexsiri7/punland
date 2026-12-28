@@ -4969,6 +4969,13 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
@@ -5057,6 +5064,13 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
@@ -5129,6 +5143,13 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
@@ -5194,6 +5215,11 @@
           "not": {
             "flag": "wrote-act2-song"
           }
+        },
+        {
+          "not": {
+            "goal": "write-song"
+          }
         }
       ],
       "effects": [
@@ -5201,15 +5227,22 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
         {
-          "say": "I still hum your first song while I'm polishing. Every night. Don't let it go to your head.",
+          "say": "I keep humming that song of yours while I'm polishing. Don't let it go to your head.",
           "by": "bartender"
         },
         {
-          "say": "But the regulars have heard it twenty times. They want a new one. Dream one up, kid.",
+          "say": "But the regulars know it by heart now. They're ready for another one, kid.",
           "by": "bartender",
           "gesture": "nod"
         },
@@ -5270,6 +5303,13 @@
       "effects": [
         {
           "wait": 400
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
         },
         {
           "face": "player",
@@ -5348,6 +5388,13 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
@@ -5417,6 +5464,13 @@
       "effects": [
         {
           "wait": 400
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
         },
         {
           "face": "player",
@@ -5489,6 +5543,13 @@
           "wait": 400
         },
         {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
+        },
+        {
           "face": "player",
           "by": "bartender"
         },
@@ -5553,6 +5614,13 @@
       "effects": [
         {
           "wait": 400
+        },
+        {
+          "move": "player",
+          "to": {
+            "x": 2.5,
+            "z": -1.85
+          }
         },
         {
           "face": "player",

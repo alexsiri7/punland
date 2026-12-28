@@ -2024,7 +2024,7 @@
           },
           {
             "ask": "Would you say my songs are any good?",
-            "reply": "The first one's been stuck in my head since the night you played it, kid. The next one, you'll have to bring me before I purr or hiss."
+            "reply": "The first one's been stuck in my head since you played it, kid. The next one, you'll have to bring me before I purr or hiss."
           }
         ]
       },
@@ -2274,15 +2274,15 @@
         "opening": "Evening, love. That jumper has seen more nights in this pub than I have, and I live upstairs.",
         "topics": [
           {
-            "ask": "Is something wrong with my jumper?",
-            "reply": "Nothing a change wouldn't fix, so try the second-hand rail on the High Street. I'd still look twice, mind."
+            "ask": "Would you change anything about my look?",
+            "reply": "The jumper, kid. I'm sure it was lovely when your mum packed it. I'd still look twice, mind."
           },
           {
             "ask": "Does what I wear really matter for playing music?",
             "reply": "Punland judges the cover before it hears the record, and the crows are no different, so wear something that purrs."
           },
           {
-            "ask": "Where did you get that apron?",
+            "ask": "Where did you get that green jumper?",
             "reply": "It was my mum's, older than you and twice as stubborn, and proof that second-hand wears well."
           }
         ]
@@ -2351,7 +2351,7 @@
         "topics": [
           {
             "ask": "Has anyone seen my band around here?",
-            "reply": "Not a whisker, love; folk need to picture a band, and a photo shoot at the photo booth online would do it.",
+            "reply": "Not a whisker, love. Folk need a picture in their heads, and there isn't one of you lot anywhere.",
             "when": [
               {
                 "bandSize": {
@@ -2866,7 +2866,7 @@
         "topics": [
           {
             "ask": "Who's the cat on all these lamp posts?",
-            "reply": "That's a young cat who jammed right here on my pitch, Felix, and I can't see him doing wrong, no marrow, no cry."
+            "reply": "Felix, that's a young cat who jammed right here on my pitch. I can't see him doing wrong. No marrow, no cry."
           },
           {
             "ask": "How long have you been busking on this corner?",
@@ -3800,6 +3800,20 @@
         "opening": "Welcome in, Johnny B.! Mind the lamp posts on the way out, they've all got a famous face on them.",
         "topics": [
           {
+            "ask": "Who's been buying all the cheese?",
+            "reply": "Not through my till, Felix. It leaves by the back at night, and only the celery ever sees it go.",
+            "when": [
+              {
+                "goal": "find-suspect"
+              },
+              {
+                "not": {
+                  "flag": "sack-delivered"
+                }
+              }
+            ]
+          },
+          {
             "ask": "What do you make of that cat on all the lamp posts?",
             "reply": "Polite enough at my till, Felix, but the whole town says he did it, and who am I to argue with a lamp post?"
           },
@@ -4680,8 +4694,8 @@
         "opening": "Sit down, Felix, sit down! Where was I? Twenty years on this beat, and I'd only got to the second Tuesday.",
         "topics": [
           {
-            "ask": "Is it true you arrested the Mayor's carriage?",
-            "reply": "Parked on a coach bay, Felix, bold as brass. So I arrested it. They never promoted me, and I'd do it again tomorrow."
+            "ask": "Tell me about the Mayor's carriage.",
+            "reply": "Parked on a coach bay, Felix, bold as brass. So I arrested it. Best day of my career, and nobody took a picture."
           },
           {
             "ask": "Who's waiting for you at home?",
@@ -7624,10 +7638,6 @@
         "opening": "Look! Look! It's you! I mean, hello, client, very professional, I'm totally calm and not humming your songs!",
         "topics": [
           {
-            "ask": "Have you really been to my shows?",
-            "reply": "Know you? I've been to your shows, I know every lyric, and I'd love a signed photo when this is over, strictly professionally!"
-          },
-          {
             "ask": "How's the case going?",
             "reply": "Starchy and I are on it day and night, nose to the ground, and I'll sniff out anything that turns up, I promise."
           },
@@ -7659,12 +7669,7 @@
         ],
         "note": "At the crime scene you sniffed out a dog's paw print, old songs, and a fresh smudge of cheese dragged right to the door! Your nose says: Follow the cheese! You don't know who bought all the cheese yet — don't name Bark Anthony yet, just urge the cat to follow the cheese trail (Starchy reckons the Co-op is the place to start).",
         "opening": "My nose says: Follow the cheese! Still got gouda up both nostrils!",
-        "topics": [
-          {
-            "ask": "Where do we find where all the cheese is going?",
-            "reply": "Starchy reckons we start at the Co-op! If somebody's buying that much cheese, the Co-op knows."
-          }
-        ]
+        "topics": []
       },
       {
         "id": "brief-4",
@@ -8028,7 +8033,7 @@
         "topics": [
           {
             "ask": "Think Starchy's got enough to build the case?",
-            "reply": "Red string's already out! Head back to Starchy & Husk and let's put it together!"
+            "reply": "Red string's already out! I've only chewed a bit of it!"
           }
         ]
       },
@@ -8824,20 +8829,20 @@
             "reply": "It's a whole look, from here to... there, and I'm holding it until the light is right, so it's a long story."
           },
           {
-            "ask": "What happened with the internet? Did you really break it?",
-            "reply": "One photo of my back, end to end, and the whole thing fell over, so yes, I broke the internet, and I'm only a little smug."
+            "ask": "What's the most famous thing you've ever done?",
+            "reply": "I broke the internet. One photo of my back, end to end, and the whole thing fell over. I'm only a little smug."
           },
           {
-            "ask": "Who's the lady standing behind you?",
-            "reply": "That's my mother, she comes everywhere with me because she's the only one who tells me the truth."
+            "ask": "Who takes all your photos?",
+            "reply": "My mother, darling. She's the only one who tells me the truth, and she has to stand in the next street to fit me in."
           },
           {
             "ask": "What do you think of music?",
             "reply": "I like it when it's glamorous and keeps up with me, and I like it even more when it's seen next to me."
           },
           {
-            "ask": "Tell me about those scarves you're wearing.",
-            "reply": "My own range, darling, very long scarves, because an ordinary scarf simply doesn't reach me."
+            "ask": "Do you sell anything, or just stand there?",
+            "reply": "My own range, darling, very long scarves, because an ordinary scarf simply doesn't reach me. And standing here is the hard part."
           }
         ]
       },
@@ -9206,7 +9211,7 @@
           },
           {
             "ask": "Do you play music?",
-            "reply": "I sing, I play guitar loud and sloppy, and I can still drum if someone makes me. The charts are whatever, I don't check them."
+            "reply": "I sing, I play guitar loud and sloppy, and I can still drum if someone makes me. Nobody has to know."
           }
         ]
       },
@@ -9862,10 +9867,6 @@
         "opening": "Hello… is it crime you're looking for? Welcome to the Killer Cat's Lair, Felix! Fifty Punds at the velvet rope — strictly no touching the haunted mattress!",
         "topics": [
           {
-            "ask": "You turned your tenant's flat into a tourist attraction?",
-            "reply": "Three months overdue on his rent, Felix! A landlord's got to dance on the ceiling somehow, and true crime sells All Night Long."
-          },
-          {
             "ask": "Fifty Punds just to look at a damp bedsit?",
             "reply": "Damp? That's authentic criminal atmosphere, my boy — plaques on every wall, velvet rope at the door, easy like Sunday morning."
           },
@@ -9897,12 +9898,13 @@
         "opening": "Step right on in, Mr Purrlitzer! Look at anything you like — just spell Lionel Rent-chie right on the front page!",
         "topics": [
           {
-            "ask": "Are those museum plaques really accurate?",
-            "reply": "Accurate? They're art, Felix! 'Where the Beast Plotted' — you can't buy showmanship like that."
-          },
-          {
             "ask": "Shouldn't somebody fix that dripping sink?",
-            "reply": "Fix it? And ruin the Basin of Betrayal? That drip is worth ten Punds a ticket on its own!"
+            "reply": "Fix it? And ruin the Basin of Betrayal? That drip is worth ten Punds a ticket on its own!",
+            "when": [
+              {
+                "flag": "clue-alibi"
+              }
+            ]
           }
         ]
       },
@@ -16819,7 +16821,7 @@
             "reply": "Husk, ex-police dog, let go the same week as me. Loyal, loud, and he's played your songs forty times today."
           },
           {
-            "ask": "What happened to you? Were you really a policeman?",
+            "ask": "What did you do before this?",
             "reply": "Best spud on the force, until I solved a case my sergeant wanted left alone. Turns out that's a-peeling to nobody."
           },
           {
@@ -16876,10 +16878,6 @@
         "opening": "There you are, kid. Husk has your songs on again, so I've taken the case, and my ears are paying for it.",
         "topics": [
           {
-            "ask": "Why did you take my case?",
-            "reply": "Husk is your biggest fan, and the bank account is running dry. I'll let you guess which one decided it."
-          },
-          {
             "ask": "What do you need to solve this?",
             "reply": "A suspect, a motive, and the Song Master himself. Bring me what you find and keep your eyes peeled.",
             "when": [
@@ -16919,10 +16917,6 @@
         "note": "The crime scene gave you a big dog's paw print, some yellow-stained old song sheets, and a smudge of cheese dragged right up to the door — the Song Master refused to let go of his cheese even while being dragged out. Husk's nose says: Follow the cheese! You do NOT yet know who the suspect is — never accuse Bark Anthony until you've followed the cheese. If the cat asks where to start following the cheese, say plainly: \"I'd start at the Co-op.\"",
         "opening": "Husk's nose never lies, kid. Follow the cheese.",
         "topics": [
-          {
-            "ask": "Where should we start looking for the cheese?",
-            "reply": "I'd start at the Co-op. The Song Master cleared them out every morning — see who's buying it all now."
-          },
           {
             "ask": "Do you think Bark Anthony is behind this?",
             "reply": "Hunches don't clear names, kid. Follow the cheese first, accuse folk after."
@@ -17213,12 +17207,41 @@
         "opening": "Every case needs three things, kid: a suspect, a motive, and the object. Start with the crime scene.",
         "topics": [
           {
-            "ask": "How do I investigate the crime scene?",
+            "ask": "Where do we start?",
             "reply": "Sealed by the beet cop. Keys are on his belt down at the coach station — and he never takes his eyes off that beat."
           },
           {
             "ask": "How do we get past the beet cop?",
-            "reply": "Let's distract him. Nobody ever interviews a beat cop, kid. Flatter his badge, get him talking, and let Husk get the keys."
+            "reply": "Nobody ever interviews a beat cop, kid. Twenty years on that corner, and not one person's asked him how it went.",
+            "when": [
+              {
+                "flag": "tried-sm-door"
+              },
+              {
+                "not": {
+                  "has": "cop-keys"
+                }
+              },
+              {
+                "not": {
+                  "flag": "cop-chatty"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "He's talking. Now what?",
+            "reply": "Keep him talking. I've brought the camera, and Husk's brought his paws.",
+            "when": [
+              {
+                "flag": "cop-chatty"
+              },
+              {
+                "not": {
+                  "has": "cop-keys"
+                }
+              }
+            ]
           },
           {
             "ask": "Why are you helping me?",
@@ -18579,15 +18602,11 @@
         "opening": "Still short, love, and that van won't wait. If I could weigh my own worries I'd have it filled by now.",
         "topics": [
           {
-            "ask": "How heavy does it have to be again?",
+            "ask": "How heavy does it have to be?",
             "reply": "Twenty kilos on the nose, love. Not a crumb over, not a crumb under, or the van drives off without it."
           },
           {
-            "ask": "Who did you say it was for?",
-            "reply": "I didn't, love, and I can't. I signed an NDA as long as my leaves. A private client, that's all you're getting."
-          },
-          {
-            "ask": "What happens if it isn't ready?",
+            "ask": "What happens if the order's short?",
             "reply": "Then I'm soup, love. Cream of Celery Dion, reduced to clear."
           }
         ]
@@ -18694,7 +18713,7 @@
         "opening": "Still twelve kilos short on that VIP cheese order and the van's due any minute!",
         "topics": [
           {
-            "ask": "Who's buying twenty kilos of cheese every night?",
+            "ask": "Who needs twenty kilos of cheese?",
             "reply": "Strict NDA, love — my heart will go on without naming names! Just has to hit twenty kilos on the scale, not a gram over or under."
           }
         ]

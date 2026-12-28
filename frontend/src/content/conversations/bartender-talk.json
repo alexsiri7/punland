@@ -64,7 +64,7 @@
       "mustSay": [],
       "escalation": [],
       "outcomes": [],
-      "canned": "The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later.",
+      "canned": "Busy night, kid. Show me what you've got, or come back later.",
       "turnLimit": 100
     }
   ]

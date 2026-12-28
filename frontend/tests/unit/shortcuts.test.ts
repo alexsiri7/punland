@@ -52,6 +52,11 @@ const answer = (state: GameState, text: string): Command => {
   expect(option, `${text} among ${state.prompting?.options.map((o) => o.text).join(' | ')}`).toBeGreaterThanOrEqual(0);
   return { type: 'answer', option };
 };
+/** Goes to the second-hand rail and buys what it offers, if it offers anything. */
+const shop = (state: GameState): ReturnType<typeof play> => {
+  const there = play(state, [go('clothes-rail')]);
+  return there.state.prompting ? play(there.state, [answer(there.state, 'Buy')]) : there;
+};
 const here = (state: GameState, id: string) => {
   const h = content.rooms[state.room]!.hotspots.find((x) => x.id === id)!;
   return isPresent(content, state, h);
@@ -60,6 +65,21 @@ const here = (state: GameState, id: string) => {
 function paced(lines: { line: string; at: number }[]) {
   lines.slice(1).forEach((l, i) => expect(l.at - lines[i]!.at, `"${lines[i]!.line}" is covered by "${l.line}"`).toBeGreaterThanOrEqual(Math.min(speechMs(lines[i]!.line), 4000) - 50));
 }
+
+describe('the second-hand rail', () => {
+  it('says what it has and what it costs, and sells nothing unasked (blind run 2026-12-28)', () => {
+    const base = act2('high-street');
+    const rich: GameState = { ...base, stats: { ...base.stats, money: 20 } };
+    const asked = play(rich, [go('clothes-rail')]).state;
+    expect(asked.stats.money).toBe(20);
+    expect(asked.prompting?.options.map((o) => o.text)).toEqual(['Buy them (15 Punds)', 'Not today']);
+    const kept = play(asked, [answer(asked, 'Not today')]).state;
+    expect(kept.stats.money).toBe(20);
+    const bought = play(asked, [answer(asked, 'Buy')]).state;
+    expect(bought.stats.money).toBe(5);
+    expect(bought.worn).toContain('star-shades');
+  });
+});
 
 describe("the Boss's jacket", () => {
   const asked = () => {
@@ -128,7 +148,7 @@ describe("the Boss's jacket", () => {
     const rich: GameState = { ...after, room: 'high-street' as RoomId, at: { ...content.rooms['high-street']!.start }, stats: { ...after.stats, money: 500 } };
     let shopping = rich;
     let told: string[] = [];
-    for (let i = 0; i < 4; i++) ({ state: shopping, said: told } = play(shopping, [go('clothes-rail')]));
+    for (let i = 0; i < 4; i++) ({ state: shopping, said: told } = shop(shopping));
     expect(shopping.inventory.carried).not.toContain('leather-jacket');
     expect(shopping.worn).toContain('bruce-jacket');
     expect(told).toEqual(["I've bought everything worth buying. The rest is a cardigan with a cat on it, and I am a cat. Too much."]);
@@ -137,7 +157,7 @@ describe("the Boss's jacket", () => {
   it('comes off when he buys the leather jacket, and in the acts that dress him', () => {
     const has: GameState = { ...run(asked(), true).state, room: 'high-street' as RoomId, at: { ...content.rooms['high-street']!.start } };
     let shopping: GameState = { ...has, stats: { ...has.stats, money: 500 } };
-    for (let i = 0; i < 3; i++) shopping = play(shopping, [go('clothes-rail')]).state;
+    for (let i = 0; i < 3; i++) shopping = shop(shopping).state;
     expect(shopping.worn).toContain('leather-jacket');
     expect(shopping.worn).not.toContain('bruce-jacket');
 

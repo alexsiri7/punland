@@ -754,6 +754,8 @@ def test_meeting_someone_new_the_cat_introduces_himself_as_a_would_be_star() -> 
     for facts in (
         GameFacts(act="1", talked=["elvis-parsley"], met=["elvis-parsley"]),
         GameFacts(act="3", wearing=["incognito-glasses"]),
+        # Nor as a newcomer once the whole town knows his face (blind run 2026-12-28).
+        GameFacts(act="3"),
     ):
         for text in opening(facts):
             assert intro not in text
@@ -1197,3 +1199,13 @@ def test_holding_an_item_up_does_not_put_the_question_just_asked_again() -> None
     )
     shown = prepare(russell, asked, None, facts=facts, showing="Key to Gutter Lane")
     assert shown.suggest is None or "prove to you" not in shown.suggest
+
+
+def test_act_2_options_leave_the_errands_before_the_show_alone() -> None:
+    # Blind run 2026-12-28: in Act 2 the cat asked a stranger where to find cheese, for song
+    # lessons and where the Song Master lives, all of them done before his first show.
+    bunny = load_characters()["bunny-taylor"]
+    prompt = prepare(bunny, Conversation(), None, facts=GameFacts(act="2"))
+    cat = build_cat_options_messages(prompt, npc_line="", fired_ids=())
+    text = "\n".join(str(m["content"]) for m in cat)
+    assert "never ask about them again: a guitar string, herbs" in text

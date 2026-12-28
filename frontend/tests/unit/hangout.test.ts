@@ -81,10 +81,11 @@ describe('domain/hangout', () => {
     }
   });
 
-  it('maps Ozzy flag requirement to his cookie item hint and Kurt sold-out to a qualitative pill', () => {
+  it('says Ozzy wants something brought without naming it, and maps Kurt sold-out to a qualitative pill', () => {
     const state = act2State();
     const ozzyReqs = qualitativeRequirements(content, state, 'ozzy-owlsbourne');
-    expect(ozzyReqs).toContain('Needs Cookie');
+    expect(ozzyReqs).toContain('Wants something you could bring');
+    expect(ozzyReqs.join(' ')).not.toMatch(/cookie/i);
 
     const soldOutState = act2State({
       flags: { 'online-open': true, 'sold-out': true },

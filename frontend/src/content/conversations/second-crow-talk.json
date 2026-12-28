@@ -70,7 +70,7 @@
       "mustSay": [],
       "escalation": [],
       "outcomes": [],
-      "canned": "Edgar Allan Caw sighs: not now. Come back with a song worth hearing.",
+      "canned": "Not now. Come back with a song worth hearing.",
       "turnLimit": 100
     }
   ]

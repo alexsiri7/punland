@@ -149,6 +149,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "The beet cop is talking to the cat at last. You're ready to creep up to his belt, but he'd have to stand still and look the other way. Never spell out the plan.",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "cop-chatty"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ]
     }
   ],
   "goals": [

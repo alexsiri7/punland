@@ -1132,11 +1132,11 @@
     },
     {
       "id": "mem-detectives",
-      "fact": "Paws took off his glasses at Starchy and Husk's office and Husk knew him at once, and all the words to his songs; then he passed out on their rug and woke under a blanket.",
+      "fact": "Paws took off his glasses at Starchy and Husk's office and Husk knew him at once, and all the words to his songs; then he passed out on their rug and woke on their sofa.",
       "memory": {
         "name": "Waking on their rug",
         "model": "character/husk",
-        "reminisce": "I passed out on a detective's rug. A husky put a blanket over me and knew every word of my songs.",
+        "reminisce": "I passed out on a detective's rug. A husky put me on the sofa, and he knew every word of my songs.",
         "line": "Woke on a stranger's rug and he knew all my words",
         "tags": [
           "kindness",
@@ -2006,8 +2006,8 @@
       "answers": [
         "make-page"
       ],
-      "fact": "A band needs a page online so folk can follow it between shows. You don't know if the cat owns a phone — mention only that folks are forever leaving phones behind in the pub's lost and found if he doesn't have one.",
-      "line": "Folk can't follow what they can't find, kid. Get the band online — if you haven't got a phone, half of Punland's left one in my lost and found.",
+      "fact": "A band needs a page online so folk can follow it between shows. You have never made one yourself and don't know how it's done.",
+      "line": "Folk can't follow what they can't find, kid. Get yourself a page online, before they all go home humming somebody else.",
       "effects": [
         {
           "learn": "found-lost-phone"

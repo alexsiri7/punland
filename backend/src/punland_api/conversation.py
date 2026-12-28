@@ -248,6 +248,13 @@ def introduce(protagonist: str | None) -> str | None:
     return INTRODUCE.format(name=protagonist) if protagonist else None
 
 
+def knows_town(act: str | None) -> bool:
+    """Whether the cat is past introducing himself as a newcomer: from Act 3 on the whole town knows
+    his face (blind run 2026-12-28: "Hi, I'm a cat from Literal Village and I want to be a star",
+    to the detectives he had just hired)."""
+    return bool(act and act.split("-")[0] in ("3", "4"))
+
+
 FIRST_MEETING = (
     "This is the first time the cat has ever talked to you: his options greet you as someone new, "
     'never as someone he knows, and never say "again".'
@@ -1656,7 +1663,7 @@ def build_messages(
             system.append(FIRST_MEETING)
             intro = introduce(character.protagonist)
             # Not as Felix: in disguise he is a stranger on purpose.
-            if intro and "incognito-glasses" not in facts.wearing:
+            if intro and "incognito-glasses" not in facts.wearing and not knows_town(facts.act):
                 system.append(intro)
         elif not facts.wearing:
             system.append(MET_BEFORE)
@@ -2113,7 +2120,9 @@ def _cat_story_so_far(facts: GameFacts) -> str | None:
         return (
             "You came alone to Punland from Literal Village, won over the Three Crows, played "
             "your first show, took a bar job at The Three Crows, and are now building your band "
-            "and climbing the Punland Charts for the prime slot."
+            "and climbing the Punland Charts for the prime slot. All of the errands before the "
+            "show are over, so never ask about them again: a guitar string, herbs, an omelette, "
+            "cheese, song lessons or where to find the Song Master."
         )
     if act == "3":
         if facts.flags.get("act3-cleared") or "clear-name" in facts.goals:
@@ -2565,7 +2574,6 @@ def build_cat_options_messages(
                 f'"{ctx.suggest}".'
             )
 
-    is_act4 = bool(ctx.act and (ctx.act == "4" or ctx.act.startswith("4-")))
     if active_scene_notes:
         state_lines.append(
             "### OPTIONS TO WRITE\n"
@@ -2595,7 +2603,10 @@ def build_cat_options_messages(
                     "\n   On this first meeting, the hello introduces you: a fresh take on "
                     f'"Hi, I\'m {ctx.protagonist}, and I want to be a star!" (your name and '
                     "your dream of being a star, in new words, never word for word)."
-                    if ctx.protagonist and not ctx.met and not ctx.disguised_felix and not is_act4
+                    if ctx.protagonist
+                    and not ctx.met
+                    and not ctx.disguised_felix
+                    and not knows_town(ctx.act)
                     else ""
                 )
             )

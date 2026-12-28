@@ -231,7 +231,7 @@ export function createHangoutView(
       const recruitBtn = doc.createElement('button');
       recruitBtn.type = 'button';
       recruitBtn.className = 'hangout-recruit';
-      recruitBtn.textContent = `Recruit on ${selected.instrumentName}`;
+      recruitBtn.textContent = `Recruit on ${selected.instrumentName}${selected.endsDay ? ' (ends day)' : ''}`;
       recruitBtn.addEventListener(
         'click',
         () => {
