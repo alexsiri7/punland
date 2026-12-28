@@ -9,7 +9,7 @@
   },
   "hint": "Shops, a buzzer marked S.M., a busker, and the Co-op further along.",
   "start": {
-    "x": -2.05,
+    "x": -0.5,
     "z": -0.5
   },
   "walkable": [

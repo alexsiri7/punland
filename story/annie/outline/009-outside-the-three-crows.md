@@ -18,7 +18,7 @@ ROOM: Outside The Three Crows · WORLD: street · HINT: Live music below.
 
 * Chalkboard (look at)
 
-- look: CAT: "Live music below." Below what? Oh: downstairs. We didn't have a downstairs in Literal Village.
+- look: CAT: "Open mic. Downstairs." We didn't have a downstairs in Literal Village.
 
 * Down the High Street (walk)
 

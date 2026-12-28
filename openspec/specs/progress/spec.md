@@ -370,7 +370,7 @@ When the player has done nothing (no click, tap or key) for about 45 seconds of 
 - THEN he thinks nothing
 
 ### Requirement: Goals seen while folded
-While the goals panel is folded, a goal added or reached, or a musician joining or leaving the band, SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept.
+While the goals panel is folded, a goal added or reached, or a musician joining or leaving the band, SHALL open it by itself long enough for a reached goal's tick and fade to be seen, and then fold it again, without changing the choice kept. Opened by itself, it SHALL show only what is new, with the goals that is under.
 
 #### Scenario: A goal reached while folded
 - GIVEN the goals panel folded
@@ -388,6 +388,15 @@ While the goals panel is folded, a goal added or reached, or a musician joining 
 - WHEN the first show under it ends Act 1
 - THEN "Play my first show" is ticked and announced as complete
 - AND "Become a star" is neither ticked nor announced as complete, and Act 2 shows it still to reach
+
+### Requirement: Faces before goals
+A conversation that starts SHALL fold an open goals panel, without changing the choice kept, and while one is up what is announced about goals SHALL stand at the foot of the scene, clear of the faces.
+
+#### Scenario: A chat with the panel open
+- GIVEN the goals panel open
+- WHEN the player starts a chat
+- THEN the panel folds to its header
+- AND a goal added in the chat is announced at the foot of the scene
 
 ### Requirement: News in the goals panel
 Something new the player gets SHALL show in the goals panel as a ticked line that fades as a reached goal does: an item going into the inventory ("Got: Map"), and a place coming onto the map ("New on the map: The Three Crows"). The bag SHALL glow with it, and for the map the item that opens it is marked new in the bag until the panel next closes. At most three such lines SHALL show at once, and the same news only once.

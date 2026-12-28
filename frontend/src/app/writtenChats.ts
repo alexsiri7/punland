@@ -1,4 +1,4 @@
-import { ANSWER_PREFIX, CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type CharacterId, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, REFER_PREFIX, type WrittenChats } from '../domain';
+import { ANSWER_PREFIX, CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type CharacterId, type ChatStage, type ChatTopic, chatNow, chatStages, type DialogueTurn, type GameState, type Offer, REFER_PREFIX, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
 import { apply, triggerOf } from '../rules';
 import { alike, covers, retells } from './alike';
@@ -124,10 +124,10 @@ export function writtenChats(
    * with `ask`) and the line it says for it: asked in the chat, like the AI's triggers, so the
    * conversation goes on after it (Alex 2026-12-16: an answer's button ended the talk).
    */
-  const sayingsOf = (character: string) => {
-    const all = session.offers(character).flatMap((offer) => {
+  const sayingsOf = (character: string, at: GameState) => {
+    const all = session.offers(character, at).flatMap((offer) => {
       if (offer.kind !== 'say' || done(character).has(offer.trigger)) return [];
-      const line = triggerOf(session.content, session.state, character, offer.trigger)?.line;
+      const line = triggerOf(session.content, at, character, offer.trigger)?.line;
       return line ? [{ text: offer.text, trigger: offer.trigger, line, gossip: isGossip(session.content, character, offer.trigger) }] : [];
     });
     // Two of them can ask the same in other words (a trigger's `ask` and an open question): one is enough.
@@ -135,14 +135,16 @@ export function writtenChats(
     const repeats = (s: { text: string }, i: number) => [...said, ...all.slice(0, i).map(({ text }) => text)].some((text) => alike(text, s.text));
     return { open: all.filter((s, i) => !repeats(s, i)), folded: all.filter(repeats).map((s) => s.trigger) };
   };
-  const sayings = (character: string) => sayingsOf(character).open;
-  const optionsOf = (character: string, topics: readonly ChatTopic[], stay: boolean) => {
-    const buttons = session.offers(character);
+  const sayings = (character: string) => sayingsOf(character, session.state).open;
+  const optionsOf = (chats: WrittenChats, character: string, stay: boolean, at: GameState) => {
+    const { content } = session;
+    const topics = chatNow(chats, content, at, character)?.topics ?? [];
+    const buttons = session.offers(character, at);
     // What the story answers is offered by the story when it is time, never again as a plain question;
     // a line the cat says by himself is no question at all.
-    const story = storyAsks(session.content, session.state, character);
-    const stored = storedLines(session.content);
-    const open = sayings(character);
+    const story = storyAsks(content, at, character);
+    const stored = storedLines(content);
+    const open = sayingsOf(character, at).open;
     const free = topics.filter((t) => !storyAsk(story, t.ask) && stored.automatic('player', t.ask) === null && !done(character).has(t.ask) && !coveredByOffer(t.ask, buttons));
     // The same question in other words is offered once, and not again once asked: the story's before the chat's, one that gives something before one that only talks.
     const left: ChatTopic[] = [];
@@ -151,11 +153,18 @@ export function writtenChats(
     for (const topic of [...free.filter((t) => t.gives), ...free.filter((t) => !t.gives)]) {
       const story = [...open.map((s) => s.text), ...storyDone(character)].some((text) => covers(text, topic.ask));
       const again = [...asks, ...left.map((t) => t.ask)].some((ask) => alike(ask, topic.ask));
-      if (topic.gives || !(story || again || toldIn(told(character), topic))) left.push(topic);
+      const retold = toldIn(told(character), topic) || left.some((t) => retells(t, topic));
+      if (topic.gives || !(story || again || retold)) left.push(topic);
     }
-    const fresh = left.filter((t) => t.gives || !toldIn(heard(character), t));
-    // With nothing new to ask, a clue can be asked for again.
-    const shown = new Set((fresh.length > 0 || open.length > 0 ? fresh : left).slice(0, CHAT_TOPICS_SHOWN));
+    // Nor is a question he asked at an earlier visit, in other words: the same words with another reply are news.
+    const before = [...heard(character)].map((key) => key.slice(0, key.indexOf('\n')));
+    const asksAgain = (t: ChatTopic) => before.some((ask) => ask !== t.ask && alike(ask, t.ask));
+    const fresh = left.filter((t) => t.gives || !(toldIn(heard(character), t) || asksAgain(t)));
+    // With nothing new to ask, what the character says at this point of the story can be asked for
+    // again, not the colour that always holds (blind run 2026-12-28: the cop told of his name and
+    // the beetroot family at every visit).
+    const current = new Set(chatStages(chats, content, at, character)[0]?.topics.map((t) => t.ask));
+    const shown = new Set((fresh.length > 0 || open.length > 0 ? fresh : left.filter((t) => current.has(t.ask))).slice(0, CHAT_TOPICS_SHOWN));
     offered.set(character, [...shown]);
     return [
       ...open.map((s) => ({ text: s.text, ...(s.gossip && { gossip: true }) })),
@@ -173,17 +182,24 @@ export function writtenChats(
     const find = (at: typeof state) => chatNow(chats, content, at, character)?.topics.find((t) => sameQuestion(t.ask, ask));
     return find(state) ?? find(apply(content, state, { type: 'trigger', character, trigger }).state);
   };
+  /** The state once a topic's gifts are given, which happens as its reply is said, after the turn. */
+  const given = (state: GameState, character: string, topic: ChatTopic | undefined): GameState =>
+    topic?.gives ? apply(session.content, state, { type: 'gifts', character, gives: topic.gives }).state : state;
   const scripted = (line: string, options: DialogueTurn['options'], ended = false): DialogueTurn => ({
     line,
     options,
     ended,
     reason: 'scripted',
   });
-  /** A reply, with what the cat can say next, or none when the reply ends the conversation. */
-  const answer = (line: string, character: string, topics: readonly ChatTopic[], stay: boolean, ends = false): DialogueTurn => {
+  /**
+   * A reply, with what the cat can say next, or none when the reply ends the conversation. What he
+   * can say is read `at` the state the reply leaves: what it set off or gave comes after the turn,
+   * and a question it settles is not to be offered under it.
+   */
+  const answer = (line: string, chats: WrittenChats, character: string, stay: boolean, ends = false, at: GameState = session.state): DialogueTurn => {
     if (ends) return scripted(line, [], true);
-    const { folded } = sayingsOf(character);
-    return { ...scripted(line, optionsOf(character, topics, stay)), ...(folded.length > 0 && { folded }) };
+    const folded = [...new Set([session.state, at].flatMap((state) => sayingsOf(character, state).folded))];
+    return { ...scripted(line, optionsOf(chats, character, stay, at)), ...(folded.length > 0 && { folded }) };
   };
   const wrapped: WrittenChatsBackend = {
     current: () => (loaded ??= load()),
@@ -211,9 +227,9 @@ export function writtenChats(
         told(character).clear();
       }
       // The player speaks first: the character says nothing until something is picked.
-      if (opening) return { ...answer('', character, now.topics, stay === true), silent: true };
+      if (opening) return { ...answer('', chats, character, stay === true), silent: true };
       // An item shown or a trigger set off: the game's own line for it plays (rules `offers`).
-      if (reply === null) return answer('', character, now.topics, stay === true);
+      if (reply === null) return answer('', chats, character, stay === true);
       const saying = sayings(character).find((s) => s.text === reply);
       if (saying) {
         const written = writtenAnswer(chats, character, saying.text, saying.trigger);
@@ -223,15 +239,16 @@ export function writtenChats(
           done(character).add(written.ask);
           hear(character, written);
         }
-        return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
+        const after = given(apply(session.content, session.state, { type: 'trigger', character, trigger: saying.trigger }).state, character, written);
+        return { ...answer(written?.reply ?? saying.line, chats, character, stay === true, written?.ends, after), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
       // The reply before may have moved the story to another stage: a question still on a button is answered all the same.
       const topic = [...now.topics, ...(offered.get(character) ?? [])].find((t) => t.ask === reply);
       // The line the cat walked up with starts the chat: the opening answers it.
-      if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
+      if (!topic) return { ...answer(now.opening, chats, character, stay === true), opened: true };
       done(character).add(topic.ask);
       hear(character, topic);
-      return { ...answer(topic.reply, character, now.topics, stay === true, topic.ends), ...(topic.gives && { gives: topic.gives }) };
+      return { ...answer(topic.reply, chats, character, stay === true, topic.ends, given(session.state, character, topic)), ...(topic.gives && { gives: topic.gives }) };
     },
   };
   // Without the AI the game makes its own songs, news and stories: these answer null when offline.

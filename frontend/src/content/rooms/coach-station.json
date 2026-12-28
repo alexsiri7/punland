@@ -140,6 +140,10 @@
           ],
           "effects": [
             {
+              "say": "It's marked, kid. Three crows, in ink. Even I can't get ink wrong.",
+              "by": "cop"
+            },
+            {
               "talk": "cop"
             }
           ]

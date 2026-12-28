@@ -163,8 +163,9 @@ export class GameSession {
     };
   }
 
-  offers(character: string): Offer[] {
-    return offers(this.content, this.current, character);
+  /** What the game's own buttons offer with a character, now or in another state (`at`). */
+  offers(character: string, at: GameState = this.current): Offer[] {
+    return offers(this.content, at, character);
   }
 
   openQuestions(): Question[] {

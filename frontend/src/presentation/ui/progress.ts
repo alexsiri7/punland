@@ -73,7 +73,9 @@ type Shown = Pick<GameState, 'act' | 'goals' | 'addedGoals'>;
  * are still to reach. The header opens and folds it, and the player's choice is kept per browser
  * (GOALS_OPEN_KEY); with none kept it starts folded on a touch screen and open with a mouse. While
  * it is folded, a goal added or reached opens it by itself for PEEK_MS, so the tick and its fade
- * are seen, and the header flashes; then it folds again, and nothing of that is kept.
+ * are seen, and the header flashes; then it folds again, and nothing of that is kept. Opened by
+ * itself it shows only what is new, each with the goals it is under, so it doesn't stand before the
+ * faces of a chat (blind runs, 2026-12-28); and a chat that starts folds it.
  */
 export function createProgress(doc: Document, session: Session): Progress {
   const { content } = session;
@@ -210,6 +212,15 @@ export function createProgress(doc: Document, session: Session): Progress {
 
   /** The goals reached in the last REACHED_MS, by when. */
   const fresh = new Map<string, number>();
+  /** The goals added in the last PEEK_MS, which a panel opened by itself shows. */
+  const added = new Set<string>();
+  const isNew = (ids: readonly string[]) => {
+    for (const id of ids) added.add(id);
+    setTimeout(() => {
+      for (const id of ids) added.delete(id);
+      render();
+    }, PEEK_MS);
+  };
   /** The act as the panel last knew it: what an act that just ended shows while its last goals fade. */
   const copy = ({ act, goals, addedGoals }: Shown): Shown => ({ act, goals: [...goals], addedGoals: [...addedGoals] });
   let known = copy(session.state);
@@ -232,6 +243,7 @@ export function createProgress(doc: Document, session: Session): Progress {
       label.append(box, goalSvg, ` ${withBandName(goal.name, session.state.bandName)}`);
       const entry = doc.createElement('li');
       entry.classList.toggle('goals-reached', reached);
+      entry.classList.toggle('goals-new', reached || added.has(goal.id));
       // Its fade goes on where it was: the panel is drawn afresh as things change.
       if (at !== undefined) entry.style.animationDelay = `-${Date.now() - at}ms`;
       entry.append(label);
@@ -511,8 +523,20 @@ export function createProgress(doc: Document, session: Session): Progress {
       if (content.weeks) renderBand();
     }
     follow(event as { type: string; goal?: string; act?: string });
-    if (event.type === 'goalAdded') announce(event.goal, 'New objective');
-    else if (event.type === 'goalReached' && !carried(event.goal)) announce(event.goal, 'Objective complete', event.completedBy);
+    // A chat's close-up has its faces where an open panel stands: the panel folds, and the kept choice stays.
+    if (event.type === 'conversationStarted' && open) {
+      open = false;
+      fold();
+    }
+    if (event.type === 'goalAdded') {
+      isNew([event.goal]);
+      announce(event.goal, 'New objective');
+    }
+    if (event.type === 'actStarted') {
+      const act = content.acts.find((a) => a.id === event.act);
+      isNew(act ? goalTree(act).filter((placed) => isGoalOpen(session.state, placed)).map(({ goal }) => goal.id) : []);
+    }
+    if (event.type === 'goalReached' && !carried(event.goal)) announce(event.goal, 'Objective complete', event.completedBy);
     if (event.type === 'weekShowDue') note(event.nudge);
     if (
       [
@@ -538,7 +562,11 @@ export function createProgress(doc: Document, session: Session): Progress {
       renderAsks();
     }
     if (event.type === 'joinedBand' || event.type === 'leftBand') renderBand();
-    if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) peek();
+    if (['goalAdded', 'goalReached', 'actStarted', 'joinedBand', 'leftBand'].includes(event.type)) {
+      if (!peeking) goals.classList.remove('goals-band-news');
+      if (event.type === 'joinedBand' || event.type === 'leftBand') goals.classList.add('goals-band-news');
+      peek();
+    }
   }
   /** The news lines up, by text: the same news again starts its line over rather than adding one. */
   const noted = new Map<string, { entry: HTMLElement; timer: ReturnType<typeof setTimeout> }>();

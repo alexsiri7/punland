@@ -388,10 +388,11 @@ def _pick_option(options: Sequence[Option], selector: str) -> Option | None:
 
 
 def _check_options(options: Sequence[str], line: str, scope: str) -> list[str]:
-    """What every turn's three suggested replies must be: three, different, short, plain."""
+    """What every turn's suggested replies must be: three (or two, where one would only have asked
+    again), different, short, plain."""
     failures: list[str] = []
-    if len(options) != 3:
-        failures.append(f"{scope}: {len(options)} options, not 3")
+    if len(options) not in (2, 3):
+        failures.append(f"{scope}: {len(options)} options, not 2 or 3")
     if len({_norm(o) for o in options}) < len(options):
         failures.append(f"{scope}: options repeat: {list(options)}")
     for option in options:
