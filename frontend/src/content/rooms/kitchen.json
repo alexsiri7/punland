@@ -1266,7 +1266,7 @@
               "say": "Chef. Your omelette."
             },
             {
-              "say": "Right. Let's see what Literal Village calls cooking.",
+              "say": "Right. Let's see what you call cooking.",
               "by": "gordon-ram-sey"
             },
             {
@@ -1359,7 +1359,7 @@
               "learn": "gordon-wants-omelette"
             },
             {
-              "say": "Gordon Ram-sey, head chef. The boss says you want a job. Can you cook?",
+              "say": "The boss says you want a job. Can you cook?",
               "by": "gordon-ram-sey"
             },
             {
@@ -1383,6 +1383,19 @@
             {
               "set": "chef-briefed",
               "to": true
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "converse": "gordon-act1"
             }
           ]
         },

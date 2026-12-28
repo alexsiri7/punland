@@ -19,6 +19,7 @@ import {
   skipLines,
   startOutsidePub,
   stubDialogue,
+  talkTo,
 } from './play';
 
 // Acceptance tests for the scenes spec's "Dev mode": the e2e build is a local build, which has
@@ -232,8 +233,8 @@ test('Having a chat again', async ({ page }) => {
       debug: { brief: '', offered: [], settled: null, done: false, by_model: true, before: { history: [], memories: [`turn ${turns}`] } },
     };
   });
-  await page.goto('/');
-  await page.getByRole('button', { name: 'New game' }).click();
+  // Someone whose chat the AI improvises, waiting in the coach station.
+  await arrive(page);
   await page.getByRole('button', { name: /^Dev mode/ }).click({ timeout: 30_000 });
   const again = page.getByRole('button', { name: /Replay chat/ });
   await expect(again).toBeDisabled();
@@ -244,6 +245,7 @@ test('Having a chat again', async ({ page }) => {
       if (!(await said.isVisible())) await page.keyboard.press('.');
       await expect(said).toBeVisible({ timeout: 500 });
     }).toPass({ timeout: 60_000 });
+  await talkTo(page, /^tina turnip$/i);
   await answered(1);
   await conversation(page).getByRole('button', { name: /I am going to be a star/ }).click();
   await answered(2);
@@ -252,7 +254,7 @@ test('Having a chat again', async ({ page }) => {
   await again.click();
   await answered(3);
   await expect(conversation(page)).not.toContainText(/Answer number [12]/);
-  expect(restored).toEqual([expect.objectContaining({ character: 'cop', conversation: { history: [], memories: ['turn 1'] } })]);
+  expect(restored).toEqual([expect.objectContaining({ character: 'tina-turnip', conversation: { history: [], memories: ['turn 1'] } })]);
   await page.screenshot({ path: 'test-results/dev-replay-chat-after.png' });
 });
 

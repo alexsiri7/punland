@@ -777,16 +777,15 @@
           "when": [
             {
               "act": "1"
-            },
-            {
-              "not": {
-                "flag": "crows-explained"
-              }
             }
           ],
           "effects": [
             {
-              "converse": "sheryl-caw-intro"
+              "set": "talked-sheryl-caw",
+              "to": true
+            },
+            {
+              "converse": "sheryl-caw-act1"
             }
           ]
         },
@@ -912,16 +911,15 @@
           "when": [
             {
               "act": "1"
-            },
-            {
-              "not": {
-                "flag": "crows-explained"
-              }
             }
           ],
           "effects": [
             {
-              "converse": "second-crow-intro"
+              "set": "talked-second-crow",
+              "to": true
+            },
+            {
+              "converse": "second-crow-act1"
             }
           ]
         },
@@ -1068,16 +1066,15 @@
           "when": [
             {
               "act": "1"
-            },
-            {
-              "not": {
-                "flag": "crows-explained"
-              }
             }
           ],
           "effects": [
             {
-              "converse": "third-crow-intro"
+              "set": "talked-third-crow",
+              "to": true
+            },
+            {
+              "converse": "third-crow-act1"
             }
           ]
         },

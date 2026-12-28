@@ -18,11 +18,11 @@ import {
   inventoryItem,
   lighthouse,
   newGame,
+  pick,
   playerPosition,
   type Save,
   seedSave,
   serveBundle,
-  skipCrowsExplaining,
   talkTo,
   skipLines,
   startOutsidePub,
@@ -44,21 +44,6 @@ import {
 test.use({ actionTimeout: 5_000 });
 
 const STATS = content.newStats;
-
-/** Chats with the bartender until she sets off `trigger` (dialogue spec, "Objectives and triggers"), then leaves. */
-async function fireTrigger(page: Page, character: RegExp, trigger: string): Promise<void> {
-  await stubDialogue(page, (body) => ({
-    line: body.reply ? 'Fine, you win.' : '',
-    options: [{ text: 'Go on.' }],
-    ended: false,
-    ...(body.reply ? { fired: trigger } : {}),
-  }));
-  await clickHotspot(page, character);
-  // The walk round to the bar in the 27 m pub, and the close-up, before the conversation opens.
-  await conversation(page).getByRole('button', { name: 'Go on.' }).click({ timeout: 20_000 });
-  await expect(conversation(page)).toContainText('Fine, you win.');
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
-}
 
 async function statValues(page: Page): Promise<string[]> {
   return stats(page).getByRole('listitem').allTextContents();
@@ -154,8 +139,10 @@ test('A stat changes', async ({ page }) => {
     await expect(stats(page).getByRole('listitem').filter({ hasText: name })).toBeVisible();
   }
   const before = await statValues(page);
-  await fireTrigger(page, /^Mr P\. Ano$/, 'mended-guitar');
-  await expect.poll(() => statValues(page)).not.toEqual(before);
+  await clickHotspot(page, /^Mr P\. Ano$/);
+  await pick(page, /here's the twenty Punds/i);
+  // Paid as he thanks him, once the lines before are said.
+  await expect.poll(() => statValues(page), { timeout: 30_000 }).not.toEqual(before);
   const after = await statValues(page);
 
   await page.goto('/');
@@ -204,13 +191,6 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('first-show'))).toHaveCount(0);
   await expect(goals).toHaveCount(2);
 
-  // Sheryl Caw tells him all three must agree (her trigger, the AI's judgement).
-  await stubDialogue(page, (body) => ({
-    line: 'Caw?',
-    options: [],
-    ended: false,
-    ...(body.character === 'sheryl-caw' ? { fired: 'explained-rules' } : {}),
-  }));
   await toOutsidePub(page);
   await enterPub(page);
   await expectReached(page, 'go-crows');
@@ -218,14 +198,15 @@ test("Act 1's goals", async ({ page }) => {
   await expect(goal(page, goalNamed('go-crows'))).toHaveCount(0);
   await expect(goals).toHaveCount(3);
   await talkTo(page, content.sherylCaw);
-  await skipCrowsExplaining(page);
-  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  // Sheryl Caw tells him all three must agree, once he asks how playing here works.
+  await pick(page, /I'd like to play here/i);
+  await expect(conversation(page)).toContainText('All three of us have to say yes', { timeout: 15_000 });
   await expectReached(page, 'meet-crows');
   // The three crows' goals show. Sheryl Caw's own condition shows once she has seen the broken
   // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
   // her once the guitar is fixed, and the other crows' conditions once each asks.
   for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell']) {
-    await expect(goal(page, goalNamed(id))).not.toBeChecked();
+    await expect(goal(page, goalNamed(id))).not.toBeChecked({ timeout: 20_000 });
   }
   for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here', 'meet-crows']) {
     await expect(goal(page, goalNamed(id))).toHaveCount(0);
@@ -370,40 +351,41 @@ test('A song of his own', async ({ page }) => {
 });
 
 test('Someone who lives here', async ({ page }) => {
-  // Requirement: Act 1: the first show. Asked to play, the third crow says he won't vouch for a
-  // tourist, which adds his condition (dialogue spec, "Objectives and triggers"); shown the
+  // Requirement: Act 1: the first show. Asked for his yes, the third crow wants a proper
+  // local, which adds his condition (dialogue spec, "Act 1 conversations"); shown the
   // Mayor's approval once the cat has a job and a room in town, he vouches for him.
-  await seedSave(page, {
+  const settled: Save = {
     room: 'pub',
     act: '1',
-    goals: ['arrival', 'go-crows', 'meet-crows', 'get-approval', 'do-chores', 'hired', 'get-job', 'get-address'],
+    goals: ['arrival', 'go-crows', 'meet-crows', 'do-chores', 'hired', 'get-job', 'get-address'],
     addedGoals: content.act1Added,
     stats: STATS,
     flags: { 'mayor-lead': true, 'crows-explained': true, 'room-rented': true, 'job-offered': true, 'milk-served': true },
+    inventory: { items: ['guitar', 'gutter-lane-key'], pickedUp: [] },
+  };
+  await seedSave(page, settled);
+  await continueGame(page);
+  await talkTo(page, content.thirdCrow);
+  await pick(page, /have you always lived in Punland/i);
+  await expect(conversation(page)).toContainText('Born here. Never left.');
+  // He asks for his condition only once the cat asks for his yes.
+  await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
+  await pick(page, /that's commitment/i);
+  await pick(page, /what do I need to do to get your yes/i);
+  await expect(conversation(page)).toContainText('you need to be a proper local');
+  // Added once he has said it all.
+  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
+  await pick(page, /I'll find someone/i);
+  await pick(page, /get back to your stool/i);
+  await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
+  await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
+  await seedSave(page, {
+    ...settled,
+    goals: [...settled.goals, 'get-approval'],
+    addedGoals: [...content.act1Added, 'lives-here', 'get-approval'],
     inventory: { items: ['guitar', 'mayors-approval', 'gutter-lane-key'], pickedUp: [] },
   });
   await continueGame(page);
-  await stubDialogue(page, (body) => {
-    if (body.reply !== null) {
-      return {
-        line: "I don't vouch for tourists. Prove you live here.",
-        options: [{ text: 'Okay.' }],
-        ended: false,
-        fired: 'asked-for-proof',
-      };
-    }
-    return { line: 'Tourists. Everywhere.', options: [{ text: 'Can I play?' }], ended: false };
-  });
-  await talkTo(page, content.thirdCrow);
-  await expect(conversation(page)).toContainText('Tourists. Everywhere.', { timeout: 15_000 });
-  // He asks for his condition only once the cat asks to play.
-  await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
-  await conversation(page).getByRole('textbox').fill('Can I play on your stage?');
-  await conversation(page).getByRole('textbox').press('Enter');
-  await expect(conversation(page)).toContainText('Prove you live here.');
-  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
-  await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await useItemOn(page, content.mayorsApproval, content.thirdCrow);
   await expectReached(page, 'convince-russell');
   await expect(game(page)).toHaveAttribute('data-say', /vouch(es)? for you/i);

@@ -339,6 +339,53 @@ function effectsSetFlag(effects: readonly Effect[], flag: string): boolean {
   return flat.some((e) => 'set' in e && e.set === flag && e.to === true);
 }
 
+/**
+ * What starting `conversation` can come to as things stand: the effects of its action nodes, and the
+ * improvisations it opens as `talk`s, down every option and branch whose conditions hold now.
+ */
+function conversationEffects(content: Content, state: GameState, conversation: string, at?: string): Effect[] {
+  const out: Effect[] = [];
+  const seen = new Set<string>();
+  const visit = (id: string, from: string | undefined): void => {
+    const graph = Object.hasOwn(content.conversations, id) ? content.conversations[id] : undefined;
+    if (!graph) return;
+    const queue: (string | null)[] = [from ?? graph.entry];
+    while (queue.length > 0) {
+      const nodeId = queue.shift();
+      if (nodeId == null || seen.has(`${id}/${nodeId}`) || !Object.hasOwn(graph.nodes, nodeId)) continue;
+      seen.add(`${id}/${nodeId}`);
+      const node = graph.nodes[nodeId]!;
+      if (node.type === 'choice') queue.push(...node.options.filter((o) => allHold(content, state, o.when)).map((o) => o.next));
+      else if (node.type === 'branch') queue.push(allHold(content, state, node.if) ? node.then : node.else);
+      else if (node.type === 'improv') out.push({ talk: graph.character });
+      else {
+        if (node.type === 'action') {
+          for (const effect of node.effects) {
+            out.push(effect);
+            if ('converse' in effect) visit(effect.converse, effect.at);
+          }
+        }
+        queue.push(node.next);
+      }
+    }
+  };
+  visit(conversation, at);
+  return out;
+}
+
+/** Whether `effects` give what one of `knowledgeIds` would tell, not known yet: the item itself, or a flag it sets that isn't set. */
+function effectsTellAny(content: Content, state: GameState, effects: readonly Effect[], knowledgeIds: ReadonlySet<string>): boolean {
+  return [...knowledgeIds].some((id) => {
+    if ((state.known ?? []).includes(id)) return false;
+    const told: Effect[] = [];
+    collectEffects(content.knowledge[id]?.effects ?? [], told);
+    return (
+      effects.some((e) => 'learn' in e && e.learn === id) ||
+      told.some((e) => 'set' in e && e.to === true && !state.flags[e.set] && effectsSetFlag(effects, e.set))
+    );
+  });
+}
+
 function hotspotMatches(
   content: Content,
   state: GameState,
@@ -351,14 +398,18 @@ function hotspotMatches(
 ): boolean {
   if (!isPresentIn(content, state, h) || isExitHotspot(h)) return false;
   for (const inter of firstEnabledInteractions(content, state, h)) {
-    if (effectsAdvanceGoal(inter.effects, goalIds)) return true;
-    if (includePickups && effectsGiveAny(inter.effects, wantedItems)) return true;
+    // A written conversation counts by what it can come to now, not only by the interaction's own effects.
+    const chat = inter.effects.flatMap((e) => ('converse' in e ? conversationEffects(content, state, e.converse, e.at) : []));
+    const effects = [...inter.effects, ...chat];
+    if (effectsAdvanceGoal(effects, goalIds)) return true;
+    if (includePickups && effectsGiveAny(effects, wantedItems)) return true;
+    if (!includePickups && effectsTellAny(content, state, chat, knowledgeIds)) return true;
     if (unlockFlags && unlockFlags.size > 0) {
       for (const flag of unlockFlags) {
-        if (effectsSetFlag(inter.effects, flag)) return true;
+        if (effectsSetFlag(effects, flag)) return true;
       }
     }
-    for (const ef of inter.effects) {
+    for (const ef of effects) {
       if (
         'talk' in ef &&
         characterHelps(content, state, ef.talk, goalIds, wantedItems, knowledgeIds, includePickups)

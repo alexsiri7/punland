@@ -978,6 +978,19 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "converse": "bob-marrow-act1"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "bob-marrow"

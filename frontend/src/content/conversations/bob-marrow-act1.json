@@ -1,0 +1,410 @@
+{
+  "id": "bob-marrow-act1",
+  "character": "bob-marrow",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Got my permit and a working guitar. Ready to jam?",
+          "when": [
+            {
+              "has": "guitar"
+            },
+            {
+              "has": "busking-permit"
+            },
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "next": "jam-go"
+        },
+        {
+          "text": "Mind if I busk here with you?",
+          "when": [
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            },
+            {
+              "any": [
+                {
+                  "not": {
+                    "has": "guitar"
+                  }
+                },
+                {
+                  "not": {
+                    "has": "busking-permit"
+                  }
+                }
+              ]
+            }
+          ],
+          "next": "busk-ask"
+        },
+        {
+          "text": "Is that basil growing out of your head?",
+          "when": [
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "next": "herbs-1"
+        },
+        {
+          "text": "Making much in the case today?",
+          "when": [
+            {
+              "not": {
+                "flag": "busked-with-bob"
+              }
+            }
+          ],
+          "next": "coins-1"
+        },
+        {
+          "text": "Excuse me, are you a long-standing citizen?",
+          "when": [
+            {
+              "shown": "lives-here"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "next": "long-standing"
+        },
+        {
+          "text": "The chef loved those herbs.",
+          "when": [
+            {
+              "flag": "busked-with-bob"
+            },
+            {
+              "goal": "cook-for-chef"
+            }
+          ],
+          "next": "after-cooked"
+        },
+        {
+          "text": "Good playing with you.",
+          "when": [
+            {
+              "flag": "busked-with-bob"
+            }
+          ],
+          "next": "after-jam"
+        },
+        {
+          "text": "See you around.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "busk-ask",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "flag": "mayor-lead"
+          }
+        }
+      ],
+      "then": "busk-permit-1",
+      "else": "busk-already-marked"
+    },
+    {
+      "id": "busk-permit-1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Easy, brother. Music is free, the breeze is free — the pavement requires a busking permit from City Hall.",
+      "next": "busk-permit-c1"
+    },
+    {
+      "id": "busk-permit-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "That doesn't sound very free.",
+          "next": "busk-permit-push"
+        },
+        {
+          "text": "Where's City Hall?",
+          "next": "busk-permit-mark"
+        }
+      ]
+    },
+    {
+      "id": "busk-permit-push",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "One love, brother, and one very strict council inspector. Let me mark City Hall on your map.",
+      "next": "busk-permit-mark"
+    },
+    {
+      "id": "busk-permit-mark",
+      "type": "action",
+      "effects": [
+        {
+          "set": "mayor-lead",
+          "to": true
+        },
+        {
+          "say": "He marked City Hall on my map."
+        }
+      ],
+      "next": "busk-guitar-check"
+    },
+    {
+      "id": "busk-guitar-check",
+      "type": "branch",
+      "if": [
+        {
+          "has": "guitar"
+        }
+      ],
+      "then": "busk-has-guitar",
+      "else": "busk-no-guitar"
+    },
+    {
+      "id": "busk-has-guitar",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Bring that permit back and we'll play a tune together, brother.",
+      "next": "start"
+    },
+    {
+      "id": "busk-no-guitar",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Get your permit and a guitar that plays, brother, and the pitch beside me is yours.",
+      "next": "start"
+    },
+    {
+      "id": "busk-already-marked",
+      "type": "branch",
+      "if": [
+        {
+          "has": "busking-permit"
+        }
+      ],
+      "then": "busk-need-guitar",
+      "else": "busk-still-no-permit"
+    },
+    {
+      "id": "busk-still-no-permit",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Not without a busking permit from City Hall, brother. Peace and love don't cover a council fine.",
+      "next": "start"
+    },
+    {
+      "id": "busk-need-guitar",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Permit's in order, brother — just need a guitar that actually plays.",
+      "next": "start"
+    },
+    {
+      "id": "herbs-1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Basil, thyme, a little mint. All natural, brother.",
+      "next": "herbs-learn"
+    },
+    {
+      "id": "herbs-learn",
+      "type": "action",
+      "effects": [
+        {
+          "learn": "bob-grows-herbs"
+        }
+      ],
+      "next": "herbs-c1"
+    },
+    {
+      "id": "herbs-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do you sell them?",
+          "next": "herbs-2"
+        },
+        {
+          "text": "Right. Carry on.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "herbs-2",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "You can't put a price on nature, brother. Though I do keep an eye on the market rate.",
+      "next": "herbs-c2"
+    },
+    {
+      "id": "herbs-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Could I just have a sprig?",
+          "next": "herbs-3"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "herbs-3",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "I don't trim for strangers, brother. Make some music with me first, then we'll see what the universe provides.",
+      "next": "start"
+    },
+    {
+      "id": "coins-1",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Money's just metal, brother. Though the copper ones do weigh the case down nicely.",
+      "next": "coins-c1"
+    },
+    {
+      "id": "coins-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Sounds like you're counting them.",
+          "next": "coins-2"
+        },
+        {
+          "text": "Good luck with the metal.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "coins-2",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Never counting, brother. Just keeping track of the vibrations. Fourteen Punds' worth so far.",
+      "next": "start"
+    },
+    {
+      "id": "long-standing",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Long-growing, brother. Mostly sideways.",
+      "next": "long-standing-c1"
+    },
+    {
+      "id": "long-standing-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I meant someone who's been in Punland a long time.",
+          "next": "long-standing-2"
+        },
+        {
+          "text": "Never mind.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "long-standing-2",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Time's an illusion, brother. Also my lease is month-to-month.",
+      "next": "start"
+    },
+    {
+      "id": "jam-go",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Permit and all! Go on then, brother. Let me hear her.",
+      "next": "jam-effects"
+    },
+    {
+      "id": "jam-effects",
+      "type": "action",
+      "effects": [
+        {
+          "closeChat": true
+        },
+        {
+          "learn": "bob-grows-herbs"
+        },
+        {
+          "set": "busked-with-bob",
+          "to": true
+        },
+        {
+          "hold": "guitar"
+        },
+        {
+          "perform": "strum"
+        },
+        {
+          "say": "Now that's a sound! A cat and a marrow, jamming on the High Street.",
+          "by": "bob-marrow"
+        },
+        {
+          "wait": 1500
+        },
+        {
+          "perform": null
+        },
+        {
+          "putAway": true
+        },
+        {
+          "say": "A few coins land in the case. The marrow's grinning from rind to rind."
+        },
+        {
+          "say": "You've got it, little cat. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
+          "by": "bob-marrow"
+        },
+        {
+          "give": "herbs"
+        },
+        {
+          "changeStat": "money",
+          "by": 3
+        },
+        {
+          "say": "Fresh herbs! I'm not asking where on him they grew."
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "after-cooked",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "One love, brother. Good herbs, good groove — never fails.",
+      "next": "start"
+    },
+    {
+      "id": "after-jam",
+      "type": "line",
+      "speaker": "bob-marrow",
+      "text": "Any time, brother. Street's always better with two guitars. And two open cases.",
+      "next": "start"
+    }
+  ]
+}

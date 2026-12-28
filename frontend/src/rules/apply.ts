@@ -1383,6 +1383,16 @@ function held(before: readonly Effect[], onReach: readonly Effect[]): number | n
 }
 
 /**
+ * `effects` with the rest of a chat with `character` left out: one of its nodes took
+ * the player to another room (the last crow's yes leads down to the Holding Pen), and the chat ended there.
+ */
+function withoutChat(content: Content, effects: readonly Effect[], character: string): readonly Effect[] {
+  return effects.filter(
+    (e) => !('converse' in e && e.at !== undefined && e.play === 'chat' && content.conversations[e.converse]?.character === character),
+  );
+}
+
+/**
  * A conversation's node, from a `converse` (docs/CONVERSATIONS.md): the panel opens with its
  * character, and the effects that play the node come back, ending in the next node's `converse`;
  * or a choice is offered (`choiceOffered`), for the player to pick from. Null for a conversation
@@ -1452,7 +1462,9 @@ function converse(
         character: conversation.character,
         options: options.map((o) => withBandName(o.text, state.bandName)),
       });
-      return { state: next, choice: node.id, play: mode };
+      // An item shown to open the chat has no part in written replies: it isn't kept for the next talk.
+      const { showing: _, ...offered } = next;
+      return { state: offered, choice: node.id, play: mode };
     }
     default:
       return node satisfies never;
@@ -2751,9 +2763,10 @@ function runEffects(
       // Entering a room plays its cutscene, after the rest of these effects.
       const gone = run(content, next, effect, hotspot, events);
       const cutscene = gone.room === next.room ? undefined : beginning(content, gone);
-      if (cutscene) {
-        const rest = [...effects.slice(i + 1), ...paced(cutscene.effects)];
-        return runEffects(content, settle(content, before, gone, events, room), rest, null, events, entered + 1);
+      const after = effects.slice(i + 1);
+      const rest = gone.room !== next.room && next.chat !== undefined ? withoutChat(content, after, next.chat) : after;
+      if (cutscene || rest.length < after.length) {
+        return runEffects(content, settle(content, before, gone, events, room), [...rest, ...paced(cutscene?.effects ?? [])], null, events, entered + 1);
       }
       next = gone;
       continue;

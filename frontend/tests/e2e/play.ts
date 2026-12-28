@@ -320,6 +320,12 @@ export const ARRIVAL: readonly string[] = arrival.effects.flatMap((effect: { say
   'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
 );
 
+/** What the cop answers as the Arrival's chat with him opens: the written conversation's line it starts at. */
+export const ARRIVAL_ANSWER: string = (() => {
+  const chat = arrival.effects.find((effect) => 'converse' in effect) as unknown as { converse: string; at: string };
+  return contentFile(`conversations/${chat.converse}.json`).nodes.find((n: { id: string }) => n.id === chat.at).text;
+})();
+
 /**
  * Where the Arrival's own scripted moves leave the player once it ends, regardless of any click
  * during it: its last move of the player, to the cop.
@@ -385,15 +391,14 @@ export async function arrive(page: Page): Promise<void> {
  * sets off the cop's trigger without the AI (dialogue spec, "Triggers without the AI"): he marks it.
  */
 export async function toOutsidePub(page: Page): Promise<void> {
-  // Fresh off the coach the cop's chat is open, and without the AI it offers the cat's goal:
-  // asked where the musicians play, he names The Three Crows (`crows-named`). Then he's left.
-  // Only while finding out where musicians play is open: the chat's first turn comes a moment after it opens.
-  const ask = conversation(page).getByRole('button', { name: /where do the musicians play/i });
+  // Fresh off the coach the cop's chat is open, a written one: asked where the musicians play, he
+  // names The Three Crows (`crows-named`). Then the cat moves along.
+  // Only while finding out where musicians play is open.
   if (await goal(page, /^find out where musicians play$/i).count()) {
-    await ask.click({ timeout: 30_000 });
+    await pick(page, /where do the musicians play/i);
     await expect(goal(page, /^find the way to the three crows$/i)).toBeAttached({ timeout: 20_000 });
-    const leave = conversation(page).getByRole('button', { name: 'Leave' });
-    if (await leave.isVisible()) await leave.click();
+    await pick(page, /move along/i);
+    await expect(conversation(page)).toBeHidden({ timeout: 20_000 });
     await skipLines(page);
   }
   if ((await hotspot(page, content.mapStand).count()) > 0) {
@@ -539,6 +544,14 @@ export async function talkTo(page: Page, name: string | RegExp): Promise<void> {
   await hotspot(page, name).dispatchEvent('click');
 }
 
+/**
+ * Picks a reply of the chat that is open, a written one's too (docs/CONVERSATIONS.md): it is offered
+ * once the lines before it have been said.
+ */
+export async function pick(page: Page, reply: RegExp): Promise<void> {
+  await conversation(page).getByRole('button', { name: reply }).click({ timeout: 45_000 });
+}
+
 /** Waits until the page has drawn `count` more animation frames. */
 async function frames(page: Page, count: number): Promise<void> {
   await page.evaluate(
@@ -610,17 +623,6 @@ export async function skipLines(page: Page): Promise<void> {
   }
   await expect(game(page)).toHaveAttribute('data-say', '');
   await page.waitForTimeout(1_500);
-}
-
-/**
- * Skips any lines up as a first talk with one of the Three Crows opens. The crows now explain that
- * all three must agree in the conversation itself (Sheryl's `explained-rules` trigger), not in a
- * cutscene before it, so there is usually nothing to skip.
- */
-export async function skipCrowsExplaining(page: Page): Promise<void> {
-  const busy =
-    (await game(page).getAttribute('data-say')) !== '' || (await game(page).getAttribute('data-cue')) === 'on';
-  if (busy) await skipLines(page);
 }
 
 /** The colour the canvas shows at scene pixels, read from a 1 x 1 screenshot. */

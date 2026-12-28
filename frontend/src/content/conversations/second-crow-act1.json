@@ -1,0 +1,362 @@
+{
+  "id": "second-crow-act1",
+  "character": "second-crow",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd like to play here. How does it work?",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "next": "rules-1"
+        },
+        {
+          "text": "I've got an original song. Want to hear it?",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "has": "master-song"
+            },
+            {
+              "not": {
+                "goal": "own-song"
+              }
+            }
+          ],
+          "next": "play-song-1"
+        },
+        {
+          "text": "What do I need to do to get your yes?",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "not": {
+                "goal": "own-song"
+              }
+            },
+            {
+              "not": {
+                "has": "master-song"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "Are you the raven from that poem?",
+          "next": "raven-1"
+        },
+        {
+          "text": "Are you writing something?",
+          "next": "poem-1"
+        },
+        {
+          "text": "Excuse me, are you a long-standing citizen?",
+          "when": [
+            {
+              "shown": "lives-here"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "next": "long-standing-1"
+        },
+        {
+          "text": "Still standing by your yes?",
+          "when": [
+            {
+              "goal": "own-song"
+            }
+          ],
+          "next": "after-yes"
+        },
+        {
+          "text": "I'll leave you to your gloom.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "rules-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "All three of us must agree before anyone plays: me, Edgar Allan Caw, Sheryl Caw, and Russell Caw. It rarely ends well.",
+      "next": "rules-action"
+    },
+    {
+      "id": "rules-action",
+      "type": "action",
+      "effects": [
+        {
+          "set": "talked-second-crow",
+          "to": true
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "learn": "mem-crows"
+        }
+      ],
+      "next": "rules-c1"
+    },
+    {
+      "id": "rules-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What does it take to get your yes?",
+          "when": [
+            {
+              "not": {
+                "has": "master-song"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "I've got an original song for you.",
+          "when": [
+            {
+              "has": "master-song"
+            },
+            {
+              "not": {
+                "goal": "own-song"
+              }
+            }
+          ],
+          "next": "play-song-1"
+        },
+        {
+          "text": "Encouraging.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "ask-vote-branch",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "shown": "own-song"
+          }
+        }
+      ],
+      "then": "ask-vote-1",
+      "else": "ask-vote-already"
+    },
+    {
+      "id": "ask-vote-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Bring me an original song — not a cover, not the radio. Something nobody in this pub has heard before.",
+      "next": "ask-vote-action"
+    },
+    {
+      "id": "ask-vote-action",
+      "type": "action",
+      "effects": [
+        {
+          "addGoal": "own-song"
+        }
+      ],
+      "next": "ask-vote-c1"
+    },
+    {
+      "id": "ask-vote-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What's wrong with covers?",
+          "next": "ask-vote-2"
+        },
+        {
+          "text": "I'll bring you one.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "ask-vote-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "I hear the same four chords every night from this booth. Even despair deserves a fresh chorus.",
+      "next": "start"
+    },
+    {
+      "id": "ask-vote-already",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "An original song. Not a promise, not a hum — sing me something new.",
+      "next": "start"
+    },
+    {
+      "id": "play-song-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "This is... original. Never heard a bar of it before.",
+      "next": "play-song-paws"
+    },
+    {
+      "id": "play-song-paws",
+      "type": "line",
+      "speaker": "player",
+      "text": "Thank you. All mine. Every note.",
+      "next": "play-song-2"
+    },
+    {
+      "id": "play-song-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Annoyingly good, actually. You have my yes.",
+      "next": "play-song-action"
+    },
+    {
+      "id": "play-song-action",
+      "type": "action",
+      "effects": [
+        {
+          "sound": "sfx/crowd-clap"
+        },
+        {
+          "reachGoal": "own-song"
+        }
+      ],
+      "next": "start"
+    },
+    {
+      "id": "raven-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "That was a raven. I am a crow. Entirely different silhouette.",
+      "next": "raven-c1"
+    },
+    {
+      "id": "raven-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "You're wearing a bow tie in a dark booth.",
+          "next": "raven-2"
+        },
+        {
+          "text": "My mistake.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "raven-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Dignity is not a crime, cat. Now please stop looking at my beak like it's going to say nevermore.",
+      "next": "start"
+    },
+    {
+      "id": "poem-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "An epic about this pub. Seven years in the drafting.",
+      "next": "poem-c1"
+    },
+    {
+      "id": "poem-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Can I read a line?",
+          "next": "poem-2"
+        },
+        {
+          "text": "Sounds ambitious.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "poem-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Certainly not. It isn't ready for the public.",
+      "next": "poem-c2"
+    },
+    {
+      "id": "poem-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How many lines is it so far?",
+          "next": "poem-3"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "poem-3",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Four. And a very strong title.",
+      "next": "start"
+    },
+    {
+      "id": "long-standing-1",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "I have been sitting in this booth since the floorboards were young. Standing is for optimists.",
+      "next": "long-standing-c1"
+    },
+    {
+      "id": "long-standing-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I meant someone who's lived in Punland a long time.",
+          "next": "long-standing-2"
+        },
+        {
+          "text": "Never mind.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "long-standing-2",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "Russell wants someone outside this family. Ask the town, not the booth.",
+      "next": "start"
+    },
+    {
+      "id": "after-yes",
+      "type": "line",
+      "speaker": "second-crow",
+      "text": "My yes stands. Try not to make it sound cheerful on stage.",
+      "next": "start"
+    }
+  ]
+}

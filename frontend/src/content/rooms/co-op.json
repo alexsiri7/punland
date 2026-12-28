@@ -1196,47 +1196,11 @@
           "when": [
             {
               "act": "1"
-            },
-            {
-              "goal": "hired"
-            },
-            {
-              "not": {
-                "flag": "room-rented"
-              }
             }
           ],
           "effects": [
             {
-              "say": "I've come about a room."
-            },
-            {
-              "say": "Hello. Is it rent you're looking for? I can see it in your eyes.",
-              "by": "landlord"
-            },
-            {
-              "say": "I work behind the bar at The Three Crows now."
-            },
-            {
-              "say": "A working cat. Then the room on Gutter Lane is yours: small, damp, and all night long it's quiet. Mostly.",
-              "by": "landlord"
-            },
-            {
-              "say": "Rent comes out of your wages. Here's the key. And don't touch the boiler.",
-              "by": "landlord"
-            },
-            {
-              "give": "gutter-lane-key"
-            },
-            {
-              "set": "room-rented",
-              "to": true
-            },
-            {
-              "say": "A key. In Punland. I've got an address!"
-            },
-            {
-              "reachGoal": "get-address"
+              "converse": "landlord-act1"
             }
           ]
         },

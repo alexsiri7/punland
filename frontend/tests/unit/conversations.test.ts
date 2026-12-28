@@ -104,6 +104,19 @@ describe('a conversation', () => {
     expect(state.chat).toBeUndefined();
   });
 
+  it('ends where a node takes the player to another room', () => {
+    const c = given({
+      ...INTRO,
+      nodes: INTRO.nodes.map((n) => (n.id === 'job' ? { ...n, effects: [{ goTo: 'street' }] } : n)),
+    });
+    const offered = play(c, inPub(c), [look]).state;
+    const { state, events } = play(c, offered, [{ type: 'choose', option: 0 }]);
+    expect(state.room).toBe('street');
+    expect(lines(events)).not.toContain('player: Thanks!');
+    expect(state.chat).toBeUndefined();
+    expect(state.choosing).toBeUndefined();
+  });
+
   it('ends at a choice with no option to offer', () => {
     const c = given({ ...INTRO, entry: 'ask', nodes: INTRO.nodes.map((n) => (n.id === 'ask' ? { ...n, options: [n.options![2]] } : n)) });
     const { state, events } = play(c, inPub(c), [look]);

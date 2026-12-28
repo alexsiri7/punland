@@ -16,12 +16,15 @@ import {
   walkSpace,
 } from '../../src/domain';
 import { apply, isPresent } from '../../src/rules';
+import { type Step, commandOf, repliesNow, reply } from './support/chat';
 
 // Act 1's opening as the story has it (story/CANON.md, #116): the Arrival in the coach station,
 // the map stand, and the map, played through the rules on the real content.
 
 const content = loadContent();
 const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
+/** Picks a reply of the written conversation going on. */
+const say = (text: RegExp): Step => reply(content, text);
 const leave: Command = { type: 'leave' };
 /** Takes a free map and has the cop mark The Three Crows on it: what the road up to the pub needs. */
 const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'map' }, activate('cop')];
@@ -29,10 +32,10 @@ const markedMap: Command[] = [activate('map-stand'), { type: 'select', item: 'ma
 const useMap: Command = { type: 'useItem', item: 'map' };
 
 /** Applies each command, ticking after each until the player stands still and no wait is left. */
-function play(state: GameState, commands: readonly Command[]): { state: GameState; events: GameEvent[] } {
+function play(state: GameState, commands: readonly Step[]): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   for (const command of commands) {
-    let step = apply(content, state, command);
+    let step = apply(content, state, commandOf(command, state));
     events.push(...step.events);
     while (step.state.walk || step.state.cue) {
       step = apply(content, step.state, { type: 'tick', dtMs: 50 });
@@ -57,9 +60,12 @@ const present = (state: GameState, id: string) =>
 describe('the coach station', () => {
   // The Arrival is the coach station's start that marks the cat arrived (Act 3's return is another).
   const arrival = content.rooms['coach-station']?.onStart?.find((o) => o.effects.some((e) => 'set' in e && e.set === 'arrived'));
-  const arrivalLines = (arrival?.effects ?? []).flatMap((e) =>
-    'say' in e ? [{ say: e.say, by: e.by }] : [],
-  );
+  // Its last effect opens the cop's written chat, which answers him and waits for his reply.
+  const arrivalLines = (arrival?.effects ?? []).flatMap((e): { say: string; by?: string }[] => {
+    if ('say' in e) return [{ say: e.say, ...(e.by !== undefined && { by: e.by }) }];
+    const node = 'converse' in e ? content.conversations[e.converse]?.nodes[e.at ?? ''] : undefined;
+    return node?.type === 'line' ? [{ say: node.text, by: node.speaker }] : [];
+  });
 
   it('plays the Arrival on a new game: the coach comes and goes, then the lines in order', () => {
     const { state, events } = play(newGame(content), [{ type: 'begin' }]);
@@ -288,13 +294,12 @@ describe("the crows' conditions", () => {
   const shown = (state: GameState) => state.addedGoals;
 
   it('shows "Fix the guitar" once Sheryl Caw has seen the broken guitar, and "Bring the working guitar" once it is fixed', () => {
-    // Each talk opens a conversation, which takes the player's other input until they leave it (#249).
-    // She explains the crows' rule in the chat: her trigger meets the crows.
-    const met = play(inPub, [activate('sheryl-caw'), { type: 'trigger', character: 'sheryl-caw', trigger: 'explained-rules' }]).state;
+    // Each talk opens a conversation, which takes the player's other input until it ends (#249).
+    const met = play(inPub, [activate('sheryl-caw'), say(/How does it work/)]).state;
     expect(shown(met)).toEqual(expect.arrayContaining(['convince-sheryl', 'convince-edgar', 'convince-russell']));
     for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here']) expect(shown(met)).not.toContain(id);
-    // Shown the broken guitar in the conversation, she sets off her trigger (dialogue spec, "Objectives and triggers").
-    const talked = play(met, [{ type: 'trigger', character: 'sheryl-caw', trigger: 'saw-broken-guitar' }, leave]).state;
+    // Asked what she wants, she sees the broken guitar.
+    const talked = play(met, [say(/What do you want from me/), say(/get it fixed/), say(/leave you/)]).state;
     expect(shown(talked)).toContain('fix-guitar');
     // The music shop is not named before the cat has talked to its owner.
     for (const id of ['shop-mend', 'working-guitar', 'own-song', 'lives-here']) expect(shown(talked)).not.toContain(id);
@@ -307,35 +312,28 @@ describe("the crows' conditions", () => {
     // He strings it with the hair, then hands it over for Gordon's twenty.
     const inShop = { ...inMusicShop(holding), addedGoals: holding.addedGoals, inventory: { carried: [...holding.inventory.carried, 'ingredient-money'], pickedUp: [] } };
     const { state, events } = play(inShop, [
-      { type: 'select', item: 'mane-string' },
       activate('shop-owner'),
-      { type: 'select', item: 'ingredient-money' },
-      activate('shop-owner'),
+      say(/strong as wire/),
+      say(/twenty Punds/),
     ]);
     expect(state.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
     expect(shown(state)).toContain('working-guitar');
-    expect(events.filter((e) => e.type === 'goalAdded')).toEqual([
-      { type: 'goalAdded', goal: 'shop-mend' },
-      { type: 'goalAdded', goal: 'working-guitar' },
-    ]);
+    expect(events).toContainEqual({ type: 'goalAdded', goal: 'working-guitar' });
   });
 
   // Dialogue spec, "Objectives and triggers": Edgar Allan Caw and Russell Caw ask for their
-  // conditions in the conversation, once the cat asks to play, setting off a trigger that adds it.
-  it("adds Edgar's and Russell's conditions only once each has asked for it, in the chat or shown the guitar", () => {
-    const met = play(inPub, [activate('sheryl-caw'), { type: 'trigger', character: 'sheryl-caw', trigger: 'explained-rules' }, leave]).state;
-    const talked = play(met, [activate('second-crow'), leave, activate('third-crow'), leave]).state;
+  // conditions in the conversation, once the cat asks what it takes.
+  it("adds Edgar's and Russell's conditions only once each has asked for it", () => {
+    const met = play(inPub, [activate('sheryl-caw'), say(/How does it work/), say(/^Got it/), say(/leave you/)]).state;
+    const talked = play(met, [activate('second-crow'), say(/leave you/), activate('third-crow'), say(/get back to your stool/)]).state;
     expect(shown(talked)).not.toContain('own-song');
     expect(shown(talked)).not.toContain('lives-here');
-    const edgar = play(talked, [activate('second-crow'), { type: 'trigger', character: 'second-crow', trigger: 'asked-for-song' }, leave]).state;
+    const edgar = play(talked, [activate('second-crow'), say(/get your yes/), say(/bring you one/), say(/leave you/)]).state;
     expect(shown(edgar)).toContain('own-song');
     expect(shown(edgar)).not.toContain('lives-here');
-    const russell = play(edgar, [activate('third-crow'), { type: 'trigger', character: 'third-crow', trigger: 'asked-for-proof' }, leave]).state;
+    const russell = play(edgar, [activate('third-crow'), say(/get your yes/), say(/find someone/), say(/get back to your stool/)]).state;
     // Russell asks for the approval of a long-standing Punlander.
     expect(shown(russell)).toEqual(expect.arrayContaining(['lives-here', 'get-approval']));
-    // Without the AI (dialogue spec, "Triggers without the AI"): the broken guitar shown to Edgar.
-    const shownGuitar = play(talked, [{ type: 'select', item: 'broken-guitar' }, activate('second-crow')]).state;
-    expect(shown(shownGuitar)).toContain('own-song');
   });
 
   // Dialogue spec, "Objectives and triggers": shown the working guitar in a conversation, Sheryl
@@ -488,8 +486,6 @@ describe('the guitar mended at the music shop', () => {
     visited: ['coach-station', 'opening', 'pub', 'high-street', 'music-shop'],
   };
   const atMayor: GameState = { ...act1, room: 'mayors-office', at: { ...content.rooms['mayors-office']!.start } };
-  const fire = (character: string, trigger: string): Command => ({ type: 'trigger', character, trigger });
-  const fired = (events: GameEvent[]) => events.flatMap((e) => (e.type === 'triggerFired' ? [`${e.character}/${e.trigger}`] : []));
 
   it('the dog buys the last pack of strings off the wall: from then on it is gone', () => {
     const entering = { ...act1, room: 'high-street', at: { ...content.rooms['high-street']!.start }, flags: { ...act1.flags } };
@@ -520,106 +516,88 @@ describe('the guitar mended at the music shop', () => {
   });
 
   it('the Mayor grants her official approval only once the cat has the keys to his flat, once', () => {
-    // Without the flat key, gave-mane cannot fire.
-    const talkingNoKey = play(atMayor, [activate('mayor')]).state;
-    expect(talkingNoKey.talking).toBe('mayor');
-    expect(apply(content, talkingNoKey, fire('mayor', 'gave-mane')).events).toEqual([]);
+    // Without the flat key she asks for one, and has nothing to give.
+    const noKey = play(atMayor, [activate('mayor')]).state;
+    expect(repliesNow(content, noKey)).not.toContainEqual(expect.stringMatching(/key to a room/));
+    const asked = play({ ...noKey, addedGoals: [...noKey.addedGoals, 'get-approval'] }, [say(/Goodbye/), activate('mayor'), say(/long-standing citizen to vouch/), say(/vouch that I live/)]).state;
+    expect(asked.addedGoals).toContain('get-address');
+    expect(asked.inventory.carried).not.toContain('mayors-approval');
 
-    // With gutter-lane-key, gave-mane grants mayors-approval and reaches get-approval.
+    // With gutter-lane-key, she grants mayors-approval and get-approval is reached.
     const withKey: GameState = {
       ...atMayor,
       inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
     };
-    const talking = play(withKey, [activate('mayor')]).state;
-    const given = play(talking, [fire('mayor', 'gave-mane')]);
-    expect(fired(given.events)).toEqual(['mayor/gave-mane']);
-    expect(given.state.inventory.carried).toContain('mayors-approval');
-    expect(given.state.flags['mane-given']).toBe(true);
-    expect(given.state.goals).toContain('get-approval');
-    // Once only, and never for anyone she isn't talking to.
-    expect(apply(content, given.state, fire('mayor', 'gave-mane')).events).toEqual([]);
-    expect(apply(content, withKey, fire('mayor', 'gave-mane')).state.inventory.carried).not.toContain('mayors-approval');
-  });
-
-  it('without the AI, showing the flat key to the Mayor sets off her approval trigger', () => {
-    const withKey: GameState = {
-      ...atMayor,
-      inventory: { carried: ['broken-guitar', 'map', 'gutter-lane-key'], pickedUp: ['map'] },
-    };
-    const { state, events } = play(withKey, [activate('mayor'), leave, { type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
-    expect(fired(events)).toEqual(['mayor/gave-mane']);
-    expect(events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/official seal/i) }));
-    expect(state.inventory.carried).toContain('mayors-approval');
-    expect(apply(content, { ...state, talking: 'mayor' }, fire('mayor', 'gave-mane')).events).toEqual([]);
+    const given = play(withKey, [activate('mayor'), say(/key to a room/)]);
+    expect(given.events).toContainEqual(expect.objectContaining({ type: 'said', by: 'mayor', line: expect.stringMatching(/gold seal/i) }));
+    // Shown the key instead, she gives it too: her trigger.
+    const shownKey = play(withKey, [{ type: 'select', item: 'gutter-lane-key' }, activate('mayor')]);
+    for (const { state } of [given, shownKey]) {
+      expect(state.inventory.carried).toContain('mayors-approval');
+      expect(state.flags['mane-given']).toBe(true);
+      expect(state.goals).toContain('get-approval');
+      // Once only.
+      expect(repliesNow(content, play(state, [activate('mayor')]).state)).not.toContainEqual(expect.stringMatching(/key to a room|vouch/));
+    }
   });
 
   it('the guitar left with the owner first: he takes it, needs a string, strings it once handed the hair, and mends it once paid', () => {
-    const shop = inMusicShop(act1);
-    const talking = play(shop, [activate('shop-owner')]).state;
-    expect(talking.talking).toBe('shop-owner');
-    // Without the hair, only the guitar can be left; it can't be mended yet.
-    expect(apply(content, talking, fire('shop-owner', 'mended-guitar')).events).toEqual([]);
-    const left = play(talking, [fire('shop-owner', 'took-guitar'), leave]);
-    expect(fired(left.events)).toEqual(['shop-owner/took-guitar']);
-    expect(left.state.inventory.carried).not.toContain('broken-guitar');
-    expect(left.state.inventory.carried).toContain('repair-ticket');
-    expect(left.state.flags['guitar-at-shop']).toBe(true);
-    expect(left.state.addedGoals).toContain('new-string');
-    expect(left.state.goals).not.toContain('fix-guitar');
+    const talking = play(inMusicShop(act1), [activate('shop-owner')]).state;
+    // Without the hair, only the guitar can be left; it can't be strung or paid for yet.
+    expect(repliesNow(content, talking)).not.toContainEqual(expect.stringMatching(/strong as wire|twenty Punds/));
+    const left = play(talking, [say(/fix my guitar/), say(/How much/)]).state;
+    expect(left.inventory.carried).not.toContain('broken-guitar');
+    expect(left.inventory.carried).toContain('repair-ticket');
+    expect(left.flags['guitar-at-shop']).toBe(true);
+    expect(left.addedGoals).toContain('new-string');
+    expect(left.goals).not.toContain('fix-guitar');
 
-    const withHair = paid({ ...left.state, flags: { ...left.state.flags, 'mane-given': true }, inventory: { carried: ['map', 'repair-ticket', 'mane-string'], pickedUp: ['map'] } });
-    // Not mended before it is strung.
-    expect(apply(content, { ...withHair, talking: 'shop-owner' }, fire('shop-owner', 'mended-guitar')).events).toEqual([]);
-    const strung = play(withHair, [activate('shop-owner'), fire('shop-owner', 'strung-guitar')]);
-    expect(fired(strung.events)).toEqual(['shop-owner/strung-guitar']);
-    expect(strung.state.goals).toContain('new-string');
+    const withHair = { ...left, inventory: { carried: ['map', 'repair-ticket', 'mane-string'], pickedUp: ['map'] } };
+    const strung = play(withHair, [activate('shop-owner'), say(/strong as wire/)]).state;
+    expect(strung.goals).toContain('new-string');
     // Not without the twenty the repair costs.
-    expect(apply(content, { ...strung.state, stats: { ...strung.state.stats, money: 0 } }, fire('shop-owner', 'mended-guitar')).events).toEqual([]);
-    const mended = play(strung.state, [fire('shop-owner', 'mended-guitar')]);
-    expect(fired(mended.events)).toEqual(['shop-owner/mended-guitar']);
-    expect(mended.state.inventory.carried).toEqual(['map', 'guitar']);
-    expect(mended.state.stats.money).toBe(0);
-    expect(mended.state.flags['guitar-at-shop']).toBe(false);
-    expect(mended.state.goals).toEqual(expect.arrayContaining(['new-string', 'shop-mend', 'fix-guitar']));
-    expect(mended.state.addedGoals).toContain('working-guitar');
-  });
-
-  it('the guitar left with him can be had back, still unstrung, and brought back with the hair', () => {
-    const left = play(inMusicShop(act1), [activate('shop-owner'), fire('shop-owner', 'took-guitar')]).state;
-    const back = play(left, [fire('shop-owner', 'gave-guitar-back'), leave]).state;
-    expect(back.inventory.carried).toContain('broken-guitar');
-    expect(back.inventory.carried).not.toContain('repair-ticket');
-    expect(back.flags['guitar-at-shop']).toBe('back');
-    // Not taken in again on its own: once.
-    expect(apply(content, { ...back, talking: 'shop-owner' }, fire('shop-owner', 'took-guitar')).events).toEqual([]);
-    const withHair = paid({ ...back, inventory: { carried: [...back.inventory.carried, 'mane-string'], pickedUp: back.inventory.pickedUp } });
-    const strung = play(withHair, [{ type: 'select', item: 'mane-string' }, activate('shop-owner')]);
-    expect(fired(strung.events)).toEqual(['shop-owner/strung-guitar']);
-    const mended = play(strung.state, [activate('shop-owner'), fire('shop-owner', 'mended-guitar')]);
-    expect(fired(mended.events)).toEqual(['shop-owner/mended-guitar']);
-    expect(mended.state.inventory.carried).toContain('guitar');
-    expect(mended.state.inventory.carried).not.toContain('broken-guitar');
+    expect(repliesNow(content, { ...strung, stats: { ...strung.stats, money: 0 } })).not.toContainEqual(expect.stringMatching(/twenty Punds/));
+    const mended = play(paid(strung), [say(/twenty Punds/)]).state;
+    expect(mended.inventory.carried).toEqual(['map', 'guitar']);
+    expect(mended.stats.money).toBe(0);
+    expect(mended.flags['guitar-at-shop']).toBe(false);
+    expect(mended.goals).toEqual(expect.arrayContaining(['new-string', 'shop-mend', 'fix-guitar']));
+    expect(mended.addedGoals).toContain('working-guitar');
   });
 
   it('the guitar and the hair brought together: he strings it there and then, and mends it once paid', () => {
-    const both = paid({ ...inMusicShop(act1), inventory: { carried: ['broken-guitar', 'map', 'mane-string'], pickedUp: ['map'] } });
+    const both = { ...inMusicShop(act1), inventory: { carried: ['broken-guitar', 'map', 'mane-string'], pickedUp: ['map'] } };
     const talking = play(both, [activate('shop-owner')]).state;
     // With the hair in hand, he doesn't just keep the guitar.
-    expect(apply(content, talking, fire('shop-owner', 'took-guitar')).events).toEqual([]);
-    const mended = play(talking, [fire('shop-owner', 'strung-guitar'), fire('shop-owner', 'mended-guitar')]);
-    expect(mended.state.inventory.carried).toEqual(['map', 'guitar']);
-    expect(mended.state.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
-    // Without the AI: the hair used on him strings it, Gordon's twenty used on him pays; the guitar
-    // used on him gets asked what to string it with.
-    const asked = play(both, [{ type: 'select', item: 'broken-guitar' }, activate('shop-owner')]);
-    expect(fired(asked.events)).toEqual([]);
-    expect(asked.events).toContainEqual(expect.objectContaining({ type: 'said', line: expect.stringMatching(/what am I meant to string it with/) }));
-    const withTwenty = { ...both, stats: { ...both.stats, money: 0 }, inventory: { ...both.inventory, carried: [...both.inventory.carried, 'ingredient-money'] } };
-    const byHair = play(withTwenty, [{ type: 'select', item: 'mane-string' }, activate('shop-owner')]);
-    expect(fired(byHair.events)).toEqual(['shop-owner/strung-guitar']);
-    const byTwenty = play(byHair.state, [{ type: 'select', item: 'ingredient-money' }, activate('shop-owner')]);
-    expect(fired(byTwenty.events)).toEqual(['shop-owner/mended-guitar']);
-    expect(byTwenty.state.inventory.carried).toEqual(['map', 'guitar']);
+    expect(repliesNow(content, talking)).not.toContainEqual(expect.stringMatching(/fix my guitar/));
+    // Paid from his own money, or with Gordon's twenty.
+    for (const way of [paid(both), { ...both, stats: { ...both.stats, money: 0 }, inventory: { ...both.inventory, carried: [...both.inventory.carried, 'ingredient-money'] } }]) {
+      const mended = play(way, [activate('shop-owner'), say(/strong as wire/), say(/twenty Punds/)]).state;
+      expect(mended.inventory.carried).toEqual(['map', 'guitar']);
+      expect(mended.stats.money).toBe(0);
+      expect(mended.goals).toEqual(expect.arrayContaining(['shop-mend', 'new-string', 'fix-guitar']));
+    }
+    // The hair and the twenty handed to him, without a word: his triggers.
+    const withTwenty = { ...both, inventory: { ...both.inventory, carried: [...both.inventory.carried, 'ingredient-money'] } };
+    const handed = play(withTwenty, [
+      { type: 'select', item: 'mane-string' },
+      activate('shop-owner'),
+      { type: 'select', item: 'ingredient-money' },
+      activate('shop-owner'),
+    ]);
+    expect(handed.state.inventory.carried).toEqual(['map', 'guitar']);
+  });
+});
+
+describe('Lionel Rent-chie in the Co-op', () => {
+  it('asked for a room without a job, he sends the cat to find one; with one, he rents it', () => {
+    const inCoop: GameState = { ...newGame(content), act: '1', room: 'co-op', at: { ...content.rooms['co-op']!.start }, goals: ['arrival', 'go-crows', 'meet-crows'] };
+    const refused = play(inCoop, [activate('landlord'), say(/place to stay/), say(/Can I rent it/), say(/See you around/)]).state;
+    expect(refused.addedGoals).toContain('get-job');
+    expect(refused.flags['room-rented']).toBeUndefined();
+    const rented = play({ ...refused, goals: [...refused.goals, 'hired'] }, [activate('landlord'), say(/got a job/)]).state;
+    expect(rented.inventory.carried).toContain('gutter-lane-key');
+    expect(rented.goals).toContain('get-address');
   });
 });
 

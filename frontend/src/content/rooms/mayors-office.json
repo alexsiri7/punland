@@ -184,6 +184,19 @@
       "interactions": [
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "converse": "mayor-act1"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "mayor"

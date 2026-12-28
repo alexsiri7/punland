@@ -73,7 +73,6 @@ describe('what a character still holds for the player without the AI', () => {
     ]);
     const after = settle(apply(content, state, { type: 'offer', character: 'cop', item: 'map' }).state);
     expect(after.flags['crows-marked']).toBe(true);
-    expect(after.fired).toContain('cop/answer-crows-pub');
     // Marked, the map only opens his chat again: no question is left to ask him.
     expect(offers(content, { ...after, talking: 'cop' }, 'cop').filter((o) => o.kind !== 'show')).toEqual([]);
   });
