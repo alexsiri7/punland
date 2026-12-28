@@ -18326,7 +18326,7 @@
         "topics": [
           {
             "ask": "Can you make us three passes?",
-            "reply": "Love the cheek of it. I need two things: a real pass to copy, and a fresh document photo of each of you.",
+            "reply": "Love the cheek of it. I need two things: a real pass to copy, and a professional picture of each of you — none of that pocket-camera detective stuff, proper studio lighting.",
             "when": [
               {
                 "not": {
@@ -18342,7 +18342,7 @@
           },
           {
             "ask": "Can you make three of these passes?",
-            "reply": "That's the real thing, that is. Now I need faces to put on them. Proper document photos, all three of you.",
+            "reply": "That's the real thing, that is. Now I need faces to put on them. A professional picture of all three of you — proper studio lighting, not a grainy detective snapshot.",
             "when": [
               {
                 "has": "backstage-pass"

@@ -66,7 +66,7 @@ function afterTheShow(
 const hotspot = (room: string, id: string) =>
   content.rooms[room]!.hotspots.find((h) => h.id === id)!;
 
-describe("Act 3: the bartender stays upstairs until she knows Paws", () => {
+describe("Act 3: the bartender is downstairs at Bark's show, ignoring Felix until glasses off", () => {
   it("Act 3 begins with her up behind the bar", () => {
     const start = startState(content, { act: "3" });
     if ("problem" in start) throw new Error(start.problem);
@@ -77,44 +77,32 @@ describe("Act 3: the bartender stays upstairs until she knows Paws", () => {
     });
   });
 
-  it("she is not at Bark’s show while Felix is a stranger to her", () => {
+  it("she is already downstairs at Bark’s show, ignoring Felix in his glasses", () => {
     expect(
       isPresent(
         content,
         afterTheShow("holding-pen"),
         hotspot("holding-pen", "bartender"),
       ),
-    ).toBe(false);
+    ).toBe(true);
     expect(
       isPresent(content, afterTheShow("pub"), hotspot("pub", "bartender")),
-    ).toBe(true);
+    ).toBe(false);
+    const looked = play(afterTheShow("holding-pen"), [
+      { type: "activate", hotspot: "bartender" },
+    ]);
+    const lines = looked.events.flatMap((e) => (e.type === "said" ? [e.line] : []));
+    expect(lines.some((l) => /watching the show/i.test(l))).toBe(true);
+    expect(looked.state.inventory.carried).not.toContain("stall-key");
   });
 
-  it("glasses off for her at the bar: she knows him, and goes down to the show", () => {
-    let { state } = play(afterTheShow("pub"), [
+  it("glasses off for her downstairs: she knows him, plays the mad fan, and gets the stall key", () => {
+    let { state } = play(afterTheShow("holding-pen"), [
       { type: "select", item: "incognito-glasses" },
     ]);
     ({ state } = play(state, [{ type: "activate", hotspot: "bartender" }]));
     expect(state.flags["bartender-knows"]).toBe(true);
     expect(state.worn).toContain("incognito-glasses");
-    expect(isPresent(content, state, hotspot("pub", "bartender"))).toBe(false);
-    expect(
-      isPresent(
-        content,
-        { ...state, room: "holding-pen" },
-        hotspot("holding-pen", "bartender"),
-      ),
-    ).toBe(true);
-  });
-
-  it("at the show she plays the mad fan and gets the stall key from round Bark’s neck", () => {
-    const { state } = play(
-      afterTheShow("holding-pen", {
-        "bartender-knows": true,
-        "bartender-upstairs": false,
-      }),
-      [{ type: "activate", hotspot: "bartender" }],
-    );
     expect(state.inventory.carried).toContain("stall-key");
   });
 

@@ -59,6 +59,13 @@ describe('Act 3: getting the keys from the beet cop', () => {
     ({ state } = shot);
     // Starchy's snap comes out first, Husk caught in it with the keys, and then they are the player's.
     expect(shot.events.filter((e) => e.type === 'itemAdded').map((e) => e.item)).toEqual(['photo-cop', 'cop-keys']);
+    // Chat stays open (same close-up camera) while Starchy moves in and Husk grabs the keys, closing only at the end.
+    const starchyMove = shot.events.findIndex((e) => e.type === 'entityMoved' && e.hotspot === 'starchy-with-me');
+    const huskMove = shot.events.findIndex((e) => e.type === 'entityMoved' && e.hotspot === 'husk-with-me');
+    const closed = shot.events.findIndex((e) => e.type === 'chatClosed');
+    expect(starchyMove).toBeGreaterThanOrEqual(0);
+    expect(huskMove).toBeGreaterThan(starchyMove);
+    expect(closed).toBeGreaterThan(huskMove);
     expect(state.inventory.carried).toContain('cop-keys');
     expect(state.goals).toContain('get-keys');
   });

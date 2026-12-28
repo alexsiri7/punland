@@ -5030,7 +5030,11 @@
           ],
           "effects": [
             {
-              "say": "The bartender, watching the dog like she's watching a pan boil over. She doesn't know me in these glasses."
+              "say": "Not now, press. I'm watching the show.",
+              "by": "bartender"
+            },
+            {
+              "say": "She's ignoring me completely. Doesn't recognise me in these glasses."
             }
           ]
         },
@@ -5048,9 +5052,16 @@
           "flag": "crows-agreed"
         },
         {
-          "not": {
-            "flag": "bartender-upstairs"
-          }
+          "any": [
+            {
+              "not": {
+                "flag": "bartender-upstairs"
+              }
+            },
+            {
+              "flag": "bark-show-seen"
+            }
+          ]
         }
       ]
     },
@@ -6546,6 +6557,10 @@
         {
           "set": "bark-show-seen",
           "to": true
+        },
+        {
+          "set": "bartender-upstairs",
+          "to": false
         },
         {
           "reachGoal": "go-to-show"

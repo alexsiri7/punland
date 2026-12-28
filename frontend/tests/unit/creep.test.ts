@@ -63,14 +63,24 @@ describe('the way to creep up behind someone', () => {
 });
 
 describe('creeping up during a chat', () => {
-  it('Husk creeps up on the beet cop, who looks round as he strolls on, over and over', () => {
-    const { renderer, play, looks, rounds } = playing();
-    play(60_000);
-    const looked = rounds().map((c) => c.toward);
-    // Round at Husk, then back to the player, several times.
-    expect(looked.length).toBeGreaterThanOrEqual(6);
-    looked.forEach((toward, i) => expect(toward).toBe(i % 2 === 0 ? HUSK : null));
+  it('Husk waits until the player speaks, then creeps up on the beet cop, who looks round as he strolls away', () => {
+    const { creeps, renderer, play, looks, rounds } = playing();
+    // Before the player speaks, Husk waits quietly at his spot.
+    play(10_000);
+    expect(renderer.calls).toEqual([]);
+    // First turn: player speaks -> Husk creeps up, cop turns round, Husk strolls away and stops.
+    creeps.spoke('cop');
+    play(20_000);
+    expect(rounds().map((c) => c.toward)).toEqual([HUSK, null]);
     expect(looks.slice(0, 2)).toEqual([HUSK, null]);
+    const afterFirst = rounds().length;
+    // Standing idle until the player speaks again.
+    play(10_000);
+    expect(rounds().length).toBe(afterFirst);
+    // Second turn: player speaks again -> Husk creeps up from the other side.
+    creeps.spoke('cop');
+    play(20_000);
+    expect(rounds().map((c) => c.toward)).toEqual([HUSK, null, HUSK, null]);
     const steps = renderer.calls.filter((c): c is Extract<RendererCall, { method: 'moveEntity' }> => c.method === 'moveEntity');
     expect(steps.every((s) => s.hotspot === HUSK)).toBe(true);
     for (const [i, call] of renderer.calls.entries()) {
@@ -85,6 +95,7 @@ describe('creeping up during a chat', () => {
 
   it('walks back to his spot once the chat is over, and the cop is left alone', () => {
     const { game, creeps, renderer, play, rounds } = playing();
+    creeps.spoke('cop');
     play(CREEP_WAIT_MS + 4_000);
     expect(creeps.where(HUSK)).not.toBeNull();
     game.dispatch({ type: 'leave' });
@@ -98,7 +109,8 @@ describe('creeping up during a chat', () => {
   });
 
   it('only while its conditions hold, and never with reduced motion', () => {
-    for (const { renderer, play } of [playing({ ...talking, flags: { ...talking.flags, 'keys-briefed': false } }), playing(talking, true), playing({ ...talking, talking: 'starchy' } as GameState)]) {
+    for (const { creeps, renderer, play } of [playing({ ...talking, flags: { ...talking.flags, 'keys-briefed': false } }), playing(talking, true), playing({ ...talking, talking: 'starchy' } as GameState)]) {
+      creeps.spoke('cop');
       play(20_000);
       expect(renderer.calls).toEqual([]);
     }
@@ -106,6 +118,7 @@ describe('creeping up during a chat', () => {
 
   it('gives him over to a cutscene from where he is', () => {
     const { creeps, play } = playing();
+    creeps.spoke('cop');
     play(CREEP_WAIT_MS + 3_000);
     const at = creeps.where(HUSK)!;
     expect(creeps.release('cop')).toBeNull();
@@ -114,16 +127,20 @@ describe('creeping up during a chat', () => {
   });
 
   it('Only for show: the game and its save stay as they were', () => {
-    const { game, play, rounds } = playing();
+    const { game, creeps, play, rounds } = playing();
     const before = JSON.stringify([game.state, toSave(game.state)]);
+    creeps.spoke('cop');
     play(20_000);
     expect(rounds().length).toBeGreaterThan(0);
     expect(JSON.stringify([game.state, toSave(game.state)])).toBe(before);
   });
 
   it('turns the cop back to the player after each look round', () => {
-    const { renderer, play } = playing();
-    play(30_000);
+    const { creeps, renderer, play } = playing();
+    creeps.spoke('cop');
+    play(20_000);
+    creeps.spoke('cop');
+    play(20_000);
     const backs = renderer.calls.flatMap((c, i) => (c.method === 'lookRound' && c.toward === null ? [i] : []));
     expect(backs.length).toBeGreaterThan(1);
     for (const i of backs) expect(renderer.calls[i + 1]).toEqual({ method: 'face', hotspot: 'cop', toward: 'player' });
@@ -131,6 +148,7 @@ describe('creeping up during a chat', () => {
 
   it('Talking to the one who crept: he stands where he is, and walks on back after', () => {
     const { game, creeps, renderer, play } = playing();
+    creeps.spoke('cop');
     play(CREEP_WAIT_MS + 4_000);
     game.dispatch({ type: 'leave' });
     play(300);
@@ -149,7 +167,8 @@ describe('creeping up during a chat', () => {
   });
 
   it('walks, not glides, on home when the drawer of a chat he ended is left', () => {
-    const { game, renderer, play } = playing();
+    const { game, creeps, renderer, play } = playing();
+    creeps.spoke('cop');
     play(CREEP_WAIT_MS + 4_000);
     game.dispatch({ type: 'leave' });
     play(300);
@@ -164,7 +183,8 @@ describe('creeping up during a chat', () => {
   });
 
   it('sets off for no one while a cutscene has its say', () => {
-    const { renderer, play } = playing({ ...talking, cue: { ms: 60_000, effects: [], hotspot: null } });
+    const { creeps, renderer, play } = playing({ ...talking, cue: { ms: 60_000, effects: [], hotspot: null } });
+    creeps.spoke('cop');
     play(20_000);
     expect(renderer.calls).toEqual([]);
   });
@@ -173,13 +193,22 @@ describe('creeping up during a chat', () => {
     ['its move', { x: 0.8, y: -1.1 }],
     ['a move to his own spot', { x: 1.4, y: -1.5 }],
   ])('A cutscene takes over: %s sets off from where he is, and he creeps no more', async (_, to) => {
-    const room = { ...station, onStart: [{ effects: [{ move: HUSK, to }, { say: 'Over there.' }] }] };
+    const room = { ...station, onStart: [{ when: [{ flag: 'cutscene' }], effects: [{ move: HUSK, to }, { say: 'Over there.' }] }] };
     const content = { ...story, rooms: { ...story.rooms, 'coach-station': room } } as typeof story;
-    const game = new GameSession(content, talking, { save: async () => {} });
+    const { talking: _t, ...standing } = talking;
+    const game = new GameSession(content, { ...standing, at: { x: 1.93, y: -0.53 }, flags: { ...standing.flags, arrived: true } } as GameState, { save: async () => {} });
     const renderer = new FakeRenderer();
     const container = document.createElement('div');
     document.body.append(container);
-    await playGame(container, game, renderer, { turn: async () => null });
+    await playGame(container, game, renderer, { turn: async () => ({ line: 'Twenty years on this beat.', options: [], ended: false }) });
+    game.dispatch({ type: 'activate', hotspot: 'cop' });
+    for (let i = 0; i < 60 && game.state.talking !== 'cop'; i++) renderer.step(50);
+    expect(game.state.talking).toBe('cop');
+    await new Promise((r) => setTimeout(r, 0));
+    const input = container.querySelector<HTMLTextAreaElement>('.dialogue textarea')!;
+    const form = container.querySelector<HTMLFormElement>('.dialogue form')!;
+    input.value = 'Tell me about yourself';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
     for (let i = 0; i < 80; i++) renderer.step(50);
     const moves = () => renderer.calls.filter((c): c is Extract<RendererCall, { method: 'moveEntity' }> => c.method === 'moveEntity' && c.hotspot === HUSK);
     const at = moves().at(-1)!.to;
@@ -196,11 +225,24 @@ describe('creeping up during a chat', () => {
   });
 
   it('is wired into the game', async () => {
-    const game = new GameSession(story, talking, { save: async () => {} });
+    const { talking: _t, ...standing } = talking;
+    const game = new GameSession(story, { ...standing, at: { x: 1.93, y: -0.53 }, flags: { ...standing.flags, arrived: true } } as GameState, { save: async () => {} });
     const renderer = new FakeRenderer();
     const container = document.createElement('div');
     document.body.append(container);
-    await playGame(container, game, renderer, { turn: async () => null });
+    await playGame(container, game, renderer, { turn: async () => ({ line: 'Twenty years on this beat.', options: [], ended: false }) });
+    game.dispatch({ type: 'activate', hotspot: 'cop' });
+    for (let i = 0; i < 60 && game.state.talking !== 'cop'; i++) renderer.step(50);
+    expect(game.state.talking).toBe('cop');
+    await new Promise((r) => setTimeout(r, 0));
+    // Still at his spot before the player speaks.
+    for (let i = 0; i < 40; i++) renderer.step(50);
+    expect(renderer.calls.some((c) => c.method === 'moveEntity' && c.hotspot === HUSK)).toBe(false);
+    // Player speaks -> Husk starts creeping.
+    const input = container.querySelector<HTMLTextAreaElement>('.dialogue textarea')!;
+    const form = container.querySelector<HTMLFormElement>('.dialogue form')!;
+    input.value = 'Tell me about yourself';
+    form.dispatchEvent(new Event('submit', { cancelable: true }));
     for (let i = 0; i < 200; i++) renderer.step(50);
     expect(renderer.calls.some((c) => c.method === 'moveEntity' && c.hotspot === HUSK)).toBe(true);
   });

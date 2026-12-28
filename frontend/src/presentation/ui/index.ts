@@ -124,6 +124,8 @@ export function mountUi(
     /** The instant photo showing (its picture's path, or 'snap' for a `snap` effect's), '' once it is put away. */
     photo?(file: string): void;
     turn?(character: string, turn: DialogueTurn): void;
+    /** The player spoke to `character` during a chat (not the opening greeting). */
+    playerSpoke?(character: string): void;
     /** The dev site's "Edit chat" in the drawer (app/chatEdits.ts), given where to put the editor; none, no such button. */
     editChat?(character: string, lines: readonly ChatLine[], host: HTMLElement, cutscene: boolean): void;
     /** On the dev site: a chat left the drawer, given where to put the editor should it be edited later. */
@@ -217,6 +219,7 @@ export function mountUi(
           ...(preview.attitude_changed && { attitude_changed: true }),
         });
       },
+      playerSpoke: (character) => on.playerSpoke?.(character),
       hold: () => progress.hold(),
       ...(chatOver && {
         chatOver: (character: string, lines: readonly ChatLine[], cutscene: boolean) => chatOver(character, lines, overlay.root, cutscene),
