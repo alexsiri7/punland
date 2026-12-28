@@ -92,7 +92,7 @@ In a conversation the player SHALL be able to show any carried item at any turn.
 
 #### Scenario: Without the AI
 - WHEN a turn showing an item is not answered by the AI
-- THEN the character says the fired trigger's line, or with no match the cat says the item's refusal line in the panel, and the panel offers what it always does
+- THEN the character says the fired trigger's line, or with no match the cat says the item's refusal line in the panel and, in a written chat, the character takes a look and hands it back, and the panel offers what it always does
 
 ### Requirement: Conversations as graphs
 A conversation SHALL be content: a graph of lines, choices, actions, branches and an improv turn with one character (docs/CONVERSATIONS.md), started by a `converse` effect and played in the conversation panel. Lines SHALL be held up while they are said, a choice SHALL offer only the options whose conditions hold, numbered, and the effects after the `converse` SHALL wait until the conversation ends.
@@ -887,7 +887,7 @@ In a written chat with more to offer than fits, questions that several townsfolk
 - THEN one of the replies offered is about the fox going into the Co-op
 
 ### Requirement: One question, offered once
-A written chat SHALL NOT offer two replies that ask the same, as a reply or as a button, and once one of them is asked SHALL NOT offer the others until a new conversation. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. A topic that gives something SHALL never be left out for this.
+A written chat SHALL NOT offer two replies that ask the same, as a reply or as a button, and once one of them is asked SHALL NOT offer the others until a new conversation. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. A topic that gives something SHALL never be left out for this. A topic whose reply tells again, in other words, what the character told already in the conversation SHALL NOT be offered in it, nor in a later one while there is something new to ask.
 
 #### Scenario: What asks the same
 - GIVEN two replies in other words

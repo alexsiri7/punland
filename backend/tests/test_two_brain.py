@@ -671,7 +671,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
 
     chars = load_characters()
     edgar = chars["second-crow"]
-    assert edgar.appearance == "Gloomy crow in a scarf"
+    assert edgar.appearance == "Gloomy crow in a bow tie"
 
     objs = [
         Objective(id="become-star", name="Become a star"),
@@ -711,7 +711,7 @@ def test_edgar_keeps_own_objective_and_appearance_not_other_npcs_pub_chores() ->
     opening_prompt = prepare(edgar, prior_visit, None, frozenset(["guitar"]), facts)
     assert opening_prompt.suggest == "How do I convince you?"
     cat_user = build_cat_options_messages(opening_prompt)[1]["content"]
-    assert "Edgar Allan Caw (gloomy crow in a scarf)" in cat_user
+    assert "Edgar Allan Caw (gloomy crow in a bow tie)" in cat_user
     assert "YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: Convince the gloomy crow" in cat_user
     assert "Priority question for Option 1" in cat_user
     assert '"How do I convince you?"' in cat_user
@@ -1021,7 +1021,7 @@ def test_evolving_attitude_and_memories_persist_and_feed_both_brains() -> None:
     chars = load_characters()
     edgar = chars["second-crow"]
     facts = GameFacts(act="1", met=["second-crow"])
-    p1 = prepare(edgar, Conversation(), "Your scarf looks ridiculous.", facts=facts)
+    p1 = prepare(edgar, Conversation(), "Your bow tie looks ridiculous.", facts=facts)
     ans1 = Answer(
         line=npc.line,
         options=("Sorry about the scarf.", "It's a bold look.", "Bye."),
@@ -1046,7 +1046,7 @@ def test_evolving_attitude_and_memories_persist_and_feed_both_brains() -> None:
     assert out_open.attitude_changed is False
 
     # Next spoken turn: Call 1 NPC Brain sees stored attitude and remembered moment.
-    p2 = prepare(edgar, conv1, "Hey, I'm really sorry about your scarf.", facts=facts)
+    p2 = prepare(edgar, conv1, "Hey, I'm really sorry about your bow tie.", facts=facts)
     assert p2.npc_messages is not None
     npc_sys = p2.npc_messages[0]["content"]
     assert "YOUR MEMORY & ATTITUDE TOWARD THE CAT" in npc_sys

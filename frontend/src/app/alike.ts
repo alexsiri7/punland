@@ -61,3 +61,24 @@ export function covers(story: string, ask: string): boolean {
   const both = shared(own, subject(ask));
   return both > 1 && both / own.size >= 0.6 && kindOf(story) === kindOf(ask);
 }
+
+const sentences = (text: string): string[] => text.split(/(?<=[.!?…])\s+/);
+
+/**
+ * Whether a character's reply tells again what another one of theirs did, in other words ("I sang
+ * backing vocals in the big clubs..."): most of what it is about is in both, or a fair part when
+ * the questions ask the same.
+ */
+export function retells(a: { ask: string; reply: string }, b: { ask: string; reply: string }): boolean {
+  if (a.reply === b.reply) return true;
+  // A catchphrase both end on tells nothing.
+  const [ends, end] = [sentences(a.reply), sentences(b.reply)];
+  while (ends.length > 1 && end.length > 1 && ends.at(-1) === end.at(-1)) {
+    ends.pop();
+    end.pop();
+  }
+  const [one, other] = [subject(ends.join(' ')), subject(end.join(' '))];
+  const both = shared(one, other);
+  const share = both / Math.min(one.size, other.size);
+  return alike(a.ask, b.ask) ? both >= 3 && share >= 0.35 : both >= 4 && share >= 0.55;
+}

@@ -1,7 +1,7 @@
 import { ANSWER_PREFIX, CHAT_GOODBYE, CHAT_TOPICS_SHOWN, type CharacterId, type ChatStage, type ChatTopic, chatNow, type DialogueTurn, type Offer, REFER_PREFIX, type WrittenChats } from '../domain';
 import type { DialogueBackend } from '../presentation/ui';
 import { apply, triggerOf } from '../rules';
-import { alike, covers } from './alike';
+import { alike, covers, retells } from './alike';
 import type { GameSession } from './session';
 import { storedLines } from './storedLines';
 import { sameQuestion, storyAsk, storyAsks } from './storyAsks';
@@ -107,6 +107,18 @@ export function writtenChats(
    */
   const heard = (character: string) => done(`${character}/heard`);
   const heardKey = (topic: ChatTopic) => `${topic.ask}\n${topic.reply}`;
+  /** The same, of this conversation alone: what was told in it is not offered again before the next, in other words neither. */
+  const told = (character: string) => done(`${character}/told`);
+  const toldIn = (keys: ReadonlySet<string>, topic: ChatTopic) =>
+    !topic.gives &&
+    [...keys].some((key) => {
+      const [ask, reply] = [key.slice(0, key.indexOf('\n')), key.slice(key.indexOf('\n') + 1)];
+      return retells({ ask, reply }, topic);
+    });
+  const hear = (character: string, topic: ChatTopic) => {
+    heard(character).add(heardKey(topic));
+    told(character).add(heardKey(topic));
+  };
   /**
    * What the cat can say that sets one of the character's triggers off (an answer, or a trigger
    * with `ask`) and the line it says for it: asked in the chat, like the AI's triggers, so the
@@ -139,9 +151,9 @@ export function writtenChats(
     for (const topic of [...free.filter((t) => t.gives), ...free.filter((t) => !t.gives)]) {
       const story = [...open.map((s) => s.text), ...storyDone(character)].some((text) => covers(text, topic.ask));
       const again = [...asks, ...left.map((t) => t.ask)].some((ask) => alike(ask, topic.ask));
-      if (topic.gives || !(story || again)) left.push(topic);
+      if (topic.gives || !(story || again || toldIn(told(character), topic))) left.push(topic);
     }
-    const fresh = left.filter((t) => t.gives || !heard(character).has(heardKey(t)));
+    const fresh = left.filter((t) => t.gives || !toldIn(heard(character), t));
     // With nothing new to ask, a clue can be asked for again.
     const shown = new Set((fresh.length > 0 || open.length > 0 ? fresh : left).slice(0, CHAT_TOPICS_SHOWN));
     offered.set(character, [...shown]);
@@ -196,6 +208,7 @@ export function writtenChats(
       if (opening) {
         done(character).clear();
         storyDone(character).clear();
+        told(character).clear();
       }
       // The player speaks first: the character says nothing until something is picked.
       if (opening) return { ...answer('', character, now.topics, stay === true), silent: true };
@@ -208,7 +221,7 @@ export function writtenChats(
         storyDone(character).add(saying.text);
         if (written) {
           done(character).add(written.ask);
-          heard(character).add(heardKey(written));
+          hear(character, written);
         }
         return { ...answer(written?.reply ?? saying.line, character, now.topics, stay === true, written?.ends), fired: [saying.trigger], ...(written?.gives && { gives: written.gives }) };
       }
@@ -217,7 +230,7 @@ export function writtenChats(
       // The line the cat walked up with starts the chat: the opening answers it.
       if (!topic) return { ...answer(now.opening, character, now.topics, stay === true), opened: true };
       done(character).add(topic.ask);
-      heard(character).add(heardKey(topic));
+      hear(character, topic);
       return { ...answer(topic.reply, character, now.topics, stay === true, topic.ends), ...(topic.gives && { gives: topic.gives }) };
     },
   };
