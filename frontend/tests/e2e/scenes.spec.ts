@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { fixtures, glb, scene } from '../fixtures/models/glb';
 import {
   ARRIVAL,
+  ARRIVAL_ANSWER,
   asRoomWrites,
   ARRIVAL_END,
   arrive,
@@ -75,7 +76,7 @@ test('Opening scene', async ({ page }) => {
 
 test('Clicking during the Arrival', async ({ page }) => {
   // Requirement: Rooms. The player has control once the Arrival ends: a click while its lines
-  // are said walks nowhere and hushes none of them.
+  // are said walks nowhere and hushes none of them, nor the cop's answer as his chat opens.
   test.slow();
   // Every line said, recorded in the page as it changes: polling could miss a short one. The
   // click is sent from the page as the first line shows: one sent from the test can land after a
@@ -100,7 +101,7 @@ test('Clicking during the Arrival', async ({ page }) => {
   await page.getByRole('button', { name: 'New game' }).click();
   await expect(game(page)).toHaveAttribute('data-say', ARRIVAL[0]!, { timeout: 20_000 });
   await expect(game(page)).toHaveAttribute('data-cue', 'off', { timeout: 40_000 });
-  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual(ARRIVAL);
+  expect(await page.evaluate(() => (window as unknown as { said: string[] }).said)).toEqual([...ARRIVAL, ARRIVAL_ANSWER]);
   // The Arrival's own moves leave the player by the cop regardless of the click; the click walks nowhere extra.
   expect(await playerPosition(page)).toEqual(ARRIVAL_END);
 });

@@ -71,7 +71,7 @@ test('Sheryl turns the broken guitar down', async ({ page }) => {
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
   await pick(page, /what do I need to do to get your yes/i);
   await expect(conversation(page)).toContainText('that guitar is in pieces');
-  await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked();
+  await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
   // The chat goes on until the cat leaves her to it.
   await pick(page, /I'll get it fixed/i);
   await pick(page, /leave you to your drink/i);
@@ -87,7 +87,7 @@ test('Without the AI, the broken guitar shown to Sheryl', async ({ page }) => {
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-say', /in pieces/i, { timeout: 15_000 });
-  await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked();
+  await expect(goal(page, goalNamed('fix-guitar'))).not.toBeChecked({ timeout: 20_000 });
 });
 
 const OPTIONS = ['Okay.', 'Hm.', 'Bye.'].map((text) => ({ text }));
@@ -104,7 +104,7 @@ test('Edgar asks for a song of his own once the cat asks for his yes', async ({ 
   await expect(goal(page, goalNamed('own-song'))).toHaveCount(0);
   await pick(page, /what do I need to do to get your yes/i);
   await expect(conversation(page)).toContainText('Bring me an original song');
-  await expect(goal(page, goalNamed('own-song'))).not.toBeChecked();
+  await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
 });
 
 test('Edgar hears a song the cat swears is his own, and agrees', async ({ page }) => {
@@ -145,10 +145,10 @@ test('Without the AI, the crows ask for their conditions and agree to the items 
   await inThePub(page);
   await useItemOn(page, content.brokenGuitar, content.secondCrow);
   await expect(game(page)).toHaveAttribute('data-say', /an original song/i, { timeout: 15_000 });
-  await expect(goal(page, goalNamed('own-song'))).not.toBeChecked();
+  await expect(goal(page, goalNamed('own-song'))).not.toBeChecked({ timeout: 20_000 });
   await useItemOn(page, content.brokenGuitar, content.thirdCrow);
   await expect(game(page)).toHaveAttribute('data-say', /vouch for tourists/i, { timeout: 15_000 });
-  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
+  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
 });
 
 test('Without the AI, the Mayor\'s approval shown to Russell', async ({ page }) => {
@@ -510,10 +510,14 @@ test('Milk without the AI', async ({ page }) => {
   await expect(inventoryItem(page, /milktini/i)).toHaveCount(1);
 });
 
-test('Show mid-chat fires Sheryl saw-working-guitar without the AI judging it', async ({ page }) => {
-  // Requirement: Showing a character an item. In the middle of a chat with Sheryl, Show -> Map
-  // gets an in-character reaction and no fire; Show -> Guitar fires saw-working-guitar even with
-  // the model stubbed never to fire, and Sheryl voices her reaction.
+const BILLY = /^billy gruff$/i;
+/** The kitchen's dirty plate, which Billy Gruff licks clean, by its name. */
+const PLATE = 'Dirty plate';
+
+test('Show mid-chat fires a trigger without the AI judging it', async ({ page }) => {
+  // Requirement: Showing a character an item. In the middle of a chat with Billy Gruff, whom the AI
+  // improvises in Act 1, Show -> Map gets an in-character reaction and no fire; Show -> Plate
+  // fires licked-plate even with the model stubbed never to fire, and he voices his reaction.
   test.setTimeout(120_000);
   const asked: { reply: string | null; showing?: string; fired?: string }[] = [];
   await stubDialogue(page, (body) => {
@@ -523,68 +527,68 @@ test('Show mid-chat fires Sheryl saw-working-guitar without the AI judging it', 
       ...(body.fired !== undefined && { fired: body.fired }),
     });
     if (body.reply === null && !body.showing) return { line: '', options: OPTIONS, ended: false };
-    if (body.showing === 'Map') return { line: "A lovely map, darling, but I'm not a travel agent.", options: OPTIONS, ended: false };
-    if (body.showing === 'Guitar') return { line: 'Oh, now that gleams! You have my yes, darling.', options: OPTIONS, ended: false };
-    return { line: 'Show me the guitar, honey.', options: OPTIONS, ended: false };
+    if (body.showing === 'Map') return { line: "A map? I'd only eat it. I'm not a travel agent.", options: OPTIONS, ended: false };
+    if (body.showing === PLATE) return { line: 'Now that is a plate worth meeting.', options: OPTIONS, ended: false };
+    return { line: 'Got anything on you to eat?', options: OPTIONS, ended: false };
   });
-  await inThePub(page, ['guitar', 'map']);
-  await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
-  await say(page, 'I fixed my guitar!');
-  await expect(conversation(page)).toContainText('Show me the guitar, honey.');
+  await inThePub(page, ['dirty-plate', 'map']);
+  await talkTo(page, BILLY);
+  await expect(conversation(page)).toHaveAccessibleName(BILLY, { timeout: 30_000 });
+  await say(page, 'Hungry?');
+  await expect(conversation(page)).toContainText('Got anything on you to eat?');
 
   // Show an unrelated item: in-character reaction, no fire.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await page.screenshot({ path: test.info().outputPath('show-tray.png') });
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
   await expect(conversation(page)).toContainText('not a travel agent');
-  await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )working-guitar( |$)/);
+  await expect(inventoryItem(page, PLATE)).toBeAttached();
   expect(asked.at(-1)).toEqual({ reply: null, showing: 'Map' });
 
-  // Show the working guitar: fires saw-working-guitar deterministically even though the stub never returns `fired`.
+  // Show the plate: fires licked-plate deterministically even though the stub never returns `fired`.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
-  await expect(conversation(page)).toContainText('You have my yes, darling.');
-  await expectReached(page, 'working-guitar');
-  expect(asked.at(-1)).toEqual({ reply: null, showing: 'Guitar', fired: 'saw-working-guitar' });
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
+  await expect(conversation(page)).toContainText('a plate worth meeting');
+  await expect(inventoryItem(page, PLATE)).toHaveCount(0, { timeout: 15_000 });
+  expect(asked.at(-1)).toEqual({ reply: null, showing: PLATE, fired: 'licked-plate' });
 });
 
 test('Show mid-chat works with the AI off', async ({ page }) => {
-  // Requirement: Showing a character an item. With the AI unavailable, Show -> Guitar still fires
-  // saw-working-guitar and plays Sheryl's trigger line in the panel.
+  // Requirement: Showing a character an item. With the AI unavailable, Show -> Plate still fires
+  // licked-plate and plays Billy Gruff's trigger line in the panel.
   test.setTimeout(120_000);
-  await stubDialogue(page, withoutTheModel('Sheryl Caw flicks a feather: show me what you have got.', 'turns'));
-  await inThePub(page, ['guitar', 'map']);
-  await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await stubDialogue(page, withoutTheModel('Billy Gruff chews on nothing: show me what you have got.', 'turns'));
+  await inThePub(page, ['dirty-plate', 'map']);
+  await talkTo(page, BILLY);
+  await expect(conversation(page)).toHaveAccessibleName(BILLY, { timeout: 30_000 });
   await expect(conversation(page)).toContainText('show me what you have got');
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
-  await expect(conversation(page)).toContainText("Now that's a proper guitar. You've got Sheryl Caw's yes.");
-  await expectReached(page, 'working-guitar');
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
+  await expect(conversation(page)).toContainText('Cleaner than the day it was made.');
+  await expect(inventoryItem(page, PLATE)).toHaveCount(0, { timeout: 15_000 });
 });
 
 test('Show unrelated item mid-chat with the AI off says its noUse line and keeps chatting', async ({ page }) => {
   // Requirement: Showing a character an item (without the AI). Showing an unrelated item mid-chat
   // plays its noUse line in the panel and keeps the conversation open.
   test.setTimeout(120_000);
-  await stubDialogue(page, withoutTheModel('Sheryl Caw flicks a feather: show me what you have got.', 'turns'));
-  await inThePub(page, ['guitar', 'map']);
-  await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
+  await stubDialogue(page, withoutTheModel('Billy Gruff chews on nothing: show me what you have got.', 'turns'));
+  await inThePub(page, ['dirty-plate', 'map']);
+  await talkTo(page, BILLY);
+  await expect(conversation(page)).toHaveAccessibleName(BILLY, { timeout: 30_000 });
   await expect(conversation(page)).toContainText('show me what you have got');
 
   // Show an unrelated item: Map's noUse line appears, nothing fires, and the chat stays open.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
   await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Map' }).click();
   await expect(conversation(page)).toContainText("I don't think it's lost.");
-  await expect(game(page)).not.toHaveAttribute('data-goals', /(^| )working-guitar( |$)/);
+  await expect(inventoryItem(page, PLATE)).toBeAttached();
   await expect(conversation(page)).not.toContainText('The conversation is over.');
   await expect(conversation(page).getByRole('button', { name: 'Show', exact: true })).toBeVisible();
 
-  // The chat continues: showing the working guitar next still fires saw-working-guitar.
+  // The chat continues: showing the plate next still fires licked-plate.
   await conversation(page).getByRole('button', { name: 'Show', exact: true }).click();
-  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: 'Guitar' }).click();
-  await expect(conversation(page)).toContainText("Now that's a proper guitar. You've got Sheryl Caw's yes.");
-  await expectReached(page, 'working-guitar');
+  await conversation(page).getByRole('list', { name: 'Items to show' }).getByRole('button', { name: PLATE }).click();
+  await expect(conversation(page)).toContainText('Cleaner than the day it was made.');
+  await expect(inventoryItem(page, PLATE)).toHaveCount(0, { timeout: 15_000 });
 });

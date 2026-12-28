@@ -76,9 +76,9 @@ An improvising character SHALL be told its holding goals, the open questions it 
 In a conversation the player SHALL be able to show any carried item at any turn. Showing is a fact of the game: a trigger or deal that takes the item fires at once without the AI's judgement, and the character voices its reaction (its line without the AI). Using an item on a character in the room that no interaction or trigger of the character takes SHALL open the character's conversation with the item shown.
 
 #### Scenario: Showing an item mid-chat fires a matching trigger
-- GIVEN the cat is in a conversation with Sheryl Caw carrying a working guitar
-- WHEN the player chooses Show and picks the guitar
-- THEN `saw-working-guitar` fires at once without the AI's judgement, and the character voices her reaction (or says her trigger line without the AI)
+- GIVEN the cat is in a conversation with Billy Gruff carrying the dirty plate
+- WHEN the player chooses Show and picks the plate
+- THEN `licked-plate` fires at once without the AI's judgement, and the character voices his reaction (or says his trigger line without the AI)
 
 #### Scenario: Showing an unrelated item mid-chat
 - GIVEN the cat is in a conversation with a character carrying an item none of its triggers takes

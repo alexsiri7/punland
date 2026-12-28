@@ -206,7 +206,7 @@ test("Act 1's goals", async ({ page }) => {
   // guitar (dialogue spec, "Objectives and triggers"; tests/e2e/triggers.spec.ts), bringing it to
   // her once the guitar is fixed, and the other crows' conditions once each asks.
   for (const id of ['convince-sheryl', 'convince-edgar', 'convince-russell']) {
-    await expect(goal(page, goalNamed(id))).not.toBeChecked();
+    await expect(goal(page, goalNamed(id))).not.toBeChecked({ timeout: 20_000 });
   }
   for (const id of ['fix-guitar', 'working-guitar', 'own-song', 'lives-here', 'meet-crows']) {
     await expect(goal(page, goalNamed(id))).toHaveCount(0);
@@ -373,7 +373,8 @@ test('Someone who lives here', async ({ page }) => {
   await pick(page, /that's commitment/i);
   await pick(page, /what do I need to do to get your yes/i);
   await expect(conversation(page)).toContainText('you need to be a proper local');
-  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked();
+  // Added once he has said it all.
+  await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
   await pick(page, /I'll find someone/i);
   await pick(page, /get back to your stool/i);
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });

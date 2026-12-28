@@ -320,6 +320,12 @@ export const ARRIVAL: readonly string[] = arrival.effects.flatMap((effect: { say
   'say' in effect && typeof effect.say === 'string' ? [effect.say.replaceAll('{protagonist}', PROTAGONIST.name)] : [],
 );
 
+/** What the cop answers as the Arrival's chat with him opens: the written conversation's line it starts at. */
+export const ARRIVAL_ANSWER: string = (() => {
+  const chat = arrival.effects.find((effect) => 'converse' in effect) as unknown as { converse: string; at: string };
+  return contentFile(`conversations/${chat.converse}.json`).nodes.find((n: { id: string }) => n.id === chat.at).text;
+})();
+
 /**
  * Where the Arrival's own scripted moves leave the player once it ends, regardless of any click
  * during it: its last move of the player, to the cop.
