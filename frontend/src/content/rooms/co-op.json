@@ -1656,7 +1656,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "'Fresh produce: please ask the produce.' The shelf's empty. Not even a herb. Half this town is vegetables, so fair enough."
+              "say": "Empty shelves. Not even a herb left — they've run out of anything interesting."
             }
           ]
         },

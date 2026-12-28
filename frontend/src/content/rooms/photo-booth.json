@@ -611,6 +611,177 @@
               "act": "3"
             },
             {
+              "flag": "back-in-punland"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            },
+            {
+              "not": {
+                "has": "booth-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
+              "say": "Alright, professional pictures. One each, nice and official. Starchy, you're up first."
+            },
+            {
+              "say": "I don't smile for the government, kid. Take the picture.",
+              "by": "starchy"
+            },
+            {
+              "wait": 400
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 500
+            },
+            {
+              "say": "My turn! Tell me when to look fierce—",
+              "by": "husk",
+              "gesture": "wave"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 500
+            },
+            {
+              "say": "Tongue all the way out, partner. Very intimidating.",
+              "by": "starchy"
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.6
+              }
+            },
+            {
+              "move": "player",
+              "to": {
+                "x": -0.1,
+                "z": -0.3
+              }
+            },
+            {
+              "wear": "incognito-glasses"
+            },
+            {
+              "say": "Last one: Felix Purrlitzer, Punland Echo. Glasses straight, chin up..."
+            },
+            {
+              "gesture": "smug"
+            },
+            {
+              "wait": 300
+            },
+            {
+              "sound": "sfx/camera-shutter"
+            },
+            {
+              "fade": "out",
+              "ms": 60,
+              "colour": "white"
+            },
+            {
+              "fade": "in",
+              "ms": 260
+            },
+            {
+              "wait": 600
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "give": "booth-photo"
+            },
+            {
+              "say": "Three crisp professional pictures: one stone-faced spud, one grinning husky, and one very convincing reporter."
+            },
+            {
+              "say": "Nice and official. Three professional portraits — ready whenever we need them.",
+              "by": "starchy"
+            }
+          ],
+          "clip": "reach_mid"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "has": "booth-photo"
+            },
+            {
+              "has": "backstage-pass"
+            },
+            {
+              "not": {
+                "flag": "pass-forged"
+              }
+            },
+            {
+              "not": {
+                "flag": "pass-photo"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "We've already got professional pictures of all three of us. Now we need someone in town who knows guerrilla art to forge three passes."
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
               "has": "booth-photo"
             },
             {
@@ -626,7 +797,7 @@
           ],
           "effects": [
             {
-              "say": "We've already got document photos of all three of us. Now we need someone in town who knows guerrilla art to forge three passes."
+              "say": "We've already got professional pictures of all three of us. Ready whenever we need them."
             }
           ]
         },
@@ -1707,7 +1878,7 @@
           "act": "3"
         },
         {
-          "has": "backstage-pass"
+          "flag": "back-in-punland"
         },
         {
           "not": {
@@ -1757,7 +1928,7 @@
           "act": "3"
         },
         {
-          "has": "backstage-pass"
+          "flag": "back-in-punland"
         },
         {
           "not": {

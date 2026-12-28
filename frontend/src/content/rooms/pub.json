@@ -711,7 +711,7 @@
             },
             {
               "not": {
-                "flag": "bartender-knows"
+                "flag": "bark-show-seen"
               }
             },
             {

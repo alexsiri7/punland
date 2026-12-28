@@ -214,6 +214,8 @@ export function createDialoguePanel(
     turn?(character: string, turn: DialogueTurn, alreadySpoke?: boolean, playerSaid?: string): void;
     /** Fires immediately when Call 1 streams the NPC's line (before reply options finish). */
     spoke?(character: string, preview: DialogueLinePreview): void;
+    /** Fires when the player speaks to `character` during a chat (not the opening greeting). */
+    playerSpoke?(character: string): void;
     /** Holds what else shows progress (the goals panel) until the returned release: see `held`. */
     hold?(): () => void;
     /**
@@ -834,6 +836,7 @@ export function createDialoguePanel(
     line.hidden = true;
     said.textContent = withBandName(offerEcho(offer), session.state.bandName);
     said.hidden = false;
+    on.playerSpoke?.(character);
     note.hidden = true;
     fromPanel(() => dispatchOffer(offer));
     toFoot();
@@ -1027,6 +1030,7 @@ export function createDialoguePanel(
     streamBlips = 0;
     streamLastBlip = 0;
     const isOpening = text === null && show === undefined;
+    if (!isOpening) on.playerSpoke?.(character);
     if (openingLine) {
       stopStream(false);
       line.classList.remove('thinking', 'streaming');

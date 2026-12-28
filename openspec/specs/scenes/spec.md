@@ -1305,12 +1305,12 @@ A room MAY have `calls` (schema 1.102): a character the room does not place call
 - THEN it waits until the chat is over
 
 ### Requirement: Creeping up during a chat
-A room in metres MAY have `creeps` (schema 1.108): while the player talks with one of its characters and the creep's conditions hold, another SHALL creep up slowly behind that one's back. Once it is close the one talked to SHALL turn round, and it SHALL stroll on past without a stop, then creep up again from the other side, until the chat is over and it walks back to its spot.
+A room in metres MAY have `creeps` (schema 1.108): while the player talks with one of its characters and the creep's conditions hold, another SHALL wait until the player speaks and then creep up slowly behind that one's back. Once it is close the one talked to SHALL turn round, and it SHALL stroll on past without a stop and wait until the player speaks again, until the chat is over and it walks back to its spot.
 
 #### Scenario: Husk creeps up on the beet cop
 - GIVEN Act 3, the detectives with the cat at the coach station, and the keys still on the beet cop's belt
-- WHEN the cat talks with the beet cop
-- THEN Husk creeps up behind him, the beet cop turns round, Husk strolls on past, and it starts again
+- WHEN the cat speaks to the beet cop during their chat
+- THEN Husk creeps up behind him, the beet cop turns round, Husk strolls away, and waits for the cat to speak again
 
 #### Scenario: A cutscene takes over
 - WHEN a cutscene moves the one creeping
