@@ -584,7 +584,7 @@
               }
             }
           ],
-          "text": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he asks your name, tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough)."
+          "text": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough). If he only asks your name, don't say it yet: ask him why he wants to know tonight, after all this time."
         },
         {
           "when": [
@@ -655,7 +655,7 @@
               "flag": "encore-together"
             }
           ],
-          "text": "He asked your name and you told him (Nina): as of tonight, you're together. What he is trying to do now, in his options: hold on to the moment (say your name again, plan tomorrow together), and then a sweet goodnight, until tomorrow."
+          "text": "He asked your name and you told him (Nina): as of tonight, you're together. What he is trying to do now, in his options: hold on to the moment, plan tomorrow together, laugh about how long you both took, and then a sweet goodnight, until tomorrow. He never asks you to say his name or yours again, and never offers the same thing twice."
         },
         {
           "when": [
@@ -1608,7 +1608,7 @@
         },
         {
           "id": "told-her-name",
-          "condition": "the cat has asked your name, told you how he feels about you, or asked to be together, and you have told him your name and agreed to be together",
+          "condition": "the cat has told you how he feels about you, or asked to be together, and you have told him your name and agreed to be together (only asking your name is not enough)",
           "when": [
             {
               "act": "4"
@@ -1912,7 +1912,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active. It was Bark Anthony who framed him and put him on those posters; he got away over the yard wall and he's the one you're looking for now. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -2318,7 +2318,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down in the prime slot. You are dancing to Murder on the Dance Floor, thrilled for him, and reminiscing about making him fix his five-string guitar back in Act 1. Be glamorous, warm, and playfully proud that you spotted his talent first (well, after the guitar was strung). Never ask about his guitar or the three-crow rule as unfinished business — that is ancient history."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and brought the house down in the prime slot. You are dancing to Murder on the Dance Floor, thrilled for him, and reminiscing about making him fix his five-string guitar back in Act 1. Be glamorous, warm, and playfully proud that you spotted his talent first (well, after the guitar was strung). Never ask about his guitar or the three-crow rule as unfinished business — that is ancient history. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -2586,7 +2586,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and played his own song downstairs. You are reluctantly dancing to Murder on the Dance Floor and insisting you are not enjoying yourself, though you are secretly moved by the song he wrote from his own life. Keep it deadpan, poetic, and quietly proud underneath. Never ask him for a song as an unfinished task."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and played his own song downstairs. You are reluctantly dancing to Murder on the Dance Floor and insisting you are not enjoying yourself, though you are secretly moved by the song he wrote from his own life. Keep it deadpan, poetic, and quietly proud underneath. Never ask him for a song as an unfinished task. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -2891,7 +2891,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly, raising a glass to the cat who won over the Mayor and the whole town, and declaring yourself thoroughly entertained. Never ask for the Mayor's approval — that is long done."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly, raising a glass to the cat who won over the Mayor and the whole town, and declaring yourself thoroughly entertained. Never ask for the Mayor's approval — that is long done. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -3060,7 +3060,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat rescued you from the stall, cleared his name from Bark Anthony's frame-up, and sang his own song to a packed house. You are finally out in the open celebrating with your apprentice, off cheese for good, and bursting with quiet mentor pride. Reminisce about the dream lessons, the stolen song, and how far he has come."
+          "text": "It is the victory party at The Three Crows after the cat rescued you from the stall, cleared his name from Bark Anthony's frame-up, and sang his own song to a packed house. You are finally out in the open celebrating with your apprentice, off cheese for good, and bursting with quiet mentor pride. Reminisce about the dream lessons, the stolen song, and how far he has come. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -3073,7 +3073,7 @@
               }
             }
           ],
-          "text": "What the cat is trying to do right now, in his options: thank the Song Master for teaching him to write from his own life, laugh about rescuing him from the stall and Bark's downfall, and share a warm mentor-apprentice moment."
+          "text": "What the cat is trying to do right now, in his options: thank the Song Master for teaching him to write from his own life, laugh about rescuing him from the stall and Bark's downfall, and share a warm mentor-apprentice moment. The cat rescued the Song Master, never the other way round."
         }
       ],
       "pronouns": "he"
@@ -3888,7 +3888,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -5535,7 +5535,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm. His band has gone on ahead to load the van: if he asks where they are, say so. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -5697,7 +5697,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted."
+          "text": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -5900,7 +5900,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after you and Starchy cleared the cat's name. You are still buzzing from chasing Bark Anthony over the yard wall and through the onion bins, thrilled to celebrate with the cat. Keep it upbeat, loyal, and funny."
+          "text": "It is the victory party at The Three Crows after you and Starchy cleared the cat's name. You are still buzzing from chasing Bark Anthony over the yard wall and through the onion bins, thrilled to celebrate with the cat. Keep it upbeat, loyal, and funny. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -6274,7 +6274,7 @@
               }
             }
           ],
-          "text": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate."
+          "text": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate. At his first show downstairs you were the first in the crowd to cheer for him, and the first to follow his page. This is your goodnight chat: you go home right after it, so never say you're staying on."
         },
         {
           "when": [
@@ -6287,7 +6287,7 @@
               }
             }
           ],
-          "text": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next."
+          "text": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next. They know each other well, so he never introduces himself."
         },
         {
           "when": [

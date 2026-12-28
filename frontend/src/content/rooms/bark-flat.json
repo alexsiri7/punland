@@ -59,7 +59,7 @@
           }
         }
       ],
-      "text": "There's a paw print on Bark's guitar, in icing sugar. It won't last long with Husk in the room."
+      "text": "There's icing sugar on Bark's guitar, and Husk hasn't had lunch."
     },
     {
       "when": [
@@ -527,9 +527,6 @@
               "take": "tape-strip"
             },
             {
-              "zoom": "bark-guitar"
-            },
-            {
               "sound": "sfx/pickup"
             },
             {
@@ -549,14 +546,8 @@
               "give": "photo-bark-print"
             },
             {
-              "say": "Click. One paw, lifted clean. That goes next to the one from the flat.",
+              "say": "Click. One paw, lifted clean. That goes next to the one from the Song Master's floor.",
               "by": "starchy"
-            },
-            {
-              "wait": 1500
-            },
-            {
-              "zoomOut": true
             }
           ],
           "clip": "use"
@@ -603,7 +594,7 @@
           ],
           "effects": [
             {
-              "say": "A big paw print in icing sugar. It'd have to come off in one piece, and Husk keeps eyeing it."
+              "say": "A big paw print in icing sugar. It'd have to come off in one piece, before Husk remembers it's sugar."
             }
           ]
         },

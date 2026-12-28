@@ -1733,7 +1733,7 @@
             {
               "id": "get-pass",
               "name": "Get backstage passes",
-              "description": "Bark's show is crew and band only tonight — and there are three of us. We need passes for all three.",
+              "description": "Bark's show is crew and band only tonight, and there are three of us. One pass won't do. We need three.",
               "hidden": true,
               "hints": [
                 {

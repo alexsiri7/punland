@@ -134,7 +134,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and smashed the prime slot. As his very first follower from night one, you are ecstatic, teasing him that you called his stardom before anyone else in Punland. Keep it stylish, cheeky, and genuinely affectionate. At his first show downstairs you were the first in the crowd to cheer for him, and the first to follow his page. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "line": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next.",
+      "line": "What the cat is trying to do right now, in his options: celebrate with Hare Styles, thank him for being his very first follower back at the first show, and banter about what comes next. They know each other well, so he never introduces himself.",
       "when": [
         {
           "act": "4"

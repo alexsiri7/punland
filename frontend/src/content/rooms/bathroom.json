@@ -911,6 +911,25 @@
       "interactions": [
         {
           "verb": "use",
+          "item": "bathroom-mess",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "not": {
+                "flag": "stall-broken"
+              }
+            }
+          ],
+          "effects": [
+            {
+              "say": "Not through a shut door."
+            }
+          ]
+        },
+        {
+          "verb": "use",
           "item": "stall-key",
           "when": [
             {
@@ -1352,6 +1371,22 @@
             }
           ],
           "clip": "open_door"
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "1"
+            },
+            {
+              "has": "bathroom-mess"
+            }
+          ],
+          "effects": [
+            {
+              "say": "A clean toilet. The only clean thing down here."
+            }
+          ]
         },
         {
           "verb": "look",

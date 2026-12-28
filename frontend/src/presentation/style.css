@@ -1050,6 +1050,8 @@ body {
   align-items: center;
   justify-content: center;
   gap: calc(18px * var(--s));
+  /* Up a little, so that "Into the bag" clears the line said at the foot of the scene. */
+  padding-bottom: calc(130px * var(--s));
   background: rgb(20 18 24 / 0.6);
   pointer-events: auto;
   cursor: pointer;
@@ -1147,6 +1149,7 @@ body {
 }
 
 .ui.phone .instant-print {
+  padding-bottom: 0;
   bottom: auto;
   height: var(--canvas-height);
   gap: 10px;
@@ -5702,6 +5705,11 @@ body {
 
 .strings-said[hidden] {
   display: none;
+}
+
+/* Over "Tell the story", never on it: it comes up while the last pair's line is still said. */
+.strings-tell:not([hidden]) ~ .strings-said {
+  bottom: calc(92px * var(--s));
 }
 
 /*

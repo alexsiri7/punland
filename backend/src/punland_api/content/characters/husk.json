@@ -125,7 +125,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after you and Starchy cleared the cat's name. You are still buzzing from chasing Bark Anthony over the yard wall and through the onion bins, thrilled to celebrate with the cat. Keep it upbeat, loyal, and funny.",
+      "line": "It is the victory party at The Three Crows after you and Starchy cleared the cat's name. You are still buzzing from chasing Bark Anthony over the yard wall and through the onion bins, thrilled to celebrate with the cat. Keep it upbeat, loyal, and funny. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

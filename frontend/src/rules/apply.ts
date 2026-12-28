@@ -1026,12 +1026,16 @@ function step(content: Content, state: GameState, command: Command, events: Game
     case 'storyTold':
       return storyTold(state, command.lines, events);
     case 'retryStrings': {
-      // A wrong story told, every string snaps off and the player starts again.
+      // A wrong story told, the strings that don't belong snap off and the right ones stay up, so
+      // the player goes on from what they had worked out.
       const board = state.connecting;
       if (!board?.cards || board.solved || !board.telling?.lines) return state;
-      for (const [a, b] of board.strung ?? []) events.push({ type: 'stringSnapped', a, b });
+      const cardOf = (photo: string) => board.links.find((link) => link.includes(photo))?.find((id) => id !== photo);
+      const belongs = ([a, b]: readonly [string, string]) => cardOf(a) !== undefined && cardOf(a) === cardOf(b);
+      const strung = (board.strung ?? []).filter(belongs);
+      for (const pair of board.strung ?? []) if (!belongs(pair)) events.push({ type: 'stringSnapped', a: pair[0], b: pair[1] });
       const { telling: _told, ...rest } = board;
-      return { ...state, connecting: { ...rest, strung: [] } };
+      return { ...state, connecting: { ...rest, strung } };
     }
     case 'closeStrings': {
       if (!state.connecting) return state;
@@ -1163,7 +1167,7 @@ function tellStory(content: Content, state: GameState, events: GameEvent[]): Gam
 
 /**
  * The deduction board's story comes back (schema 1.74): the AI's lines, or the board's own. Told
- * right, the board is solved; told wrong, its strings stay while it is told, and come off as the
+ * right, the board is solved; told wrong, its strings stay while it is told, and the wrong ones come off as the
  * player tries again (`retryStrings`).
  */
 function storyTold(state: GameState, told: string[] | null, events: GameEvent[]): GameState {

@@ -143,7 +143,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted.",
+      "line": "It is the victory party at The Three Crows after you and Husk helped clear the cat's name and expose Bark Anthony. You are nursing a drink with dry noir pride, treating the party like the satisfying epilogue to your best case. Reminisce about the red-string board, the fake glasses disguise, and the moment Bark bolted. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

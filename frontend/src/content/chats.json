@@ -2926,7 +2926,7 @@
             ]
           },
           {
-            "ask": "What's it like playing on bigger stages?",
+            "ask": "What's it like playing for Bark Anthony?",
             "reply": "Bigger amps, brother, same old heart. I still count the smiles, not the seats, one love."
           }
         ]
@@ -3765,14 +3765,14 @@
           },
           {
             "ask": "What is this place, exactly?",
-            "reply": "It's the Co-op, owned by its members, and every one of us on staff is a chicken, because it's a co-op, see."
+            "reply": "It's the Co-op, owned by its members, and nearly every one of us on staff is a chicken, because it's a co-op, see."
           },
           {
             "ask": "You look like you used to be someone. What did you do before this?",
             "reply": "I toured every barn dance in the land in a battered van, back when the radio only played brass bands."
           },
           {
-            "ask": "Why did you stop touring and take a checkout job?",
+            "ask": "How did you end up on a checkout?",
             "reply": "My knees went, Johnny B., but I've never missed a shift, and I still chicken-walk to every price check."
           },
           {
@@ -4935,7 +4935,7 @@
             ]
           },
           {
-            "ask": "Are you writing a song on your order pad?",
+            "ask": "What's that you're scribbling?",
             "reply": "Working nine to five and table four still wants extra gravy. Practically writes itself, sugar."
           },
           {
@@ -6196,8 +6196,8 @@
         "opening": "Pull up a stool, kid. Just nursing a glass of water and remembering the old rooms.",
         "topics": [
           {
-            "ask": "What do you drink in a pub if it's just water?",
-            "reply": "Still, room temperature, no ice. Keeps the gills smooth and the phrasing smoother."
+            "ask": "What are you drinking?",
+            "reply": "Water, kid. Still, room temperature, no ice. Keeps the gills smooth and the phrasing smoother."
           },
           {
             "ask": "Have you played The Three Crows before?",
@@ -10990,7 +10990,7 @@
             "reply": "My precious caterpillar, the melon of my eye; he went missing once, but he was only pupating, the rascal."
           },
           {
-            "ask": "Why do you sit here every night?",
+            "ask": "Do you come here often?",
             "reply": "This place reminds me of my music hall days, though I'd rather you didn't repeat that, darling."
           },
           {
@@ -12150,8 +12150,8 @@
             "reply": "I run the quiz every Thursday, and the weeks I don't run it, I win it."
           },
           {
-            "ask": "What's the list in your pocket?",
-            "reply": "Every question nobody ever got right, and I'm not telling you which one's the worst, black and white or not."
+            "ask": "What's the hardest question in your quiz?",
+            "reply": "I keep a list of every question nobody ever got right, and I'm not telling you which one's the worst, black and white or not."
           },
           {
             "ask": "Do you like music?",
@@ -12381,8 +12381,8 @@
             "reply": "Roadie for Cloven Hoof, till the van died on a bridge and so did the dream, but I still keep their set list in my wallet."
           },
           {
-            "ask": "Do you want to play a game of chess?",
-            "reply": "Baaad idea, I lose every time, but I'll arm wrestle you instead if you're feeling brave."
+            "ask": "Fancy a game of something?",
+            "reply": "Anything but chess, I'm baaad at it. I'll arm wrestle you instead, if you're feeling brave."
           }
         ]
       },
@@ -12575,7 +12575,7 @@
             ]
           },
           {
-            "ask": "Why are you crying?",
+            "ask": "Are you all right?",
             "reply": "Oh, everything sets me off, songs, adverts, a really nice pint, and I blame the onion every time."
           },
           {
@@ -12698,8 +12698,8 @@
             "reply": "Research on pub songs and why people sing them, though I'm only on notebook seven, so it's going deep. Digging deeper, you see."
           },
           {
-            "ask": "Why do you sit in this pub every night?",
-            "reply": "Fieldwork! You can't study songs from a library, you have to be grounded in the room where people actually sing them."
+            "ask": "Do you come here often?",
+            "reply": "Every night. Fieldwork! You can't study songs from a library, you have to be grounded in the room where people actually sing them."
           },
           {
             "ask": "How's the writing going?",
@@ -12794,7 +12794,7 @@
             "reply": "Every night, young 'un, because my house has gone too quiet since my wife passed, and the stew's warm here."
           },
           {
-            "ask": "What did you do before you retired?",
+            "ask": "What did you use to do for a living?",
             "reply": "I dug tunnels under this whole town, young 'un, and I dug the cellar under this very pub, so that stage down there's mine, in a way."
           },
           {
@@ -12982,12 +12982,12 @@
         "opening": "Afternoon, friend. Dry chips again — I'd pop into the Co-op for vinegar, only they banned foxes now.",
         "topics": [
           {
-            "ask": "Do you miss the Co-op?",
-            "reply": "They banned foxes now! There's a big NO FOXES sign right outside the Co-op door. Not risking it for a sachet of vinegar."
+            "ask": "Do you ever shop at the Co-op?",
+            "reply": "I'd like to, friend, but they banned foxes! There's a big NO FOXES sign right outside the door. Not risking it for a sachet of vinegar."
           },
           {
-            "ask": "Why did they ban foxes?",
-            "reply": "Some tiny hen in a security cap took one look at my scarf and put up NO FOXES signs inside and out. Outrageous."
+            "ask": "Do you get on with everybody in town?",
+            "reply": "Not with the Co-op. Some tiny hen in a security cap took one look at my scarf and put up NO FOXES signs inside and out. Outrageous."
           },
           {
             "ask": "Who are you, and what's your name?",
@@ -13605,8 +13605,8 @@
         "opening": "Don't mind me, lad, I'm only nibbling a beer mat, since the kitchen won't let me near the scraps any more.",
         "topics": [
           {
-            "ask": "Why won't the kitchen let you have the scraps?",
-            "reply": "Banned me, lad, over one little menu, and I only ate the specials, which is gruff justice if you ask me."
+            "ask": "Is the food any good in here?",
+            "reply": "It was, lad, till they banned me over one little menu, and I only ate the specials, which is gruff justice if you ask me."
           },
           {
             "ask": "Is a beer mat actually any good to eat?",
@@ -16821,10 +16821,6 @@
             "reply": "Husk, ex-police dog, let go the same week as me. Loyal, loud, and he's played your songs forty times today."
           },
           {
-            "ask": "What did you do before this?",
-            "reply": "Best spud on the force, until I solved a case my sergeant wanted left alone. Turns out that's a-peeling to nobody."
-          },
-          {
             "ask": "Is business any good around here?",
             "reply": "Slow. Gutter Lane is rough, but nobody loses anything worth finding, and when the chips are down, so is the rent."
           }
@@ -17406,7 +17402,7 @@
         "topics": [
           {
             "ask": "What do we do with the clues we found?",
-            "reply": "Pin everything up on the board back at the office. Let the red string do the talking."
+            "reply": "Pin everything up on the board. Let the red string do the talking."
           }
         ]
       },

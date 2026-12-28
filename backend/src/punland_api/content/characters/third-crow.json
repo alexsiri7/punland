@@ -191,7 +191,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly, raising a glass to the cat who won over the Mayor and the whole town, and declaring yourself thoroughly entertained. Never ask for the Mayor's approval — that is long done.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are celebrating loudly, raising a glass to the cat who won over the Mayor and the whole town, and declaring yourself thoroughly entertained. Never ask for the Mayor's approval — that is long done. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"
