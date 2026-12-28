@@ -156,6 +156,7 @@ A new content file, `content/knowledge.json`, holds two lists:
 ```
 
 - The game's seed (`GameState.weekSeed`, saved) picks the holders and pointers (domain/spread.ts), so a save keeps its town.
+- Holders and pointers name characters who talk freely. A character whose chat of the act is a written conversation says only what is in it, so keep them out of the `among` of an item with pointers: a neighbour could send the player to somebody who has no such reply (`tests/unit/pointers.test.ts`).
 - A **holder** gives the item as if it were in its `knows`: answer trigger, question offer, effects.
 - A **pointer** gets a `refer-<knowledge>` trigger while a question the item answers is open: it names the holder and where they are, with the model's words or the `refer` line offline. Nothing becomes known, and the goals panel adds "Try <name>." to the question.
 - Anyone else in `among` shrugs, as any character without the answer does.
