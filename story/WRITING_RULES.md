@@ -89,15 +89,18 @@ Whenever a door, map, world-switch, or action is blocked to protect story flow o
 
 ---
 
-## 8. Monkey Island conversations (banter, not transactions)
+## 8. Monkey Island conversations (hidden agendas, banter, not transactions)
 
 Conversations are comedy scenes first, information delivery second. Players should click dialogue options because they want to hear what happens next, not because they are filling out a quest form.
 
-- **Never transactional:** Never turn greetings or dialogue topics into quest checklists (*"To get X, go do A, B, and C"*). Let useful clues fall out sideways while characters argue, complain, or pursue their own fixations.
-  - **Before:** *"If you want the gig, you need a working guitar, a band, and the crows' approval. Ask me about each one."*
-  - **After:** *"You're on the bill when the three crows stop glaring at you. Good luck — Edgar hasn't blinked since Tuesday."*
-- **Include a pure-laugh option:** Give Paws at least one *"click it just for the laugh"* option per NPC — a deadpan literal question, an earnest misunderstanding, or a sideways jab that earns a genuine comedic turn even when it doesn't advance a puzzle.
-- **Give every NPC an Inflexible Comic Perspective (John Vorhaus):** Each character has **one** specific delusion, obsession, or professional blind spot they apply to *everything* with 100% sincerity — whether Paws asks about a gig, a missing item, or the weather.
+- **Player speaks first (no NPC self-intros):** People don't introduce themselves to strangers before they speak. Start multi-turn `converse` trees (`play: "chat"`) on a `choice` node so Paws opens the conversation, rather than having the NPC deliver a greeting monologue.
+- **Hidden agenda leaking through:** Every character has their own selfish or petty agenda — and **tries to hide it a little**. The comedy comes from seeing their real motive slip through the cracks, never from them confessing it openly like a cartoon villain.
+  - **Before (open cartoon confession):** *"Couldn't afford the rent. I raised it while he was out."*
+  - **After (agenda slipping out):** *Paws:* *"I'm going to be a famous musician!"* → *Rent-chie:* *"Lovely. Call me when you're famous and I'll charge you eighty."*
+- **Non-verbose & zero sitcom anecdotes:** Keep every line short and tight (1 crisp sentence where possible). Avoid multi-sentence stand-up anecdotes (*"One time in 2004..."*) or cartoonish exclamation-mark sales patter. Stay grounded in what is happening right now in the room.
+- **Multi-turn friction over flat FAQs:** Use branching `converse` graphs (`line` / `choice` / `action` / `branch`) for flagship scenes so NPCs can push back, dodge, or get defensive while Paws earnestly doubles down.
+- **Never transactional:** Never turn dialogue topics into quest checklists (*"To get X, go do A, B, and C"*). Let useful clues fall out sideways while characters pursue their own agendas.
+- **Include a pure-laugh option:** Give Paws at least one *"click it just for the laugh"* option per NPC — a deadpan literal question or blunt observation that exposes the NPC's agenda or blind spot.
 
 ---
 
@@ -139,4 +142,4 @@ Write in two separate passes:
 5. **Punchy?** 1–2 sentences max, no exposition dump or checklist?
 6. **No spoilers & coherent lore?** No "go to X / check Y / talk to Z" hand-holding, and consistent with Punland's world?
 7. **In-character blockers?** Do refusals and locked exits sound like Paws's own impulse, not the game enforcing a rule?
-8. **Monkey Island banter?** Does every NPC have one inflexible comic perspective, at least one pure-laugh option, sideways clues instead of checklists, and real Setup → Shatter turns (not random quirkiness)?
+8. **Monkey Island banter?** Does Paws speak first (no NPC self-intro), does the NPC's hidden agenda leak through without cartoon confessions, is every line short and non-verbose, and are clues sideways instead of checklists?
