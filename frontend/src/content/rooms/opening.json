@@ -107,10 +107,7 @@
           ],
           "effects": [
             {
-              "say": "A rope across the outside steps, and a sign: TONIGHT, BARK ANTHONY. SOLD OUT. ENTRY THROUGH THE PUB ONLY."
-            },
-            {
-              "say": "No way in from out here."
+              "say": "Bolted from the inside. It's Bark Anthony's show tonight, sold out, and the only other way down is through the pub."
             }
           ]
         },

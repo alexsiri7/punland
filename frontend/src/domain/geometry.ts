@@ -139,7 +139,7 @@ export function walkPath(
   const goalPoint = insidePolygon(to, poly) ? to : nearestWalkable(to, poly);
   const blocking = obstacles.filter((o) => !insideObstacle(from, o) && !insideObstacle(goalPoint, o));
   const solids = blocking.map(solid);
-  const free = (a: FloorPoint, b: FloorPoint) => !solids.some((o) => crossesObstacle(a, b, o)) && inSight(a, b, poly);
+  const free = (a: FloorPoint, b: FloorPoint) => !solids.some((o) => crossesObstacle(a, b, o)) && inSight(a, b, poly, b === goalPoint);
   if (free(from, goalPoint)) return [{ ...goalPoint }];
   const nodes = [from, ...corners(poly, blocking), goalPoint];
   const goal = nodes.length - 1;
@@ -283,9 +283,15 @@ function crossesObstacle(a: FloorPoint, b: FloorPoint, { corners, way, left, rig
   return true;
 }
 
-/** Whether the straight way from `a` to `b` stays on the floor, its edges included. */
-function inSight(a: FloorPoint, b: FloorPoint, poly: readonly FloorPoint[]): boolean {
-  for (const [c, d] of edges(poly)) if (segmentsCross(a, b, c, d)) return false;
+/**
+ * Whether the straight way from `a` to `b` stays on the floor, its edges included. `toEdge`: a `b`
+ * on an edge is there for the reaching, though rounding may leave it a hair past that edge (a point
+ * sent to a corner, measured into the walk space and back).
+ */
+function inSight(a: FloorPoint, b: FloorPoint, poly: readonly FloorPoint[], toEdge = false): boolean {
+  for (const [c, d] of edges(poly)) {
+    if (segmentsCross(a, b, c, d) && !(toEdge && distance(b, nearestOnSegment(b, c, d)) < 1e-9)) return false;
+  }
   // No edge crosses it, so it leaves the floor only where it runs through a corner: each piece
   // between the corners on it is all in or all out.
   const along = [0, 1];

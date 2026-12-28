@@ -717,21 +717,29 @@ export function createDialoguePanel(
   };
 
   const updateShowButton = () => {
-    const canShow = !scripted && !isOver && session.state.inventory.carried.length > 0;
+    const canShow = !scripted && !isOver && showable().length > 0;
     showButton.hidden = !canShow;
     if (!canShow) closeTray();
+  };
+
+  /** What there is to hold up: not what the cat has on, unless this character has something to say to it (the disguise, to Nina). */
+  const showable = () => {
+    const worn = session.state.worn ?? [];
+    const offered = worn.length > 0 ? (session.offers?.(character).filter((o) => o.kind === 'show').map((o) => o.item) ?? []) : [];
+    return session.state.inventory.carried.filter((id) => !worn.includes(id) || offered.includes(id));
   };
 
   const itemName = (id: string) => (Object.hasOwn(session.content.items, id) ? session.content.items[id]!.name : id);
 
   const renderTray = () => {
     showList.replaceChildren(
-      ...session.state.inventory.carried.map((id) => {
+      ...showable().map((id) => {
         const b = doc.createElement('button');
         b.type = 'button';
         const img = doc.createElement('img');
         img.alt = '';
-        img.src = `items/${id}.svg`;
+        // An instant photo is its own picture: it has no drawn icon.
+        img.src = session.content.items[id]?.photo ? `/${session.content.items[id].photo}` : `items/${id}.svg`;
         const label = doc.createElement('span');
         label.textContent = itemName(id);
         b.append(img, label);

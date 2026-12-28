@@ -24,6 +24,11 @@
             "when": [
               {
                 "named": "baa-no"
+              },
+              {
+                "not": {
+                  "has": "incognito-glasses"
+                }
               }
             ]
           },
@@ -74,7 +79,7 @@
           },
           {
             "ask": "I'm writing a piece on Bark Anthony. Do you know him?",
-            "reply": "I've brought him on stage, Felix, but I know a better story for your paper: clean rivers. Do put me in it, and take a leaflet."
+            "reply": "I'm introducing him tonight, Felix, but I know a better story for your paper: clean rivers. Do put me in it, and take a leaflet."
           },
           {
             "ask": "Is it true you used to be in a band?",
@@ -404,7 +409,14 @@
         "topics": [
           {
             "ask": "What's your name?",
-            "reply": "Ah, now, that's my business, that. Can I get you something wet to drink, or are you just looking?"
+            "reply": "Ah, now, that's my business, that. Can I get you something wet to drink, or are you just looking?",
+            "when": [
+              {
+                "not": {
+                  "has": "incognito-glasses"
+                }
+              }
+            ]
           },
           {
             "ask": "Who are the three birds on the perch?",
@@ -1400,7 +1412,7 @@
           },
           {
             "ask": "Is the beet cop around? I heard he's looking for someone.",
-            "reply": "He's looking for a cat, and I told him a row is only a row, and I've had worse with my own mum."
+            "reply": "In and out all day, looking for a cat. If you ask me, he's looking for the wrong one."
           },
           {
             "ask": "Who's playing the big slot downstairs tonight?",
@@ -2533,8 +2545,8 @@
             "reply": "You can ask for a drink. I don't do favours for strangers."
           },
           {
-            "ask": "What if it was somebody you knew?",
-            "reply": "Then they'd not be stood there calling me miss. They'd be on their stool, with milk round their whiskers."
+            "ask": "Would you do one for somebody you knew?",
+            "reply": "Somebody I knew wouldn't need to introduce himself. He'd be on his stool, with milk round his whiskers."
           },
           {
             "ask": "Do you think that cat on the posters really did it?",
@@ -3823,7 +3835,7 @@
           },
           {
             "ask": "Do you know anything about Bark Anthony?",
-            "reply": "Can't say I do, Felix, I'm more a \"Roll Over Beethoven\" bird, and that's about the bakery, you know.",
+            "reply": "Only what's on the radio, Felix, and I turn that down. Give me \"Roll Over Beethoven\". Now there's a song about a bakery.",
             "when": [
               {
                 "not": {
@@ -5423,7 +5435,7 @@
         "opening": "Press? Keep the notebook out of the aisles. I'm watching every door for that wanted cat.",
         "topics": [
           {
-            "ask": "Seen any sign of him?",
+            "ask": "Seen any sign of that cat on the posters?",
             "reply": "Not a whisker. Nobody slips past Eggy Pop."
           }
         ]
@@ -7639,7 +7651,14 @@
         "topics": [
           {
             "ask": "How's the case going?",
-            "reply": "Starchy and I are on it day and night, nose to the ground, and I'll sniff out anything that turns up, I promise."
+            "reply": "Starchy and I are on it day and night, nose to the ground, and I'll sniff out anything that turns up, I promise.",
+            "when": [
+              {
+                "not": {
+                  "goal": "find-suspect"
+                }
+              }
+            ]
           },
           {
             "ask": "What do you do when you're not on a case?",
@@ -9165,8 +9184,8 @@
         "opening": "Oh, a reporter. Great. Write whatever you want, it's all overrated anyway.",
         "topics": [
           {
-            "ask": "What's it like playing in Bark Anthony's band?",
-            "reply": "It's loud, it's fine, whatever. I don't care that the crowd's actually into it.",
+            "ask": "Is it true you're playing for Bark Anthony tonight?",
+            "reply": "Yeah. It's loud, it's fine, whatever. I don't care that the crowd's actually into it.",
             "when": [
               {
                 "flag": "bark-took-kurt-cobbain"
@@ -16954,7 +16973,7 @@
           },
           {
             "ask": "Does Husk really play my songs all day?",
-            "reply": "Every day, on a loop. I've nothing against music, only against hearing it through a wall while I think."
+            "reply": "Every day, on a loop. I've nothing against music, only against hearing it while I think."
           }
         ]
       },
@@ -17374,7 +17393,42 @@
         "topics": [
           {
             "ask": "How do we get past the badger?",
-            "reply": "If he only trusts badges with matching photos, then we need a real pass to work from — and somebody in town who knows their way around a stencil."
+            "reply": "He only trusts a badge if the photo on it matches the face. So first we need to see a real badge.",
+            "when": [
+              {
+                "not": {
+                  "has": "backstage-pass"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "How do we get past the badger?",
+            "reply": "The badge is real. The pea on it isn't any of us. He'll want three badges, with our three faces on them.",
+            "when": [
+              {
+                "has": "backstage-pass"
+              },
+              {
+                "not": {
+                  "flag": "pass-photo"
+                }
+              }
+            ]
+          },
+          {
+            "ask": "Where does a town like this keep its forgers?",
+            "reply": "Not in a shop. You want somebody who's handy with a stencil and only comes out after dark.",
+            "when": [
+              {
+                "has": "backstage-pass"
+              },
+              {
+                "not": {
+                  "flag": "pass-photo"
+                }
+              }
+            ]
           }
         ]
       },
