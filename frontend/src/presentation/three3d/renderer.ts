@@ -785,7 +785,8 @@ export class Three3dRenderer implements Renderer {
     const calm = performance.now() >= this.changing;
     gl.shadowMap.needsUpdate = !calm || this.calmFrames === 0;
     this.calmFrames = calm ? (this.calmFrames + 1) % CALM_SHADOW_EVERY : 0;
-    gl.render(this.room.scene, this.room.view);
+    const { room } = this;
+    room.withClearLens(() => gl.render(room.scene, room.view));
   }
 
   private engine(): WebGLRenderer {

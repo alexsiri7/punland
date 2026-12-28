@@ -19,13 +19,19 @@ const placeName = (name: string): string => name.replace(/^The /, 'the ');
 
 /**
  * Where a character is to be found, in words: the place name of the room its routine has it in
- * right now ("home" between slots); else of the first room with a hotspot on it (present now,
+ * right now ("home" between slots, "around town" while the room's own conditions keep it out); else of the first room with a hotspot on it (present now,
  * if one is), "The" made "the" ("the High Street"); "around town" when no room has it.
  */
 export function whereIs(content: Content, state: GameState, character: string): string {
   if (content.routines && Object.hasOwn(content.routines, character)) {
     const now = routineAt(content, state, character);
-    if (now && Object.hasOwn(content.rooms, now.room)) return placeName(content.rooms[now.room]!.place.name);
+    if (now && Object.hasOwn(content.rooms, now.room)) {
+      const room = content.rooms[now.room]!;
+      const own = room.hotspots.filter((h) => 'entity' in h.target && h.target.entity === character);
+      // Kept out of that room for now by the room's own conditions: nobody would find it there.
+      if (own.length > 0 && !own.some((h) => allHold(content, state, h.presentWhen))) return AROUND_TOWN;
+      return placeName(room.place.name);
+    }
     if (!now) return AT_HOME;
   }
   const rooms = Object.values(content.rooms).filter((room) =>

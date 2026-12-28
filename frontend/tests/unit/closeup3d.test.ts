@@ -713,6 +713,52 @@ describe("the 3D renderer, close-up in a tight room", () => {
     for (let t = 0; t < 2000; t += 100) r.animate(100);
     expect(r.view.getWorldPosition(new Vector3()).distanceTo(eye)).toBeGreaterThan(0.2);
   });
+
+  it("doesn't draw whoever comes between the camera and the player, until they have gone by", async () => {
+    // Blind run (2026-12-28): the waitress on her round filled a third of the frame of a chat.
+    const r = await Room.build(
+      {
+        room: "street",
+        model: "scene/street",
+        units: "metres",
+        entities: [
+          { hotspot: "cop", model: "character/cop", at: { x: 1, y: 0 }, visible: true },
+          { hotspot: "goat", model: "character/goat", at: { x: 5, y: 5 }, visible: true },
+        ],
+        player: { model: "character/protagonist", at: { x: 0, y: 0 }, visible: true },
+      } as SceneView,
+      fakeModels({
+        "scene/street": sceneModel,
+        "character/protagonist": character,
+        "character/cop": eyed,
+        "character/goat": character,
+      }),
+    );
+    const entities = (r as unknown as { entities: Map<string, Object3D> }).entities;
+    const goat = entities.get("goat")!;
+    const drawn = () => {
+      let seen = { goat: false, cop: false };
+      r.withClearLens(() => (seen = { goat: goat.visible, cop: entities.get("cop")!.visible }));
+      return seen;
+    };
+    r.setCloseUp("cop");
+    r.animate(100);
+    expect(drawn()).toEqual({ goat: true, cop: true });
+    const eye = r.view.getWorldPosition(new Vector3());
+    goat.position.copy(eye.clone().setY(0).lerp(new Vector3(0, 0, 0), 0.4));
+    r.animate(300);
+    expect(drawn()).toEqual({ goat: false, cop: true });
+    // Only the drawing leaves them out: they are in the room all along.
+    expect(goat.visible).toBe(true);
+    goat.position.set(5, 0, 5);
+    r.animate(300);
+    expect(drawn()).toEqual({ goat: true, cop: true });
+    goat.position.copy(eye.clone().setY(0).lerp(new Vector3(0, 0, 0), 0.4));
+    r.animate(300);
+    r.setCloseUp(null);
+    r.animate(100);
+    expect(drawn()).toEqual({ goat: true, cop: true });
+  });
 });
 
 describe("the 3D renderer, a crowd", () => {

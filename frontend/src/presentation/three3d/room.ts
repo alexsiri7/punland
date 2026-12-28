@@ -180,6 +180,8 @@ const FACE_POINTS = [
 ] as const;
 /** How many of FACE_POINTS hidden hide the face: a cell's bar across it doesn't. */
 const FACE_HIDDEN = 3;
+/** How much of a close-up's clear part someone before the player may cover before he isn't drawn (clearLens), and how little before he is again. */
+const LENS = { out: 0.06, back: 0.02 };
 /** How often, in ms, a close-up looks whether someone has come between (Room.watchFace). */
 const FACE_LOOK_MS = 250;
 /** How long, in ms, the face may be hidden before the close-up cuts to another spot: longer than someone walking past. */
@@ -1986,6 +1988,7 @@ export class Room {
     this.partCrowd(dtMs);
     this.watchFace(dtMs);
     this.aimView(dtMs);
+    this.clearLens(dtMs);
     this.updateParticles(dtMs);
     if (this.party && !stillness()) partyLights(this.ambientTimeS, this.view.position.x);
   }
@@ -4187,7 +4190,7 @@ export class Room {
     const at = new Vector3();
     const near = [...this.entities]
       .filter(([id, model]) => {
-        if (id === on || !model.visible || !this.characters.has(id)) return false;
+        if (id === on || !model.visible || !this.characters.has(id) || this.inLens.has(id)) return false;
         const feet = model.getWorldPosition(new Vector3());
         const closest = line.closestPointToPoint(feet.clone().setY(face.y), true, at);
         return Math.hypot(closest.x - feet.x, closest.z - feet.z) < 0.9;
@@ -4213,6 +4216,57 @@ export class Room {
     this.cameraAt = null;
     this.held = null;
     this.drift = null;
+  }
+
+  /**
+   * Nobody stands in a close-up's lens: someone else who comes between the camera and the player (the
+   * waitress on her round), and would fill part of the frame with the back of a head, isn't drawn
+   * until they are out of it.
+   */
+  private clearLens(dtMs: number): void {
+    const { player, cameraAt: stand } = this;
+    const on = this.closeUpOn;
+    if (!player || !stand || on === null || this.zoomOn !== null) {
+      this.inLens.clear();
+      this.lens = { stand: null, next: 0 };
+      return;
+    }
+    this.lens.next -= dtMs;
+    if (this.lens.next > 0 && this.lens.stand === stand) return;
+    this.lens = { stand, next: FACE_LOOK_MS };
+    const eye = this.view.position;
+    const reach = 0.9 * eye.distanceTo(this.head(player));
+    this.view.updateMatrixWorld(true);
+    const at = new Vector3();
+    for (const [id, model] of this.entities) {
+      if (id === on || !this.characters.has(id) || !model.visible) {
+        this.inLens.delete(id);
+        continue;
+      }
+      model.getWorldPosition(at);
+      const near = Math.hypot(at.x - eye.x, at.z - eye.z) < reach + ARMS_REACH;
+      const most = this.inLens.has(id) ? LENS.back : LENS.out;
+      const covers = near && this.covered(this.view, reach, this.nearby(this.solids([], model), eye, reach), most) >= most;
+      if (covers) this.inLens.add(id);
+      else this.inLens.delete(id);
+    }
+  }
+
+  /** The characters not drawn while they are in a close-up's lens (clearLens), and when that is next looked at. */
+  private readonly inLens = new Set<string>();
+  private lens: { stand: object | null; next: number } = { stand: null, next: 0 };
+
+  /** Runs `draw`, the room's own view, without those in its lens (clearLens). */
+  withClearLens(draw: () => void): void {
+    const out = [...this.inLens]
+      .flatMap((id) => [this.entities.get(id), this.contactShadows.get(id)])
+      .filter((o): o is NonNullable<typeof o> => !!o && o.visible);
+    for (const o of out) o.visible = false;
+    try {
+      draw();
+    } finally {
+      for (const o of out) o.visible = true;
+    }
   }
 
   /** How long the face a close-up is on has been hidden (watchFace), and when that is next looked at, in ms. */

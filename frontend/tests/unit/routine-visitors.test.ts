@@ -288,6 +288,17 @@ describe('Characters move between rooms on their routines (#685)', () => {
     expect(whereIs(content, at(content, 630), 'tina')).toBe('Co-op');
   });
 
+  it('says "around town" while the room keeps the character out by its own conditions', () => {
+    // Blind run (2026-12-28): folk at the coach station said the corn cob was there, all of Act 1.
+    const base = load();
+    const street = base.rooms['street' as never] as Content['rooms'][keyof Content['rooms']];
+    const hotspots = street.hotspots.map((h) => (h.id === 'tina-spot' ? { ...h, presentWhen: [{ flag: 'tina-out' }] } : h));
+    const content = { ...base, rooms: { ...base.rooms, street: { ...street, hotspots } } } as Content;
+    const state = at(content, 570);
+    expect(whereIs(content, state, 'tina')).toBe('around town');
+    expect(whereIs(content, { ...state, flags: { ...state.flags, 'tina-out': true } }, 'tina')).toBe('street');
+  });
+
   it('starts an errand part way round for a visitor found mid-errand', () => {
     const path = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }];
     expect(pathFrom(path, 0)).toEqual(path);

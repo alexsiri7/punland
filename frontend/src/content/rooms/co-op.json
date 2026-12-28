@@ -1208,7 +1208,7 @@
           ],
           "effects": [
             {
-              "say": "Excuse me. I've come about a room."
+              "say": "I've come about a room."
             },
             {
               "say": "Hello. Is it rent you're looking for? I can see it in your eyes.",
@@ -2990,6 +2990,11 @@
           "not": {
             "flag": "egg-laid"
           }
+        },
+        {
+          "not": {
+            "flag": "heard-hic"
+          }
         }
       ],
       "effects": [
@@ -3003,6 +3008,10 @@
         {
           "say": "...Nobody heard that.",
           "by": "eggy-pop"
+        },
+        {
+          "set": "heard-hic",
+          "to": true
         }
       ]
     },
