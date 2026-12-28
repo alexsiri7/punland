@@ -277,16 +277,6 @@
   ],
   "knowledge": [
     {
-      "id": "landlord-coop",
-      "answers": [
-        "room-to-rent",
-        "get-address"
-      ],
-      "fact": "Lionel Rent-chie, a smooth old goat, lets cheap rooms on Gutter Lane, and he spends half the day doing his shopping in the Co-op on the High Street. He only lets to folk with a job.",
-      "line": "A room? Lionel Rent-chie lets rooms on Gutter Lane. You'll find him in the Co-op, squeezing the bread. He only takes tenants with a job, mind.",
-      "spread": true
-    },
-    {
       "id": "crows-named",
       "answers": [
         "ask-around"

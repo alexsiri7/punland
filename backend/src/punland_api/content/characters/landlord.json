@@ -214,16 +214,6 @@
       "acts": [
         "star"
       ]
-    },
-    {
-      "id": "pub-hiring",
-      "answers": [
-        "who-hiring",
-        "get-job"
-      ],
-      "fact": "The bartender at The Three Crows is short a paw tonight and looking for help behind the bar.",
-      "line": "Looking for work? The bartender at The Three Crows is short a paw tonight — ask her behind the bar.",
-      "spread": true
     }
   ],
   "questions": [

@@ -1054,7 +1054,6 @@
           "snoop-hog",
           "tina-turnip",
           "bruce-sproutsteen",
-          "bob-marrow",
           "baa-no",
           "bug-walker",
           "dolly-partridge",
@@ -2171,11 +2170,10 @@
           "coop-shopper-onion",
           "snoop-hog",
           "tina-turnip",
-          "bruce-sproutsteen",
-          "landlord"
+          "bruce-sproutsteen"
         ],
         "holders": 6,
-        "pointers": 6,
+        "pointers": 5,
         "refer": "Work going in town? Not my beat, love. Try {name} — they hear who's hiring. Look in {where}."
       }
     },
