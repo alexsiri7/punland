@@ -277,7 +277,7 @@ A conversation SHALL open with no line from the character: the view moves in and
 - THEN that line is the player's first in it, and the character answers it
 
 ### Requirement: Three options or your own
-Each turn SHALL offer three suggested replies and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
+Each turn SHALL offer three suggested replies, or two when a third would only ask again what the cat has asked in the chat or for a name he knows, and a box of several lines to type a reply of the player's own: Enter sends it, Shift+Enter starts a new line.
 
 #### Scenario: Picking an option
 - WHEN the player picks a suggested reply
@@ -900,6 +900,30 @@ A written chat SHALL NOT offer two replies that ask the same, as a reply or as a
 - WHEN the player talks to him
 - THEN only the objective's question is offered
 - AND once he has answered it, the other is not offered either
+
+### Requirement: Nothing new left to ask
+In a written chat, with nothing left that the player hasn't heard, the topics offered again SHALL be the ones of the character's most particular stage, never what always holds.
+
+#### Scenario: The cop, a third time
+- GIVEN the player has asked the cop everything, some of it about the map he marked and some about himself
+- WHEN the player talks to him again
+- THEN only the questions about the map are offered
+
+### Requirement: Replies read after the answer
+What the cat can say under a written reply SHALL be read from the story as the reply leaves it: with a trigger it sets off fired, and what it gives given.
+
+#### Scenario: A condition just told
+- GIVEN asking the crow how to convince him makes him lay down his condition
+- WHEN the player asks it
+- THEN a question that only holds before the condition is told is not among the replies under his answer
+
+### Requirement: Somebody else's business
+A suggested reply that stands for one of the cat's open goals or questions SHALL NOT name a character other than the one he talks to, unless this one can answer it or help with it.
+
+#### Scenario: Edgar's song and the onion
+- GIVEN the open goal of bringing Edgar an original song, which the onion at the bar knows nothing about
+- WHEN the player talks to the onion
+- THEN no reply asks the onion whether he can bring Edgar a song
 
 ### Requirement: One story, told once
 In a written chat, a topic whose reply tells again, in other words, what the character told already in the conversation SHALL NOT be offered in it, nor in a later one while there is something new to ask. A topic that gives something SHALL never be left out for this.

@@ -9,7 +9,7 @@ const FILLER = new Set(
   (
     "a an the this that these those there here i i'm i've you you're your my me we us our it its it's he she they them " +
     "is are was were be been am do does did don't doesn't didn't have has had haven't get got gotten can can't could will would should shall may might " +
-    "to of in on at for from with by about up out off down and or but so if then as than too also just really actually ever always still already keep " +
+    "to of in on at for from with by about around up out off down and or but so if then as than too also just really actually ever always still already keep " +
     "who who's whose what what's where where's when why how how's which please exactly any some all much many more " +
     "excuse sorry well hey oh deal story tell mean like days"
   ).split(' '),
@@ -49,6 +49,8 @@ const overlap = (a: ReadonlySet<string>, b: ReadonlySet<string>): number => shar
  */
 export function alike(a: string, b: string): boolean {
   const [one, other] = [subject(a), subject(b)];
+  // "What do you do here?" has only words that say little: then it is all of them that count.
+  if (one.size === 0 && other.size === 0) return kindOf(a) === kindOf(b) && overlap(new Set(words(straight(a))), new Set(words(straight(b)))) >= 0.6;
   const both = shared(one, other);
   if (both === 0 || overlap(one, other) < 0.6 || kindOf(a) !== kindOf(b) || names(a) !== names(b)) return false;
   return both > 1 || overlap(new Set(words(straight(a))), new Set(words(straight(b)))) >= 0.4;
@@ -80,5 +82,5 @@ export function retells(a: { ask: string; reply: string }, b: { ask: string; rep
   const [one, other] = [subject(ends.join(' ')), subject(end.join(' '))];
   const both = shared(one, other);
   const share = both / Math.min(one.size, other.size);
-  return alike(a.ask, b.ask) ? both >= 3 && share >= 0.35 : both >= 4 && share >= 0.55;
+  return alike(a.ask, b.ask) ? both >= 3 && share >= 0.35 : both >= 4 && share >= 0.4;
 }

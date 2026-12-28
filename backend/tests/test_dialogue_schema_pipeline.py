@@ -30,6 +30,7 @@ from punland_api.conversation import (
     trim_line,
     with_picked,
     with_suggested,
+    without_repeats,
 )
 from punland_api.facts import DealFact, GameFacts, Story, Whereabout
 from punland_api.model import Reply, ToolCall
@@ -558,7 +559,8 @@ def test_telemetry_reports_two_call_tool_fallback_and_option_repairs(
     payload = json.loads(records[-1].removeprefix("dialogue_turn "))
     assert payload["calls"] == 2
     assert payload["fired"] == 1
-    assert payload["suggested_modified"] is True
+    # A trigger fired, so what was to be asked before it isn't pushed under its line.
+    assert payload["suggested_modified"] is False
 
 
 def test_evaluate_supports_inline_triggers_and_instrument_inference(
@@ -600,3 +602,37 @@ def test_evaluate_supports_inline_triggers_and_instrument_inference(
     assert body["parsed"] is True
     assert body["fired"] == ["give:join"]
     assert body["choices"] == {"give:join": "bass"}
+
+
+def test_a_goal_about_somebody_else_is_no_question_for_a_bystander() -> None:
+    """Blind run 2026-12-28: "Can I bring Edgar Allan Caw an original song?" to the whole pub."""
+    onion = load_characters()["pub-patron-onion"]
+    song = {"id": "own-song", "name": "Bring a song", "ask": "Can I bring Edgar Allan Caw a song?"}
+    egg = {"id": "get-egg", "name": "Get an egg"}
+    state = {"objectives": [egg, song], "here": ["get-egg", "own-song"]}
+    prompt = prepare(onion, Conversation(), "Hi.", facts=GameFacts.model_validate(state))
+    assert prompt.suggest == "How do I get an egg?"
+
+
+def test_an_option_that_asks_again_makes_way() -> None:
+    """Blind run 2026-12-28: a reply asked for what he had asked, or for a name he knew."""
+    onion = load_characters()["pub-patron-onion"]
+    asked = "Do you sell guitar strings here?"
+    prompt = prepare(onion, Conversation(), asked, facts=GameFacts.model_validate({}))
+    conv = Conversation()
+    line = "I'm Rosie Shallot, and I sell nothing."
+    options = (
+        Option(text="Do you sell any guitar strings here?"),
+        Option(text="What's your name?"),
+        Option(text="Do you know my name?"),
+        Option(text="Why the green coat?"),
+        Option(text="See you.", leave=True),
+    )
+    kept = [o.text for o in without_repeats(options, prompt, conv, line)]
+    assert kept == ["Why the green coat?", "See you."]
+    # What he most needs to ask takes the place of the first.
+    kept = [o.text for o in without_repeats(options, prompt, conv, line, "Who has an egg?")]
+    assert kept == ["Who has an egg?", "Why the green coat?", "See you."]
+    # Never left with a goodbye alone.
+    alone = without_repeats((options[0], options[4]), prompt, conv, line)
+    assert alone == (options[0], options[4])

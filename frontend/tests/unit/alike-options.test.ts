@@ -26,6 +26,7 @@ describe('Questions that ask the same', () => {
     ['Whose is the red guitar in your window?', 'Whose red guitar is that in the window?'],
     ['Did you ever perform yourself?', 'Have you ever performed yourself?'],
     ['What is this place?', 'What is this place, exactly?'],
+    ['What do you do here?', 'What do you do around here?'],
   ])('knows "%s" and "%s" for one', (a, b) => expect(alike(a, b)).toBe(true));
 
   it.each([
@@ -147,11 +148,27 @@ describe('What a character has told already', () => {
 
   it('is not offered again in that conversation, nor in the next while there is something new', async () => {
     const say = chatWith('sheryl-caw', at({ act: '1' as ActId }), [stage('a', [swan, again, pub])], () => []);
-    expect(await say(null)).toEqual(expect.arrayContaining([swan.ask, again.ask, pub.ask]));
+    // Of the two, side by side, only the first is offered.
+    expect(await say(null)).toEqual([swan.ask, pub.ask, 'See you around.']);
     expect(await say(swan.ask)).not.toContain(again.ask);
     expect(await say(pub.ask)).not.toContain(again.ask);
     const next = await say(null);
     // Nothing new is left, so a clue can be asked for again.
     expect(next).toContain(pub.ask);
+  });
+
+  it('comes back at a later visit only when it is of this point in the story, not colour that always holds', async () => {
+    const map = { ask: 'Did you mark the right street?', reply: 'I marked a street.' };
+    const say = chatWith('sheryl-caw', at({ act: '1' as ActId }), [stage('base', [swan, pub]), { ...stage('now', [map]), when: [{ act: '1' as ActId }] }], () => []);
+    for (const ask of [null, swan.ask, pub.ask, map.ask]) await say(ask);
+    expect(await say(null)).toEqual([map.ask, 'See you around.']);
+  });
+
+  it('is read as things stand after a reply that gives something: a question it settles is gone', async () => {
+    const given = { ask: 'Have you a map?', reply: 'Take mine.', gives: [{ set: 'arrived', to: true }] as never };
+    const before = { ...stage('before', [given, { ask: 'Where can I find a map?', reply: 'Ask about.' }]), when: [{ not: { flag: 'arrived' } }] as never };
+    const say = chatWith('sheryl-caw', at({ flags: {}, talking: 'sheryl-caw' as never }), [before, stage('base', [pub])], () => []);
+    expect(await say(null)).toContain('Where can I find a map?');
+    expect(await say(given.ask)).toEqual([pub.ask, 'See you around.']);
   });
 });

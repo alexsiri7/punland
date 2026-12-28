@@ -647,6 +647,8 @@ class CatContext:
     world_facts: tuple[str, ...] = ()
     # Goals Paws has already accomplished in this act (`story.reached`).
     reached_goals: tuple[str, ...] = ()
+    # The money he has of his own, when the browser sends it.
+    punds: int | None = None
     # Current Punland Charts standings (`story.charts`), when present.
     charts: tuple[str, ...] = ()
     # Compact summary of earlier visits with this person (`_past_summary(past)`).
@@ -1187,18 +1189,20 @@ def conclude(
     )
     if forbid_leave:
         parsed_options = tuple(replace(o, leave=False) if o.leave else o for o in parsed_options)
-    # Don't force a suggested ask if a trigger/answer fired, a gate refusal just listed its
-    # conditions, a bespoke scene direction controls options, or the line already covered the ask.
+    # Don't force a suggested ask if anything fired (it was picked as things stood before that), a
+    # gate refusal just listed its conditions, a bespoke scene direction controls options, or
+    # the line already covered the ask.
     suggest = (
         None
         if (
-            any(f.startswith((ANSWER_PREFIX, REFER_PREFIX, DEAL_GIVE_PREFIX)) for f in fired)
+            fired
             or prompt.has_not_yet
             or prompt.has_scene_notes
             or (prompt.suggest and line and covers(line, prompt.suggest))
         )
         else prompt.suggest
     )
+    parsed_options = without_repeats(parsed_options, prompt, conv, line, suggest)
     after_suggested = with_suggested_options(parsed_options, suggest)
     suggested_modified = after_suggested != parsed_options
     # Don't overwrite bespoke scene options (Act 4 Encore, Pidge interview) with generic item shows.
@@ -1751,7 +1755,12 @@ NPC_UNKNOWN_RULE = (
     # Blind run 2026-12-27: Cluck Berry sold vinegar from "aisle three" that no shelf holds.
     "The same goes for things: NOTHING changes hands in talk. NEVER sell, price, lend, pour, "
     "promise or hand over an item, or say you have one or where one is, unless your notes or a "
-    "trigger above say so; if he asks for one, you haven't got it."
+    "trigger above say so; if he asks for one, you haven't got it. "
+    # Blind run 2026-12-28: Frank vouched for the cat, who took it to Russell Caw; others sent him
+    # to a landlord "who keeps the ledger", and to each other.
+    "And for help: NEVER send him to somebody, say who hires, rents, vouches, teaches or "
+    "decides, or agree to vouch for him or do something for him, unless your notes or a trigger "
+    "above say so: you don't know, or it isn't your business."
 )
 NPC_TRIGGERS_HEAD = (
     'Decide "triggers" FIRST (emit [] if none). Every trigger listed below already has its game '
@@ -2237,6 +2246,7 @@ def _build_cat_context(
         protagonist=character.protagonist,
         carried=carried,
         shows=shows,
+        punds=int(facts.stats["money"]) if "money" in facts.stats else None,
         band=tuple(story.band) if story is not None and story.band is not None else None,
         band_name=band,
         active_goals=tuple(story.active[:6]) if story is not None else (),
@@ -2316,6 +2326,11 @@ CAT_BRAIN_SYSTEM = (
     "- ONLY use facts listed under 'WHAT YOU (THE CAT) KNOW' or spoken aloud in the transcript "
     "below. NEVER invent room features (aisles, walls, signs), item colours, jobs, rooms, or "
     "other people's names not spoken aloud.\n"
+    "- NEVER claim what isn't listed below: not that you have, were given, paid for, finished or "
+    "arranged something, nor that you live somewhere or somebody agreed ('I have a key already', "
+    "'I live here now').\n"
+    "- NEVER ask this person whether you may do something for, or bring something to, somebody "
+    "else: that is between you and them.\n"
     "- NEVER contradict what you carry or just said (e.g. if carrying 'Broken guitar', never "
     "claim it works/plays; if you just asked to play the stage, never say 'just passing "
     "through').\n"
@@ -2437,6 +2452,8 @@ def build_cat_options_messages(
         )
     else:
         state_lines.append('- Do NOT use kind:"show" on this turn.')
+    if ctx.punds is not None and not ctx.stay:
+        state_lines.append(f"- Punds of your own: {ctx.punds or 'none'}.")
     if ctx.band is not None:
         members = _listed(list(ctx.band), 12) if ctx.band else "nobody yet"
         state_lines.append(f"- Your own band right now: {members}.")
@@ -2528,9 +2545,7 @@ def build_cat_options_messages(
         show_suggest = (
             ctx.suggest
             and not ctx.has_not_yet
-            and not any(
-                f.startswith((ANSWER_PREFIX, REFER_PREFIX, DEAL_GIVE_PREFIX)) for f in fired_ids
-            )
+            and not fired_ids
             and not (npc_line and covers(npc_line, ctx.suggest))
         )
         if show_suggest:
@@ -2828,8 +2843,15 @@ def suggested_ask(
         + [questions[q] for q in facts.questions if q in questions and q in common_answered]
         + [objective_ask(o, character) for o in objectives if o.id in common_answered]
     )
-    others = [objective_ask(o, character) for o in reversed(objectives) if o.id in here] + [
-        questions[q] for q in facts.questions if q in questions and q not in answered
+    # What is between the cat and somebody else is no question for whoever stands by (blind run
+    # 2026-12-28: "Can I bring Edgar Allan Caw an original song?", put to the whole pub).
+    others = [
+        ask
+        for ask in (
+            *(objective_ask(o, character) for o in reversed(objectives) if o.id in here),
+            *(questions[q] for q in facts.questions if q in questions and q not in answered),
+        )
+        if not names_another(character, ask)
     ]
     # On a fresh conversation opening (`reply is None`), nothing has been asked in THIS chat yet,
     # so always allow asking about any still-open objective (even if the cat walked away from an
@@ -2896,6 +2918,58 @@ def covers(option: str, ask: str) -> bool:
         if any(h.startswith(w[:4]) or w.startswith(h[:4]) for h in have if len(h) >= min(3, len(w)))
     )
     return hits * 2 >= len(wanted)
+
+
+def names_another(character: Character, text: str) -> bool:
+    """Whether `text` names someone of the story other than the character it is put to."""
+    said = text.lower()
+    return any(p.id != character.id and p.name.lower() in said for p in character.people)
+
+
+# "Do you know my name?": nobody asks that (blind run 2026-12-28).
+_OWN_NAME = re.compile(r"\bdo you (?:know|remember) (?:my name|who i am)\b", re.I)
+
+
+def without_repeats(
+    options: tuple[Option, ...],
+    prompt: Prompt,
+    conv: Conversation,
+    line: str,
+    suggest: str | None = None,
+) -> tuple[Option, ...]:
+    """The options without the ones that ask again what the cat asked in this chat, or for a name
+    he knows: the model is told not to, and Haiku does all the same. What an item, a trigger or a
+    goodbye does stays. `suggest` takes the place of the first left out, unless another option asks
+    it; with nothing but a goodbye left otherwise, the first of them stays."""
+    asked = [e["text"] for e in conv.history if e.get("speaker") == "cat" and not e.get("past")]
+    if prompt.reply:
+        asked.append(prompt.reply)
+    knows_name = prompt.character_name and (
+        (prompt.met and not prompt.stranger and not prompt.hide_name)
+        or says_name(prompt.character_name, line)
+        or any(
+            says_name(prompt.character_name, e["text"])
+            for e in conv.history
+            if e.get("speaker") == "character"
+        )
+    )
+
+    def again(o: Option) -> bool:
+        if o.leave or o.show is not None or o.fires is not None:
+            return False
+        if _OWN_NAME.search(o.text) or (knows_name and asks_name(o.text)):
+            return True
+        return any(covers(said, o.text) and covers(o.text, said) for said in asked)
+
+    out = next((o for o in options if again(o)), None)
+    if out is None:
+        return options
+    kept = [o for o in options if not again(o)]
+    if suggest and not any(covers(o.text, suggest) for o in kept):
+        kept.insert(0, Option(text=suggest))
+    elif all(o.leave for o in kept):
+        kept.insert(0, out)
+    return tuple(kept)
 
 
 def with_suggested(options: tuple[str, ...], suggest: str | None) -> tuple[str, ...]:

@@ -2917,6 +2917,13 @@ body {
   border-color: var(--sign-gold);
 }
 
+/* Opened by itself, it shows what is new, with the goals that is under, and nothing else. */
+.goals-peeking :is(.goals-act, .goals-week, .goals-article-btn, .goals-asks),
+.goals-peeking:not(.goals-band-news) .goals-band,
+.goals-peeking .goals-list:not(.goals-notes, .goals-band) li:not(.goals-new, :has(.goals-new)) {
+  display: none;
+}
+
 .goals-article-btn {
   display: inline-flex;
   align-items: center;
@@ -3229,6 +3236,17 @@ body {
   font-size: calc(13px * var(--s));
   color: var(--ui-text);
   white-space: nowrap;
+}
+
+/* In a chat, at the foot of the scene left of the drawer: at its top they stand before the faces of the close-up. */
+.ui:has(.dialogue:not([hidden])) .goals-news {
+  top: auto;
+  bottom: calc((var(--ui-bar-height) + 24px) * var(--s));
+  left: calc(50% - var(--drawer-width) / 2);
+}
+
+.ui.phone:has(.dialogue:not([hidden])) .goals-news {
+  bottom: 64px;
 }
 
 /*

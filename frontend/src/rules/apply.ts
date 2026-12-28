@@ -1943,7 +1943,7 @@ export function offers(content: Content, state: GameState, character: string): O
           (hotspots.some((h) =>
             h.interactions.some(
               // Only a use that does more than talk: what moves the story on, not a reminder.
-              (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e)) && interactionAvailable(content, state, i),
+              (i) => i.verb === 'use' && i.item === item && i.effects.some((e) => !('say' in e || 'talk' in e)) && interactionAvailable(content, state, i),
             ),
           ) ||
             triggers.some((t) => t.useItem === item && triggerOf(content, state, character, t.id)))) ||

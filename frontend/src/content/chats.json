@@ -2714,10 +2714,6 @@
         "opening": "Hey brother, catch that smell? Basil, thyme, a bit of mint, that's just me jammin' in the sun.",
         "topics": [
           {
-            "ask": "Is that stuff really growing on you?",
-            "reply": "Yes brother, fresh herbs all over my rind, I'm the only marrow in town who seasons himself."
-          },
-          {
             "ask": "How long have you played on this corner?",
             "reply": "Every day since a greengrocer's van dropped me here asleep on a crate, rain or snow, no marrow, no cry."
           },
@@ -2748,10 +2744,6 @@
           {
             "ask": "What do you want to play together?",
             "reply": "Anything easy, brother, you find the groove and I'll ride along on the ukulele and the bongos."
-          },
-          {
-            "ask": "What's growing on your back?",
-            "reply": "Basil, thyme and a bit of mint, brother, I'm a walking stew pot, so stir it up, no marrow, no cry."
           },
           {
             "ask": "Do people stop and listen to you here?",
@@ -3096,7 +3088,12 @@
         "topics": [
           {
             "ask": "What's growing on your rind?",
-            "reply": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me, brother."
+            "reply": "Basil, thyme, a little mint. Get your permit, bring a guitar that plays, and jam a tune with me at the pitch beside me, brother.",
+            "gives": [
+              {
+                "learn": "bob-grows-herbs"
+              }
+            ]
           }
         ]
       },
@@ -4762,7 +4759,19 @@
           },
           {
             "ask": "What's that pencil and pad for?",
-            "reply": "Orders, sugar, and a little country song on the side, but I've only ever sung them to the kitchen pots."
+            "reply": "Orders, sugar, and a little country song on the side, but I've only ever sung them to the kitchen pots.",
+            "when": [
+              {
+                "not": {
+                  "act": "1"
+                }
+              },
+              {
+                "not": {
+                  "act": "2"
+                }
+              }
+            ]
           },
           {
             "ask": "Where are you from?",
@@ -12205,7 +12214,14 @@
           },
           {
             "ask": "What do you do for work?",
-            "reply": "I crunch numbers. It's crunch time every April, and I have never once been fashionably late."
+            "reply": "I crunch numbers. It's crunch time every April, and I have never once been fashionably late.",
+            "when": [
+              {
+                "not": {
+                  "named": "pub-patron-celery"
+                }
+              }
+            ]
           },
           {
             "ask": "Do you like music?",
@@ -14453,15 +14469,6 @@
           {
             "ask": "Were you ever a singer yourself?",
             "reply": "I sang backing vocals in the big clubs across town, and one night I shared a stage with a famous swan, which I will happily tell you about again."
-          },
-          {
-            "ask": "How do I get to play on your stage?",
-            "reply": "Stage time is for acts who shine, darling, and I judge a guitarist by whether their instrument does too.",
-            "when": [
-              {
-                "flag": "crows-explained"
-              }
-            ]
           }
         ]
       },
@@ -17387,7 +17394,14 @@
           },
           {
             "ask": "You don't seem to like tourists much.",
-            "reply": "Tourists roost for a night, take the money and catch the next coach, and it ruffles my feathers every time."
+            "reply": "Tourists roost for a night, take the money and catch the next coach, and it ruffles my feathers every time.",
+            "when": [
+              {
+                "not": {
+                  "shown": "lives-here"
+                }
+              }
+            ]
           },
           {
             "ask": "Do any bands ever stay?",
@@ -17420,7 +17434,14 @@
           },
           {
             "ask": "You don't seem to like visitors much.",
-            "reply": "Visitors take the money, catch the next coach, and leave the town feeling pecked at."
+            "reply": "Visitors take the money, catch the next coach, and leave the town feeling pecked at.",
+            "when": [
+              {
+                "not": {
+                  "shown": "lives-here"
+                }
+              }
+            ]
           },
           {
             "ask": "Do any bands ever stay?",
