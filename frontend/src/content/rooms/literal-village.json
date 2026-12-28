@@ -445,6 +445,9 @@
               "say": "If it works for SuperMeow, it works for me. Nobody in Punland has ever seen me in glasses."
             },
             {
+              "say": "And a name badge. FELIX PURRLITZER, PUNLAND ECHO. A reporter can ask anybody anything."
+            },
+            {
               "learn": "mem-glasses"
             }
           ],

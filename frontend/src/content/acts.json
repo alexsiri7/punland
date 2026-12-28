@@ -1506,10 +1506,10 @@
             },
             {
               "id": "get-keys",
-              "name": "Get into the Song Master's flat",
+              "name": "Find a way into the Song Master's flat",
               "description": "The flat's sealed, and I need to see what happened in there.",
               "hidden": true,
-              "ask": "How do I get the keys to the crime scene?",
+              "ask": "Who's got the keys to the Song Master's flat?",
               "hints": [
                 {
                   "after": {
@@ -1544,11 +1544,17 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "A hunch isn't evidence. Look round the Song Master's flat above the music shop properly: the floor first."
+                  "text": "Everybody's read about that flat. You want to see it."
                 },
                 {
                   "after": {
                     "asks": 2
+                  },
+                  "text": "Folk look at the walls. The floor's where things get dropped."
+                },
+                {
+                  "after": {
+                    "asks": 4
                   },
                   "text": "In the Song Master's flat, look closely at the floor: the red puddle, the scattered songs, and the cheese smudge next to the door."
                 }
@@ -1567,7 +1573,7 @@
                   "after": {
                     "asks": 1
                   },
-                  "text": "Husk says: follow the cheese. Starchy reckons you should start at the Co-op."
+                  "text": "Follow the cheese. Nobody in Punland buys it by the kilo without the Co-op noticing."
                 },
                 {
                   "after": {
@@ -1714,6 +1720,12 @@
                   "after": {
                     "asks": 2
                   },
+                  "text": "Four gaps: a paw we can hold up to the other one, a page nobody's read, what Bark's printed about tonight, and somebody who saw where you were."
+                },
+                {
+                  "after": {
+                    "asks": 3
+                  },
                   "text": "The missing pieces are Bark's own paw print (doughnut + police tape on his guitar), his launch flyer (Co-op noticeboard), his notepad rubbing (Starchy's pencil), and your CCTV alibi (your old room on Gutter Lane)."
                 }
               ]
@@ -1734,7 +1746,7 @@
                   "after": {
                     "asks": 2
                   },
-                  "text": "Ask Mr P. Ano about the top shelf so he climbs the ladder, then pinch his backstage pass — though one pass with a pea's face won't get all three of you in."
+                  "text": "Mr P. Ano never turns his back on a customer, unless they're after something on the top shelf. And one pass with a pea's face won't get all three of you in."
                 },
                 {
                   "after": {

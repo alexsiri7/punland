@@ -7,40 +7,39 @@
     "verb": "In",
     "name": "Bark Anthony's flat"
   },
-  "hint": "Gold discs, a velvet dog bed, and a fridge with nothing in it but cheese.",
+  "hint": "Gold discs, a velvet dog bed, and a smell of cheddar.",
   "hints": [
     {
       "when": [
         {
-          "not": {
-            "flag": "clue-cheese"
-          }
+          "any": [
+            {
+              "not": {
+                "flag": "clue-cheese"
+              }
+            },
+            {
+              "not": {
+                "flag": "notepad-found"
+              }
+            },
+            {
+              "not": {
+                "flag": "clue-cuffs"
+              }
+            }
+          ]
         }
       ],
-      "text": "What's a dog keeping in his fridge?"
+      "text": "Gold discs and a velvet dog bed. Somebody's doing well out of feelings."
     },
     {
       "when": [
         {
           "not": {
-            "flag": "notepad-found"
+            "flag": "guitar-dusted"
           }
-        }
-      ],
-      "text": "Something on the table has yellow stains all over it."
-    },
-    {
-      "when": [
-        {
-          "not": {
-            "flag": "clue-cuffs"
-          }
-        }
-      ],
-      "text": "Something by the radiator doesn't belong in a pop star's flat."
-    },
-    {
-      "when": [
+        },
         {
           "not": {
             "flag": "clue-bark-print"
@@ -48,6 +47,19 @@
         }
       ],
       "text": "Bark's guitar is polished like a mirror. Whatever touched it, you can't see it."
+    },
+    {
+      "when": [
+        {
+          "flag": "guitar-dusted"
+        },
+        {
+          "not": {
+            "flag": "clue-bark-print"
+          }
+        }
+      ],
+      "text": "There's a paw print on Bark's guitar, in icing sugar. It won't last long with Husk in the room."
     },
     {
       "when": [
@@ -487,6 +499,10 @@
               "zoomOut": true
             },
             {
+              "say": "There's a match in that. But I can't pin a guitar to a corkboard, kid. I only want the paw.",
+              "by": "starchy"
+            },
+            {
               "say": "You done with that doughnut? ...Waste not.",
               "by": "husk"
             }
@@ -587,7 +603,7 @@
           ],
           "effects": [
             {
-              "say": "A big paw print in icing sugar. Husk keeps eyeing it."
+              "say": "A big paw print in icing sugar. It'd have to come off in one piece, and Husk keeps eyeing it."
             }
           ]
         },
@@ -673,7 +689,7 @@
           ],
           "effects": [
             {
-              "say": "Cheese. Everywhere. Start with the fridge, kid. I can smell it through the door.",
+              "say": "Cheese! I can smell it through a closed door! I could cry!",
               "by": "husk"
             }
           ]

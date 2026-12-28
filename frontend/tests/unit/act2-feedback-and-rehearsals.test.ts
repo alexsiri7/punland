@@ -423,10 +423,13 @@ describe('Act 2 Charts Board deltas, Show Night indirect recap, and world hummin
     expect(humRes.events.some((e) => e.type === 'said' && e.line.includes('Strung my guitar with a golden hair'))).toBe(true);
     expect(humRes.state.flags['song-hummed']).toBe(true);
 
-    // Next entry with looks >= 45 triggers outfit selfie encounter
+    // Next entry with looks >= 45, in something new, triggers the outfit selfie encounter; in the
+    // old hoodie nobody loves the outfit (blind run 2026-12-28).
+    const hoodie: GameState = { ...humRes.state, stats: { ...humRes.state.stats, looks: 50 } };
+    expect(play(hoodie, [{ type: 'begin' }]).events.some((e) => e.type === 'said' && /Quick selfie/i.test(e.line))).toBe(false);
     const lookState: GameState = {
-      ...humRes.state,
-      stats: { ...humRes.state.stats, looks: 50 },
+      ...hoodie,
+      inventory: { ...hoodie.inventory, carried: [...hoodie.inventory.carried, 'star-shades'] },
     };
     const lookRes = play(lookState, [{ type: 'begin' }]);
     expect(lookRes.events.some((e) => e.type === 'said' && /Quick selfie/i.test(e.line))).toBe(true);

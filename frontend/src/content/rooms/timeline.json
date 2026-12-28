@@ -411,7 +411,7 @@
           ],
           "effects": [
             {
-              "say": "The hashtag gliding past isn't noughts and crosses any more."
+              "say": "The hashtag isn't noughts and crosses any more."
             },
             {
               "caption": "#FindTheSongMaster",
@@ -450,14 +450,14 @@
           ],
           "effects": [
             {
-              "say": "The hashtag on the floor isn't noughts and crosses any more."
+              "say": "The hashtag isn't noughts and crosses any more."
             },
             {
               "caption": "#FindTheSongMaster",
               "ms": 3000
             },
             {
-              "say": "Three months on, and everybody's still playing it."
+              "say": "Three months on, and everybody's still posting it."
             },
             {
               "say": "Nobody's seen the Song Master since the night I stormed out. Not once."
@@ -528,6 +528,11 @@
             {
               "not": {
                 "flag": "news-bark-top"
+              }
+            },
+            {
+              "not": {
+                "flag": "news-blood"
               }
             }
           ],
@@ -612,6 +617,91 @@
               "act": "3"
             },
             {
+              "flag": "news-missing"
+            },
+            {
+              "flag": "news-row"
+            },
+            {
+              "flag": "news-wanted"
+            },
+            {
+              "not": {
+                "flag": "news-bark-top"
+              }
+            },
+            {
+              "flag": "news-blood"
+            }
+          ],
+          "effects": [
+            {
+              "say": "The same red stain. And right behind it, three months of stories all about one dog."
+            },
+            {
+              "caption": "CHARTS: Bark Anthony, Number One, twelve weeks running.\nFrom bins to ballads!",
+              "ms": 4620
+            },
+            {
+              "say": "Says a goose with a lot of followers."
+            },
+            {
+              "say": "And a photo of his new band. My band. Grinning behind him in matching collars."
+            },
+            {
+              "say": "There's a video. Bark, under a spotlight, singing his Number One hit."
+            },
+            {
+              "say": "Just one more slice, just one more wedge. It keeps me sane, it keeps me on the edge.",
+              "by": "rival"
+            },
+            {
+              "say": "And right at the top, a brand-new flyer."
+            },
+            {
+              "caption": "WORLD PREMIERE TONIGHT AT THE HOLDING PEN — A BRAND-NEW SONG NOBODY HAS HEARD YET!",
+              "ms": 4920
+            },
+            {
+              "say": "Tonight?! He's launching a brand-new song on my stage, with my band, while I'm hiding under the covers?"
+            },
+            {
+              "give": "launch-flyer"
+            },
+            {
+              "sound": "sfx/pickup"
+            },
+            {
+              "say": "I'll keep this for motivation."
+            },
+            {
+              "set": "news-read",
+              "to": true
+            },
+            {
+              "set": "news-bark-top",
+              "to": true
+            },
+            {
+              "set": "clue-online-songs",
+              "to": true
+            },
+            {
+              "set": "clue-online-lines",
+              "to": true
+            },
+            {
+              "reachGoal": "find-out"
+            }
+          ]
+        },
+        {
+          "verb": "look",
+          "when": [
+            {
+              "act": "3"
+            },
+            {
               "not": {
                 "flag": "news-blood"
               }
@@ -639,7 +729,7 @@
               "to": true
             },
             {
-              "say": "There's more gliding past — the hashtag, the grazers, that long thread. I should read some more."
+              "say": "There's more. The whole feed's talking about it."
             }
           ]
         },
@@ -657,7 +747,7 @@
           ],
           "effects": [
             {
-              "say": "The stories keep spinning round to that red stain. There's more in the feed: the hashtag, the grazers, the thread. I'll read the rest first."
+              "say": "The stories keep spinning round to that red stain. I want the rest of it first."
             }
           ]
         },
@@ -698,7 +788,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-bob-marrow",
@@ -730,7 +820,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-jimi-hendricks",
@@ -762,7 +852,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-ozzy-owlsbourne",
@@ -794,7 +884,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-elvis-parsley",
@@ -826,7 +916,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-kurt-cobbain",
@@ -858,7 +948,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-frank-sinatrout",
@@ -890,7 +980,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-mariah-carrot",
@@ -922,7 +1012,7 @@
               "ms": 3000
             },
             {
-              "say": "Ours! The comments are all hearts and drum emojis."
+              "say": "Ours! The comments are all hearts and tiny guitars."
             },
             {
               "set": "news-join-hare-styles",
@@ -1547,7 +1637,7 @@
               "ms": 3000
             },
             {
-              "say": "The arrows point every way at once. Very helpful."
+              "say": "It suggests more of whatever I just looked at. I just looked at it."
             }
           ]
         }
@@ -1639,7 +1729,7 @@
           "say": "Three months on, and the feed still can't stop talking about the Song Master."
         },
         {
-          "say": "The hashtag, the stories, the grazers, that long thread. I'll read every one of them."
+          "say": "I'm reading every word of it. Even the replies."
         }
       ]
     },

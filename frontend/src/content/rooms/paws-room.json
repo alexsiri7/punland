@@ -25,7 +25,7 @@
           }
         }
       ],
-      "text": "There's a blinking CCTV camera bolted in the corner. If Rent-chie's got a security room in this building, I bet there's a monitor showing my room."
+      "text": "The cheapest room in Punland. There's a little red light blinking up in the corner. That wasn't in the advert."
     },
     {
       "when": [
@@ -41,7 +41,7 @@
           }
         }
       ],
-      "text": "I've got the stolen CCTV monitor. Time to plug it into the corner camera."
+      "text": "One lumpy bed, one stolen monitor, and nothing on it."
     },
     {
       "when": [
@@ -57,7 +57,7 @@
           }
         }
       ],
-      "text": "Live CCTV of my own room! Time to rehearse in front of the monitor and watch myself back."
+      "text": "My own room, live on my own telly. The set needs work. So does the star."
     },
     {
       "when": [
@@ -75,7 +75,7 @@
           }
         }
       ],
-      "text": "My old room on Gutter Lane, velvet rope and all. Wait — is that my old CCTV rehearsal loop still playing in the corner?"
+      "text": "My old room on Gutter Lane, plaques and all. Nobody's even switched anything off."
     },
     {
       "when": [
@@ -614,7 +614,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "Wait — is that a CCTV camera bolted in the corner?! Blinking red and everything. If Rent-chie's got a security room in this building, I bet there's a monitor showing my room right now."
+              "say": "Wait. Is that a CCTV camera?! Blinking red and everything. So who's watching me brush my whiskers?"
             }
           ]
         }
@@ -877,24 +877,38 @@
           "verb": "look",
           "effects": [
             {
-              "perform": "strum"
-            },
-            {
-              "say": "Watching myself back on Rent-chie's stolen CCTV is weirdly effective. Every pose lands tighter, every chord cleaner."
-            },
-            {
-              "perform": null
-            },
-            {
-              "changeStat": "looks",
-              "by": 20
-            },
-            {
-              "changeStat": "music-quality",
-              "by": 15
-            },
-            {
-              "endDay": true
+              "prompt": "Spend the rest of the day rehearsing in front of the camera?",
+              "options": [
+                {
+                  "text": "Yes, from the top",
+                  "effects": [
+                    {
+                      "perform": "strum"
+                    },
+                    {
+                      "say": "Watching myself back on Rent-chie's stolen CCTV is weirdly effective. Every pose lands tighter, every chord cleaner."
+                    },
+                    {
+                      "perform": null
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 20
+                    },
+                    {
+                      "changeStat": "music-quality",
+                      "by": 15
+                    },
+                    {
+                      "endDay": true
+                    }
+                  ]
+                },
+                {
+                  "text": "Not today",
+                  "effects": []
+                }
+              ]
             }
           ]
         }

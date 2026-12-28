@@ -45,7 +45,7 @@
       "mustSay": [],
       "escalation": [],
       "outcomes": [],
-      "canned": "Billy Gruff chews a beer mat: not now, lad. I'm busy.",
+      "canned": "Not now, lad. I'm busy with this beer mat.",
       "turnLimit": 100
     }
   ]

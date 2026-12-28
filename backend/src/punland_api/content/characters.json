@@ -1926,6 +1926,30 @@
             }
           ],
           "text": "What the cat is trying to do right now, in his options: reminisce with the beet cop about arriving at the coach station, thank him for marking The Three Crows on his map and believing in him, and joke about being off the WANTED posters."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "not": {
+                "goal": "clear-name"
+              }
+            },
+            {
+              "has": "incognito-glasses"
+            },
+            {
+              "flag": "cop-chatty"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            }
+          ],
+          "text": "You have warmed right up to this reporter. Your one regret, which you grumble about whenever a story ends: twenty years, a drawer full of medals for punctuality, and nobody ever took your picture. Never ask him for one yourself."
         }
       ],
       "triggers": [
@@ -5687,6 +5711,22 @@
             }
           ],
           "text": "What the cat is trying to do right now, in his options: thank Starchy for taking his case when nobody else would, laugh about the incognito glasses and the red-string board, and toast to Starchy & Husk."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "cop-chatty"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            }
+          ],
+          "text": "The beet cop is talking to the cat at last. If the cat asks what to do next, say you've brought the camera and Husk has brought his paws, and leave the rest to him. Never spell out the plan."
         }
       ],
       "triggers": [
@@ -5874,6 +5914,22 @@
             }
           ],
           "text": "What the cat is trying to do right now, in his options: thank Husk for chasing down Bark Anthony and having his back, tease him about smelling of onions, and celebrate closing the case together."
+        },
+        {
+          "when": [
+            {
+              "act": "3"
+            },
+            {
+              "flag": "cop-chatty"
+            },
+            {
+              "not": {
+                "has": "cop-keys"
+              }
+            }
+          ],
+          "text": "The beet cop is talking to the cat at last. You're ready to creep up to his belt, but he'd have to stand still and look the other way. Never spell out the plan."
         }
       ],
       "closeUp": false,
@@ -10360,7 +10416,7 @@
             }
           ],
           "line": "The Punland Echo? Front page? Well… say you, say me! Step right past the velvet rope, Mr Purrlitzer — on the house!",
-          "ask": "Give me a press pass, Lionel — a Punland Echo feature will pack this tour All Night Long!"
+          "ask": "Does the Punland Echo have to pay?"
         }
       ],
       "pronouns": "he",

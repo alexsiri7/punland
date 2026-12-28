@@ -84,7 +84,7 @@
           }
         }
       ],
-      "text": "The beet cop at the coach station sealed the flat, so he has the keys. And he does love talking about himself."
+      "text": "The beet cop at the coach station sealed the flat. The keys never leave his belt."
     },
     {
       "when": [
@@ -189,7 +189,7 @@
           }
         }
       ],
-      "text": "The cop still thinks I did it. My old room on Gutter Lane had a CCTV camera rolling — maybe that's my alibi."
+      "text": "The cop still thinks I did it. Where was I that night, and who can prove it?"
     },
     {
       "when": [
@@ -249,7 +249,7 @@
           }
         }
       ],
-      "text": "One pass isn't enough for three of us. Document photos at the online photo studio, then a guerrilla artist in the back alley."
+      "text": "One pass, with a pea on it. There are three of us, and none of us is a pea."
     },
     {
       "when": [
@@ -470,7 +470,7 @@
                       "flag": "clue-rubbing"
                     }
                   ],
-                  "missing": "Something's pressed into Bark's notepad. What did it say?"
+                  "missing": "There was more on Bark's notepad than ink."
                 },
                 {
                   "id": "song",
@@ -1174,7 +1174,7 @@
           ],
           "effects": [
             {
-              "say": "The sofa I woke up on. Somebody put a blanket over me. Husk, probably. It smells of husky."
+              "say": "The sofa I woke up on. It smells of husky. So do I, now."
             }
           ]
         },
@@ -1434,7 +1434,7 @@
           "by": "starchy"
         },
         {
-          "say": "Starchy and Husk. In the fur, at last. That night coach... I haven't slept since I saw the news. The room's going round..."
+          "say": "Starchy and Husk. In the fur, at last. That coach... I haven't slept since I saw the news. The room's going round..."
         },
         {
           "fade": "out",
@@ -1473,14 +1473,14 @@
           "ms": 1200
         },
         {
-          "say": "...Light. A blanket. A sofa. I passed out on their rug."
+          "say": "...Light. A sofa. I passed out on their rug."
         },
         {
-          "say": "Morning, kid. Husk threw a blanket over you.",
+          "say": "You're back, kid. Twenty minutes. You snored in tune.",
           "by": "starchy"
         },
         {
-          "say": "I've been humming your song all morning! Starchy doesn't believe anything till there's evidence, so let's go get some!",
+          "say": "I hummed along! Starchy doesn't believe anything till there's evidence, so let's go get some!",
           "by": "husk",
           "gesture": "wave"
         },
@@ -1634,7 +1634,7 @@
                   "flag": "clue-rubbing"
                 }
               ],
-              "missing": "Something's pressed into Bark's notepad. What did it say?"
+              "missing": "There was more on Bark's notepad than ink."
             },
             {
               "id": "song",

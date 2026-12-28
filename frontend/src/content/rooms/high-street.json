@@ -2169,25 +2169,39 @@
           ],
           "effects": [
             {
-              "changeStat": "money",
-              "by": -15
-            },
-            {
-              "give": "star-shades"
-            },
-            {
-              "wear": "star-shades"
-            },
-            {
-              "say": "Fifteen Punds, and the street got darker while I got cooler."
-            },
-            {
-              "changeStat": "looks",
-              "by": 12
-            },
-            {
-              "changeStat": "followers",
-              "by": 5
+              "prompt": "Star shades. The tag says five Punds. That's for the tag. The shades are fifteen.",
+              "options": [
+                {
+                  "text": "Buy them (15 Punds)",
+                  "effects": [
+                    {
+                      "changeStat": "money",
+                      "by": -15
+                    },
+                    {
+                      "give": "star-shades"
+                    },
+                    {
+                      "wear": "star-shades"
+                    },
+                    {
+                      "say": "Fifteen Punds, and the street got darker while I got cooler."
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 12
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 5
+                    }
+                  ]
+                },
+                {
+                  "text": "Not today",
+                  "effects": []
+                }
+              ]
             }
           ]
         },
@@ -2221,25 +2235,39 @@
           ],
           "effects": [
             {
-              "changeStat": "money",
-              "by": -30
-            },
-            {
-              "give": "sequin-scarf"
-            },
-            {
-              "wear": "sequin-scarf"
-            },
-            {
-              "say": "Thirty Punds for a scarf that sparkles when I breathe. Worth it. I'll be finding glitter for weeks."
-            },
-            {
-              "changeStat": "looks",
-              "by": 18
-            },
-            {
-              "changeStat": "followers",
-              "by": 8
+              "prompt": "A sequin scarf, thirty Punds. It sparkles when I breathe near it.",
+              "options": [
+                {
+                  "text": "Buy it (30 Punds)",
+                  "effects": [
+                    {
+                      "changeStat": "money",
+                      "by": -30
+                    },
+                    {
+                      "give": "sequin-scarf"
+                    },
+                    {
+                      "wear": "sequin-scarf"
+                    },
+                    {
+                      "say": "Worth it. I'll be finding glitter for weeks."
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 18
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 8
+                    }
+                  ]
+                },
+                {
+                  "text": "Not today",
+                  "effects": []
+                }
+              ]
             }
           ]
         },
@@ -2278,28 +2306,42 @@
           ],
           "effects": [
             {
-              "changeStat": "money",
-              "by": -50
-            },
-            {
-              "give": "leather-jacket"
-            },
-            {
-              "takeOff": "bruce-jacket"
-            },
-            {
-              "wear": "leather-jacket"
-            },
-            {
-              "say": "Fifty Punds. The jacket creaks when I move, like it's been on a hundred stages and wants one more."
-            },
-            {
-              "changeStat": "looks",
-              "by": 25
-            },
-            {
-              "changeStat": "followers",
-              "by": 12
+              "prompt": "A leather jacket, fifty Punds. It creaks like it's been on a hundred stages.",
+              "options": [
+                {
+                  "text": "Buy it (50 Punds)",
+                  "effects": [
+                    {
+                      "changeStat": "money",
+                      "by": -50
+                    },
+                    {
+                      "give": "leather-jacket"
+                    },
+                    {
+                      "takeOff": "bruce-jacket"
+                    },
+                    {
+                      "wear": "leather-jacket"
+                    },
+                    {
+                      "say": "It fits. I think it's been on a hundred stages, and it wants one more."
+                    },
+                    {
+                      "changeStat": "looks",
+                      "by": 25
+                    },
+                    {
+                      "changeStat": "followers",
+                      "by": 12
+                    }
+                  ]
+                },
+                {
+                  "text": "Not today",
+                  "effects": []
+                }
+              ]
             }
           ]
         },
@@ -2950,6 +2992,22 @@
               "of": "day"
             }
           ]
+        },
+        {
+          "any": [
+            {
+              "has": "star-shades"
+            },
+            {
+              "has": "sequin-scarf"
+            },
+            {
+              "has": "leather-jacket"
+            },
+            {
+              "has": "bruce-jacket"
+            }
+          ]
         }
       ],
       "effects": [
@@ -3287,6 +3345,22 @@
             "flag": "fan-moment"
           },
           "steps": 6
+        },
+        {
+          "any": [
+            {
+              "has": "star-shades"
+            },
+            {
+              "has": "sequin-scarf"
+            },
+            {
+              "has": "leather-jacket"
+            },
+            {
+              "has": "bruce-jacket"
+            }
+          ]
         }
       ],
       "effects": [
@@ -3298,7 +3372,7 @@
           "by": "pub-regular-fox"
         },
         {
-          "say": "Look at the state of that jacket and shades! Everybody on the High Street's copying your look now.",
+          "say": "Look at the state of you! Everybody on the High Street's copying your look now.",
           "by": "pub-regular-fox",
           "gesture": "clap"
         },

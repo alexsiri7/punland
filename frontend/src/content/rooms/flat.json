@@ -329,7 +329,7 @@
               "say": "His songs, all over the floor. Not lessons: whole songs, in his handwriting. Some of these pages are years old."
             },
             {
-              "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' Funny — that tune's been on the radio all month. Cheese crumbs all over the margin."
+              "say": "And there, on the yellowest page: 'Just one more slice, just one more wedge.' That's Bark Anthony's number one. In the Song Master's handwriting, with cheese crumbs."
             },
             {
               "sound": "sfx/camera-shutter"
@@ -392,7 +392,7 @@
           ],
           "effects": [
             {
-              "say": "A greasy yellow smudge dragged across the floorboards, right up to the door. Gouda."
+              "say": "A greasy yellow smudge on the floorboards, pointing at the door. Gouda."
             },
             {
               "say": "Wait — he was dragged out of here, and he still refused to let go of his cheese."
@@ -401,7 +401,7 @@
               "sound": "sfx/ui-click"
             },
             {
-              "say": "Click. Cheese trail to the door.",
+              "say": "Click. Cheese, leaving by the door.",
               "by": "starchy"
             },
             {
@@ -514,7 +514,7 @@
           ],
           "effects": [
             {
-              "say": "Nobody's touched it since that night. The blood. There's so much of it. Wait... there's a print in it."
+              "say": "That'll be the blood. Three months, and nobody's mopped. Wait... there's a print in it."
             },
             {
               "say": "A paw print. Four toes, big claws, a pad like a saucer."
@@ -551,7 +551,7 @@
           "verb": "look",
           "effects": [
             {
-              "say": "A dog's paw print in the red."
+              "say": "A big paw print in the red. Four toes, and none of them mine."
             }
           ]
         }
@@ -642,7 +642,7 @@
           "wait": 400
         },
         {
-          "say": "Three months later, and it's exactly as it was. Sealed while the investigation's on. Last time I was here, I slammed this door."
+          "say": "Three months later, and nobody's so much as picked up the chair. Last time I was here, I slammed this door."
         },
         {
           "say": "Touch nothing. Look at everything.",
@@ -1004,6 +1004,21 @@
           }
         }
       ]
+    }
+  ],
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "not": {
+            "goal": "find-suspect"
+          }
+        }
+      ],
+      "text": "The Song Master's flat, three months on. Husk's nose hasn't left the floor."
     }
   ]
 }

@@ -30,6 +30,8 @@ export interface RecruitOption {
   skillLabel: string;
   /** True when the underlying deal uses `choose: { from: 'plays' }` (`$choice`). */
   isChoice: boolean;
+  /** Whether taking them on is the day's big action: the button says so. */
+  endsDay: boolean;
   /** Celebratory line spoken when recruited via this deal. */
   line: string;
 }
@@ -113,21 +115,21 @@ function statNameOf(content: Content, id: string): string {
   return content.stats.find((s) => s.id === id)?.name ?? id;
 }
 
+/** The pill of a musician who wants a thing brought first, unnamed. */
+const BRING_SOMETHING = 'Wants something you could bring';
+
 /**
- * If `character` has another deal that sets `flag` to true and requires showing/carrying an item,
- * return the item's display name so the hangout can give a helpful qualitative hint (e.g. Ozzy's
- * `ozzy-fed` -> `"Needs Cookie"`).
+ * Whether `character` has another deal that sets `flag` to true and requires showing/carrying an item:
+ * it wants something brought to it (e.g. Ozzy's `ozzy-fed`, the cookie). The card says so without
+ * naming the item: which one is the puzzle, and the character hints at it itself.
  */
-function itemForFlag(content: Content, character: Character | undefined, flag: string): string | undefined {
+function wantsItem(character: Character | undefined, flag: string): boolean {
   for (const deal of character?.deals ?? []) {
     const setsFlag = deal.gives.effects.some((e) => 'set' in e && e.set === flag && e.to === true);
     if (!setsFlag) continue;
-    const showItem = deal.show?.[0];
-    if (showItem) return itemNameOf(content, showItem);
-    const hasCond = (deal.requires ?? []).find((c): c is Extract<Condition, { has: string }> => 'has' in c);
-    if (hasCond) return itemNameOf(content, hasCond.has);
+    if (deal.show?.length || (deal.requires ?? []).some((c) => 'has' in c)) return true;
   }
-  return undefined;
+  return false;
 }
 
 /** Whether a condition tree contains an `ago` cooldown check. */
@@ -177,10 +179,7 @@ function describeUnmetCondition(
   if ('talked' in condition) return `Chat with ${characterNameOf(content, condition.talked)} first`;
   if ('flag' in condition) {
     const want = condition.is ?? true;
-    if (want) {
-      const item = itemForFlag(content, character, condition.flag);
-      if (item) return `Needs ${item}`;
-    }
+    if (want && wantsItem(character, condition.flag)) return BRING_SOMETHING;
     return 'Not quite ready yet';
   }
   if ('not' in condition) {
@@ -251,7 +250,7 @@ export function qualitativeRequirements(
   }
 
   if (activeDeal.show?.length && !activeDeal.show.some((id) => state.inventory.carried.includes(id))) {
-    add(`Needs ${itemNameOf(content, activeDeal.show[0]!)}`);
+    add(BRING_SOMETHING);
   }
 
   if (dayActionBlocked(content, state) && hasEndDay(content, activeDeal.gives.effects)) {
@@ -282,6 +281,7 @@ function readyOptionsOf(content: Content, state: GameState, character: Character
           skill: play.skill,
           skillLabel: skillLabel(play.skill),
           isChoice: true,
+          endsDay: hasEndDay(content, deal.gives.effects),
           line: deal.gives.line,
         });
       }
@@ -303,6 +303,7 @@ function readyOptionsOf(content: Content, state: GameState, character: Character
       skill,
       skillLabel: skillLabel(skill),
       isChoice: false,
+      endsDay: hasEndDay(content, deal.gives.effects),
       line: deal.gives.line,
     });
   }

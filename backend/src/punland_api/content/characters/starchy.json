@@ -167,6 +167,22 @@
           }
         }
       ]
+    },
+    {
+      "line": "The beet cop is talking to the cat at last. If the cat asks what to do next, say you've brought the camera and Husk has brought his paws, and leave the rest to him. Never spell out the plan.",
+      "when": [
+        {
+          "act": "3"
+        },
+        {
+          "flag": "cop-chatty"
+        },
+        {
+          "not": {
+            "has": "cop-keys"
+          }
+        }
+      ]
     }
   ],
   "triggers": [

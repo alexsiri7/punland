@@ -267,7 +267,7 @@ A conversation SHALL open with no line from the character: the view moves in and
 - AND the AI is given that line as the character's own speech, never as part of its instructions
 
 #### Scenario: The cat introduces himself
-- GIVEN the cat meets a character for the first time, and is not in a disguise
+- GIVEN the cat meets a character for the first time before Act 3, when the whole town comes to know his face, and is not in a disguise
 - WHEN the conversation opens with nothing said yet
 - THEN one of his ways to begin is a fresh take on "Hi, I'm <his name>, and I want to be a star!" (the beet cop's opener): his name and his dream of being a star, in new words each time
 
@@ -692,7 +692,7 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 
 #### Scenario: The bartender with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the bartender
-- THEN she says "The bartender flicks her tail: busy night, kid. Show me what you've got, or come back later."
+- THEN she says "Busy night, kid. Show me what you've got, or come back later."
 
 ### Requirement: Spending limits
 The game MUST limit how many AI dialogue turns one player (a signed-in Google account) can use in a period, and say so in character when the limit is reached.

@@ -1147,42 +1147,6 @@
         {
           "any": [
             {
-              "goal": "interview-bob-marrow"
-            },
-            {
-              "goal": "interview-mariah-carrot"
-            },
-            {
-              "goal": "interview-hare-styles"
-            },
-            {
-              "goal": "interview-kurt-cobbain"
-            },
-            {
-              "goal": "interview-jimi-hendricks"
-            },
-            {
-              "goal": "interview-elvis-parsley"
-            },
-            {
-              "goal": "interview-frank-sinatrout"
-            },
-            {
-              "goal": "interview-ozzy-owlsbourne"
-            },
-            {
-              "goal": "interview-henny-lennox"
-            },
-            {
-              "goal": "interview-cluck-berry"
-            },
-            {
-              "goal": "interview-egg-sheeran"
-            },
-            {
-              "goal": "interview-eggy-pop"
-            },
-            {
               "goal": "question-band"
             },
             {
