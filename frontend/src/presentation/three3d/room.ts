@@ -4171,7 +4171,7 @@ export class Room {
   private watchFace(dtMs: number): void {
     const stand = this.cameraAt;
     const on = this.closeUpOn;
-    if (!stand?.clear || on === null || on !== stand.hotspot || this.zoomOn !== null || this.band < 1) {
+    if (!stand || on === null || on !== stand.hotspot || this.zoomOn !== null || this.band < 1) {
       this.inTheWay = { ms: 0, next: FACE_LOOK_MS };
       return;
     }
@@ -4206,7 +4206,9 @@ export class Room {
         (player !== null &&
           this.covered(this.view, 0.9 * eye.distanceTo(this.head(player)), beside, VIEW_LOST) >= VIEW_LOST));
     way.ms = lost ? way.ms + FACE_LOOK_MS : 0;
-    if (way.ms < FACE_LOST_MS) return;
+    // Where nothing was clear as it was chosen (the waitress over his table), it is tried again now
+    // and then, so the face shows once she has moved on (blind run 2026-12-28).
+    if (way.ms < (stand.clear ? FACE_LOST_MS : 3 * FACE_LOST_MS)) return;
     way.ms = 0;
     this.cameraAt = null;
     this.held = null;

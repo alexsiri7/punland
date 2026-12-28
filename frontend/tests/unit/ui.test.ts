@@ -590,6 +590,23 @@ describe('the DOM UI', () => {
     expect(Number.parseFloat(speech.style.left)).toBeLessThan(100);
   });
 
+  it('moves a line that would lie under the goals beside them', () => {
+    // Requirement: Speech over the room (scenes spec): no line lies under the goals.
+    const { game } = mount();
+    const root = container.querySelector<HTMLElement>('.ui')!;
+    const laid = (e: Element, r: Partial<DOMRect>) => {
+      e.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, ...r }) as DOMRect;
+      e.getClientRects = () => [e.getBoundingClientRect()] as unknown as DOMRectList;
+    };
+    laid(root, {});
+    laid(root.querySelector('.goals')!, { left: 8, right: 600, bottom: 400 });
+    const speech = container.querySelector<HTMLElement>('.speech')!;
+    game.dispatch({ type: 'activate', hotspot: 'sign' });
+    while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+    // Its half width here is the 16 px margin.
+    expect([speech.style.left, speech.style.top]).toEqual([`${(100 * 616) / 1280}%`, '37.5%']);
+  });
+
   describe('on a phone held sideways, where the HUD lies over the scene', () => {
     /** Lays the phone's HUD out: the strip over the scene's foot from y 590, the goals over its top. */
     const phone = (goals: { left: number; right: number; bottom: number }) => {
@@ -1467,6 +1484,37 @@ describe('the DOM UI', () => {
       await answer(turn('Evening.'));
       field.dispatchEvent(new KeyboardEvent('keydown', { key: '2', bubbles: true }));
       expect(asked.map((a) => a.reply)).toEqual([null]);
+    });
+
+    it('picks an option by its number once a click on the scene has taken the focus, not over another control', async () => {
+      // Requirement: The conversation panel (dialogue spec): number keys pick a reply.
+      const { panel, options } = talk();
+      await answer(turn('Evening.'));
+      expect(options().length).toBeGreaterThan(0);
+      const other = document.createElement('input');
+      document.body.append(other);
+      other.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      expect(asked.map((a) => a.reply)).toEqual([null]);
+      other.remove();
+      const first = panel.querySelector('.dialogue-options button')!.textContent!.replace(/^1/, '');
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      expect(asked.map((a) => a.reply)).toEqual([null, first]);
+    });
+
+    it('says the conversation is over only once what ended it has played out', async () => {
+      // Requirement: A conversation that has ended (dialogue spec).
+      const { game, panel, frame } = talk();
+      await answer(turn('Evening.'));
+      const now = game.state;
+      const state = vi.spyOn(game, 'state', 'get').mockReturnValue({ ...now, cue: { ms: 500, effects: [], hotspot: null } });
+      panel.querySelector<HTMLButtonElement>('.dialogue-options button')!.click();
+      await answer(turn('Let me taste.', { options: [], ended: true }));
+      const note = panel.querySelector<HTMLElement>('.dialogue-note')!;
+      expect(note.hidden).toBe(true);
+      state.mockReturnValue({ ...now, cue: null });
+      frame();
+      expect(note.hidden).toBe(false);
+      expect(note.textContent).toBe(OVER_NOTE);
     });
 
     it('offers no more replies once the conversation ends', async () => {

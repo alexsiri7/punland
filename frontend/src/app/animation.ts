@@ -122,6 +122,8 @@ export function animate(
   const reachFor = (hotspot: string, verb: 'pickup' | 'use'): AnimationName => acting.reach?.(hotspot) ?? verb;
   /** What the player performs (a `perform` effect, a `sing`), standing, instead of idling or talking. */
   let performing: AnimationName | null = null;
+  /** The player holds a guitar (a `hold` effect): what they sing, they play along to. */
+  let guitar = false;
   /** Whether the player sits on a seat (a `sit` effect): they rest in `sit`, talking in it, until they stand. */
   let seated = false;
   /** Whether the player lies on a seat (a `lie` effect, schema 1.63): they play `lie` for anything but a walk. */
@@ -149,7 +151,7 @@ export function animate(
         ? 'lie'
         : once
           ? once.clip
-          : (performing ??
+          : ((performing === 'sing' && guitar && has('player', 'strum') ? 'strum' : performing) ??
             (talking ? 'talk' : seated ? 'sit' : pondering && has('player', 'curious') ? 'curious' : 'idle'));
     if (clip !== playing) {
       playing = clip;
@@ -267,6 +269,10 @@ export function animate(
         if (event.who !== 'player') return;
         performing = event.perform;
         break;
+      case 'held':
+        if (event.who !== 'player') return;
+        guitar = event.model !== null && /guitar/.test(event.model);
+        break;
       case 'interacted': {
         interacting = { hotspot: event.hotspot, verb: event.verb, ...(event.clip !== undefined && { clip: event.clip }) };
         // A look looks first; a clip the interaction names plays whatever it does (a pickup's and a
@@ -312,6 +318,7 @@ export function animate(
         interacting = null;
         talker = null;
         performing = null;
+        guitar = false;
         seated = false;
         lying = false;
         break;

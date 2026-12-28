@@ -23,7 +23,7 @@
           }
         }
       ],
-      "text": "Quiet, closed, and every glass on every table is waiting to be cleared."
+      "text": "Quiet, closed, and not one table has been cleared."
     },
     {
       "when": [
@@ -39,7 +39,7 @@
           }
         }
       ],
-      "text": "Nina just poured me a Milktini — she wants to hear my plans for the band."
+      "text": "The bartender just poured me a Milktini — she wants to hear my plans for the band."
     },
     {
       "when": [
@@ -232,7 +232,7 @@
           ],
           "effects": [
             {
-              "say": "I told Nina I'd help clear up — I'm not slipping out while there's still stuff on the tables."
+              "say": "I told the bartender I'd help clear up — I'm not slipping out while there's still stuff on the tables."
             }
           ]
         },
@@ -253,7 +253,7 @@
           ],
           "effects": [
             {
-              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
+              "say": "The bartender just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -1213,7 +1213,7 @@
           ],
           "effects": [
             {
-              "say": "I told Nina I'd help clear up — I'm not ducking into the kitchen while there's still stuff on the tables."
+              "say": "I told the bartender I'd help clear up — I'm not ducking into the kitchen while there's still stuff on the tables."
             }
           ]
         },
@@ -1234,7 +1234,7 @@
           ],
           "effects": [
             {
-              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
+              "say": "The bartender just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -1283,7 +1283,7 @@
           ],
           "effects": [
             {
-              "say": "I told Nina I'd help clear up — I'm not heading downstairs while there's still stuff on the tables."
+              "say": "I told the bartender I'd help clear up — I'm not heading downstairs while there's still stuff on the tables."
             }
           ]
         },
@@ -1304,7 +1304,7 @@
           ],
           "effects": [
             {
-              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
+              "say": "The bartender just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },
@@ -3067,7 +3067,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3201,7 +3201,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3335,7 +3335,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3469,7 +3469,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3603,7 +3603,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3736,7 +3736,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -3870,7 +3870,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -4104,7 +4104,7 @@
               "hold": "glass-tray"
             },
             {
-              "say": "That's the lot. Not a glass left in the place. Not one."
+              "say": "That's the lot. Not a glass or a plate left in the place. Not one."
             },
             {
               "move": "player",
@@ -4911,10 +4911,10 @@
           "wait": 400
         },
         {
-          "say": "Last orders are long gone. Everyone's gone home. Glasses on every table."
+          "say": "Last orders are long gone. Everyone's gone home. Glasses and plates on every table."
         },
         {
-          "say": "There's my star. Bring me every glass in the place, kid, every last one, and I'll wash. One at a time, mind, they're the good ones.",
+          "say": "There's my star. Bring me every glass and plate in the place, kid, every last one, and I'll wash. One at a time, mind, they're the good ones.",
           "by": "bartender"
         },
         {

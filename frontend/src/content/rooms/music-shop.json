@@ -1502,6 +1502,24 @@
           "learn": "strings-sold-out"
         },
         {
+          "move": "shop-owner",
+          "to": {
+            "x": 0.05,
+            "z": -2.95
+          },
+          "from": {
+            "x": 0.05,
+            "z": -2.95
+          }
+        },
+        {
+          "face": {
+            "x": 0.77,
+            "z": -1.15
+          },
+          "by": "shop-owner"
+        },
+        {
           "wait": 400
         },
         {

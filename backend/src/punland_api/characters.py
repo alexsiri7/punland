@@ -531,6 +531,41 @@ def gives_hints_from_content(data: object, source: str) -> frozenset[str]:
     return frozenset(givers)
 
 
+def trigger_items_from_content(data: object, source: str) -> dict[str, dict[str, str]]:
+    """The item each trigger takes (`useItem`), by character and trigger id, for those the cat must
+    be carrying (`has` in its `when`), from `content/characters.json`: the sheets leave it out. An
+    item that is only another way to set the trigger off is no reason to show it."""
+    if not isinstance(data, dict):
+        raise ValueError(f"{source}: must be a JSON object")
+    characters = data.get("characters", [])
+    if not isinstance(characters, list) or not all(isinstance(c, dict) for c in characters):
+        raise ValueError(f"{source}: 'characters' must be a list of objects")
+    items: dict[str, dict[str, str]] = {}
+    for char in characters:
+        for trigger in char.get("triggers") or []:
+            item = trigger.get("useItem") if isinstance(trigger, dict) else None
+            if item is not None and {"has": item} in (trigger.get("when") or []):
+                items.setdefault(_text(char, "id", source), {})[_text(trigger, "id", source)] = item
+    return items
+
+
+def attach_trigger_items(
+    characters: dict[str, Character], items: dict[str, dict[str, str]]
+) -> dict[str, Character]:
+    """The sheets, each trigger that takes an item told which (`trigger_items_from_content`)."""
+    out = dict(characters)
+    for char_id, by_trigger in items.items():
+        char = out.get(char_id)
+        if char is not None:
+            out[char_id] = replace(
+                char,
+                triggers=tuple(
+                    replace(t, use_item=t.use_item or by_trigger.get(t.id)) for t in char.triggers
+                ),
+            )
+    return out
+
+
 # Words that start a name but don't pick out anyone on their own.
 _NOT_FIRST_NAMES = frozenset({"the", "mr", "mrs", "ms", "dr", "old", "big", "little", "young"})
 
@@ -794,6 +829,9 @@ def load_characters() -> dict[str, Character]:
         characters = attach_deals(characters, deals_from_content(data, "characters.json"))
         characters = attach_gives_hints(
             characters, gives_hints_from_content(data, "characters.json")
+        )
+        characters = attach_trigger_items(
+            characters, trigger_items_from_content(data, "characters.json")
         )
         people = people_from_content(data, "characters.json")
     return attach_people(characters, people)

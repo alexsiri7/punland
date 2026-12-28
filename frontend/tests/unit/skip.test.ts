@@ -52,4 +52,12 @@ describe('the Skip button', () => {
     skip.update();
     expect(skip.element.dataset.beside).toBe('drawer');
   });
+
+  it('stands left of a drawer still up after its chat, while what that set off plays', () => {
+    const session = sessionOf(given, newGame(given));
+    const skip = createSkipButton(document, session, () => true);
+    session.state = { ...session.state, cue: { ms: 500, effects: [], hotspot: null } };
+    skip.update();
+    expect(skip.element.dataset.beside).toBe('drawer');
+  });
 });

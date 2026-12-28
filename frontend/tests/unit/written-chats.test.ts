@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { type ActId, type DialogueTurn, type WrittenChats, chatNow, goalTree, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
 import { apply } from '../../src/rules';
-import { coveredByOffer, overlayChats, writtenChats } from '../../src/app/writtenChats';
+import { alike } from '../../src/app/alike';
+import { coveredByOffer, keptHeard, overlayChats, writtenChats } from '../../src/app/writtenChats';
 import shipped from '../../src/content/chats.json';
 import type { DialogueBackend } from '../../src/presentation/ui';
 
@@ -84,6 +85,35 @@ describe('Written chats', () => {
     // Dev mode stepped back: nothing was heard.
     offline.forget();
     expect(await visit()).toEqual([who.ask, beat.ask]);
+  });
+
+  it('remembers what was answered once the page is loaded again, until a new game', async () => {
+    // Requirement: A question already answered (dialogue spec).
+    const kept = new Map<string, string>();
+    const storage = { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => void kept.set(key, value) };
+    const topics = [
+      { ask: 'Who are you?', reply: 'The law, son.' },
+      { ask: 'How is the beat?', reply: 'Beet as ever.' },
+    ];
+    const load = async (): Promise<WrittenChats> => ({ chats: { cop: [{ id: 'base', opening: 'Evening.', topics }] } });
+    const page = (seed: number) => {
+      const { asked, keep } = keptHeard(storage, seed);
+      return writtenChats({ content, state: newGame(content), offers: () => [] }, online(), () => true, load, asked, undefined, keep);
+    };
+    const first = page(7);
+    await first.turn('cop', null, []);
+    await first.turn('cop', 'Who are you?', []);
+    const asks = async (seed: number) => (await page(seed).turn('cop', null, []))!.options.filter((o) => !o.leave).map((o) => o.text);
+    expect(await asks(7)).toEqual(['How is the beat?']);
+    expect(await asks(8)).toEqual(['Who are you?', 'How is the beat?']);
+  });
+
+  it.each([
+    ['Why are you singing so loudly in here?', 'Why are you so loud in here?', true],
+    ["Why are you polishing a glass that's already clean?", 'Why do you keep polishing glasses that are already clean?', true],
+    ['Do you sell strings?', 'Do you sell maps?', false],
+  ])('takes "%s" and "%s" for the same question: %s', (a, b, same) => {
+    expect(alike(a, b)).toBe(same);
   });
 
   it('says nothing until the player picks one of the chat\'s own questions (dialogue spec, "Starting a written chat")', async () => {

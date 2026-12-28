@@ -1834,6 +1834,9 @@ body {
   background: var(--ui-ground);
   box-shadow: calc(8px * var(--s)) calc(8px * var(--s)) 0 var(--cast-shadow);
   pointer-events: auto;
+  /* More below: a bar that stays, where the system would hide it (blind run 2026-12-28). */
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted-text) transparent;
 }
 
 .inventory-head {
@@ -2708,6 +2711,8 @@ body {
   z-index: 2;
   max-height: calc(240px * var(--s));
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted-text) transparent;
   padding: calc(10px * var(--s));
   border: calc(1px * var(--s)) solid var(--slot-edge);
   border-radius: calc(10px * var(--s));

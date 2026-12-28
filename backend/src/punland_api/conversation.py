@@ -921,6 +921,7 @@ def prepare(
         facts,
         hinted=frozenset(ladder.id for ladder, _, _ in unlocked_hints(character, facts, hints)),
         reply=reply,
+        showing=showing,
     )
     shows_list = () if just_fired is not None else to_show(character, facts)
     carried_tuple = tuple(told_carrying(carrying, facts))
@@ -1474,6 +1475,7 @@ def _just_fired_rule(just_fired: Trigger, sub: Callable[[str], str]) -> str:
     said_line = f' Say this, in your own words: "{sub(just_fired.line)}"' if just_fired.line else ""
     return (
         f"Just now, this happened: {sub(just_fired.condition)}.{said_line} "
+        "It is settled: never refuse it, doubt it or take it back. "
         "Voice your reaction in character now."
     )
 
@@ -2026,7 +2028,13 @@ _NPC_ONLY_SAYS_HINTS = (
     "unless your own notes",
     "the musicians don't guess",
     "never state it as fact",
+    "if the cat asks you",
 )
+
+
+# How many of the goals he has reached, the latest, the cat's options are told of: the string he
+# strung hours ago still matters while "sold its last guitar string" is a thing he found out.
+REACHED_TOLD = 14
 
 
 def _cat_world_facts(says: tuple[Says, ...], facts: GameFacts) -> tuple[str, ...]:
@@ -2207,7 +2215,9 @@ def _build_cat_context(
     past = [entry for entry in conv.history if entry.get("past")]
     past_summary = _past_summary(past, compact=False) if past else None
     world_facts = _cat_world_facts(says, facts)
-    reached_goals = tuple(story.reached[-6:]) if story is not None and story.reached else ()
+    reached_goals = (
+        tuple(story.reached[-REACHED_TOLD:]) if story is not None and story.reached else ()
+    )
     charts = tuple(story.charts) if story is not None and story.charts else ()
     relationship_note = _cat_relationship_note(character.id, facts)
     story_so_far = _cat_story_so_far(facts)
@@ -2472,7 +2482,8 @@ def build_cat_options_messages(
         )
     if ctx.reached_goals:
         state_lines.append(
-            f"- Things you have already accomplished: {_listed(list(ctx.reached_goals), 6)}."
+            f"- Things you have already accomplished (never ask for them or for what they "
+            f"needed again): {_listed(list(ctx.reached_goals), REACHED_TOLD)}."
         )
     if ctx.charts:
         state_lines.append(f"- Punland Charts right now: {_listed(list(ctx.charts), 4)}.")
@@ -2806,6 +2817,7 @@ def suggested_ask(
     facts: GameFacts | None,
     hinted: frozenset[str] = frozenset(),
     reply: str | None = None,
+    showing: str | None = None,
 ) -> str | None:
     """What the cat most needs to ask this character now, in his words, which one of his replies
     always asks (Alex 2026-12-12: "the open questions need to be front and center. I'm in the
@@ -2856,12 +2868,14 @@ def suggested_ask(
     # On a fresh conversation opening (`reply is None`), nothing has been asked in THIS chat yet,
     # so always allow asking about any still-open objective (even if the cat walked away from an
     # earlier visit). Mid-conversation, skip topics already asked in current (non-past) turns.
-    if reply is None:
+    # Holding an item up is no opening: what he has just asked stays asked (blind run 2026-12-28).
+    if reply is None and showing is None:
         return next(iter(own + others), None)
     asked_before = [
         e["text"] for e in conv.history if e.get("speaker") == "cat" and not e.get("past")
     ]
-    asked_before.append(reply)
+    if reply is not None:
+        asked_before.append(reply)
 
     def fresh(asks: list[str]) -> list[str]:
         return [q for q in asks if not any(covers(said, q) for said in asked_before)]
@@ -2954,9 +2968,20 @@ def without_repeats(
         )
     )
 
+    heard = [_gist(e["text"]) for e in conv.history if e.get("speaker") == "character"]
+    heard.append(_gist(line))
+
+    def echoes(text: str) -> bool:
+        """Whether it is the character's own line, put in the cat's mouth (blind run 2026-12-28:
+        "Grab a map from the stand, and I'll show you on it.", offered back to the cop)."""
+        said = _gist(text)
+        return len(said) >= 4 and any(len(said & h) * 5 >= len(said | h) * 4 for h in heard)
+
     def again(o: Option) -> bool:
         if o.leave or o.show is not None or o.fires is not None:
             return False
+        if echoes(o.text):
+            return True
         if _OWN_NAME.search(o.text) or (knows_name and asks_name(o.text)):
             return True
         return any(covers(said, o.text) and covers(o.text, said) for said in asked)
@@ -3655,6 +3680,14 @@ _PROPER_SKIP = frozenset(
     "i i'm i'll i've i'd the a an and but or oh no yes well right so now here there".split()
 )
 _MID_PROPER = re.compile(r"(?<=[a-z,;:\-]\s)([A-Z][a-z]{2,})")
+
+
+def agrees_with(line: str, authored: str) -> bool:
+    """Whether a voiced line shares any telling word with the line it was to say: one that shares
+    none says something else (blind run 2026-12-28: "That's his quill, not yours. Nevermore." for
+    "Now that's original... You have my yes.", and the song counted)."""
+    want, said = ({w for w in _gist(text) if "'" not in w} for text in (authored, line))
+    return len(want) < 3 or bool(want & said)
 
 
 def trigger_line_faithful(line: str, fired: Iterable[FiredAction]) -> bool:

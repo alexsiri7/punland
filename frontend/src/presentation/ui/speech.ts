@@ -68,6 +68,9 @@ export interface Speech {
 /** How long each of the cat's thoughts stays up while he writes the song, in ms. */
 export const PONDER_MS = 1_800;
 
+/** How far a line moves off its speaker's head to stand clear of the goals or the worlds, in scene px. */
+const BESIDE_MAX = 320;
+
 /** What the cat thinks of while he writes the song: a hum, then each of the picks in turn, then the tune. */
 export function ponderThoughts(event: { picks: readonly { name: string }[]; memories?: readonly { name: string }[] }): string[] {
   const picks = (event.memories ?? event.picks).map((pick) => `${pick.name}…`);
@@ -88,8 +91,8 @@ export function createSpeech(
   session: Session,
   renderer: Pick<Renderer, 'anchor' | 'frame' | 'hotspotBounds'>,
   /**
-   * On a phone held sideways (the overlay's `.phone`), the UI lying over the scene: what is over
-   * its top (the goals, the worlds) and the strip over its foot. A line keeps clear of both.
+   * The UI lying over the scene: what is over its top (the goals, the worlds) and, on a phone held
+   * sideways (the overlay's `.phone`), the strip over its foot. A line keeps clear of both.
    */
   hud: () => { over: readonly Element[]; strip: Element | null } = () => ({ over: [], strip: null }),
   /** Optional sound player for pitched character voice blips when lines appear. */
@@ -153,14 +156,15 @@ export function createSpeech(
     return zoomedOn !== null && zoomedOn !== hotspot && !inShot ? OFF_SCREEN : at;
   };
   /**
-   * On a phone, the HUD in scene px, measured as each line comes up: the parts over the scene's
-   * top (their left, right and bottom) and the top of the strip over its foot. Null elsewhere.
+   * The HUD in scene px, measured as each line comes up: the parts over the scene's top (their
+   * left, right and bottom) and, on a phone, the top of the strip over its foot.
    */
-  let clear: { over: { left: number; right: number; bottom: number }[]; floor: number } | null = null;
+  let clear: { over: { left: number; right: number; bottom: number }[]; floor: number; phone: boolean } | null = null;
   const measure = (s: number) => {
     const root = element.parentElement;
     clear = null;
-    if (!root?.classList.contains('phone')) return;
+    if (!root) return;
+    const phone = root.classList.contains('phone');
     const origin = root.getBoundingClientRect();
     const { over, strip } = hud();
     const shown = (e: Element) => e.isConnected && !(e as HTMLElement).hidden && e.getClientRects().length > 0;
@@ -169,7 +173,8 @@ export function createSpeech(
         const r = e.getBoundingClientRect();
         return { left: (r.left - origin.left) / s, right: (r.right - origin.left) / s, bottom: (r.bottom - origin.top) / s };
       }),
-      floor: strip && shown(strip) ? (strip.getBoundingClientRect().top - origin.top) / s - 8 : SCENE_HEIGHT,
+      phone,
+      floor: phone && strip && shown(strip) ? (strip.getBoundingClientRect().top - origin.top) / s - 8 : SCENE_HEIGHT,
     };
   };
   const place = (at: ScenePoint) => {
@@ -180,10 +185,18 @@ export function createSpeech(
     element.classList.toggle('speech-from-right', calls && at.x > SCENE_WIDTH);
     let y = Math.max(size.height, at.y);
     if (clear) {
-      // On a phone: a line that would lie under the goals or the worlds at the top goes low in the
-      // middle instead, as a subtitle over the strip; and no line lies on the strip.
+      // A line that would lie under the goals or the worlds at the top moves beside them where it
+      // fits (blind run 2026-12-28), else it goes low in the middle, on a phone as a subtitle over
+      // the strip; and no line lies on the strip.
       const top = y - size.height;
-      const under = clear.over.some((r) => r.bottom > top && r.left < x + size.half && r.right > x - size.half);
+      const covers = (at: number) => clear!.over.filter((r) => r.bottom > top && r.left < at + size.half && r.right > at - size.half);
+      if (!clear.phone) {
+        for (const r of covers(x)) {
+          const beside = r.left + r.right < SCENE_WIDTH ? r.right + size.half : r.left - size.half;
+          if (Math.abs(beside - x) <= BESIDE_MAX && beside >= size.half && beside <= SCENE_WIDTH - size.half) x = beside;
+        }
+      }
+      const under = covers(x).length > 0;
       if (under || y > clear.floor) {
         y = clear.floor;
         if (under) x = SCENE_WIDTH / 2;

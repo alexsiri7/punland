@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { playGame } from '../../src/app/game';
 import { GameSession } from '../../src/app/session';
 import { type GameState, newGame } from '../../src/domain';
+import type { Renderer } from '../../src/presentation/renderer';
 import { apply, type Command, type GameEvent } from '../../src/rules';
 import { FakeRenderer } from './fakes/renderer';
 import { content, edited } from './fixtures/content';
@@ -77,11 +78,11 @@ describe('gesture and perform effects (app)', () => {
     vi.useRealTimers();
   });
 
-  async function start(given: typeof content) {
+  async function start(given: typeof content, extra: Partial<Renderer> = {}) {
     vi.useFakeTimers();
     container = document.createElement('div');
     document.body.append(container);
-    renderer = new FakeRenderer();
+    renderer = Object.assign(new FakeRenderer(), extra);
     game = new GameSession(given, inPub(given), { save: async () => {} });
     await playGame(container, game, renderer, { turn: () => new Promise(() => {}) });
   }
@@ -92,6 +93,23 @@ describe('gesture and perform effects (app)', () => {
       await vi.advanceTimersByTimeAsync(100);
     }
   }
+
+  it('strums the guitar it holds while it sings', async () => {
+    // Requirement: Performing (scenes spec): blind run 2026-12-28, singing with a paw off the guitar.
+    await start(
+      edited({
+        objects: (file) => file.objects.push({ id: 'guitar', name: 'Guitar', model: 'object/guitar' }),
+        'rooms/pub': (room) =>
+          room.hotspots
+            .find((h: { id: string }) => h.id === 'bar')
+            .interactions.unshift({ verb: 'look', effects: [{ hold: 'guitar' }, { perform: 'sing' }, { wait: 2000 }] }),
+      }),
+      { clipTiming: () => ({ ms: 1000, contactMs: null }) },
+    );
+    game.dispatch({ type: 'activate', hotspot: 'bar' });
+    await settle();
+    expect(container.dataset.playerAnimation).toBe('strum');
+  });
 
   it("tells the renderer a character's gestures and performances; the player's performing is played as its clip", async () => {
     const given = barDoes([

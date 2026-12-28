@@ -83,6 +83,8 @@ export interface DialoguePanel {
   readonly element: HTMLElement;
   /** The chat in the drawer now, whom with and its lines so far; null with no chat up (a dev-site report). */
   chat(): { character: string; lines: ChatLine[] } | null;
+  /** A frame: the note that the conversation is over comes up once what ended it has played out. */
+  update(): void;
 }
 
 /** A line of a chat as it was said in the drawer: by the player, the character, or someone else there. */
@@ -632,6 +634,13 @@ export function createDialoguePanel(
   let scripted = false;
   // Whether the conversation has ended (only Leave remains).
   let isOver = false;
+  /**
+   * Shows the note, if there is one: that the conversation is over, only once what ended it has
+   * played out (`cue`), not over the lines still to come (blind run 2026-12-28).
+   */
+  const showNote = () => {
+    note.hidden = note.textContent === '' || (isOver && session.state.cue !== null);
+  };
   // Counts conversations, so an answer to one that has ended is dropped.
   let conversation = 0;
 
@@ -799,9 +808,9 @@ export function createDialoguePanel(
     ownReply.hidden = true;
     updateShowButton();
     note.textContent = OVER_NOTE;
-    note.hidden = false;
     panel.classList.add('over');
     fromPanel(() => dispatchOffer(offer));
+    showNote();
   };
   const dispatchOffer = (offer: Offer) => {
     if (offer.kind === 'show') session.dispatch({ type: 'offer', character, item: offer.item });
@@ -944,7 +953,7 @@ export function createDialoguePanel(
       ? []
       : [reason ? FALLBACK_NOTES[reason] : '', offered.length > 0 && reason !== 'scripted' ? OFFERS_NOTE : '', over ? OVER_NOTE : ''];
     note.textContent = notes.filter(Boolean).join(' ');
-    note.hidden = note.textContent === '';
+    showNote();
     panel.classList.toggle('over', over);
     ownReply.hidden = over || (reason !== undefined && !PASSING.includes(reason));
     updateShowButton();
@@ -1427,7 +1436,21 @@ export function createDialoguePanel(
     }
   });
 
-  return { element: panel, chat: () => (panel.hidden || character === '' ? null : { character, lines: transcript() }) };
+  // The number keys pick a reply also once a click on the scene has taken the focus off the drawer
+  // (blind run 2026-12-28); a key pressed in some other control stays that control's.
+  doc.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || !panel.isConnected || panel.hidden || !showTray.hidden || !/^[1-9]$/.test(event.key)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target !== doc.body) return;
+    options.querySelectorAll('button')[Number(event.key) - 1]?.click();
+  });
+
+  return {
+    element: panel,
+    chat: () => (panel.hidden || character === '' ? null : { character, lines: transcript() }),
+    update: () => {
+      if (isOver && !panel.hidden && note.hidden) showNote();
+    },
+  };
 }
 
 /** True while `character` still has an unfired trigger reaching a visible unreached goal of the current act. */
