@@ -8,6 +8,27 @@
     "name": "The Holding Pen"
   },
   "hint": "The live-music basement under The Three Crows.",
+  "hints": [
+    {
+      "when": [
+        {
+          "act": "1"
+        },
+        {
+          "has": "own-song"
+        },
+        {
+          "flag": "crows-agreed"
+        },
+        {
+          "not": {
+            "flag": "first-show-played"
+          }
+        }
+      ],
+      "text": "The crowd's in, the song's written, and the stage is empty."
+    }
+  ],
   "start": {
     "x": -2.35,
     "z": -0.59
@@ -401,7 +422,7 @@
           ],
           "effects": [
             {
-              "say": "Four leads with tape on. The sockets on the amps only have shapes."
+              "say": "Four leads with tape on. The sockets on the amps only have shapes. Somewhere there's a diagram for this."
             },
             {
               "connect": [
@@ -448,12 +469,24 @@
               ],
               "look": "cables",
               "shuffle": true,
-              "onWrong": "Ouch! That wasn't it. I'll try again.",
+              "onWrong": "Ouch! That wasn't it. A few more of those and I'm a fried cat. There has to be a diagram.",
               "onRight": "That's it!",
               "links": [
                 [
+                  "lead-bass",
+                  "socket-1"
+                ],
+                [
+                  "lead-treble",
+                  "socket-4"
+                ],
+                [
+                  "lead-mic",
+                  "socket-3"
+                ],
+                [
                   "lead-mains",
-                  "lead-mic"
+                  "socket-2"
                 ]
               ],
               "onSolved": [
@@ -465,9 +498,6 @@
                 }
               ],
               "check": "end"
-            },
-            {
-              "say": "Put MAINS in the wrong one and I'm a fried cat. Somewhere there's a diagram for this."
             }
           ]
         },

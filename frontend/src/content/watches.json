@@ -2404,6 +2404,54 @@
           "as": "drums"
         }
       ]
+    },
+    {
+      "id": "closing-glasses-done",
+      "when": [
+        {
+          "act": "2"
+        },
+        {
+          "flag": "closing-started"
+        },
+        {
+          "not": {
+            "goal": "help-close"
+          }
+        },
+        {
+          "flag": "cleared-closing-pint-long"
+        },
+        {
+          "flag": "cleared-closing-chips"
+        },
+        {
+          "flag": "cleared-closing-pint-round"
+        },
+        {
+          "flag": "cleared-closing-wine"
+        },
+        {
+          "flag": "cleared-closing-pint-high"
+        },
+        {
+          "flag": "cleared-closing-milk"
+        },
+        {
+          "flag": "cleared-closing-pint-booth"
+        },
+        {
+          "not": {
+            "flag": "took-scarf"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "say": "That's the last of the glasses, kid. Anything else you find on the seats, somebody left behind.",
+          "by": "bartender"
+        }
+      ]
     }
   ]
 }

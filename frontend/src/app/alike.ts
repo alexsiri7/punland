@@ -11,7 +11,7 @@ const FILLER = new Set(
     "is are was were be been am do does did don't doesn't didn't have has had haven't get got gotten can can't could will would should shall may might " +
     "to of in on at for from with by about around up out off down and or but so if then as than too also just really actually ever always still already keep " +
     "who who's whose what what's where where's when why how how's which please exactly any some all much many more " +
-    "excuse sorry well hey oh deal story tell mean like days"
+    "excuse sorry well hey oh deal story tell mean like days lot lots bunch stack pile"
   ).split(' '),
 );
 

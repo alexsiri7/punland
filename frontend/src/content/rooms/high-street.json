@@ -117,6 +117,20 @@
             {
               "set": "invited",
               "to": true
+            },
+            {
+              "say": "Up I go."
+            },
+            {
+              "sound": "sfx/door"
+            },
+            {
+              "goTo": "flat",
+              "at": {
+                "x": -2.35,
+                "z": -0.59
+              },
+              "via": "door"
             }
           ],
           "clip": "reach_mid"

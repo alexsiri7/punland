@@ -5212,6 +5212,36 @@
                   "learn": "bob-grows-herbs"
                 },
                 {
+                  "set": "busked-with-bob",
+                  "to": true
+                },
+                {
+                  "hold": "guitar"
+                },
+                {
+                  "perform": "strum"
+                },
+                {
+                  "say": "Now that's a sound! A cat and a marrow, jamming on the High Street.",
+                  "by": "bob-marrow"
+                },
+                {
+                  "wait": 1500
+                },
+                {
+                  "perform": null
+                },
+                {
+                  "putAway": true
+                },
+                {
+                  "say": "A few coins land in the case. The marrow's grinning from rind to rind."
+                },
+                {
+                  "say": "You've got it, little cat. Here, a gift for the duet: a bag of my herbs. Home-grown. Well, grown on me.",
+                  "by": "bob-marrow"
+                },
+                {
                   "give": "herbs"
                 },
                 {
@@ -5219,16 +5249,12 @@
                   "by": 3
                 },
                 {
-                  "set": "busked-with-bob",
-                  "to": true
-                },
-                {
                   "say": "Fresh herbs! I'm not asking where on him they grew."
                 }
               ]
             }
           ],
-          "line": "Now that's a sound! Here, brother: herbs for the duet. Grown on me.",
+          "line": "Permit and all! Go on then, brother. Let me hear her.",
           "useItem": "guitar"
         }
       ],

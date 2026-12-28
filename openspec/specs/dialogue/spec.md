@@ -412,8 +412,13 @@ A close-up's camera SHALL stay inside the room. Where its usual place is in or p
 
 #### Scenario: Someone stops before the camera
 - GIVEN a close-up is held on a character
-- WHEN somebody else stops in front of the character's face, or right before the camera, for more than a moment
+- WHEN somebody else stops in front of the character's face for more than a moment
 - THEN the view cuts to a place where the face shows again
+
+#### Scenario: Someone passes right before the camera
+- GIVEN a close-up is held on a character
+- WHEN somebody else comes between the camera and the player and would fill part of the frame, such as a waitress on her round
+- THEN they aren't drawn until they are out of the way
 
 ### Requirement: Facing each other
 While the player and a character have lines together, in a chat, an exchange or a passing line, each SHALL face the other until they are over: a character on its rounds stays turned to the player, and one with company at its table looks at the player, not at its company or at whoever speaks nearby. A character lying down or facing a wall for the story is left as placed.

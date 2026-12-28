@@ -239,7 +239,14 @@
           },
           {
             "ask": "Do you host the Holding Pen open mic?",
-            "reply": "Every night they let me near a microphone. Somebody has to herd the crowd."
+            "reply": "Every night they let me near a microphone. Somebody has to herd the crowd.",
+            "when": [
+              {
+                "not": {
+                  "flag": "crows-agreed"
+                }
+              }
+            ]
           }
         ]
       },
@@ -750,7 +757,12 @@
           },
           {
             "ask": "What are the crows like today?",
-            "reply": "Grumpy as ever, but Sheryl's been tapping her claw to your tune when she thinks nobody's looking."
+            "reply": "Grumpy as ever, but Sheryl's been tapping her claw to your tune when she thinks nobody's looking.",
+            "when": [
+              {
+                "goal": "help-close"
+              }
+            ]
           }
         ]
       },
@@ -8912,6 +8924,11 @@
             "reply": "It's quieter by the wall, and everything out front is overrated.",
             "when": [
               {
+                "not": {
+                  "act": "1"
+                }
+              },
+              {
                 "any": [
                   {
                     "not": {
@@ -11185,6 +11202,11 @@
             "ask": "Why are you sleeping on a speaker?",
             "reply": "Most gigs send me off, but a really loud band keeps me awake, so I sit close and hope.",
             "when": [
+              {
+                "not": {
+                  "act": "1"
+                }
+              },
               {
                 "not": {
                   "act": "2"
