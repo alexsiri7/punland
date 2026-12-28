@@ -301,9 +301,14 @@ def knowledge_active(k: Knowledge, facts: GameFacts) -> bool:
 
 def asked_of(character: Character, facts: GameFacts, k: Knowledge) -> list[str]:
     """The cat's open questions the knowledge item answers, quoted, then his open objectives it
-    answers, as `about "<name>"`."""
+    answers, as `about "<name>"`. An item with questions of its own waits for one of them to be
+    open, as the engine's `askedFor` has it: a goal it answers too never brings it up before the
+    cat can ask for it, nor once they are all closed (blind run 2026-12-27: "How do I get a job
+    in Punland?" suggested all over town with the bartender's trial already under way)."""
     questions = character.questions or {}
     asked = [f'"{questions[q]}"' for q in facts.questions if q in k.answers and q in questions]
+    if not asked and any(q in questions for q in k.answers):
+        return []
     return asked + [
         f'about "{o.name}"' for o in objectives_of(character, facts) if o.id in k.answers
     ]
@@ -500,10 +505,15 @@ def unlocked_hints(
 def highest_unlocked_hint(
     steps: tuple[HintStep, ...], elapsed_steps: int, asks: int
 ) -> HintStep | None:
-    """The highest-indexed unlocked step in `steps`, or None if none is unlocked yet."""
+    """The step of `steps` to give now, or None when none is unlocked yet: the highest unlocked,
+    but time alone never skips a step, as in the frontend's domain/hints.ts. Before the player
+    asks, and on the first ask, that is the first step; each further ask may go one step on. Steps
+    unlocked by their own `asks` count as before."""
     best: HintStep | None = None
-    for step in steps:
-        if hint_step_unlocked(step, elapsed_steps, asks):
+    for i, step in enumerate(steps):
+        by_asks = step.after_asks is not None and asks >= step.after_asks
+        in_turn = i <= max(0, asks - 1)
+        if by_asks or (in_turn and hint_step_unlocked(step, elapsed_steps, asks)):
             best = step
     return best
 

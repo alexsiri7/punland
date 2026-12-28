@@ -319,7 +319,7 @@
     },
     "glass-of-milk": {
       "name": "Milktini",
-      "noUse": "Shaken frothy cream, a whisper of vermouth, and a tiny anchovy on a stick. Too good to waste on that.",
+      "noUse": "Shaken frothy cream, a whisper of vermouth, and a tiny anchovy on a stick. Too good to spill.",
       "onUse": [
         {
           "when": [

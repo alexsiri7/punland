@@ -249,7 +249,9 @@ export async function playGame(
 ): Promise<void> {
   const mirror = createMirror(container, session);
   // Before the animation's subscription: a character on its rounds stops before it is told to talk.
-  const rounds = patrols(session, renderer);
+  /** Whom the player talks or has lines with, once the shots are set up below. */
+  let partner: () => string | null = () => null;
+  const rounds = patrols(session, renderer, undefined, () => partner());
   let doomWatched: string | null = null;
   const syncDoomWatch = () => {
     if (!doomWatched) return;
@@ -286,6 +288,7 @@ export async function playGame(
       activity: (hotspot) => (creeps.where(hotspot) ? { walking: !creeps.held(hotspot), hands: false, idle: false } : (rounds.activity?.(hotspot) ?? null)),
     },
     () => reducedMotion?.matches ?? false,
+    () => partner(),
   );
   // While the player talks with one of the room's characters, another creeps up behind it.
   const creeps = creeping(session, renderer, {
@@ -327,6 +330,7 @@ export async function playGame(
     },
     (hotspot, toward) => renderer.face(hotspot, toward),
   );
+  partner = shots.with;
   let explicitPlayerHold = false;
   let transientHoldTimer: ReturnType<typeof setTimeout> | undefined;
   const clearTransientHold = () => {

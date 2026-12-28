@@ -1747,7 +1747,11 @@ NPC_UNKNOWN_RULE = (
     "that your notes, knowledge, or triggers above do NOT explicitly answer, NEVER invent any "
     "location, room, floor, door, or person (never say 'upstairs', 'back room', 'the barman', "
     "etc. unless explicitly named in your notes above). Stay in character and admit you don't "
-    "know or shrug it off."
+    "know or shrug it off. "
+    # Blind run 2026-12-27: Cluck Berry sold vinegar from "aisle three" that no shelf holds.
+    "The same goes for things: NOTHING changes hands in talk. NEVER sell, price, lend, pour, "
+    "promise or hand over an item, or say you have one or where one is, unless your notes or a "
+    "trigger above say so; if he asks for one, you haven't got it."
 )
 NPC_TRIGGERS_HEAD = (
     'Decide "triggers" FIRST (emit [] if none). Every trigger listed below already has its game '
@@ -2205,10 +2209,15 @@ def _build_cat_context(
         q for k, _, _ in referrals(character, facts) for q in k.answers
     }
     direct_ids = own_answered_ids | frozenset(facts.helps)
+    # The deepest first, and no goal above another of them; one he has asked about in this chat
+    # already comes without its question, so it isn't put to him again.
+    said_now = [e["text"] for e in current if e.get("speaker") == "cat"] + [reply or ""]
+    direct_ids = deepest_goals(objectives_of(character, facts), direct_ids)
     helps_goals = tuple(
-        (o.name, objective_ask(o, character))
+        (o.name, "" if any(covers(said, ask) for said in said_now) else ask)
         for o in reversed(objectives_of(character, facts))
         if o.id in direct_ids
+        for ask in (objective_ask(o, character),)
     )[:2]
     return CatContext(
         character_id=character.id,
@@ -2497,8 +2506,13 @@ def build_cat_options_messages(
         if ctx.helps_goals:
             primary_name, primary_ask = ctx.helps_goals[0]
             state_lines.append(
-                f"- YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: {primary_name} "
-                f'(e.g. "{primary_ask}"). Make Option 1 directly pursue THIS with them!'
+                f"- YOUR MAIN GOAL WITH THIS PERSON RIGHT NOW: {primary_name}"
+                + (
+                    f' (e.g. "{primary_ask}"). Make Option 1 directly pursue THIS with them!'
+                    if primary_ask
+                    else ". You have asked them about it already: never ask it again, in any "
+                    "words. Make Option 1 a next step from what they told you."
+                )
             )
             if ctx.active_goals:
                 goals_str = _capped(_listed(list(ctx.active_goals)), 240)
@@ -2784,7 +2798,8 @@ def suggested_ask(
     or objective it can answer or send him on with; an objective it helps with; one something
     here helps with (the egg in the Co-op, whoever he talks to there); then his open questions.
     Objectives go deepest first: the goals come parents first, and a parent ("Fix the guitar")
-    counts as helped whenever a goal under it is. Never one he has asked in this chat already."""
+    counts as helped whenever a goal under it is. Never one he has asked in this chat already, and
+    never one he keeps passing over (`SUGGEST_TIMES`)."""
     if facts is None:
         return None
     can = answers(character, facts)
@@ -2803,29 +2818,54 @@ def suggested_ask(
     # Priority: character's OWN knowledge/referrals -> character's OWN helped objectives (triggers,
     # deals, hints) -> town-wide common knowledge (e.g. `shop-strings`) -> room `here` -> other
     # open questions. Common knowledge must never outrank a character's own story objectives!
-    topics = (
+    #
+    # Of a goal and one under it, only the one under it: "How do I become a star?" says nothing.
+    helped, here = deepest_goals(objectives, helped), deepest_goals(objectives, here)
+    own = (
         [questions[q] for q in facts.questions if q in questions and q in own_answered]
         + [objective_ask(o, character) for o in objectives if o.id in own_answered]
         + [objective_ask(o, character) for o in reversed(objectives) if o.id in helped]
         + [questions[q] for q in facts.questions if q in questions and q in common_answered]
         + [objective_ask(o, character) for o in objectives if o.id in common_answered]
-        + [objective_ask(o, character) for o in reversed(objectives) if o.id in here]
-        + [questions[q] for q in facts.questions if q in questions and q not in answered]
     )
+    others = [objective_ask(o, character) for o in reversed(objectives) if o.id in here] + [
+        questions[q] for q in facts.questions if q in questions and q not in answered
+    ]
     # On a fresh conversation opening (`reply is None`), nothing has been asked in THIS chat yet,
     # so always allow asking about any still-open objective (even if the cat walked away from an
     # earlier visit). Mid-conversation, skip topics already asked in current (non-past) turns.
     if reply is None:
-        asked_before: list[str] = []
-    else:
-        asked_before = [
-            e["text"] for e in conv.history if e.get("speaker") == "cat" and not e.get("past")
-        ]
-        asked_before.append(reply)
-    return next(
-        (q for q in topics if not any(covers(said, q) for said in asked_before)),
-        None,
-    )
+        return next(iter(own + others), None)
+    asked_before = [
+        e["text"] for e in conv.history if e.get("speaker") == "cat" and not e.get("past")
+    ]
+    asked_before.append(reply)
+
+    def fresh(asks: list[str]) -> list[str]:
+        return [q for q in asks if not any(covers(said, q) for said in asked_before)]
+
+    # A question he keeps passing over makes way for the next one, and one this character has
+    # nothing to say on isn't put again (blind run 2026-12-27: "How do I convince Russell Caw?"
+    # stood under every line of the shopkeeper's, seven times over).
+    passed = sum(1 for said in asked_before if not any(covers(said, q) for q in own + others))
+    turn = passed // SUGGEST_TIMES
+    return next(iter(fresh(own)[turn:] + (fresh(others) if turn == 0 else [])), None)
+
+
+# How many of his replies on other things a suggested question stands through before it makes way.
+SUGGEST_TIMES = 2
+
+
+def deepest_goals(objectives: list[Objective], ids: frozenset[str]) -> frozenset[str]:
+    """`ids` without the goals that another of them is under, at any depth."""
+    parents = {o.id: o.under for o in objectives if o.under}
+    above: set[str] = set()
+    for goal in ids:
+        up = parents.get(goal)
+        while up and up not in above:
+            above.add(up)
+            up = parents.get(up)
+    return ids - above
 
 
 # Words that say nothing about what an ask is about.

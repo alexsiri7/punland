@@ -57,11 +57,13 @@ class Referral(BaseModel):
 
 class Objective(BaseModel):
     """A goal the cat can ask about (the engine's `openGoals`): its id, the name the goals panel
-    shows, and its own words for asking, if it has any."""
+    shows, its own words for asking, if it has any, and the open goal it is under, if any (a
+    browser from before 2026-12-27 doesn't send it)."""
 
     id: Id
     name: Name
     ask: Name | None = None
+    under: Id | None = None
 
 
 class Whereabout(BaseModel):

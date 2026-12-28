@@ -34,6 +34,8 @@ npm ci
 npm run dev           # Vite dev server on :5173 (talks to a backend on localhost:8000)
 npm run typecheck
 npm test              # vitest unit tests (tests/unit/)
+npm run check:staging # plays every cutscene and interaction and checks who faces whom and where the camera goes (tests/staging/, ~25 min;
+                      # STAGE_ONLY='^pub/bartender#' for some): after changing close-ups, facing, scene models or where people stand
 npm run build         # tsc + vite build -> dist/
 npm run test:e2e      # Playwright against dist/ served by tests/serve.mjs with the production _headers
                       # (first time: npx playwright install chromium)

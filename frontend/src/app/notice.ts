@@ -105,6 +105,8 @@ export function notice(
   renderer: Pick<Renderer, 'glance' | 'gesture' | 'play'>,
   rounds: Pick<Patrols, 'where' | 'activity'> & Partial<Pick<Patrols, 'diningState'>>,
   still: () => boolean = () => false,
+  /** The hotspot of the character the player has lines with now (app/framing.ts). */
+  partner: () => string | null = () => null,
 ): Noticing {
   let visit: Visit | null = null;
   let clock = 0;
@@ -286,7 +288,10 @@ export function notice(
         const toward =
           chatsWith !== undefined && free && hovered !== id
             ? chatsWith
-            : glanceOf(
+            : // Talking with the player, it looks at nobody else: not at its companion at the table, nor at who speaks nearby.
+              free && !unaware && player !== null && (inConversation(w) || partner() === id)
+              ? 'player'
+              : glanceOf(
                 { hotspot: id, at, free, companion: companions.get(id) ?? null, noticesPlayer: noticesPlayer(w.fan, share) },
                 { player: unaware ? null : player, hovered: unaware ? null : hovered, speaker },
               );

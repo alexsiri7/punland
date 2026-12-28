@@ -350,6 +350,8 @@ export function patrols(
   > &
     Partial<Pick<Renderer, 'setFacing'>>,
   random: () => number = () => Math.random(),
+  /** The hotspot of the character the player has lines with now (app/framing.ts): it stays turned to him until they are over. */
+  partner: () => string | null = () => null,
 ): Patrols {
   let rounds = new Map<string, Round>();
   let groups = new Map<string, ActiveGroup>();
@@ -445,6 +447,7 @@ export function patrols(
     return (
       round.lookedAway === true ||
       hovered === round.hotspot ||
+      partner() === round.hotspot ||
       state.walk?.then?.hotspot === round.hotspot ||
       state.talking === round.character ||
       state.chat === round.character

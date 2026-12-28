@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { type ActId, type ChatStage, type DialogueTurn, type GameState, heldOffers, type Offer, newGame } from '../../src/domain';
 import { loadContent } from '../../src/content';
 import { offers } from '../../src/rules';
-import { alike, covers } from '../../src/app/alike';
+import { alike, covers, retells } from '../../src/app/alike';
 import { gameChats, writtenChats } from '../../src/app/writtenChats';
 import type { DialogueBackend } from '../../src/presentation/ui';
 
@@ -124,5 +124,34 @@ describe('One question, offered once', () => {
     expect(await chat('Did you ever perform yourself?')).toEqual(['Nice mirror.', 'See you around.']);
     // A new conversation offers it again.
     expect(await chat(null)).toContain('Did you ever perform yourself?');
+  });
+});
+
+// Blind run 2026-12-27: each stage tells the same colour in its own words, so Sheryl told of the swan twice in one chat.
+describe('What a character has told already', () => {
+  const swan = { ask: 'Were you ever a singer yourself?', reply: 'I sang backing vocals in the big clubs across town, and one night I shared a stage with a famous swan.' };
+  const again = { ask: 'Did you ever perform yourself?', reply: 'I sang backing vocals in all the big clubs, and one night, darling, I sang beside a famous swan.' };
+  const pub = { ask: 'How did you end up running this pub?', reply: 'Father retired, so my brothers and I took over his perch.' };
+  const stage = (id: string, topics: ChatStage['topics']): ChatStage => ({ id, opening: '', topics });
+
+  it('knows the same story in other words, and not by a catchphrase', () => {
+    expect(retells(swan, again)).toBe(true);
+    expect(retells(swan, pub)).toBe(false);
+    expect(
+      retells(
+        { ask: 'Do you ever take those sunglasses off?', reply: 'Never, son. A star keeps his shades on. Thank you, thank you very munch.' },
+        { ask: 'Any advice for the band?', reply: 'Curl the leaf, son, and never follow a gull. Thank you, thank you very munch.' },
+      ),
+    ).toBe(false);
+  });
+
+  it('is not offered again in that conversation, nor in the next while there is something new', async () => {
+    const say = chatWith('sheryl-caw', at({ act: '1' as ActId }), [stage('a', [swan, again, pub])], () => []);
+    expect(await say(null)).toEqual(expect.arrayContaining([swan.ask, again.ask, pub.ask]));
+    expect(await say(swan.ask)).not.toContain(again.ask);
+    expect(await say(pub.ask)).not.toContain(again.ask);
+    const next = await say(null);
+    // Nothing new is left, so a clue can be asked for again.
+    expect(next).toContain(pub.ask);
   });
 });

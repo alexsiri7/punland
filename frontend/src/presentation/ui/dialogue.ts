@@ -859,7 +859,7 @@ export function createDialoguePanel(
     // Keep a scripted line the character just spoke leading into this talk when the AI didn't answer
     // or sent no opening line, rather than replacing it with "lost in thought" (#606).
     const keptScripted = openingLine !== undefined && !showFiredLine && (reason !== undefined || !turn.line);
-    // A character is never silent: with no line from the backend, it is lost in thought, in so many words.
+    // A character is never silent: with no line from the backend, it is lost in thought, in so many words; without the AI, it looks at what it is shown.
     const finalLine = keptScripted
       ? sub(openingLine)
       : turn.line
@@ -867,7 +867,9 @@ export function createDialoguePanel(
         : reason && !turn.silent
           ? character === 'song-master' && session.state.act === '2' && session.state.flags['wrote-act2-song'] === true
             ? songMasterCritique(session.content, session.state)
-            : `${who} seems lost in thought for a moment.`
+            : showingItem && reason === 'scripted'
+              ? `${who} takes a good look, and hands it back.`
+              : `${who} seems lost in thought for a moment.`
           : '';
     const alreadySpoke = streamedLine !== undefined && streamedLine === finalLine;
     if (turn.attitude !== undefined) {

@@ -4718,6 +4718,24 @@
             "reply": "All part of the service. Keep out of trouble, keep playing, and don't forget the little map pin that started it."
           }
         ]
+      },
+      {
+        "id": "act1-cop",
+        "when": [
+          {
+            "act": "1"
+          },
+          {
+            "flag": "crows-marked"
+          }
+        ],
+        "opening": "Back again? Your map's got three little crows on it. They aren't going to fly off.",
+        "topics": [
+          {
+            "ask": "Are you a long-standing citizen?",
+            "reply": "Standing, yes. Twenty years on this very spot. But I'm on duty, kid, and on duty I approve of nobody."
+          }
+        ]
       }
     ],
     "dolly-partridge": [
@@ -5703,7 +5721,7 @@
         "opening": "Evening, son. The King is resting the pipes. Thank you, thank you very munch.",
         "topics": [
           {
-            "ask": "Did you really play here before it had a basement?",
+            "ask": "Have you ever played here?",
             "reply": "Nineteen eighty-two, son. Sang so loud the floorboards gave way — that's how they got the basement."
           },
           {
@@ -12178,7 +12196,7 @@
             ]
           },
           {
-            "ask": "What are you doing here all by yourself?",
+            "ask": "What are you doing?",
             "reply": "Crossword, pen, quiet corner. Though I'll admit the quiet gets a bit stalky when nobody speaks to me."
           },
           {
@@ -12378,8 +12396,8 @@
             "reply": "Because a throne by the fire is the only sensible place from which to judge an act, and I do judge them all."
           },
           {
-            "ask": "What happened to your singing?",
-            "reply": "My voice left one winter without so much as a note, and I have never forgiven the cold, darling.",
+            "ask": "Are you a singer?",
+            "reply": "I was, darling. My voice left one winter without so much as a note, and I have never forgiven the cold.",
             "when": [
               {
                 "named": "pub-patron-grey-fox"
@@ -12391,8 +12409,8 @@
             "reply": "Some of it is dreadful, some of it is dear, and I clap only for the second kind."
           },
           {
-            "ask": "Why does Foxy Chipps call you Auntie?",
-            "reply": "We are no relation whatsoever, and I pretend to mind, which keeps the poor boy on his toes.",
+            "ask": "Are you related to the other fox?",
+            "reply": "No relation whatsoever, darling. He calls me Auntie, and I pretend to mind, which keeps the poor boy on his toes.",
             "when": [
               {
                 "named": "pub-regular-fox"
@@ -12843,7 +12861,7 @@
             ]
           },
           {
-            "ask": "What happened to the magic act?",
+            "ask": "Do you still do magic?",
             "reply": "A rabbit I pulled from a hat sued me, my friend, so now I do card tricks for drinks.",
             "when": [
               {
@@ -13339,8 +13357,8 @@
             ]
           },
           {
-            "ask": "Did you really argue with a troll once?",
-            "reply": "Over a toll, aye, and I won, whatever anyone tells you, the greatest argument of all time."
+            "ask": "Have you ever lost an argument?",
+            "reply": "Never, lad. I argued with a troll over a toll once and won, whatever anyone tells you. Greatest argument of all time."
           },
           {
             "ask": "Do you like music?",
@@ -13936,8 +13954,8 @@
             ]
           },
           {
-            "ask": "What's with the scarf?",
-            "reply": "I came back from the university in the hills with it and a black mood, and only the scarf ever got washed."
+            "ask": "What's with the bow tie?",
+            "reply": "I came back from the university in the hills with it and a black mood, and only the bow tie ever got washed."
           },
           {
             "ask": "Do you write poetry?",
@@ -13953,7 +13971,7 @@
           },
           {
             "ask": "What's this pub like?",
-            "reply": "Three of us behind one bar isn't much of a murder of crows, more a mild sulk with drinks."
+            "reply": "Three of us running one pub isn't much of a murder of crows, more a mild sulk with drinks."
           }
         ]
       },
@@ -13981,8 +13999,8 @@
             "reply": "Sheryl and I bicker like an old married couple, except nobody ever promised me cake."
           },
           {
-            "ask": "Where did you get that scarf?",
-            "reply": "The university in the hills, where I studied poetry and picked up this scarf and a black mood that never lifted."
+            "ask": "Where did you get that bow tie?",
+            "reply": "The university in the hills, where I studied poetry and picked up this bow tie and a black mood that never lifted."
           }
         ]
       },
@@ -14006,11 +14024,11 @@
             "reply": "Raven. Raven! I am a crow, and if one more person says nevermore to me, I shall say it right back, sighing."
           },
           {
-            "ask": "What's with the scarf?",
-            "reply": "The university in the hills gave me a scarf and a black mood, and I kept both, though the scarf is warmer."
+            "ask": "What's with the bow tie?",
+            "reply": "The university in the hills gave me a bow tie and a black mood, and I kept both, though the bow tie comes off at night."
           },
           {
-            "ask": "What are you writing there?",
+            "ask": "Do you write?",
             "reply": "A poem about this pub, and no, you may not read a line of it, not even the title."
           },
           {
@@ -14039,12 +14057,12 @@
             "reply": "Raven. It was a raven. Nobody ever gets it right, and I sigh about it nightly."
           },
           {
-            "ask": "What are you writing there?",
+            "ask": "Do you write?",
             "reply": "A long poem about this pub, and no, you may not read a line of it. Nevermore."
           },
           {
-            "ask": "Where did you get the scarf?",
-            "reply": "The university in the hills, along with a black mood that never lifted. The scarf was the better souvenir."
+            "ask": "Where did you get the bow tie?",
+            "reply": "The university in the hills, along with a black mood that never lifted. The bow tie was the better souvenir."
           },
           {
             "ask": "What are your brother and sister like?",
@@ -14077,7 +14095,7 @@
           },
           {
             "ask": "Why are you so gloomy?",
-            "reply": "Poetry, mostly; I studied it up in the hills and came back with a scarf and a black mood that never lifted."
+            "reply": "Poetry, mostly; I studied it up in the hills and came back with a bow tie and a black mood that never lifted."
           }
         ]
       },
@@ -14111,7 +14129,7 @@
             "reply": "That was a RAVEN. I did not study poetry in the hills to be confused with a larger, louder cousin."
           },
           {
-            "ask": "What are you writing in that notebook?",
+            "ask": "Do you write?",
             "reply": "A very long poem about this pub. No, you cannot read it."
           },
           {
@@ -14389,8 +14407,8 @@
             ]
           },
           {
-            "ask": "Why is there a mirror with lightbulbs behind the bar?",
-            "reply": "That's my dressing-room mirror, darling, because a girl should never be caught in bad light.",
+            "ask": "Are those pearls real?",
+            "reply": "As real as my singing career, darling. A girl should never be caught in bad light.",
             "when": [
               {
                 "not": {
@@ -14430,7 +14448,7 @@
         "topics": [
           {
             "ask": "Do you work here?",
-            "reply": "Work? Darling, I run the place from behind this bar, and I do it with far better plumage than anyone else in Punland."
+            "reply": "Work? Darling, I run the place, and I do it with far better plumage than anyone else in Punland."
           },
           {
             "ask": "Were you ever a singer yourself?",
@@ -14472,8 +14490,8 @@
             ]
           },
           {
-            "ask": "What's the deal with the mirror behind the bar?",
-            "reply": "That's my dressing-room mirror, darling, every bulb works, and so does every angle of me."
+            "ask": "What's the deal with the pearls?",
+            "reply": "They catch the light, darling, and so does every angle of me."
           },
           {
             "ask": "Have you ever performed yourself?",
@@ -14509,8 +14527,8 @@
             "reply": "Backing vocals in the big clubs, darling. I once sang with a famous swan. You've probably heard of her."
           },
           {
-            "ask": "Why is there a mirror with lightbulbs behind the bar?",
-            "reply": "Because the pub lighting is a crime, sweetie. Somebody has to protect their plumage."
+            "ask": "Why the pearls?",
+            "reply": "Because the pub lighting is a crime, sweetie. Something in here has to shine."
           }
         ]
       },
@@ -14544,8 +14562,8 @@
             "reply": "Show it to me, then. I don't judge a guitar from behind your back."
           },
           {
-            "ask": "That's a lot of lightbulbs on one mirror.",
-            "reply": "Twelve watts per feather, darling. Try it sometime."
+            "ask": "That's a lot of pearls for a pub.",
+            "reply": "One per encore, darling. Try it sometime."
           }
         ]
       },
@@ -14570,7 +14588,7 @@
             "reply": "Snapped strings? Try the music shop on the High Street. If anyone has a string, they do."
           },
           {
-            "ask": "Do you really need a dressing-room mirror in a pub?",
+            "ask": "Do you really need pearls in a pub?",
             "reply": "This isn't a pub, sweetie, it's a venue. The pints are just a side hustle."
           },
           {
@@ -14602,7 +14620,7 @@
         "note": "Last time the cat's guitar was broken. If he says he has fixed it, make him show it to you, and inspect it closely before you agree to anything. Once he has shown you a guitar that plays, you agree that he may play your stage.",
         "topics": [
           {
-            "ask": "Do you ever turn those mirror bulbs off?",
+            "ask": "Do you ever take those pearls off?",
             "reply": "Only when the pub closes. Even then I leave two on, just in case."
           },
           {
@@ -14629,8 +14647,8 @@
             "reply": "You've got my vote, and I don't take it back. Just don't waste my lighting."
           },
           {
-            "ask": "Can I borrow your mirror before the show?",
-            "reply": "Absolutely not. Touch those bulbs and I'll revoke my vote."
+            "ask": "Can I borrow your pearls for the show?",
+            "reply": "Absolutely not. Touch those pearls and I'll revoke my vote."
           },
           {
             "ask": "Will you come watch my set?",
@@ -14681,7 +14699,7 @@
         "topics": [
           {
             "ask": "Ready for tonight's prime slot?",
-            "reply": "My mirror bulbs are already warmed up, sweetie. Don't keep the room waiting."
+            "reply": "My pearls are already polished, sweetie. Don't keep the room waiting."
           }
         ]
       },
@@ -14722,7 +14740,7 @@
             "reply": "It's settled, darling, nobody votes again, and the spotlight is yours from the very first note."
           },
           {
-            "ask": "What's the mirror with the lightbulbs behind the bar for?",
+            "ask": "Should I dress up for tonight?",
             "reply": "Every star checks her plumage before a show, and tonight that includes you, honey."
           },
           {
@@ -17350,7 +17368,7 @@
         "topics": [
           {
             "ask": "What's your name?",
-            "reply": "Russell Caw, youngest of the three crows behind this bar, and I'll thank you to wipe your paws.",
+            "reply": "Russell Caw, youngest of the three crows who run this pub, and I'll thank you to wipe your paws.",
             "when": [
               {
                 "not": {
@@ -17372,8 +17390,8 @@
             "reply": "Tourists roost for a night, take the money and catch the next coach, and it ruffles my feathers every time."
           },
           {
-            "ask": "What's in that scrapbook?",
-            "reply": "Every band that ever stayed in Punland, and it's a thin book, but I love every page."
+            "ask": "Do any bands ever stay?",
+            "reply": "A few. They're in my scrapbook, and it's a thin book, but I love every page."
           }
         ]
       },
@@ -17394,7 +17412,7 @@
         "topics": [
           {
             "ask": "What do you do around here?",
-            "reply": "I sit behind this bar, run the neighbourhood watch, and keep an eye on who's roosting where."
+            "reply": "I run a third of this pub and all of the neighbourhood watch, and I keep an eye on who's roosting where."
           },
           {
             "ask": "Have you always lived in Punland?",
@@ -17405,8 +17423,8 @@
             "reply": "Visitors take the money, catch the next coach, and leave the town feeling pecked at."
           },
           {
-            "ask": "What's in that scrapbook behind the bar?",
-            "reply": "Every band that ever stayed in Punland, and I can tell you the date they flocked in."
+            "ask": "Do any bands ever stay?",
+            "reply": "A few. They're all in my scrapbook, and I can tell you the date they flocked in."
           }
         ]
       },
@@ -17443,8 +17461,8 @@
             "reply": "Never, not even for a holiday, because a bird who loves his nest doesn't go looking for another one."
           },
           {
-            "ask": "What's in that scrapbook behind the bar?",
-            "reply": "Every band that ever stayed in this town, and it's a thinner book than I'd like, since most of them flew off after one night."
+            "ask": "Do any bands ever stay?",
+            "reply": "The few that did are in my scrapbook. It's a thinner book than I'd like, since most of them flew off after one night."
           }
         ]
       },

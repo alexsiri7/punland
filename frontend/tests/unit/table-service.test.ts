@@ -876,7 +876,7 @@ describe('table service (app + FakeRenderer)', () => {
     expect(renderer.calls).toContainEqual({ method: 'face', hotspot: 'waitress', toward: 'player' });
 
     // End conversation: waitress resumes and delivers!
-    session.dispatch({ type: 'leave' });
+    container.querySelector<HTMLButtonElement>('.dialogue-leave')!.click();
     await stepFrames(10_000, 100);
     expect(renderer.calls).toContainEqual({ method: 'placeProp', at: 'table1_a', model: 'object/pint', state: 'full' });
 

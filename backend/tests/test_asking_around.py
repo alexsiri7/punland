@@ -9,7 +9,7 @@ questions it can't answer so it never invents one, and told what the cat already
 
 import pytest
 
-from punland_api.characters import character_from
+from punland_api.characters import Character, character_from
 from punland_api.conversation import Conversation, prepare
 from punland_api.eligibility import objective_done, offered_triggers
 from punland_api.facts import GameFacts
@@ -469,3 +469,58 @@ def test_an_ask_is_covered_by_other_words_for_the_same_thing() -> None:
     assert covers("Any eggs about?", "How do I get an egg?")
     assert covers("Is there a room going for rent?", "Who's got a room to rent?")
     assert not covers("Nice shelves!", "How do I get an egg?")
+
+
+def test_a_question_passed_over_twice_makes_way() -> None:
+    # Blind run 2026-12-27: "How do I convince Russell Caw?" stood under every line of the
+    # shopkeeper's, seven times over.
+    def suggested(character: Character, facts: GameFacts, *said: str) -> str | None:
+        conv = Conversation(history=tuple({"speaker": "cat", "text": t} for t in said[:-1]))
+        return prepare(character, conv, said[-1], facts=facts).suggest
+
+    here = GameFacts.model_validate(
+        {"objectives": EGG_TREE, "here": ["get-egg"], "spent": [], "pending": []}
+    )
+    assert suggested(HEN, here, "Hi.") == "How do I get an egg?"
+    assert suggested(HEN, here, "Hi.", "Nice shelves!") is None
+    helps = here.model_copy(update={"helps": ["get-job", "get-egg"], "here": []})
+    assert suggested(HEN, helps, "Hi.", "Nice shelves!") == "How do I get a job?"
+
+
+def test_of_a_goal_and_one_under_it_only_the_one_under_it_is_asked() -> None:
+    tree = [EGG_TREE[0], {**EGG_TREE[1], "under": "get-job"}, {**EGG_TREE[2], "under": "cook"}]
+    facts = GameFacts.model_validate(
+        {
+            "objectives": tree,
+            "helps": ["get-job", "cook", "get-egg"],
+            "spent": [],
+            "pending": [],
+        }
+    )
+    assert prepare(HEN, Conversation(), None, facts=facts).suggest == "How do I get an egg?"
+    # Asked, there is nothing else to put to it: not "How do I get a job?".
+    asked = prepare(HEN, Conversation(), "How do I get an egg?", facts=facts)
+    assert asked.suggest is None
+    assert asked.cat_context is not None
+    assert asked.cat_context.helps_goals == (("Get an egg", ""),)
+
+
+def test_a_clue_with_a_question_of_its_own_waits_for_it() -> None:
+    # Dialogue spec, "A clue with a question of its own", with the AI as without it.
+    character = character_from(
+        {
+            "name": "Bob",
+            "sheet": "S",
+            "canned": "C",
+            "knowledge": [
+                {"id": "k", "answers": ["job-going", "get-job"], "fact": "F.", "line": "L."}
+            ],
+            "questions": [{"id": "job-going", "text": "Any work going?"}],
+        },
+        "bob",
+        "test",
+    )
+    facts = GameFacts.model_validate({"objectives": [EGG_TREE[0]]})
+    assert offered_triggers(character, facts) == ()
+    asking = facts.model_copy(update={"questions": ["job-going"]})
+    assert [t.id for t in offered_triggers(character, asking)] == ["answer-k"]
