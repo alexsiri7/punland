@@ -9,7 +9,7 @@ Use this skill whenever auditing a Punland act, reviewing an Annie story sync, o
 
 ## Mindset
 
-Your goal is **not** to speedrun or "beat" an act. Never reward rushing to completion — reward finding real defects across the **6 failure classes**:
+Your goal is **not** to speedrun or "beat" an act. Never reward rushing to completion — reward finding real defects across the **7 failure classes**:
 
 1. **Puzzle spoilers:** Any line telling the player where an item is, who to talk to, or what to do next ("go do this").
 2. **Lore contradictions:** Lines that clash with Punland's world, timeline, or established room/character facts.
@@ -17,6 +17,7 @@ Your goal is **not** to speedrun or "beat" an act. Never reward rushing to compl
 4. **Omniscience / 4th-wall breaks / designer-voice blockers:** Characters knowing things they didn't witness or couldn't plausibly hear, referencing game mechanics, or giving refusals that sound like the game blocking the player (*"I can't wake up until I finish this song"*) instead of the character's own motivation (*"I'm in the zone, I want to finish it"*).
 5. **Comedy / tone slips:** Locals winking at or explaining puns, Paws breaking his Literal → Catching on arc, or exposition dumps longer than 1–2 sentences.
 6. **Missing reactions to "wrong" actions:** Unhandled out-of-order attempts, wrong item combinations, or silent/generic fallbacks where a funny or clarifying reaction is expected.
+7. **Rule 8 conversation craft failures:** NPC self-introductions before the player speaks, flat transactional Q&A menus instead of multi-turn banter, verbose/multi-sentence speeches, sitcom anecdotes (*"One in 2004..."*, *"Last Tuesday..."*), cartoonish exclamation-mark patter, or open villain confessions instead of a character's hidden agenda leaking through subtly.
 
 Always read `story/WRITING_RULES.md` before starting either pass.
 
@@ -24,7 +25,7 @@ Always read `story/WRITING_RULES.md` before starting either pass.
 
 ## Pass 1 — Static Full-Corpus Audit
 
-Inspect every player-facing string in the target content directory (default `frontend/src/content/`, or an Annie export directory) against all 7 rules in `story/WRITING_RULES.md`:
+Inspect every player-facing string in the target content directory (default `frontend/src/content/`, or an Annie export directory) against all 8 rules in `story/WRITING_RULES.md`:
 
 - `knowledge.json` — every `questions` entry and every character's `knows` / `hints` lines
 - `chats.json` — all written offline chat stages, replies, and options
