@@ -135,11 +135,22 @@ export function walkPath(
   poly: readonly FloorPoint[],
   obstacles: readonly (readonly FloorPoint[])[] = [],
 ): FloorPoint[] {
+  return pathFrom(from, to, poly, obstacles, false);
+}
+
+/** walkPath; `offEdge`: `from` is a hair past the edge it stands on, and may step off it (inSight). */
+function pathFrom(
+  from: FloorPoint,
+  to: FloorPoint,
+  poly: readonly FloorPoint[],
+  obstacles: readonly (readonly FloorPoint[])[],
+  offEdge: boolean,
+): FloorPoint[] {
   if (poly.length < 3 || !insidePolygon(from, poly)) return [to];
   const goalPoint = insidePolygon(to, poly) ? to : nearestWalkable(to, poly);
   const blocking = obstacles.filter((o) => !insideObstacle(from, o) && !insideObstacle(goalPoint, o));
   const solids = blocking.map(solid);
-  const free = (a: FloorPoint, b: FloorPoint) => !solids.some((o) => crossesObstacle(a, b, o)) && inSight(a, b, poly, b === goalPoint);
+  const free = (a: FloorPoint, b: FloorPoint) => !solids.some((o) => crossesObstacle(a, b, o)) && inSight(a, b, poly, offEdge && a === from, b === goalPoint);
   if (free(from, goalPoint)) return [{ ...goalPoint }];
   const nodes = [from, ...corners(poly, blocking), goalPoint];
   const goal = nodes.length - 1;
@@ -172,7 +183,8 @@ export function walkPath(
       const gap = distance(nodes[i]!, goalPoint) - distance(nodes[end]!, goalPoint);
       if (gap < -EPSILON || (gap <= EPSILON && best[i]! < best[end]!)) end = i;
     }
-    if (end === 0) return [{ ...from }];
+    // Nothing in sight from the edge the last walk ended on: the edge itself is what is in the way.
+    if (end === 0) return offEdge ? [{ ...from }] : pathFrom(from, to, poly, obstacles, true);
   }
   const path: FloorPoint[] = [];
   for (let i = end; i > 0; i = previous[i]!) path.unshift({ ...nodes[i]! });
@@ -284,13 +296,14 @@ function crossesObstacle(a: FloorPoint, b: FloorPoint, { corners, way, left, rig
 }
 
 /**
- * Whether the straight way from `a` to `b` stays on the floor, its edges included. `toEdge`: a `b`
- * on an edge is there for the reaching, though rounding may leave it a hair past that edge (a point
- * sent to a corner, measured into the walk space and back).
+ * Whether the straight way from `a` to `b` stays on the floor, its edges included. `fromEdge`, `toEdge`:
+ * an `a` or `b` on an edge is there for the leaving and reaching, though rounding may leave it a hair
+ * past that edge (a point sent to a corner, measured into the walk space and back).
  */
-function inSight(a: FloorPoint, b: FloorPoint, poly: readonly FloorPoint[], toEdge = false): boolean {
+function inSight(a: FloorPoint, b: FloorPoint, poly: readonly FloorPoint[], fromEdge = false, toEdge = false): boolean {
   for (const [c, d] of edges(poly)) {
-    if (segmentsCross(a, b, c, d) && !(toEdge && distance(b, nearestOnSegment(b, c, d)) < 1e-9)) return false;
+    const on = (p: FloorPoint) => distance(p, nearestOnSegment(p, c, d)) < 1e-9;
+    if (segmentsCross(a, b, c, d) && !(fromEdge && on(a)) && !(toEdge && on(b))) return false;
   }
   // No edge crosses it, so it leaves the floor only where it runs through a corner: each piece
   // between the corners on it is all in or all out.

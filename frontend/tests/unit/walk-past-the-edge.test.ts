@@ -21,14 +21,19 @@ function walked(room: string, at: FloorPoint, to: FloorPoint): FloorPoint | null
 describe('walking to a point past the edge of the floor', () => {
   for (const [id, room] of Object.entries(content.rooms)) {
     if (room.units !== 'metres' || room.walkable.length < 3) continue;
-    it(`ends in ${id}, past every corner`, () => {
+    it(`ends in ${id}, past every corner, and leads back`, () => {
       const middle = {
         x: room.walkable.reduce((sum, p) => sum + p.x, 0) / room.walkable.length,
         y: room.walkable.reduce((sum, p) => sum + p.y, 0) / room.walkable.length,
       };
       for (const corner of room.walkable) {
         const past = { x: corner.x + Math.sign(corner.x - middle.x) * 0.8, y: corner.y };
-        expect(walked(id, room.start, past), `past (${corner.x}, ${corner.y})`).not.toBeNull();
+        const at = walked(id, room.start, past);
+        expect(at, `past (${corner.x}, ${corner.y})`).not.toBeNull();
+        // And back: he isn't stuck on the edge he came to.
+        const back = walked(id, at!, room.start);
+        expect(back, `back from (${corner.x}, ${corner.y})`).not.toBeNull();
+        expect(Math.hypot(back!.x - room.start.x, back!.y - room.start.y), `back from (${corner.x}, ${corner.y})`).toBeLessThan(0.3);
       }
     }, 30_000);
   }
