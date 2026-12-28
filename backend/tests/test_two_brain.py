@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from dataclasses import replace
 from typing import Any
 
 import httpx
@@ -15,8 +16,10 @@ from punland_api import config
 from punland_api.app import create_app
 from punland_api.characters import load_characters
 from punland_api.conversation import (
+    Answer,
     Conversation,
     build_cat_options_messages,
+    conclude,
     prepare,
 )
 from punland_api.facts import GameFacts, LatestSong, Story
@@ -978,9 +981,7 @@ def test_cat_brain_receives_world_facts_reached_goals_charts_and_past_summary() 
     assert "The cat has found out:" not in cat_user
     # NPC-only directive in `new-song-fresh` (`"If he asks one of them..."`) is excluded.
     assert "If he asks one of them" not in cat_user
-    assert (
-        "Things you have already accomplished: Play your first show; Write a new song." in cat_user
-    )
+    assert "needed again): Play your first show; Write a new song." in cat_user
     assert "Punland Charts right now: 1. Bark Anthony; 2. The Alley Cats." in cat_user
     assert "What you and this person talked about before:" in cat_user
     assert "Jam with me first" in cat_user
@@ -1114,3 +1115,85 @@ def test_memory_sanitization_blocks_secret_name_leak() -> None:
     assert conv_after.attitude == "warm"
     assert conv_after.memories == ()
     assert out.attitude == "warm"
+
+
+def _edgar_with_the_song(**kwargs: Any) -> Any:
+    facts = GameFacts(
+        act="1",
+        carrying=["map", "master-song"],
+        goals=["meet-crows"],
+        shown=["own-song"],
+        flags={"crows-explained": True},
+        fired=["second-crow/heard-own-song"] if kwargs.get("fired") else [],
+        story=Story(
+            active=["Bring Edgar Allan Caw an original song"],
+            carrying=["Map", "The Song Master's song"],
+        ),
+    )
+    return prepare(
+        load_characters()["second-crow"],
+        Conversation(),
+        None,
+        frozenset(facts.carrying),
+        facts,
+        **kwargs,
+    )
+
+
+def test_a_carried_item_the_character_takes_is_always_on_offer_to_show() -> None:
+    # Requirement: Options that leave or show. The sheets don't say which item a trigger takes:
+    # content/characters.json does (blind run 2026-12-28: Edgar was never offered the song).
+    assert _edgar_with_the_song().shows == ("The Song Master's song",)
+
+
+def test_a_line_that_refuses_what_the_game_has_just_done_is_put_right() -> None:
+    # Requirement: Triggers fire once and for all: what the character says agrees with it.
+    options = json.dumps({"option_check": "", "options": [{"text": "Bye.", "kind": "leave"}]})
+    said = {}
+    for line in (
+        "That's his quill, not yours. Nevermore.",
+        "Annoyingly original. You have my yes.",
+    ):
+        model = SplitMockModel([json.dumps({"triggers": [], "line": line}), options])
+        prompt = _edgar_with_the_song(showing="The Song Master's song", fired="heard-own-song")
+        answer, _, _, _ = asyncio.run(
+            answer_turn(model, prompt, opening=False, character="second-crow")
+        )
+        assert answer is not None
+        said[line] = answer.line
+    assert list(said.values()) == [
+        "Now that's original. Annoyingly good, actually. You have my yes.",
+        "Annoyingly original. You have my yes.",
+    ]
+
+
+def test_an_option_that_is_the_characters_own_line_is_left_out() -> None:
+    # Requirement: the replies are the cat's (blind run 2026-12-28: the cop's own "Grab a map").
+    line = "Grab a map from the stand, and I'll show you on it."
+    prompt = _edgar_with_the_song()
+    _, outcome = conclude(
+        Conversation(),
+        replace(prompt, reply="Where is it?", shows=(), suggest=None),
+        Answer(line=line, options=(line, "How long is the walk?", "Thanks. (leave)")),
+    )
+    assert [o.text for o in outcome.options] == ["How long is the walk?", "Thanks."]
+
+
+def test_holding_an_item_up_does_not_put_the_question_just_asked_again() -> None:
+    # Requirement: no question comes back once asked in a chat (blind run 2026-12-28: Russell Caw).
+    russell = load_characters()["third-crow"]
+    facts = GameFacts(
+        act="1",
+        carrying=["gutter-lane-key"],
+        shown=["lives-here"],
+        flags={"crows-explained": True},
+        story=Story(active=["Prove to Russell Caw I live here"], carrying=["Key to Gutter Lane"]),
+    )
+    asked = Conversation(
+        history=(
+            {"speaker": "cat", "text": "How do I prove to you I live here?"},
+            {"speaker": "character", "text": "Find a Punlander who'll vouch for you."},
+        )
+    )
+    shown = prepare(russell, asked, None, facts=facts, showing="Key to Gutter Lane")
+    assert shown.suggest is None or "prove to you" not in shown.suggest

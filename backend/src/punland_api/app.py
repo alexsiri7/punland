@@ -140,6 +140,8 @@ def create_app(
                 retry = asyncio.create_task(_keep_trying(app, engine))
         # The day's model calls and turns are kept in the database while it is usable (usage.py).
         current = lambda: getattr(app.state, "saves_engine", None)  # noqa: E731
+        # Read back before the first request, or a turn that beat it would count from zero.
+        await kept.flush_now(current, limits._today)
         keeping = asyncio.create_task(kept.keep(current, limits._today))
         yield
         keeping.cancel()

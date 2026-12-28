@@ -37,6 +37,7 @@ from .characters import (
     attach_gives_hints,
     attach_people,
     attach_protagonist,
+    attach_trigger_items,
     character_from,
     collect_hints,
     deals_from_content,
@@ -44,6 +45,7 @@ from .characters import (
     people_from_content,
     protagonist_from_content,
     says_from,
+    trigger_items_from_content,
 )
 
 ANNIE_ORIGIN = "https://annie.interstellarai.net"
@@ -173,6 +175,7 @@ class AnnieSheets:
         sheets: dict[str, Character] = {}
         deals_by_char: dict[str, tuple[Deal, ...]] = {}
         hint_givers: frozenset[str] = frozenset()
+        trigger_items: dict[str, dict[str, str]] = {}
         people: tuple[Person, ...] = ()
         protagonist: str | None = None
         goal_hints: tuple[HintLadder, ...] = ()
@@ -194,6 +197,7 @@ class AnnieSheets:
                     deals_by_char = deals_from_content(char_data, path)
                     protagonist = protagonist_from_content(char_data)
                     hint_givers = gives_hints_from_content(char_data, path)
+                    trigger_items = trigger_items_from_content(char_data, path)
                     people = people_from_content(char_data, path)
                 except ValueError as exc:
                     log.warning("annie %s: %s skipped: %s", project, path, exc)
@@ -222,6 +226,7 @@ class AnnieSheets:
             except ValueError as exc:
                 log.warning("annie %s: %s skipped: %s", project, path, exc)
         sheets = attach_gives_hints(attach_deals(sheets, deals_by_char), hint_givers)
+        sheets = attach_trigger_items(sheets, trigger_items)
         sheets = attach_people(attach_protagonist(sheets, protagonist), people)
         hints = collect_hints(goal_hints, sheets, goal_names)
         return sheets, says, hints

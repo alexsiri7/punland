@@ -1,5 +1,6 @@
 import { picturesOf } from '../assets/pictures';
-import { writtenChats } from './writtenChats';
+import { keptHeard, writtenChats } from './writtenChats';
+import { safeLocalStorage } from '../services/storage';
 import { type AnnieRef, chatEditing } from './chatEdits';
 import { reportButton } from './report';
 import { OFFLINE_CHATS } from './characterAi';
@@ -531,7 +532,8 @@ export async function playGame(
   // Settings > Character AI "Offline": the characters' written chats instead of the AI.
   // Dev mode's step back undoes chats too, on the backend as well (app/chatUndo.ts).
   const undo = devStore ? undoable(dialogue) : null;
-  const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS);
+  const heard = keptHeard(safeLocalStorage(), session.state.weekSeed);
+  const chats = writtenChats(session, undo?.dialogue ?? dialogue, () => characterAi?.selected() === OFFLINE_CHATS, undefined, heard.asked, undefined, heard.keep);
   // The dev site, playing from Annie: "Edit chat" keeps a fixed chat in Annie as a written chat, a cutscene's lines as stored lines.
   const editChat =
     annie && devStore

@@ -6,6 +6,14 @@
     {
       "when": [
         {
+          "act": "1"
+        }
+      ],
+      "text": "The Three Crows has no landlord. If the cat asks you who gives out slots to play or jobs there and you don't know, say you don't know: never send him to a landlord for either."
+    },
+    {
+      "when": [
+        {
           "act": "2"
         },
         {

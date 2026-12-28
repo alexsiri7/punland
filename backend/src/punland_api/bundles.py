@@ -29,6 +29,7 @@ from .characters import (
     attach_gives_hints,
     attach_people,
     attach_protagonist,
+    attach_trigger_items,
     character_from,
     collect_hints,
     deals_from_content,
@@ -36,6 +37,7 @@ from .characters import (
     people_from_content,
     protagonist_from_content,
     says_from,
+    trigger_items_from_content,
 )
 from .saves import conversations
 
@@ -151,6 +153,9 @@ class BundleSheets:
                         sheets = attach_deals(sheets, deals_from_content(data, CHARACTERS_FILE))
                         sheets = attach_gives_hints(
                             sheets, gives_hints_from_content(data, CHARACTERS_FILE)
+                        )
+                        sheets = attach_trigger_items(
+                            sheets, trigger_items_from_content(data, CHARACTERS_FILE)
                         )
                         people = people_from_content(data, CHARACTERS_FILE)
                     except (Unavailable, ValueError, httpx.HTTPError) as exc:

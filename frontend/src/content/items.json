@@ -117,7 +117,7 @@
           ],
           "effects": [
             {
-              "say": "I told Nina I'd help clear up — I'm not slipping out while there's still stuff on the tables."
+              "say": "I told the bartender I'd help clear up — I'm not slipping out while there's still stuff on the tables."
             }
           ]
         },
@@ -137,7 +137,7 @@
           ],
           "effects": [
             {
-              "say": "Nina just poured me a Milktini — I'm not walking out on her now."
+              "say": "The bartender just poured me a Milktini — I'm not walking out on her now."
             }
           ]
         },

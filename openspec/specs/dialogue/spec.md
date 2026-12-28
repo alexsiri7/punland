@@ -756,6 +756,10 @@ When a conversation ends, because the character ended it or the AI didn't answer
 - WHEN a conversation is over
 - THEN the drawer is as tall and wide as it was, with the talk in it, and Leave closes it
 
+#### Scenario: What ended it is still playing
+- WHEN the last turn also plays lines or moves in the room
+- THEN "The conversation is over." shows only once they have played out
+
 ### Requirement: Milk at the bar
 The bartender SHALL pour the cat a Milktini, on the house, when he orders one in Act 1 or 2 (her trigger `serve-milk`), once a game; without the AI the conversation offers the order as a line to say. Using it on its own SHALL drink it. Act 1 needs one for Gordon Ram-sey's omelette: once Gordon has asked for it, the cat SHALL NOT drink one until it passes, and if he has none left she SHALL pour one more (`milk-for-omelette`). Otherwise, asked for another, she SHALL pour nothing.
 
@@ -1001,7 +1005,7 @@ The game's Settings menu SHALL offer a kept "Character AI" choice: the server's 
 - GIVEN the player selects "Offline" under "Character AI" in the Settings menu
 - WHEN the player talks to a character
 - THEN no AI is asked: the character opens with its written line for where the story is (the stage whose conditions hold, most particular first), the cat's replies are the written questions, each answered by its written reply and not offered again in that conversation, and a goodbye
-- AND on a later visit a question already answered is offered again only once nothing new is left to ask, or when its reply has changed or gives something
+- AND on a later visit a question already answered is offered again only once nothing new is left to ask, or when its reply has changed or gives something, also after the page is loaded again
 - AND what moves the story on is offered as the game's own buttons (Show, Ask for, deals, answers, hints), as when the AI can't answer, without saying anything went wrong
 - AND songs, the week's news and a board's story are the game's own, as when the AI can't answer
 - AND a question still on a button is answered with its own reply, even once the reply before it moved the story to another stage of the chat

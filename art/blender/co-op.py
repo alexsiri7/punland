@@ -527,10 +527,8 @@ class CoOp:
                     add_lathe(sh, cx, cz, [(0.78, 0.044), (0.95, 0.044), (1.01, 0.022), (1.10, 0.017)], "soap-green", sides=12)
                     add_lathe(sh, cx, cz, [(0.84, 0.046), (0.91, 0.046)], "sign-gold", sides=12)
                     add_lathe(sh, cx, cz, [(1.095, 0.021), (1.125, 0.021)], "brass", sides=10)
-                # Bottom nesting-box shelf: wooden tray + straw bedding & plump smooth eggs!
+                # Bottom nesting-box shelf: straw, and not an egg on it (FRESH EGGS DELAYED)
                 add_box(sh, (x0 + 0.06, 0.28, z_back + 0.10), (x1 - 0.06, 0.36, z_front - 0.04), "straw")
-                for ex in (x0 + 0.22, x0 + 0.36, x0 + 0.50, x0 + 0.80, x0 + 0.94, x0 + 1.08):
-                    add_lathe(sh, ex, z_front - 0.24, [(0.35, 0.020), (0.38, 0.045), (0.43, 0.042), (0.47, 0.022), (0.485, 0.004)], "egg", sides=12)
             else:
                 # Unit 2 top shelf: domed artisan bread loaves with rich crust tops
                 for k in range(4):
@@ -548,10 +546,8 @@ class CoOp:
                     cx = x0 + 0.16 + k * 0.23
                     add_box(sh, (cx - 0.07, 0.78, z_front - 0.30), (cx + 0.07, 1.08, z_front - 0.14), col)
                     add_box(sh, (cx - 0.073, 0.92, z_front - 0.304), (cx + 0.073, 0.99, z_front - 0.136), stripe)
-                # Bottom nesting shelf: straw & sculpted smooth eggs
+                # Bottom nesting shelf: straw, waiting for eggs
                 add_box(sh, (x0 + 0.06, 0.28, z_back + 0.10), (x1 - 0.06, 0.36, z_front - 0.04), "straw")
-                for ex in (x0 + 0.22, x0 + 0.38, x0 + 0.84, x0 + 1.02):
-                    add_lathe(sh, ex, z_front - 0.22, [(0.35, 0.020), (0.38, 0.045), (0.43, 0.042), (0.47, 0.022), (0.485, 0.004)], "egg", sides=12)
 
         # Scattered crossed golden straw wisps on the floor right in front of the egg shelves!
         straw_bits = [

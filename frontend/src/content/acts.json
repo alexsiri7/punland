@@ -235,7 +235,7 @@
                             "steps": 3,
                             "asks": 1
                           },
-                          "text": "A reclusive teacher above the High Street coaches new musicians — check the Co-op noticeboard for his flyer."
+                          "text": "A reclusive teacher above the High Street coaches new musicians. He advertises on the Co-op noticeboard."
                         },
                         {
                           "after": {
@@ -1317,7 +1317,7 @@
           "say": "Online? I haven't even got a phone."
         },
         {
-          "say": "Get one, then. I'll be your first follower.",
+          "say": "Get one, then. I'll follow you the minute you do.",
           "by": "hare-styles"
         },
         {

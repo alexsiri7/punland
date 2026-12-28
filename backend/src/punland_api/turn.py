@@ -9,6 +9,7 @@ the steps it is made of), so there is one place to add a way for a model to sign
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any, Literal
 
 import httpx
@@ -20,6 +21,7 @@ from .conversation import (
     NpcAnswer,
     Prompt,
     after_firing,
+    agrees_with,
     build_cat_options_messages,
     fire_tool,
     fired_triggers,
@@ -30,6 +32,7 @@ from .conversation import (
     said_reveal,
     says_name,
     trigger_line_faithful,
+    with_band_name,
 )
 from .limits import BudgetSpent
 from .model import Model, Reply, failure_label
@@ -80,6 +83,14 @@ def ids_and_choices(fired: list[FiredAction]) -> tuple[tuple[str, ...], dict[str
     """The fired triggers' ids, in order, and the chosen values by id (None without any)."""
     choices = {a.trigger.id: a.choice for a in fired if a.choice is not None}
     return tuple(a.trigger.id for a in fired), choices or None
+
+
+def shown_line(prompt: Prompt) -> str | None:
+    """The written line of the trigger the game set off as the cat showed or said what it takes."""
+    fired = prompt.just_fired
+    if fired is None or not fired.line:
+        return None
+    return with_band_name(fired.line, prompt.band_name)
 
 
 def authored_line(fired: list[FiredAction]) -> str:
@@ -181,7 +192,10 @@ async def _ask_split(
     fired: list[FiredAction] = []
     npc_ans: NpcAnswer | None = None
     # Stream live token deltas only when we won't need to prepend a stranger's name retroactively.
-    line_delta = on_npc_delta if not prompt.asked_name else None
+    # Nor when the line may be put right: one voicing what the game has set off (below).
+    checked = getattr(model, "checks_trigger_fidelity", False)
+    authored = shown_line(prompt) if checked else None
+    line_delta = on_npc_delta if not prompt.asked_name and authored is None else None
     if not prompt.offered:
         bump_calls()
         raw = await _call_model(
@@ -205,7 +219,7 @@ async def _ask_split(
             reply,
             prompt,
             lambda text, allow_long: parse_npc_answer(text, allow_long=allow_long),
-            check_fidelity=getattr(model, "checks_trigger_fidelity", False),
+            check_fidelity=checked,
         )
         if path is not None and metrics is not None:
             metrics["trigger_path"] = path
@@ -235,6 +249,11 @@ async def _ask_split(
     fired_ids, choices = ids_and_choices(fired)
     if npc_ans is None:
         return None, fired_ids, choices
+    if authored is not None and not agrees_with(npc_ans.line, authored):
+        # What the game has just done stands, so the character says so.
+        npc_ans = replace(npc_ans, line=authored, mood=None, gesture=None, attitude=None)
+        if metrics is not None:
+            metrics["fallback_line"] = True
 
     visible_line = npc_ans.line
     if prompt.asked_name and visible_line and not says_name(prompt.asked_name, visible_line):

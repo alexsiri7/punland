@@ -3093,6 +3093,39 @@
               {
                 "learn": "bob-grows-herbs"
               }
+            ],
+            "when": [
+              {
+                "any": [
+                  {
+                    "not": {
+                      "has": "busking-permit"
+                    }
+                  },
+                  {
+                    "not": {
+                      "has": "guitar"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "ask": "What's growing on your rind?",
+            "reply": "Basil, thyme, a little mint. You've got your permit and a guitar that plays, brother, so come and jam a tune with me at the pitch beside me.",
+            "gives": [
+              {
+                "learn": "bob-grows-herbs"
+              }
+            ],
+            "when": [
+              {
+                "has": "busking-permit"
+              },
+              {
+                "has": "guitar"
+              }
             ]
           }
         ]

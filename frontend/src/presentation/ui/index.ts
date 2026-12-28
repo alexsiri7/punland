@@ -302,9 +302,12 @@ export function mountUi(
   const credits = createCreditsView(doc, session);
   const song = createSongSheet(doc, session, dialogue);
   const callouts = createCallouts(doc, () => overlay.root);
-  const skip = createSkipButton(doc, session);
+  const skip = createSkipButton(doc, session, () => !conversation.element.hidden);
   // A cutscene starts and ends between frames as well as on the session's events.
-  renderer.frame(() => skip.update());
+  renderer.frame(() => {
+    skip.update();
+    conversation.update();
+  });
   overlay.root.append(
     progress.goals,
     progress.news,

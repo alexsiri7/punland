@@ -844,6 +844,10 @@ A `perform` effect (schema 1.38) SHALL have the player, or the character `by` in
 - WHEN the player sings their song
 - THEN the cat plays `sing` through its lines, not `talk`, and stands idle after
 
+#### Scenario: Singing with a guitar
+- WHEN the player performs `sing` while a `hold` effect has him holding a guitar
+- THEN he strums it while he sings
+
 #### Scenario: An unknown gesture or performance
 - WHEN a room's content asks for a gesture or a performance the asset contract has not, or for one by someone who is not a character
 - THEN the content check names the file and the field

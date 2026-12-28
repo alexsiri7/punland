@@ -18,7 +18,12 @@ export interface SkipButton {
  * every wait of the cutscene, one after another, as "." does one of them, until the cutscene is
  * over or hands over to the player: a conversation, a choice, a song to pick, a panel.
  */
-export function createSkipButton(doc: Document, session: Session): SkipButton {
+export function createSkipButton(
+  doc: Document,
+  session: Session,
+  /** Whether the drawer is up: also once its chat is over, with what it set off still playing. */
+  drawerUp: () => boolean = () => false,
+): SkipButton {
   const element = doc.createElement('button');
   element.type = 'button';
   element.className = 'skip-cutscene';
@@ -35,7 +40,7 @@ export function createSkipButton(doc: Document, session: Session): SkipButton {
     // Held to look at (dev mode's step back), the scene shows without it.
     const playing = session.state.cue !== null && !session.paused;
     if (element.hidden === playing) element.hidden = !playing;
-    const beside = session.state.talking !== undefined || session.state.chat !== undefined;
+    const beside = drawerUp() || session.state.talking !== undefined || session.state.chat !== undefined;
     if (beside) element.dataset.beside = 'drawer';
     else delete element.dataset.beside;
   };

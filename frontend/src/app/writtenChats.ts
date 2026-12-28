@@ -68,6 +68,40 @@ export function overlayChats(base: WrittenChats, over: WrittenChats['chats']): W
 export const gameChats = (content: GameSession['content']): (() => Promise<WrittenChats>) =>
   content.chats ? () => loadWrittenChats().then((shipped) => overlayChats(shipped, content.chats!)) : loadWrittenChats;
 
+const HEARD_KEY = 'punland:heard';
+
+/**
+ * What was heard in each character's written chats, kept in the browser for the game under way (its
+ * seed), so the questions answered don't come back once the page is loaded again (blind run
+ * 2026-12-28). A new game starts with nothing heard.
+ */
+export function keptHeard(
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null,
+  seed: number | undefined,
+): { asked: Map<string, Set<string>>; keep: () => void } {
+  const asked = new Map<string, Set<string>>();
+  if (seed === undefined) return { asked, keep: () => undefined };
+  try {
+    const kept = JSON.parse(storage?.getItem(HEARD_KEY) ?? 'null') as { seed?: unknown; heard?: unknown } | null;
+    if (kept?.seed === seed && typeof kept.heard === 'object' && kept.heard !== null) {
+      for (const [character, keys] of Object.entries(kept.heard)) {
+        if (Array.isArray(keys)) asked.set(`${character}/heard`, new Set(keys.filter((key) => typeof key === 'string')));
+      }
+    }
+  } catch {
+    // Blocked or spoilt storage: nothing was heard.
+  }
+  const keep = () => {
+    const heard = [...asked].filter(([key]) => key.endsWith('/heard')).map(([key, keys]) => [key.slice(0, -'/heard'.length), [...keys]]);
+    try {
+      storage?.setItem(HEARD_KEY, JSON.stringify({ seed, heard: Object.fromEntries(heard) }));
+    } catch {
+      // Full or blocked: it is heard for this visit alone.
+    }
+  };
+  return { asked, keep };
+}
+
 /** The dialogue with written chats when offline, which dev mode's chat editor reads and rewrites. */
 export interface WrittenChatsBackend extends DialogueBackend {
   /** The written chats as they stand, with any stage fixed this visit. */
@@ -82,7 +116,8 @@ export interface WrittenChatsBackend extends DialogueBackend {
  * `asked` holds what was asked in each character's conversation (the story's own questions by trigger,
  * with their words under `<character>/story`, and what was heard in all of them under
  * `<character>/heard`), and `offered` the questions on its
- * buttons since its last turn; the playtest harness keeps both between its commands.
+ * buttons since its last turn; the playtest harness keeps both between its commands. `keep` is
+ * called as what was heard changes, for the next visit to the page (`keptHeard`).
  */
 export function writtenChats(
   session: Pick<GameSession, 'content' | 'state' | 'offers'>,
@@ -91,6 +126,7 @@ export function writtenChats(
   load: () => Promise<WrittenChats> = gameChats(session.content),
   asked: Map<string, Set<string>> = new Map(),
   offered: Map<string, readonly ChatTopic[]> = new Map(),
+  keep: () => void = () => undefined,
 ): WrittenChatsBackend {
   let loaded: Promise<WrittenChats> | null = null;
   /** The questions asked and triggers set off so far in each character's conversation, which aren't offered again. */
@@ -118,6 +154,7 @@ export function writtenChats(
   const hear = (character: string, topic: ChatTopic) => {
     heard(character).add(heardKey(topic));
     told(character).add(heardKey(topic));
+    keep();
   };
   /**
    * What the cat can say that sets one of the character's triggers off (an answer, or a trigger
@@ -214,6 +251,7 @@ export function writtenChats(
     },
     forget() {
       for (const [key, questions] of asked) if (key.endsWith('/heard')) questions.clear();
+      keep();
     },
     async turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial) {
       if (!offline()) return online.turn(character, reply, carrying, facts, showing, fired, said, stay, onPartial);

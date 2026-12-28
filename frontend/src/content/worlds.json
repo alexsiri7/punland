@@ -152,7 +152,7 @@
           ],
           "effects": [
             {
-              "say": "I told Nina I'd clear these tables first — I'm not drifting off on her."
+              "say": "I told the bartender I'd clear these tables first — I'm not drifting off on her."
             }
           ]
         },
@@ -172,7 +172,7 @@
           ],
           "effects": [
             {
-              "say": "Nina just poured me a Milktini — I'm not nodding off on her now."
+              "say": "The bartender just poured me a Milktini — I'm not nodding off on her now."
             }
           ]
         },
