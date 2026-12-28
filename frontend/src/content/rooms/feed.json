@@ -53,7 +53,7 @@
           ],
           "effects": [
             {
-              "say": "A wooden crate and a brass megaphone. Half of Punland's queued up to yell their theories about the Song Master."
+              "say": "A wooden crate and a brass megaphone. Half of Punland has a theory about the Song Master, and all of them get yelled from up here."
             },
             {
               "say": "Nobody's listening to anyone else. So, business as usual."
@@ -91,10 +91,10 @@
           ],
           "effects": [
             {
-              "say": "Sticky notes pinned three deep. Every second one is a grainy sketch of a ginger cat."
+              "say": "Sticky notes pinned three deep. Every second one is about a ginger cat."
             },
             {
-              "say": "They didn't even get my whiskers right."
+              "say": "Nobody's got a good word for my whiskers."
             }
           ]
         },
@@ -473,7 +473,7 @@
           ],
           "effects": [
             {
-              "say": "A tiny green troll peeking out from under my fence posts, waving a cardboard placard."
+              "say": "A tiny green troll peeking out from under my fence posts, typing with one finger."
             },
             {
               "caption": "KNEW IT ALL ALONG",

@@ -1699,6 +1699,27 @@ describe('the DOM UI', () => {
       expect(panel.querySelector('.dialogue-line')?.textContent).toBe('Good luck out there.');
     });
 
+    it('leaves what the cat has on out of Show, and shows an instant photo as its own picture', async () => {
+      const given = edited({
+        items: (file) => {
+          file.items['flyer'].photo = 'pictures/detectives-office/paw-print.webp';
+        },
+      });
+      const { game, ui } = mount({
+        given,
+        state: { ...newGame(given), room: 'pub', worn: ['guitar'], inventory: { carried: ['guitar', 'flyer'], pickedUp: ['flyer'] } },
+      });
+      ui.shown();
+      game.dispatch({ type: 'activate', hotspot: 'bartender' });
+      while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
+      const panel = container.querySelector<HTMLElement>('[role="dialog"]')!;
+      await answer(turn('Evening.'));
+      panel.querySelector<HTMLButtonElement>('.dialogue-show')!.click();
+      const buttons = [...panel.querySelectorAll<HTMLButtonElement>('.dialogue-show-tray button')];
+      expect(buttons.map((b) => b.textContent)).toEqual(['Flyer']);
+      expect(buttons[0]!.querySelector('img')?.getAttribute('src')).toBe('/pictures/detectives-office/paw-print.webp');
+    });
+
     it('lets the player show a carried item mid-chat via Show, firing its trigger deterministically and playing its line offline', async () => {
       const given = edited({
         characters: (file) => {

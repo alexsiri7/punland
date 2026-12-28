@@ -57,6 +57,7 @@ interface Inside {
   player: Object3D | null;
   entities: Map<string, Object3D>;
   characters: Set<string> | Map<string, unknown>;
+  inLens: Set<string>;
   closeUpOn: string | null;
   zoomOn: string | null;
   dolly: unknown;
@@ -304,7 +305,8 @@ export class Stage {
   private bodies(room: Inside): [string, Object3D, boolean][] {
     const all: [string, Object3D, boolean][] = [];
     if (room.player?.visible) all.push(['player', room.player, true]);
-    for (const [id, object] of room.entities) if (object.visible) all.push([id, object, room.characters.has(id)]);
+    // Not those the close-up leaves out of the picture while they are in its lens (Room.clearLens).
+    for (const [id, object] of room.entities) if (object.visible && !room.inLens.has(id)) all.push([id, object, room.characters.has(id)]);
     if (room.model) all.push(['the room', room.model, false]);
     return all;
   }
