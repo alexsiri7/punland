@@ -2,12 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GameSession } from '../../src/app/session';
 import { loadContent } from '../../src/content';
 import {
+  type CharacterId,
   COP_EYE_BLINK_MS,
   type GameState,
   hintTargetOf,
   newGame,
   nextHintOf,
   type Rect,
+  spreadOf,
   thoughtOf,
 } from '../../src/domain';
 import { mountUi } from '../../src/presentation/ui';
@@ -192,7 +194,11 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
   });
 
   it('shows clickable side-scroll chevrons only when a wide room extends off-screen and blinks them for off-screen hints', () => {
-    const base = newGame(realContent);
+    // Who knows where the milk is differs from game to game: play one where the fox, off-screen right, does.
+    const milk = realContent.knowledge['milk-at-bar']!;
+    const fox = 'pub-regular-fox' as CharacterId;
+    const seed = Array.from({ length: 100 }, (_, i) => i).find((i) => spreadOf(milk, i).holders.includes(fox));
+    const base = newGame(realContent, seed);
     const state: GameState = {
       ...base,
       act: '1',
@@ -245,6 +251,7 @@ describe('Eye-triggered hints, persistent target blinking, and wide-room scroll 
     while (game.state.walk) game.dispatch({ type: 'tick', dtMs: 100 });
     panState.left = true;
     panState.right = true;
+    expect(hintTargetOf(realContent, game.state)).toEqual({ kind: 'hotspot', id: 'passer-fox' });
     eye.click();
     vi.advanceTimersByTime(REVEAL_MS);
     frame();
