@@ -4200,7 +4200,7 @@ export class Room {
     const stand = this.cameraAt;
     const on = this.closeUpOn;
     if (!stand || on === null || on !== stand.hotspot || this.zoomOn !== null || this.band < 1) {
-      this.inTheWay = { ms: 0, next: FACE_LOOK_MS };
+      this.inTheWay = { ms: 0, next: FACE_LOOK_MS, again: false };
       return;
     }
     const way = this.inTheWay;
@@ -4235,9 +4235,11 @@ export class Room {
           this.covered(this.view, 0.9 * eye.distanceTo(this.head(player)), beside, VIEW_LOST) >= VIEW_LOST));
     way.ms = lost ? way.ms + FACE_LOOK_MS : 0;
     // Where nothing was clear as it was chosen (the waitress over his table), it is tried again now
-    // and then, so the face shows once she has moved on (blind run 2026-12-28).
-    if (way.ms < (stand.clear ? FACE_LOST_MS : 3 * FACE_LOST_MS)) return;
+    // and then, so the face shows once she has moved on (blind run 2026-12-28): soon the first time,
+    // as a neighbour at the bar may just have been leaning over his glass.
+    if (way.ms < (stand.clear || !way.again ? FACE_LOST_MS : 3 * FACE_LOST_MS)) return;
     way.ms = 0;
+    way.again = !stand.clear;
     this.cameraAt = null;
     this.held = null;
     this.drift = null;
@@ -4308,8 +4310,8 @@ export class Room {
     }
   }
 
-  /** How long the face a close-up is on has been hidden (watchFace), and when that is next looked at, in ms. */
-  private inTheWay = { ms: 0, next: FACE_LOOK_MS };
+  /** How long the face a close-up is on has been hidden (watchFace), when that is next looked at, in ms, and whether a spot was looked for again where none was clear. */
+  private inTheWay = { ms: 0, next: FACE_LOOK_MS, again: false };
 
   /** Whether any of `triangles` comes within `gap` of `point`. */
   private touches(point: Vector3, gap: number, triangles: number[]): boolean {
