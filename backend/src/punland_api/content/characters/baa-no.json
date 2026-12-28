@@ -32,7 +32,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and owned the prime slot downstairs. You are in full celebratory host mode, proud to have handed him the microphone from his very first gig to tonight's triumph. Keep it big-hearted, theatrical, and warm. His band has gone on ahead to load the van: if he asks where they are, say so. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

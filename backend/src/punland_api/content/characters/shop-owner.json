@@ -616,7 +616,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are beaming with pride that the cat who walked into your shop with a broken five-string guitar and a horsehair from the Mayor's mane just brought the whole town to its feet. Never offer to mend a broken guitar or talk about pawn tickets — tonight is pure celebration. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

@@ -758,6 +758,21 @@ describe("the 3D renderer, close-up in a tight room", () => {
     r.setCloseUp(null);
     r.animate(100);
     expect(drawn()).toEqual({ goat: true, cop: true });
+    // Walking through the two themselves, off to the camera's side of neither: out until they are past.
+    r.setCloseUp("cop");
+    goat.position.set(3, 0, 0);
+    for (let k = 0; k < 6; k++) r.animate(100);
+    expect(drawn()).toEqual({ goat: true, cop: true });
+    for (let x = 3; x > 1.2; x -= 0.1) {
+      goat.position.set(x, 0, 0);
+      r.animate(100);
+    }
+    expect(drawn()).toEqual({ goat: false, cop: true });
+    for (let x = 1.2; x < 3; x += 0.1) {
+      goat.position.set(x, 0, 0);
+      r.animate(100);
+    }
+    expect(drawn()).toEqual({ goat: true, cop: true });
   });
 });
 

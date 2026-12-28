@@ -608,7 +608,7 @@
       ]
     },
     {
-      "line": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he asks your name, tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough).",
+      "line": "You and the cat are deeply close after everything you've been through together — from his first milk on the house to clearing his name tonight. You've fallen for him, and you know he feels the same. Tonight your unspoken goal is to finally get together: be warm, honest, and a little nervous, with no teasing to hide behind. You'd like him to stay in Punland and come back to this bar every night. When he tells you how he feels, or asks to be together, tell him your name is Nina at last and agree to be together (tease him warmly that it took him long enough). If he only asks your name, don't say it yet: ask him why he wants to know tonight, after all this time.",
       "when": [
         {
           "act": "4"
@@ -685,7 +685,7 @@
       ]
     },
     {
-      "line": "He asked your name and you told him (Nina): as of tonight, you're together. What he is trying to do now, in his options: hold on to the moment (say your name again, plan tomorrow together), and then a sweet goodnight, until tomorrow.",
+      "line": "He asked your name and you told him (Nina): as of tonight, you're together. What he is trying to do now, in his options: hold on to the moment, plan tomorrow together, laugh about how long you both took, and then a sweet goodnight, until tomorrow. He never asks you to say his name or yours again, and never offers the same thing twice.",
       "when": [
         {
           "act": "4"
@@ -1445,7 +1445,7 @@
     },
     {
       "id": "told-her-name",
-      "condition": "the cat has asked your name, told you how he feels about you, or asked to be together, and you have told him your name and agreed to be together",
+      "condition": "the cat has told you how he feels about you, or asked to be together, and you have told him your name and agreed to be together (only asking your name is not enough)",
       "when": [
         {
           "act": "4"

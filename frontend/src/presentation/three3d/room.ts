@@ -182,6 +182,24 @@ const FACE_POINTS = [
 const FACE_HIDDEN = 3;
 /** How much of a close-up's clear part someone before the player may cover before he isn't drawn (clearLens), and how little before he is again. */
 const LENS = { out: 0.06, back: 0.02 };
+/** How big, in metres along its longest side, something off a wall is once it is in the hand (wallHungGrip). */
+const IN_HAND_M = 0.35;
+/**
+ * The grip of a held object without an `anchor_grip`: its own origin, unless it hangs clear of the
+ * floor there, as what is put up on a wall or across a door does (police tape). That is held by its
+ * middle, and small, as what was torn off it is.
+ */
+function wallHungGrip(object: Object3D): Matrix4 {
+  const box = new Box3().setFromObject(object);
+  if (box.isEmpty() || box.min.y < 0.15) return new Matrix4();
+  const size = box.getSize(new Vector3());
+  const times = Math.max(1, Math.max(size.x, size.y, size.z) / IN_HAND_M);
+  return new Matrix4().compose(box.getCenter(new Vector3()), new Quaternion(), new Vector3(times, times, times));
+}
+/** How near one of the two in a close-up, in metres, someone walking by isn't drawn (clearLens), and how far off they are again. */
+const ELBOW = { out: 0.55, back: 0.75 };
+/** From what ground speed, in m/s, someone is walking by and not shifting where they stand. */
+const STROLLING_MPS = 0.15;
 /** How often, in ms, a close-up looks whether someone has come between (Room.watchFace). */
 const FACE_LOOK_MS = 250;
 /** How long, in ms, the face may be hidden before the close-up cuts to another spot: longer than someone walking past. */
@@ -2018,6 +2036,7 @@ export class Room {
       last.at.copy(at);
       if (mps > MAX_PACE) continue;
       last.mps += (mps - last.mps) * Math.min(1, dtMs / PACE_SMOOTH_MS);
+      if (last.mps > STROLLING_MPS) this.strollers.add(who);
       // Turning on the spot (#493), it steps round at half its walk's own rate.
       if (this.lags.get(actor.object)?.turning)
         actor.setPace((actor.clipSpeed("walk") ?? 0) * 0.5);
@@ -2136,7 +2155,7 @@ export class Room {
   /**
    * Eases each glancing character's head toward whom it glances at (#731), as `updateGaze` does
    * the player's: the turn from where its body (and a seated twist) faces to the other's head,
-   * clamped to GLANCE_MAX_YAW and GLANCE_MAX_PITCH; nobody behind it, hidden or on its way
+   * clamped to GLANCE_MAX_YAW and GLANCE_MAX_PITCH (from level, whatever the clip does); nobody behind it, hidden or on its way
    * somewhere. Back at straight ahead with no one to look at, it is forgotten.
    */
   private glanceAll(dtMs: number): void {
@@ -2183,11 +2202,17 @@ export class Room {
               GLANCE_MAX_YAW,
             );
             const horiz = Math.hypot(local.x, local.z);
-            targetPitch = MathUtils.clamp(
-              -Math.atan2(local.y, Math.max(horiz, 0.05)),
+            const up = MathUtils.clamp(
+              Math.atan2(local.y, Math.max(horiz, 0.05)),
               -GLANCE_MAX_PITCH,
               GLANCE_MAX_PITCH,
             );
+            // A clip may hold the head up already (a crow's `sit`, 27 degrees): looking up at a taller
+            // cat on top of that had its beak at the ceiling, so the glance makes up the difference.
+            const ahead = new Vector3(0, 0, 1)
+              .applyQuaternion(glance.bone.getWorldQuaternion(new Quaternion()))
+              .applyQuaternion(object.getWorldQuaternion(new Quaternion()).invert());
+            targetPitch = Math.asin(MathUtils.clamp(ahead.y, -1, 1)) - up;
           }
         }
       }
@@ -3360,7 +3385,7 @@ export class Room {
     const grip =
       object.getObjectByName("anchor_grip_front") ??
       object.getObjectByName("anchor_grip");
-    const gripMatrix = grip ? grip.matrixWorld.clone() : new Matrix4();
+    const gripMatrix = grip ? grip.matrixWorld.clone() : wallHungGrip(object);
     let target: Matrix4;
     if (hand) {
       const handWorld = hand.getWorldPosition(new Vector3());
@@ -4238,20 +4263,34 @@ export class Room {
     const reach = 0.9 * eye.distanceTo(this.head(player));
     this.view.updateMatrixWorld(true);
     const at = new Vector3();
+    const partner = this.entities.get(on);
+    const pair = [player, ...(partner ? [partner] : [])].map((one) => one.getWorldPosition(new Vector3()));
     for (const [id, model] of this.entities) {
       if (id === on || !this.characters.has(id) || !model.visible) {
         this.inLens.delete(id);
         continue;
       }
       model.getWorldPosition(at);
-      const near = Math.hypot(at.x - eye.x, at.z - eye.z) < reach + ARMS_REACH;
-      const most = this.inLens.has(id) ? LENS.back : LENS.out;
-      const covers = near && this.covered(this.view, reach, this.nearby(this.solids([], model), eye, reach), most) >= most;
+      // Someone on their way through one of the two, a waitress on her round say, isn't drawn till they are past.
+      const out = this.inLens.has(id);
+      const strolls = this.strollers.has(id);
+      const through = strolls && pair.some((one) => Math.hypot(at.x - one.x, at.z - one.z) < (out ? ELBOW.back : ELBOW.out));
+      if (through) {
+        this.inLens.add(id);
+        continue;
+      }
+      // Those on their rounds have the whole room to stop in: they aren't drawn in front of either of the two.
+      const depth = strolls ? Math.max(reach, 0.9 * eye.distanceTo(partner ? this.head(partner) : this.head(player))) : reach;
+      const near = Math.hypot(at.x - eye.x, at.z - eye.z) < depth + ARMS_REACH;
+      const most = out ? LENS.back : LENS.out;
+      const covers = near && this.covered(this.view, depth, this.nearby(this.solids([], model), eye, depth), most) >= most;
       if (covers) this.inLens.add(id);
       else this.inLens.delete(id);
     }
   }
 
+  /** Those who have walked about since the room was drawn, on their rounds or passing through. */
+  private readonly strollers = new Set<string>();
   /** The characters not drawn while they are in a close-up's lens (clearLens), and when that is next looked at. */
   private readonly inLens = new Set<string>();
   private lens: { stand: object | null; next: number } = { stand: null, next: 0 };

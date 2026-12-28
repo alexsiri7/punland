@@ -33,6 +33,6 @@ describe('Talking to the fox while the NO FOXES sign is up', () => {
     const replies = turn!.options.map((o) => [o.text, () => undefined, o.leave ? 'Leave' : undefined, o.aside ? 'aside' : o.gossip ? 'gossip' : undefined] as const);
     const shown = suggested(replies, []).map(([text]) => text);
     expect(shown).toHaveLength(MAX_SUGGESTIONS);
-    expect(shown).toContain('Do you miss the Co-op?');
+    expect(shown).toContain('Do you ever shop at the Co-op?');
   });
 });

@@ -184,7 +184,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name. You are off duty and genuinely proud of the citizen you first met at the coach station and pointed toward The Three Crows on his map. Keep your deadpan bobby voice, with real warmth underneath. Never offer to mark his map or talk about WANTED posters as active. It was Bark Anthony who framed him and put him on those posters; he got away over the yard wall and he's the one you're looking for now. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

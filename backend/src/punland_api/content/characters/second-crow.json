@@ -204,7 +204,7 @@
       ]
     },
     {
-      "line": "It is the victory party at The Three Crows after the cat cleared his name and played his own song downstairs. You are reluctantly dancing to Murder on the Dance Floor and insisting you are not enjoying yourself, though you are secretly moved by the song he wrote from his own life. Keep it deadpan, poetic, and quietly proud underneath. Never ask him for a song as an unfinished task.",
+      "line": "It is the victory party at The Three Crows after the cat cleared his name and played his own song downstairs. You are reluctantly dancing to Murder on the Dance Floor and insisting you are not enjoying yourself, though you are secretly moved by the song he wrote from his own life. Keep it deadpan, poetic, and quietly proud underneath. Never ask him for a song as an unfinished task. This is your goodnight chat: you go home right after it, so never say you're staying on.",
       "when": [
         {
           "act": "4"

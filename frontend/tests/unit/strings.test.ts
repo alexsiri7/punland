@@ -481,7 +481,7 @@ describe('a deduction board in play', () => {
     });
   });
 
-  it('told wrong, every string comes off as the player tries again; told right, it is solved and closing runs onSolved', () => {
+  it('told wrong, the wrong strings come off as the player tries again; told right, it is solved and closing runs onSolved', () => {
     const { content, state } = deduction();
     const wrong = run(content, state, ...allWrong, { type: 'tellStory' }, { type: 'storyTold', lines: null });
     expect(wrong.events.at(-1)).toEqual({ type: 'storyTold', by: 'Bartender', lines: ["That doesn't make sense."], right: false });
@@ -494,6 +494,17 @@ describe('a deduction board in play', () => {
     expect(right.events).toContainEqual({ type: 'storyTold', by: 'Bartender', lines: ['Fed, then.', 'He lives.'], right: true });
     expect(right.events.at(-1)).toEqual({ type: 'stringsSolved' });
     expect(run(content, right.state, { type: 'closeStrings' }).state.flags.solved).toBe(true);
+  });
+
+  it('told wrong, the strings that belong stay up as the player tries again', () => {
+    const { content, state } = deduction();
+    const wrong = run(content, state, ...allRight, { type: 'tieString', a: 'stain', b: 'song' }, { type: 'tellStory' }, { type: 'storyTold', lines: null });
+    expect(wrong.state.connecting?.strung).toHaveLength(3);
+    const retried = run(content, wrong.state, { type: 'retryStrings' });
+    expect(retried.events.filter((e) => e.type === 'stringSnapped')).toEqual([{ type: 'stringSnapped', a: 'stain', b: 'song' }]);
+    expect(retried.state.connecting?.strung).toHaveLength(2);
+    const right = run(content, retried.state, { type: 'tellStory' });
+    expect(right.events.at(-1)).toMatchObject({ type: 'storyRequested', right: true });
   });
 
   it("two right groups tied together are wrong: a group must be all one card's photos and no more", () => {

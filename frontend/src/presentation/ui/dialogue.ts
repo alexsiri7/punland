@@ -373,6 +373,16 @@ export function createDialoguePanel(
     // A drawer too short for all of it (a phone) scrolls as a whole: keep the replies in view.
     if (panel.scrollHeight > panel.clientHeight) panel.scrollTop = panel.scrollHeight;
   };
+  // Replies that come up under the talk take room from it: the newest line stays in sight, unless the
+  // player has scrolled back through the log.
+  let atFoot = true;
+  talk.addEventListener('scroll', () => (atFoot = talk.scrollHeight - talk.scrollTop - talk.clientHeight < 24), { passive: true });
+  if (typeof ResizeObserver !== 'undefined') {
+    const sized = new ResizeObserver(() => {
+      if (atFoot) toFoot();
+    });
+    for (const part of [talk, log, line]) sized.observe(part);
+  }
   const view = doc.defaultView;
   const prefersReducedMotion = () => view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
