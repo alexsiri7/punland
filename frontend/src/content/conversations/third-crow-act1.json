@@ -1,0 +1,309 @@
+{
+  "id": "third-crow-act1",
+  "character": "third-crow",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd like to play here. How does it work?",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "next": "rules-1"
+        },
+        {
+          "text": "I've got the Mayor's official approval right here.",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "has": "mayors-approval"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "next": "show-approval-1"
+        },
+        {
+          "text": "What do I need to do to get your yes?",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            },
+            {
+              "not": {
+                "has": "mayors-approval"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "You don't seem thrilled about newcomers.",
+          "next": "visitors-1"
+        },
+        {
+          "text": "Have you always lived in Punland?",
+          "next": "holiday-1"
+        },
+        {
+          "text": "So I'm officially a local now?",
+          "when": [
+            {
+              "goal": "lives-here"
+            }
+          ],
+          "next": "after-yes"
+        },
+        {
+          "text": "I'll let you get back to your stool.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "rules-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Nobody plays downstairs unless all three of us say yes: me, Russell Caw, Sheryl Caw, and Edgar Allan Caw.",
+      "next": "rules-action"
+    },
+    {
+      "id": "rules-action",
+      "type": "action",
+      "effects": [
+        {
+          "set": "talked-third-crow",
+          "to": true
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "learn": "mem-crows"
+        }
+      ],
+      "next": "rules-c1"
+    },
+    {
+      "id": "rules-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "What does it take to get your yes?",
+          "when": [
+            {
+              "not": {
+                "has": "mayors-approval"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "I've got the Mayor's approval right here.",
+          "when": [
+            {
+              "has": "mayors-approval"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "next": "show-approval-1"
+        },
+        {
+          "text": "Got it.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "ask-vote-branch",
+      "type": "branch",
+      "if": [
+        {
+          "not": {
+            "shown": "lives-here"
+          }
+        }
+      ],
+      "then": "ask-vote-1",
+      "else": "ask-vote-already"
+    },
+    {
+      "id": "ask-vote-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "To play The Three Crows, you need to be a proper local. Bring me the approval of a Punlander of long standing.",
+      "next": "ask-vote-action"
+    },
+    {
+      "id": "ask-vote-action",
+      "type": "action",
+      "effects": [
+        {
+          "addGoal": "lives-here"
+        },
+        {
+          "addGoal": "get-approval"
+        }
+      ],
+      "next": "ask-vote-c1"
+    },
+    {
+      "id": "ask-vote-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Like who?",
+          "next": "ask-vote-2"
+        },
+        {
+          "text": "I'll find someone.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "ask-vote-2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "If you knew this town, you wouldn't have to ask me. Finding out is your problem.",
+      "next": "start"
+    },
+    {
+      "id": "ask-vote-already",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "The approval of a Punlander of long standing. In writing, not on your word.",
+      "next": "start"
+    },
+    {
+      "id": "show-approval-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "The Mayor's own seal? Well I'll be. If a Punlander of long standing vouches for you, you've got Russell Caw's yes.",
+      "next": "show-approval-action"
+    },
+    {
+      "id": "show-approval-action",
+      "type": "action",
+      "effects": [
+        {
+          "sound": "sfx/crowd-clap"
+        },
+        {
+          "reachGoal": "lives-here"
+        }
+      ],
+      "next": "start"
+    },
+    {
+      "id": "visitors-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Nothing against visitors. I just think a local pub should be fair to locals.",
+      "next": "visitors-c1"
+    },
+    {
+      "id": "visitors-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Sounds like you hate visitors.",
+          "next": "visitors-2"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "visitors-2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "They play one set, pocket the Punds, and catch the morning coach. That's not a musician, that's a layover.",
+      "next": "start"
+    },
+    {
+      "id": "holiday-1",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Born here. Never left. Not even for a weekend.",
+      "next": "holiday-c1"
+    },
+    {
+      "id": "holiday-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Not even a holiday?",
+          "next": "holiday-2"
+        },
+        {
+          "text": "That's commitment.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "holiday-2",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "Everything I need is within three streets of this stool. Plus someone has to keep the band scrapbook up to date.",
+      "next": "holiday-c2"
+    },
+    {
+      "id": "holiday-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "You keep a scrapbook?",
+          "next": "holiday-3"
+        },
+        {
+          "text": "I won't ask.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "holiday-3",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "A ledger. For neighbourhood watch purposes. Forget I mentioned it.",
+      "next": "start"
+    },
+    {
+      "id": "after-yes",
+      "type": "line",
+      "speaker": "third-crow",
+      "text": "You've got my yes, and I don't go back on my word. Try not to catch the morning coach.",
+      "next": "start"
+    }
+  ]
+}

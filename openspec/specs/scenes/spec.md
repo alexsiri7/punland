@@ -13,7 +13,7 @@ The game SHALL show one room at a time, with the player character in it.
 - WHEN a new game starts
 - THEN the Arrival plays in the coach station: a coach arrives at a bay and leaves again
 - AND the cat is glad to be in Punland at last, walks up to the beetroot cop and introduces himself by name
-- AND the Arrival ends by opening an improvised conversation with the cop, who, asked where the musicians go, names The Three Crows and offers to mark it on a free map from the stand
+- AND the Arrival ends by opening a written conversation with the cop, who, asked where the musicians go, names The Three Crows and offers to mark it on a free map from the stand
 - AND once the player leaves it they have control, in the coach station, by the cop
 
 ### Requirement: A room bigger than the view

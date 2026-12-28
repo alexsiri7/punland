@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { loadContent } from '../../src/content';
 import { type Command, type GameEvent, type GameState, newGame } from '../../src/domain';
 import { apply, offers } from '../../src/rules';
+import { type Step, commandOf, reply } from './support/chat';
 
 // Every story path stays completable on the real content (progress spec, "Story as content"),
 // travelling only by the map between the outdoor places (scenes spec, "The map is the way to
-// navigate") and with ZERO AI: every conversation step is reached by an actual offline offer
+// navigate") and with ZERO AI: every conversation step is a reply of a written conversation, an actual offline offer
 // returned by `offers()` or a direct item use (dialogue spec, "Triggers without the AI").
 
 const content = loadContent();
@@ -14,6 +15,8 @@ const activate = (hotspot: string): Command => ({ type: 'activate', hotspot });
 /** Everything on Gordon's recipe card into the mixing bowl. */
 const BOWL_UP: Command[] = ['egg', 'herbs', 'butter', 'glass-of-milk'].map((item) => ({ type: 'combine', item, on: 'mixing-bowl' }));
 const use = (item: string, hotspot: string): Command[] => [{ type: 'select', item }, activate(hotspot)];
+/** Picks a reply of the written conversation going on. */
+const say = (text: RegExp): Step => reply(content, text);
 const leave: Command = { type: 'leave' };
 /** The Holding Pen's amps wired as the shop's manual says. */
 const AMP_LEADS: Command[] = [
@@ -34,18 +37,14 @@ const CLEAN_BATHROOM: Command[] = [
   activate('last-stall-open'),
 ];
 const useMap: Command = { type: 'useItem', item: 'map' };
-/** The AI's judgement in a conversation: the character's trigger fires. */
-const trigger = (character: string, id: string): Command => ({ type: 'trigger', character, trigger: id });
-/** Picking "Show: <item>" in a conversation the AI didn't answer. */
-const offer = (character: string, item: string): Command => ({ type: 'offer', character, item });
 /** Opens the map from the inventory and goes to one of its places. */
 const travel = (place: string): Command[] => [useMap, activate(place)];
 
 /** Applies each command, ticking after each until the player stands still and no wait is left. */
-function play(state: GameState, commands: readonly Command[]): { state: GameState; events: GameEvent[] } {
+function play(state: GameState, commands: readonly Step[]): { state: GameState; events: GameEvent[] } {
   const events: GameEvent[] = [];
   for (const command of commands) {
-    let step = apply(content, state, command);
+    let step = apply(content, state, commandOf(command, state));
     events.push(...step.events);
     while (step.state.walk || step.state.cue) {
       step = apply(content, step.state, { type: 'tick', dtMs: 50 });
@@ -114,7 +113,7 @@ describe('getting around by the map', () => {
 });
 
 describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
-  const begun = play(newGame(content), [{ type: 'begin' }, leave]).state;
+  const begun = play(newGame(content), [{ type: 'begin' }, say(/get going/)]).state;
   const offerTrigger = (character: string, id: string): Command => ({ type: 'offer', character, trigger: id });
 
   /** Asserts that `triggerId` is genuinely offered offline by `offers()` right now, then picks it. */
@@ -134,7 +133,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
   function ready(): GameState {
     let { state } = play(begun, [
       activate('map-stand'),
-      // Without the AI, the map handed to the cop sets off his trigger, which marks it.
+      // The map handed to the cop: he marks it.
       ...use('map', 'cop'),
       activate('road'),
       activate('pub'),
@@ -142,14 +141,10 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     ]);
     expect(state.room).toBe('pub');
 
-    // The crows: Sheryl explains the rules via her offline offer (no AI!), and each asks for its condition.
-    state = play(state, [activate('sheryl-caw')]).state;
-    state = pickOfflineTrigger(state, 'sheryl-caw', 'explained-rules');
-    state = play(state, [...use('broken-guitar', 'sheryl-caw')]).state;
-    state = play(state, [...use('broken-guitar', 'second-crow'), activate('second-crow'), leave]).state;
-    // Russell asks for the approval of a long-standing Punlander via his offline offer or broken guitar.
-    state = play(state, [activate('third-crow')]).state;
-    state = pickOfflineTrigger(state, 'third-crow', 'asked-for-proof');
+    // The crows: Sheryl explains the rules, and each asks for its condition.
+    state = play(state, [activate('sheryl-caw'), say(/How does it work/), say(/^Got it/), say(/get your yes/), say(/get it fixed/), say(/leave you/)]).state;
+    state = play(state, [activate('second-crow'), say(/get your yes/), say(/bring you one/), say(/leave you/)]).state;
+    state = play(state, [activate('third-crow'), say(/get your yes/), say(/find someone/), say(/get back to your stool/)]).state;
     expect(state.addedGoals).toEqual(expect.arrayContaining(['fix-guitar', 'own-song', 'lives-here', 'get-approval']));
 
     // The bartender's answer: the music shop. Nobody names the Mayor.
@@ -160,13 +155,16 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     // is on its counter, and the Mayor's office through its grand door: she explains you need a flat key
     // (opening get-address), and Paws plucks a golden hair straight from her hairbrush.
     // Then Lionel in the Co-op explains he only rents to folk with a job (opening get-job).
-    state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), offerTrigger('bob-marrow', 'mark-city-hall'), leave]).state;
+    state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), say(/Mind if I busk/), say(/Where's City Hall/), say(/See you around/)]).state;
     expect(state.flags['mayor-lead']).toBe(true);
     state = play(state, [
       ...travel('mayors-office'),
       activate('permits-counter'),
       activate('mayors-door'),
-      ...use('broken-guitar', 'mayor'),
+      activate('mayor'),
+      say(/long-standing citizen to vouch/),
+      say(/vouch that I live in Punland/),
+      say(/Goodbye/),
       activate('hairbrush'),
       // Her door leads to City Hall, whose own opens the map.
       activate('door'),
@@ -174,7 +172,9 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
       activate('high-street'),
       activate('co-op-door'),
       activate('landlord'),
-      offerTrigger('landlord', 'answer-landlord-own'),
+      say(/place to stay/),
+      say(/Can I rent it/),
+      say(/See you around/),
       ...travel('pub'),
       activate('door'),
       activate('bartender'),
@@ -197,11 +197,11 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.room).toBe('opening');
 
     // The High Street by the map: the shop's last string gone, and the Song Master's flyer.
-    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), leave, activate('amp-manual'), activate('door'), activate('co-op-door'), activate('lesson-flyer'), activate('door')]).state;
+    state = play(state, [...travel('high-street'), activate('shop'), activate('shop-owner'), say(/See you around/), activate('amp-manual'), activate('door'), activate('co-op-door'), activate('lesson-flyer'), activate('door')]).state;
     expect(state.flags['string-sold-out']).toBe(true);
 
     // The shop strings the guitar with the hair and mends it for Gordon's 20, and busking by Bob earns the herbs.
-    state = play(state, [activate('shop'), ...use('mane-string', 'shop-owner'), ...use('ingredient-money', 'shop-owner'), activate('door'), activate('busking-pitch')]).state;
+    state = play(state, [activate('shop'), activate('shop-owner'), say(/strong as wire/), say(/twenty Punds/), activate('door'), activate('busking-pitch')]).state;
     expect(state.inventory.carried).toEqual(expect.arrayContaining(['guitar', 'herbs']));
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.addedGoals).toContain('working-guitar');
@@ -222,7 +222,7 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     state = play(state, [...travel('pub'), activate('door'), activate('kitchen'), activate('mixing-bowl'), ...BOWL_UP, ...use('mixing-bowl', 'stove')]).state;
     expect(state.inventory.carried).toContain('omelette-pan');
     // Straight from the pan won't do for Gordon: the dirty plate from the sink, which the goat at the bar licks clean.
-    state = play(state, [...use('omelette-pan', 'gordon-ram-sey'), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
+    state = play(state, [activate('gordon-ram-sey'), say(/Your omelette/), activate('door'), ...use('dirty-plate', 'regular-goat'), leave]).state;
     expect(state.flags['plate-cleaned']).toBe(true);
     state = play(state, [{ type: 'combine', item: 'omelette-pan', on: 'clean-plate' }, activate('kitchen')]).state;
     expect(state.inventory.carried).toContain('herb-omelette');
@@ -236,12 +236,12 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.goals).toContain('hired');
 
     // The landlord in the Co-op rents him a room on Gutter Lane, now he has a job.
-    state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), activate('door')]).state;
+    state = play(state, [activate('door'), ...travel('high-street'), activate('co-op-door'), activate('landlord'), say(/got a job/), activate('door')]).state;
     expect(state.inventory.carried).toContain('gutter-lane-key');
     expect(state.flags['room-rented']).toBe(true);
 
     // Back to the Mayor's office: showing her the flat key earns her official seal of approval.
-    state = play(state, [...travel('mayors-office'), activate('mayors-door'), ...use('gutter-lane-key', 'mayor'), activate('door'), activate('door')]).state;
+    state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), say(/key to a room/), activate('door'), activate('door')]).state;
     expect(state.inventory.carried).toContain('mayors-approval');
     expect(state.goals).toContain('get-approval');
 
@@ -341,16 +341,13 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
   // the last yes and however it is said.
   describe('all three crows agree, however the last yes lands', () => {
     const AGREE = 'All three crows agree. My first show, at The Three Crows!';
-    const lastYes: Record<string, { first: string[]; last: Command[] }> = {
+    const lastYes: Record<string, { first: string[]; last: Step[] }> = {
       'Sheryl Caw, shown the guitar': { first: ['edgar', 'russell'], last: yes.sheryl! },
       'Edgar Allan Caw, given the song': { first: ['sheryl', 'russell'], last: yes.edgar! },
       'Russell Caw, shown the approval': { first: ['sheryl', 'edgar'], last: yes.russell! },
-      'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), trigger('sheryl-caw', 'saw-working-guitar')] },
-      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), trigger('second-crow', 'heard-own-song')] },
-      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), trigger('third-crow', 'saw-approval')] },
-      'Sheryl Caw, offered in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), offer('sheryl-caw', 'guitar')] },
-      'Edgar Allan Caw, offered in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), offer('second-crow', 'master-song')] },
-      'Russell Caw, offered in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), offer('third-crow', 'mayors-approval')] },
+      'Sheryl Caw, in a conversation': { first: ['edgar', 'russell'], last: [activate('sheryl-caw'), say(/Want to hear it/)] },
+      'Edgar Allan Caw, in a conversation': { first: ['sheryl', 'russell'], last: [activate('second-crow'), say(/original song/)] },
+      'Russell Caw, in a conversation': { first: ['sheryl', 'edgar'], last: [activate('third-crow'), say(/official approval/)] },
     };
     for (const [how, { first, last }] of Object.entries(lastYes)) {
       it(`by ${how}`, () => {
@@ -366,6 +363,10 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
         const agreed = events.findIndex((e) => e.type === 'said' && e.line === AGREE);
         expect(agreed).toBeLessThan(events.findIndex((e) => e.type === 'roomChanged'));
         expect(state.talking).toBeUndefined();
+        // The crow's chat ends upstairs: it doesn't follow him down.
+        expect(state.chat).toBeUndefined();
+        expect(state.choosing).toBeUndefined();
+        expect(events.slice(events.findIndex((e) => e.type === 'roomChanged'))).not.toContainEqual(expect.objectContaining({ type: 'chatStarted' }));
       });
     }
   });
@@ -387,35 +388,29 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
       activate('pub'),
       activate('door'),
       activate('sheryl-caw'),
-    ]);
-    state = pickOfflineTrigger(state, 'sheryl-caw', 'explained-rules');
-    state = play(state, [
-      ...use('broken-guitar', 'sheryl-caw'),
+      say(/How does it work/),
+      say(/What do you want from me/),
+      say(/get it fixed/),
+      say(/leave you/),
       activate('second-crow'),
-      leave,
+      say(/leave you/),
       activate('third-crow'),
-      leave,
+      say(/get back to your stool/),
       activate('bartender'),
-    ]).state;
+    ]);
     state = pickOfflineTrigger(state, 'bartender', 'answer-shop-strings');
 
     // Visit music shop first and hand over broken-guitar (so player no longer carries broken-guitar).
     state = play(state, [activate('door'), ...travel('high-street'), activate('shop')]).state;
     expect(state.room).toBe('music-shop');
-    state = play(state, [activate('shop-owner')]).state;
-    expect(state.talking).toBe('shop-owner');
-    expect(offers(content, state, 'shop-owner')).toContainEqual({ kind: 'show', item: 'broken-guitar', name: 'Broken guitar' });
-    state = play(state, [offer('shop-owner', 'broken-guitar'), activate('door')]).state;
+    state = play(state, [activate('shop-owner'), say(/fix my guitar/), say(/How much/), activate('door')]).state;
     expect(state.inventory.carried).not.toContain('broken-guitar');
     expect(state.inventory.carried).toContain('repair-ticket');
 
-    // Back in the pub WITHOUT broken-guitar: Edgar & Russell still offer their offline questions!
-    state = play(state, [...travel('pub'), activate('door'), activate('second-crow')]).state;
-    state = pickOfflineTrigger(state, 'second-crow', 'asked-for-song');
+    // Back in the pub WITHOUT broken-guitar: Edgar & Russell still say what they want.
+    state = play(state, [...travel('pub'), activate('door'), activate('second-crow'), say(/get your yes/), say(/bring you one/), say(/leave you/)]).state;
     expect(state.addedGoals).toContain('own-song');
-
-    state = play(state, [activate('third-crow')]).state;
-    state = pickOfflineTrigger(state, 'third-crow', 'asked-for-proof');
+    state = play(state, [activate('third-crow'), say(/get your yes/), say(/find someone/), say(/get back to your stool/)]).state;
     expect(state.addedGoals).toContain('lives-here');
 
     // The bartender offers the trial job offline!
@@ -424,11 +419,9 @@ describe('Act 1 to Act 2 completely offline (zero AI), by the map', () => {
     expect(state.flags['job-offered']).toBe(true);
     expect(state.addedGoals).toContain('do-chores');
 
-    // Mayor's Office WITHOUT broken-guitar: Mayor still offers asked-for-key offline!
-    state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow')]).state;
-    state = pickOfflineTrigger(state, 'bob-marrow', 'mark-city-hall');
-    state = play(state, [leave, ...travel('mayors-office'), activate('mayors-door'), activate('mayor')]).state;
-    state = pickOfflineTrigger(state, 'mayor', 'asked-for-key');
+    // Mayor's Office WITHOUT broken-guitar: the Mayor still asks for a key to his own door.
+    state = play(state, [activate('door'), ...travel('high-street'), activate('bob-marrow'), say(/Mind if I busk/), say(/Where's City Hall/), say(/See you around/)]).state;
+    state = play(state, [...travel('mayors-office'), activate('mayors-door'), activate('mayor'), say(/long-standing citizen to vouch/), say(/vouch that I live/)]).state;
     expect(state.addedGoals).toContain('get-address');
   });
 

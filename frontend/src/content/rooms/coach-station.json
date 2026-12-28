@@ -165,6 +165,59 @@
           ]
         },
         {
+          "verb": "use",
+          "item": "map",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-marked"
+              }
+            },
+            {
+              "any": [
+                {
+                  "act": "star"
+                },
+                {
+                  "act": "crows"
+                },
+                {
+                  "act": "1"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "converse": "cop-act1",
+              "at": "has-map-mark"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
+          "when": [
+            {
+              "any": [
+                {
+                  "act": "star"
+                },
+                {
+                  "act": "crows"
+                },
+                {
+                  "act": "1"
+                }
+              ]
+            }
+          ],
+          "effects": [
+            {
+              "converse": "cop-act1"
+            }
+          ]
+        },
+        {
           "verb": "talk",
           "effects": [
             {
@@ -1127,7 +1180,8 @@
           "to": "cop"
         },
         {
-          "converse": "cop-talk"
+          "converse": "cop-act1",
+          "at": "star-reply"
         }
       ]
     },

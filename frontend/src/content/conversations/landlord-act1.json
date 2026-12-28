@@ -1,0 +1,249 @@
+{
+  "id": "landlord-act1",
+  "character": "landlord",
+  "entry": "start",
+  "play": "chat",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Do you rent rooms around here?",
+          "when": [
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "next": "r-landlord"
+        },
+        {
+          "text": "I'm looking for a place to stay.",
+          "when": [
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "next": "r-room"
+        },
+        {
+          "text": "I've got a job at The Three Crows. Can I rent the room?",
+          "when": [
+            {
+              "goal": "hired"
+            },
+            {
+              "not": {
+                "flag": "room-rented"
+              }
+            }
+          ],
+          "next": "r-rent-yes"
+        },
+        {
+          "text": "The boiler keeps making a knocking noise.",
+          "when": [
+            {
+              "flag": "room-rented"
+            },
+            {
+              "visited": "paws-room"
+            }
+          ],
+          "next": "r-boiler"
+        },
+        {
+          "text": "Everything sorted with the room?",
+          "when": [
+            {
+              "flag": "room-rented"
+            }
+          ],
+          "next": "r-after-rent"
+        },
+        {
+          "text": "See you around.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "r-landlord",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Depends. Are you with the council, or do you need a room?",
+      "next": "c-landlord"
+    },
+    {
+      "id": "c-landlord",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Why would I be with the council?",
+          "next": "r-council"
+        },
+        {
+          "text": "I need a room. I'm going to be a famous musician.",
+          "next": "r-famous"
+        }
+      ]
+    },
+    {
+      "id": "r-council",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "No reason. Just checking how fast I need to lock the boiler room.",
+      "next": "start"
+    },
+    {
+      "id": "r-famous",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Lovely. Call me when you're famous and I'll charge you eighty.",
+      "next": "c-famous"
+    },
+    {
+      "id": "c-famous",
+      "type": "choice",
+      "options": [
+        {
+          "text": "How much is it now?",
+          "next": "r-price-branch"
+        },
+        {
+          "text": "That seems unfair.",
+          "next": "r-unfair"
+        }
+      ]
+    },
+    {
+      "id": "r-unfair",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Supply and demand, kid. I'm rooting for you.",
+      "next": "start"
+    },
+    {
+      "id": "r-room",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "One left, on Gutter Lane. Very intimate. Plenty of character.",
+      "next": "c-room"
+    },
+    {
+      "id": "c-room",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Why did the last tenant leave?",
+          "next": "r-tenant"
+        },
+        {
+          "text": "Can I rent it?",
+          "next": "r-price-branch"
+        }
+      ]
+    },
+    {
+      "id": "r-tenant",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "He moved on. Left his deposit with me for safekeeping.",
+      "next": "c-tenant"
+    },
+    {
+      "id": "c-tenant",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Are you going to give it back?",
+          "next": "r-deposit"
+        },
+        {
+          "text": "Can I rent the room?",
+          "next": "r-price-branch"
+        }
+      ]
+    },
+    {
+      "id": "r-deposit",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "If he ever remembers my phone number, absolutely.",
+      "next": "start"
+    },
+    {
+      "id": "r-price-branch",
+      "type": "branch",
+      "if": [
+        {
+          "goal": "hired"
+        }
+      ],
+      "then": "r-rent-yes",
+      "else": "r-price-no-job"
+    },
+    {
+      "id": "r-price-no-job",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "Fifty a week, and proof of a steady job. I love artists, kid, I just love getting paid more.",
+      "next": "a-need-job"
+    },
+    {
+      "id": "a-need-job",
+      "type": "action",
+      "effects": [
+        {
+          "addGoal": "get-job"
+        }
+      ],
+      "next": "start"
+    },
+    {
+      "id": "r-rent-yes",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "A steady wage? Music to my ears. Call me Rent-chie — here's the Gutter Lane key, and first week comes straight out of your bar shift.",
+      "next": "a-rent-yes"
+    },
+    {
+      "id": "a-rent-yes",
+      "type": "action",
+      "effects": [
+        {
+          "give": "gutter-lane-key"
+        },
+        {
+          "set": "room-rented",
+          "to": true
+        },
+        {
+          "reachGoal": "get-address"
+        },
+        {
+          "sound": "sfx/pickup"
+        }
+      ],
+      "next": null
+    },
+    {
+      "id": "r-boiler",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "That's how you know it's still working, kid. And I charge extra for percussion.",
+      "next": "start"
+    },
+    {
+      "id": "r-after-rent",
+      "type": "line",
+      "speaker": "landlord",
+      "text": "All signed and sealed, kid. Rent's due Fridays, and don't touch the boiler.",
+      "next": "start"
+    }
+  ]
+}

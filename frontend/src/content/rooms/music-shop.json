@@ -325,6 +325,19 @@
         },
         {
           "verb": "talk",
+          "when": [
+            {
+              "act": "1"
+            }
+          ],
+          "effects": [
+            {
+              "converse": "shop-owner-act1"
+            }
+          ]
+        },
+        {
+          "verb": "talk",
           "effects": [
             {
               "talk": "shop-owner"

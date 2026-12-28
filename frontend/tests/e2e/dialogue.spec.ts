@@ -4,13 +4,15 @@ import {
   arrive,
   clickHotspot,
   content,
+  continueGame,
   conversation,
   enterPub,
   game,
   inventoryItem,
   lookFor,
+  pick,
   playerPosition,
-  skipCrowsExplaining,
+  seedSave,
   startOutsidePub,
   talkTo,
   stubDialogue,
@@ -150,65 +152,69 @@ test('Typing a reply', async ({ page }) => {
 test('Talking to the beetroot cop', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
-  // Requirement: Act 1 conversations. The beetroot cop in the coach station is a character to
-  // talk to, whose brief depends on whether the cat has a map: the game tells the backend what
-  // the cat carries (backend/tests/test_dialogue.py has the brief).
-  // The Arrival cutscene plus two waits on the coach station's sculpted model: a tight fit for
-  // the default timeout on the CI runner's slower, shared CPU.
+  // Requirement: Act 1 conversations. Asked where the musicians go, the beetroot cop in the coach
+  // station names The Three Crows, and only ever shows the way on a map: with none, he sends the
+  // cat to the stand (tests/e2e/triggers.spec.ts has him mark one). A written chat, no AI turn in it.
+  test.setTimeout(120_000);
+  let turns = 0;
+  await stubDialogue(page, () => {
+    turns += 1;
+    return reply('Move along.');
+  });
+  await seedSave(page, { room: content.coachStation, act: '1', goals: ['arrival'], addedGoals: ['become-star'], stats: content.newStats, flags: { arrived: true } });
+  await continueGame(page);
+  await talkTo(page, content.cop);
+  await expect(conversation(page)).toHaveAccessibleName(content.cop, { timeout: 30_000 });
+  await pick(page, /where do the musicians play/i);
+  await expect(conversation(page)).toContainText('The Three Crows. Pub up the road.');
+  await pick(page, /show me how to get to The Three Crows/i);
+  await pick(page, /you work right here/i);
+  await expect(conversation(page)).toContainText("Grab a free map from the stand by the exit and I'll mark it.");
+  await pick(page, /move along/i);
+  await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
+  expect(turns).toBe(0);
+});
+
+test('What a turn tells of the game', async ({ page }) => {
+  // The close-up is drawn in software WebGL in CI: slower frames.
+  test.slow();
+  // Requirement: The game in words. The game tells the backend what the cat carries, the goals
+  // reached, the triggers fired and the story in words: Tina Turnip, waiting in the coach station.
   test.setTimeout(120_000);
   const asked: unknown[] = [];
   await stubDialogue(page, (body) => {
     asked.push(body);
-    return reply('The music lot go to The Three Crows, the pub up the road.');
+    return reply('Simply the best coach stop in town.');
   });
   await arrive(page);
-  await clickHotspot(page, content.cop);
-  await expect(conversation(page)).toHaveAccessibleName(content.cop);
-  await expect(conversation(page)).toContainText('The Three Crows');
+  await talkTo(page, /^tina turnip$/i);
+  await expect(conversation(page)).toContainText('Simply the best', { timeout: 30_000 });
   await conversation(page).getByRole('button', { name: 'Leave' }).click();
   await clickHotspot(page, content.mapStand);
   await expect(inventoryItem(page, content.mapItem)).toBeAttached();
-  // With an unmarked map, talking to him opens his conversation too: he marks it only once it is
-  // handed over, by his trigger (tests/e2e/triggers.spec.ts).
-  await clickHotspot(page, content.cop);
-  await expect(conversation(page)).toBeVisible({ timeout: 20_000 });
+  await talkTo(page, /^tina turnip$/i);
+  await expect(conversation(page)).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => asked).toHaveLength(2);
-  // Also the goals shown, the triggers fired and the story in words (dialogue spec, "The game in words").
+  const state = {
+    act: '1',
+    flags: { arrived: true, coach: 'gone' },
+    gathered: [],
+    // The goals of the acts before Act 1 on its path count as reached (#479).
+    goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
+    stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
+    visited: ['coach-station'],
+    world: 'street',
+  };
+  const turn = { game: null, character: 'tina-turnip', reply: null };
   expect(asked).toMatchObject([
+    { ...turn, carrying: ['broken-guitar'], state: { ...state, carrying: ['broken-guitar'], picked_up: [] } },
     {
-      game: null,
-      character: 'cop',
-      reply: null,
-      carrying: ['broken-guitar'],
-      state: {
-        act: '1',
-        carrying: ['broken-guitar'],
-        flags: { arrived: true, coach: 'gone' },
-        gathered: [],
-        // The goals of the acts before Act 1 on its path count as reached (#479).
-        goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
-        picked_up: [],
-        stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
-        visited: ['coach-station'],
-        world: 'street',
-      },
-    },
-    {
-      game: null,
-      character: 'cop',
-      reply: null,
+      ...turn,
       carrying: ['broken-guitar', 'map'],
       state: {
-        act: '1',
+        ...state,
         carrying: ['broken-guitar', 'map'],
-        flags: { arrived: true, coach: 'gone' },
-        gathered: [],
-        // The goals of the acts before Act 1 on its path count as reached (#479).
-        goals: ['arrive-punland', 'ask-around', 'reach-crows', 'arrival'],
         picked_up: ['map'],
-        stats: { followers: 0, instruments: 1, musicians: 0, practice: 0 },
-        visited: ['coach-station'],
-        world: 'street',
         fired: [],
         story: { carrying: ['Broken guitar', 'Map'] },
       },
@@ -220,30 +226,28 @@ test('Talking to the beetroot cop', async ({ page }) => {
 test('Talking to a crow', async ({ page }) => {
   // The close-up is drawn in software WebGL in CI: slower frames.
   test.slow();
-  // Requirement: Act 1 conversations. Each of the three crows behind the bar is a character to
-  // talk to, and one of them is Sheryl Caw. The first talk with any of them goes straight into the
-  // conversation, where that crow explains that all three must agree and each asks for its own
-  // condition (triggers, tests/e2e/triggers.spec.ts).
+  // Requirement: Act 1 conversations. Each of the three crows is a character to talk to, and one
+  // of them is Sheryl Caw. The first one asked how playing here works explains that all three must
+  // agree; the others are then asked for their yes.
   // Three full conversations in one test, the most of any test here: a
   // tight fit for the default timeout on the CI runner's slower, shared CPU, with the pub walked from one end to the other between them.
   test.setTimeout(300_000);
-  const asked: string[] = [];
-  await stubDialogue(page, (body) => {
-    asked.push(body.character);
-    return reply('Caw?');
-  });
   await startOutsidePub(page);
   await enterPub(page);
-  for (const crow of [content.sherylCaw, content.secondCrow, content.thirdCrow]) {
+  for (const [crow, ask, answer, goodbye] of [
+    [content.sherylCaw, /I'd like to play here/i, 'All three of us have to say yes', /leave you to your drink/i],
+    [content.secondCrow, /what do I need to do to get your yes/i, 'Bring me an original song', /leave you to your gloom/i],
+    [content.thirdCrow, /what do I need to do to get your yes/i, 'you need to be a proper local', /get back to your stool/i],
+  ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
-    if (crow === content.sherylCaw) await skipCrowsExplaining(page);
-    await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
-    await conversation(page).getByRole('button', { name: 'Leave' }).click();
-    await expect(conversation(page)).toBeHidden();
+    await pick(page, ask);
+    await expect(conversation(page)).toContainText(answer, { timeout: 15_000 });
+    await pick(page, /^\d*\W*(got it|I'll bring you one|I'll find someone)/i);
+    await pick(page, goodbye);
+    await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }
-  expect(asked).toEqual(['sheryl-caw', 'second-crow', 'third-crow']);
 });
 
 test('Only the conversation is played while it is open', async ({ page }) => {
@@ -251,7 +255,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   test.slow();
   test.setTimeout(180_000);
   // Requirement: Leaving and failure. While a conversation is open, a click on another
-  // character, or anywhere else in the room, does nothing: only the conversation and Leave are
+  // character, or anywhere else in the room, does nothing: only the conversation is
   // played, until the player leaves.
   const asked: string[] = [];
   await stubDialogue(page, (body) => {
@@ -267,9 +271,8 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect.poll(() => vivienne.boundingBox()).not.toBeNull();
   const box = (await vivienne.boundingBox())!;
   await talkTo(page, content.sherylCaw);
-  await skipCrowsExplaining(page);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
-  await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 45_000 });
+  await expect(conversation(page).getByRole('button', { name: /leave you to your drink/i })).toBeVisible({ timeout: 15_000 });
   const closeUp = await game(page).getAttribute('data-close-up');
   expect(closeUp).toBe('sheryl-caw');
   const at = await playerPosition(page);
@@ -285,10 +288,10 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
   await expect(game(page)).toHaveAttribute('data-close-up', closeUp!);
   expect(await playerPosition(page)).toEqual(at);
-  expect(asked).toEqual(['sheryl-caw']);
+  expect(asked).toEqual([]);
 
-  // Leave gives the room back: Vivienne can be talked to now.
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  // Leaving gives the room back: Vivienne can be talked to now.
+  await pick(page, /leave you to your drink/i);
   await expect(conversation(page)).toBeHidden();
   await expect(game(page)).toHaveAttribute('data-close-up', '', { timeout: 15_000 });
   await expect(page.locator('.hotspots')).not.toHaveAttribute('inert');
@@ -299,7 +302,7 @@ test('Only the conversation is played while it is open', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(conversation(page)).toHaveAccessibleName(/vivienne vulpes|grey fox/i);
   await expect(conversation(page)).toContainText('Caw?', { timeout: 15_000 });
-  expect(asked).toEqual(['sheryl-caw', 'pub-patron-grey-fox']);
+  expect(asked).toEqual(['pub-patron-grey-fox']);
 });
 
 test('The bartender with the AI unavailable', async ({ page }) => {

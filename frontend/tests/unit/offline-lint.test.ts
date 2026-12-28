@@ -45,6 +45,9 @@ describe('offline navigability linter (validateOfflineNavigability)', () => {
     for (const cid of ['sheryl-caw', 'second-crow', 'third-crow']) {
       const t = content.characters[cid]!.triggers!.find((tr) => tr.id === 'explained-rules')!;
       delete t.ask;
+      // Nor by their written chats.
+      content.rooms.pub!.hotspots.find((h) => h.id === cid)!.interactions = [];
+      for (const id of Object.keys(content.conversations)) if (content.conversations[id]!.character === cid) delete (content.conversations as Record<string, unknown>)[id];
     }
 
     const issues = validateOfflineNavigability(content);

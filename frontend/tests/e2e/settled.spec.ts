@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { content, continueGame, conversation, game, holdItem, hotspot, seedSave, stubDialogue, talkTo } from './play';
+import { content, continueGame, conversation, game, holdItem, hotspot, pick, seedSave, skipLines, stubDialogue, talkTo } from './play';
 
 // Acceptance tests for openspec/specs/dialogue/spec.md, "What is settled stays settled": once the
 // cat has what he came to a character for, every turn tells the backend that the trigger is spent,
@@ -25,7 +25,7 @@ const YES = 'sheryl-caw/saw-working-guitar';
 
 test("Sheryl's yes without the AI is spent in her next conversation", async ({ page }) => {
   // Requirement: What is settled stays settled. The mended guitar used on Sheryl Caw (no AI)
-  // reaches her goal without her trigger firing; talking to her afterwards, the game sends it as spent.
+  // reaches her goal without her trigger firing; talking to her afterwards, nobody asks for it again.
   test.setTimeout(90_000);
   const sent = await recording(page);
   await seedSave(page, {
@@ -39,10 +39,12 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
     inventory: { items: ['guitar', 'map'], pickedUp: ['map'] },
   });
   await continueGame(page);
+  // Her Act 1 chat is a written one: her question is there until her yes, and then it is settled.
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
-  await expect.poll(() => sent.at(-1)?.state?.pending).toContain(YES);
-  await conversation(page).getByRole('button', { name: 'Leave' }).click();
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page).getByRole('button', { name: /my guitar's fixed/i })).toBeVisible();
+  await pick(page, /leave you to your drink/i);
+  await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
 
   // By Sheryl's hotspot button and Enter, not a click on the canvas: Dolly serving the tables can
   // walk between the pointer and Sheryl just as the click lands, and the guitar goes to her instead.
@@ -50,10 +52,15 @@ test("Sheryl's yes without the AI is spent in her next conversation", async ({ p
   await hotspot(page, content.sherylCaw).focus();
   await page.keyboard.press('Enter');
   await expect(game(page)).toHaveAttribute('data-say', /guitar that works/i, { timeout: 15_000 });
+  await skipLines(page);
   await talkTo(page, content.sherylCaw);
-  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw);
-  await expect.poll(() => sent.at(-1)?.state?.spent).toContain(YES);
-  expect(sent.at(-1)?.state?.pending ?? []).not.toContain(YES);
+  await expect(conversation(page)).toHaveAccessibleName(content.sherylCaw, { timeout: 30_000 });
+  await expect(conversation(page).getByRole('button', { name: /I've got your vote/i })).toBeVisible();
+  await expect(conversation(page).getByRole('button', { name: /my guitar's fixed|get your yes/i })).toHaveCount(0);
+  await pick(page, /I've got your vote/i);
+  await expect(conversation(page)).toContainText("You've got my yes, darling.");
+  // What the backend is told of it is what an Act 2 talk with her sends (below).
+  expect(sent).toEqual([]);
 });
 
 test("In Act 2, Sheryl's yes is still spent", async ({ page }) => {

@@ -1,0 +1,383 @@
+{
+  "id": "sheryl-caw-act1",
+  "character": "sheryl-caw",
+  "entry": "start",
+  "nodes": [
+    {
+      "id": "start",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I'd like to play here. How does it work?",
+          "when": [
+            {
+              "not": {
+                "flag": "crows-explained"
+              }
+            }
+          ],
+          "next": "rules-1"
+        },
+        {
+          "text": "My guitar's fixed. Want to hear it?",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            }
+          ],
+          "next": "show-working"
+        },
+        {
+          "text": "What do I need to do to get your yes?",
+          "when": [
+            {
+              "flag": "crows-explained"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            },
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "You look like you've been on a few stages yourself.",
+          "next": "swan-1"
+        },
+        {
+          "text": "That's a lot of pearls for a pub.",
+          "next": "pearls-1"
+        },
+        {
+          "text": "Excuse me, are you a long-standing citizen?",
+          "when": [
+            {
+              "shown": "lives-here"
+            },
+            {
+              "not": {
+                "goal": "lives-here"
+              }
+            }
+          ],
+          "next": "long-standing-1"
+        },
+        {
+          "text": "So I've got your vote?",
+          "when": [
+            {
+              "goal": "working-guitar"
+            }
+          ],
+          "next": "after-yes"
+        },
+        {
+          "text": "I'll leave you to your drink.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "rules-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "All three of us have to say yes, darling: me, Sheryl Caw, my gloomy brother Edgar Allan Caw, and Russell Caw.",
+      "next": "rules-action"
+    },
+    {
+      "id": "rules-action",
+      "type": "action",
+      "effects": [
+        {
+          "set": "talked-sheryl-caw",
+          "to": true
+        },
+        {
+          "set": "crows-explained",
+          "to": true
+        },
+        {
+          "reachGoal": "meet-crows"
+        },
+        {
+          "learn": "mem-crows"
+        }
+      ],
+      "next": "rules-c1"
+    },
+    {
+      "id": "rules-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Which of you is the toughest judge?",
+          "next": "rules-2"
+        },
+        {
+          "text": "What do you want from me?",
+          "when": [
+            {
+              "not": {
+                "has": "guitar"
+              }
+            }
+          ],
+          "next": "ask-vote-branch"
+        },
+        {
+          "text": "Want to hear my guitar?",
+          "when": [
+            {
+              "has": "guitar"
+            },
+            {
+              "not": {
+                "goal": "working-guitar"
+              }
+            }
+          ],
+          "next": "show-working"
+        },
+        {
+          "text": "Got it.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "rules-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Me, obviously. The boys think they have standards; I actually have taste.",
+      "next": "start"
+    },
+    {
+      "id": "ask-vote-branch",
+      "type": "branch",
+      "if": [
+        {
+          "has": "broken-guitar"
+        },
+        {
+          "not": {
+            "shown": "fix-guitar"
+          }
+        }
+      ],
+      "then": "saw-broken-1",
+      "else": "ask-vote-already"
+    },
+    {
+      "id": "saw-broken-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Darling, that guitar is in pieces. Sheryl Caw doesn't book firewood.",
+      "next": "saw-broken-action"
+    },
+    {
+      "id": "saw-broken-action",
+      "type": "action",
+      "effects": [
+        {
+          "addGoal": "fix-guitar"
+        }
+      ],
+      "next": "saw-broken-c1"
+    },
+    {
+      "id": "saw-broken-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "It's got character.",
+          "next": "saw-broken-2"
+        },
+        {
+          "text": "I'll get it fixed.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "saw-broken-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "So does a barn door, sweetie, and I'm not putting one on my stage. Come back when it plays.",
+      "next": "start"
+    },
+    {
+      "id": "ask-vote-already",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "A working guitar, darling. Not a promise, not a receipt — bring it here and let me see it.",
+      "next": "start"
+    },
+    {
+      "id": "show-working",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Now that's a proper guitar. Caw! You've got Sheryl Caw's yes.",
+      "next": "show-working-action"
+    },
+    {
+      "id": "show-working-action",
+      "type": "action",
+      "effects": [
+        {
+          "sound": "sfx/crowd-clap"
+        },
+        {
+          "reachGoal": "working-guitar"
+        }
+      ],
+      "next": "show-working-c1"
+    },
+    {
+      "id": "show-working-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Thank you!",
+          "next": "show-working-2"
+        },
+        {
+          "text": "I'll talk to the others.",
+          "next": null
+        }
+      ]
+    },
+    {
+      "id": "show-working-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Just remember who spotted you first when the posters go up, sweetie.",
+      "next": "start"
+    },
+    {
+      "id": "swan-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Only the big clubs, darling. I prefer to let the young ones have the spotlight now.",
+      "next": "swan-c1"
+    },
+    {
+      "id": "swan-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Who did you sing with?",
+          "next": "swan-2"
+        },
+        {
+          "text": "Very generous of you.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "swan-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "A very famous swan. I don't like to name-drop.",
+      "next": "swan-c2"
+    },
+    {
+      "id": "swan-c2",
+      "type": "choice",
+      "options": [
+        {
+          "text": "Did you sing lead?",
+          "next": "swan-3"
+        },
+        {
+          "text": "Fair enough.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "swan-3",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Backing vocals, sweetie, though everybody in the front row was looking at me.",
+      "next": "start"
+    },
+    {
+      "id": "pearls-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Oh, these old things? I barely notice them.",
+      "next": "pearls-c1"
+    },
+    {
+      "id": "pearls-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "You're polishing them right now.",
+          "next": "pearls-2"
+        },
+        {
+          "text": "They suit you.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "pearls-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "The pub lighting is a crime, darling. Something in here has to carry the room.",
+      "next": "start"
+    },
+    {
+      "id": "long-standing-1",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Darling, I've been sitting in this chair all evening. My ankles are not for standing.",
+      "next": "long-standing-c1"
+    },
+    {
+      "id": "long-standing-c1",
+      "type": "choice",
+      "options": [
+        {
+          "text": "I meant someone who's been in Punland a long time.",
+          "next": "long-standing-2"
+        },
+        {
+          "text": "Never mind.",
+          "next": "start"
+        }
+      ]
+    },
+    {
+      "id": "long-standing-2",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "Flattery won't age me, sweetie. Ask someone who doesn't moisturise.",
+      "next": "start"
+    },
+    {
+      "id": "after-yes",
+      "type": "line",
+      "speaker": "sheryl-caw",
+      "text": "You've got my yes, darling. Don't make me regret having good taste.",
+      "next": "start"
+    }
+  ]
+}

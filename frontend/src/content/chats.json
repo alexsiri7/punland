@@ -3666,6 +3666,41 @@
             "reply": "Oh, he's at his usual snail's pace, but he's my favourite, so don't tell the others."
           }
         ]
+      },
+      {
+        "id": "act1-bug-walker",
+        "when": [
+          {
+            "not": {
+              "act": "3"
+            }
+          }
+        ],
+        "opening": "Keep your paws clear of the leads, love — six beetles and not one of them walks in a straight line.",
+        "topics": [
+          {
+            "ask": "Are you walking... beetles?",
+            "reply": "Professional bug-walker. Easier than dogs, harder to count."
+          },
+          {
+            "ask": "Do they ever get loose?",
+            "reply": "Only when somebody drops a crumb. Don't drop a crumb."
+          },
+          {
+            "ask": "Excuse me, are you a long-standing citizen?",
+            "reply": "Long-walking, love. Standing still means six tangled leads.",
+            "when": [
+              {
+                "shown": "lives-here"
+              },
+              {
+                "not": {
+                  "goal": "lives-here"
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "charli-d-emu-lio": [

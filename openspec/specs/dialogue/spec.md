@@ -106,6 +106,15 @@ A conversation SHALL be content: a graph of lines, choices, actions, branches an
 - WHEN a conversation reaches a branch
 - THEN it goes on one way while every condition holds and the other way otherwise
 
+#### Scenario: A reply that takes the player elsewhere
+- GIVEN a conversation in the chat window whose action takes the player to another room, as the last crow's yes leads down to the show
+- WHEN it plays
+- THEN the conversation ends there, and the new room's own cutscene plays without it
+
+#### Scenario: An item shown to open a written conversation
+- WHEN the player shows an item nothing takes to a character whose conversation is written
+- THEN the conversation opens on its replies, and the item isn't held up again in a later talk
+
 #### Scenario: Handing over to improv
 - WHEN a conversation reaches an improv node
 - THEN the character's improvised conversation opens, with its brief and triggers
@@ -527,31 +536,10 @@ The `says` lines that hold SHALL count towards the limit on how much of the game
 ### Requirement: Objectives and triggers
 A character MAY be told the player's objective and MAY have triggers: each an id, a condition in plain words it judges in the conversation, engine conditions, the effects it sets off, and optionally a line and an item. In a conversation the character SHALL be offered exactly its triggers whose conditions hold and that have not fired, and MAY set one off when it judges its condition met.
 
-#### Scenario: Sheryl turns the broken guitar down
-- GIVEN the player has asked Sheryl Caw to play, and she has asked to see the guitar
-- WHEN the player shows her the broken guitar
-- THEN she says it is broken and to come back with a properly fixed one, and the goal "Fix the guitar" appears
-
-#### Scenario: The cop marks the map once it is handed to him
-- GIVEN the cat has taken a free map, not marked yet, and asked the beetroot cop the way
-- WHEN the cop has asked for the map, never giving the way in words, and the cat hands it over in the conversation
-- THEN the cop marks The Three Crows on it, setting off his trigger, and the way out opens the map
-
-#### Scenario: The Mayor gives her approval
-- GIVEN the cat has no flat in Punland
-- WHEN he asks the Mayor for her approval
-- THEN she tells him to rent a flat and bring her the key to it, setting off her trigger, and the goal "Rent a room in Punland" appears
-- AND WHEN he later shows her the key to his flat
-- THEN she gives him her official seal of approval, setting off her other trigger, and the goal of getting a long-standing Punlander's approval is reached
-
-#### Scenario: Mr P. Ano mends the guitar
-- GIVEN the cat has asked Mr P. Ano, the music shop's owner, to fix his broken guitar
-- WHEN he hands it over in the conversation
-- THEN Mr P. Ano takes it in for a repair ticket and says it needs a string, setting off his trigger
-- AND WHEN the cat later hands him the Mayor's hair
-- THEN he strings the guitar with it, setting off his next trigger, and says it is twenty to collect
-- AND WHEN the cat pays him
-- THEN he hands the guitar back, mended, setting off his last one, and "Fix the guitar" is reached
+#### Scenario: Ordering a Milktini
+- GIVEN the player is talking to the bartender
+- WHEN the player asks her for a glass of milk
+- THEN she pours one, setting off her trigger, and the cat carries a Milktini
 
 ### Requirement: Not yet
 While an unspent trigger's engine conditions do not hold, its first `notYet` text whose conditions hold SHALL be told to the character, so it refuses in character and never promises what the game won't do; the text describes what is needed, never the solution item or a number, and while it holds the character's objective remains open.
@@ -627,24 +615,49 @@ Using a trigger's item on its character SHALL set the trigger off too, the chara
 
 #### Scenario: The Mayor and Mr P. Ano without the AI
 - GIVEN the AI is unavailable
-- WHEN the player uses the broken guitar on the Mayor, or picks the question about her approval that the conversation offers
+- WHEN the player uses the broken guitar on the Mayor, or asks her in the conversation to vouch for him
 - THEN she asks for the key to a flat of the cat's own
 - AND WHEN the player uses that key on her, she gives the cat her approval
 - AND WHEN the player uses the broken guitar on Mr P. Ano, he takes it in for a repair ticket; WHEN the player uses the Mayor's hair on him, he strings the guitar with it, whether the cat left the guitar with him first or brought it with the hair; WHEN the player then pays him twenty, he hands it back, mended
 
 ### Requirement: Act 1 conversations
-The beetroot cop, the three crows, the bartender, the Mayor and Mr P. Ano SHALL be characters the cat can talk to. What they decide comes through their triggers.
+The beetroot cop, the three crows, the bartender, the Mayor, Mr P. Ano, Lionel Rent-chie, Gordon Ram-sey and Bob Marrow SHALL be characters the cat can talk to. In Act 1 all of them but the bartender SHALL have written conversations (graphs, "Conversations as graphs"), whose replies decide what they ask for and agree to; using an item on one of them SHALL still set off its trigger ("Triggers without the AI"). The bartender's decisions come through her triggers.
 
 #### Scenario: Talking to the beetroot cop
 - WHEN the player asks the beetroot cop in the coach station where the musicians go
 - THEN he names The Three Crows, but only ever shows the way on a map
 - AND only while the cat has no map, he tells him to grab one from the stand
-- AND talking never marks the map by itself: he marks it once it is handed to him (his trigger)
+- AND asked the way by a cat who carries a map, he marks The Three Crows on it, and the way out opens the map
 
 #### Scenario: Talking to a crow
 - WHEN the player talks to one of the three crows
 - THEN the conversation opens, and one crow is Sheryl Caw
-- AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks about playing there, that all three must agree, and names all three: a trigger each of them has (`explained-rules`), which only the first to explain sets off
+- AND until one of them has explained it, the crow he talks to tells him in the conversation, once he asks how playing there works, that all three must agree, and names all three; after that he is offered to ask what it takes to get the crow's yes instead
+
+#### Scenario: Sheryl turns the broken guitar down
+- GIVEN the cat carries the broken guitar
+- WHEN the player asks Sheryl Caw what it takes to get her yes
+- THEN she says it is in pieces and to come back when it plays, and the goal "Fix the guitar" appears
+
+#### Scenario: The Mayor gives her approval
+- GIVEN the cat has no flat in Punland
+- WHEN he asks the Mayor to vouch for him
+- THEN she asks for the key to a door of his own, and the goal "Rent a room in Punland" appears
+- AND WHEN he later tells her of his key to a room on Gutter Lane
+- THEN she gives him her gold seal, and the goal of getting a long-standing Punlander's approval is reached
+
+#### Scenario: Mr P. Ano mends the guitar
+- WHEN the player asks Mr P. Ano, the music shop's owner, to fix his broken guitar
+- THEN Mr P. Ano takes it in for a repair ticket and says it needs a string
+- AND WHEN the cat later brings him the Mayor's hair
+- THEN he strings the guitar with it and says it is twenty to collect
+- AND WHEN the cat pays him
+- THEN he hands the guitar back, mended, and "Fix the guitar" is reached
+
+#### Scenario: Asking Lionel for the room without a job
+- GIVEN the cat has no job
+- WHEN he asks Lionel Rent-chie whether he can rent the room
+- THEN Lionel wants proof of a steady job, and the goal of getting a job appears
 
 ### Requirement: The bartender's hints
 The bartender SHALL give what she knows a little at a time, and answer what the cat asks outright: the music shop once he needs a guitar string, and a job trial when he asks for work. She SHALL hire him only once its chores are done: connecting the Holding Pen's amps, cleaning its bathroom and passing Gordon Ram-sey's cooking test. Without the AI, the broken guitar used on her gets the music shop, and the conversation offers lines asking for the trial and the job.
@@ -687,8 +700,8 @@ The player SHALL be able to leave a conversation at any time, and if the AI is u
 - THEN the character gives a canned in-character line, the panel says why, and offers what the character can still do without the AI (Show, Say, Ask); otherwise the conversation ends without breaking the game (see "Never silent while a character holds what you need")
 
 #### Scenario: The beetroot cop with the AI unavailable
-- WHEN the AI cannot be reached and the player talks to the beetroot cop
-- THEN he gives a canned line in character that gives no directions: the way to The Three Crows is something he only shows on a map
+- WHEN the AI cannot be reached and the player talks to the beetroot cop in Act 1
+- THEN nothing changes: his conversation is a written one
 
 #### Scenario: The bartender with the AI unavailable
 - WHEN the AI cannot be reached and the player talks to the bartender
