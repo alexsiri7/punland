@@ -887,7 +887,7 @@ In a written chat with more to offer than fits, questions that several townsfolk
 - THEN one of the replies offered is about the fox going into the Co-op
 
 ### Requirement: One question, offered once
-A written chat SHALL NOT offer two replies that ask the same, as a reply or as a button, and once one of them is asked SHALL NOT offer the others until a new conversation. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. A topic that gives something SHALL never be left out for this. A topic whose reply tells again, in other words, what the character told already in the conversation SHALL NOT be offered in it, nor in a later one while there is something new to ask.
+A written chat SHALL NOT offer two replies that ask the same, as a reply or as a button, and once one of them is asked SHALL NOT offer the others until a new conversation. The story's own question SHALL be the one kept, else a topic that gives something, else the one of the most particular stage. A topic that gives something SHALL never be left out for this.
 
 #### Scenario: What asks the same
 - GIVEN two replies in other words
@@ -900,6 +900,15 @@ A written chat SHALL NOT offer two replies that ask the same, as a reply or as a
 - WHEN the player talks to him
 - THEN only the objective's question is offered
 - AND once he has answered it, the other is not offered either
+
+### Requirement: One story, told once
+In a written chat, a topic whose reply tells again, in other words, what the character told already in the conversation SHALL NOT be offered in it, nor in a later one while there is something new to ask. A topic that gives something SHALL never be left out for this.
+
+#### Scenario: The same story under another question
+- GIVEN a character has two topics whose replies tell the same story in other words, and a third that tells something else
+- WHEN the player asks one of the two
+- THEN the other is not offered again in that conversation, and the third is
+- AND in the next conversation neither of the two is offered while the third has not been asked
 
 ### Requirement: Everyone's pronouns
 A character MAY have `pronouns` (`he`, `she` or `they`, schema 1.87). A character's conversation SHALL be told the pronouns of every other character its prompt mentions (by name, first name or role), and the cat's, so it never guesses anyone's gender.
