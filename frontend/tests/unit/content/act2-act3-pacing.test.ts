@@ -193,7 +193,9 @@ describe('Act 3 fixes: detectives opening and 2-interview cap', () => {
     // Bark's launch is a post's message (a caption), the player's reaction a line.
     const lines = events.flatMap((e) => (e.type === 'said' || e.type === 'captioned' ? [e.type === 'said' ? e.line : e.text] : []));
     expect(state.goals).toContain('find-out');
-    const news = having(hotspotIn(content, 'timeline', 'stories').interactions, { give: 'launch-flyer' });
+    // The red stain is already seen here, so the news that doesn't repeat it plays.
+    const seenStain = hotspotIn(content, 'timeline', 'stories').interactions.filter((i) => i.when?.some((w) => 'flag' in w && w.flag === 'news-blood'));
+    const news = having(seenStain, { give: 'launch-flyer' });
     expect(news.effects.some((e) => 'caption' in e)).toBe(true);
     expect(lines.slice(0, linesOf(news).length)).toEqual(linesOf(news));
   });

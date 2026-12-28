@@ -1,8 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { loadContent } from '../../src/content';
-import { type FloorPoint, type GameState, newGame } from '../../src/domain';
-import { apply } from '../../src/rules';
+import { loadContent } from '../../../src/content';
+import { type FloorPoint, type GameState, newGame } from '../../../src/domain';
+import { apply } from '../../../src/rules';
 
 // Scenes spec, "Walking": a click off the floor walks to the nearest point of it. Such a point,
 // measured in the walk space and back, lands a hair past the floor's edge: the walk must still end
