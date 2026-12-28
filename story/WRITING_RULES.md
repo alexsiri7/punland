@@ -1,6 +1,6 @@
 # Punland Writing, Comedy & Puzzle Rules
 
-Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these seven rules.
+Every player-facing string in Punland — room descriptions, hotspot interactions, item text, scripted chats, AI character briefs/triggers, knowledge entries, and act narration — must follow these eight rules.
 
 ---
 
@@ -89,6 +89,47 @@ Whenever a door, map, world-switch, or action is blocked to protect story flow o
 
 ---
 
+## 8. Monkey Island conversations (banter, not transactions)
+
+Conversations are comedy scenes first, information delivery second. Players should click dialogue options because they want to hear what happens next, not because they are filling out a quest form.
+
+- **Never transactional:** Never turn greetings or dialogue topics into quest checklists (*"To get X, go do A, B, and C"*). Let useful clues fall out sideways while characters argue, complain, or pursue their own fixations.
+  - **Before:** *"If you want the gig, you need a working guitar, a band, and the crows' approval. Ask me about each one."*
+  - **After:** *"You're on the bill when the three crows stop glaring at you. Good luck — Edgar hasn't blinked since Tuesday."*
+- **Include a pure-laugh option:** Give Paws at least one *"click it just for the laugh"* option per NPC — a deadpan literal question, an earnest misunderstanding, or a sideways jab that earns a genuine comedic turn even when it doesn't advance a puzzle.
+- **Give every NPC an Inflexible Comic Perspective (John Vorhaus):** Each character has **one** specific delusion, obsession, or professional blind spot they apply to *everything* with 100% sincerity — whether Paws asks about a gig, a missing item, or the weather.
+
+---
+
+## Comedy Craft Toolkit
+
+Use these mechanics when drafting and editing dialogue, hotspot descriptions, and item reactions:
+
+### 1. Setup → Assumption → Shatter (Greg Dean)
+Every real joke leads the listener into a normal **First Story** (the obvious assumption), then logically reinterprets the same premise into a surprising **Second Story** (the shatter). Cut *"random quirky"* lines that are weird for weirdness's sake with no logical turn.
+
+- **Weak (random quirky):** *"I keep a spoon in my pocket because Tuesdays smell purple."* (No assumption, no logical reinterpretation.)
+- **Strong (Setup → Shatter):** *"I've been playing this pub for ten years. One of these nights they'll let me plug in."* (First Story: seasoned headliner → Second Story: ignored amateur.)
+
+### 2. Core Funny Filters (Scott Dikkers)
+When a beat feels flat, run it through one of four reliable filters:
+
+- **Misplaced Focus:** Obsess over a trivial detail while ignoring the obvious elephant in the room (e.g., complaining about a crooked napkin while a literal horse runs a town council meeting).
+- **Anachronistic Mundanity:** Treat absurd Punland realities with deadpan corporate, bureaucratic, or customer-service seriousness (forms in triplicate, union breaks, HR policy).
+- **Rule of Three:** Establish a clear pattern in beats 1 and 2, then shatter it logically on beat 3.
+- **Irony:** Say or frame the opposite of what the situation actually proves, delivered completely straight-faced.
+
+### 3. Inflexible Comic Perspective (John Vorhaus)
+Before writing an NPC's lines, name their single unwavering obsession in one phrase (e.g., *"everything is a health-code violation"*, *"every visitor is an unpaid roadie"*). Filter every reply through that lens with zero self-awareness.
+
+### 4. Clown Brain → Editor Brain
+Write in two separate passes:
+
+1. **Clown Brain (draft):** Generate 3–4 different comedic angles per beat using the filters above. Don't self-censor yet.
+2. **Editor Brain (cut):** Kill anything that is merely "quirky," wordy, or transactional. Keep only the single tightest line with a clean comedic turn.
+
+---
+
 ## Quick Audit Checklist
 
 1. **Deadpan?** Any italicized pun, wink, or self-explanation?
@@ -98,3 +139,4 @@ Whenever a door, map, world-switch, or action is blocked to protect story flow o
 5. **Punchy?** 1–2 sentences max, no exposition dump or checklist?
 6. **No spoilers & coherent lore?** No "go to X / check Y / talk to Z" hand-holding, and consistent with Punland's world?
 7. **In-character blockers?** Do refusals and locked exits sound like Paws's own impulse, not the game enforcing a rule?
+8. **Monkey Island banter?** Does every NPC have one inflexible comic perspective, at least one pure-laugh option, sideways clues instead of checklists, and real Setup → Shatter turns (not random quirkiness)?
