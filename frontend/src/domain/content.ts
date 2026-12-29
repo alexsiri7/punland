@@ -97,7 +97,28 @@ export interface Content {
    * games dev mode offers on the title screen, in the file's order; none without one.
    */
   presets?: readonly Preset[];
+  /**
+   * Conditional `when` clauses from each character's sheet, without prose (content/sheets.json or
+   * derived from a bundle's `characters/*.json`, #547).
+   */
+  sheets?: Readonly<Record<string, SheetConditions>>;
 }
+
+/** The conditional text lists on a character sheet whose `when` clauses the engine evaluates (#547). */
+export const SHEET_CONDITION_LISTS = [
+  "situation",
+  "knowsText",
+  "mustNotReveal",
+  "must_say",
+  "goals",
+  "brief",
+] as const;
+export type SheetConditionList = (typeof SHEET_CONDITION_LISTS)[number];
+
+/** The `when` conditions of a character sheet's conditional lines, without prose (#547). */
+export type SheetConditions = Partial<
+  Record<SheetConditionList, readonly (readonly Condition[])[]>
+>;
 
 /**
  * A playtest preset: a ready-made game to start from, on the dev site and in local builds, like a

@@ -1,0 +1,31 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "situation": [
+      "2c09dc34"
+    ],
+    "knowsText": [
+      "2c09dc34"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "19c2ae6e",
+      "ec557ded"
+    ],
+    "triggers": [
+      {
+        "id": "explained-rules",
+        "state": "open"
+      },
+      {
+        "id": "asked-for-song",
+        "state": "open"
+      }
+    ]
+  },
+  "not_yet": {}
+}

@@ -36,6 +36,7 @@ from .loader import (
     default_content_dir,
     default_evals_dir,
     load_cases,
+    write_eval_states,
 )
 from .report import report_to_json, report_to_markdown, transcript_markdown
 from .runner import (
@@ -62,6 +63,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--dry-run",
         action="store_true",
         help="Validate all eval cases (including song cases) without calling the model.",
+    )
+    parser.add_argument(
+        "--write-states",
+        action="store_true",
+        help="Write each dialogue eval case's YAML state into evals/plans.json for vitest.",
     )
     parser.add_argument(
         "--filter",
@@ -221,6 +227,19 @@ def main(
         return 2
 
     evals_dir = args.evals_dir if args.evals_dir is not None else default_evals_dir()
+    if args.write_states:
+        try:
+            plans_path = write_eval_states(evals_dir)
+        except EvalLoadError as exc:
+            print(
+                f"punland-evals: failed to write states ({len(exc.errors)} error(s)):",
+                file=sys.stderr,
+            )
+            for err in exc.errors:
+                print(f"  - {err}", file=sys.stderr)
+            return 2
+        print(f"punland-evals: wrote states to {plans_path}")
+        return 0
     loaded_characters = characters if characters is not None else _load_eval_characters()
 
     try:

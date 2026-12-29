@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { type ContentFiles, loadContent, readContent, SUPPORTED_SCHEMA, validateContent } from '../../../src/content';
+import { type ContentFiles, loadContent, readContent, SHEETS_FILE, SUPPORTED_SCHEMA, validateContent } from '../../../src/content';
 import { sameConditions } from '../../../src/content/sheets';
+import { SHEET_CONDITION_LISTS } from '../../../src/domain';
 import { contentFiles } from './files';
 
 // Character sheet validation (#524): every packaged backend sheet's `when`s are parsed by
@@ -84,6 +85,45 @@ describe('packaged character sheets', () => {
         ).toBe(true);
       }
     }
+  });
+
+  it('matches frontend/src/content/sheets.json (regenerate with node scripts/story-sync.mjs --sheets)', () => {
+    const expected: Record<string, Record<string, unknown[]>> = {};
+    for (const path of Object.keys(packagedSheets).sort()) {
+      const id = path.replace(/^characters\/(.+)\.json$/, '$1');
+      const sheet = packagedSheets[path] as Json;
+      const conds: Record<string, unknown[]> = {};
+      for (const list of SHEET_CONDITION_LISTS) {
+        const entries = (sheet[list] ?? []) as { when?: unknown[] }[];
+        const whens = entries.map((e) => e.when ?? []).filter((w) => w.length > 0);
+        if (whens.length > 0) conds[list] = whens;
+      }
+      if (Object.keys(conds).length > 0) expected[id] = conds;
+    }
+    expect(
+      contentFiles[SHEETS_FILE],
+      'frontend/src/content/sheets.json is out of date; run `node scripts/story-sync.mjs --sheets`',
+    ).toEqual(expected);
+  });
+
+  it('validates content/sheets.json and lets characters/<id>.json override it', () => {
+    const bad = structuredClone(contentFiles) as Record<string, Json>;
+    bad[SHEETS_FILE] = {
+      ghost: { situation: [[{ act: '1' }]] },
+      cop: { bogusList: [[{ act: '1' }]], brief: [[{ has: 'no-such-item' }]] },
+    };
+    expect(validateContent(bad)).toEqual([
+      { file: SHEETS_FILE, field: 'ghost', message: '"ghost" is not a known character' },
+      { file: SHEETS_FILE, field: 'cop.bogusList', message: 'is not a sheet condition list' },
+      { file: SHEETS_FILE, field: 'cop.brief[0][0].has', message: '"no-such-item" is not a known item' },
+    ]);
+
+    const overridden = withEdit('characters/cop.json', (sheet) => {
+      sheet.situation = [{ when: [{ act: '2' }], text: 'Override.' }];
+    });
+    const res = readContent(overridden);
+    expect(res.issues).toEqual([]);
+    expect(res.content?.sheets?.cop?.situation).toEqual([[{ act: '2' }]]);
   });
 });
 

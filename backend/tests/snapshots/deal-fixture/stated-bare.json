@@ -1,0 +1,29 @@
+{
+  "when": "Deal `vouch` is stated with no holding `notYet` entry.",
+  "reply": "What did you need again?",
+  "facts": {
+    "carrying": [],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {},
+    "stats": {},
+    "act": "1",
+    "goals": [],
+    "visited": [],
+    "world": "street",
+    "shown": ["get-vouch"],
+    "fired": [],
+    "spent": [],
+    "pending": ["deal-fixture/vouch"],
+    "story": {"active": ["Get Tess's vouch"], "reached": [], "carrying": []},
+    "objectives": [{"id": "get-vouch", "name": "Get Tess's vouch"}],
+    "helps": ["get-vouch"],
+    "deals": {
+      "deal-fixture": [
+        {"id": "vouch", "state": "stated"},
+        {"id": "pass", "state": "hidden"}
+      ]
+    }
+  }
+}

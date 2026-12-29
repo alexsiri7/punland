@@ -1,0 +1,33 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "bde8f777",
+      "e29aba1d",
+      "1b5b3146",
+      "a94fbf4e"
+    ],
+    "situation": [
+      "ef9e0354"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "74e87e16",
+      "22e796a5",
+      "0f1ec39f"
+    ],
+    "triggers": [
+      {
+        "id": "mended-guitar",
+        "state": "notYet",
+        "not_yet": "741638a5"
+      }
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

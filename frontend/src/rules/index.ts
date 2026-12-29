@@ -28,6 +28,7 @@ export {
   seenBefore,
   MAX_WATCH_ROUNDS,
   offers,
+  toldKnowledge,
   triggerOf,
   triggersOf,
   type Placed,

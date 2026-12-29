@@ -1,0 +1,24 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "bde8f777",
+      "e29aba1d",
+      "1b5b3146",
+      "a94fbf4e"
+    ],
+    "situation": [
+      "ef9e0354"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "74d7c112"
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

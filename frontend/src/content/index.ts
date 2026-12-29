@@ -7,7 +7,10 @@ export { validateOfflineNavigability } from './offline';
 export { MANIFEST_FILE, type Manifest, readManifest, SUPPORTED_SCHEMA } from './manifest';
 export {
   type CharacterSheet,
+  readSheetConditions,
   SHEET_FILE,
+  sheetConditions,
+  SHEETS_FILE,
   type SheetBrief,
   type SheetGoal,
   type SheetKnowledge,

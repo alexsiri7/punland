@@ -1,0 +1,64 @@
+[
+  {
+    "when": [],
+    "id": "741638a5"
+  },
+  {
+    "when": [
+      {
+        "flag": "met"
+      }
+    ],
+    "id": "6002483b"
+  },
+  {
+    "when": [
+      {
+        "stat": "fame",
+        "atLeast": 10.0
+      }
+    ],
+    "id": "55dc8d45"
+  },
+  {
+    "when": [
+      {
+        "atLeast": 10,
+        "stat": "fame"
+      }
+    ],
+    "id": "55dc8d45"
+  },
+  {
+    "when": [
+      {
+        "any": [
+          {
+            "not": {
+              "has": "guitar"
+            }
+          },
+          {
+            "flag": "cafe-clé",
+            "is": "prêt"
+          }
+        ]
+      }
+    ],
+    "id": "1a333fa6"
+  },
+  {
+    "when": [
+      {
+        "flag": "cafe-clé",
+        "is": "prêt"
+      },
+      {
+        "rank": "charts",
+        "entry": "cat",
+        "atMost": 3
+      }
+    ],
+    "id": "e4686c61"
+  }
+]

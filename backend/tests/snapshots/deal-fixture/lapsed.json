@@ -1,0 +1,29 @@
+{
+  "when": "Act 1 is over and neither deal ever gave (`lapsed: true`).",
+  "reply": "Evening, Tess.",
+  "facts": {
+    "carrying": [],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {},
+    "stats": {},
+    "act": "2",
+    "goals": [],
+    "visited": [],
+    "world": "street",
+    "shown": [],
+    "fired": [],
+    "spent": ["deal-fixture/vouch", "deal-fixture/pass"],
+    "pending": [],
+    "story": {"active": [], "reached": [], "carrying": []},
+    "objectives": [],
+    "helps": [],
+    "deals": {
+      "deal-fixture": [
+        {"id": "vouch", "state": "done", "lapsed": true},
+        {"id": "pass", "state": "done", "lapsed": true}
+      ]
+    }
+  }
+}

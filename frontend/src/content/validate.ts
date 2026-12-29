@@ -129,6 +129,7 @@ import {
   type RoomId,
   type Routine,
   type RoutineSlot,
+  type SheetConditions,
   SEATED_CLIPS,
   type SeatedClip,
   SKILL_MAX,
@@ -176,7 +177,7 @@ import {
 } from "../domain";
 import { couldBothHold } from "./overlap";
 import { PROTAGONIST } from "./protagonist";
-import { readSheet, SHEET_FILE } from "./sheets";
+import { readSheet, readSheetConditions, SHEET_FILE, sheetConditions, SHEETS_FILE } from "./sheets";
 
 /**
  * Content checked as it loads (architecture spec, "Validated content"): the shapes of
@@ -624,11 +625,23 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       };
     },
   );
+  let sheets: Record<string, SheetConditions> | undefined =
+    files[SHEETS_FILE] !== undefined
+      ? readSheetConditions(
+          new Field(issues, SHEETS_FILE, "", files[SHEETS_FILE], warnings),
+          known,
+          conditions,
+        )
+      : undefined;
   for (const { id, field } of sheetFiles) {
     const character = Object.hasOwn(characters, id)
       ? characters[id]
       : undefined;
-    readSheet(field, id, character, known, conditions, readHints);
+    const parsed = readSheet(field, id, character, known, conditions, readHints);
+    sheets ??= {};
+    const conds = sheetConditions(parsed);
+    if (conds !== undefined) sheets[id] = conds;
+    else delete sheets[id];
   }
   const protagonist = {
     name: known.protagonist,
@@ -772,6 +785,7 @@ export function readContent(files: ContentFiles, { withSheets = false }: ReadOpt
       ...(routines !== undefined && { routines }),
       ...(chats !== undefined && { chats }),
       ...(presets !== undefined && { presets }),
+      ...(sheets !== undefined && { sheets }),
     }),
     issues: [],
     warnings,

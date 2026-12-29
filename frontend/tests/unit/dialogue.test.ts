@@ -149,4 +149,175 @@ describe('BackendDialogue', () => {
     expect(previews).toEqual([]);
     expect(result).toEqual(turn);
   });
+
+  it('retries once without unknown ids on a 400 with detail.unknown, and gives offline on a second 400', async () => {
+    const baseFacts = {
+      carrying: [],
+      picked_up: [],
+      gathered: [],
+      flags: {},
+      stats: {},
+      act: '1',
+      goals: [],
+      visited: [],
+      world: 'street',
+      shown: [],
+      fired: [],
+      spent: [],
+      pending: [],
+      story: { active: [], reached: [], carrying: [] },
+      deals: {
+        bartender: [
+          { id: 'vouch', state: 'stated' as const, not_yet: 'deadbeef' },
+          { id: 'gone-deal', state: 'unrevealed' as const },
+        ],
+      },
+      plan: {
+        says: ['aaaaaaaa', 'bbbbbbbb'],
+        situation: ['11111111', '22222222'],
+        triggers: [
+          { id: 'keep-me', state: 'open' as const },
+          { id: 'old-trig', state: 'open' as const },
+          { id: 'stale-ny', state: 'notYet' as const, not_yet: 'cafebabe' },
+        ],
+        hints: [
+          { id: 'goal-a', step: 0 },
+          { id: 'goal-b', step: 3 },
+        ],
+      },
+    };
+    const bodies: Record<string, unknown>[] = [];
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        if (bodies.length === 1) {
+          return new Response(
+            JSON.stringify({
+              detail: {
+                message: 'unknown ids',
+                unknown: {
+                  says: ['bbbbbbbb'],
+                  situation: ['22222222'],
+                  triggers: ['old-trig'],
+                  trigger_not_yet: ['stale-ny:cafebabe'],
+                  hints: ['goal-b:3'],
+                  deals: ['gone-deal'],
+                  deal_not_yet: ['vouch:deadbeef'],
+                },
+              },
+            }),
+            { status: 400 },
+          );
+        }
+        return new Response(JSON.stringify(turn), { status: 200 });
+      },
+    });
+    expect(await dialogue.turn('bartender', 'Hi.', [], baseFacts)).toEqual(turn);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[1]?.state).toMatchObject({
+      deals: { bartender: [{ id: 'vouch', state: 'stated' }] },
+      plan: {
+        says: ['aaaaaaaa'],
+        situation: ['11111111'],
+        triggers: [{ id: 'keep-me', state: 'open' }],
+        hints: [{ id: 'goal-a', step: 0 }],
+      },
+    });
+
+    // A second 400 stops after one retry and returns offline.
+    let attempts = 0;
+    const alwaysBad = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async () => {
+        attempts += 1;
+        return new Response(
+          JSON.stringify({ detail: { message: 'unknown ids', unknown: { says: ['aaaaaaaa'] } } }),
+          { status: 400 },
+        );
+      },
+    });
+    expect(await alwaysBad.turn('bartender', 'Hi.', [], baseFacts)).toEqual({
+      line: '',
+      options: [],
+      ended: true,
+      reason: 'offline',
+    });
+    expect(attempts).toBe(2);
+
+    // Other 400s (no detail.unknown object) do not retry.
+    let plainAttempts = 0;
+    const plainBad = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async () => {
+        plainAttempts += 1;
+        return new Response(JSON.stringify({ detail: 'bad request' }), { status: 400 });
+      },
+    });
+    expect(await plainBad.turn('bartender', 'Hi.', [], baseFacts)).toEqual({
+      line: '',
+      options: [],
+      ended: true,
+      reason: 'offline',
+    });
+    expect(plainAttempts).toBe(1);
+  });
+
+  it('retries directWeek once without unknown says ids on a 400', async () => {
+    const facts = {
+      carrying: [],
+      picked_up: [],
+      gathered: [],
+      flags: {},
+      stats: {},
+      act: '2',
+      goals: [],
+      visited: [],
+      world: 'street',
+      shown: [],
+      fired: [],
+      spent: [],
+      pending: [],
+      story: { active: [], reached: [], carrying: [] },
+      plan: { says: ['aaaaaaaa', 'bbbbbbbb'] },
+    };
+    const bodies: Record<string, unknown>[] = [];
+    const dialogue = new BackendDialogue({
+      game: null,
+      base: '',
+      headers: () => ({ Authorization: 'Bearer t1' }),
+      fetch: async (_url, init) => {
+        bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+        if (bodies.length === 1) {
+          return new Response(
+            JSON.stringify({ detail: { message: 'unknown ids', unknown: { says: ['bbbbbbbb'] } } }),
+            { status: 400 },
+          );
+        }
+        return new Response(JSON.stringify({ moves: [], news: ['Quiet week.'] }), { status: 200 });
+      },
+    });
+    const res = await dialogue.directWeek(
+      {
+        week: 1,
+        seed: 1,
+        bandSize: 2,
+        members: [],
+        rivalStanding: 'behind',
+        scores: [],
+        legalMoves: { leave: [], poach: [], join: [], swings: [] },
+        bounds: { maxSwing: 5, maxLeaves: 1, maxJoins: 1, maxMoves: 2, minBand: 1 },
+      },
+      facts,
+    );
+    expect(res).toEqual({ moves: [], news: ['Quiet week.'] });
+    expect(bodies).toHaveLength(2);
+    expect((bodies[1]?.state as { plan: { says: string[] } }).plan.says).toEqual(['aaaaaaaa']);
+  });
 });

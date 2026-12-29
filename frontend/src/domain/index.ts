@@ -76,7 +76,15 @@ export { alongPath, CREEP_NEAR_M, CREEP_PACE, creepPath, type CreepWay, creepWay
 export { AROUND_TOWN, AT_HOME, WHERE_PLACEHOLDER, whereaboutsNamed, whereIs, withWhereabouts } from './whereabouts';
 export { hasShuffledSockets, SOCKET_PLACEHOLDER, shuffledShapes, socketsNamed, withSocketShapes, withSockets } from './sockets';
 export { LINEUP_PLACEHOLDER, LINEUP_SIZE, lineupOf, lineupsNamed, NOBODY_ELSE, sayList, withLineup } from './lineup';
-export { allHold, holds, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
+export { allHold, conditionId, holds, isActCondition, type Placed, placeOf, rankOf, rankingsOf } from './conditions';
+export {
+  type HintPlan,
+  type PromptPlan,
+  type PromptPlanOptions,
+  promptPlan,
+  type TriggerPlan,
+  type TriggerPlanState,
+} from './prompt';
 export {
   characterDealNotYet,
   DEAL_GIVE_PREFIX,
@@ -387,6 +395,9 @@ export {
   type RoomId,
   type Routine,
   type RoutineSlot,
+  SHEET_CONDITION_LISTS,
+  type SheetConditionList,
+  type SheetConditions,
   SKILL_MAX,
   SKILL_MIN,
   STAGE_CLIPS,

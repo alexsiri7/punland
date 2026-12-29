@@ -1,0 +1,29 @@
+{
+  "when": "Deal `vouch` is unrevealed (first time asking Tess).",
+  "reply": "Will you vouch for me?",
+  "facts": {
+    "carrying": [],
+    "wearing": [],
+    "picked_up": [],
+    "gathered": [],
+    "flags": {},
+    "stats": {},
+    "act": "1",
+    "goals": [],
+    "visited": [],
+    "world": "street",
+    "shown": ["get-vouch", "get-pass"],
+    "fired": [],
+    "spent": [],
+    "pending": ["deal-fixture/vouch", "deal-fixture/pass"],
+    "story": {"active": ["Get Tess's vouch", "Get Tess's pass check"], "reached": [], "carrying": []},
+    "objectives": [{"id": "get-vouch", "name": "Get Tess's vouch"}, {"id": "get-pass", "name": "Get Tess's pass check"}],
+    "helps": ["get-vouch", "get-pass"],
+    "deals": {
+      "deal-fixture": [
+        {"id": "vouch", "state": "unrevealed"},
+        {"id": "pass", "state": "hidden"}
+      ]
+    }
+  }
+}

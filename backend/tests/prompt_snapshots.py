@@ -31,7 +31,17 @@ LIVE = Path(characters.__file__).parent
 # Stands for the line the model gives, which the cat's options are asked for after.
 NPC_LINE = "(what the character says)"
 
-STATES = sorted(f"{path.parent.name}/{path.stem}" for path in SNAPSHOTS.glob("*/*.json"))
+STATES = sorted(
+    f"{path.parent.name}/{path.stem}"
+    for path in SNAPSHOTS.glob("*/*.json")
+    if not path.name.endswith(".plan.json")
+)
+
+
+def story_for(state: str) -> Path:
+    """The frozen story folder for `state`: a character's own `story/` when present, else STORY."""
+    own = SNAPSHOTS / state.split("/")[0] / "story"
+    return own if own.is_dir() else STORY
 
 
 def _validate_facts(
@@ -69,9 +79,10 @@ def _validate_facts(
 
 
 def render(state: str) -> str:
-    """Every prompt of the state's turn, told from the story in snapshots/story/."""
+    """Every prompt of the state's turn, told from its frozen story folder."""
     turn = json.loads((SNAPSHOTS / f"{state}.json").read_text(encoding="utf-8"))
-    with patch.object(characters, "files", lambda _package: STORY):
+    story = story_for(state)
+    with patch.object(characters, "files", lambda _package: story):
         sheets = characters.load_characters()
         says = characters.load_says()
         hints = characters.load_hints(sheets)

@@ -1,0 +1,53 @@
+{
+  "characters": [
+    {
+      "id": "deal-fixture",
+      "name": "Tess Fixture",
+      "model": "character/deal-fixture",
+      "deals": [
+        {
+          "id": "vouch",
+          "asks": "a good reason to vouch for you",
+          "judge": "model",
+          "reaches": "get-vouch",
+          "when": [{ "act": "1" }],
+          "reveal": {
+            "line": "Give me a reason and I will vouch for you.",
+            "effects": []
+          },
+          "requires": [{ "flag": "proved-worth" }],
+          "gives": {
+            "line": "All right, I will vouch for you.",
+            "effects": [{ "reachGoal": "get-vouch" }]
+          },
+          "notYet": [
+            {
+              "when": [{ "flag": "gave-excuse" }],
+              "text": "An excuse is not proof yet."
+            }
+          ],
+          "done": "I already vouched for you."
+        },
+        {
+          "id": "pass",
+          "asks": "a signed pass",
+          "judge": "engine",
+          "reaches": "get-pass",
+          "when": [{ "act": "1" }],
+          "show": ["pass-card"],
+          "requires": [{ "has": "pass-card" }],
+          "gives": {
+            "line": "That pass checks out.",
+            "effects": [{ "reachGoal": "get-pass" }]
+          },
+          "notYet": [
+            {
+              "text": "Bring me a signed pass."
+            }
+          ],
+          "done": "Your pass is already checked."
+        }
+      ]
+    }
+  ]
+}

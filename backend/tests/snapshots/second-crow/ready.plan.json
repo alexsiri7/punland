@@ -1,0 +1,38 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "9b8864f0",
+      "d243422f",
+      "bde8f777",
+      "0ff06b31",
+      "e29aba1d",
+      "1b5b3146",
+      "a94fbf4e",
+      "12a63e99"
+    ],
+    "situation": [
+      "2c09dc34",
+      "e677f831"
+    ],
+    "knowsText": [
+      "2c09dc34"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "7498a460"
+    ],
+    "triggers": [
+      {
+        "id": "heard-own-song",
+        "state": "open"
+      }
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

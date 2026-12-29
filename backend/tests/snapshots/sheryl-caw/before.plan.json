@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "situation": [
+      "c7270152"
+    ],
+    "knowsText": [
+      "c7270152"
+    ],
+    "brief": [
+      "19c2ae6e"
+    ],
+    "triggers": [
+      {
+        "id": "explained-rules",
+        "state": "open"
+      },
+      {
+        "id": "saw-broken-guitar",
+        "state": "open"
+      }
+    ]
+  },
+  "not_yet": {}
+}

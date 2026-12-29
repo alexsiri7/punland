@@ -1001,6 +1001,54 @@ def _read_yaml(path: Path) -> dict[str, Any]:
     return parsed
 
 
+def write_eval_states(evals_dir: Path) -> Path:
+    """Write every dialogue eval case's YAML state into `evals_dir/plans.json` for vitest."""
+    if not evals_dir.is_dir():
+        raise EvalLoadError([f"{evals_dir}: evals directory does not exist"])
+    plans_path = evals_dir / "plans.json"
+    existing: dict[str, Any] = {}
+    if plans_path.is_file():
+        loaded = json.loads(plans_path.read_text(encoding="utf-8"))
+        if isinstance(loaded, dict):
+            existing = loaded
+    out: dict[str, dict[str, Any]] = {}
+    errors: list[str] = []
+    for entry in sorted(evals_dir.iterdir()):
+        if not entry.is_dir() or entry.name.startswith(".") or entry.name == SONG_DIR:
+            continue
+        for path in sorted(
+            p for p in entry.iterdir() if p.is_file() and p.suffix in (".yaml", ".yml")
+        ):
+            try:
+                data = _read_yaml(path)
+                char_id = _optional_str(data, "character", str(path)) or entry.name
+                case_id = _optional_str(data, "id", str(path)) or f"{char_id}/{path.stem}"
+                raw_state = data.get("state") or {}
+                if not isinstance(raw_state, dict):
+                    raise ValueError(f"{path}: 'state' must be a mapping")
+            except ValueError as exc:
+                errors.append(str(exc))
+                continue
+            prev = existing.get(case_id)
+            if (
+                isinstance(prev, dict)
+                and prev.get("character") == char_id
+                and prev.get("state") == raw_state
+                and "plan" in prev
+            ):
+                out[case_id] = prev
+            else:
+                out[case_id] = {"character": char_id, "state": raw_state}
+    if errors:
+        raise EvalLoadError(errors)
+    ordered = {k: out[k] for k in sorted(out)}
+    plans_path.write_text(
+        json.dumps(ordered, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    return plans_path
+
+
 def load_cases(
     evals_dir: Path,
     characters: dict[str, Character],

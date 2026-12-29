@@ -35,6 +35,10 @@ export interface Session extends Holding {
   helpsWith?(character: string): string[];
   /** The open goals something in this room can help with, deepest only (rules `helpsHere`). */
   helpsHere?(): string[];
+  /** Knowledge ids `character` can give now (`rules.answers` without `answer-`, #547). */
+  answersFor?(character: string): string[];
+  /** Known knowledge ids on `character`'s sheet in this act (`rules.toldKnowledge`, #547). */
+  toldTo?(character: string): string[];
   /** Each ranking's placed entry ids in order (rules `rankingsOf`), for `rank` conditions. */
   rankings?(): Record<string, string[]>;
   /** A band member's current mood (rules `memberMoodOf`), for in-week hints (#571). */

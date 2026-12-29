@@ -6,6 +6,7 @@
 import {
   ATTITUDES,
   type Attitude,
+  type DealFact,
   type DialogueLinePreview,
   type DialogueTurn,
   FALLBACK_REASONS,
@@ -14,6 +15,7 @@ import {
   GESTURES,
   isValidSongScore,
   type MemorySongPick,
+  type PromptPlan,
   type StoryAsk,
   MOODS,
   type SongPick,
@@ -189,6 +191,127 @@ function noTurn(reason: FallbackReason): DialogueTurn {
   return { line: '', options: [], ended: true, reason };
 }
 
+const PLAN_STRING_LISTS = [
+  'says',
+  'situation',
+  'knowsText',
+  'mustNotReveal',
+  'must_say',
+  'goals',
+  'brief',
+  'answers',
+  'told',
+] as const;
+
+type UnknownMap = Readonly<Record<string, readonly string[]>>;
+
+async function readUnknownIds(res: Response): Promise<UnknownMap | null> {
+  try {
+    const payload: unknown = await res.json();
+    if (!isObject(payload) || !isObject(payload.detail) || !isObject(payload.detail.unknown)) return null;
+    const raw = payload.detail.unknown;
+    if (Array.isArray(raw)) return null;
+    const out: Record<string, string[]> = {};
+    let any = false;
+    for (const [key, value] of Object.entries(raw)) {
+      if (Array.isArray(value) && value.length > 0 && value.every((v) => typeof v === 'string')) {
+        out[key] = value;
+        any = true;
+      }
+    }
+    return any ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Returns a copy of `facts` with `unknown` ids removed from `plan` and `deals[character]`, or null if unchanged. */
+function stripUnknownIds(facts: GameFacts, unknown: UnknownMap, character?: string): GameFacts | null {
+  let changed = false;
+  let nextPlan: PromptPlan | undefined = facts.plan;
+
+  if (facts.plan) {
+    const copy: PromptPlan = { ...facts.plan };
+    for (const key of PLAN_STRING_LISTS) {
+      const bad = unknown[key];
+      const current = copy[key];
+      if (!bad?.length || !current?.length) continue;
+      const badSet = new Set(bad);
+      const filtered = current.filter((id) => !badSet.has(id));
+      if (filtered.length !== current.length) {
+        copy[key] = filtered;
+        changed = true;
+      }
+    }
+    if (copy.triggers?.length && (unknown.triggers?.length || unknown.trigger_not_yet?.length)) {
+      const badTriggers = new Set(unknown.triggers ?? []);
+      const badNotYet = new Set(unknown.trigger_not_yet ?? []);
+      const filtered = copy.triggers.filter(
+        (t) =>
+          !badTriggers.has(t.id) &&
+          !(t.not_yet !== undefined && (badNotYet.has(t.not_yet) || badNotYet.has(`${t.id}:${t.not_yet}`))),
+      );
+      if (filtered.length !== copy.triggers.length) {
+        copy.triggers = filtered;
+        changed = true;
+      }
+    }
+    if (copy.hints?.length && unknown.hints?.length) {
+      const badHints = new Set(unknown.hints);
+      const filtered = copy.hints.filter(
+        (h) =>
+          !badHints.has(h.id) &&
+          !(h.deal !== undefined && badHints.has(h.deal)) &&
+          !badHints.has(`${h.deal ?? h.id}:${h.step}`),
+      );
+      if (filtered.length !== copy.hints.length) {
+        copy.hints = filtered;
+        changed = true;
+      }
+    }
+    nextPlan = copy;
+  }
+
+  let nextDeals = facts.deals;
+  if (
+    character !== undefined &&
+    facts.deals &&
+    Object.hasOwn(facts.deals, character) &&
+    (unknown.deals?.length || unknown.deal_not_yet?.length)
+  ) {
+    const badDeals = new Set(unknown.deals ?? []);
+    const badDealNotYet = new Set(unknown.deal_not_yet ?? []);
+    const current = facts.deals[character]!;
+    const updated: DealFact[] = [];
+    for (const deal of current) {
+      if (badDeals.has(deal.id)) {
+        changed = true;
+        continue;
+      }
+      if (
+        deal.not_yet !== undefined &&
+        (badDealNotYet.has(deal.not_yet) || badDealNotYet.has(`${deal.id}:${deal.not_yet}`))
+      ) {
+        const { not_yet: _, ...rest } = deal;
+        updated.push(rest);
+        changed = true;
+        continue;
+      }
+      updated.push(deal);
+    }
+    if (changed) {
+      nextDeals = { ...facts.deals, [character]: updated };
+    }
+  }
+
+  if (!changed) return null;
+  return {
+    ...facts,
+    ...(nextPlan !== undefined && { plan: nextPlan }),
+    ...(nextDeals !== undefined && { deals: nextDeals }),
+  };
+}
+
 export class BackendDialogue {
   private readonly options: DialogueOptions;
 
@@ -200,6 +323,30 @@ export class BackendDialogue {
       headers: options.headers ?? (() => authHeaders()),
       fetch: options.fetch ?? globalThis.fetch.bind(globalThis),
     };
+  }
+
+  private async postWithUnknownRetry(
+    url: string,
+    headers: Record<string, string>,
+    makeBody: (facts: GameFacts | undefined) => Record<string, unknown>,
+    facts: GameFacts | undefined,
+    character?: string,
+    signal?: AbortSignal,
+  ): Promise<Response> {
+    const send = (current: GameFacts | undefined) =>
+      this.options.fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(makeBody(current)),
+        ...(signal !== undefined && { signal }),
+      });
+    const res = await send(facts);
+    if (res.status !== 400 || !facts) return res;
+    const unknown = await readUnknownIds(res);
+    if (!unknown) return res;
+    const stripped = stripUnknownIds(facts, unknown, character);
+    if (!stripped) return res;
+    return send(stripped);
   }
 
   /**
@@ -227,22 +374,24 @@ export class BackendDialogue {
         ...(onPartial ? { Accept: 'text/event-stream, application/json' } : {}),
         ...this.options.headers(),
       };
-      const res = await this.options.fetch(`${this.options.base}/dialogue/turn`, {
-        method: 'POST',
+      const res = await this.postWithUnknownRetry(
+        `${this.options.base}/dialogue/turn`,
         headers,
-        body: JSON.stringify({
+        (current) => ({
           game: this.options.game,
           character,
           reply,
           carrying,
-          ...(facts ? { state: facts } : {}),
+          ...(current ? { state: current } : {}),
           ...(showing ? { showing } : {}),
           ...(fired ? { fired } : {}),
           ...(said ? { said } : {}),
           ...(stay ? { stay } : {}),
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
-      });
+        facts,
+        character,
+      );
       if (res.status === 429) return noTurn('busy');
       if (res.status === 401) return noTurn('signedOut');
       if (!res.ok) return noTurn('offline');
@@ -342,10 +491,10 @@ export class BackendDialogue {
    */
   async directWeek(input: WeekDirectorInput, facts: GameFacts): Promise<WeekDirectorProposal | null> {
     try {
-      const res = await this.options.fetch(`${this.options.base}/week/direct`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...this.options.headers() },
-        body: JSON.stringify({
+      const res = await this.postWithUnknownRetry(
+        `${this.options.base}/week/direct`,
+        { 'Content-Type': 'application/json', ...this.options.headers() },
+        (current) => ({
           game: this.options.game,
           week: input.week,
           band_size: input.bandSize,
@@ -354,11 +503,13 @@ export class BackendDialogue {
           scores: input.scores,
           legal_moves: input.legalMoves,
           bounds: input.bounds,
-          state: facts,
+          state: current,
           ...(this.options.annie ? { annie: this.options.annie } : {}),
         }),
-        signal: AbortSignal.timeout(DIRECTOR_WAIT_MS),
-      });
+        facts,
+        undefined,
+        AbortSignal.timeout(DIRECTOR_WAIT_MS),
+      );
       if (!res.ok) return null;
       const body: unknown = await res.json();
       if (!isObject(body) || !Array.isArray(body.moves) || !Array.isArray(body.news)) return null;

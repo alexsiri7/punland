@@ -1,0 +1,23 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "situation": [
+      "2c09dc34"
+    ],
+    "knowsText": [
+      "2c09dc34"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "b7cb7fbc"
+    ],
+    "answers": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

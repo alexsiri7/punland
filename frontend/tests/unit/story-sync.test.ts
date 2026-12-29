@@ -50,6 +50,8 @@ interface StorySyncModule {
   matchTarget(pairs: Mapping[], bundlePath: string): { prefix: string; dest: string; rel: string } | null;
   matchTargets(pairs: Mapping[], bundlePath: string): { prefix: string; dest: string; rel: string }[];
   resolveInside(realRepo: string, relPath: string): string | null;
+  extractSheetConditions(sheetsById: Record<string, unknown>): string;
+  writeSheets(repoDir: string, options?: { pairs?: Mapping[]; log?: (line: string) => void }): string[];
   writeBundle(
     bundle: { files: BundleFile[] },
     repoDir: string,
@@ -144,6 +146,7 @@ describe('story-sync bundle writing', () => {
         'frontend/src/content/rooms/pub.json',
         'frontend/src/assets/models.json',
         'backend/src/punland_api/content/characters/bartender.json',
+        'frontend/src/content/sheets.json',
       ],
       deleted: [],
       skipped: ['manifest.json', 'notes/ignored.txt'],
@@ -227,6 +230,7 @@ describe('story-sync bundle writing', () => {
       'backend/src/punland_api/content/says.json',
       'frontend/src/content/other.json',
       'backend/src/punland_api/content/characters/bartender.json',
+      'frontend/src/content/sheets.json',
     ]);
     expect(readFileSync(join(repo, 'frontend/src/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
     expect(readFileSync(join(repo, 'backend/src/punland_api/content/acts.json'), 'utf8')).toBe('{"acts":[]}');
@@ -299,6 +303,51 @@ describe('story-sync bundle writing', () => {
     expect(existsSync(join(backendContentDir, 'acts.json'))).toBe(true);
     expect(existsSync(join(backendContentDir, 'says.json'))).toBe(true);
     expect(existsSync(join(backendContentDir, 'extra-backend.json'))).toBe(true);
+  });
+
+  it('synthesizes content/sheets.json from bundle sheets and rebuilds it with writeSheets', async () => {
+    const { writeBundle, writeSheets } = await loadScript();
+    const repo = makeTempRepo();
+    const sheet = {
+      name: 'Bartender',
+      situation: [{ text: 'Always.' }, { when: [{ act: '1' }], text: 'Act 1 only.' }],
+      knowsText: [{ when: [], text: 'Empty when.' }],
+      brief: [{ when: [{ flag: 'met' }], line: 'Met him.' }],
+    };
+
+    const res = writeBundle(
+      {
+        files: [
+          { path: 'content/items.json', content: '{"items":[]}' },
+          { path: 'characters/bartender.json', content: JSON.stringify(sheet) },
+        ],
+      },
+      repo,
+    );
+    expect(res.written).toContain('frontend/src/content/sheets.json');
+    expect(res.deleted).toEqual([]);
+    expect(JSON.parse(readFileSync(join(repo, 'frontend/src/content/sheets.json'), 'utf8'))).toEqual({
+      bartender: {
+        situation: [[{ act: '1' }]],
+        brief: [[{ flag: 'met' }]],
+      },
+    });
+
+    // Updating a packaged sheet on disk and calling writeSheets rebuilds sheets.json.
+    writeFileSync(
+      join(repo, 'backend/src/punland_api/content/characters/bartender.json'),
+      JSON.stringify({ ...sheet, goals: [{ when: [{ act: '2' }], line: 'Run the bar.' }] }),
+      'utf8',
+    );
+    const rebuilt = writeSheets(repo);
+    expect(rebuilt).toEqual(['frontend/src/content/sheets.json']);
+    expect(JSON.parse(readFileSync(join(repo, 'frontend/src/content/sheets.json'), 'utf8'))).toEqual({
+      bartender: {
+        situation: [[{ act: '1' }]],
+        goals: [[{ act: '2' }]],
+        brief: [[{ flag: 'met' }]],
+      },
+    });
   });
 
   it('refuses paths escaping the repo, into .git, escaping the mapped dir, or through symlinks without writing anything', async () => {

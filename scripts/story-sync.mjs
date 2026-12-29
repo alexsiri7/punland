@@ -5,6 +5,7 @@
 //
 // Usage:
 //   ANNIE_API_TOKEN=... ANNIE_PROJECT_ID=... node scripts/story-sync.mjs [--repo <dir>]
+//   node scripts/story-sync.mjs --sheets [--repo <dir>]
 //
 // Optional environment variables:
 //   ANNIE_URL   Base URL for Annie (default: https://annie.interstellarai.net)
@@ -139,6 +140,79 @@ function isExistingSymlink(absPath) {
 
 /** The written chats: Annie holds only the stages fixed there, the repo all of them. */
 const CHATS_BUNDLE_PATH = 'content/chats.json';
+/** Derived sheet conditions projection for the engine (`frontend/src/content/sheets.json`, #547). */
+const SHEETS_BUNDLE_PATH = 'content/sheets.json';
+const SHEET_BUNDLE_FILE = /^characters\/([^/]+)\.json$/;
+const SHEET_CONDITION_LISTS = [
+  'situation',
+  'knowsText',
+  'mustNotReveal',
+  'must_say',
+  'goals',
+  'brief',
+];
+
+/**
+ * Projects each character sheet down to its conditional `when` clauses (no prose),
+ * omitting unconditional entries, empty lists, and characters with no conditional entries.
+ */
+export function extractSheetConditions(sheetsById) {
+  const out = {};
+  for (const id of Object.keys(sheetsById).sort()) {
+    const sheet = sheetsById[id];
+    if (!sheet || typeof sheet !== 'object') continue;
+    const conds = {};
+    for (const list of SHEET_CONDITION_LISTS) {
+      const entries = sheet[list];
+      if (!Array.isArray(entries)) continue;
+      const whens = entries
+        .map((entry) => (entry && Array.isArray(entry.when) ? entry.when : []))
+        .filter((when) => when.length > 0);
+      if (whens.length > 0) conds[list] = whens;
+    }
+    if (Object.keys(conds).length > 0) out[id] = conds;
+  }
+  return `${JSON.stringify(out, null, 2)}\n`;
+}
+
+/**
+ * Rebuilds `frontend/src/content/sheets.json` from the repository's packaged character sheets
+ * (`backend/src/punland_api/content/characters/*.json`) without contacting Annie.
+ */
+export function writeSheets(repoDir, options = {}) {
+  const log = options.log ?? (() => {});
+  const realRepo = realpathSync(repoDir);
+  const pairs = options.pairs ?? loadBundleMap(realRepo);
+  const charsMapping = pairs.find((p) => p.prefix === 'characters/');
+  if (!charsMapping) throw new Error('.annie-bundle: missing characters/ mapping');
+  const charsDir = resolveInside(realRepo, charsMapping.dest);
+  if (charsDir === null || !existsSync(charsDir)) {
+    throw new Error(`packaged sheets directory not found: ${charsMapping.dest}`);
+  }
+  const sheetsById = {};
+  for (const entry of readdirSync(charsDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith('.json')) continue;
+    const id = entry.name.slice(0, -5);
+    sheetsById[id] = JSON.parse(readFileSync(path.join(charsDir, entry.name), 'utf8'));
+  }
+  const content = extractSheetConditions(sheetsById);
+  const targets = matchTargets(pairs, SHEETS_BUNDLE_PATH);
+  if (targets.length === 0) throw new Error('.annie-bundle: no mapping for content/sheets.json');
+  const written = [];
+  for (const matched of targets) {
+    const destAbs = resolveInside(realRepo, matched.rel);
+    if (destAbs === null) throw new Error(`bundle path escapes the repo: ${SHEETS_BUNDLE_PATH}`);
+    if (isExistingSymlink(path.resolve(realRepo, matched.rel)) || isExistingSymlink(destAbs)) {
+      throw new Error(`bundle path targets a symlink: ${SHEETS_BUNDLE_PATH}`);
+    }
+    mkdirSync(path.dirname(destAbs), { recursive: true });
+    writeFileSync(destAbs, content, 'utf8');
+    const rel = toPosix(path.relative(realRepo, destAbs));
+    written.push(rel);
+    log(rel);
+  }
+  return written;
+}
 
 /**
  * Annie's chat stages laid over the repo's by character and stage id, so a sync keeps every stage
@@ -210,9 +284,8 @@ export function writeBundle(bundle, repoDir, options = {}) {
   }
 
   // Validate every entry and resolve destinations before touching the filesystem.
-  const planned = [];
-  const skipped = [];
-  for (const entry of bundle.files) {
+  const entries = [...bundle.files];
+  for (const entry of entries) {
     if (
       !entry ||
       typeof entry !== 'object' ||
@@ -222,6 +295,24 @@ export function writeBundle(bundle, repoDir, options = {}) {
     ) {
       throw new Error(`bundle file not understood: ${String(entry?.path).slice(0, 80)}`);
     }
+  }
+
+  // Synthesize `content/sheets.json` from any `characters/*.json` sheets when the bundle doesn't
+  // include it, so the existing `content/` mapping writes it and keeps pruning from deleting it.
+  if (!entries.some((e) => e.path === SHEETS_BUNDLE_PATH)) {
+    const sheetsById = {};
+    for (const entry of entries) {
+      const match = SHEET_BUNDLE_FILE.exec(entry.path);
+      if (match) sheetsById[match[1]] = JSON.parse(entry.content);
+    }
+    if (Object.keys(sheetsById).length > 0) {
+      entries.push({ path: SHEETS_BUNDLE_PATH, content: extractSheetConditions(sheetsById) });
+    }
+  }
+
+  const planned = [];
+  const skipped = [];
+  for (const entry of entries) {
     const matches = matchTargets(pairs, entry.path);
     if (matches.length === 0) {
       skipped.push(entry.path);
@@ -342,21 +433,28 @@ export async function fetchBundle({
 
 function parseCliArgs(argv) {
   let repoDir = process.cwd();
+  let sheets = false;
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === '--repo') {
       const next = argv[i + 1];
       if (!next) throw new Error('--repo requires a directory path');
       repoDir = next;
       i++;
+    } else if (argv[i] === '--sheets') {
+      sheets = true;
     } else {
       throw new Error(`Unknown argument: ${argv[i]}`);
     }
   }
-  return { repoDir };
+  return { repoDir, sheets };
 }
 
 async function main() {
-  const { repoDir } = parseCliArgs(process.argv.slice(2));
+  const { repoDir, sheets } = parseCliArgs(process.argv.slice(2));
+  if (sheets) {
+    writeSheets(repoDir, { log: (line) => console.log(line) });
+    return;
+  }
   const annieUrl = process.env.ANNIE_URL || DEFAULT_ANNIE_URL;
   const projectId = process.env.ANNIE_PROJECT_ID;
   const token = process.env.ANNIE_API_TOKEN;

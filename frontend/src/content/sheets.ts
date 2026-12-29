@@ -1,4 +1,21 @@
-import type { ActId, Brief, Character, CharacterId, Condition, DealGives, DealReveal, GoalId, HintStep, InstrumentId, ItemId, KnowledgeId, QuestionId } from '../domain';
+import {
+  type ActId,
+  type Brief,
+  type Character,
+  type CharacterId,
+  type Condition,
+  type DealGives,
+  type DealReveal,
+  type GoalId,
+  type HintStep,
+  type InstrumentId,
+  type ItemId,
+  type KnowledgeId,
+  type QuestionId,
+  SHEET_CONDITION_LISTS,
+  type SheetConditionList,
+  type SheetConditions,
+} from '../domain';
 import type { Field, Known } from './validate';
 
 /**
@@ -12,6 +29,9 @@ import type { Field, Known } from './validate';
 
 /** A character sheet's path in a bundle, or passed to `readContent`; its id is its file name. */
 export const SHEET_FILE = /^characters\/([^/]+)\.json$/;
+
+/** Derived sheet conditions file in validated frontend content (`content/sheets.json`, #547). */
+export const SHEETS_FILE = 'content/sheets.json';
 
 /** Valid trigger / knowledge id, matching `TRIGGER_ID` in `backend/src/punland_api/characters.py`. */
 const SHEET_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -565,6 +585,64 @@ function sameValue(a: unknown, b: unknown): boolean {
     return keys.length === Object.keys(b).length && keys.every((key) => Object.hasOwn(b, key) && sameValue(a[key], b[key]));
   }
   return false;
+}
+
+/**
+ * Extracts only the conditional `when` clauses from `sheet` (no prose), omitting unconditional
+ * entries and empty lists (#547). Returns `undefined` when the sheet has no conditional entries.
+ */
+export function sheetConditions(sheet: CharacterSheet): SheetConditions | undefined {
+  const out: Partial<Record<SheetConditionList, readonly (readonly Condition[])[]>> = {};
+  let any = false;
+  for (const list of SHEET_CONDITION_LISTS) {
+    const entries = sheet[list];
+    if (!entries) continue;
+    const whens = entries.flatMap((entry) => (entry.when?.length ? [entry.when] : []));
+    if (whens.length > 0) {
+      out[list] = whens;
+      any = true;
+    }
+  }
+  return any ? out : undefined;
+}
+
+const SHEET_CONDITION_LIST_SET: ReadonlySet<string> = new Set(SHEET_CONDITION_LISTS);
+
+/**
+ * Reads `content/sheets.json`, validating character ids, list names, and every condition using
+ * `validate.ts`'s own condition reader (#547).
+ */
+export function readSheetConditions(
+  file: Field,
+  known: Known,
+  readConditions: ReadConditions,
+): Record<string, SheetConditions> {
+  if (!file.object() || !isRecord(file.value)) return {};
+  const out: Record<string, SheetConditions> = {};
+  for (const charId of Object.keys(file.value)) {
+    const entry = file.get(charId);
+    if (!known.character.has(charId)) {
+      entry.problem(`"${charId}" is not a known character`);
+      continue;
+    }
+    if (!entry.object() || !isRecord(entry.value)) continue;
+    const conds: Partial<Record<SheetConditionList, readonly (readonly Condition[])[]>> = {};
+    let any = false;
+    for (const key of Object.keys(entry.value)) {
+      const listField = entry.get(key);
+      if (!SHEET_CONDITION_LIST_SET.has(key)) {
+        listField.problem('is not a sheet condition list');
+        continue;
+      }
+      const whens = listField.list((whenField) => readConditions(whenField, known, true)).filter((w) => w.length > 0);
+      if (whens.length > 0) {
+        conds[key as SheetConditionList] = whens;
+        any = true;
+      }
+    }
+    if (any) out[charId] = conds;
+  }
+  return out;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

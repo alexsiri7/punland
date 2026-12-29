@@ -1,5 +1,5 @@
-import { allHold, holds } from './conditions';
-import { actsOver, type Condition, type Content, type Deal, firedKey, goalTree } from './content';
+import { allHold, conditionId, holds } from './conditions';
+import { actsOver, type Brief, type Condition, type Content, type Deal, firedKey, goalTree } from './content';
 import { isGoalShown, type GameState } from './state';
 import { dayActionBlocked, hasEndDay } from './weeks';
 
@@ -21,6 +21,8 @@ export interface DealFact {
   can_give?: boolean;
   /** `done` only because its act is over: it never gave, the character is not in the band, and its goal was not reached. */
   lapsed?: boolean;
+  /** Condition id of the first holding `notYet` entry while `state === 'stated'` (#547). */
+  not_yet?: string;
 }
 
 /** Whether `deal` recruits a character into the band (via `choose: plays` or a fixed `join` effect). */
@@ -90,12 +92,17 @@ export function dealCanGive(deal: Deal): boolean {
   return deal.judge === 'model' || !deal.show?.length;
 }
 
-/** The first `notYet` entry of `deal` whose `when` holds, if any. */
-export function dealNotYet(content: Content, state: GameState, deal: Deal): string | undefined {
+function dealNotYetEntry(content: Content, state: GameState, deal: Deal, world: string | null): Brief | undefined {
   for (const entry of deal.notYet ?? []) {
-    if (allHold(content, state, entry.when)) return entry.text;
+    if (allHold(content, state, entry.when, world)) return entry;
   }
   return undefined;
+}
+
+/** The first `notYet` entry of `deal` whose `when` holds, if any. */
+export function dealNotYet(content: Content, state: GameState, deal: Deal): string | undefined {
+  const world = Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null;
+  return dealNotYetEntry(content, state, deal, world)?.text;
 }
 
 /** The first holding `notYet` text among `character`'s deals currently in state `stated`, for the no-AI path. */
@@ -115,16 +122,19 @@ export function characterDealNotYet(content: Content, state: GameState, characte
  * Sends only ids and derived state: all deal wording and `notYet` entries live in content.
  */
 export function dealFacts(content: Content, state: GameState): Record<string, DealFact[]> {
+  const world = Object.hasOwn(content.rooms, state.room) ? content.rooms[state.room]!.world : null;
   const out: Record<string, DealFact[]> = {};
   for (const [id, character] of Object.entries(content.characters)) {
     if (!character.deals?.length) continue;
     out[id] = character.deals.map((deal): DealFact => {
       const ds = dealState(content, state, id, deal);
+      const notYet = ds === 'stated' ? dealNotYetEntry(content, state, deal, world) : undefined;
       return {
         id: deal.id,
         state: ds,
         ...(ds === 'ready' && dealCanGive(deal) && { can_give: true }),
         ...(ds === 'done' && dealLapsed(state, id, deal) && { lapsed: true }),
+        ...(notYet !== undefined && { not_yet: conditionId(notYet.when ?? []) }),
       };
     });
   }

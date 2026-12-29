@@ -1,0 +1,67 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "bde8f777",
+      "0ff06b31",
+      "e29aba1d",
+      "1b5b3146",
+      "a94fbf4e"
+    ],
+    "mustNotReveal": [
+      "ef447aed",
+      "f574b47a"
+    ],
+    "goals": [
+      "f574b47a"
+    ],
+    "brief": [
+      "8faa3a47",
+      "e2dfabb3"
+    ],
+    "triggers": [
+      {
+        "id": "hired",
+        "state": "open"
+      },
+      {
+        "id": "invited-to-rehearsals",
+        "state": "later"
+      },
+      {
+        "id": "basement-rehearsals",
+        "state": "later"
+      }
+    ],
+    "answers": [
+      "job-hired"
+    ],
+    "told": [
+      "shop-strings",
+      "trial-job"
+    ],
+    "hints": [
+      {
+        "id": "own-song",
+        "step": 0
+      },
+      {
+        "id": "get-approval",
+        "step": 0
+      },
+      {
+        "id": "get-job",
+        "step": 0
+      },
+      {
+        "id": "get-address",
+        "step": 0
+      },
+      {
+        "id": "lives-here",
+        "step": 0
+      }
+    ]
+  },
+  "not_yet": {}
+}

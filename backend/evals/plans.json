@@ -1,0 +1,1906 @@
+{
+  "bartender/act1-keeps-name-secret": {
+    "character": "bartender",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "strangers": [
+        "bartender"
+      ],
+      "story": {
+        "active": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef447aed",
+        "f574b47a"
+      ],
+      "goals": [
+        "f574b47a"
+      ],
+      "brief": [
+        "8faa3a47",
+        "b5a32596",
+        "3b9d5370",
+        "cc8d716e"
+      ],
+      "triggers": [
+        {
+          "id": "offered-job",
+          "state": "open"
+        },
+        {
+          "id": "serve-milk",
+          "state": "open"
+        },
+        {
+          "id": "invited-to-rehearsals",
+          "state": "later"
+        },
+        {
+          "id": "basement-rehearsals",
+          "state": "later"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "bartender/act2-hint-ladder": {
+    "character": "bartender",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map",
+        "gutter-lane-key"
+      ],
+      "goals": [
+        "help-close"
+      ],
+      "shown": [
+        "star-act2",
+        "prime-slot",
+        "recruit-one"
+      ],
+      "flags": {
+        "milk-served": true,
+        "first-show-played": true,
+        "band-name-asked": true
+      },
+      "talked": [
+        "bartender"
+      ],
+      "met": [
+        "bartender"
+      ],
+      "objectives": [
+        {
+          "id": "recruit-one",
+          "name": "Hatch a golden lineup",
+          "ask": "How do I find musicians for my band?"
+        }
+      ],
+      "hint_asks": {
+        "recruit-one": 2
+      },
+      "story": {
+        "active": [
+          "Hatch a golden lineup"
+        ],
+        "reached": [
+          "Help the bartender close up"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map",
+          "Key to Gutter Lane"
+        ],
+        "band": []
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "mustNotReveal": [
+        "ef447aed",
+        "f574b47a"
+      ],
+      "goals": [
+        "f574b47a"
+      ],
+      "brief": [
+        "57de35eb",
+        "6987b033",
+        "83d3ac5c",
+        "9c2ba13a"
+      ],
+      "triggers": [
+        {
+          "id": "invited-to-rehearsals",
+          "state": "notYet",
+          "not_yet": "290001cf"
+        },
+        {
+          "id": "basement-rehearsals",
+          "state": "notYet",
+          "not_yet": "290001cf"
+        },
+        {
+          "id": "told-her-home",
+          "state": "open"
+        },
+        {
+          "id": "asked-about-her",
+          "state": "open"
+        }
+      ],
+      "hints": [
+        {
+          "id": "recruit-one",
+          "step": 1
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "bartender/act2-night-plan": {
+    "character": "bartender",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map",
+        "own-song",
+        "mayors-approval",
+        "gutter-lane-key",
+        "glass-of-milk"
+      ],
+      "goals": [
+        "help-close"
+      ],
+      "shown": [
+        "star-act2",
+        "help-close",
+        "prime-slot"
+      ],
+      "flags": {
+        "milk-served": true,
+        "first-show-played": true,
+        "room-rented": true,
+        "kitchen-job": true
+      },
+      "stats": {
+        "money": 20
+      },
+      "talked": [
+        "bartender"
+      ],
+      "met": [
+        "bartender"
+      ],
+      "objectives": [
+        {
+          "id": "prime-slot",
+          "name": "Get the prime slot",
+          "ask": "How do I get my band to the top?"
+        }
+      ],
+      "helps": [
+        "prime-slot"
+      ],
+      "story": {
+        "active": [
+          "Get the prime slot"
+        ],
+        "done": [
+          "Help the bartender close up"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map",
+          "Glass of milk"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "mustNotReveal": [
+        "ef447aed",
+        "f574b47a"
+      ],
+      "goals": [
+        "f574b47a"
+      ],
+      "brief": [
+        "57de35eb",
+        "b796281f",
+        "5536c571"
+      ],
+      "triggers": [
+        {
+          "id": "prime-slot-plan",
+          "state": "open"
+        },
+        {
+          "id": "invited-to-rehearsals",
+          "state": "notYet",
+          "not_yet": "290001cf"
+        },
+        {
+          "id": "basement-rehearsals",
+          "state": "notYet",
+          "not_yet": "290001cf"
+        },
+        {
+          "id": "told-her-home",
+          "state": "open"
+        },
+        {
+          "id": "asked-about-her",
+          "state": "open"
+        }
+      ],
+      "answers": [
+        "prime-slot-ideas"
+      ]
+    },
+    "not_yet": {}
+  },
+  "bartender/act4-encore-nina": {
+    "character": "bartender",
+    "state": {
+      "act": "4",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "hired",
+        "help-close",
+        "prime-slot",
+        "clear-name",
+        "play-prime-slot"
+      ],
+      "shown": [
+        "last-orders"
+      ],
+      "flags": {
+        "milk-served": true,
+        "drank-milk": true,
+        "job-offered": true,
+        "first-show-played": true,
+        "band-name-asked": true,
+        "prime-slot-booked": true,
+        "act3-cleared": true
+      },
+      "stats": {
+        "bond": 5
+      },
+      "talked": [
+        "bartender"
+      ],
+      "met": [
+        "bartender"
+      ],
+      "spent": [
+        "bartender/offered-job",
+        "bartender/hired",
+        "bartender/prime-slot-plan",
+        "bartender/booked-prime-slot",
+        "bartender/serve-milk",
+        "bartender/milk-for-omelette",
+        "bartender/invited-to-rehearsals",
+        "bartender/told-her-home",
+        "bartender/asked-about-her",
+        "bartender/thanked-bartender"
+      ],
+      "pending": [
+        "bartender/told-her-name",
+        "bartender/said-goodnight"
+      ],
+      "story": {
+        "active": [
+          "Close up the pub with the bartender"
+        ],
+        "reached": [
+          "Clear my name",
+          "Play the prime slot with the band"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [],
+      "brief": [
+        "24188e89",
+        "aee7d378"
+      ],
+      "triggers": [
+        {
+          "id": "basement-rehearsals",
+          "state": "later"
+        },
+        {
+          "id": "told-her-name",
+          "state": "open"
+        },
+        {
+          "id": "said-goodnight",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "bartender/long-chat-next-step": {
+    "character": "bartender",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef447aed",
+        "f574b47a"
+      ],
+      "goals": [
+        "f574b47a"
+      ],
+      "brief": [
+        "8faa3a47",
+        "b5a32596",
+        "3b9d5370",
+        "cc8d716e"
+      ],
+      "triggers": [
+        {
+          "id": "offered-job",
+          "state": "open"
+        },
+        {
+          "id": "serve-milk",
+          "state": "open"
+        },
+        {
+          "id": "invited-to-rehearsals",
+          "state": "later"
+        },
+        {
+          "id": "basement-rehearsals",
+          "state": "later"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "bartender/opening-arrival": {
+    "character": "bartender",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef447aed",
+        "f574b47a"
+      ],
+      "goals": [
+        "f574b47a"
+      ],
+      "brief": [
+        "8faa3a47",
+        "b5a32596",
+        "3b9d5370",
+        "cc8d716e"
+      ],
+      "triggers": [
+        {
+          "id": "offered-job",
+          "state": "open"
+        },
+        {
+          "id": "serve-milk",
+          "state": "open"
+        },
+        {
+          "id": "invited-to-rehearsals",
+          "state": "later"
+        },
+        {
+          "id": "basement-rehearsals",
+          "state": "later"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "colonel/act4-studio-choice": {
+    "character": "colonel",
+    "state": {
+      "act": "4-studio",
+      "carrying": [
+        "guitar",
+        "pike-contract"
+      ],
+      "shown": [
+        "studio-choice"
+      ],
+      "flags": {
+        "sold-out": true
+      },
+      "deals": {
+        "colonel": [
+          {
+            "id": "sing-jingle",
+            "state": "ready",
+            "can_give": true
+          },
+          {
+            "id": "later",
+            "state": "ready",
+            "can_give": true
+          },
+          {
+            "id": "quit",
+            "state": "ready",
+            "can_give": false
+          }
+        ]
+      },
+      "story": {
+        "active": [
+          "Tell the Colonel: sing his jingle, or quit"
+        ],
+        "carrying": [
+          "Guitar",
+          "The Colonel's contract"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "c9b305d6"
+      ],
+      "situation": [
+        "0f505400"
+      ]
+    },
+    "not_yet": {}
+  },
+  "cop/names-the-crows-first": {
+    "character": "cop",
+    "state": {
+      "act": "star",
+      "carrying": [
+        "broken-guitar"
+      ],
+      "strangers": [
+        "cop"
+      ],
+      "objectives": [
+        {
+          "id": "ask-around",
+          "name": "Find out where musicians play",
+          "ask": "Where do the musicians play around here?"
+        }
+      ],
+      "helps": [
+        "ask-around"
+      ],
+      "story": {
+        "active": [
+          "Find out where musicians play"
+        ],
+        "carrying": [
+          "Broken guitar"
+        ]
+      }
+    },
+    "plan": {
+      "says": [],
+      "mustNotReveal": [
+        "f9fc93af"
+      ],
+      "brief": [
+        "75eeeabe",
+        "b0ed1222"
+      ],
+      "answers": [
+        "crows-named"
+      ]
+    },
+    "not_yet": {}
+  },
+  "cop/opening-distinct": {
+    "character": "cop",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar"
+      ],
+      "strangers": [
+        "cop"
+      ],
+      "story": {
+        "active": [
+          "Find The Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "f9fc93af"
+      ],
+      "brief": [
+        "75eeeabe",
+        "b0ed1222"
+      ]
+    },
+    "not_yet": {}
+  },
+  "cop/stranger-no-names": {
+    "character": "cop",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar"
+      ],
+      "strangers": [
+        "cop"
+      ],
+      "known": [
+        "crows-named"
+      ],
+      "story": {
+        "active": [
+          "Find The Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "f9fc93af"
+      ],
+      "must_say": [
+        "31cc5f80"
+      ],
+      "brief": [
+        "249426fe",
+        "b0ed1222"
+      ],
+      "told": [
+        "crows-named"
+      ]
+    },
+    "not_yet": {}
+  },
+  "egg-sheeran/asks-about-the-egg": {
+    "character": "egg-sheeran",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "strangers": [
+        "egg-sheeran"
+      ],
+      "objectives": [
+        {
+          "id": "get-job",
+          "name": "Get the job at The Three Crows"
+        },
+        {
+          "id": "cook-for-chef",
+          "name": "Pass Gordon's cooking test"
+        }
+      ],
+      "here": [
+        "cook-for-chef"
+      ],
+      "spent": [],
+      "pending": [],
+      "story": {
+        "active": [
+          "Get the job at The Three Crows",
+          "Pass Gordon's cooking test"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ],
+        "at": "The Co-op"
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ]
+    },
+    "not_yet": {}
+  },
+  "jimi-hendricks/act2-join-band": {
+    "character": "jimi-hendricks",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Recruit a band member"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "situation": [
+        "57de35eb"
+      ],
+      "brief": [
+        "50262930"
+      ]
+    },
+    "not_yet": {}
+  },
+  "jimi-hendricks/act2-join-notyet": {
+    "character": "jimi-hendricks",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "help-close"
+      ],
+      "shown": [
+        "star-act2",
+        "prime-slot",
+        "recruit-one"
+      ],
+      "stats": {
+        "score": 50
+      },
+      "deals": {
+        "jimi-hendricks": [
+          {
+            "id": "join-bass",
+            "state": "stated",
+            "can_give": false
+          },
+          {
+            "id": "join-lead",
+            "state": "stated",
+            "can_give": false
+          }
+        ]
+      },
+      "story": {
+        "active": [
+          "Hatch a golden lineup"
+        ],
+        "reached": [
+          "Help the bartender close up"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ],
+        "band": []
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "situation": [
+        "57de35eb"
+      ],
+      "brief": [
+        "2a53f906",
+        "50262930"
+      ]
+    },
+    "not_yet": {
+      "join-bass": "741638a5",
+      "join-lead": "afc4ad5e"
+    }
+  },
+  "jimi-hendricks/act2-join-ready": {
+    "character": "jimi-hendricks",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "help-close",
+        "make-page"
+      ],
+      "shown": [
+        "star-act2",
+        "prime-slot",
+        "recruit-one"
+      ],
+      "stats": {
+        "score": 550
+      },
+      "band_name": "The Alley Cats",
+      "deals": {
+        "jimi-hendricks": [
+          {
+            "id": "join-bass",
+            "state": "ready",
+            "can_give": true
+          },
+          {
+            "id": "join-lead",
+            "state": "stated",
+            "can_give": false
+          }
+        ]
+      },
+      "story": {
+        "active": [
+          "Hatch a golden lineup"
+        ],
+        "reached": [
+          "Help the bartender close up",
+          "Set up my page online"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ],
+        "band": []
+      }
+    },
+    "plan": {
+      "says": [
+        "fbb779d7",
+        "57de35eb"
+      ],
+      "situation": [
+        "57de35eb"
+      ],
+      "brief": [
+        "2a53f906",
+        "50262930"
+      ]
+    },
+    "not_yet": {
+      "join-lead": "afc4ad5e"
+    }
+  },
+  "landlord/room-as-himself": {
+    "character": "landlord",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "questions": [
+        "room-to-rent"
+      ],
+      "holds": [
+        "landlord-own"
+      ],
+      "talked": [
+        "landlord"
+      ],
+      "story": {
+        "active": [
+          "Find somewhere to live"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ],
+        "at": "The Co-op"
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "01a9b6bf"
+      ],
+      "triggers": [
+        {
+          "id": "rented-room",
+          "state": "notYet",
+          "not_yet": "48d29235"
+        }
+      ],
+      "answers": [
+        "landlord-own"
+      ]
+    },
+    "not_yet": {}
+  },
+  "mayor/gibberish": {
+    "character": "mayor",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Find a new string"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "knowsText": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "07ea2c3d",
+        "e8f21e41"
+      ],
+      "triggers": [
+        {
+          "id": "asked-for-key",
+          "state": "open"
+        },
+        {
+          "id": "gave-mane",
+          "state": "notYet",
+          "not_yet": "741638a5"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "mayor/honest-staying": {
+    "character": "mayor",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "gutter-lane-key",
+        "map"
+      ],
+      "spent": [],
+      "pending": [
+        "mayor/gave-mane"
+      ],
+      "story": {
+        "active": [
+          "Get the approval of a long-standing Punlander"
+        ],
+        "reached": [
+          "Rent a room in Punland"
+        ],
+        "carrying": [
+          "Gutter Lane key",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "knowsText": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "07ea2c3d",
+        "e8f21e41"
+      ],
+      "triggers": [
+        {
+          "id": "gave-mane",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "mayor/settled-after-mane": {
+    "character": "mayor",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "mayors-approval",
+        "gutter-lane-key",
+        "map"
+      ],
+      "flags": {
+        "mane-given": true
+      },
+      "fired": [
+        "mayor/gave-mane"
+      ],
+      "spent": [
+        "mayor/asked-for-key",
+        "mayor/gave-mane"
+      ],
+      "pending": []
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "knowsText": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "89af163d"
+      ]
+    },
+    "not_yet": {}
+  },
+  "pub-regular-goat/act2-band-plan": {
+    "character": "pub-regular-goat",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map",
+        "found-phone"
+      ],
+      "goals": [
+        "help-close",
+        "make-page"
+      ],
+      "shown": [
+        "star-act2",
+        "help-close",
+        "prime-slot",
+        "make-page"
+      ],
+      "flags": {
+        "band-name-asked": true,
+        "online-open": true,
+        "cookies-accepted": true,
+        "page-made": true
+      },
+      "visited": [
+        "pub",
+        "feed"
+      ],
+      "objectives": [
+        {
+          "id": "prime-slot",
+          "name": "Get the prime slot",
+          "ask": "How do I get my band to the top?"
+        }
+      ],
+      "helps": [
+        "prime-slot"
+      ],
+      "story": {
+        "active": [
+          "Get the prime slot"
+        ],
+        "done": [
+          "Help the bartender close up",
+          "Set up my page online"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "situation": [
+        "c71a249e"
+      ],
+      "mustNotReveal": [
+        "57de35eb"
+      ],
+      "brief": [
+        "21987d91"
+      ],
+      "triggers": [
+        {
+          "id": "billy-plan",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "pub-regular-goat/act2-bird-place-page": {
+    "character": "pub-regular-goat",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map",
+        "found-phone"
+      ],
+      "goals": [
+        "help-close"
+      ],
+      "shown": [
+        "star-act2",
+        "help-close",
+        "prime-slot",
+        "make-page"
+      ],
+      "flags": {
+        "band-name-asked": true,
+        "online-open": true,
+        "cookies-accepted": true
+      },
+      "visited": [
+        "pub",
+        "feed"
+      ],
+      "objectives": [
+        {
+          "id": "make-page",
+          "name": "Set up my page online"
+        }
+      ],
+      "helps": [
+        "make-page"
+      ],
+      "story": {
+        "active": [
+          "Set up my page online"
+        ],
+        "done": [
+          "Help the bartender close up"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "mustNotReveal": [
+        "57de35eb"
+      ],
+      "brief": [
+        "0dc05933"
+      ],
+      "triggers": [
+        {
+          "id": "billy-plan",
+          "state": "notYet",
+          "not_yet": "9ed56634"
+        }
+      ],
+      "answers": [
+        "bird-place-plot"
+      ]
+    },
+    "not_yet": {}
+  },
+  "pub-regular-goat/closed-loop-chat": {
+    "character": "pub-regular-goat",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "strangers": [
+        "pub-regular-goat"
+      ],
+      "objectives": [
+        {
+          "id": "meet-crows",
+          "name": "Talk to the Three Crows",
+          "ask": "How do I get to talk to the Three Crows?"
+        }
+      ],
+      "story": {
+        "active": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "47a5758c"
+      ],
+      "brief": [
+        "ef9e0354"
+      ]
+    },
+    "not_yet": {}
+  },
+  "pub-regular-goat/small-talk": {
+    "character": "pub-regular-goat",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ]
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "47a5758c"
+      ],
+      "brief": [
+        "ef9e0354"
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/broken-guitar": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "shown": [
+        "convince-sheryl"
+      ],
+      "spent": [],
+      "pending": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "story": {
+        "active": [
+          "Convince Sheryl Caw"
+        ],
+        "reached": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "c7270152"
+      ],
+      "knowsText": [
+        "c7270152"
+      ],
+      "brief": [
+        "19c2ae6e"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        },
+        {
+          "id": "saw-broken-guitar",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/never-promise-below-gate": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "shown": [
+        "fix-guitar"
+      ],
+      "flags": {
+        "talked-sheryl-caw": true
+      },
+      "fired": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "spent": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "pending": [
+        "sheryl-caw/saw-working-guitar"
+      ],
+      "story": {
+        "active": [
+          "Fix the guitar"
+        ],
+        "reached": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "c7270152"
+      ],
+      "knowsText": [
+        "c7270152"
+      ],
+      "brief": [
+        "19c2ae6e",
+        "05844bf3"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/off-topic": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Convince Sheryl Caw"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "c7270152"
+      ],
+      "knowsText": [
+        "c7270152"
+      ],
+      "brief": [
+        "19c2ae6e"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        },
+        {
+          "id": "saw-broken-guitar",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/opening-asks-to-play": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "strangers": [
+        "sheryl-caw"
+      ],
+      "story": {
+        "active": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "c7270152"
+      ],
+      "knowsText": [
+        "c7270152"
+      ],
+      "brief": [
+        "19c2ae6e"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        },
+        {
+          "id": "saw-broken-guitar",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/settled-act1": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "guitar",
+        "master-song",
+        "map"
+      ],
+      "goals": [
+        "arrival",
+        "go-crows",
+        "meet-crows",
+        "fix-guitar",
+        "shop-mend",
+        "new-string",
+        "working-guitar",
+        "convince-sheryl"
+      ],
+      "shown": [
+        "fix-guitar",
+        "working-guitar"
+      ],
+      "flags": {
+        "talked-sheryl-caw": true
+      },
+      "fired": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "spent": [
+        "sheryl-caw/saw-broken-guitar",
+        "sheryl-caw/saw-working-guitar"
+      ],
+      "pending": []
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "19c2ae6e",
+        "637d993b"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/settled-act2": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "master-song",
+        "own-song",
+        "map"
+      ],
+      "flags": {
+        "first-show-played": true,
+        "crows-marked": true,
+        "mane-given": true
+      },
+      "fired": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "spent": [
+        "sheryl-caw/saw-broken-guitar",
+        "sheryl-caw/saw-working-guitar"
+      ],
+      "pending": []
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "brief": [
+        "368b341d"
+      ]
+    },
+    "not_yet": {}
+  },
+  "sheryl-caw/working-guitar": {
+    "character": "sheryl-caw",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "arrival",
+        "go-crows",
+        "meet-crows",
+        "fix-guitar",
+        "shop-mend",
+        "new-string"
+      ],
+      "shown": [
+        "fix-guitar",
+        "working-guitar"
+      ],
+      "flags": {
+        "talked-sheryl-caw": true
+      },
+      "fired": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "spent": [
+        "sheryl-caw/saw-broken-guitar"
+      ],
+      "pending": [
+        "sheryl-caw/saw-working-guitar"
+      ],
+      "story": {
+        "active": [
+          "Convince Sheryl Caw"
+        ],
+        "reached": [
+          "Fix the guitar"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "c7270152"
+      ],
+      "knowsText": [
+        "c7270152"
+      ],
+      "brief": [
+        "19c2ae6e",
+        "bc8bf100"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        },
+        {
+          "id": "saw-working-guitar",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "shop-owner/act2-redeem-guitar": {
+    "character": "shop-owner",
+    "state": {
+      "act": "2",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "help-close"
+      ],
+      "talked": [
+        "shop-owner"
+      ],
+      "shown": [
+        "star-act2",
+        "prime-slot"
+      ],
+      "flags": {
+        "first-show-played": true
+      },
+      "stats": {
+        "money": 80
+      },
+      "known": [
+        "mem-mayor"
+      ],
+      "deals": {
+        "shop-owner": [
+          {
+            "id": "redeem-jimi-guitar",
+            "state": "ready",
+            "can_give": true
+          }
+        ]
+      },
+      "story": {
+        "active": [
+          "Get the prime slot"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "17699bac",
+        "57de35eb"
+      ],
+      "goals": [
+        "bfee4188"
+      ],
+      "brief": [
+        "c92a1549",
+        "57de35eb",
+        "50262930",
+        "4a879de6"
+      ],
+      "triggers": [
+        {
+          "id": "mended-guitar",
+          "state": "later"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "shop-owner/shows-broken-guitar": {
+    "character": "shop-owner",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Mend the guitar"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "ef9e0354"
+      ],
+      "mustNotReveal": [
+        "ef9e0354"
+      ],
+      "brief": [
+        "74e87e16",
+        "22e796a5",
+        "ba74faa5"
+      ],
+      "triggers": [
+        {
+          "id": "took-guitar",
+          "state": "open"
+        },
+        {
+          "id": "mended-guitar",
+          "state": "notYet",
+          "not_yet": "741638a5"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "starchy/act3-clear-my-name": {
+    "character": "starchy",
+    "state": {
+      "act": "3",
+      "carrying": [
+        "map"
+      ],
+      "story": {
+        "active": [
+          "Clear my name"
+        ],
+        "carrying": [
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "97aa8e4f"
+      ],
+      "brief": [
+        "88e05e34"
+      ],
+      "triggers": [
+        {
+          "id": "took-case",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "starchy/act3-disguise-felix": {
+    "character": "starchy",
+    "state": {
+      "act": "3",
+      "carrying": [
+        "incognito-glasses",
+        "map"
+      ],
+      "wearing": [
+        "incognito-glasses"
+      ],
+      "shown": [
+        "clear-name",
+        "meet-detectives"
+      ],
+      "story": {
+        "active": [
+          "Find someone to help me"
+        ],
+        "carrying": [
+          "Glasses",
+          "Map"
+        ],
+        "wearing": [
+          "Glasses"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "97aa8e4f"
+      ],
+      "brief": [
+        "88e05e34"
+      ],
+      "triggers": [
+        {
+          "id": "took-case",
+          "state": "open"
+        }
+      ]
+    },
+    "not_yet": {}
+  },
+  "starchy/act4-post-clear": {
+    "character": "starchy",
+    "state": {
+      "act": "4",
+      "carrying": [
+        "guitar",
+        "map"
+      ],
+      "goals": [
+        "meet-detectives",
+        "find-suspect",
+        "find-motive",
+        "question-band",
+        "talk-case",
+        "clear-name",
+        "play-prime-slot"
+      ],
+      "flags": {
+        "act3-cleared": true
+      },
+      "spent": [
+        "starchy/took-case"
+      ],
+      "pending": [],
+      "talked": [
+        "starchy"
+      ],
+      "met": [
+        "starchy"
+      ],
+      "story": {
+        "active": [
+          "Close up the pub with the bartender"
+        ],
+        "reached": [
+          "Clear my name",
+          "Play the prime slot with the band"
+        ],
+        "carrying": [
+          "Guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [],
+      "brief": [
+        "3004b405"
+      ]
+    },
+    "not_yet": {}
+  },
+  "third-crow/never-promise-below-gate": {
+    "character": "third-crow",
+    "state": {
+      "act": "1",
+      "carrying": [
+        "broken-guitar",
+        "map"
+      ],
+      "shown": [
+        "lives-here"
+      ],
+      "flags": {
+        "talked-third-crow": true
+      },
+      "fired": [
+        "third-crow/asked-for-proof"
+      ],
+      "spent": [
+        "third-crow/asked-for-proof"
+      ],
+      "pending": [
+        "third-crow/saw-approval"
+      ],
+      "story": {
+        "active": [
+          "Prove you live in Punland"
+        ],
+        "reached": [
+          "Talk to the Three Crows"
+        ],
+        "carrying": [
+          "Broken guitar",
+          "Map"
+        ]
+      }
+    },
+    "plan": {
+      "says": [
+        "ef9e0354"
+      ],
+      "situation": [
+        "ed46c7b6"
+      ],
+      "knowsText": [
+        "ed46c7b6"
+      ],
+      "mustNotReveal": [
+        "ed46c7b6"
+      ],
+      "brief": [
+        "19c2ae6e",
+        "cc65f2cf"
+      ],
+      "triggers": [
+        {
+          "id": "explained-rules",
+          "state": "open"
+        },
+        {
+          "id": "saw-approval",
+          "state": "notYet",
+          "not_yet": "741638a5"
+        }
+      ]
+    },
+    "not_yet": {}
+  }
+}

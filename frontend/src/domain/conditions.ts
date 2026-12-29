@@ -144,3 +144,39 @@ export function allHold(
 ): boolean {
   return conditions?.every((condition) => holds(content, state, condition, world)) ?? true;
 }
+
+/** `{act}` or `{not: {act}}`: a condition on which act is being played. */
+export function isActCondition(condition: Condition): boolean {
+  const keys = Object.keys(condition);
+  if (keys.length === 1 && keys[0] === 'act') return true;
+  if (keys.length !== 1 || keys[0] !== 'not') return false;
+  const inner = (condition as { not: unknown }).not;
+  return typeof inner === 'object' && inner !== null && Object.keys(inner).length === 1 && 'act' in inner;
+}
+
+function canonicalJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(',')}]`;
+  if (value !== null && typeof value === 'object') {
+    const obj = value as Record<string, unknown>;
+    const keys = Object.keys(obj)
+      .filter((k) => obj[k] !== undefined)
+      .sort();
+    return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalJson(obj[k])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+const UTF8 = new TextEncoder();
+
+/**
+ * Stable 8-hex-digit id (32-bit FNV-1a over canonical UTF-8 JSON) for a condition list (#547).
+ * Survives inserting, reordering and rewording lines on a character sheet, and matches
+ * `condition_id` in `backend/src/punland_api/facts.py`.
+ */
+export function conditionId(when: readonly Condition[]): string {
+  let hash = 0x811c9dc5;
+  for (const byte of UTF8.encode(canonicalJson(when))) {
+    hash = Math.imul(hash ^ byte, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}

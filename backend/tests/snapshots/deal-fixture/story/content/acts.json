@@ -1,0 +1,18 @@
+{
+  "acts": [
+    {
+      "id": "1",
+      "name": "Act 1",
+      "goals": [
+        { "id": "get-vouch", "name": "Get Tess's vouch" },
+        { "id": "get-pass", "name": "Get Tess's pass check" }
+      ],
+      "next": [{ "act": "2" }]
+    },
+    {
+      "id": "2",
+      "name": "Act 2",
+      "goals": []
+    }
+  ]
+}

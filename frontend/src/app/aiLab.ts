@@ -7,8 +7,8 @@
  * adds weight to the main game bundle.
  */
 
-import { type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame } from '../domain';
-import { closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf } from '../rules';
+import { ANSWER_PREFIX, type CharacterId, type Content, type GameFacts, type GameState, type GoalId, type ItemId, gameFacts, newGame } from '../domain';
+import { answers, closedQuestions, helpsHere, helpsWith, openGoals, openQuestions, rankingsOf, toldKnowledge } from '../rules';
 import { AiLabApi, type HistoryEntry, type LabPromptResponse } from '../services/aiLabApi';
 import {
   ContextWindowExceededError,
@@ -262,6 +262,8 @@ export function buildLabFacts(content: Content, state: GameState, characterId: s
       helps: helpsWith(content, state, characterId as CharacterId),
       here: helpsHere(content, state),
       character: characterId,
+      answers: answers(content, state, characterId).map((t) => t.id.slice(ANSWER_PREFIX.length)),
+      told: toldKnowledge(content, state, characterId),
     },
     rankingsOf(content, state),
   );

@@ -1,0 +1,36 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "situation": [
+      "ed46c7b6"
+    ],
+    "knowsText": [
+      "ed46c7b6"
+    ],
+    "mustNotReveal": [
+      "ed46c7b6"
+    ],
+    "brief": [
+      "19c2ae6e",
+      "6f894c36"
+    ],
+    "triggers": [
+      {
+        "id": "explained-rules",
+        "state": "open"
+      },
+      {
+        "id": "asked-for-proof",
+        "state": "open"
+      },
+      {
+        "id": "saw-approval",
+        "state": "notYet",
+        "not_yet": "741638a5"
+      }
+    ]
+  },
+  "not_yet": {}
+}

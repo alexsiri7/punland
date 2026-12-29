@@ -1,4 +1,5 @@
 import {
+  ANSWER_PREFIX,
   type Command,
   type Content,
   type FloorPoint,
@@ -14,6 +15,7 @@ import {
   type World,
 } from '../domain';
 import {
+  answers,
   apply,
   closedQuestions,
   helpsWith,
@@ -29,6 +31,7 @@ import {
   openQuestions,
   referredTo,
   rankingsOf,
+  toldKnowledge,
 } from '../rules';
 import type { News } from '../presentation/session';
 import type { SaveStore } from '../services/save';
@@ -190,6 +193,14 @@ export class GameSession {
 
   helpsHere(): string[] {
     return helpsHere(this.content, this.current);
+  }
+
+  answersFor(character: string): string[] {
+    return answers(this.content, this.current, character).map((t) => t.id.slice(ANSWER_PREFIX.length));
+  }
+
+  toldTo(character: string): string[] {
+    return toldKnowledge(this.content, this.current, character);
   }
 
   rankings(): Record<string, string[]> {

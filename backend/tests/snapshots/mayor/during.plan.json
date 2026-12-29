@@ -1,0 +1,27 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "knowsText": [
+      "ef9e0354"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "07ea2c3d"
+    ],
+    "triggers": [
+      {
+        "id": "gave-mane",
+        "state": "notYet",
+        "not_yet": "741638a5"
+      }
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

@@ -185,7 +185,14 @@ async function playDraft(read: DraftResult, container: HTMLElement): Promise<voi
   if ('problems' in read) return refuseGame(document, read.problems);
   const loaded = await gameFromFiles(read.draft.files, { withSheets: false }, new URL(location.href));
   if ('problems' in loaded) return refuseGame(document, loaded.problems);
-  await playFrom(loaded.game, read.draft.start, container, createDialogue({ game: dialogueGame(loaded.game) }));
+  const targetGame = dialogueGame(loaded.game);
+  const builtInSheets =
+    targetGame === null && loaded.game.content.sheets === undefined ? builtInGame().content.sheets : undefined;
+  const game =
+    builtInSheets !== undefined
+      ? { ...loaded.game, content: { ...loaded.game.content, sheets: builtInSheets } }
+      : loaded.game;
+  await playFrom(game, read.draft.start, container, createDialogue({ game: targetGame }));
 }
 
 /**

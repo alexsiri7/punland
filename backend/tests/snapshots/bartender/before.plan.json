@@ -1,0 +1,42 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "mustNotReveal": [
+      "ef447aed",
+      "f574b47a"
+    ],
+    "goals": [
+      "f574b47a"
+    ],
+    "brief": [
+      "8faa3a47",
+      "3b9d5370",
+      "cc8d716e"
+    ],
+    "triggers": [
+      {
+        "id": "offered-job",
+        "state": "open"
+      },
+      {
+        "id": "serve-milk",
+        "state": "open"
+      },
+      {
+        "id": "invited-to-rehearsals",
+        "state": "later"
+      },
+      {
+        "id": "basement-rehearsals",
+        "state": "later"
+      }
+    ],
+    "answers": [
+      "shop-strings",
+      "lessons-lead"
+    ]
+  },
+  "not_yet": {}
+}

@@ -1083,7 +1083,14 @@ export function createDialoguePanel(
     }
     const { state } = session;
     const ids = (questions: { id: string }[] | undefined) => questions?.map((q) => q.id) ?? [];
-    const objectives = { open: session.openGoals?.() ?? [], helps: session.helpsWith?.(character) ?? [], here: session.helpsHere?.() ?? [], character };
+    const objectives = {
+      open: session.openGoals?.() ?? [],
+      helps: session.helpsWith?.(character) ?? [],
+      here: session.helpsHere?.() ?? [],
+      character,
+      answers: session.answersFor?.(character) ?? [],
+      told: session.toldTo?.(character) ?? [],
+    };
     const bandStatus =
       character === 'bartender' || character === 'shop-owner' ? session.bandStatus?.() : undefined;
     const moodOf = bandStatus

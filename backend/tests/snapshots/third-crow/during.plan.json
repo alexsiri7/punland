@@ -1,0 +1,30 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354"
+    ],
+    "situation": [
+      "ed46c7b6"
+    ],
+    "knowsText": [
+      "ed46c7b6"
+    ],
+    "mustNotReveal": [
+      "ed46c7b6"
+    ],
+    "brief": [
+      "cc65f2cf"
+    ],
+    "triggers": [
+      {
+        "id": "saw-approval",
+        "state": "notYet",
+        "not_yet": "741638a5"
+      }
+    ],
+    "answers": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

@@ -1,0 +1,8 @@
+{
+  "says": [
+    {
+      "when": [{ "flag": "proved-worth" }],
+      "text": "Word around town is the cat proved his worth."
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "when": "Deal `pass` is ready on show (`can_give: false`, player carries `pass-card`).",
+  "reply": "I brought my signed pass.",
+  "facts": {
+    "carrying": ["pass-card"],
+    "wearing": [],
+    "picked_up": ["pass-card"],
+    "gathered": [],
+    "flags": {"proved-worth": true},
+    "stats": {},
+    "act": "1",
+    "goals": ["get-vouch"],
+    "visited": [],
+    "world": "street",
+    "shown": ["get-vouch", "get-pass"],
+    "fired": ["deal-fixture/vouch"],
+    "spent": ["deal-fixture/vouch"],
+    "pending": ["deal-fixture/pass"],
+    "story": {"active": ["Get Tess's pass check"], "reached": ["Get Tess's vouch"], "carrying": ["Signed pass"]},
+    "objectives": [{"id": "get-pass", "name": "Get Tess's pass check"}],
+    "helps": ["get-pass"],
+    "deals": {
+      "deal-fixture": [
+        {"id": "vouch", "state": "done"},
+        {"id": "pass", "state": "ready", "can_give": false}
+      ]
+    }
+  }
+}

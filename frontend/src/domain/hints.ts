@@ -17,6 +17,8 @@ export interface UnlockedHint {
   stepIndex: number;
   /** The unlocked hint text. */
   text: string;
+  /** Set to `<owner>/<deal>` for a deal's hint ladder, distinguishing it from a goal sharing `id`. */
+  deal?: string;
 }
 
 /** Whether a single hint step has unlocked from elapsed story steps since shown or asks to hint-givers. */
@@ -136,6 +138,7 @@ export function unlockedHints(content: Content, state: GameState, character: str
           label: dealHintLabel(content, deal),
           stepIndex: hit.index,
           text: hit.step.text,
+          deal: dealKey,
         });
       }
     }

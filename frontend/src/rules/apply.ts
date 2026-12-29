@@ -65,6 +65,7 @@ import {
   hasEndDay,
   hintAskPrompt,
   holds,
+  isActCondition,
   isVisitingHotspot,
   unlockedHints,
   type Hotspot,
@@ -2402,15 +2403,6 @@ function askedFor<T extends { id: string }>(content: Content, open: readonly T[]
   return own.length === 0 || own.some((q) => asked.some((topic) => topic.id === q.id)) ? asked : [];
 }
 
-/** `{act}` or `{not: {act}}`: a condition on which act is being played. */
-function isActCondition(condition: Condition): boolean {
-  const keys = Object.keys(condition);
-  if (keys.length === 1 && keys[0] === 'act') return true;
-  if (keys.length !== 1 || keys[0] !== 'not') return false;
-  const inner = (condition as { not: unknown }).not;
-  return typeof inner === 'object' && inner !== null && Object.keys(inner).length === 1 && 'act' in inner;
-}
-
 /**
  * The open goals the character can help with (schema 1.31): a trigger of its that may fire now, or
  * one of its own triggers or interactions of the act being played, whatever else it waits for
@@ -2541,6 +2533,25 @@ export function answers(content: Content, state: GameState, character: string): 
       },
     ];
   });
+}
+
+/**
+ * Known knowledge items that appear on `character`'s sheet and apply in `state.act` (#547):
+ * items in `state.known` with non-empty `answers` that the character `canGive` in this act
+ * (without spread holder filtering) or that list it in `spread.among`.
+ */
+export function toldKnowledge(content: Content, state: GameState, character: string): string[] {
+  const known = state.known ?? [];
+  if (known.length === 0) return [];
+  return Object.values(content.knowledge)
+    .filter(
+      (k) =>
+        known.includes(k.id) &&
+        k.answers.length > 0 &&
+        (canGive(content, character, k, state.act) ||
+          (k.spread?.among ?? []).includes(character as CharacterId)),
+    )
+    .map((k) => k.id);
 }
 
 /**

@@ -1,0 +1,34 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "1b5b3146"
+    ],
+    "situation": [
+      "ef9e0354"
+    ],
+    "mustNotReveal": [
+      "ef9e0354"
+    ],
+    "brief": [
+      "74e87e16",
+      "22e796a5",
+      "21cc528e"
+    ],
+    "triggers": [
+      {
+        "id": "gave-guitar-back",
+        "state": "open"
+      },
+      {
+        "id": "mended-guitar",
+        "state": "notYet",
+        "not_yet": "741638a5"
+      }
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

@@ -1,0 +1,34 @@
+{
+  "plan": {
+    "says": [
+      "ef9e0354",
+      "9b8864f0",
+      "d243422f",
+      "bde8f777",
+      "0ff06b31",
+      "e29aba1d",
+      "1b5b3146",
+      "a94fbf4e",
+      "12a63e99"
+    ],
+    "situation": [
+      "c7270152"
+    ],
+    "knowsText": [
+      "c7270152"
+    ],
+    "brief": [
+      "bc8bf100"
+    ],
+    "triggers": [
+      {
+        "id": "saw-working-guitar",
+        "state": "open"
+      }
+    ],
+    "told": [
+      "shop-strings"
+    ]
+  },
+  "not_yet": {}
+}

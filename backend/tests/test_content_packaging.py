@@ -38,6 +38,29 @@ def test_backend_content_matches_frontend_content() -> None:
         )
 
 
+def test_frontend_sheets_json_matches_packaged_sheets() -> None:
+    lists = ("situation", "knowsText", "mustNotReveal", "must_say", "goals", "brief")
+    expected: dict[str, dict[str, list[list[dict]]]] = {}
+    for sheet_path in sorted((BACKEND_CONTENT / "characters").glob("*.json")):
+        sheet = json.loads(sheet_path.read_text(encoding="utf-8"))
+        conds: dict[str, list[list[dict]]] = {}
+        for key in lists:
+            whens = [entry["when"] for entry in sheet.get(key, []) if entry.get("when")]
+            if whens:
+                conds[key] = whens
+        if conds:
+            expected[sheet_path.stem] = conds
+    sheets_path = FRONTEND_CONTENT / "sheets.json"
+    assert sheets_path.is_file(), (
+        "missing frontend/src/content/sheets.json; run `node scripts/story-sync.mjs --sheets`"
+    )
+    actual = json.loads(sheets_path.read_text(encoding="utf-8"))
+    assert actual == expected, (
+        "frontend/src/content/sheets.json drifted from packaged backend sheets; "
+        "run `node scripts/story-sync.mjs --sheets`"
+    )
+
+
 def test_p0_content_invariants() -> None:
     characters = load_characters()
 

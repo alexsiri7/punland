@@ -1,0 +1,29 @@
+{
+  "when": "Both deals are done.",
+  "reply": "Thanks for everything.",
+  "facts": {
+    "carrying": ["pass-card"],
+    "wearing": [],
+    "picked_up": ["pass-card"],
+    "gathered": [],
+    "flags": {"proved-worth": true},
+    "stats": {},
+    "act": "1",
+    "goals": ["get-vouch", "get-pass"],
+    "visited": [],
+    "world": "street",
+    "shown": ["get-vouch", "get-pass"],
+    "fired": ["deal-fixture/vouch", "deal-fixture/pass"],
+    "spent": ["deal-fixture/vouch", "deal-fixture/pass"],
+    "pending": [],
+    "story": {"active": [], "reached": ["Get Tess's vouch", "Get Tess's pass check"], "carrying": ["Signed pass"]},
+    "objectives": [],
+    "helps": [],
+    "deals": {
+      "deal-fixture": [
+        {"id": "vouch", "state": "done"},
+        {"id": "pass", "state": "done"}
+      ]
+    }
+  }
+}

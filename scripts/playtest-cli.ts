@@ -35,6 +35,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readContent } from '../frontend/src/content/validate.ts';
 import {
+  ANSWER_PREFIX,
   type ChatTopic,
   type Command,
   DEAL_REVEAL_PREFIX,
@@ -55,6 +56,7 @@ import {
 } from '../frontend/src/domain/index.ts';
 import {
   allHold,
+  answers,
   apply,
   closedQuestions,
   helpsHere,
@@ -64,6 +66,7 @@ import {
   offers,
   openGoals,
   openQuestions,
+  toldKnowledge,
 } from '../frontend/src/rules/index.ts';
 import { GameSession } from '../frontend/src/app/session.ts';
 import { startState } from '../frontend/src/app/draft.ts';
@@ -645,6 +648,8 @@ async function doDialogueTurn(
     helps: hw,
     here: hh,
     character,
+    answers: answers(content, p.state, character).map((t) => t.id.slice(ANSWER_PREFIX.length)),
+    told: toldKnowledge(content, p.state, character),
   });
 
   const turn = await chats.turn(character, reply, p.state.inventory.carried, facts, showing, fired, said, p.state.improv?.stay === true);

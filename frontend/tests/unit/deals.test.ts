@@ -3,6 +3,7 @@ import { GameSession } from '../../src/app/session';
 import { loadBundle } from '../../src/app/games';
 import { readContent, SUPPORTED_SCHEMA, validateContent } from '../../src/content';
 import {
+  conditionId,
   type Content,
   type Deal,
   dealFacts,
@@ -786,7 +787,7 @@ describe('deals in play (#546): reveal, Show, Say, Ask, settledness, save', () =
     const before = stateAt(content, { talking: 'bartender' });
     expect(helpsWith(content, before, 'bartender')).toContain('hired');
     expect(gameFacts(content, before).deals?.bartender).toEqual([
-      { id: 'hire', state: 'stated' },
+      { id: 'hire', state: 'stated', not_yet: conditionId([]) },
       { id: 'milk', state: 'ready', can_give: true },
     ]);
 
