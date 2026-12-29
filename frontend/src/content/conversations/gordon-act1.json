@@ -9,39 +9,6 @@
       "type": "choice",
       "options": [
         {
-          "text": "Chef. Your omelette.",
-          "when": [
-            {
-              "has": "herb-omelette"
-            },
-            {
-              "not": {
-                "goal": "cook-for-chef"
-              }
-            }
-          ],
-          "next": "a-serve"
-        },
-        {
-          "text": "Chef. Your omelette.",
-          "when": [
-            {
-              "has": "omelette-pan"
-            },
-            {
-              "not": {
-                "has": "herb-omelette"
-              }
-            },
-            {
-              "not": {
-                "goal": "cook-for-chef"
-              }
-            }
-          ],
-          "next": "g-pan-plate"
-        },
-        {
           "text": "Why are you shouting at a saucepan?",
           "next": "g-pan"
         },
@@ -55,51 +22,9 @@
               "not": {
                 "goal": "cook-for-chef"
               }
-            },
-            {
-              "not": {
-                "has": "butter"
-              }
-            },
-            {
-              "not": {
-                "has": "omelette-pan"
-              }
-            },
-            {
-              "not": {
-                "has": "herb-omelette"
-              }
             }
           ],
           "next": "g-ing"
-        },
-        {
-          "text": "Where do I get the ingredients?",
-          "when": [
-            {
-              "flag": "chef-briefed"
-            },
-            {
-              "not": {
-                "goal": "cook-for-chef"
-              }
-            },
-            {
-              "not": {
-                "has": "omelette-pan"
-              }
-            },
-            {
-              "not": {
-                "has": "herb-omelette"
-              }
-            },
-            {
-              "has": "butter"
-            }
-          ],
-          "next": "g-ing2"
         },
         {
           "text": "Why is that cheese chained up in the pantry?",
@@ -126,166 +51,21 @@
       "type": "line",
       "speaker": "gordon-ram-sey",
       "text": "Because the last apprentice quit, and somebody has to listen to me.",
-      "next": "c-pan"
-    },
-    {
-      "id": "c-pan",
-      "type": "choice",
-      "options": [
-        {
-          "text": "What happened to the last apprentice?",
-          "next": "g-apprentice"
-        },
-        {
-          "text": "I can listen to you.",
-          "next": "g-listen"
-        }
-      ]
-    },
-    {
-      "id": "g-apprentice",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "He said my soup was 'fine'. Nobody uses that word in my kitchen.",
-      "next": "c-apprentice"
-    },
-    {
-      "id": "c-apprentice",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Isn't 'fine' a compliment?",
-          "next": "g-fine"
-        },
-        {
-          "text": "I'll stick to 'brilliant'.",
-          "next": "g-careful"
-        }
-      ]
-    },
-    {
-      "id": "g-fine",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "Get out. Actually stay — I'm not done being furious.",
-      "next": "start"
-    },
-    {
-      "id": "g-careful",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "Good. Now stop talking and cook.",
-      "next": null
-    },
-    {
-      "id": "g-listen",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "Don't patronise me. ...Actually, hold still while I tell you about the stock.",
       "next": "start"
     },
     {
       "id": "g-ing",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Butter's in my pantry — touch my reserved cheese and you're stew. The rest is your problem.",
-      "next": "c-ing"
-    },
-    {
-      "id": "c-ing",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Why is your cheese chained up?",
-          "when": [
-            {
-              "known": "gordon-has-cheese"
-            },
-            {
-              "not": {
-                "flag": "cheese-unchained"
-              }
-            }
-          ],
-          "next": "g-cheese"
-        },
-        {
-          "text": "Got it.",
-          "next": null
-        }
-      ]
+      "text": "Butter's in my pantry — don't touch my reserved cheese. The rest is your problem.",
+      "next": "start"
     },
     {
       "id": "g-cheese",
       "type": "line",
       "speaker": "gordon-ram-sey",
-      "text": "Because I don't trust anyone in this pub. Especially not myself after midnight.",
+      "text": "Because I don't trust anyone in this pub.",
       "next": "start"
-    },
-    {
-      "id": "g-ing2",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "You've had my butter already. Touch my reserved cheese and you're stew. The rest is your problem.",
-      "next": "c-ing"
-    },
-    {
-      "id": "a-serve",
-      "type": "action",
-      "effects": [
-        {
-          "closeChat": true
-        },
-        {
-          "say": "Right. Let's see what you call cooking.",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "take": "herb-omelette"
-        },
-        {
-          "say": "...",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "say": "Hold on. That texture — it's light as a bloody cloud. How the hell did you get an omelette this airy?",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "say": "And there's a crisp, dry botanical note cutting straight through the butter... and a deep, salty, savoury punch right underneath it. What on earth did you put in here?",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "say": "And those herbs... sweet mother of lamb. I haven't tasted herbs like that since I was a kid. Reminds me of the happiest summers of my youth.",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "say": "It's bloody brilliant, is what it is. Go on, tell the boss I said so.",
-          "by": "gordon-ram-sey"
-        },
-        {
-          "reachGoal": "cook-for-chef"
-        }
-      ],
-      "next": null
-    },
-    {
-      "id": "g-pan-plate",
-      "type": "line",
-      "speaker": "gordon-ram-sey",
-      "text": "On a plate! Presentation is key.",
-      "next": "a-pan"
-    },
-    {
-      "id": "a-pan",
-      "type": "action",
-      "effects": [
-        {
-          "set": "gordon-demanded-plate",
-          "to": true
-        }
-      ],
-      "next": null
     }
   ]
 }

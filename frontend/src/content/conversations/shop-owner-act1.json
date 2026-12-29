@@ -62,10 +62,6 @@
           "next": "p-pay-branch"
         },
         {
-          "text": "Do you sell many pianos?",
-          "next": "p-pianos"
-        },
-        {
           "text": "Why are you out of guitar strings?",
           "when": [
             {
@@ -80,44 +76,6 @@
           "next": "p-out"
         },
         {
-          "text": "What do you know about the Holding Pen's amps?",
-          "when": [
-            {
-              "shown": "connect-amps"
-            },
-            {
-              "not": {
-                "goal": "connect-amps"
-              }
-            },
-            {
-              "not": {
-                "has": "amp-manual"
-              }
-            }
-          ],
-          "next": "p-amps"
-        },
-        {
-          "text": "Does anybody around here teach songwriting?",
-          "when": [
-            {
-              "shown": "own-song"
-            },
-            {
-              "not": {
-                "goal": "own-song"
-              }
-            },
-            {
-              "not": {
-                "known": "lessons-lead"
-              }
-            }
-          ],
-          "next": "p-songs"
-        },
-        {
           "text": "See you around.",
           "next": null
         }
@@ -127,35 +85,7 @@
       "id": "p-take",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "A pub guitar. I suppose even Beethoven started somewhere — though not with five strings.",
-      "next": "c-take"
-    },
-    {
-      "id": "c-take",
-      "type": "choice",
-      "options": [
-        {
-          "text": "How much to fix it?",
-          "next": "p-take-cost"
-        },
-        {
-          "text": "Are you any good with guitars?",
-          "next": "p-take-good"
-        }
-      ]
-    },
-    {
-      "id": "p-take-cost",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "Twenty Punds. Not for me, obviously — for the craft.",
-      "next": "a-take"
-    },
-    {
-      "id": "p-take-good",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "I trained at the Conservatory. I can fix anything that makes a noise — for twenty Punds.",
+      "text": "I can mend her for twenty Punds, young sir. Small snag: we're out of strings. Bring me something strong as wire, and twenty Punds when you collect her.",
       "next": "a-take"
     },
     {
@@ -189,13 +119,6 @@
           "sound": "sfx/pickup"
         }
       ],
-      "next": "p-string-note"
-    },
-    {
-      "id": "p-string-note",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "Small snag: we're out of strings. Bring me something strong as wire, and twenty Punds when you collect her.",
       "next": null
     },
     {
@@ -213,7 +136,7 @@
       "id": "p-string-with-guitar",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "A single hair? Absurd. ...Good lord, listen to that sustain. Twenty Punds and she's yours.",
+      "text": "A single hair? ...Remarkable. Twenty Punds and she's yours, young sir.",
       "next": "a-string-with-guitar"
     },
     {
@@ -254,7 +177,7 @@
       "id": "p-string-already-here",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "A single hair? Absurd. ...Good lord, listen to that sustain. Twenty Punds and she's yours.",
+      "text": "A single hair? ...Remarkable. Twenty Punds and she's yours, young sir.",
       "next": "a-string-already-here"
     },
     {
@@ -293,7 +216,7 @@
       "id": "p-pay-own",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Thank you for supporting the arts. Don't tell anyone I took coins.",
+      "text": "Twenty Punds. Here she is, young sir — strung and in tune.",
       "next": "a-pay-own"
     },
     {
@@ -327,7 +250,7 @@
       "id": "p-pay-chef",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "Thank you for supporting the arts. Don't tell anyone I took coins.",
+      "text": "Twenty Punds. Here she is, young sir — strung and in tune.",
       "next": "a-pay-chef"
     },
     {
@@ -361,72 +284,10 @@
       "next": null
     },
     {
-      "id": "p-pianos",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "A piano isn't 'sold', young sir. It chooses its owner.",
-      "next": "c-pianos"
-    },
-    {
-      "id": "c-pianos",
-      "type": "choice",
-      "options": [
-        {
-          "text": "So none lately?",
-          "next": "p-pianos2"
-        },
-        {
-          "text": "Can I touch that grand piano?",
-          "next": "p-touch"
-        }
-      ]
-    },
-    {
-      "id": "p-pianos2",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "The pianos are being very selective this quarter.",
-      "next": "start"
-    },
-    {
-      "id": "p-touch",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "Only if you're buying it. Or renting it. Or paying a viewing fee.",
-      "next": "start"
-    },
-    {
       "id": "p-out",
       "type": "line",
       "speaker": "shop-owner",
-      "text": "A dog bought every last pack. Dreadful taste — though his money cleared immediately.",
-      "next": "start"
-    },
-    {
-      "id": "p-amps",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "I sold them that rig myself. A noble instrument. Not one customer has ever stayed for the paperwork.",
-      "next": "start"
-    },
-    {
-      "id": "p-songs",
-      "type": "line",
-      "speaker": "shop-owner",
-      "text": "There's a gentleman above this very street who calls himself the Song Master. He pinned a flyer up in the Co-op, under the lost cats.",
-      "next": "a-songs"
-    },
-    {
-      "id": "a-songs",
-      "type": "action",
-      "effects": [
-        {
-          "learn": "lessons-lead"
-        },
-        {
-          "learn": "sm-gives-lessons"
-        }
-      ],
+      "text": "A dog bought the very last pack, young sir.",
       "next": "start"
     }
   ]

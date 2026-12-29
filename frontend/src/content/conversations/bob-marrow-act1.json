@@ -50,7 +50,7 @@
           "next": "busk-ask"
         },
         {
-          "text": "Is that basil growing out of your head?",
+          "text": "What's growing on your head?",
           "when": [
             {
               "not": {
@@ -59,17 +59,6 @@
             }
           ],
           "next": "herbs-1"
-        },
-        {
-          "text": "Making much in the case today?",
-          "when": [
-            {
-              "not": {
-                "flag": "busked-with-bob"
-              }
-            }
-          ],
-          "next": "coins-1"
         },
         {
           "text": "Excuse me, are you a long-standing citizen?",
@@ -129,28 +118,7 @@
       "id": "busk-permit-1",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Easy, brother. Music is free, the breeze is free — the pavement requires a busking permit from City Hall.",
-      "next": "busk-permit-c1"
-    },
-    {
-      "id": "busk-permit-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "That doesn't sound very free.",
-          "next": "busk-permit-push"
-        },
-        {
-          "text": "Where's City Hall?",
-          "next": "busk-permit-mark"
-        }
-      ]
-    },
-    {
-      "id": "busk-permit-push",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "One love, brother, and one very strict council inspector. Let me mark City Hall on your map.",
+      "text": "You'll need a busking permit from City Hall first, brother. Let me mark City Hall on your map.",
       "next": "busk-permit-mark"
     },
     {
@@ -182,14 +150,14 @@
       "id": "busk-has-guitar",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Bring that permit back and we'll play a tune together, brother.",
+      "text": "Bring that permit back and we'll play a tune together.",
       "next": "start"
     },
     {
       "id": "busk-no-guitar",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Get your permit and a guitar that plays, brother, and the pitch beside me is yours.",
+      "text": "Get your permit and a guitar that plays, and the pitch beside me is yours.",
       "next": "start"
     },
     {
@@ -207,14 +175,14 @@
       "id": "busk-still-no-permit",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Not without a busking permit from City Hall, brother. Peace and love don't cover a council fine.",
+      "text": "You still need a busking permit from City Hall, brother.",
       "next": "start"
     },
     {
       "id": "busk-need-guitar",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Permit's in order, brother — just need a guitar that actually plays.",
+      "text": "Permit's sorted — just bring a guitar that plays.",
       "next": "start"
     },
     {
@@ -232,76 +200,6 @@
           "learn": "bob-grows-herbs"
         }
       ],
-      "next": "herbs-c1"
-    },
-    {
-      "id": "herbs-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Do you sell them?",
-          "next": "herbs-2"
-        },
-        {
-          "text": "Right. Carry on.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "herbs-2",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "You can't put a price on nature, brother. Though I do keep an eye on the market rate.",
-      "next": "herbs-c2"
-    },
-    {
-      "id": "herbs-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Could I just have a sprig?",
-          "next": "herbs-3"
-        },
-        {
-          "text": "Fair enough.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "herbs-3",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "I don't trim for strangers, brother. Make some music with me first, then we'll see what the universe provides.",
-      "next": "start"
-    },
-    {
-      "id": "coins-1",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "Money's just metal, brother. Though the copper ones do weigh the case down nicely.",
-      "next": "coins-c1"
-    },
-    {
-      "id": "coins-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Sounds like you're counting them.",
-          "next": "coins-2"
-        },
-        {
-          "text": "Good luck with the metal.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "coins-2",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "Never counting, brother. Just keeping track of the vibrations. Fourteen Punds' worth so far.",
       "next": "start"
     },
     {
@@ -309,27 +207,6 @@
       "type": "line",
       "speaker": "bob-marrow",
       "text": "Long-growing, brother. Mostly sideways.",
-      "next": "long-standing-c1"
-    },
-    {
-      "id": "long-standing-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "I meant someone who's been in Punland a long time.",
-          "next": "long-standing-2"
-        },
-        {
-          "text": "Never mind.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "long-standing-2",
-      "type": "line",
-      "speaker": "bob-marrow",
-      "text": "Time's an illusion, brother. Also my lease is month-to-month.",
       "next": "start"
     },
     {
@@ -396,14 +273,14 @@
       "id": "after-cooked",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "One love, brother. Good herbs, good groove — never fails.",
+      "text": "Glad they helped, brother.",
       "next": "start"
     },
     {
       "id": "after-jam",
       "type": "line",
       "speaker": "bob-marrow",
-      "text": "Any time, brother. Street's always better with two guitars. And two open cases.",
+      "text": "Any time, brother.",
       "next": "start"
     }
   ]

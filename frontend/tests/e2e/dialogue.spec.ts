@@ -168,7 +168,6 @@ test('Talking to the beetroot cop', async ({ page }) => {
   await pick(page, /where do the musicians play/i);
   await expect(conversation(page)).toContainText('The Three Crows. Pub up the road.');
   await pick(page, /show me how to get to The Three Crows/i);
-  await pick(page, /you work right here/i);
   await expect(conversation(page)).toContainText("Grab a free map from the stand by the exit and I'll mark it.");
   await pick(page, /move along/i);
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
@@ -236,15 +235,16 @@ test('Talking to a crow', async ({ page }) => {
   await enterPub(page);
   for (const [crow, ask, answer, goodbye] of [
     [content.sherylCaw, /I'd like to play here/i, 'All three of us have to say yes', /leave you to your drink/i],
-    [content.secondCrow, /what do I need to do to get your yes/i, 'Bring me an original song', /leave you to your gloom/i],
-    [content.thirdCrow, /what do I need to do to get your yes/i, 'you need to be a proper local', /get back to your stool/i],
+    [content.secondCrow, /what do I need to do to get your yes/i, 'Bring me an original song', /see you around/i],
+    [content.thirdCrow, /what do I need to do to get your yes/i, 'you need to be a local', /see you around/i],
   ] as const) {
     await talkTo(page, crow);
     // The cat walks over to the crow first, up to half the view, and the camera comes in for the close-up.
     await expect(conversation(page)).toHaveAccessibleName(crow, { timeout: 45_000 });
     await pick(page, ask);
     await expect(conversation(page)).toContainText(answer, { timeout: 15_000 });
-    await pick(page, /^\d*\W*(got it|I'll bring you one|I'll find someone)/i);
+    // Sheryl's rules leave the cat with replies of their own; the others' answers go back to the first ones.
+    if (crow === content.sherylCaw) await pick(page, /^\d*\W*got it/i);
     await pick(page, goodbye);
     await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   }

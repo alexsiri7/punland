@@ -49,10 +49,6 @@
           "next": "star-reply"
         },
         {
-          "text": "Busy beat out here?",
-          "next": "beat-1"
-        },
-        {
           "text": "Excuse me, are you a long-standing citizen?",
           "when": [
             {
@@ -163,42 +159,14 @@
       "id": "no-map-1",
       "type": "line",
       "speaker": "cop",
-      "text": "You go left. No, right. Look, left and right are a matter of opinion.",
-      "next": "no-map-c1"
-    },
-    {
-      "id": "no-map-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "You work right here.",
-          "next": "no-map-2"
-        },
-        {
-          "text": "So how do I find it?",
-          "next": "no-map-3"
-        }
-      ]
-    },
-    {
-      "id": "no-map-2",
-      "type": "line",
-      "speaker": "cop",
-      "text": "I know every coach bay by heart, kid. Grab a free map from the stand by the exit and I'll mark it.",
-      "next": "start"
-    },
-    {
-      "id": "no-map-3",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Free maps on the stand by the exit. Bring me one and I'll put it in ink.",
+      "text": "I'm hopeless with left and right, kid. Grab a free map from the stand by the exit and I'll mark it.",
       "next": "start"
     },
     {
       "id": "has-map-mark",
       "type": "line",
       "speaker": "cop",
-      "text": "Hand it here. Coach station's here, pub's there — I drew three little crows on it. Accuracy is the law, kid.",
+      "text": "Hand it here. Coach station's here, pub's there — I drew three little crows on it.",
       "next": "has-map-effects"
     },
     {
@@ -229,87 +197,17 @@
       "next": null
     },
     {
-      "id": "beat-1",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Twenty years keeping the peace, kid. You wouldn't believe what comes off the 4:15.",
-      "next": "beat-c1"
-    },
-    {
-      "id": "beat-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Like what?",
-          "next": "beat-2"
-        },
-        {
-          "text": "I'll leave you to it.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "beat-2",
-      "type": "line",
-      "speaker": "cop",
-      "text": "A suitcase with a broken wheel, mostly. Still requires vigilance.",
-      "next": "beat-c2"
-    },
-    {
-      "id": "beat-c2",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Ever arrest anyone?",
-          "next": "beat-3"
-        },
-        {
-          "text": "Sounds intense.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "beat-3",
-      "type": "line",
-      "speaker": "cop",
-      "text": "The Mayor's carriage. Parked in bay one. Still waiting on my promotion.",
-      "next": "start"
-    },
-    {
       "id": "long-standing-1",
       "type": "line",
       "speaker": "cop",
       "text": "Twenty years on these roots, kid. Never wilted once.",
-      "next": "long-standing-c1"
-    },
-    {
-      "id": "long-standing-c1",
-      "type": "choice",
-      "options": [
-        {
-          "text": "Would you vouch for me at The Three Crows?",
-          "next": "long-standing-2"
-        },
-        {
-          "text": "Never mind.",
-          "next": "start"
-        }
-      ]
-    },
-    {
-      "id": "long-standing-2",
-      "type": "line",
-      "speaker": "cop",
-      "text": "Officer on duty, kid. I don't vouch — I cite.",
       "next": "start"
     },
     {
       "id": "after-marked",
       "type": "line",
       "speaker": "cop",
-      "text": "I'm bad with left and right, kid, not maps. Three crows, ink's dry — off you go.",
+      "text": "Three crows, ink's dry — off you go.",
       "next": "start"
     }
   ]

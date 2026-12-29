@@ -366,17 +366,13 @@ test('Someone who lives here', async ({ page }) => {
   await seedSave(page, settled);
   await continueGame(page);
   await talkTo(page, content.thirdCrow);
-  await pick(page, /have you always lived in Punland/i);
-  await expect(conversation(page)).toContainText('Born here. Never left.');
   // He asks for his condition only once the cat asks for his yes.
   await expect(goal(page, goalNamed('lives-here'))).toHaveCount(0);
-  await pick(page, /that's commitment/i);
   await pick(page, /what do I need to do to get your yes/i);
-  await expect(conversation(page)).toContainText('you need to be a proper local');
+  await expect(conversation(page)).toContainText('you need to be a local');
   // Added once he has said it all.
   await expect(goal(page, goalNamed('lives-here'))).not.toBeChecked({ timeout: 20_000 });
-  await pick(page, /I'll find someone/i);
-  await pick(page, /get back to your stool/i);
+  await pick(page, /see you around/i);
   await expect(conversation(page)).toBeHidden({ timeout: 15_000 });
   await expect(goal(page, content.livesHereGoal)).not.toBeChecked();
   await seedSave(page, {
